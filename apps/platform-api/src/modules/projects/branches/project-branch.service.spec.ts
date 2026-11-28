@@ -307,6 +307,58 @@ describe('ProjectBranchService.populateBranch', () => {
       branchSyncError: expect.stringMatching(/pg_restore failed/),
     });
   });
+
+  describe('pg_dump login (row security)', () => {
+    const envKeys = ['POSTGRES_HOST', 'POSTGRES_PORT', 'POSTGRES_USER', 'POSTGRES_PASSWORD'] as const;
+    const saved: Record<string, string | undefined> = {};
+    beforeEach(() => {
+      for (const k of envKeys) saved[k] = process.env[k];
+      process.env.POSTGRES_HOST = 'postgres';
+      process.env.POSTGRES_PORT = '5432';
+      process.env.POSTGRES_USER = 'admin_su';
+      process.env.POSTGRES_PASSWORD = 'pw_admin';
+    });
+    afterEach(() => {
+      for (const k of envKeys) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    });
+    const envOf = (cmd: string) => execFileMock.mock.calls.find((c) => c[0] === cmd)![2].env;
+
+    it.each(['schema', 'full'] as const)('dumps a shared-cluster parent as the admin login (%s)', async (mode) => {
+      const { svc } = fakes();
+      await svc.populateBranch(parentRow, branchRow, mode, 'u1');
+      const dump = argsOf('pg_dump');
+      expect(dump[dump.indexOf('--username') + 1]).toBe('admin_su');
+      expect(envOf('pg_dump').PGPASSWORD).toBe('pw_admin');
+      const restore = argsOf('pg_restore');
+      expect(restore[restore.indexOf('--username') + 1]).toBe('u_child');
+      expect(envOf('pg_restore').PGPASSWORD).toBe('pw_child');
+      expect(restore).toEqual(expect.arrayContaining(['--no-owner', '--no-acl']));
+    });
+
+    it('keeps the project login for a parent on a different host', async () => {
+      const { svc } = fakes();
+      await svc.populateBranch({ ...parentRow, dbHost: 'db.other.example' }, branchRow, 'full', 'u1');
+      const dump = argsOf('pg_dump');
+      expect(dump[dump.indexOf('--host') + 1]).toBe('db.other.example');
+      expect(dump[dump.indexOf('--username') + 1]).toBe('u_parent');
+      expect(envOf('pg_dump').PGPASSWORD).toBe('pw_parent');
+      expect(envOf('pg_restore').PGPASSWORD).toBe('pw_child');
+    });
+
+    it('stores a failure reason that contains neither password', async () => {
+      execOk({ cmd: 'pg_dump', code: 1, stderr: 'pg_dump: error: password authentication failed pw_admin pw_parent' });
+      const { svc, prisma } = fakes();
+      await svc.populateBranch(parentRow, branchRow, 'full', 'u1');
+      const data = prisma.project.update.mock.calls[0][0].data;
+      expect(data.branchSyncStatus).toBe('failed');
+      expect(data.branchSyncError).toMatch(/pg_dump failed/);
+      expect(data.branchSyncError).not.toContain('pw_admin');
+      expect(data.branchSyncError).not.toContain('pw_parent');
+    });
+  });
 });
 
 describe('ProjectBranchService — list, delete, stale sweep', () => {
