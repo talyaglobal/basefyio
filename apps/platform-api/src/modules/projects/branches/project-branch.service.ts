@@ -19,6 +19,7 @@ import { EntitlementService } from '../../entitlement/entitlement.service';
 import { EntitlementKey } from '../../entitlement/entitlement-key';
 import { RealtimeEventsService } from '../../../common/realtime/realtime-events.service';
 import { envInt } from '../backups/backup-env';
+import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from '../backups/dump-login';
 import { BRANCH_NAME_PATTERN, CreatePreviewBranchDto } from './dto/create-preview-branch.dto';
 import { BranchDataMode, BranchSyncStatus, previewBranchOf } from './preview-branch';
 
@@ -205,12 +206,17 @@ export class ProjectBranchService {
     let error: string | null = null;
 
     try {
+      // The platform admin login when the parent lives on the shared cluster:
+      // a table with FORCE ROW LEVEL SECURITY refuses pg_dump as its owner
+      // (see backups/dump-login.ts). pg_restore below keeps the branch's own
+      // role so the restored objects belong to it.
+      const dumpLogin = resolveDumpLogin(parent, adminLoginFromEnv());
       await execFileAsync(
         'pg_dump',
         [
-          '--host', parent.dbHost,
-          '--port', String(parent.dbPort),
-          '--username', parent.dbUser,
+          '--host', dumpLogin.host,
+          '--port', String(dumpLogin.port),
+          '--username', dumpLogin.user,
           '--dbname', parent.dbName,
           '--format=custom',
           '--no-owner',
@@ -219,11 +225,11 @@ export class ProjectBranchService {
           '-f', dumpPath,
         ],
         {
-          env: { ...process.env, PGPASSWORD: parent.dbPassword, PGCONNECT_TIMEOUT: '10' },
+          env: { ...process.env, PGPASSWORD: dumpLogin.password, PGCONNECT_TIMEOUT: '10' },
           maxBuffer: 16 * 1024 * 1024,
         },
       ).catch((err: any) => {
-        throw new Error(`pg_dump failed: ${lastLines(String(err?.stderr ?? '')) || err?.message}`);
+        throw new Error(`pg_dump failed: ${dumpFailureReason(err, [dumpLogin.password, parent.dbPassword])}`);
       });
 
       try {
