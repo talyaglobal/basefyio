@@ -52,6 +52,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/root-console/root-console.controller.ts': ['jwt-only', 'platform operator console'],
   'modules/health/health-details.controller.ts': ['jwt-only', 'full health report for the operator console'],
   'modules/capacity/capacity.controller.ts': ['jwt-only', 'platform operator console'],
+  'modules/docstore-backup/docstore-backup.controller.ts': ['jwt-only', 'platform operator console (document store backups)'],
   'modules/management/management.controller.ts': ['jwt-only', 'platform operator console'],
   'modules/quickbooks/quickbooks.controller.ts': ['jwt-only', 'platform operator accounting'],
   'modules/marketing-agency/marketing-agency.controller.ts': ['jwt-only', 'platform operator marketing'],
