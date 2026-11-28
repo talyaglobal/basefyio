@@ -69,6 +69,7 @@ documented route stops existing.
 | [guides/health-and-metrics.md](./guides/health-and-metrics.md) | `/api/health`, `/api/metrics`, Traefik health checks |
 | [ops/point-in-time-recovery.md](./ops/point-in-time-recovery.md) | how continuous recovery works and how to restore |
 | [ops/backup-offsite-and-verification.md](./ops/backup-offsite-and-verification.md) | off-site backup copies and restore verification |
+| [ops/document-store-backup.md](./ops/document-store-backup.md) | nightly document store (MongoDB) backup and operator-assisted restore |
 | [reference/errors.md](./reference/errors.md) | the error envelope and what each status means |
 
 ## Conventions used on every page

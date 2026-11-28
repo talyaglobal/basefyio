@@ -206,9 +206,10 @@ curl -s -X POST ${apiUrl}/api/v1/projects/$PROJECT_ID/data/articles/search \\
         limit. See <Link href="/docs/ai#plans-and-the-daily-limit">plans and the daily limit</Link>.
       </p>
       <p>
-        The document store is not yet covered by the platform&apos;s backups, so keep the vectors you send
-        reproducible on your side (the source text and the model you used). Platform-mode vectors can be
-        recomputed with <code>reembed</code>.
+        The document store, records and vectors included, is backed up every night and each backup is kept
+        14 days. Recovery is operator-assisted on request; there is no self-service restore
+        and no point-in-time recovery, so a restore brings back the state of one nightly backup. Platform-mode
+        vectors can also be recomputed with <code>reembed</code>.
       </p>
 
       <h2>SDK Usage</h2>

@@ -196,9 +196,10 @@ fewer records are candidates. One search also has a server-side time limit,
 `DATA_ENGINE_VECTOR_TIMEOUT_MS` (5 000 ms), and each API process runs at most 4 searches at a
 time; above that a search answers `429` and can be retried.
 
-**Backups.** The document store is not yet covered by the platform's backups. Keep the vectors you
-send reproducible on your side (the source text and the model you used), so you can write them
-again. Platform-mode vectors can be recomputed from the records with `reembed`.
+**Backups.** The document store, records and vectors included, is backed up every night and each
+backup is kept 14 days. Recovery is operator-assisted on request; there is no
+self-service restore and no point-in-time recovery, so a restore brings back the state of one
+nightly backup. Platform-mode vectors can also be recomputed from the records with `reembed`.
 
 Errors of the vector routes:
 

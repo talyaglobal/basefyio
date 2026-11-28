@@ -422,6 +422,8 @@ Point-in-time recovery uses volumes only the production file defines; see
 | `DISK_PROBE_DATA_PATH` | `/` | no / no | Path whose filesystem carries Docker's data (Admin console → server disk). |
 | `DISK_PROBE_SYSTEM_PATH` | `/host/system` | no / no | Bind-mounted empty host directory used to measure the system disk. |
 | `DISK_WARN_PERCENT` / `DISK_CRITICAL_PERCENT` | `80` / `90` | no / no | Disk usage thresholds for the warning and critical states. |
+| `DOCSTORE_BACKUP_ENABLED` | `true` | no / no | Nightly backup of the MongoDB document store (02:30 UTC) and its hourly freshness check; `false` turns both off, manual runs still work. Only active with `DATA_ENGINE_PROVIDER=mongodb`. See [DOCUMENT_STORE_BACKUP.md](../ops/document-store-backup.md). |
+| `DOCSTORE_BACKUP_RETENTION_DAYS` | `14` | no / no | Days a complete document-store backup is kept (at least 1); the newest complete one is always kept. |
 
 **Added in this release** — off-site copies, restore verification and preview branches. Full
 explanation in [BACKUP_OFFSITE_AND_VERIFICATION.md](../ops/backup-offsite-and-verification.md). None of
