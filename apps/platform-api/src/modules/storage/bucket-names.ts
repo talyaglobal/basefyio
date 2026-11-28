@@ -24,6 +24,7 @@ export const PLATFORM_BUCKETS: readonly string[] = [
   'bf-platform-auto-backups',
   'bf-platform-avatars',
   'bf-platform-data-imports',
+  'bf-platform-docstore-backups',
   'bf-platform-exports',
   'bf-platform-feedback',
   'bf-platform-marketing',

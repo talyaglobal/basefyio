@@ -68,6 +68,7 @@ import { SearchModule } from './modules/search/search.module';
 import { RecommendationModule } from './modules/recommendation/recommendation.module';
 import { TenantEmbeddingModule } from './modules/tenant-embedding/tenant-embedding.module';
 import { DataEngineModule } from './modules/data-engine/data-engine.module';
+import { DocstoreBackupModule } from './modules/docstore-backup/docstore-backup.module';
 import { DataQueryModule } from './modules/data-query/data-query.module';
 import { DataStructuresModule } from './modules/data-structures/data-structures.module';
 import { AdvisorsModule } from './modules/advisors/advisors.module';
@@ -155,6 +156,7 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     SearchModule,
     RecommendationModule,
     DataEngineModule,
+    DocstoreBackupModule,
     DataQueryModule,
     DataStructuresModule,
     AdvisorsModule,

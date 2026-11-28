@@ -1542,6 +1542,23 @@ export class StorageService {
     return { size: fileStat.size, etag };
   }
 
+  /**
+   * Upload a stream of unknown length as a multipart upload. Without a size the
+   * client sizes each part for a 5 TiB object (about 550 MB held in memory per
+   * part); the hint below keeps parts at the client's 64 MiB minimum, so memory
+   * stays bounded whatever the stream's length (up to 640 GB, the 10 000-part
+   * limit). The hint is not sent to the server and does not have to be exact.
+   */
+  async putPlatformObjectStream(
+    bucketName: string,
+    objectName: string,
+    stream: Readable,
+    contentType = 'application/octet-stream',
+  ): Promise<void> {
+    const partSizeHint = 64 * 1024 * 1024 * 10_000 - 1;
+    await this.client.putObject(bucketName, objectName, stream, partSizeHint, { 'Content-Type': contentType });
+  }
+
   async getPlatformObject(
     bucketName: string,
     objectName: string,

@@ -59,6 +59,7 @@ const DOC_MAP: DocMapEntry[] = [
   },
   { doc: 'docs/guides/health-and-metrics.md', controllers: [`${M}/health/health.controller.ts`, `${M}/health/metrics.controller.ts`] },
   { doc: 'docs/reference/api-tokens.md', controllers: [`${M}/api-tokens/api-tokens.controller.ts`] },
+  { doc: 'docs/ops/document-store-backup.md', controllers: [`${M}/docstore-backup/docstore-backup.controller.ts`] },
 ];
 
 function walk(dir: string, accept: (file: string) => boolean, out: string[] = []): string[] {

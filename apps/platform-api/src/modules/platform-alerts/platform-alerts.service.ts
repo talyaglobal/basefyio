@@ -174,6 +174,24 @@ export class PlatformAlertsService {
     }
   }
 
+  /**
+   * Close the open alerts of one kind because the condition they describe is
+   * over (the next successful run of a job that raised them). They leave the
+   * console feed as if acknowledged, by `system:resolved`.
+   */
+  async resolve(kind: string): Promise<{ resolved: number }> {
+    try {
+      const { count } = await this.prisma.platformAlert.updateMany({
+        where: { kind, acknowledgedAt: null },
+        data: { acknowledgedAt: new Date(), acknowledgedBy: 'system:resolved' },
+      });
+      return { resolved: count };
+    } catch (err: any) {
+      this.logger.error(`Could not resolve platform alerts ${kind}: ${err.message}`);
+      return { resolved: 0 };
+    }
+  }
+
   async acknowledge(id: string, userId: string): Promise<{ acknowledged: number }> {
     const { count } = await this.prisma.platformAlert.updateMany({
       where: { id, acknowledgedAt: null },

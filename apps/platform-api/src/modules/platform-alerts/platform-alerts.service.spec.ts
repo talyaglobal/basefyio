@@ -34,7 +34,7 @@ function fakePrisma() {
       updateMany: async ({ where, data }: any) => {
         let count = 0;
         for (const r of rows.values()) {
-          if (r.acknowledgedAt !== null || (where.id && r.id !== where.id)) continue;
+          if (r.acknowledgedAt !== null || (where.id && r.id !== where.id) || (where.kind && r.kind !== where.kind)) continue;
           Object.assign(r, data);
           count++;
         }
@@ -161,5 +161,15 @@ describe('PlatformAlertsService', () => {
     await svc.acknowledgeAll('root-user');
     await svc.raise(alert);
     expect(prisma.rows.size).toBe(2);
+  });
+
+  it('resolves the open alerts of one kind only', async () => {
+    const { dir, svc } = setup(false);
+    dirs.push(dir);
+    await svc.raise({ kind: 'docstore_backup_failed', severity: 'critical', title: 'Failed' });
+    await svc.raise({ kind: 'payment_probe_failed', severity: 'critical', title: 'Payments' });
+    expect(await svc.resolve('docstore_backup_failed')).toEqual({ resolved: 1 });
+    const open = (await svc.getFeed([])).alerts.map((a) => a.kind);
+    expect(open).toEqual(['payment_probe_failed']);
   });
 });
