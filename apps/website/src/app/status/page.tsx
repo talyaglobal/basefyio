@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { getPublicApiUrl, getSiteUrl } from "@/lib/site-url";
 import { statusUrl } from "@/lib/public-hosts";
 import { getStatusFetchEndpoints } from "@/lib/status-endpoints";
+import { fetchFirstJson } from "@/lib/upstream-json";
 import type {
   ComponentState,
   ComponentStatus,
@@ -41,10 +42,22 @@ export async function generateMetadata(): Promise<Metadata> {
  * The last good payloads, kept in the server process for two days so the
  * page shows the last known state when the API cannot be reached, instead
  * of an error — a status page that is down with the platform tells nobody
- * anything.
+ * anything. The key carries the requested month, so the map keeps at most
+ * SNAPSHOT_MAX_ENTRIES of them, the oldest written going first.
  */
 const SNAPSHOT_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
+const SNAPSHOT_MAX_ENTRIES = 24;
 const snapshots = new Map<string, { at: number; data: unknown }>();
+
+function remember(path: string, data: unknown): void {
+  snapshots.delete(path);
+  snapshots.set(path, { at: Date.now(), data });
+  while (snapshots.size > SNAPSHOT_MAX_ENTRIES) {
+    const oldest = snapshots.keys().next().value;
+    if (oldest === undefined) break;
+    snapshots.delete(oldest);
+  }
+}
 
 /**
  * One time budget for all the candidate endpoints, so a hung upstream cannot
@@ -54,22 +67,16 @@ const snapshots = new Map<string, { at: number; data: unknown }>();
 const UPSTREAM_BUDGET_MS = 2500;
 
 async function loadJson<T>(path: string, accept: (v: T) => boolean): Promise<{ data: T | null; fromSnapshot: boolean }> {
-  const signal = AbortSignal.timeout(UPSTREAM_BUDGET_MS);
-  for (const url of getStatusFetchEndpoints(path)) {
-    try {
-      const res = await fetch(url, {
-        signal,
-        next: { revalidate: 30 },
-        headers: { "User-Agent": "basefyio-website/1.0 (+status page)" },
-      });
-      if (!res.ok) continue;
-      const data = (await res.json()) as T;
-      if (!data || !accept(data)) continue;
-      snapshots.set(path, { at: Date.now(), data });
-      return { data, fromSnapshot: false };
-    } catch {
-      continue;
-    }
+  const data = await fetchFirstJson<T>(
+    path.startsWith("history") ? "status-history" : `status-${path}`,
+    getStatusFetchEndpoints(path),
+    { next: { revalidate: 30 }, headers: { "User-Agent": "basefyio-website/1.0 (+status page)" } },
+    UPSTREAM_BUDGET_MS,
+    accept,
+  );
+  if (data) {
+    remember(path, data);
+    return { data, fromSnapshot: false };
   }
   const snap = snapshots.get(path);
   if (snap && Date.now() - snap.at < SNAPSHOT_MAX_AGE_MS) return { data: snap.data as T, fromSnapshot: true };

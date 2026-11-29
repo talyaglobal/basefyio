@@ -17,6 +17,7 @@ import { HeroIllustration } from "@/components/hero-illustration";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
 import { docsUrl } from "@/lib/public-hosts";
+import { fetchFirstJson } from "@/lib/upstream-json";
 import {
   getAppPortalUrl,
   getAppSignupUrl,
@@ -123,24 +124,15 @@ const ENTERPRISE_CONTACT_HREF = "mailto:support@talyasmart.com?subject=basefyio%
 const UPSTREAM_BUDGET_MS = 1500;
 
 async function getPublicPlans(): Promise<PublicPlan[]> {
-  const endpoints = getBillingPlansFetchEndpoints();
-  const signal = AbortSignal.timeout(UPSTREAM_BUDGET_MS);
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, { cache: "no-store", signal });
-      if (!res.ok) continue;
-      const data = (await res.json()) as PublicPlan[];
-      if (Array.isArray(data) && data.length > 0) {
-        return data
-          .filter((p) => p.isPublic)
-          .sort((a, b) => a.priceMonthly - b.priceMonthly);
-      }
-    } catch {
-      // Try next endpoint
-    }
-  }
-
-  return [];
+  const data = await fetchFirstJson<PublicPlan[]>(
+    "plans",
+    getBillingPlansFetchEndpoints(),
+    { cache: "no-store" },
+    UPSTREAM_BUDGET_MS,
+    (v) => Array.isArray(v) && v.length > 0,
+  );
+  if (!data) return [];
+  return data.filter((p) => p.isPublic).sort((a, b) => a.priceMonthly - b.priceMonthly);
 }
 
 type PublicRates = {
@@ -152,18 +144,13 @@ type PublicRates = {
 
 // Same endpoints as the plans, one path over; the usage-rates block just disappears if none answers.
 async function getPublicRates(): Promise<PublicRates | null> {
-  const signal = AbortSignal.timeout(UPSTREAM_BUDGET_MS);
-  for (const url of getBillingPlansFetchEndpoints()) {
-    try {
-      const res = await fetch(url.replace(/\/plans$/, "/rates"), { cache: "no-store", signal });
-      if (!res.ok) continue;
-      const data = (await res.json()) as PublicRates;
-      if (Array.isArray(data?.computeTiers)) return data;
-    } catch {
-      // Try next endpoint
-    }
-  }
-  return null;
+  return fetchFirstJson<PublicRates>(
+    "rates",
+    getBillingPlansFetchEndpoints().map((url) => url.replace(/\/plans$/, "/rates")),
+    { cache: "no-store" },
+    UPSTREAM_BUDGET_MS,
+    (v) => Array.isArray(v?.computeTiers),
+  );
 }
 
 function formatRate(n: number, unit: string): string {

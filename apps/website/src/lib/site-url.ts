@@ -29,7 +29,13 @@ export function getPublicApiUrl(): string {
   return PRODUCTION_API_URL;
 }
 
-/** Server-side billing plans fetch (deduped). Uses env + Docker service + local API defaults. */
+/**
+ * Where the server-side home page reads the public plans from, in the order
+ * to try: the configured API origins, the public API, the dashboard's proxy,
+ * then the Docker service and a local API (self-hosted installs). The API
+ * serves everything under `/api`; the dashboard has no `/api/billing` route,
+ * so it is only asked through its proxy.
+ */
 export function getBillingPlansFetchEndpoints(): string[] {
   const bases = new Set<string>();
   const add = (u?: string | null) => {
@@ -38,17 +44,13 @@ export function getBillingPlansFetchEndpoints(): string[] {
   };
   add(process.env.NEXT_PUBLIC_BILLING_API_URL);
   add(process.env.NEXT_PUBLIC_API_BASE_URL);
-  add(process.env.NEXT_PUBLIC_APP_URL);
-  add(PRODUCTION_APP_URL);
-  add("http://platform-api:4000");
-  add("http://localhost:4000");
+  add(getPublicApiUrl());
 
   const urls = new Set<string>();
-  for (const b of Array.from(bases)) {
-    urls.add(`${b}/api/billing/plans`);
-    urls.add(`${b}/billing/plans`);
-  }
+  for (const b of Array.from(bases)) urls.add(`${b}/api/billing/plans`);
   urls.add(`${getAppPortalUrl()}/api/proxy/billing/plans`);
+  urls.add("http://platform-api:4000/api/billing/plans");
+  urls.add("http://localhost:4000/api/billing/plans");
   return Array.from(urls);
 }
 
