@@ -1771,8 +1771,8 @@ function EmailTab({
           >
             <option value="">Platform Default (basefyio)</option>
             <option value="smtp">Custom SMTP</option>
-            <option value="resend">Resend</option>
             <option value="tsmartsend">tsmartsend</option>
+            {config.emailProvider === 'resend' && <option value="resend">Resend (current)</option>}
             <option value="sendgrid">SendGrid</option>
             <option value="ses">Amazon SES</option>
             <option value="none">None — my app sends the e-mails</option>
@@ -1815,7 +1815,7 @@ function EmailTab({
             <Input type="password" placeholder={config.tsmartsendApiKey ? '••••••••  (saved)' : 'ts_xxxx...'} value={tsmartsendApiKey} onChange={(e) => setTsmartsendApiKey(e.target.value)} />
             <p className="text-xs text-muted-foreground">
               No tsmartsend project yet?{' '}
-              <a href="https://send.tsmart.ai" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Create one on tsmartsend</a>
+              <a href="https://app.tsmartsend.com/signup" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Create one on tsmartsend</a>
               , copy its API key here, and verify the domain of your sender address there: tsmartsend refuses mail from an unverified domain.
             </p>
           </div>

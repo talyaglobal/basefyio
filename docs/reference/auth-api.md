@@ -248,11 +248,11 @@ const { data: user } = await bf.auth.getUser();
 ## E-mail providers
 
 A project's verification, reset, magic-link and invite mails go out through the provider chosen in
-project settings > Auth > Email: the platform default, custom SMTP, Resend, SendGrid, Amazon SES,
-**tsmartsend**, or none (your app sends them). With tsmartsend the platform calls tsmartsend's HTTP
+project settings > Auth > Email: the platform default, **tsmartsend**, custom SMTP, SendGrid, Amazon SES,
+or none (your app sends them). A project that already uses Resend keeps it; new projects choose from the list above. With tsmartsend the platform calls tsmartsend's HTTP
 API (`POST /emails`) with the project's own `ts_…` key, which is stored encrypted and never returned
 (the settings API shows it masked). The sender address must be on a domain verified in your tsmartsend
-project; the settings refuse a tsmartsend provider without a sender address.
+project (create one at https://app.tsmartsend.com/signup, add your domain, then an API key); the settings refuse a tsmartsend provider without a sender address.
 
 Source: `apps/platform-api/src/modules/projects/project-sdk-auth.controller.ts`,
 `project-sdk-auth.service.ts`, `project-mfa.service.ts`, `project-anonymous-auth.service.ts`,

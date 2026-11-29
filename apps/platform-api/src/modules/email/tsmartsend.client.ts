@@ -3,8 +3,8 @@ import { randomUUID } from 'crypto';
 /** Where tsmartsend's Resend-shaped sending API lives; override with TSMART_SEND_BASE_URL. */
 export const TSMARTSEND_DEFAULT_BASE_URL = 'https://send.tsmart.ai';
 
-/** The page a user opens to create their tsmartsend project (confirm with the product owner). */
-export const TSMARTSEND_SIGNUP_URL = 'https://send.tsmart.ai';
+/** The page a user opens to create their tsmartsend account and project. */
+export const TSMARTSEND_SIGNUP_URL = 'https://app.tsmartsend.com/signup';
 
 export interface TsmartsendMail {
   apiKey: string;
