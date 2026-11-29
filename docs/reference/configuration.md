@@ -524,7 +524,7 @@ the dashboard's server routes.
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | unset | no / no | Search Console verification meta tag. |
 | `NEXT_PUBLIC_APP_URL` | `https://app.basefyio.com` | no / no | Dashboard link target (sign-up, sign-in). |
 | `NEXT_PUBLIC_API_BASE_URL`, then `NEXT_PUBLIC_API_URL` | `https://api.basefyio.com` | no / no | Public API origin shown on the site. |
-| `NEXT_PUBLIC_BILLING_API_URL` | unset | fixed `http://platform-api:4000` (runtime) / no | First origin tried when the home page loads plans and rates; the code then tries `NEXT_PUBLIC_API_BASE_URL`, the public API origin, the dashboard's `/api/proxy`, `http://platform-api:4000` and `http://localhost:4000`, with one 1.5 s budget for all of them, and asks the origin that answered last first. The status page uses the same order without this variable, with a 2.5 s budget. |
+| `NEXT_PUBLIC_BILLING_API_URL` | unset | fixed `http://platform-api:4000` (runtime) / no | First origin tried when the home page loads plans and rates; the code then tries `NEXT_PUBLIC_API_BASE_URL`, `http://platform-api:4000` and `http://localhost:4000` (an installation's own API), the public API origin and the dashboard's `/api/proxy`, with one 1.5 s budget for all of them, and asks the origin that answered last first. The status page uses the same order without this variable, with a 2.5 s budget. |
 | `VERCEL_URL` | unset | no / no | Used for the site URL when deployed on Vercel and `NEXT_PUBLIC_SITE_URL` is unset. |
 
 ## Client libraries

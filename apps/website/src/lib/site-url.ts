@@ -31,10 +31,12 @@ export function getPublicApiUrl(): string {
 
 /**
  * Where the server-side home page reads the public plans from, in the order
- * to try: the configured API origins, the public API, the dashboard's proxy,
- * then the Docker service and a local API (self-hosted installs). The API
- * serves everything under `/api`; the dashboard has no `/api/billing` route,
- * so it is only asked through its proxy.
+ * to try: the configured API origins, the Docker service and a local API (an
+ * installation's own API, which must win over the public one), then the
+ * public API and the dashboard's proxy. Where the service name does not exist
+ * the two local candidates fail in a few milliseconds without a response body.
+ * The API serves everything under `/api`; the dashboard has no `/api/billing`
+ * route, so it is only asked through its proxy.
  */
 export function getBillingPlansFetchEndpoints(): string[] {
   const bases = new Set<string>();
@@ -44,13 +46,13 @@ export function getBillingPlansFetchEndpoints(): string[] {
   };
   add(process.env.NEXT_PUBLIC_BILLING_API_URL);
   add(process.env.NEXT_PUBLIC_API_BASE_URL);
+  add("http://platform-api:4000");
+  add("http://localhost:4000");
   add(getPublicApiUrl());
 
   const urls = new Set<string>();
   for (const b of Array.from(bases)) urls.add(`${b}/api/billing/plans`);
   urls.add(`${getAppPortalUrl()}/api/proxy/billing/plans`);
-  urls.add("http://platform-api:4000/api/billing/plans");
-  urls.add("http://localhost:4000/api/billing/plans");
   return Array.from(urls);
 }
 
