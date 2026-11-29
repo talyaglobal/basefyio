@@ -246,6 +246,11 @@ describe('describeIgnoredRestoreErrors (#177)', () => {
 });
 
 describe('ProjectBranchService.populateBranch', () => {
+  beforeEach(() => {
+    clientQuery.mockReset();
+    clientQuery.mockResolvedValue({ rows: [] });
+  });
+
   it('dumps the parent schema-only and restores it into the branch, then re-applies the RLS bootstrap', async () => {
     const { svc, prisma, projectsService, realtime, activity } = fakes();
     await svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
@@ -272,6 +277,57 @@ describe('ProjectBranchService.populateBranch', () => {
     });
     expect(activity.append).toHaveBeenCalledWith('child', expect.objectContaining({ title: expect.stringMatching(/populated/) }));
     expect(realtime.publish).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'project', action: 'updated', entityId: 'child', userIds: ['u1', 'u2'] }));
+  });
+
+  describe('extensions of the parent (#177)', () => {
+    const envKeys = ['POSTGRES_HOST', 'POSTGRES_PORT', 'POSTGRES_USER', 'POSTGRES_PASSWORD'] as const;
+    const saved: Record<string, string | undefined> = {};
+    beforeEach(() => {
+      for (const k of envKeys) saved[k] = process.env[k];
+      process.env.POSTGRES_HOST = 'postgres';
+      process.env.POSTGRES_PORT = '5432';
+      process.env.POSTGRES_USER = 'admin_su';
+      process.env.POSTGRES_PASSWORD = 'pw_admin';
+    });
+    afterEach(() => {
+      for (const k of envKeys) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    });
+
+    it('creates the allowed extensions in the branch as the admin login before restoring, and stays ready', async () => {
+      clientQuery.mockImplementation(async (sql: string) =>
+        /pg_extension/.test(sql) ? { rows: [{ extname: 'vector' }, { extname: 'pg_trgm' }] } : { rows: [] },
+      );
+      const { svc, prisma } = fakes();
+      await svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
+      const created = clientQuery.mock.calls.map((c) => c[0]).filter((q: string) => /CREATE EXTENSION/.test(q));
+      expect(created).toEqual(['CREATE EXTENSION IF NOT EXISTS "vector"', 'CREATE EXTENSION IF NOT EXISTS "pg_trgm"']);
+      const branchLogin = clientCtor.mock.calls.map((c) => c[0]).find((o: any) => o.database === 'db_child');
+      expect(branchLogin).toMatchObject({ user: 'admin_su', password: 'pw_admin' });
+      expect(prisma.project.update.mock.calls[0][0].data.branchSyncStatus).toBe('ready');
+    });
+
+    it('marks the branch partial and names an extension that could not be created', async () => {
+      clientQuery.mockImplementation(async (sql: string) => {
+        if (/pg_extension/.test(sql)) return { rows: [{ extname: 'vector' }] };
+        if (/CREATE EXTENSION/.test(sql)) throw new Error('could not open extension control file');
+        return { rows: [] };
+      });
+      const { svc, prisma } = fakes();
+      await svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
+      const data = prisma.project.update.mock.calls[0][0].data;
+      expect(data.branchSyncStatus).toBe('partial');
+      expect(data.branchSyncError).toMatch(/^Partial copy: extension "vector" could not be created/);
+    });
+
+    it('marks the branch partial when pg_restore skipped real objects', async () => {
+      execOk({ cmd: 'pg_restore', code: 1, stderr: 'pg_restore: error: could not execute query: ERROR:  type "public.foo" does not exist\npg_restore: warning: errors ignored on restore: 1\n' });
+      const { svc, prisma } = fakes();
+      await svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
+      expect(prisma.project.update.mock.calls[0][0].data.branchSyncStatus).toBe('partial');
+    });
   });
 
   it('copies data too in full mode', async () => {

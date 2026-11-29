@@ -43,6 +43,16 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
       </span>
     );
   }
+  if (item.syncStatus === 'partial') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+        title={item.syncError ?? undefined}
+      >
+        <CheckCircle2 className="h-3 w-3" /> Partial
+      </span>
+    );
+  }
   return (
     <span
       className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
@@ -216,8 +226,11 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                         {b.syncStatus === 'failed' && b.syncError && (
                           <p className="mt-1 max-w-md text-xs text-red-700 dark:text-red-300">{b.syncError}</p>
                         )}
-                        {b.syncStatus === 'ready' && b.syncError && (
+                        {b.syncStatus === 'partial' && b.syncError && (
                           <p className="mt-1 max-w-md text-xs text-amber-800 dark:text-amber-300">{b.syncError}</p>
+                        )}
+                        {b.syncStatus === 'ready' && b.syncError && (
+                          <p className="mt-1 max-w-md text-xs text-muted-foreground">{b.syncError}</p>
                         )}
                       </td>
                       <td className="py-2 pr-3 text-xs">{b.dataMode === 'full' ? 'Schema + data' : 'Schema only'}</td>

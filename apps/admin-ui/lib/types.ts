@@ -171,7 +171,7 @@ export interface Project {
   parentProjectId?: string | null;
   branchName?: string | null;
   branchDataMode?: 'schema' | 'full' | null;
-  branchSyncStatus?: 'pending' | 'ready' | 'failed' | null;
+  branchSyncStatus?: 'pending' | 'ready' | 'partial' | 'failed' | null;
   branchSyncError?: string | null;
 }
 
@@ -233,7 +233,7 @@ export interface ProjectListItem {
   /** Preview branch of another project when set. */
   parentProjectId?: string | null;
   branchName?: string | null;
-  branchSyncStatus?: 'pending' | 'ready' | 'failed' | null;
+  branchSyncStatus?: 'pending' | 'ready' | 'partial' | 'failed' | null;
 }
 
 export type OrganizationKind =
@@ -1306,7 +1306,7 @@ export interface PreviewBranch {
   parentSlug: string | null;
   branchName: string;
   dataMode: 'schema' | 'full' | null;
-  syncStatus: 'pending' | 'ready' | 'failed' | null;
+  syncStatus: 'pending' | 'ready' | 'partial' | 'failed' | null;
   syncError: string | null;
 }
 
@@ -1317,7 +1317,7 @@ export interface PreviewBranchListItem {
   status: string;
   branchName: string;
   dataMode: 'schema' | 'full' | null;
-  syncStatus: 'pending' | 'ready' | 'failed' | null;
+  syncStatus: 'pending' | 'ready' | 'partial' | 'failed' | null;
   syncError: string | null;
   createdAt: string;
   createdBy: string | null;

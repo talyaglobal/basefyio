@@ -20,6 +20,7 @@ import { EntitlementKey } from '../../entitlement/entitlement-key';
 import { RealtimeEventsService } from '../../../common/realtime/realtime-events.service';
 import { envInt } from '../backups/backup-env';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from '../backups/dump-login';
+import { ALLOWED_EXTENSIONS } from '../project-database.service';
 import { BRANCH_NAME_PATTERN, CreatePreviewBranchDto } from './dto/create-preview-branch.dto';
 import { BranchDataMode, BranchSyncStatus, previewBranchOf } from './preview-branch';
 
@@ -203,6 +204,7 @@ export class ProjectBranchService {
     const dumpPath = join(tmp, 'branch.dump');
     const warnings: string[] = [];
     let status: BranchSyncStatus = 'ready';
+    let partial = false;
     let error: string | null = null;
 
     try {
@@ -232,6 +234,16 @@ export class ProjectBranchService {
         throw new Error(`pg_dump failed: ${dumpFailureReason(err, [dumpLogin.password, parent.dbPassword])}`);
       });
 
+      // The dump names the parent's extensions, but the branch role cannot create them (that needs
+      // superuser), so every table or column that uses one would be skipped. Install them first.
+      const extensionProblems = await this.copyParentExtensions(parent, branch, dumpLogin);
+      if (extensionProblems.length) {
+        partial = true;
+        warnings.push(
+          `Partial copy: ${extensionProblems.join('; ')}. Objects that depend on those extensions were not copied. Auth users, storage, flows and realtime settings are never copied.`,
+        );
+      }
+
       try {
         await execFileAsync(
           'pg_restore',
@@ -258,7 +270,9 @@ export class ProjectBranchService {
         const stderr = String(err?.stderr ?? '');
         const ignored = stderr.match(/errors ignored on restore: (\d+)/);
         if (err?.code === 1 && ignored) {
-          warnings.push(describeIgnoredRestoreErrors(stderr, ignored[1]));
+          const described = describeIgnoredRestoreErrors(stderr, ignored[1]);
+          if (described.startsWith('Partial copy')) partial = true;
+          warnings.push(described);
         } else {
           throw new Error(`pg_restore failed: ${lastLines(stderr) || err?.message}`);
         }
@@ -276,6 +290,8 @@ export class ProjectBranchService {
       await rm(tmp, { recursive: true, force: true }).catch(() => undefined);
     }
 
+    if (status === 'ready' && partial) status = 'partial';
+
     await this.prisma.project
       .update({
         where: { id: branch.id },
@@ -289,7 +305,12 @@ export class ProjectBranchService {
     await this.activity.append(branch.id, {
       userId,
       kind: ProjectActivityKind.PROJECT_UPDATED,
-      title: status === 'ready' ? 'Preview branch populated from its parent' : 'Preview branch population failed',
+      title:
+        status === 'ready'
+          ? 'Preview branch populated from its parent'
+          : status === 'partial'
+            ? 'Preview branch populated partially'
+            : 'Preview branch population failed',
       detail: error ?? (warnings.length ? warnings.join('; ') : `${dataMode === 'full' ? 'Schema and data' : 'Schema'} copied`),
       metadata: { parentProjectId: parent.id, dataMode, status },
     });
@@ -395,6 +416,77 @@ export class ProjectBranchService {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /**
+   * Creates in the branch every extension the parent has (allowlisted ones only), through the platform
+   * admin login like the Extensions page does. Returns one sentence per extension that could not be
+   * installed, naming it; an empty list means everything is in place.
+   */
+  async copyParentExtensions(
+    parent: DbTarget,
+    branch: DbTarget,
+    parentLogin: { host: string; port: number; user: string; password: string },
+  ): Promise<string[]> {
+    const admin = adminLoginFromEnv();
+    const branchHost = branch.dbHost || 'postgres';
+    const branchPort = Number(branch.dbPort || 5432);
+    const names = await this.parentExtensionNames(parent, parentLogin).catch((err: any) => {
+      this.logger.warn(`Could not list the parent's extensions: ${err?.message}`);
+      return null;
+    });
+    if (names === null) return ['the parent\'s extensions could not be listed'];
+    const wanted = names.filter((n) => ALLOWED_EXTENSIONS.has(n));
+    const unsupported = names.filter((n) => !ALLOWED_EXTENSIONS.has(n));
+    const problems = unsupported.map((n) => `extension "${n}" is not installable in a branch`);
+    if (wanted.length === 0) return problems;
+    if (!(admin.user && branchHost === admin.host && branchPort === Number(admin.port))) {
+      return [...problems, `extensions (${wanted.join(', ')}) need the platform admin login, which does not reach this branch database`];
+    }
+    const client = new Client({
+      host: branchHost,
+      port: branchPort,
+      user: admin.user,
+      password: admin.password,
+      database: branch.dbName,
+      connectionTimeoutMillis: 10_000,
+    });
+    try {
+      await client.connect();
+      for (const name of wanted) {
+        try {
+          await client.query(`CREATE EXTENSION IF NOT EXISTS "${name}"`);
+        } catch (err: any) {
+          problems.push(`extension "${name}" could not be created (${String(err?.message ?? err).slice(0, 120)})`);
+        }
+      }
+    } catch (err: any) {
+      problems.push(`extensions (${wanted.join(', ')}) could not be created: ${String(err?.message ?? err).slice(0, 120)}`);
+    } finally {
+      await client.end().catch(() => undefined);
+    }
+    return problems;
+  }
+
+  private async parentExtensionNames(
+    parent: DbTarget,
+    login: { host: string; port: number; user: string; password: string },
+  ): Promise<string[]> {
+    const client = new Client({
+      host: login.host,
+      port: login.port,
+      user: login.user,
+      password: login.password,
+      database: parent.dbName,
+      connectionTimeoutMillis: 10_000,
+    });
+    await client.connect();
+    try {
+      const res = await client.query<{ extname: string }>(`select extname from pg_extension where extname <> 'plpgsql' order by 1`);
+      return res.rows.map((r) => r.extname);
+    } finally {
+      await client.end().catch(() => undefined);
+    }
+  }
 
   private async databaseSize(target: DbTarget): Promise<number> {
     const client = new Client({

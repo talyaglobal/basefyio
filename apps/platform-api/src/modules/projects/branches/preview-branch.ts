@@ -5,7 +5,8 @@
  */
 
 export type BranchDataMode = 'schema' | 'full';
-export type BranchSyncStatus = 'pending' | 'ready' | 'failed';
+/** `partial`: the branch exists but some objects of the parent were not copied (named in syncError). */
+export type BranchSyncStatus = 'pending' | 'ready' | 'partial' | 'failed';
 
 /** What the dashboard needs to show a project as a preview branch of another. */
 export interface PreviewBranch {

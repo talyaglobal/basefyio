@@ -47,7 +47,7 @@ export default function BranchesDocs() {
       <h2>In the dashboard</h2>
       <p>Open your project and choose <strong>Branches</strong>.</p>
       <ul>
-        <li><strong>New branch</strong> — enter a name such as <code>pr-42</code> or <code>staging</code> and choose <em>Schema only</em> or <em>Schema and data</em>. The branch appears in the list while it is being populated and shows <code>pending</code>, <code>ready</code> or <code>failed</code>; a failure shows its reason.</li>
+        <li><strong>New branch</strong> — enter a name such as <code>pr-42</code> or <code>staging</code> and choose <em>Schema only</em> or <em>Schema and data</em>. The branch appears in the list while it is being populated and shows <code>pending</code>, <code>ready</code>, <code>partial</code> or <code>failed</code>. The extensions of the parent (for example <code>vector</code>) are installed in the branch before the copy. <code>partial</code> means the branch exists but some objects were not copied; the message names them. A failure shows its reason.</li>
         <li>Open a branch like any other project, with its own tables, keys and connection details.</li>
         <li><strong>Delete</strong> — moves the branch to the trash, like any project. It is purged after 24 hours, and its name is free again immediately.</li>
       </ul>
