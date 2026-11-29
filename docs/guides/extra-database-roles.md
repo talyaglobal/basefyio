@@ -52,7 +52,7 @@ list (`GET /api/projects/:id/db-extra-roles`) never returns passwords. To read o
 the dashboard (Connect, Reveal). To issue a new one, rotate it with
 `PATCH /api/projects/:id/db-extra-roles/:roleId/password`.
 
-The same actions are available in the dashboard (Connect, Extra database users), in the CLI
+The same actions are available in the dashboard (Connect, "Database roles"; the Database > Roles tab lists them and links there), in the CLI
 (`basefyio db roles create|list|reset-password|drop`) and as MCP tools (`create_db_role`,
 `list_db_roles`, `reset_db_role_password`, `drop_db_role`). They need the `secrets:write`
 scope (`secrets:read` to list).

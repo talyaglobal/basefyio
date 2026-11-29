@@ -1103,10 +1103,10 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
 
       {/* Extra database users */}
       {conn.canResetDbPassword && (
-        <section className="space-y-3">
+        <section id="database-roles" className="space-y-3 scroll-mt-20">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <Users className="h-5 w-5" />
-            Extra database users
+            Database roles (extra users)
           </h2>
           <p className="text-sm text-muted-foreground">
             Named login roles for individual services or workers. Each role can be a member of{' '}

@@ -19,9 +19,10 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Plus, Trash2, RefreshCw } from 'lucide-react';
 import { RlsPolicyEditor } from '@/components/rls-policy-editor';
+import { DatabaseRolesPanel } from '@/components/database-roles-panel';
 import { friendlyError } from '@/lib/network-error';
 
-type Tab = 'indexes' | 'triggers' | 'functions' | 'extensions' | 'policies';
+type Tab = 'indexes' | 'triggers' | 'functions' | 'extensions' | 'policies' | 'roles';
 
 // Singular labels — plural forms are irregular, so a naive slice() mangles them
 // ("triggers" → "trigge", "indexes" → "indexx").
@@ -31,6 +32,7 @@ const TAB_SINGULAR: Record<Tab, string> = {
   functions: 'function',
   extensions: 'extension',
   policies: 'policy',
+  roles: 'role',
 };
 
 const FN_TEMPLATE = `CREATE OR REPLACE FUNCTION hello(name text)
@@ -68,8 +70,8 @@ export default function DatabasePage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async (t: Tab) => {
-    if (t === 'policies') {
-      // The policy editor loads its own data.
+    if (t === 'policies' || t === 'roles') {
+      // The policy editor and the roles panel load their own data.
       setRows([]);
       setLoading(false);
       return;
@@ -167,7 +169,7 @@ export default function DatabasePage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold tracking-tight">Database</h1>
         <div className="flex items-center gap-2">
-          {tab !== 'policies' && (
+          {tab !== 'policies' && tab !== 'roles' && (
             <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => load(tab)}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
@@ -177,7 +179,7 @@ export default function DatabasePage() {
               Install recommended extensions
             </Button>
           )}
-          {tab !== 'extensions' && tab !== 'policies' && (
+          {tab !== 'extensions' && tab !== 'policies' && tab !== 'roles' && (
             <Button size="sm" className="whitespace-nowrap" onClick={() => setDialogOpen(true)} data-tour="project-database-new">
               <Plus className="mr-1.5 h-4 w-4 shrink-0" />
               New {TAB_SINGULAR[tab]}
@@ -192,6 +194,7 @@ export default function DatabasePage() {
         {tabBtn({ t: 'functions', label: 'Functions', tourAnchor: 'project-database-tab-functions' })}
         {tabBtn({ t: 'extensions', label: 'Extensions', tourAnchor: 'project-database-tab-extensions' })}
         {tabBtn({ t: 'policies', label: 'Policies', tourAnchor: 'project-database-tab-policies' })}
+        {tabBtn({ t: 'roles', label: 'Roles', tourAnchor: 'project-database-tab-roles' })}
       </div>
 
       {tab === 'functions' && (
@@ -204,6 +207,8 @@ export default function DatabasePage() {
 
       {tab === 'policies' ? (
         <RlsPolicyEditor projectId={id} />
+      ) : tab === 'roles' ? (
+        <DatabaseRolesPanel projectId={id} />
       ) : loading ? (
         <div className="flex h-40 items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
