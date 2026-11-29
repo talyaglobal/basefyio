@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ConflictException,
+  NotFoundException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -390,6 +391,27 @@ export class DataEngineService implements OnModuleInit {
   /**
    * Register a new entity definition.
    */
+  /**
+   * Removes an entity definition (its schema versions go with it). Refused with 409 while the entity
+   * still holds documents, soft-deleted ones included: deleting the definition would orphan them.
+   */
+  async deleteEntityDefinition(projectId: string, entityName: string, countDocuments: () => Promise<number>) {
+    const def = await this.getEntityDefinition(projectId, entityName);
+    if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
+    const documents = await countDocuments();
+    if (documents > 0) {
+      throw new ConflictException(
+        `Entity "${entityName}" still holds ${documents} document(s). Delete them first, then delete the entity.`,
+      );
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.entityDefinition.delete({ where: { id: def.id } });
+      await tx.dataEngineOutbox.create({
+        data: { type: 'entity.deleted', projectId, entity: entityName, schemaVersion: 1 },
+      });
+    });
+  }
+
   async createEntityDefinition(
     projectId: string,
     data: {

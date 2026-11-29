@@ -212,6 +212,9 @@ curl -s -X POST ${apiUrl}/api/v1/projects/$PROJECT_ID/data/articles/search \\
         vectors can also be recomputed with <code>reembed</code>.
       </p>
 
+      <h3>Bulk insert and deleting an entity</h3>
+      <p><code>POST /api/projects/:projectId/data/:entity/bulk</code> takes <code>{`{ "documents": [ ... ] }`}</code> (1 to 500 objects) in one request. Every document is validated first: a bad one, named by its index, rejects the whole batch with <code>400</code> and nothing is written. If a write fails midway the answer is <code>207</code> with <code>inserted</code>, <code>failedIndex</code> and <code>error</code>. <code>DELETE /api/projects/:projectId/entities/:entity</code> answers <code>204</code> for an empty entity and <code>409</code> while it still holds documents.</p>
+
       <h2>SDK Usage</h2>
       <pre><code>{`import { createClient } from 'basefyio-js'
 

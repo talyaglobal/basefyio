@@ -34,6 +34,13 @@ Entity definition body:
 `logicalName` and `displayName` are required (400). The stored definition is
 `{ id, logicalName, displayName, storageStrategy, schemaVersion, fields, generatedByAI, description? }`.
 
+Bulk insert: `POST data/:entity/bulk` with `{ "documents": [ ... ] }` (1 to 500 objects). Every document is
+validated first; one bad document (named by its index) rejects the whole batch with `400` and nothing is
+written. If a write fails midway the answer is `207` with `inserted`, `failedIndex` and `error`.
+
+Delete an entity: `DELETE entities/:entity` answers `204` for an empty entity and `409` while it still
+holds documents (soft-deleted ones included); delete or purge the documents first.
+
 Querying `GET data/:entity` takes JSON-encoded parameters `filter` (an object matched against
 the document), `sort` (`{ "path": "createdAt", "direction": "desc" }`), `limit` (1 to 1000), `offset` or `cursor` (the `nextCursor` of the previous page; not both), and
 returns a page `{ data, total, hasMore, nextCursor? }`. A `limit`, `offset` or `cursor` that is not a whole number in range is a `400`. Records with equal sort values come back in a stable order (the id breaks ties), so paging never repeats or skips one. Document size, nesting depth and array length

@@ -20,7 +20,7 @@ import {
   NotImplementedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { parseFilterParam, parsePagingParams, parseSortParam } from './data-query-params';
+import { parseBulkDocuments, parseFilterParam, parsePagingParams, parseSortParam } from './data-query-params';
 import { validateDocument } from './document-validation';
 import { DataEngineService } from './data-engine.service';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
@@ -138,7 +138,57 @@ export class DataEngineController {
     return def;
   }
 
+  /** Delete an empty entity (409 while it holds documents, soft-deleted ones included). */
+  @PlanGate('db_write')
+  @Delete('entities/:entity')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteEntity(@Param('projectId') projectId: string, @Param('entity') entity: string) {
+    this.assertEngineAvailable();
+    await this.dataEngine.deleteEntityDefinition(projectId, entity, async () => {
+      const col = await this.collection(projectId, entity);
+      const page = await col.query({ entity, limit: 1, includeSoftDeleted: true });
+      return page.total;
+    });
+  }
+
   // ── Document CRUD ────────────────────────────────────
+
+  /**
+   * Insert up to 500 documents in one request: `{ "documents": [ ... ] }`. Every document is validated
+   * before the first is written, so a bad one (named by its index) rejects the whole batch with 400.
+   * If a write fails midway the answer is 207 with what was inserted and the failing index.
+   */
+  @PlanGate('db_write')
+  @Post('data/:entity/bulk')
+  async createRecordsBulk(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Body() body: { documents?: unknown },
+    @Res({ passthrough: true }) res: Response,
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    this.assertEngineAvailable();
+    const documents = parseBulkDocuments(body?.documents);
+    const col = await this.collection(projectId, entity);
+    const def = await this.dataEngine.getEntityDefinition(projectId, entity);
+    documents.forEach((doc, i) => {
+      try {
+        validateDocument(doc, def?.fields);
+      } catch (err: any) {
+        throw new BadRequestException(`documents[${i}]: ${err?.message ?? 'invalid document'}`);
+      }
+    });
+    const inserted: unknown[] = [];
+    for (let i = 0; i < documents.length; i++) {
+      try {
+        inserted.push(await col.insert(documents[i] as any, { userId: user?.sub }));
+      } catch (err: any) {
+        res.status(207);
+        return { inserted: inserted.length, failedIndex: i, error: String(err?.message ?? err), data: inserted };
+      }
+    }
+    return { inserted: inserted.length, data: inserted };
+  }
 
   @PlanGate('db_write')
   @Post('data/:entity')

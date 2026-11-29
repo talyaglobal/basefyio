@@ -1,5 +1,6 @@
 'use client';
 
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -275,6 +276,17 @@ export function EntityDocumentsPanel({ projectId, entityName }: { projectId: str
   }
 
   async function handleDeleteDoc(docId: string) {
+    const ok = await confirmDialog({
+      title: 'Delete document?',
+      description: (
+        <>
+          Document <code className="font-mono text-xs">{docId}</code> in <strong>{entityName}</strong> will be deleted.
+        </>
+      ),
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.projects.deleteDataEngineDocument(projectId, entityName, docId);
       toast.success('Document deleted');

@@ -151,3 +151,49 @@ describe('DataEngineController queues platform vectors after a write', () => {
     expect(jobs.afterWrite).not.toHaveBeenCalled();
   });
 });
+
+describe('DataEngineController bulk insert and entity delete (#175)', () => {
+  it('inserts every document of a valid batch and reports the count', async () => {
+    const insert = jest.fn(async (d: any) => ({ _id: String(d.n), ...d }));
+    const { ctrl } = build({ insert });
+    const res = { status: jest.fn() } as any;
+    const out: any = await ctrl.createRecordsBulk('p', 'note', { documents: [{ n: 1 }, { n: 2 }] }, res);
+    expect(out.inserted).toBe(2);
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(res.status).not.toHaveBeenCalled();
+  });
+
+  it('rejects the whole batch with 400 before writing anything when one document is not an object', async () => {
+    const insert = jest.fn();
+    const { ctrl } = build({ insert });
+    await expect(ctrl.createRecordsBulk('p', 'note', { documents: [{ n: 1 }, 'x' as any] }, { status: jest.fn() } as any)).rejects.toBeInstanceOf(BadRequestException);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('answers 207 with the failing index when a write fails midway', async () => {
+    const insert = jest.fn().mockResolvedValueOnce({ _id: 'a' }).mockRejectedValueOnce(new Error('boom'));
+    const { ctrl } = build({ insert });
+    const res = { status: jest.fn() } as any;
+    const out: any = await ctrl.createRecordsBulk('p', 'note', { documents: [{ n: 1 }, { n: 2 }, { n: 3 }] }, res);
+    expect(res.status).toHaveBeenCalledWith(207);
+    expect(out).toMatchObject({ inserted: 1, failedIndex: 1 });
+    expect(insert).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses to delete an entity that still holds documents, and deletes an empty one', async () => {
+    const notEmpty = build({ query: jest.fn().mockResolvedValue({ total: 3 }) });
+    const del = jest.fn();
+    (notEmpty.svc as any).deleteEntityDefinition = async (_p: string, _e: string, count: () => Promise<number>) => {
+      if ((await count()) > 0) throw new ConflictException('still holds documents');
+      del();
+    };
+    await expect(notEmpty.ctrl.deleteEntity('p', 'note')).rejects.toBeInstanceOf(ConflictException);
+    const empty = build({ query: jest.fn().mockResolvedValue({ total: 0 }) });
+    (empty.svc as any).deleteEntityDefinition = async (_p: string, _e: string, count: () => Promise<number>) => {
+      if ((await count()) > 0) throw new ConflictException('x');
+      del();
+    };
+    await empty.ctrl.deleteEntity('p', 'note');
+    expect(del).toHaveBeenCalledTimes(1);
+  });
+});

@@ -102,3 +102,21 @@ export function parsePagingParams(
   if (hasCursor) offset = wholeNumber(cursorRaw as string, 'cursor');
   return { limit, offset };
 }
+
+export const MAX_BULK_DOCUMENTS = 500;
+
+/** The `documents` array of a bulk insert: 1 to 500 plain objects. */
+export function parseBulkDocuments(raw: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new BadRequestException('"documents" must be a non-empty array');
+  }
+  if (raw.length > MAX_BULK_DOCUMENTS) {
+    throw new BadRequestException(`"documents" holds at most ${MAX_BULK_DOCUMENTS} items per request`);
+  }
+  raw.forEach((d, i) => {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) {
+      throw new BadRequestException(`documents[${i}] must be a JSON object`);
+    }
+  });
+  return raw as Record<string, unknown>[];
+}
