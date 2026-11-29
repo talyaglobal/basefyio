@@ -837,7 +837,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               </Button>
             </div>
             <pre tabIndex={0} aria-label="Code sample" className="max-h-[420px] overflow-auto px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <code className="whitespace-pre text-sm text-emerald-400">
+              <code className="whitespace-pre text-sm text-emerald-700 dark:text-emerald-400">
                 {shownEditorContent}
               </code>
             </pre>

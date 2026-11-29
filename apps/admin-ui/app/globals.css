@@ -10,7 +10,7 @@
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 214 89% 46%;
+    --primary: 214 89% 40%;
     --primary-foreground: 0 0% 100%;
     --secondary: 214 30% 93%;
     --secondary-foreground: 214 60% 20%;
@@ -18,11 +18,11 @@
     --muted-foreground: 214 20% 38%;
     --accent: 214 35% 91%;
     --accent-foreground: 214 60% 22%;
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
     --border: 214 25% 87%;
     --input: 214 25% 87%;
-    --ring: 214 89% 46%;
+    --ring: 214 89% 40%;
     --radius: 0.75rem;
 
     /* Refined glass tokens — neutral white, no colour tint */
