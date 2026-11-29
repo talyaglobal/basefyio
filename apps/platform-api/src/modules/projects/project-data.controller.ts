@@ -147,11 +147,11 @@ export class ProjectDataController {
   async updateRow(
     @Param('projectId') projectId: string,
     @Param('tableName') tableName: string,
-    @Body() body: { pkWhere: Record<string, unknown>; data: Record<string, unknown> },
+    @Body() body: { pkWhere: Record<string, unknown>; data: Record<string, unknown>; expected?: Record<string, unknown> },
     @Query('schema') schema?: string,
     @CurrentUser() user?: JwtPayload,
   ) {
-    const row = await this.dataService.updateRow(projectId, user?.sub, tableName, body.pkWhere, body.data, schema);
+    const row = await this.dataService.updateRow(projectId, user?.sub, tableName, body.pkWhere, body.data, schema, body.expected);
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.TABLE_ROW_UPDATED,

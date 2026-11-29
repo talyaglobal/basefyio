@@ -374,7 +374,7 @@ Secret keys (`bf_secret_…`) have the service key's rights and, like it, are ac
 | DELETE | `/api/projects/:projectId/tables/:tableName/columns/:columnName` | service | drop a column |
 | GET | `/api/projects/:projectId/tables/:tableName/rows` | service | `?page=&limit=&schema=&search=&orderBy=&orderDir=` — a page of rows |
 | POST | `/api/projects/:projectId/tables/:tableName/rows` | service | insert one row — the body is the row |
-| PUT | `/api/projects/:projectId/tables/:tableName/rows` | service | `{ pkWhere, data }` — update the row matching the primary-key values |
+| PUT | `/api/projects/:projectId/tables/:tableName/rows` | service | `{ pkWhere, data, expected? }` — update the row matching the primary-key values; with `expected` (column to the value last seen) the update is refused with `409` if one of those columns changed meanwhile |
 | DELETE | `/api/projects/:projectId/tables/:tableName/rows` | service | `{ pkWhere }` — delete the matching row |
 | POST | `/api/projects/:projectId/tables/:tableName/deduplicate-rows` | service | `{ keyColumns, preview? }` — delete rows that repeat the key, keeping one |
 | GET | `/api/projects/:projectId/tables/:tableName/foreign-keys` | service | foreign keys of a table |

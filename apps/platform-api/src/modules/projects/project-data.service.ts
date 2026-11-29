@@ -3,6 +3,7 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Pool, PoolClient } from 'pg';
@@ -684,6 +685,12 @@ export class ProjectDataService {
     pkWhere: Record<string, unknown>,
     data: Record<string, unknown>,
     schemaName?: string,
+    /**
+     * Optional compare-and-set: the values the editor last saw for the columns it is changing. When one
+     * has changed meanwhile the update is refused with 409 instead of silently overwriting the other edit.
+     * Compared as text, so the caller sends only columns whose text form is stable (not timestamps).
+     */
+    expected?: Record<string, unknown>,
   ) {
     const { pool } = await this.getProjectPool(projectId, ownerId);
     const client = await pool.connect();
@@ -716,19 +723,40 @@ export class ProjectDataService {
         whereValues = whereCols.map((k) => pkWhere[k]);
       }
 
+      const expectedCols = Object.keys(expected ?? {}).filter((k) => k !== ROW_ADDRESS_COLUMN);
+      for (const k of expectedCols) this.validateColumnName(k);
+      const expectedClause = expectedCols
+        .map((k) => ` AND "${k}"::text IS NOT DISTINCT FROM $${paramIdx++}::text`)
+        .join('');
+      const expectedValues = expectedCols.map((k) => {
+        const v = (expected as Record<string, unknown>)[k];
+        return v === null || v === undefined ? null : String(v);
+      });
+
       await client.query('SET LOCAL row_security = off');
       const result = await client.query(
-        `UPDATE ${qualified} SET ${setClause} WHERE ${whereClause} RETURNING *`,
-        [...setValues, ...whereValues],
+        `UPDATE ${qualified} SET ${setClause} WHERE ${whereClause}${expectedClause} RETURNING *`,
+        [...setValues, ...whereValues, ...expectedValues],
       );
 
-      if (result.rowCount === 0) throw new NotFoundException('Row not found');
+      if (result.rowCount === 0) {
+        if (expectedCols.length) {
+          // Tell "someone changed it" from "someone deleted it".
+          const exists = await client.query(`SELECT 1 FROM ${qualified} WHERE ${whereClause} LIMIT 1`, whereValues);
+          if (exists.rowCount) {
+            throw new ConflictException(
+              'This row was changed by someone else since you opened it. Reload the row and apply your edit again.',
+            );
+          }
+        }
+        throw new NotFoundException('Row not found');
+      }
       this.realtimeData.publishChange(projectId, {
         type: 'UPDATE', kind: 'table', entity: tableName, new: result.rows[0], old: pkWhere,
       });
       return result.rows[0];
     } catch (err: any) {
-      if (err instanceof NotFoundException) throw err;
+      if (err instanceof NotFoundException || err instanceof ConflictException) throw err;
       throw new BadRequestException(`Update failed: ${err.message}`);
     } finally {
       client.release();

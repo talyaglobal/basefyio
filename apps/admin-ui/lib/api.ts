@@ -1601,11 +1601,12 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
-    updateRow(projectId: string, tableName: string, pkWhere: Record<string, unknown>, data: Record<string, unknown>, schema?: string) {
+    /** `expected` holds the values the editor last saw for the changed columns; a mismatch answers 409. */
+    updateRow(projectId: string, tableName: string, pkWhere: Record<string, unknown>, data: Record<string, unknown>, schema?: string, expected?: Record<string, unknown>) {
       const qs = schema ? `?schema=${encodeURIComponent(schema)}` : '';
       return request<Record<string, unknown>>(`/projects/${projectId}/tables/${tableName}/rows${qs}`, {
         method: 'PUT',
-        body: JSON.stringify({ pkWhere, data }),
+        body: JSON.stringify(expected ? { pkWhere, data, expected } : { pkWhere, data }),
       });
     },
     deleteRow(projectId: string, tableName: string, pkWhere: Record<string, unknown>, schema?: string) {

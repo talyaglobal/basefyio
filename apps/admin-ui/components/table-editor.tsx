@@ -902,6 +902,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   // SQL that changed data or schema in any tab reloads the list and the rows too (#149).
   useLiveProjectRefresh(projectId, ['table.', 'sql.changed'], () => {
     void loadTables();
+    // A cell that is being edited keeps what the person typed: the rows reload once the editor closes.
+    if (editingCellRef.current) {
+      reloadAfterEditRef.current = true;
+      return;
+    }
     void reloadRows();
   });
 
@@ -1134,6 +1139,17 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appliedFilter, selected, sortBy, sortDir]);
 
+  const editingCellRef = useRef<{ rowIdx: number; field: string } | null>(null);
+  const reloadAfterEditRef = useRef(false);
+  useEffect(() => {
+    editingCellRef.current = editingCell;
+    if (!editingCell && reloadAfterEditRef.current) {
+      reloadAfterEditRef.current = false;
+      void reloadRows();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingCell]);
+
   async function reloadRows() {
     if (!selected) return;
     setDataLoading(true);
@@ -1266,15 +1282,25 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       return;
     }
 
+    // Send what this editor last saw so the server can refuse to overwrite someone else's edit. Only
+    // columns whose text form is stable are compared (not timestamps or JSON, which re-format).
+    const baseType = String(colInfo?.type ?? '').toLowerCase();
+    const comparable = /^(text|character|varchar|int|bigint|smallint|numeric|boolean|uuid|serial)/.test(baseType);
+    const expected = comparable ? { [editingCell.field]: oldVal === undefined ? null : oldVal } : undefined;
+
     try {
       await api.projects.updateRow(projectId, nameOf(selected), pkWhere, {
         [editingCell.field]: newVal,
-      }, schemaFor(selected));
+      }, schemaFor(selected), expected);
       toast.success('Cell updated');
       setEditingCell(null);
       reloadRows();
     } catch (err: any) {
       toast.error(err.message);
+      if (/changed by someone else/i.test(String(err?.message))) {
+        // Show the other person's value; the typed text stays in the editor so it is not lost.
+        void reloadRows();
+      }
     }
   }
 
