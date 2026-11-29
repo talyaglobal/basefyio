@@ -11,6 +11,7 @@ function project(over: Partial<Record<string, unknown>> = {}) {
     dbHost: 'postgres',
     dbPort: 5432,
     keycloakRealm: 'kb-one',
+    status: 'ACTIVE',
     ...over,
   };
 }
@@ -167,6 +168,49 @@ describe('PlatformHealthService', () => {
     });
     await svc.runDailyCheck();
     expect(raised[0].metadata.projects[0].nights).toBe(3);
+  });
+
+  it('raises nothing for a paused project with eight old failures', async () => {
+    const { svc, raised } = setup({
+      projects: [project({ slug: 'a', dbName: 'kb_a', keycloakRealm: 'kb-a', status: 'PAUSED' })],
+      databases: ['kb_a'],
+      realms: ['kb-a'],
+      activity: backupLog([1, 2, 3, 4, 5, 6, 7, 8].map((d) => ['a', false, d] as [string, boolean, number])),
+    });
+    await svc.runDailyCheck();
+    expect(raised).toEqual([]);
+  });
+
+  it('raises for an active project whose last three nights failed, ignoring a paused one', async () => {
+    const { svc, raised } = setup({
+      projects: [
+        project({ slug: 'a', dbName: 'kb_a', keycloakRealm: 'kb-a' }),
+        project({ slug: 'b', dbName: 'kb_b', keycloakRealm: 'kb-b', status: 'PAUSED' }),
+      ],
+      databases: ['kb_a', 'kb_b'],
+      realms: ['kb-a', 'kb-b'],
+      activity: backupLog([
+        ['a', false, 1], ['a', false, 2], ['a', false, 3],
+        ['b', false, 1], ['b', false, 2], ['b', false, 3],
+      ]),
+    });
+    await svc.runDailyCheck();
+    expect(raised).toHaveLength(1);
+    expect(raised[0].metadata.projects.map((p: any) => p.slug)).toEqual(['a']);
+  });
+
+  it('raises nothing for an active project with old failures but a success last night', async () => {
+    const { svc, raised } = setup({
+      projects: [project({ slug: 'a', dbName: 'kb_a', keycloakRealm: 'kb-a' })],
+      databases: ['kb_a'],
+      realms: ['kb-a'],
+      activity: backupLog([
+        ['a', true, 1],
+        ['a', false, 2], ['a', false, 3], ['a', false, 4], ['a', false, 5],
+      ]),
+    });
+    await svc.runDailyCheck();
+    expect(raised).toEqual([]);
   });
 
   it('ignores backup failures belonging to projects that are no longer live', async () => {

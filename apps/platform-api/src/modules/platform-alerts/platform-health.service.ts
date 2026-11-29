@@ -51,6 +51,7 @@ interface LiveProject {
   dbHost: string;
   dbPort: number;
   keycloakRealm: string;
+  status: string;
 }
 
 function nameList(projects: Array<{ slug: string }>): string {
@@ -84,6 +85,7 @@ export class PlatformHealthService {
           dbHost: true,
           dbPort: true,
           keycloakRealm: true,
+          status: true,
         },
       })) as LiveProject[];
       if (projects.length === 0) return;
@@ -173,8 +175,15 @@ export class PlatformHealthService {
   /**
    * A project whose last {@link BACKUP_FAILURE_STREAK} nightly backups all
    * failed, with no success since, has no recoverable copy of its data.
+   *
+   * Only ACTIVE projects count: that is the exact set the 03:00 job backs up
+   * (ProjectExportService.runDailyAutoBackups). A PAUSED project has no
+   * nightly attempt, so failures logged before it was paused are history, not
+   * a current streak.
    */
-  private async checkBackups(projects: LiveProject[]): Promise<void> {
+  private async checkBackups(allProjects: LiveProject[]): Promise<void> {
+    const projects = allProjects.filter((p) => p.status === 'ACTIVE');
+    if (projects.length === 0) return;
     const since = new Date(Date.now() - BACKUP_WINDOW_DAYS * 24 * 60 * 60 * 1000);
     const rows = await this.prisma.projectActivityLog.findMany({
       where: { createdAt: { gte: since }, title: { in: [AUTO_BACKUP_FAILED, AUTO_BACKUP_DONE] } },
