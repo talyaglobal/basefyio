@@ -28,13 +28,13 @@ export function countOf(n: number | null | undefined, noun: string): string {
 export function projectStatusBadgeClass(status: string | null | undefined): string {
   switch (status) {
     case 'ACTIVE':
-      return 'bg-teal-500 text-white border-transparent hover:bg-teal-500';
+      return 'bg-teal-700 text-white border-transparent hover:bg-teal-700';
     case 'PAUSED':
-      return 'bg-amber-500 text-white border-transparent hover:bg-amber-500';
+      return 'bg-amber-700 text-white border-transparent hover:bg-amber-700';
     case 'DEACTIVATED':
-      return 'bg-slate-400 text-white border-transparent hover:bg-slate-400';
+      return 'bg-slate-600 text-white border-transparent hover:bg-slate-600';
     case 'DELETED':
-      return 'bg-red-500 text-white border-transparent hover:bg-red-500';
+      return 'bg-red-700 text-white border-transparent hover:bg-red-700';
     default:
       return '';
   }
