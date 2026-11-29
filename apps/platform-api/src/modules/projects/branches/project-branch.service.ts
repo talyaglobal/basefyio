@@ -508,13 +508,16 @@ export class ProjectBranchService {
 }
 
 /**
- * "already exists" errors are the bootstrap colliding with the parent's copy and are harmless.
+ * "already exists" errors are the bootstrap colliding with the parent's copy and are harmless. So are
+ * "must be owner of extension X": the branch role cannot COMMENT ON an extension the platform admin
+ * installed before the restore (copyParentExtensions); a really missing extension fails differently
+ * ("permission denied to create extension").
  * Anything else (a missing extension, a type that depends on one) means objects were NOT copied,
  * so name them instead of calling the branch clean.
  */
 export function describeIgnoredRestoreErrors(stderr: string, count: string | number): string {
   const messages = [...stderr.matchAll(/^pg_restore: error: .*?\bERROR:\s+(.+)$/gm)].map((m) => m[1].trim());
-  const real = [...new Set(messages.filter((m) => !/already exists/i.test(m)))];
+  const real = [...new Set(messages.filter((m) => !/already exists|must be owner of extension/i.test(m)))];
   if (real.length === 0) {
     return `pg_restore ignored ${count} error(s), all objects the project bootstrap had already created`;
   }

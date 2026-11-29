@@ -233,6 +233,19 @@ describe('describeIgnoredRestoreErrors (#177)', () => {
     expect(describeIgnoredRestoreErrors(stderr, 1)).toMatch(/all objects the project bootstrap had already created/);
   });
 
+  it('stays neutral for "must be owner of extension" (the extension was installed before the restore)', () => {
+    const stderr = [
+      'pg_restore: error: could not execute query: ERROR:  must be owner of extension vector',
+      'pg_restore: error: could not execute query: ERROR:  must be owner of extension pg_trgm',
+    ].join('\n');
+    expect(describeIgnoredRestoreErrors(stderr, 2)).toMatch(/all objects the project bootstrap had already created/);
+  });
+
+  it('still flags an extension that could not be created at all', () => {
+    const stderr = 'pg_restore: error: could not execute query: ERROR:  permission denied to create extension "postgis"';
+    expect(describeIgnoredRestoreErrors(stderr, 1)).toMatch(/^Partial copy/);
+  });
+
   it('names objects that were not copied', () => {
     const stderr = [
       'pg_restore: error: could not execute query: ERROR:  type "public.vector" does not exist',
