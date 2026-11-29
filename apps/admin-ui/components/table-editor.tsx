@@ -1300,6 +1300,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       if (/changed by someone else/i.test(String(err?.message))) {
         // Show the other person's value; the typed text stays in the editor so it is not lost.
         void reloadRows();
+      } else if (/row not found/i.test(String(err?.message))) {
+        // Deleted by someone else meanwhile: close the editor and drop the phantom row and its count.
+        setEditingCell(null);
+        void reloadRows();
+        void loadTables();
       }
     }
   }
@@ -1367,7 +1372,20 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       toast.error('Cannot delete: row has no identifiable columns');
       return;
     }
-    if (!(await confirmDialog({ title: 'Delete row', description: 'Delete this row?', destructive: true }))) return;
+    const rowLabel = Object.entries(pkWhere)
+      .filter(([k]) => k !== '_bf_ctid')
+      .map(([k, v]) => `${k} = ${v === null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+      .join(', ');
+    if (
+      !(await confirmDialog({
+        title: 'Delete row',
+        description: rowLabel
+          ? `Delete the row where ${rowLabel} from "${nameOf(selected)}"?`
+          : `Delete this row from "${nameOf(selected)}"?`,
+        confirmText: 'Delete',
+        destructive: true,
+      }))
+    ) return;
 
     try {
       await api.projects.deleteRow(projectId, nameOf(selected), pkWhere, schemaFor(selected));
@@ -1376,6 +1394,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       loadTables();
     } catch (err: any) {
       toast.error(err.message);
+      // Someone else already deleted it: drop the stale row from the grid and the counter.
+      if (/not found/i.test(String(err?.message))) {
+        reloadRows();
+        loadTables();
+      }
     }
   }
 

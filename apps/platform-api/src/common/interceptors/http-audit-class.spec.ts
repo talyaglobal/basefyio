@@ -1,0 +1,50 @@
+import { classifyHttpAudit } from './http-audit-class';
+
+const P = '3f2c6d3e-1b1a-4c5e-9d2b-0a1b2c3d4e5f';
+
+describe('classifyHttpAudit (#188)', () => {
+  it('keeps a plain successful read LOW and names the resource', () => {
+    expect(classifyHttpAudit({ method: 'GET', path: '/api/projects', success: true, statusCode: 200 })).toEqual({
+      severity: 'LOW', event: null, resourceType: 'projects', resourceId: null,
+    });
+  });
+
+  it('does not call a failed GET an attack: 404 is LOW, a refused read MEDIUM', () => {
+    expect(classifyHttpAudit({ method: 'GET', path: `/api/projects/${P}`, success: false, statusCode: 404 }).severity).toBe('LOW');
+    expect(classifyHttpAudit({ method: 'GET', path: `/api/projects/${P}`, success: false, statusCode: 403 }).severity).toBe('MEDIUM');
+  });
+
+  it('keeps a refused write HIGH and an ordinary successful write MEDIUM', () => {
+    expect(classifyHttpAudit({ method: 'DELETE', path: '/api/teams/t1', success: false, statusCode: 403 }).severity).toBe('HIGH');
+    expect(classifyHttpAudit({ method: 'PATCH', path: `/api/projects/${P}`, success: true, statusCode: 200 }).severity).toBe('MEDIUM');
+  });
+
+  it('flags a permanent project deletion CRITICAL with its id and event', () => {
+    expect(classifyHttpAudit({ method: 'DELETE', path: `/api/projects/${P}/permanent`, success: true, statusCode: 204 })).toEqual({
+      severity: 'CRITICAL', event: 'project.deleted.permanent', resourceType: 'project', resourceId: P,
+    });
+  });
+
+  it('marks a refused sensitive action as failed but just as serious', () => {
+    const c = classifyHttpAudit({ method: 'DELETE', path: `/api/projects/${P}/permanent`, success: false, statusCode: 403 });
+    expect(c.severity).toBe('CRITICAL');
+    expect(c.event).toBe('project.deleted.permanent.failed');
+  });
+
+  it.each([
+    ['POST', `/api/account/api-tokens/${P}/roll`, 'api_token.rolled', 'HIGH', 'api_token'],
+    ['DELETE', `/api/account/api-tokens/${P}`, 'api_token.revoked', 'HIGH', 'api_token'],
+    ['POST', `/api/projects/${P}/deactivate`, 'project.deactivated', 'HIGH', 'project'],
+    ['PUT', `/api/projects/${P}/auth/config`, 'auth_config.updated', 'HIGH', 'auth_config'],
+    ['PATCH', `/api/projects/${P}/db-password`, 'project.db_password.reset', 'HIGH', 'database_password'],
+    ['PUT', `/api/projects/${P}/extensions`, 'extension.changed', 'MEDIUM', 'extension'],
+    ['DELETE', `/api/projects/${P}`, 'project.deleted', 'HIGH', 'project'],
+  ])('%s %s is %s', (method, path, event, severity, resourceType) => {
+    expect(classifyHttpAudit({ method, path, success: true, statusCode: 200 })).toMatchObject({ event, severity, resourceType });
+  });
+
+  it('names the resource behind a project sub-route', () => {
+    expect(classifyHttpAudit({ method: 'POST', path: `/api/projects/${P}/branches`, success: true }).resourceType).toBe('branch');
+    expect(classifyHttpAudit({ method: 'POST', path: `/api/projects/${P}/storage/buckets`, success: true }).resourceType).toBe('storage');
+  });
+});

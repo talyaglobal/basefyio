@@ -12,6 +12,7 @@ import { PrismaClient } from '@prisma/client';
 import { Observable, tap, catchError, throwError } from 'rxjs';
 import { AuditSinkService } from '../audit/audit-sink.service';
 import { toAuditEvent } from '../audit/audit-event';
+import { classifyHttpAudit } from './http-audit-class';
 
 @Injectable()
 export class AuditLogInterceptor implements NestInterceptor {
@@ -89,13 +90,16 @@ export class AuditLogInterceptor implements NestInterceptor {
     const path = (input.metadataJson?.url as string | undefined) || '';
     const method = (input.metadataJson?.method as string | undefined) || '';
     const statusCode = input.metadataJson?.statusCode as number | undefined;
+    const ipAddress = (input.metadataJson?.ipAddress as string | undefined) ?? null;
+    const userAgent = (input.metadataJson?.userAgent as string | undefined) ?? null;
+    const classified = classifyHttpAudit({ method, path, success: input.success, statusCode });
 
     const beforeSnapshot: Prisma.InputJsonValue = {
       audit: 'basefyio.http',
       snapshot: 'before',
       note: 'HTTP access audit: no domain entity diff; request context is recorded in After.',
       action: input.action,
-      resourceType: input.resourceType,
+      resourceType: classified.resourceType,
     };
 
     const afterSnapshot: Prisma.InputJsonValue = {
@@ -106,6 +110,9 @@ export class AuditLogInterceptor implements NestInterceptor {
       statusCode: statusCode ?? null,
       latencyMs: input.latencyMs,
       success: input.success,
+      event: classified.event,
+      ipAddress,
+      userAgent,
     };
 
     let row: { id: string; createdAt: Date } | null = null;
@@ -116,9 +123,9 @@ export class AuditLogInterceptor implements NestInterceptor {
           actorUserId: input.actorUserId,
           actorRole: input.actorRole,
           action: input.action,
-          resourceType: input.resourceType,
-          resourceId: null,
-          severity: input.success ? 'LOW' : 'HIGH',
+          resourceType: classified.resourceType,
+          resourceId: classified.resourceId,
+          severity: classified.severity,
           success: input.success,
           beforeJson: beforeSnapshot,
           afterJson: afterSnapshot,
@@ -127,6 +134,9 @@ export class AuditLogInterceptor implements NestInterceptor {
             method: input.metadataJson?.method,
             url: input.metadataJson?.url,
             statusCode: input.metadataJson?.statusCode,
+            event: classified.event,
+            ipAddress,
+            userAgent,
           } as Prisma.InputJsonValue,
         },
       });
@@ -146,9 +156,9 @@ export class AuditLogInterceptor implements NestInterceptor {
           actorUserId: input.actorUserId,
           actorRole: input.actorRole,
           action: input.action,
-          resourceType: input.resourceType,
-          resourceId: null,
-          severity: input.success ? 'LOW' : 'HIGH',
+          resourceType: classified.resourceType,
+          resourceId: classified.resourceId,
+          severity: classified.severity,
           success: input.success,
           latencyMs: input.latencyMs,
           method,
@@ -207,6 +217,8 @@ export class AuditLogInterceptor implements NestInterceptor {
               method,
               url: url.split('?')[0],
               statusCode: response?.statusCode,
+              ipAddress: request?.ip ?? null,
+              userAgent: request?.headers?.['user-agent'] ?? null,
             },
           });
         }
@@ -226,6 +238,8 @@ export class AuditLogInterceptor implements NestInterceptor {
               method,
               url: url.split('?')[0],
               statusCode: this.failureStatus(err),
+              ipAddress: request?.ip ?? null,
+              userAgent: request?.headers?.['user-agent'] ?? null,
             },
           });
         }
