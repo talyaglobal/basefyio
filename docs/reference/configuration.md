@@ -433,7 +433,7 @@ these is passed by either compose file today; use an override.
 |---|---|---|---|
 | `BACKUP_ENC_KEY` | unset | no / no | 32 bytes (base64 or 64 hex). Encrypts off-site copies and, with `BACKUP_ENCRYPT_LOCAL`, the nightly archive. Keep a copy off the server. Separate from `DB_CRED_ENC_KEY` so each can rotate alone. |
 | `BACKUP_ENCRYPT_LOCAL` | off | no / no | Also store the nightly archive encrypted (`.enc`) in the local object store. |
-| `BACKUP_S3_ENDPOINT` | unset | no / no | S3-compatible endpoint for off-site copies. With `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY` it turns copies on; a partial set is reported as misconfigured. |
+| `BACKUP_S3_ENDPOINT` | unset | no / no | S3-compatible endpoint for off-site copies. With `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY` it turns copies on; a partial set is reported as misconfigured. The `BACKUP_S3_*` settings, `BACKUP_ENC_KEY` and `BACKUP_OFFSITE_ALLOW_PLAINTEXT` also cover the document-store backups (under `<prefix>docstore/`, with retention there; see [DOCUMENT_STORE_BACKUP.md](../ops/document-store-backup.md#off-site-copy)). |
 | `BACKUP_S3_BUCKET` | unset | no / no | Remote bucket. |
 | `BACKUP_S3_ACCESS_KEY` / `BACKUP_S3_SECRET_KEY` | unset | no / no | Its credentials. |
 | `BACKUP_S3_REGION` | `us-east-1` | no / no | Signing region. |

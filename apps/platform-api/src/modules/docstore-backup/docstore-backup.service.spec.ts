@@ -4,7 +4,8 @@ import { BSON } from 'mongodb';
 import { countBsonDocuments } from './bson-frames';
 import { DOCSTORE_BACKUP_BUCKET, manifestKey, runIdFor } from './docstore-backup-layout';
 import { DOCSTORE_BACKUP_FAILED, DOCSTORE_BACKUP_STALE, readDocstoreBackupSettings } from './docstore-backup.service';
-import { buildService } from './docstore-backup.fakes-spec';
+import { buildService, memoryRemote } from './docstore-backup.fakes-spec';
+import { DOCSTORE_BACKUP_OFFSITE_FAILED, OffsiteConnection } from './docstore-backup-offsite.service';
 
 const MONGO = {
   'dataEngine.provider': 'mongodb',
@@ -70,8 +71,10 @@ function fakeMongo(
 
 const NOW = new Date('2026-11-28T02:30:00.000Z');
 
-function setup(opts: Parameters<typeof fakeMongo>[1] & { redisSet?: 'OK' | null; config?: Record<string, unknown> } = {}) {
-  const built = buildService({ config: opts.config ?? MONGO, redisSet: opts.redisSet });
+function setup(
+  opts: Parameters<typeof fakeMongo>[1] & { redisSet?: 'OK' | null; config?: Record<string, unknown>; offsite?: OffsiteConnection } = {},
+) {
+  const built = buildService({ config: opts.config ?? MONGO, redisSet: opts.redisSet, offsite: opts.offsite });
   const mongo = fakeMongo({ projects: [{ _id: 1, a: 'x' }, { _id: 2, b: [1, 2] }], logs: [] }, opts);
   built.service.createClient = () => mongo.client as any;
   built.service.now = () => NOW;
@@ -123,7 +126,7 @@ describe('DocstoreBackupService', () => {
     expect(alerts.resolve).toHaveBeenCalledWith(DOCSTORE_BACKUP_FAILED);
     expect(alerts.raise).not.toHaveBeenCalled();
     expect(await service.list()).toEqual([
-      expect.objectContaining({ id, consistent: true, collections: expect.arrayContaining([{ name: 'projects', documents: 2, bytes: body.length }]) }),
+      expect.objectContaining({ id, consistent: true, collections: expect.arrayContaining([{ name: 'projects', documents: 2, bytes: body.length }]), offsite: null }),
     ]);
   });
 
@@ -216,5 +219,47 @@ describe('DocstoreBackupService', () => {
     service.now = () => new Date(NOW.getTime() + 3_600_000);
     await service.checkFreshness();
     expect(alerts.resolve).toHaveBeenCalledWith(DOCSTORE_BACKUP_STALE);
+  });
+
+  describe('off-site copy', () => {
+    const ROOT = 'basefyio/docstore/';
+    const connection = (remote: ReturnType<typeof memoryRemote>): OffsiteConnection => ({
+      kind: 'enabled',
+      target: { remote, root: ROOT, key: null, timeoutMs: 10_000 },
+    });
+
+    it('copies the verified run and lists it as off-site', async () => {
+      const remote = memoryRemote();
+      const { service, alerts } = setup({ replicated: true, offsite: connection(remote) });
+      const manifest = await service.run();
+      expect(remote.puts[remote.puts.length - 1]).toBe(`${ROOT}${manifestKey(manifest.id)}`);
+      expect(alerts.resolve).toHaveBeenCalledWith(DOCSTORE_BACKUP_OFFSITE_FAILED);
+      expect(await service.list()).toEqual([expect.objectContaining({ id: manifest.id, offsite: true })]);
+    });
+
+    it('a failed copy neither fails nor removes the local backup, and the hourly check heals it', async () => {
+      const remote = memoryRemote();
+      remote.failPut = () => true;
+      const { service, storage, alerts } = setup({ replicated: true, offsite: connection(remote) });
+      const manifest = await service.run();
+      expect(storage.objects.has(`${DOCSTORE_BACKUP_BUCKET}|${manifestKey(manifest.id)}`)).toBe(true);
+      expect(alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ kind: DOCSTORE_BACKUP_OFFSITE_FAILED, severity: 'critical' }));
+      expect(alerts.raise).not.toHaveBeenCalledWith(expect.objectContaining({ kind: DOCSTORE_BACKUP_FAILED }));
+      expect(await service.list()).toEqual([expect.objectContaining({ id: manifest.id, offsite: false })]);
+
+      remote.failPut = undefined;
+      alerts.resolve.mockClear();
+      await service.checkFreshness();
+      expect(remote.objects.has(`${ROOT}${manifestKey(manifest.id)}`)).toBe(true);
+      expect(alerts.resolve).toHaveBeenCalledWith(DOCSTORE_BACKUP_OFFSITE_FAILED);
+    });
+
+    it('shows offsite=false, not an error, when the remote cannot be listed', async () => {
+      const remote = memoryRemote();
+      const { service } = setup({ replicated: true, offsite: connection(remote) });
+      await service.run();
+      remote.failList = true;
+      expect(await service.list()).toEqual([expect.objectContaining({ offsite: false })]);
+    });
   });
 });

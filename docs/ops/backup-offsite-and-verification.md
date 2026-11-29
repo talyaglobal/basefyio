@@ -26,6 +26,7 @@ files into something you can rely on:
 | `bf-platform-pitr/_cluster/wal/<segment>.gz` | `pitr/_cluster/wal/<segment>.gz.enc` |
 | `bf-platform-pitr/<projectId>/base/<stamp>.dump` | `pitr/<projectId>/base/<stamp>.dump.enc` |
 | — | `manifests/<timestamp>.json`, one per reconcile run |
+| `bf-platform-docstore-backups/<runId>/…` | `docstore/<runId>/….enc` (document-store backups, see below) |
 
 Each artifact is copied right after the job that produced it, while the file is
 still on disk. A nightly **reconcile** at 05:00 UTC lists both sides and copies
@@ -34,9 +35,15 @@ one even after a bad night. WAL therefore reaches the remote bucket within
 about fifteen minutes of being written (`archive_timeout` 5 min + the shipping
 interval).
 
-Nothing is ever deleted remotely. Retention off-site is the bucket's lifecycle
-rule, and the credentials can be write-only — a host that is compromised cannot
-erase its own backups.
+The archive and PITR copies are never deleted remotely. Retention for them is
+the bucket's lifecycle rule, and the credentials can be write-only — a host that
+is compromised cannot erase its own backups.
+
+The document-store backups use the same settings and encryption but have their
+own copier (after each nightly run and hourly) and their own retention under
+`docstore/` only; see
+[Off-site copy](./document-store-backup.md#off-site-copy) for the permissions it
+needs and what happens with write-only credentials.
 
 ### Configuration
 
@@ -77,6 +84,19 @@ BACKUP_S3_SECRET_KEY=…
 BACKUP_S3_REGION=fsn1
 BACKUP_S3_PATH_STYLE=true
 ```
+
+#### Cloudflare R2
+
+```
+BACKUP_S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+BACKUP_S3_BUCKET=my-basefyio-backups
+BACKUP_S3_ACCESS_KEY=…
+BACKUP_S3_SECRET_KEY=…
+BACKUP_S3_REGION=auto
+BACKUP_S3_PATH_STYLE=true
+```
+
+Create the bucket in the Cloudflare dashboard first.
 
 #### AWS S3
 

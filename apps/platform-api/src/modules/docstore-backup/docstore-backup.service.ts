@@ -11,6 +11,7 @@ import { StorageService } from '../storage/storage.service';
 import { RedisService } from '../redis/redis.service';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 import { BsonFrameCounter } from './bson-frames';
+import { DocstoreBackupOffsiteService } from './docstore-backup-offsite.service';
 import {
   DOCSTORE_BACKUP_BUCKET,
   DocstoreBackupManifest,
@@ -68,6 +69,8 @@ export interface BackupListItem {
   finishedAt: string;
   consistent: boolean;
   collections: { name: string; documents: number; bytes: number }[];
+  /** Copied to the off-site bucket; null when off-site copies are not configured. */
+  offsite: boolean | null;
 }
 
 class SnapshotRefused extends Error {}
@@ -101,6 +104,7 @@ export class DocstoreBackupService {
     private readonly storage: StorageService,
     private readonly redis: RedisService,
     private readonly alerts: PlatformAlertsService,
+    private readonly offsite: DocstoreBackupOffsiteService,
   ) {}
 
   settings(): DocstoreBackupSettings {
@@ -157,8 +161,14 @@ export class DocstoreBackupService {
     const age = this.now().getTime() - newest;
     if (age <= STALE_AFTER_MS) {
       await this.alerts.resolve(DOCSTORE_BACKUP_STALE);
-      return;
+    } else {
+      await this.raiseStale(age, newest);
     }
+    // Heals a copy that the nightly run missed (remote down, timeout, restart).
+    if (!this.running) await this.copyOffsite();
+  }
+
+  private async raiseStale(age: number, newest: number): Promise<void> {
     await this.alerts.raise({
       kind: DOCSTORE_BACKUP_STALE,
       severity: 'critical',
@@ -174,6 +184,15 @@ export class DocstoreBackupService {
 
   async list(): Promise<BackupListItem[]> {
     const runs = summariseRuns((await this.listObjects('')).map((o) => o.name)).filter((r) => r.complete);
+    let remote: Set<string> | null = null;
+    let remoteUnknown = false;
+    try {
+      remote = await this.offsite.remoteCompleteRuns();
+    } catch (err: any) {
+      // Unknown is shown as "not copied": nothing claims an off-site copy it cannot see.
+      remoteUnknown = true;
+      this.logger.warn(`Off-site bucket could not be listed: ${err.message}`);
+    }
     const out: BackupListItem[] = [];
     for (const run of runs) {
       try {
@@ -184,6 +203,7 @@ export class DocstoreBackupService {
           finishedAt: m.finishedAt,
           consistent: m.consistent,
           collections: m.collections.map((c) => ({ name: c.name, documents: c.documents, bytes: c.bytes })),
+          offsite: remoteUnknown ? false : remote ? remote.has(m.id) : null,
         });
       } catch (err: any) {
         this.logger.warn(`Unreadable manifest in run ${run.id}: ${err.message}`);
@@ -216,6 +236,8 @@ export class DocstoreBackupService {
           `consistent=${manifest.consistent}, removed ${removed} old run(s)`,
       );
       await this.alerts.resolve(DOCSTORE_BACKUP_FAILED);
+      // After the local run is verified and resolved: a failed copy cannot fail or remove it.
+      await this.copyOffsite();
       return manifest;
     } catch (err: any) {
       if (err instanceof ConflictException) throw err;
@@ -233,6 +255,15 @@ export class DocstoreBackupService {
     } finally {
       this.running = false;
       if (lease) await lease.release().catch(() => undefined);
+    }
+  }
+
+  /** Off-site copy of the complete runs; never throws (failures raise their own alert). */
+  private async copyOffsite(): Promise<void> {
+    try {
+      await this.offsite.sync(this.settings().retentionDays, this.now());
+    } catch (err: any) {
+      this.logger.error(`Document-store off-site copy failed: ${err?.message}`);
     }
   }
 

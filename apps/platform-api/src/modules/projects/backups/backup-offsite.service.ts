@@ -102,6 +102,24 @@ export function readOffsiteSetup(env: NodeJS.ProcessEnv, key: Buffer | null): Of
   };
 }
 
+/** The off-site setup of this process: BACKUP_S3_* plus BACKUP_ENC_KEY. Shared by every off-site copier. */
+export function loadOffsiteSetup(env: NodeJS.ProcessEnv = process.env): OffsiteSetup {
+  return readOffsiteSetup(env, getBackupKey());
+}
+
+/** The S3 client for an enabled setup. Generic S3 (SigV4); nothing provider-specific. */
+export function createOffsiteClient(config: OffsiteConfig): Minio.Client {
+  return new Minio.Client({
+    endPoint: config.endPoint,
+    port: config.port,
+    useSSL: config.useSSL,
+    accessKey: config.accessKey,
+    secretKey: config.secretKey,
+    region: config.region,
+    pathStyle: config.pathStyle,
+  });
+}
+
 /** Where a local object lands in the remote bucket. Mirrors the local layout so an operator recognises it. */
 export function remoteKeyFor(prefix: string, localBucket: string, localKey: string, encrypted: boolean): string {
   const base =
@@ -182,19 +200,8 @@ export class BackupOffsiteService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
   ) {
-    this.setup = readOffsiteSetup(process.env, getBackupKey());
-    this.client =
-      this.setup.kind === 'enabled'
-        ? new Minio.Client({
-            endPoint: this.setup.config.endPoint,
-            port: this.setup.config.port,
-            useSSL: this.setup.config.useSSL,
-            accessKey: this.setup.config.accessKey,
-            secretKey: this.setup.config.secretKey,
-            region: this.setup.config.region,
-            pathStyle: this.setup.config.pathStyle,
-          })
-        : null;
+    this.setup = loadOffsiteSetup();
+    this.client = this.setup.kind === 'enabled' ? createOffsiteClient(this.setup.config) : null;
   }
 
   async onModuleInit() {

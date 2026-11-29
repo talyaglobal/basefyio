@@ -10,8 +10,9 @@ What this covers, and what it does not:
 - Recovery is **operator-assisted**: an operator restores a run on request, with the steps below.
 - There is no self-service restore, no per-project restore tool and no point-in-time recovery;
   a restore brings back the state of one nightly run.
-- The backup lives in the same object store as the platform's other backups. It is not part of
-  the off-site copy (see [off-site copies](./backup-offsite-and-verification.md)).
+- The backup lives in the same object store as the platform's other backups. When off-site copies
+  are configured (`BACKUP_S3_*`), every complete run is also copied to the remote bucket; see
+  [Off-site copy](#off-site-copy).
 
 ## How a run works
 
@@ -43,16 +44,66 @@ Layout in the bucket `bf-platform-docstore-backups`:
 |---|---|---|
 | `docstore_backup_failed` (critical) | a run failed: connection, upload, verification or retention | the next successful run |
 | `docstore_backup_stale` (critical) | hourly check: the newest complete backup is older than 36 hours | the next check that finds a fresh one |
+| `docstore_backup_offsite_failed` (critical) | a run could not be copied off-site, or the remote bucket could not be listed | the next pass that leaves every complete run copied |
 
 When no backup exists yet (a new installation), the hourly check starts one instead of alerting.
 
 ## Console routes (platform admin only)
 
 `GET /api/admin/document-store/backups` lists the complete runs, newest first:
-`[{ id, startedAt, finishedAt, consistent, collections: [{ name, documents, bytes }] }]`.
+`[{ id, startedAt, finishedAt, consistent, collections: [{ name, documents, bytes }], offsite }]`.
+`offsite` is `true` when the run is complete in the remote bucket, `false` when it is not (or the
+bucket cannot be listed right now), and `null` when off-site copies are not configured.
 
 `POST /api/admin/document-store/backups/run` starts a run now and answers with its manifest.
 It answers `409` while a run is in progress and `400` when MongoDB is not the document store.
+
+## Off-site copy
+
+The run uses the off-site settings of the project archives (`BACKUP_S3_*`, `BACKUP_ENC_KEY`,
+`BACKUP_OFFSITE_ALLOW_PLAINTEXT`; see [off-site copies](./backup-offsite-and-verification.md)).
+Nothing else is configured for it. With the variables unset the copy does nothing; a partial set
+is the existing "misconfigured" report at start (log and one ROOT alert), and nothing is copied.
+
+- **When:** right after a verified run, and on every hourly freshness check, so a copy that a
+  remote outage or a restart missed heals within the hour.
+- **What:** every complete local run whose manifest is not in the remote bucket. Objects that
+  already arrived with the right size are kept, the others are uploaded again, and the manifest
+  goes last: a remote run without a manifest is incomplete, as locally.
+- **Where:** `<BACKUP_S3_PREFIX>docstore/<runId>/…`, with the local keys (default prefix
+  `basefyio/`, so `basefyio/docstore/2026-11-28T023000Z/manifest.json`).
+- **Encryption:** the same policy as the archives. With `BACKUP_ENC_KEY` set, every object
+  (manifest included) is encrypted in the `BFENC1` format and gets the `.enc` suffix. Without a
+  key, nothing is copied unless `BACKUP_OFFSITE_ALLOW_PLAINTEXT=true`.
+- **Check:** after each upload the remote object's size must equal the bytes sent (and its
+  recorded plain size the local size). The S3 client sends `Content-MD5` with every request body,
+  so the provider rejects a body damaged in transit.
+- **Failure:** never fails or deletes the local backup; it raises `docstore_backup_offsite_failed`.
+- **State:** the remote listing itself; nothing is recorded in the database.
+- **Retention:** the local rule (`DOCSTORE_BACKUP_RETENTION_DAYS`, newest complete run always
+  kept, incomplete runs older than two days removed), applied to the remote runs. Only keys under
+  `<BACKUP_S3_PREFIX>docstore/` are listed or deleted; the project archives and WAL there are
+  never touched.
+
+Permissions the remote credentials need under `<BACKUP_S3_PREFIX>docstore/`: list, put, head
+(`s3:GetObject` on AWS) and delete. Unlike the archive copies, this copy deletes remotely. With
+write-only credentials the copy still works, the refused deletes are logged as warnings (no
+alert), and a bucket lifecycle rule on `basefyio/docstore/` (for example 21 days) must do the
+expiry instead. Without list or head the copy cannot confirm anything and raises the alert.
+
+**Restore from the off-site bucket:** download `<BACKUP_S3_PREFIX>docstore/<id>/` with any S3
+client. When the objects end in `.enc`, decrypt each one first (the key is `BACKUP_ENC_KEY`,
+kept off the server):
+
+```sh
+cd ./<id>
+export BACKUP_ENC_KEY=…
+find . -name '*.enc' | while IFS= read -r f; do
+  node /path/to/basefyio/scripts/backup-decrypt.mjs "$f" "${f%.enc}" && rm "$f"
+done
+```
+
+Then continue with step 3 below on the decrypted folder.
 
 ## Restore (operator-assisted)
 
