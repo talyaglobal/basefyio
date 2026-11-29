@@ -46,10 +46,19 @@ export async function generateMetadata(): Promise<Metadata> {
 const SNAPSHOT_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 const snapshots = new Map<string, { at: number; data: unknown }>();
 
+/**
+ * One time budget for all the candidate endpoints, so a hung upstream cannot
+ * hold the render open (see UPSTREAM_BUDGET_MS in the home page); on timeout
+ * the page falls back to the snapshot, as when no endpoint answers.
+ */
+const UPSTREAM_BUDGET_MS = 2500;
+
 async function loadJson<T>(path: string, accept: (v: T) => boolean): Promise<{ data: T | null; fromSnapshot: boolean }> {
+  const signal = AbortSignal.timeout(UPSTREAM_BUDGET_MS);
   for (const url of getStatusFetchEndpoints(path)) {
     try {
       const res = await fetch(url, {
+        signal,
         next: { revalidate: 30 },
         headers: { "User-Agent": "basefyio-website/1.0 (+status page)" },
       });

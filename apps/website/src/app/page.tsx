@@ -111,11 +111,23 @@ const ENTERPRISE_FEATURES = [
 ];
 const ENTERPRISE_CONTACT_HREF = "mailto:support@talyasmart.com?subject=basefyio%20Enterprise";
 
+/**
+ * One time budget for all the candidate endpoints of a loader, so a hung
+ * upstream cannot hold the render open. Without it every attempt waits for
+ * undici's own limits (10 s to connect, 300 s for the headers) one endpoint
+ * after another; the reverse proxy health-checks / every 3 s and gives up
+ * after 2 s, but the abandoned render keeps running, and the pending renders
+ * piled up in the heap until the process hit its limit. On timeout the page
+ * renders exactly as it does when no endpoint answers.
+ */
+const UPSTREAM_BUDGET_MS = 1500;
+
 async function getPublicPlans(): Promise<PublicPlan[]> {
   const endpoints = getBillingPlansFetchEndpoints();
+  const signal = AbortSignal.timeout(UPSTREAM_BUDGET_MS);
   for (const url of endpoints) {
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetch(url, { cache: "no-store", signal });
       if (!res.ok) continue;
       const data = (await res.json()) as PublicPlan[];
       if (Array.isArray(data) && data.length > 0) {
@@ -140,9 +152,10 @@ type PublicRates = {
 
 // Same endpoints as the plans, one path over; the usage-rates block just disappears if none answers.
 async function getPublicRates(): Promise<PublicRates | null> {
+  const signal = AbortSignal.timeout(UPSTREAM_BUDGET_MS);
   for (const url of getBillingPlansFetchEndpoints()) {
     try {
-      const res = await fetch(url.replace(/\/plans$/, "/rates"), { cache: "no-store" });
+      const res = await fetch(url.replace(/\/plans$/, "/rates"), { cache: "no-store", signal });
       if (!res.ok) continue;
       const data = (await res.json()) as PublicRates;
       if (Array.isArray(data?.computeTiers)) return data;
