@@ -295,6 +295,14 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="space-y-6">
+        {/* Same height as the real header (title + subtitle + buttons) so the page does not jump when data arrives. */}
+        <div className="flex h-[52px] items-center justify-between" aria-hidden="true">
+          <div className="space-y-2">
+            <div className="h-7 w-32 animate-pulse rounded bg-card" />
+            <div className="h-4 w-56 animate-pulse rounded bg-card" />
+          </div>
+          <div className="h-10 w-40 animate-pulse rounded-md bg-card" />
+        </div>
         <div className="basefyio-grid-row-hover grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-24 animate-pulse rounded-xl border bg-card" />
