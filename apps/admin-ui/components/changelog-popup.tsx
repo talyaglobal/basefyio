@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { X, Sparkles } from 'lucide-react';
 import { useImportProgress } from '@/lib/import-progress-context';
 import type { ChangelogKind } from '@/lib/changelog';
+import { fetchLatestChangelog } from '@/lib/latest-changelog';
 
 const DISMISSED_KEY = 'basefyio_changelog_popup_dismissed';
 const SEEN_KEY = 'basefyio_changelog_last_seen';
@@ -40,8 +41,7 @@ export function ChangelogPopup() {
   useEffect(() => {
     let cancelled = false;
 
-    fetch('/api/changelog/latest')
-      .then((r) => (r.ok ? r.json() : null))
+    fetchLatestChangelog()
       .then((data) => {
         if (cancelled || !data?.latest) return;
         const latest = data.latest as LatestEntry;

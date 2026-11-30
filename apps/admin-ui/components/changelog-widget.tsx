@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
+import { fetchLatestChangelog } from '@/lib/latest-changelog';
 
 const STORAGE_KEY = 'basefyio_changelog_last_seen';
 
@@ -12,8 +13,7 @@ export function ChangelogWidget() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/changelog/latest')
-      .then((r) => (r.ok ? r.json() : null))
+    fetchLatestChangelog()
       .then((data) => {
         if (cancelled) return;
         const d = data && data.latest && data.latest.date;
