@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
-import { api } from '@/lib/api';
+import { api, type AiSqlValidation } from '@/lib/api';
 import {
   BASEFYIO_AI_SEND_EVENT,
   buildSqlRunErrorPrompt,
+  buildSqlValidationFixPrompt,
   dispatchbasefyioAiMessage,
   type BasefyioAiSendDetail,
 } from '@/lib/basefyio-ai-events';
@@ -907,7 +908,7 @@ export function AiAssistant() {
               </div>
             </div>
           ) : (
-            messages.map((msg) => (
+            messages.map((msg, idx) => (
               <MessageBubble
                 key={msg.id}
                 message={msg}
@@ -918,6 +919,9 @@ export function AiAssistant() {
                 agentBusy={loading}
                 onApproveAgent={() => void approveAgentSteps(msg.id)}
                 onCancelAgent={() => cancelAgentSteps(msg.id)}
+                projectId={context.projectId}
+                autoCheckSql={idx === messages.length - 1 && msg.role === 'assistant'}
+                onAskFix={(sql, error) => void sendMessage(buildSqlValidationFixPrompt(sql, error))}
               />
             ))
           )}
@@ -1156,6 +1160,9 @@ function MessageBubble({
   agentBusy = false,
   onApproveAgent,
   onCancelAgent,
+  projectId,
+  autoCheckSql = false,
+  onAskFix,
 }: {
   message: Message;
   canRunSQL: boolean;
@@ -1165,6 +1172,11 @@ function MessageBubble({
   agentBusy?: boolean;
   onApproveAgent?: () => void;
   onCancelAgent?: () => void;
+  /** Open project: its SQL blocks can be checked against its database. */
+  projectId?: string;
+  /** Check this message's SQL blocks as soon as they show (the latest answer only). */
+  autoCheckSql?: boolean;
+  onAskFix?: (sql: string, error: string) => void;
 }) {
   const isUser = message.role === 'user';
   const parts = parseContent(message.content);
@@ -1292,6 +1304,26 @@ function MessageBubble({
               />
             );
           }
+          if (part.type === 'sql' && projectId) {
+            const precedingSql = parts
+              .slice(0, i)
+              .filter((p) => p.type === 'sql')
+              .map((p) => p.value)
+              .join(';\n');
+            return (
+              <SqlBlock
+                key={i}
+                sql={part.value}
+                projectId={projectId}
+                precedingSql={precedingSql || undefined}
+                autoCheck={autoCheckSql}
+                canRun={canRunSQL}
+                isRunning={runningSQL === part.value}
+                onRun={() => onRunSQL(part.value)}
+                onAskFix={onAskFix}
+              />
+            );
+          }
           if (part.type === 'sql' || part.type === 'code') {
             const isSql = part.type === 'sql';
             const isRunning = runningSQL === part.value;
@@ -1329,6 +1361,147 @@ function MessageBubble({
           return null;
         })}
       </div>
+    </div>
+  );
+}
+
+// ── SQL block with a pre-run check ──────────────────────────────────────────
+type SqlCheckState =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'done'; result: AiSqlValidation }
+  | { state: 'failed' };
+
+/** Results survive re-renders and reopening the panel; one check per block. */
+const sqlCheckCache = new Map<string, AiSqlValidation>();
+
+function SqlBlock({
+  sql,
+  projectId,
+  precedingSql,
+  autoCheck,
+  canRun,
+  isRunning,
+  onRun,
+  onAskFix,
+}: {
+  sql: string;
+  projectId: string;
+  precedingSql?: string;
+  autoCheck: boolean;
+  canRun: boolean;
+  isRunning: boolean;
+  onRun: () => void;
+  onAskFix?: (sql: string, error: string) => void;
+}) {
+  const key = `${projectId}\u0000${precedingSql ?? ''}\u0000${sql}`;
+  const cached = sqlCheckCache.get(key);
+  const [check, setCheck] = useState<SqlCheckState>(cached ? { state: 'done', result: cached } : { state: 'idle' });
+
+  const runCheck = useCallback(async () => {
+    setCheck({ state: 'checking' });
+    try {
+      const result = await api.ai.validateSql(projectId, sql, precedingSql);
+      sqlCheckCache.set(key, result);
+      setCheck({ state: 'done', result });
+    } catch {
+      setCheck({ state: 'failed' });
+    }
+  }, [key, projectId, sql, precedingSql]);
+
+  useEffect(() => {
+    if (autoCheck && check.state === 'idle') void runCheck();
+  }, [autoCheck, check.state, runCheck]);
+
+  const result = check.state === 'done' ? check.result : null;
+  const invalid = result?.status === 'invalid';
+
+  return (
+    <div
+      className={cn(
+        'w-full rounded-xl border bg-zinc-950 overflow-hidden text-xs',
+        invalid && 'border-red-500/60',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-white/10">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="text-zinc-400 font-mono uppercase tracking-wider text-[10px]">SQL</span>
+          {check.state === 'checking' && (
+            <span className="flex items-center gap-1 text-[10px] text-zinc-400">
+              <Loader2 className="h-3 w-3 animate-spin" /> Checking…
+            </span>
+          )}
+          {result?.status === 'valid' && (
+            <span className="flex items-center gap-1 text-[10px] text-emerald-400" title={result.message}>
+              <CheckCircle2 className="h-3 w-3" /> Valid
+            </span>
+          )}
+          {invalid && (
+            <span className="flex items-center gap-1 text-[10px] text-red-400" title={result.message}>
+              <XCircle className="h-3 w-3" /> Error
+            </span>
+          )}
+          {result?.status === 'unchecked' && (
+            <span className="text-[10px] text-zinc-500" title={result.message}>Not checked</span>
+          )}
+          {(check.state === 'idle' || check.state === 'failed') && (
+            <button
+              type="button"
+              onClick={() => void runCheck()}
+              className="rounded px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+              title="Check this SQL against the project database without running it"
+            >
+              {check.state === 'failed' ? 'Check failed, retry' : 'Check'}
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(sql);
+              toast.success('Copied');
+            }}
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+            <Copy className="h-3 w-3" />
+            <span className="text-[10px]">Copy</span>
+          </button>
+          {canRun && (
+            <button onClick={onRun} disabled={isRunning}
+              title={invalid ? 'The check found an error; running it will most likely fail' : undefined}
+              className={cn(
+                'flex items-center gap-1 rounded px-2 py-0.5 transition-colors disabled:opacity-60',
+                invalid
+                  ? 'bg-zinc-700 hover:bg-zinc-600 text-zinc-200'
+                  : 'bg-primary/80 hover:bg-primary text-primary-foreground',
+              )}>
+              {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
+              <span className="text-[10px]">{isRunning ? 'Running…' : 'Run'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+      <pre className="p-3 overflow-x-auto text-zinc-200 font-mono leading-relaxed text-[11px] whitespace-pre-wrap break-words">
+        {sql}
+      </pre>
+      {result && result.status !== 'valid' && (
+        <div
+          className={cn(
+            'flex items-start justify-between gap-2 border-t px-3 py-1.5 text-[10px]',
+            invalid ? 'border-red-500/30 bg-red-950/40 text-red-300' : 'border-white/10 text-zinc-500',
+          )}
+        >
+          <span className="min-w-0 break-words">{result.message}</span>
+          {invalid && onAskFix && (
+            <button
+              type="button"
+              onClick={() => onAskFix(sql, result.message)}
+              className="shrink-0 rounded bg-red-500/20 px-2 py-0.5 font-medium text-red-200 hover:bg-red-500/30"
+            >
+              Ask AI to fix
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

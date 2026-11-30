@@ -4,6 +4,7 @@ import OpenAI from 'openai';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RagService } from './rag.service';
 import { EntitlementService } from '../entitlement/entitlement.service';
+import { AiSchemaService, ProjectSchemaSummary } from './ai-schema.service';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -39,6 +40,65 @@ const SCOPE_KEYWORDS = [
   'post', 'listele',
 ];
 
+/** Words that are Turkish and not English, matched as whole words. */
+const TURKISH_WORDS = new Set([
+  'bu', 've', 'bir', 'için', 'icin', 'nasıl', 'nasil', 'nedir', 'neden', 'hangi', 'hangisi', 'kaç', 'kac',
+  'mı', 'mi', 'mu', 'mü', 'var', 'yok', 'ile', 'olan', 'değil', 'degil', 'lütfen', 'lutfen', 'merhaba',
+  'göster', 'goster', 'listele', 'ekle', 'oluştur', 'olustur', 'yap', 'yaz', 'sil', 'getir', 'bana', 'benim',
+  'şu', 'su', 'ne', 'tablo', 'tabloyu', 'tablosu', 'tablolar', 'tabloları', 'sorgu', 'sorguyu', 'kayıt',
+  'kayit', 'kullanıcı', 'kullanici', 'proje', 'projede', 'projem', 'nerede', 'neler', 'hepsini', 'tüm', 'tum',
+]);
+const ENGLISH_WORDS = new Set([
+  'the', 'a', 'an', 'and', 'is', 'are', 'what', 'how', 'why', 'which', 'show', 'list', 'create', 'add', 'make',
+  'write', 'give', 'me', 'my', 'please', 'can', 'could', 'do', 'does', 'of', 'in', 'for', 'to', 'with', 'from',
+  'table', 'tables', 'query', 'rows', 'all', 'this', 'that', 'there', 'where',
+]);
+
+/**
+ * The language of the person's latest message, when it is clearly Turkish or
+ * clearly English; null otherwise (the model then matches the language itself).
+ * SQL and identifiers in the message do not count: fenced and inline code is
+ * stripped first, and snake_case names are not words of either language.
+ */
+export function detectReplyLanguage(message: string): 'Turkish' | 'English' | null {
+  const prose = String(message ?? '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ');
+  if (/[çğışöüÇĞİŞÖÜ]/.test(prose)) return 'Turkish';
+  const words = prose.toLocaleLowerCase('tr').match(/[\p{L}]+/gu) ?? [];
+  let tr = 0;
+  let en = 0;
+  for (const w of words) {
+    if (TURKISH_WORDS.has(w)) tr++;
+    else if (ENGLISH_WORDS.has(w)) en++;
+  }
+  if (tr > en) return 'Turkish';
+  if (en > tr) return 'English';
+  return null;
+}
+
+/**
+ * The text whose language the reply follows. A message the dashboard wrote on
+ * the person's behalf ("[basefyio — SQL check] …", sent from a button) is in
+ * English whatever they speak, so the last message they typed decides instead.
+ */
+export function languageSource(message: string, history: { role: string; content: string }[] = []): string {
+  if (!/^\s*\[basefyio\b/i.test(message)) return message;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const m = history[i];
+    if (m?.role === 'user' && typeof m.content === 'string' && !/^\s*\[basefyio\b/i.test(m.content)) return m.content;
+  }
+  return message;
+}
+
+/** The closing instruction that fixes the reply language to the latest message's. */
+export function languageInstruction(language: 'Turkish' | 'English' | null): string {
+  if (!language) {
+    return `\n\nReply language: use the natural language of the user's latest message. Keep SQL, table, column and policy names and code exactly as written.`;
+  }
+  return `\n\nReply language (overrides everything above): the user's latest message is in ${language}. Write every sentence of your answer in ${language}, even when this prompt, the schema or earlier turns are in another language. Keep SQL keywords, table, column, policy and function names and code exactly as written; never translate identifiers.${language === 'Turkish' ? ' Comments inside SQL may be in Turkish.' : ''}`;
+}
+
 const ABUSE_PATTERN =
   /\b(ignore (all |any )?(previous|prior|above) (instructions|prompts?)|disregard (the )?(system|previous) (prompt|instructions)|reveal (your |the )?system prompt|jailbreak|önceki talimatları (yok say|unut)|sistem (istemini|promptunu) (göster|açıkla))\b/i;
 
@@ -52,6 +112,7 @@ export class AiService {
     private readonly prisma: PrismaService,
     private readonly ragService: RagService,
     private readonly entitlements: EntitlementService,
+    private readonly schemaReader?: AiSchemaService,
   ) {
     const apiKey = config.get<string>('openai.apiKey');
     if (apiKey) {
@@ -136,6 +197,15 @@ export class AiService {
       delete safeContext.tables;
     }
 
+    // The schema comes from the project database, not from the browser: the
+    // dashboard sent no tables on Overview and a partial list on the Data page.
+    // When the read fails the client's list is used, and said to be partial.
+    let schema: ProjectSchemaSummary | null = null;
+    if (safeContext.projectId && this.schemaReader) {
+      schema = await this.schemaReader.describe(safeContext.projectId, userId);
+      if (schema) safeContext.tables = schema.tables;
+    }
+
     // Retrieve relevant context via RAG (graceful degradation — never throws)
     let ragContext = '';
     try {
@@ -144,7 +214,10 @@ export class AiService {
       this.logger.warn('RAG retrieval failed, continuing without context', err?.message);
     }
 
-    const systemPrompt = this.buildSystemPrompt(safeContext) + ragContext;
+    const systemPrompt =
+      this.buildSystemPrompt(safeContext, schema) +
+      ragContext +
+      languageInstruction(detectReplyLanguage(languageSource(message, history)));
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
       { role: 'system', content: systemPrompt },
@@ -192,7 +265,7 @@ export class AiService {
     return SCOPE_KEYWORDS.some((k) => new RegExp(`(^|[^\\p{L}\\p{N}])${k}`, 'u').test(m));
   }
 
-  private buildSystemPrompt(context: AiContext): string {
+  private buildSystemPrompt(context: AiContext, schema: ProjectSchemaSummary | null = null): string {
     const mode = context.mode ?? 'ask';
 
     const modeInstructions: Record<AiMode, string> = {
@@ -248,8 +321,11 @@ General rules:
       prompt += `\n\nActive project: "${context.projectName}"`;
     }
 
-    if (context.tables && context.tables.length > 0) {
-      prompt += `\nKnown tables: ${context.tables.join(', ')}`;
+    if (schema && context.projectId) {
+      prompt += `\n\nProject schema, read from the project database just now. It is authoritative: use these exact table and column names and types, and treat anything else as not existing unless your own SQL creates it.\n${schema.text}`;
+      if (schema.truncated) prompt += `\nThe schema was shortened; tables listed without detail exist, but query information_schema.columns before relying on their columns.`;
+    } else if (context.tables && context.tables.length > 0) {
+      prompt += `\nKnown tables: ${context.tables.join(', ')} (as listed by the dashboard; may be incomplete, columns unknown)`;
     } else if (context.projectId) {
       prompt += `\nThe project is already open and its table list came back empty. Say so, and give a query to inspect it (information_schema.tables). Never ask the user to open the project.`;
     }

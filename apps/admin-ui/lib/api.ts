@@ -308,6 +308,23 @@ async function requestOnce<T>(
   return parseOkJsonBody<T>(res);
 }
 
+/** Result of checking assistant SQL without running it (POST /ai/validate-sql). */
+export interface AiSqlValidation {
+  status: 'valid' | 'invalid' | 'unchecked';
+  message: string;
+  statements: {
+    index: number;
+    command: string;
+    status: 'valid' | 'invalid' | 'unchecked';
+    method: 'explain' | 'syntax' | 'none';
+    message?: string;
+    code?: string;
+    hint?: string;
+    line?: number;
+    column?: number;
+  }[];
+}
+
 export interface SavedCard {
   id: string;
   brand: string | null;
@@ -2951,6 +2968,18 @@ export const api = {
       return request<{ reply: string }>('/ai/chat', {
         method: 'POST',
         body: JSON.stringify({ message, history, context }),
+      });
+    },
+    /**
+     * Check SQL the assistant proposed without running it (EXPLAIN, or a
+     * syntax check for schema changes, in a read-only transaction that is
+     * rolled back). `precedingSql` is the SQL shown before it in the same
+     * answer; it is never run.
+     */
+    validateSql(projectId: string, sql: string, precedingSql?: string) {
+      return request<AiSqlValidation>('/ai/validate-sql', {
+        method: 'POST',
+        body: JSON.stringify({ projectId, sql, precedingSql }),
       });
     },
   },

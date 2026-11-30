@@ -23,6 +23,18 @@ export function buildSqlRunErrorPrompt(sql: string, errorMessage: string): strin
   );
 }
 
+/** The pre-run check found a problem in assistant SQL; ask the assistant to fix it. */
+export function buildSqlValidationFixPrompt(sql: string, errorMessage: string): string {
+  const err = (errorMessage || 'Unknown error').trim();
+  return (
+    `[basefyio — SQL check]\n` +
+    `The SQL you suggested failed the check against my project database before it ran (nothing was executed).\n\n` +
+    `--- SQL ---\n${sql.trim()}\n\n` +
+    `--- Error ---\n${err}\n\n` +
+    `Fix the cause of this error using the project schema, and reply with the corrected PostgreSQL in a single sql block.`
+  );
+}
+
 export function buildSupabaseImportIssuePrompt(params: {
   projectName: string;
   projectId: string;
