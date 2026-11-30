@@ -169,8 +169,18 @@ describe('RealtimePolicyService.filterByPolicy', () => {
     expect(client.query.mock.calls.filter(([sql]) => sql === 'ROLLBACK')).toHaveLength(3);
   });
 
-  it('by default (jwt mode) anon subscribers are not checked; signed-in ones are', async () => {
+  it('by default (all mode) public-key subscribers are checked too', async () => {
     const { svc, client } = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] });
+    expect(svc.getMode()).toBe('all');
+    const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon'), sub('u', 'authenticated', { sub: 'u1' })]);
+    expect(ids(r.deliverTo)).toEqual([]);
+    const roles = client.query.mock.calls.filter(([sql]) => /SET LOCAL ROLE/.test(sql));
+    expect(roles.map(([sql]) => sql)).toEqual(expect.arrayContaining(['SET LOCAL ROLE "authenticated"']));
+    expect(roles).toHaveLength(2);
+  });
+
+  it('in jwt mode anon subscribers are not checked; signed-in ones are', async () => {
+    const { svc, client } = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] }, { REALTIME_RLS_FILTER: 'jwt' });
     expect(svc.getMode()).toBe('jwt');
     const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon'), sub('u', 'authenticated', { sub: 'u1' })]);
     expect(ids(r.deliverTo)).toEqual(['a']);
@@ -180,7 +190,7 @@ describe('RealtimePolicyService.filterByPolicy', () => {
   });
 
   it('in jwt mode with only anon subscribers nothing is read from the project database at all', async () => {
-    const { svc, pool } = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] });
+    const { svc, pool } = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] }, { REALTIME_RLS_FILTER: 'jwt' });
     const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon'), sub('b', 'anon')]);
     expect(ids(r.deliverTo)).toEqual(['a', 'b']);
     expect(pool.query).not.toHaveBeenCalled();

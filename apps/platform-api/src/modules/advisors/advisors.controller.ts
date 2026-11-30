@@ -5,6 +5,7 @@ import { Scopes } from '../api-tokens/scopes.decorator';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { ADVISOR_CATEGORIES, AdvisorCategory } from './advisor-rules';
 import { AdvisorsService } from './advisors.service';
+import { SlowQueriesService } from './slow-queries.service';
 
 /**
  * Security and performance advisors of a project database (#218). Read-only:
@@ -14,7 +15,17 @@ import { AdvisorsService } from './advisors.service';
 @Controller('projects/:id/advisors')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 export class AdvisorsController {
-  constructor(private readonly advisors: AdvisorsService) {}
+  constructor(
+    private readonly advisors: AdvisorsService,
+    private readonly slowQueries: SlowQueriesService,
+  ) {}
+
+  /** The slowest statements of the project database, from pg_stat_statements. */
+  @Scopes('schema:read')
+  @Get('slow-queries')
+  slow(@Param('id') id: string, @CurrentUser() u: JwtPayload) {
+    return this.slowQueries.report(id, u.sub);
+  }
 
   @Scopes('schema:read')
   @Get()

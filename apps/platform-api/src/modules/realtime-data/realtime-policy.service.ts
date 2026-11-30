@@ -100,8 +100,8 @@ export class RealtimePolicyService implements OnModuleDestroy {
     private readonly prisma: PrismaService,
     config: ConfigService,
   ) {
-    const raw = (config.get<string>('REALTIME_RLS_FILTER') ?? 'jwt').toLowerCase();
-    this.mode = raw === 'all' || raw === 'off' ? raw : 'jwt';
+    const raw = (config.get<string>('REALTIME_RLS_FILTER') ?? 'all').toLowerCase();
+    this.mode = raw === 'jwt' || raw === 'off' ? raw : 'all';
     const ttl = Number(config.get<string>('REALTIME_RLS_META_TTL_MS'));
     this.metaTtlMs = Number.isFinite(ttl) && ttl > 0 ? ttl : DEFAULT_META_TTL_MS;
     this.evictTimer = setInterval(() => this.evictIdlePools(), 60_000);

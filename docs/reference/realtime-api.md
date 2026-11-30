@@ -133,8 +133,8 @@ The scope of the check is set by `REALTIME_RLS_FILTER` on the server:
 
 | value | meaning |
 |-------|---------|
-| `jwt` (default) | Subscribers that presented an access token are filtered; anon subscribers are not. |
-| `all` | Anon subscribers are filtered too, under the `anon` role — stricter opt-in. |
+| `all` (default) | Every subscriber is filtered, public-key (anon) subscribers too, under the `anon` role. |
+| `jwt` | Only subscribers that presented an access token are filtered; anon subscribers are not. |
 | `off` | No filtering. |
 
 ---
@@ -219,7 +219,7 @@ to force one.
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `REALTIME_FANOUT` | `redis` | `redis` fans events out across API instances through Redis pub/sub; `off` keeps delivery process-local. Falls back to local delivery when Redis is unreachable. |
-| `REALTIME_RLS_FILTER` | `jwt` | `jwt` filters subscribers that presented an access token; `all` filters anon subscribers too; `off` disables filtering. |
+| `REALTIME_RLS_FILTER` | `all` | `all` filters every subscriber, public key included; `jwt` filters only subscribers that presented an access token; `off` disables filtering. |
 | `REALTIME_RLS_META_TTL_MS` | `60000` | Cache lifetime of the per-table "RLS enabled + primary key" lookup. |
 | `REALTIME_REPLAY_WINDOW_SEC` | `120` | How long recent events are kept for `Last-Event-ID` resume; `0` disables replay. |
 | `REALTIME_REPLAY_MAX_EVENTS` | `500` | Most events kept per project for resume. |

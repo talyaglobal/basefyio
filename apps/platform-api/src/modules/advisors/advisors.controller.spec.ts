@@ -88,7 +88,7 @@ describe('AdvisorsService', () => {
 
 describe('AdvisorsController', () => {
   const scan = jest.fn(async () => ({ findings: [] }));
-  const ctrl = new AdvisorsController({ scan } as any);
+  const ctrl = new AdvisorsController({ scan } as any, {} as any);
   const user = { sub: 'u1' } as any;
 
   beforeEach(() => scan.mockClear());

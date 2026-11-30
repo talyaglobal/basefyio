@@ -27,3 +27,18 @@ export interface AdvisorReport {
   findings: AdvisorFinding[];
   skippedRules: { ruleId: string; reason: string }[];
 }
+
+/** Response of GET /projects/:id/advisors/slow-queries. */
+export interface SlowQuery {
+  queryId: string | null;
+  query: string;
+  calls: number;
+  totalMs: number;
+  meanMs: number;
+  maxMs: number;
+  rows: number;
+}
+
+export type SlowQueryReport =
+  | { available: true; generatedAt: string; queries: SlowQuery[] }
+  | { available: false; reason: 'not_preloaded' | 'not_installed'; hint: string };

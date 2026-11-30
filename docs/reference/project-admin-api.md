@@ -476,6 +476,7 @@ are refused with 500.
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | GET | `/api/projects/:id/advisors` | session · token `schema:read` | `?category=security\|performance&refresh=true` — scan the project database for security and performance problems, each with a suggested fix |
+| GET | `/api/projects/:id/advisors/slow-queries` | session · token `schema:read` | The 20 slowest statements of this project database from `pg_stat_statements` (mean time, calls, total, max, rows). Answers `available: false` with a hint when the server does not preload the library or the project has not enabled the extension |
 
 Any team member may read the advisors. The scan is read-only: catalog `SELECT`s (`pg_catalog`,
 `pg_stat_user_indexes`) in a `READ ONLY` transaction that is always rolled back, 5 s per rule and

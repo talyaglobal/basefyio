@@ -5,7 +5,7 @@ import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, Console
 import type { ConsoleAlertFeed } from './console-alert-types';
 import type { ConsoleStatus, PublicStatus, IncidentView, IncidentInput } from './platform-status-types';
 import type { CapacityOverview, CapacityHistoryPoint, CapacityBenchmarkRun, SimulationInput, SimulationResult } from './capacity-types';
-import type { AdvisorCategory, AdvisorReport } from './advisors';
+import type { AdvisorCategory, AdvisorReport, SlowQueryReport } from './advisors';
 import type { RlsMutationOptions, RlsMutationResult, RlsPoliciesOverview, RlsPolicyInput } from './rls-policies';
 import type {
   EmbeddingDisclosure,
@@ -1454,6 +1454,10 @@ export const api = {
       if (opts.refresh) q.set('refresh', 'true');
       const qs = q.toString();
       return request<AdvisorReport>(`/projects/${projectId}/advisors${qs ? `?${qs}` : ''}`);
+    },
+    /** The slowest statements of the project database, from pg_stat_statements. */
+    slowQueries(projectId: string) {
+      return request<SlowQueryReport>(`/projects/${projectId}/advisors/slow-queries`);
     },
     createBranch(projectId: string, data: { name: string; dataMode?: 'schema' | 'full' }) {
       return request<PreviewBranchCreateResponse>(`/projects/${projectId}/branches`, {

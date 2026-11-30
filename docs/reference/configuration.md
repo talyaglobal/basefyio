@@ -29,7 +29,7 @@ services:
     environment:
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-minio}
-      REALTIME_RLS_FILTER: ${REALTIME_RLS_FILTER:-jwt}
+      REALTIME_RLS_FILTER: ${REALTIME_RLS_FILTER:-all}
       # …one line per variable you set
 ```
 
@@ -263,7 +263,7 @@ Anonymous sign-in itself is switched on per project in the dashboard, not here. 
 | Variable | Default | Compose (dev / prod) | Purpose |
 |---|---|---|---|
 | `REALTIME_FANOUT` | `redis` | no / no | `redis` delivers events through Redis pub/sub to every API process; `off` keeps delivery process-local. |
-| `REALTIME_RLS_FILTER` | `jwt` | no / no | Row-level security on the stream: `jwt` filters subscribers that sent a user token, `all` filters anon subscribers too, `off` disables filtering. |
+| `REALTIME_RLS_FILTER` | `all` | no / no | Row-level security on the stream: `all` filters every subscriber, public key included; `jwt` filters only subscribers that sent a user token; `off` disables filtering. |
 | `REALTIME_RLS_META_TTL_MS` | `60000` | no / no | Cache lifetime of the per-table "RLS enabled + primary key" lookup. |
 | `REALTIME_PRESENCE_TTL_SEC` | `90` | no / no | A presence member expires this long after its last heartbeat (heartbeats every 25 s). |
 | `REALTIME_BROADCAST_MAX_BYTES` | `65536` | no / no | Largest broadcast payload. |

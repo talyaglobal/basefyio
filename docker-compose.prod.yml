@@ -81,6 +81,9 @@ services:
       - checkpoint_completion_target=0.9
       - -c
       - wal_buffers=16MB
+      # Query statistics for the Slow queries page (pg_stat_statements).
+      - -c
+      - shared_preload_libraries=pg_stat_statements
       # ── Point-in-time recovery ──────────────────────────────────────────
       # Continuous WAL archiving into a local spool that the platform ships to
       # object storage. `replica` is the lowest wal_level that supports PITR;
@@ -498,7 +501,7 @@ services:
       # Realtime row-level security: jwt filters subscribers that sent a user token,
       # all filters anon subscribers too, off disables it. Without this line the
       # setting could not be reached from .env.production.
-      REALTIME_RLS_FILTER: ${REALTIME_RLS_FILTER:-jwt}
+      REALTIME_RLS_FILTER: ${REALTIME_RLS_FILTER:-all}
       REDIS_URL: redis://redis:6379
       # Durable state (job queues, the scheduled-job lease, usage counters)
       # goes to the noeviction instance; unset it to keep everything on one.
