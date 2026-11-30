@@ -205,6 +205,19 @@ export class PlatformProberService implements OnApplicationBootstrap {
       })
       .catch(() => {});
     this.logger.log(`${PROBE_LABELS[probe]} recovered; auto incident resolved`);
+    const label = PROBE_LABELS[probe];
+    try {
+      const roots = await this.prisma.user.findMany({ where: { role: 'ROOT' }, select: { email: true } });
+      const html = baseLayout(
+        `<div class="body"><h1 class="greeting">${label} is up</h1>` +
+          `<p class="text">The availability probe for <strong>${label}</strong> has been clean for five minutes. ` +
+          `The incident on the status page was resolved automatically.</p>` +
+          `<p class="text"><a href="https://status.${platformDomain()}/">Status page</a></p></div>`,
+      );
+      await Promise.all(roots.map((r) => this.email.sendRawHtml(r.email, `[ROOT Alert] ${label} is up`, html)));
+    } catch (err: any) {
+      this.logger.warn(`Could not e-mail ROOT users about recovery: ${err?.message ?? err}`);
+    }
   }
 
   // ── Error rate ───────────────────────────────────────────────────────────
