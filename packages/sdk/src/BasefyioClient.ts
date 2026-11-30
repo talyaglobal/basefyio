@@ -47,7 +47,8 @@ export class BasefyioClient {
     this.storage = new StorageClient(this.http, this.projectId);
     this.collections = new CollectionManager(this.http, this.projectId);
     this.data = new DataEngineClient(this.http, this.projectId);
-    this.realtime = new RealtimeClient(apiUrl, apiKey, {
+    // RealtimeClient appends /api itself, so hand it the origin even when apiUrl already ends in /api.
+    this.realtime = new RealtimeClient(apiUrl.replace(/\/api$/, ''), apiKey, {
       tokenAccessor: () => this.auth.getAccessToken(),
     });
   }
