@@ -26,6 +26,18 @@ jobs:
       - name: Scan every commit
         run: /tmp/gitleaks git --no-banner --redact --exit-code 1 -c .gitleaks.toml .
 
+  scoreboard:
+    name: Scoreboard floor (measured from the tree)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Fails when a capability the scoreboard credits is removed. The floor rises with `--ratchet`, never by hand.
+      - run: node tools/scoreboard/full.mjs --check
+
   test-api:
     name: Platform API — lint + test
     runs-on: ubuntu-latest

@@ -1,0 +1,1440 @@
+{
+ "categories": {
+  "Security & tenant isolation": 12,
+  "Postgres database": 8,
+  "Auto REST API": 10,
+  "Authentication": 10,
+  "Storage": 6,
+  "Realtime": 8,
+  "Edge functions": 7,
+  "SDKs & CLI": 7,
+  "Dashboard & developer experience": 6,
+  "Self-hosting & data ownership": 6,
+  "Scalability & high availability": 6,
+  "Backups, branching & operations": 4,
+  "AI & vector search": 3,
+  "Migration & onboarding": 2,
+  "Testing & code quality": 2,
+  "Docs, community & ecosystem": 3
+ },
+ "checks": [
+  {
+   "category": "Security & tenant isolation",
+   "name": "API keys are bound to their own project",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/common/guards/api-key.guard.ts:126",
+   "rivalEvidence": "keys are issued per project"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "key-authed SQL runs under a Postgres role, never as owner",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/project-db/project-rls-runner.ts:59, apps/platform-api/src/modules/projects/collection.controller.ts:47 (+9 more); owner is not a fallback",
+   "rivalEvidence": "anon / authenticated roles via PostgREST"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "routes declare how much key authority they need",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "20 declarations — apps/platform-api/src/modules/agent/agent-creation.controller.ts:35, apps/platform-api/src/modules/agent/agent.controller.ts:32 (+18 more)",
+   "rivalEvidence": "publishable vs secret keys"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "the scope check cannot be bypassed by forgetting a guard",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "enforced inside ApiKeyGuard itself",
+   "rivalEvidence": "enforced at the API gateway"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "connection strings are not reachable with the public key",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "ProjectDataController is service-key only",
+   "rivalEvidence": "dashboard-only"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "key-authed requests reach the audit log",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "audit-log.interceptor.ts records the key and its tier",
+   "rivalEvidence": "API edge logs per request"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "SECURITY DEFINER functions cannot be called to escape RLS",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 0.5,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/advisors/advisor-rules.ts:296, apps/platform-api/src/modules/projects/project-database.service.ts:215 (+1 more)",
+   "rivalEvidence": "definer functions in an exposed schema run as owner; the security advisor warns but does not block"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "the realtime stream goes through the key guard",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "RealtimeDataStreamController.stream is behind ApiKeyGuard",
+   "rivalEvidence": "Realtime authorization uses the project JWT"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "DDL and policy verbs are denied to non-owner callers",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/sql/sql-guard.ts:73",
+   "rivalEvidence": "anon and authenticated hold no DDL privilege"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "audit records can be shipped to a SIEM",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/app.module.ts:57, apps/platform-api/src/common/audit/audit-sink.config.ts:6 (+7 more)",
+   "rivalEvidence": "log drains (Datadog, HTTP) on Team and above"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "the panel can require a second factor",
+   "weight": 1,
+   "ours": 0.5,
+   "rival": 1,
+   "workstream": "Keycloak features already paid for",
+   "evidence": "apps/platform-api/src/modules/auth/platform-mfa.service.ts:188, apps/platform-api/src/modules/organizations/organizations.service.ts:202 (+4 more) — per project user, not for panel sign-in",
+   "rivalEvidence": "organisation-wide MFA enforcement"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "audit records are kept and searchable for compliance",
+   "weight": 1,
+   "ours": 0.75,
+   "rival": 1,
+   "workstream": "Tokens and audit that do what the docs say",
+   "evidence": "apps/platform-api/src/modules/observability/observability.controller.ts:42 — operators search server-side; a project owner's Logs page only filters what it has loaded",
+   "rivalEvidence": "platform audit logs and Logs Explorer"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "the panel supports enterprise single sign-on",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Enterprise access",
+   "evidence": "panel sign-in is local, Google or GitHub only",
+   "rivalEvidence": "SSO for the dashboard on Team and above"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "network access to the database can be restricted",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Enterprise access",
+   "evidence": "no IP allowlist, and TLS to the pooler is opportunistic rather than enforced",
+   "rivalEvidence": "network restrictions and SSL enforcement"
+  },
+  {
+   "category": "Security & tenant isolation",
+   "name": "personal access tokens can be scoped to projects and permissions",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "scoped tokens accepted by 22 controllers",
+   "rivalEvidence": "scoped PATs, GA 2026-10-06"
+  },
+  {
+   "category": "Postgres database",
+   "name": "a separate database per project",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/backups/backup-verification.service.ts:368, apps/platform-api/src/modules/projects/projects.service.ts:2696 (+1 more)",
+   "rivalEvidence": "a dedicated instance per project"
+  },
+  {
+   "category": "Postgres database",
+   "name": "pgvector available",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "docker/postgres/Dockerfile",
+   "rivalEvidence": "extension list"
+  },
+  {
+   "category": "Postgres database",
+   "name": "PostGIS available",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "in the image and on the extension allowlist",
+   "rivalEvidence": "extension list"
+  },
+  {
+   "category": "Postgres database",
+   "name": "extensions created on provisioning",
+   "weight": 1,
+   "ours": 0.8333333333333334,
+   "rival": 0.73,
+   "workstream": "PostGIS and slow queries",
+   "evidence": "created at provisioning: pg_trgm, vector, pgcrypto, unaccent, btree_gist; not reachable: pg_stat_statements",
+   "rivalEvidence": "pgcrypto, pg_stat_statements on by default; the rest one click away"
+  },
+  {
+   "category": "Postgres database",
+   "name": "connection pooling in front of Postgres",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "docker-compose.prod.yml:284, docker-compose.yml:119",
+   "rivalEvidence": "Supavisor"
+  },
+  {
+   "category": "Postgres database",
+   "name": "per-project roles beyond the owner",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/project-readonly-role.service.ts:107",
+   "rivalEvidence": "authenticator, supabase_admin, service_role and more"
+  },
+  {
+   "category": "Postgres database",
+   "name": "per-project connection limits",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/pgbouncer/pgbouncer.service.ts:241 — per database, from Project/Plan.maxDbConnections",
+   "rivalEvidence": "pool size per project"
+  },
+  {
+   "category": "Postgres database",
+   "name": "credentials encrypted at rest",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/common/crypto/field-crypto.ts:9, apps/platform-api/src/modules/projects/backups/backup-crypto.ts:24 (+2 more)",
+   "rivalEvidence": "disk encryption and Vault"
+  },
+  {
+   "category": "Postgres database",
+   "name": "scheduled jobs inside the project database",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Database platform",
+   "evidence": "flows reserve a schedule trigger but nothing registers it — apps/platform-api/src/modules/flows/flow.types.ts",
+   "rivalEvidence": "Supabase Cron (pg_cron) with a dashboard"
+  },
+  {
+   "category": "Postgres database",
+   "name": "durable message queues per project",
+   "weight": 0.5,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Database platform",
+   "evidence": "BullMQ queues are internal to the platform only",
+   "rivalEvidence": "Supabase Queues (pgmq)"
+  },
+  {
+   "category": "Postgres database",
+   "name": "a secrets vault usable from SQL",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Database platform",
+   "evidence": "OpenBao holds platform secrets only; the CLI secrets command edits a local .env",
+   "rivalEvidence": "Supabase Vault"
+  },
+  {
+   "category": "Postgres database",
+   "name": "row changes can call an HTTP endpoint",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Database platform",
+   "evidence": "triggers can be managed, but none can make an HTTP call",
+   "rivalEvidence": "Database Webhooks (pg_net)"
+  },
+  {
+   "category": "Postgres database",
+   "name": "external data sources can be queried as tables",
+   "weight": 0.5,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Database platform",
+   "evidence": "denied outright — apps/platform-api/src/modules/sql/sql-guard.ts:58",
+   "rivalEvidence": "Wrappers FDWs, MongoDB added 2026-07"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "reads: embedded resources through foreign keys",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "postgrest/schema-cache.ts resolves relationships",
+   "rivalEvidence": "PostgREST"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "reads: boolean trees (or / and / not)",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/postgrest/builder.ts:5, apps/platform-api/src/modules/projects/postgrest/parser.ts:8 (+1 more)",
+   "rivalEvidence": "PostgREST"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "reads: full-text search operators",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/postgrest/builder.ts:469, apps/platform-api/src/modules/projects/postgrest/parser.ts:152 (+1 more)",
+   "rivalEvidence": "PostgREST"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "reads: JSON path traversal",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/postgrest/builder.ts:172, apps/platform-api/src/modules/projects/postgrest/parser.ts:45 (+1 more)",
+   "rivalEvidence": "PostgREST"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "values are bound, never interpolated into SQL",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/postgrest/builder.ts:131",
+   "rivalEvidence": "PostgREST"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "writes use the same parser as reads",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "one parser for reads and writes",
+   "rivalEvidence": "PostgREST"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "schemas other than public are reachable",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/main.ts:89, apps/platform-api/src/modules/projects/postgrest/compat.ts:33 (+4 more)",
+   "rivalEvidence": "exposed schemas setting"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "rows can be counted exactly alongside a page",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/data-query/data-query.service.ts:332, apps/platform-api/src/modules/projects/postgrest/builder.ts:58 (+1 more)",
+   "rivalEvidence": "Prefer: count=exact"
+  },
+  {
+   "category": "Auto REST API",
+   "name": "a GraphQL endpoint over the same tables",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Database platform",
+   "evidence": "graphql_public is created only so imported Supabase projects keep their grants",
+   "rivalEvidence": "pg_graphql"
+  },
+  {
+   "category": "Authentication",
+   "name": "email and password sign-in",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/project-sdk-auth.controller.ts:60",
+   "rivalEvidence": "Supabase Auth"
+  },
+  {
+   "category": "Authentication",
+   "name": "social identity providers",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/project-auth.controller.ts:690, apps/platform-api/src/modules/projects/project-sdk-auth.controller.ts:304",
+   "rivalEvidence": "20+ providers"
+  },
+  {
+   "category": "Authentication",
+   "name": "passwordless sign-in links",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/email/email.service.ts:21, apps/platform-api/src/modules/email/templates/project-magic-link.template.ts:6 (+3 more)",
+   "rivalEvidence": "magic links and email OTP"
+  },
+  {
+   "category": "Authentication",
+   "name": "a second factor the SDK can complete",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/auth/platform-mfa.service.ts:188, apps/platform-api/src/modules/organizations/organizations.service.ts:202 (+4 more) with an SDK flow",
+   "rivalEvidence": "TOTP and phone MFA in every client"
+  },
+  {
+   "category": "Authentication",
+   "name": "phone or SMS sign-in",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Auth completeness",
+   "evidence": "no phone channel",
+   "rivalEvidence": "Twilio, MessageBird, Vonage"
+  },
+  {
+   "category": "Authentication",
+   "name": "anonymous users that can be upgraded later",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/project-anonymous-auth.service.ts:64, apps/platform-api/src/modules/projects/project-sdk-auth.controller.ts:415 (+1 more)",
+   "rivalEvidence": "signInAnonymously + linkIdentity"
+  },
+  {
+   "category": "Authentication",
+   "name": "SAML for enterprise tenants",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Keycloak features already paid for",
+   "evidence": "not supported",
+   "rivalEvidence": "SAML 2.0 SSO on Pro and above"
+  },
+  {
+   "category": "Authentication",
+   "name": "an isolated realm per project",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/common/guards/api-key.guard.ts:80, apps/platform-api/src/modules/billing/usage.service.ts:326 (+18 more)",
+   "rivalEvidence": "separate auth schema per project"
+  },
+  {
+   "category": "Authentication",
+   "name": "end-user tokens are verified, not merely decoded",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/common/guards/api-key.guard.ts:150",
+   "rivalEvidence": "asymmetric signing keys and JWKS"
+  },
+  {
+   "category": "Authentication",
+   "name": "transactional email works without a third-party account",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0.5,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/config/configuration.ts:231, apps/platform-api/src/modules/email/email.service.ts:4 (+2 more)",
+   "rivalEvidence": "the built-in sender is rate-limited for testing; production needs custom SMTP"
+  },
+  {
+   "category": "Authentication",
+   "name": "passkeys (WebAuthn)",
+   "weight": 1,
+   "ours": 0,
+   "rival": 0.5,
+   "workstream": "Keycloak features already paid for",
+   "evidence": "WebAuthn credentials can be listed, but no project user can sign in with one",
+   "rivalEvidence": "beta since 2026-05-28"
+  },
+  {
+   "category": "Authentication",
+   "name": "sign-in is protected by CAPTCHA and rate limits",
+   "weight": 1,
+   "ours": 0.5,
+   "rival": 1,
+   "workstream": "Keycloak features already paid for",
+   "evidence": "rate limits and lockout (apps/platform-api/src/modules/auth/keycloak-admin.service.ts:732, apps/platform-api/src/modules/projects/project-auth.controller.ts:527) but no CAPTCHA on project sign-in",
+   "rivalEvidence": "hCaptcha / Turnstile and per-endpoint limits"
+  },
+  {
+   "category": "Authentication",
+   "name": "custom claims through an auth hook",
+   "weight": 1,
+   "ours": 0.4,
+   "rival": 1,
+   "workstream": "Keycloak features already paid for",
+   "evidence": "app_metadata set through the admin API reaches the token on Supabase-compatible projects; no hook runs at sign-in",
+   "rivalEvidence": "custom access token hook and others"
+  },
+  {
+   "category": "Authentication",
+   "name": "tokens can be published as JWKS and signed asymmetrically",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "each realm signs RS256 and publishes its keys — apps/platform-api/src/common/guards/api-key.guard.ts:13",
+   "rivalEvidence": "JWT signing keys"
+  },
+  {
+   "category": "Authentication",
+   "name": "tokens from another identity provider are accepted",
+   "weight": 0.5,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Auth completeness",
+   "evidence": "only the project's own realm is trusted",
+   "rivalEvidence": "third-party auth: Clerk, Firebase, Auth0, Cognito"
+  },
+  {
+   "category": "Storage",
+   "name": "buckets, upload, download, signed URLs",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/storage/storage.controller.ts:675, apps/platform-api/src/modules/storage/storage.service.ts:1135",
+   "rivalEvidence": "Supabase Storage"
+  },
+  {
+   "category": "Storage",
+   "name": "public and private buckets",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/storage/storage-catalog.service.ts:67, apps/platform-api/src/modules/storage/storage.controller.ts:236 (+2 more)",
+   "rivalEvidence": "Supabase Storage"
+  },
+  {
+   "category": "Storage",
+   "name": "bucket administration is not reachable with the public key",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "service-key default on StorageController",
+   "rivalEvidence": "service role only by default"
+  },
+  {
+   "category": "Storage",
+   "name": "per-object access policies",
+   "weight": 2,
+   "ours": 0.85,
+   "rival": 1,
+   "workstream": "Storage v2",
+   "evidence": "apps/platform-api/src/modules/projects/supabase-import.service.ts:42, apps/platform-api/src/modules/projects/supabase-storage-catalog.ts:39 (+5 more) — three preset rules for every project; RLS policies on storage.objects only for projects a root admin has switched to Supabase compatibility",
+   "rivalEvidence": "RLS on storage.objects"
+  },
+  {
+   "category": "Storage",
+   "name": "resumable uploads for large files",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/storage/upload-session.controller.ts:78, apps/platform-api/src/modules/storage/upload-session.service.ts:151 (+1 more)",
+   "rivalEvidence": "TUS"
+  },
+  {
+   "category": "Storage",
+   "name": "image transformation on read",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/postgrest/compat.ts:23, apps/platform-api/src/modules/storage/image-transform.service.ts:22",
+   "rivalEvidence": "image transformations on Pro"
+  },
+  {
+   "category": "Storage",
+   "name": "the file limit is above a few tens of megabytes",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "500 MB",
+   "rivalEvidence": "up to 500 GB per object"
+  },
+  {
+   "category": "Storage",
+   "name": "storage can be pointed at the customer's own object store",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0.5,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/config/configuration.ts:71, apps/platform-api/src/modules/projects/backups/backup-offsite.service.ts:50 (+2 more)",
+   "rivalEvidence": "any S3 backend when self-hosted; not on hosted"
+  },
+  {
+   "category": "Storage",
+   "name": "objects are reachable over the S3 protocol",
+   "weight": 1,
+   "ours": 0.5,
+   "rival": 1,
+   "workstream": "Storage v2",
+   "evidence": "per-project S3 keys exist but are off by default (S3_KEYS_ENABLED=false) and need an operator-set public endpoint — apps/platform-api/src/config/configuration.ts:93",
+   "rivalEvidence": "S3-compatible endpoint"
+  },
+  {
+   "category": "Storage",
+   "name": "reads are cached at the edge",
+   "weight": 0.5,
+   "ours": 0.5,
+   "rival": 1,
+   "workstream": "Storage v2",
+   "evidence": "public reads carry cache headers a CDN can use, but no CDN ships with the platform — apps/platform-api/src/modules/storage/storage.controller.ts:76",
+   "rivalEvidence": "smart CDN"
+  },
+  {
+   "category": "Realtime",
+   "name": "clients can subscribe to changes",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/realtime-data/realtime-data.controller.ts:212",
+   "rivalEvidence": "Postgres Changes"
+  },
+  {
+   "category": "Realtime",
+   "name": "changes are read from the database log, not only from API writes",
+   "weight": 2.5,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Realtime from the database log",
+   "evidence": "only writes that pass through the API broadcast; direct SQL is invisible",
+   "rivalEvidence": "logical replication"
+  },
+  {
+   "category": "Realtime",
+   "name": "row-level policies are applied per subscriber",
+   "weight": 2.5,
+   "ours": 0.75,
+   "rival": 1,
+   "workstream": "Realtime RLS for every subscriber",
+   "evidence": "checked for every subscriber on the hosted platform, per f361008 (apps/platform-api/src/modules/realtime-data/realtime-data.service.ts:269, apps/platform-api/src/modules/realtime-data/realtime-policy.service.ts:103); the default for a self-hosted install is still jwt, where public-key subscribers skip the check",
+   "rivalEvidence": "RLS checked per subscriber"
+  },
+  {
+   "category": "Realtime",
+   "name": "presence — who else is here",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/realtime-data/realtime-data.controller.ts:38, apps/platform-api/src/modules/realtime-data/realtime-data.module.ts:5 (+4 more)",
+   "rivalEvidence": "Presence"
+  },
+  {
+   "category": "Realtime",
+   "name": "broadcast between clients without a database round trip",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "POST /realtime/v1/broadcast — apps/platform-api/src/modules/realtime-data/realtime-data.controller.ts",
+   "rivalEvidence": "Broadcast, binary payloads since 2026-06"
+  },
+  {
+   "category": "Realtime",
+   "name": "more than one server can serve subscriptions",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/realtime-data/realtime-fanout.service.ts:213",
+   "rivalEvidence": "clustered Elixir nodes"
+  },
+  {
+   "category": "Edge functions",
+   "name": "customer code can be deployed and run",
+   "weight": 4,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Edge Functions",
+   "evidence": "not built — no runtime for customer code",
+   "rivalEvidence": "Edge Functions (Deno)"
+  },
+  {
+   "category": "Edge functions",
+   "name": "runs sandboxed",
+   "weight": 2,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Edge Functions",
+   "evidence": "not built",
+   "rivalEvidence": "per-function isolates"
+  },
+  {
+   "category": "Edge functions",
+   "name": "triggered by HTTP, schedule and database events",
+   "weight": 2,
+   "ours": 0.3,
+   "rival": 1,
+   "workstream": "Edge Functions",
+   "evidence": "flows can run on a schedule, but they run preset actions rather than customer code — apps/platform-api/src/modules/flows/flow-scheduler.service.ts:2",
+   "rivalEvidence": "HTTP, Cron and Database Webhooks"
+  },
+  {
+   "category": "Edge functions",
+   "name": "logs and metrics per invocation",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Edge Functions",
+   "evidence": "not built",
+   "rivalEvidence": "function logs and invocation metrics"
+  },
+  {
+   "category": "Edge functions",
+   "name": "secrets are injected into customer code",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Edge Functions",
+   "evidence": "there is no customer code to inject them into",
+   "rivalEvidence": "function secrets"
+  },
+  {
+   "category": "Edge functions",
+   "name": "long-running services alongside the database",
+   "weight": 1,
+   "ours": 0.2,
+   "rival": 0.5,
+   "workstream": "Edge Functions",
+   "evidence": "the provisioning module can plan compute on a cloud provider, but not run a customer service on it",
+   "rivalEvidence": "Supabase Compute, announced at Select 2026"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "a JavaScript client",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "packages/sdk",
+   "rivalEvidence": "supabase-js"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "generated types from the live schema",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "packages/cli/src/commands/gen.ts:13, packages/cli/src/index.ts:289",
+   "rivalEvidence": "supabase gen types"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "a CLI covering projects, schema and secrets",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "17 commands",
+   "rivalEvidence": "Supabase CLI"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "the CLI can take a backup and restore one",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 0.7,
+   "workstream": null,
+   "evidence": "packages/cli/src/index.ts:426",
+   "rivalEvidence": "supabase db dump; restore is psql by hand"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "a Python client",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "packages/sdk-python (5 test files)",
+   "rivalEvidence": "supabase-py"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "a Dart or Flutter client",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Developer surface",
+   "evidence": "missing",
+   "rivalEvidence": "supabase-flutter"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "a Swift or Kotlin client",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Developer surface",
+   "evidence": "missing",
+   "rivalEvidence": "supabase-swift, supabase-kt"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "a C# or Go client",
+   "weight": 0.5,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Developer surface",
+   "evidence": "missing",
+   "rivalEvidence": ".NET official 2026-10-09; Go alpha"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "the CLI diffs a declared schema into a migration",
+   "weight": 1,
+   "ours": 0.5,
+   "rival": 1,
+   "workstream": "Developer surface",
+   "evidence": "db diff compares against a Prisma schema only — packages/cli/src/commands/db.ts",
+   "rivalEvidence": "pg-delta, declarative schemas"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "an MCP server lets agents operate a project",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/mcp/mcp-tools.ts:2, apps/platform-api/src/modules/mcp/mcp.controller.ts:3 (+1 more)",
+   "rivalEvidence": "Supabase MCP server"
+  },
+  {
+   "category": "SDKs & CLI",
+   "name": "a management API and an infrastructure-as-code provider",
+   "weight": 1,
+   "ours": 0.6,
+   "rival": 1,
+   "workstream": "Developer surface",
+   "evidence": "tokens drive projects; no Terraform provider",
+   "rivalEvidence": "Management API and Terraform provider"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "a table editor",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/admin-ui/app/dashboard/projects/[id]/tables/page.tsx:5, apps/admin-ui/components/table-editor.tsx:67 (+1 more)",
+   "rivalEvidence": "Studio"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "a SQL editor",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/admin-ui/app/dashboard/projects/[id]/sql/page.tsx:5, apps/admin-ui/components/sql-editor.tsx:13 (+2 more)",
+   "rivalEvidence": "Studio"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "an API browser with copyable snippets",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/admin-ui/app/dashboard/projects/[id]/api-explorer/page.tsx:160, apps/admin-ui/app/dashboard/projects/[id]/embeddings/page.tsx:804 (+3 more)",
+   "rivalEvidence": "API docs per table"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "logs visible from the panel",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/admin-ui/app/dashboard/projects/[id]/database/page.tsx:334, apps/admin-ui/app/dashboard/projects/[id]/layout.tsx:400 (+1 more)",
+   "rivalEvidence": "Logs Explorer"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "per-project cost and usage",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/admin-ui/app/dashboard/admin/page.tsx:374, apps/admin-ui/app/dashboard/admin/seo/page.tsx:138 (+8 more)",
+   "rivalEvidence": "usage page"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "a policy editor for row-level security",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/admin-ui/app/dashboard/projects/[id]/database/page.tsx:21, apps/admin-ui/components/rls-policy-editor.tsx:64; project-policies.service.ts reads pg_policies and project-policies.sql.ts writes CREATE POLICY",
+   "rivalEvidence": "policy editor and RLS tester"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "an AI assistant that writes SQL against the schema",
+   "weight": 1,
+   "ours": 0.6,
+   "rival": 1,
+   "workstream": "AI that sees the schema",
+   "evidence": "given table names but not their columns — apps/platform-api/src/modules/ai/ai.service.ts:252",
+   "rivalEvidence": "Supabase AI assistant"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "advisors flag missing policies and unindexed keys",
+   "weight": 1,
+   "ours": 0.5,
+   "rival": 1,
+   "workstream": "Developer surface",
+   "evidence": "apps/platform-api/src/modules/advisors/advisor-rules.ts:175",
+   "rivalEvidence": "security and performance advisors"
+  },
+  {
+   "category": "Dashboard & developer experience",
+   "name": "slow queries are surfaced from pg_stat_statements",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "PostGIS and slow queries",
+   "evidence": "nothing reads pg_stat_statements, and the server does not preload it",
+   "rivalEvidence": "query performance report"
+  },
+  {
+   "category": "Self-hosting & data ownership",
+   "name": "the whole platform runs from one compose file",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "docker-compose.prod.yml",
+   "rivalEvidence": "supabase/docker"
+  },
+  {
+   "category": "Self-hosting & data ownership",
+   "name": "many projects on one self-hosted install",
+   "weight": 2,
+   "ours": 1,
+   "rival": 0,
+   "workstream": null,
+   "evidence": "realm per project, so one install serves many",
+   "rivalEvidence": "self-hosted is one project per stack"
+  },
+  {
+   "category": "Self-hosting & data ownership",
+   "name": "services can be left out of the install",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 0.5,
+   "workstream": null,
+   "evidence": "docker-compose.yml:142",
+   "rivalEvidence": "by editing the compose file"
+  },
+  {
+   "category": "Self-hosting & data ownership",
+   "name": "every image is pinned to a version",
+   "weight": 1.5,
+   "ours": 0.9230769230769231,
+   "rival": 1,
+   "workstream": "Release hardening",
+   "evidence": "1 of 13 on :latest — ghcr.io/${GHCR_OWNER}/basefyio-postgres:latest",
+   "rivalEvidence": "versions pinned in docker-compose.yml"
+  },
+  {
+   "category": "Self-hosting & data ownership",
+   "name": "an air-gapped install is possible",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 0.3,
+   "workstream": null,
+   "evidence": "docs/guides/self-hosting-offline.md:331, docs/README.md:65 (+2 more)",
+   "rivalEvidence": "images can be mirrored; no offline bundle"
+  },
+  {
+   "category": "Self-hosting & data ownership",
+   "name": "images are signed and ship an SBOM",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0,
+   "workstream": null,
+   "evidence": ".github/workflows/sign-images.yml:1",
+   "rivalEvidence": "not documented"
+  },
+  {
+   "category": "Self-hosting & data ownership",
+   "name": "the customer can bring their own TLS certificate",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0.5,
+   "workstream": null,
+   "evidence": "docker-compose.yml:471; docker/traefik/dynamic/tls.yml:9",
+   "rivalEvidence": "configure Kong by hand"
+  },
+  {
+   "category": "Scalability & high availability",
+   "name": "the API runs as more than one replica",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "hosted Kubernetes, verified from the live cluster 30 Nov: api HPA 2-4 pods at 70% CPU, PDB minAvailable 1 (ui and website 2-3). Self-hosted Compose default is still 1.",
+   "rivalEvidence": "managed"
+  },
+  {
+   "category": "Scalability & high availability",
+   "name": "a Postgres standby exists",
+   "weight": 2.5,
+   "ours": 0,
+   "rival": 0.5,
+   "workstream": "High availability",
+   "evidence": "a single Postgres instance holds every project",
+   "rivalEvidence": "Enterprise only; Multigres in private alpha"
+  },
+  {
+   "category": "Scalability & high availability",
+   "name": "failover is automatic",
+   "weight": 2,
+   "ours": 0,
+   "rival": 0.5,
+   "workstream": "High availability",
+   "evidence": "manual recovery only",
+   "rivalEvidence": "Enterprise only; Multigres in private alpha"
+  },
+  {
+   "category": "Scalability & high availability",
+   "name": "read traffic can be sent to a replica",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "High availability",
+   "evidence": "all reads hit the primary",
+   "rivalEvidence": "read replicas, cross-region"
+  },
+  {
+   "category": "Scalability & high availability",
+   "name": "metrics are exported for monitoring",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/health/metrics.service.ts:10",
+   "rivalEvidence": "Prometheus metrics endpoint"
+  },
+  {
+   "category": "Scalability & high availability",
+   "name": "a health endpoint exists",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/health/health-details.controller.ts:25, apps/platform-api/src/modules/health/health.controller.ts:79 (+1 more)",
+   "rivalEvidence": "project health"
+  },
+  {
+   "category": "Backups, branching & operations",
+   "name": "point-in-time recovery actually works",
+   "weight": 2.5,
+   "ours": 0.5,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "code works (project-pitr.service.ts:120) but per-project restore is paused on the hosted platform (PITR_RESTORE_ENABLED=false, 789dc5d).",
+   "rivalEvidence": "PITR add-on"
+  },
+  {
+   "category": "Backups, branching & operations",
+   "name": "backups are automated on a schedule",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "project-export.service.ts: runDailyAutoBackups runs nightly under @Cron",
+   "rivalEvidence": "daily backups"
+  },
+  {
+   "category": "Backups, branching & operations",
+   "name": "backups are encrypted and kept off the server",
+   "weight": 1.5,
+   "ours": 0.5,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "code encrypts and copies off-site (scripts/backup-decrypt.mjs, docstore-backup-offsite) but the hosted CNPG ScheduledBackup pg-daily writes only to in-cluster MinIO (ts_cluster cluster.yaml, 30 Nov).",
+   "rivalEvidence": "managed off-instance storage"
+  },
+  {
+   "category": "Backups, branching & operations",
+   "name": "the platform schema moves by versioned migration",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "versioned migrations: prisma migrate deploy at container start — apps/platform-api/Dockerfile",
+   "rivalEvidence": "migrations"
+  },
+  {
+   "category": "Backups, branching & operations",
+   "name": "preview or branch environments per change",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/mcp/mcp-tools.ts:196, apps/platform-api/src/modules/projects/branches/preview-branch.ts:23 (+2 more)",
+   "rivalEvidence": "Branching"
+  },
+  {
+   "category": "Backups, branching & operations",
+   "name": "a restore has been exercised end to end",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/backups/backup-verification.service.ts:20, apps/platform-api/src/modules/projects/backups/project-backups.controller.ts:7 (+1 more) — restores run automatically into a throwaway database and record the verdict",
+   "rivalEvidence": "restore is a product feature"
+  },
+  {
+   "category": "Backups, branching & operations",
+   "name": "a custom domain per project",
+   "weight": 0.5,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Enterprise access",
+   "evidence": "only the platform-assigned hostname",
+   "rivalEvidence": "custom domains add-on"
+  },
+  {
+   "category": "Backups, branching & operations",
+   "name": "changes stream to a warehouse",
+   "weight": 0.5,
+   "ours": 0,
+   "rival": 0.5,
+   "workstream": "Change streams",
+   "evidence": "not supported",
+   "rivalEvidence": "Pipelines, public alpha"
+  },
+  {
+   "category": "AI & vector search",
+   "name": "a vector column type",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "pgvector in the image",
+   "rivalEvidence": "pgvector"
+  },
+  {
+   "category": "AI & vector search",
+   "name": "embeddings can be stored and searched through the API",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "tenant-embedding module",
+   "rivalEvidence": "pgvector through PostgREST; automatic embeddings"
+  },
+  {
+   "category": "AI & vector search",
+   "name": "retrieval over the project's own documents",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 0.5,
+   "workstream": null,
+   "evidence": "rag module",
+   "rivalEvidence": "guides and examples, not a built-in service"
+  },
+  {
+   "category": "AI & vector search",
+   "name": "more than one embedding provider",
+   "weight": 1,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/embedding/providers/cohere.provider.ts:28, apps/platform-api/src/modules/embedding/providers/embedding-provider.ts:13 (+5 more)",
+   "rivalEvidence": "any provider; gte-small built into Edge Functions"
+  },
+  {
+   "category": "AI & vector search",
+   "name": "the model and the country data goes to are visible to the customer",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0.5,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/embedding/providers/disclosure.ts:42, apps/platform-api/src/modules/embedding/providers/provider-registry.ts:29 (+3 more)",
+   "rivalEvidence": "region is visible; models are the customer's choice"
+  },
+  {
+   "category": "Migration & onboarding",
+   "name": "an importer for an existing hosted project",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "supabase-import.service.ts",
+   "rivalEvidence": "Firebase, Heroku, Postgres migration tools"
+  },
+  {
+   "category": "Migration & onboarding",
+   "name": "schema, rows, users and files all come across",
+   "weight": 2,
+   "ours": 1,
+   "rival": 0.7,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/supabase-import.service.ts:1212, apps/platform-api/src/modules/queue/import.processor.ts:236",
+   "rivalEvidence": "Firebase users and storage tools; the rest is pg_dump"
+  },
+  {
+   "category": "Migration & onboarding",
+   "name": "a second pass can fill in what a first run missed",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 0,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/supabase-import.service.ts:1118, apps/platform-api/src/modules/queue/import.processor.ts:217",
+   "rivalEvidence": "not offered"
+  },
+  {
+   "category": "Migration & onboarding",
+   "name": "existing client code keeps working after the move",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 0,
+   "workstream": null,
+   "evidence": "PostgREST-compatible query parsing",
+   "rivalEvidence": "a Firebase client must be rewritten"
+  },
+  {
+   "category": "Migration & onboarding",
+   "name": "an imported table keeps its primary key, so a later sync can match rows",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "schema copied by pg_dump (apps/platform-api/src/modules/projects/supabase-import.service.ts:2000); sync matches on apps/platform-api/src/modules/projects/supabase-import.service.ts:1376",
+   "rivalEvidence": "pg_dump keeps keys"
+  },
+  {
+   "category": "Migration & onboarding",
+   "name": "the import reports a row count per table against the source",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0,
+   "workstream": null,
+   "evidence": "apps/platform-api/src/modules/projects/supabase-import.service.ts:149",
+   "rivalEvidence": "not offered"
+  },
+  {
+   "category": "Testing & code quality",
+   "name": "a unit test suite of real size",
+   "weight": 2,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "3243 cases",
+   "rivalEvidence": "large open-source suites"
+  },
+  {
+   "category": "Testing & code quality",
+   "name": "the security guards are covered",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "api-key.guard.spec.ts",
+   "rivalEvidence": "open-source suites"
+  },
+  {
+   "category": "Testing & code quality",
+   "name": "a tripwire on what the public key may reach",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "api-key-scope.contract.spec.ts",
+   "rivalEvidence": "open-source suites"
+  },
+  {
+   "category": "Testing & code quality",
+   "name": "storage, realtime and auth admin are covered",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "3 of 3 areas have a spec",
+   "rivalEvidence": "each service has its own suite"
+  },
+  {
+   "category": "Testing & code quality",
+   "name": "an end-to-end suite exercises the real stack",
+   "weight": 1.5,
+   "ours": 0.4,
+   "rival": 1,
+   "workstream": "End-to-end tests",
+   "evidence": "9 files — smoke level",
+   "rivalEvidence": "open-source suites"
+  },
+  {
+   "category": "Testing & code quality",
+   "name": "this scoreboard is measured rather than asserted",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0,
+   "workstream": null,
+   "evidence": "tools/scoreboard",
+   "rivalEvidence": "no published equivalent"
+  },
+  {
+   "category": "Docs, community & ecosystem",
+   "name": "a quickstart a developer can follow alone",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "README.md",
+   "rivalEvidence": "framework quickstarts"
+  },
+  {
+   "category": "Docs, community & ecosystem",
+   "name": "self-hosting documented",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "README.md:3",
+   "rivalEvidence": "self-hosting guide"
+  },
+  {
+   "category": "Docs, community & ecosystem",
+   "name": "API reference per module",
+   "weight": 1.5,
+   "ours": 1,
+   "rival": 1,
+   "workstream": null,
+   "evidence": "45 documents",
+   "rivalEvidence": "reference per client and service"
+  },
+  {
+   "category": "Docs, community & ecosystem",
+   "name": "installation documented in the customer's language",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0,
+   "workstream": null,
+   "evidence": "docs/guides/self-hosting-tr.md:1",
+   "rivalEvidence": "English only"
+  },
+  {
+   "category": "Docs, community & ecosystem",
+   "name": "component licences published per release",
+   "weight": 1,
+   "ours": 1,
+   "rival": 0.5,
+   "workstream": null,
+   "evidence": ".github/workflows/sign-images.yml:1",
+   "rivalEvidence": "licences per repository"
+  },
+  {
+   "category": "Docs, community & ecosystem",
+   "name": "more than one regular contributor",
+   "weight": 1.5,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Docs and community",
+   "evidence": "effectively one contributor",
+   "rivalEvidence": "hundreds of contributors"
+  },
+  {
+   "category": "Docs, community & ecosystem",
+   "name": "an example application",
+   "weight": 1,
+   "ours": 0,
+   "rival": 1,
+   "workstream": "Docs and community",
+   "evidence": "none",
+   "rivalEvidence": "examples directory"
+  }
+ ],
+ "hosted": {
+  "point-in-time recovery actually works": {
+   "ours": 0.5,
+   "kind": "hosted",
+   "reason": "restore is paused on the hosted platform (PITR_RESTORE_ENABLED=false); self-hosted installs keep it"
+  },
+  "backups are encrypted and kept off the server": {
+   "ours": 0.5,
+   "kind": "hosted",
+   "reason": "hosted Postgres backups go to the in-cluster MinIO only (ts_cluster data/cnpg/cluster.yaml); no off-site copy"
+  },
+  "extensions created on provisioning": {
+   "ours": 0.8333,
+   "kind": "hosted",
+   "reason": "the CNPG cluster does not preload pg_stat_statements (ts_cluster data/cnpg/cluster.yaml); drop this entry once postgresql.parameters sets it"
+  },
+  "slow queries are surfaced from pg_stat_statements": {
+   "ours": 0.5,
+   "kind": "hosted",
+   "reason": "the page ships, but the hosted Postgres does not preload pg_stat_statements yet; drop this entry with the one above"
+  },
+  "per-object access policies": {
+   "ours": 0.85,
+   "kind": "tightened",
+   "reason": "RLS policies on storage.objects exist only for projects a root admin switched to Supabase compatibility; every other project has three preset rules"
+  }
+ },
+ "floor": 75.8
+}
