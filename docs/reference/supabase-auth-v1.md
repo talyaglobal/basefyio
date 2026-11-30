@@ -99,6 +99,14 @@ templates under Authentication → E-mails may use GoTrue's variables —
 `redirect_to` is honoured when it is one of the project's registered redirect URLs
 (Authentication → Providers → Redirect URLs); otherwise the first registered URL is used.
 
+## CAPTCHA
+
+When the project turned on bot protection (Authentication → Settings → Bot protection; off by
+default), `token?grant_type=password`, `signup`, `recover`, `otp` and `resend` need the token
+supabase-js sends from `options.captchaToken` (`gotrue_meta_security.captcha_token` in the
+body). A missing, rejected or uncheckable token is 400 `captcha_failed`. Refresh and PKCE
+exchanges are not affected. See [Authentication API](auth-api.md#bot-protection-captcha).
+
 ## OAuth
 
 `signInWithOAuth({ provider })` opens `GET /api/auth/v1/authorize`. A browser arrives by

@@ -17,6 +17,7 @@ import { ProjectApiKeysController } from './project-api-keys.controller';
 import { ProjectApiKeysService } from './project-api-keys.service';
 import { ProjectSecretsService } from './project-secrets.service';
 import { ProjectAuthConfigService } from './project-auth-config.service';
+import { ProjectCaptchaService } from './project-captcha.service';
 import { ProjectSdkAuthController } from './project-sdk-auth.controller';
 import { ProjectOAuthCallbackController } from './project-oauth-callback.controller';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
@@ -98,6 +99,7 @@ import { ProjectBranchesController } from './branches/project-branches.controlle
     ProjectsService,
     ProjectDataService,
     ProjectAuthConfigService,
+    ProjectCaptchaService,
     ProjectSdkAuthService,
     SupabaseAuthCompatService,
     ProjectJwtVerifier,

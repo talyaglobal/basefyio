@@ -74,7 +74,7 @@ is run once. The token also carries `role`, `aal`, `app_metadata` and `user_meta
 
 ## Sign-up and sign-in
 
-`POST signup` body: `{ email, password, firstName?, lastName? }`.
+`POST signup` body: `{ email, password, firstName?, lastName?, captchaToken? }`.
 Project settings that apply (defaults in brackets, changed under Authentication → Settings or
 `PUT /api/projects/:projectId/auth/config`): `allowSignup` [true] — otherwise 403
 `Self-signup is disabled for this project`; `minPasswordLength` [6] — otherwise 400;
@@ -90,7 +90,7 @@ code has been sent" }`, so it does not reveal whether the address has an account
 (`code: "too_many_attempts"`) after three requests for one address, or twenty from one client
 IP, in an hour. Earlier codes stay valid until they expire.
 
-`POST signin` body: `{ email, password, totp? }`. Wrong credentials: 401
+`POST signin` body: `{ email, password, totp?, captchaToken? }`. Wrong credentials: 401
 `Invalid email or password`. A user imported from Supabase signs in with their existing
 password; the first sign-in verifies it against the imported hash. When that password is right
 but breaks the project's password rules, the answer is 401 with
@@ -117,6 +117,27 @@ link flow confirms the address and then the app signs the user in).
 `GET me` → `{ id, email, emailVerified, username, firstName, lastName, isAnonymous, provider, providers }`.
 `providers` lists the social providers linked to the account (`["github"]`); `provider` is the
 first of them, else `password` (`anonymous` for an anonymous user).
+
+## Bot protection (CAPTCHA)
+
+Off by default. When the project owner turns it on (Authentication → Settings → Bot protection,
+or `captchaEnabled`, `captchaProvider`, `captchaSiteKey` and `captchaSecretKey` in
+`PUT /api/projects/:projectId/auth/config`), these routes need a `captchaToken` in the JSON body:
+`signup`, `signin`, `signin/anonymous`, `magic-link`, `forgot-password` and
+`verify-email/resend`. The token comes from the provider's widget in your app (Cloudflare
+Turnstile or hCaptcha, rendered with your site key) and is checked against the provider with
+your secret key and the client IP before anything else happens. A token is single-use: get a
+fresh one for each request.
+
+A missing, rejected or expired token is 400 with `"code": "captcha_failed"`. If the provider
+cannot be reached within 5 seconds the request is refused the same way (fail closed), so the
+check cannot be skipped by waiting for an outage. The per-address and per-IP limits and the
+account lockout still apply.
+
+The SDK sends it with `signUp({ …, captchaToken })`, `signIn({ …, captchaToken })` and the
+`{ captchaToken }` option of `signInAnonymously`, `sendMagicLink`, `forgotPassword` and
+`resendVerification`. supabase-js sends `options.captchaToken` to `/api/auth/v1` routes,
+where the same check applies.
 
 ## Second factor (authenticator apps)
 
@@ -239,7 +260,7 @@ const { data: user } = await bf.auth.getUser();
 
 | Status | When |
 |---|---|
-| 400 | `Invalid or expired verification code` / `reset code` / `magic link` / `confirmation code`; `Password must be at least N characters`; `No enrollment is in progress. Call /mfa/enroll first.`; `That code does not match the authenticator…`; `This session is not anonymous…`; `Unsupported provider`; `prompt must be one of…`; `state must be…`; `redirectTo is not a registered redirect URL…`; `idToken was not issued by this project` |
+| 400 | `captcha_failed` when the project requires a CAPTCHA and the token is missing, rejected, or cannot be checked; `Invalid or expired verification code` / `reset code` / `magic link` / `confirmation code`; `Password must be at least N characters`; `No enrollment is in progress. Call /mfa/enroll first.`; `That code does not match the authenticator…`; `This session is not anonymous…`; `Unsupported provider`; `prompt must be one of…`; `state must be…`; `redirectTo is not a registered redirect URL…`; `idToken was not issued by this project` |
 | 401 | `Invalid email or password`; `Invalid or expired access token`; `Invalid or expired refresh token`; `Invalid code` (`code: invalid_code`); an expired MFA challenge |
 | 403 | `Self-signup is disabled for this project`; `Invite requires service_role key`; `This route acts on the signed-in user…`; anonymous sign-in disabled for the project |
 | 409 | `Email already registered`; `Email already in use`; `User already exists in this project`; `An authenticator is already enrolled for this account.` |

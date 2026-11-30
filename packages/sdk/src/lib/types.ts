@@ -76,11 +76,20 @@ export interface SignUpCredentials {
   password: string;
   firstName?: string;
   lastName?: string;
+  /** CAPTCHA token from the project's widget, when the project turned bot protection on. */
+  captchaToken?: string;
 }
 
 export interface SignInCredentials {
   email: string;
   password: string;
+  /** CAPTCHA token from the project's widget, when the project turned bot protection on. */
+  captchaToken?: string;
+}
+
+/** Options for the email-only auth calls; `captchaToken` is needed only when the project turned bot protection on. */
+export interface CaptchaOptions {
+  captchaToken?: string;
 }
 
 export interface User {

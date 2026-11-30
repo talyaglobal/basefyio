@@ -1047,6 +1047,13 @@ export interface ProjectAuthConfig {
   allowAnonymous?: boolean;
   /** Users flagged "Require MFA enrollment" get no session until they enroll. */
   mfaEnforceEnrollment?: boolean;
+  /** Bot protection: a CAPTCHA token is required on sign-up, sign-in, magic link and password reset. */
+  captchaEnabled?: boolean;
+  captchaProvider?: 'turnstile' | 'hcaptcha' | null;
+  /** Public site key the app renders the widget with. */
+  captchaSiteKey?: string | null;
+  /** The secret is write-only; this only says whether one is stored. */
+  captchaSecretKeySet?: boolean;
 }
 
 export interface ConnectionStrings {

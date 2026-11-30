@@ -4,6 +4,7 @@ import type {
   AuthTokens,
   SignUpCredentials,
   SignInCredentials,
+  CaptchaOptions,
   User,
   Session,
   AuthChangeEvent,
@@ -50,6 +51,11 @@ export type SignInResponse = BasefyioResponse<AuthTokens> & { mfa: MfaChallenge 
 
 /** Password sign-in; `totp` is for accounts whose authenticator lives in the hosted login. */
 export type SignInWithTotp = SignInCredentials & { totp?: string };
+
+/** Adds `captchaToken` to a request body only when one was given. */
+function withCaptcha<T extends object>(body: T, options?: CaptchaOptions): T & { captchaToken?: string } {
+  return options?.captchaToken ? { ...body, captchaToken: options.captchaToken } : body;
+}
 
 export interface MfaEnrollment {
   /** Base32 secret, in case the app wants to show it for manual entry. */
@@ -276,11 +282,11 @@ export class AuthClient {
    * policies can read; `upgradeAnonymous` later turns it into a real account
    * with the same user id.
    */
-  async signInAnonymously(): Promise<BasefyioResponse<AuthTokens & { isAnonymous: true }>> {
+  async signInAnonymously(options?: CaptchaOptions): Promise<BasefyioResponse<AuthTokens & { isAnonymous: true }>> {
     try {
       const data = await this.http.json<AuthTokens & { isAnonymous: true }>('/rest/v1/auth/signin/anonymous', {
         method: 'POST',
-        body: JSON.stringify({}),
+        body: JSON.stringify(withCaptcha({}, options)),
       });
       this.setSession(data);
       return { data, error: null };
@@ -390,11 +396,11 @@ export class AuthClient {
    * Mail a new verification code. The answer is the same whether or not the address has an
    * unconfirmed account; a 429 after three requests for one address in an hour.
    */
-  async resendVerification(email: string): Promise<BasefyioResponse<VerifyEmailResult>> {
+  async resendVerification(email: string, options?: CaptchaOptions): Promise<BasefyioResponse<VerifyEmailResult>> {
     try {
       const data = await this.http.json<VerifyEmailResult>('/rest/v1/auth/verify-email/resend', {
         method: 'POST',
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(withCaptcha({ email }, options)),
       });
       return { data, error: null };
     } catch (err: any) {
@@ -402,11 +408,11 @@ export class AuthClient {
     }
   }
 
-  async forgotPassword(email: string): Promise<BasefyioResponse<ForgotPasswordResult>> {
+  async forgotPassword(email: string, options?: CaptchaOptions): Promise<BasefyioResponse<ForgotPasswordResult>> {
     try {
       const data = await this.http.json<ForgotPasswordResult>('/rest/v1/auth/forgot-password', {
         method: 'POST',
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(withCaptcha({ email }, options)),
       });
       return { data, error: null };
     } catch (err: any) {
@@ -431,11 +437,11 @@ export class AuthClient {
     }
   }
 
-  async sendMagicLink(email: string): Promise<BasefyioResponse<MagicLinkResult>> {
+  async sendMagicLink(email: string, options?: CaptchaOptions): Promise<BasefyioResponse<MagicLinkResult>> {
     try {
       const data = await this.http.json<MagicLinkResult>('/rest/v1/auth/magic-link', {
         method: 'POST',
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(withCaptcha({ email }, options)),
       });
       return { data, error: null };
     } catch (err: any) {

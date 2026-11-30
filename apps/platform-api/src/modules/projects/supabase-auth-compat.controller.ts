@@ -25,6 +25,7 @@ import {
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 import { GoTrueError, GoTrueExceptionFilter } from './supabase-auth-compat.filter';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
+import { ProjectCaptchaService } from './project-captcha.service';
 
 /**
  * `/api/auth/v1/*` — the GoTrue (Supabase Auth) API, so `@supabase/supabase-js`
@@ -45,7 +46,26 @@ import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 @UseGuards(ApiKeyGuard, SupabaseCompatGuard)
 @UseFilters(GoTrueExceptionFilter)
 export class SupabaseAuthCompatController {
-  constructor(private readonly auth: SupabaseAuthCompatService) {}
+  constructor(
+    private readonly auth: SupabaseAuthCompatService,
+    private readonly captcha: ProjectCaptchaService,
+  ) {}
+
+  /**
+   * The project's CAPTCHA, when its owner turned one on. supabase-js sends `options.captchaToken`
+   * as `gotrue_meta_security.captcha_token`; a refusal is GoTrue's 400 `captcha_failed`.
+   */
+  private async assertHuman(req: Request, projectId: string, body: Record<string, any> | undefined): Promise<void> {
+    const token = body?.gotrue_meta_security?.captcha_token ?? body?.captchaToken;
+    try {
+      await this.captcha.assertHuman(projectId, token, this.clientIp(req));
+    } catch (err: any) {
+      if (err?.getResponse?.()?.code === 'captcha_failed') {
+        throw new GoTrueError(400, 'captcha_failed', err.message);
+      }
+      throw err;
+    }
+  }
 
   // ── Sessions ────────────────────────────────────────────────────────────
 
@@ -59,6 +79,7 @@ export class SupabaseAuthCompatController {
     const { projectId } = this.payload(req);
     switch (grantType) {
       case 'password':
+        await this.assertHuman(req, projectId, body);
         return this.auth.signInWithPassword(projectId, body ?? {}, this.clientIp(req));
       case 'refresh_token':
         return this.auth.refresh(projectId, body?.refresh_token);
@@ -78,6 +99,7 @@ export class SupabaseAuthCompatController {
     @Query('redirect_to') redirectTo?: string,
   ) {
     const { projectId } = this.payload(req);
+    await this.assertHuman(req, projectId, body);
     return this.auth.signup(projectId, body ?? {}, this.clientIp(req), redirectTo);
   }
 
@@ -126,7 +148,9 @@ export class SupabaseAuthCompatController {
     @Body() body: Record<string, any>,
     @Query('redirect_to') redirectTo?: string,
   ) {
-    await this.auth.recover(this.payload(req).projectId, body ?? {}, redirectTo);
+    const { projectId } = this.payload(req);
+    await this.assertHuman(req, projectId, body);
+    await this.auth.recover(projectId, body ?? {}, redirectTo);
     return {};
   }
 
@@ -137,7 +161,9 @@ export class SupabaseAuthCompatController {
     @Body() body: Record<string, any>,
     @Query('redirect_to') redirectTo?: string,
   ) {
-    await this.auth.sendOtp(this.payload(req).projectId, body ?? {}, redirectTo);
+    const { projectId } = this.payload(req);
+    await this.assertHuman(req, projectId, body);
+    await this.auth.sendOtp(projectId, body ?? {}, redirectTo);
     return {};
   }
 
@@ -148,7 +174,9 @@ export class SupabaseAuthCompatController {
     @Body() body: Record<string, any>,
     @Query('redirect_to') redirectTo?: string,
   ) {
-    await this.auth.resend(this.payload(req).projectId, body ?? {}, redirectTo);
+    const { projectId } = this.payload(req);
+    await this.assertHuman(req, projectId, body);
+    await this.auth.resend(projectId, body ?? {}, redirectTo);
     return {};
   }
 

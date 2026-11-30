@@ -39,7 +39,7 @@ when the API answers with a machine-readable code (for example `mfa_required`,
 
 | Method | Calls | Notes |
 |---|---|---|
-| `signUp({ email, password, firstName?, lastName? })` | `POST /rest/v1/auth/signup` | `{ userId, emailVerified, verificationRequired }` plus tokens; when the project holds sign-in until the address is confirmed there are no tokens and no session starts — `verifyEmail`, then `signIn` |
+| `signUp({ email, password, firstName?, lastName?, captchaToken? })` | `POST /rest/v1/auth/signup` | `{ userId, emailVerified, verificationRequired }` plus tokens; when the project holds sign-in until the address is confirmed there are no tokens and no session starts — `verifyEmail`, then `signIn` |
 | `signIn({ email, password, totp? })` | `POST /rest/v1/auth/signin` | returns `{ data, error, mfa }`; when `mfa` is set, finish with `verifyMfa` |
 | `verifyMfa(challengeId, code, { recovery? })` | `POST /rest/v1/auth/mfa/challenge` | completes a sign-in challenge |
 | `getMfaStatus()` | `GET /rest/v1/auth/mfa` | `{ enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }` |
@@ -53,6 +53,7 @@ when the API answers with a machine-readable code (for example `mfa_required`,
 | `resendVerification(email)` | `POST /rest/v1/auth/verify-email/resend` | a new verification code; same answer whether or not the address has an account; 429 after three per address and hour |
 | `verifyEmail(otp, { email? })`, `forgotPassword(email)`, `resetPassword(otp, newPassword, { email? })` | the matching routes | pass `email` (2.6.0): the code then works only for that address and wrong guesses are limited; `verifyMagicLink(otp, { email? })` the same |
 | `sendMagicLink(email)`, `verifyMagicLink(otp)` | | |
+| `captchaToken` | | when the project turned on bot protection: `signIn({ …, captchaToken })`, and the `{ captchaToken }` option of `signInAnonymously`, `sendMagicLink`, `forgotPassword` and `resendVerification`; otherwise 400 `captcha_failed` ([details](auth-api.md#bot-protection-captcha)) |
 | `changeEmail(newEmail)`, `confirmChangeEmail(otp)` | | needs a session |
 | `requestReauth()`, `verifyReauth(otp)` | | re-authentication for sensitive actions |
 | `inviteUser(email)` | `POST /rest/v1/auth/invite` | service key only |

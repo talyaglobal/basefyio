@@ -3,7 +3,7 @@ import { ProjectSdkAuthController } from './project-sdk-auth.controller';
 
 describe('ProjectSdkAuthController.signin validation', () => {
   const signin = jest.fn().mockResolvedValue({ ok: true });
-  const controller = new ProjectSdkAuthController({ signin } as any, {} as any, {} as any);
+  const controller = new ProjectSdkAuthController({ signin } as any, {} as any, {} as any, { assertHuman: async () => undefined } as any);
   const req: any = { apiKeyPayload: { projectId: 'p1' }, ip: '1.2.3.4', socket: {} };
 
   beforeEach(() => signin.mockClear());

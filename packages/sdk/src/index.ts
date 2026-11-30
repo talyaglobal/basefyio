@@ -27,6 +27,7 @@ export type {
   ProviderCallbackError,
   SignUpCredentials,
   SignInCredentials,
+  CaptchaOptions,
   User,
   Session,
   AuthChangeEvent,

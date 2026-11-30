@@ -623,6 +623,15 @@ model ProjectAuthConfig {
   /// returned instead). Off by default: the user signs in and the response
   /// carries mfaEnrollmentRequired for the app to prompt.
   mfaEnforceEnrollment  Boolean @default(false) @map("mfa_enforce_enrollment")
+  /// Per-project CAPTCHA on end-user sign-up, sign-in, magic link and password
+  /// reset (body field captchaToken). Off by default.
+  captchaEnabled        Boolean @default(false) @map("captcha_enabled")
+  /// turnstile | hcaptcha
+  captchaProvider       String? @map("captcha_provider")
+  /// Public site key the project's app renders the widget with.
+  captchaSiteKey        String? @map("captcha_site_key")
+  /// Provider secret, encrypted with field-crypto; never returned by the API.
+  captchaSecretKey      String? @map("captcha_secret_key")
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 

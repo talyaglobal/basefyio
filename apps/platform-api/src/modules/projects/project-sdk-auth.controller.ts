@@ -18,6 +18,7 @@ import { Request, Response } from 'express';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { ProjectAnonymousAuthService } from './project-anonymous-auth.service';
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
+import { ProjectCaptchaService } from './project-captcha.service';
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { AuthenticatedKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
@@ -30,7 +31,16 @@ export class ProjectSdkAuthController {
     private readonly sdkAuth: ProjectSdkAuthService,
     private readonly anonymousAuth: ProjectAnonymousAuthService,
     private readonly gotrue: SupabaseAuthCompatService,
+    private readonly captcha: ProjectCaptchaService,
   ) {}
+
+  /**
+   * The project's CAPTCHA, when its owner turned one on: `captchaToken` in the body must be a
+   * token the provider accepts. Off by default, and then a no-op.
+   */
+  private async assertHuman(req: Request, projectId: string, body: any): Promise<void> {
+    await this.captcha.assertHuman(projectId, body?.captchaToken, this.clientIp(req));
+  }
 
   /**
    * Real end-user IP: Express's answer behind the trusted proxies (`trust
@@ -46,10 +56,12 @@ export class ProjectSdkAuthController {
   @Post('signup')
   async signup(
     @Req() req: Request,
-    @Body() body: { email: string; password: string; firstName?: string; lastName?: string },
+    @Body() body: { email: string; password: string; firstName?: string; lastName?: string; captchaToken?: string },
   ) {
     const { projectId } = this.getPayload(req);
-    return this.sdkAuth.signup(projectId, body, this.clientIp(req));
+    await this.assertHuman(req, projectId, body);
+    const { captchaToken: _captcha, ...signup } = body ?? ({} as typeof body);
+    return this.sdkAuth.signup(projectId, signup, this.clientIp(req));
   }
 
   /**
@@ -60,7 +72,7 @@ export class ProjectSdkAuthController {
   @Post('signin')
   async signin(
     @Req() req: Request,
-    @Body() body: { email: string; password: string; totp?: string },
+    @Body() body: { email: string; password: string; totp?: string; captchaToken?: string },
   ) {
     const { projectId } = this.getPayload(req);
     if (
@@ -71,6 +83,7 @@ export class ProjectSdkAuthController {
     ) {
       throw new BadRequestException('email and password are required');
     }
+    await this.assertHuman(req, projectId, body);
     return this.sdkAuth.signin(projectId, body.email, body.password, this.clientIp(req), body.totp);
   }
 
@@ -90,8 +103,9 @@ export class ProjectSdkAuthController {
    */
   @Post('verify-email/resend')
   @HttpCode(200)
-  async resendVerification(@Req() req: Request, @Body() body: { email?: string } = {}) {
+  async resendVerification(@Req() req: Request, @Body() body: { email?: string; captchaToken?: string } = {}) {
     const { projectId } = this.getPayload(req);
+    await this.assertHuman(req, projectId, body);
     return this.sdkAuth.resendEmailVerification(projectId, body?.email, this.clientIp(req));
   }
 
@@ -153,9 +167,10 @@ export class ProjectSdkAuthController {
   @Post('forgot-password')
   async forgotPassword(
     @Req() req: Request,
-    @Body() body: { email: string },
+    @Body() body: { email: string; captchaToken?: string },
   ) {
     const { projectId } = this.getPayload(req);
+    await this.assertHuman(req, projectId, body);
     return this.sdkAuth.forgotPassword(projectId, body.email);
   }
 
@@ -171,9 +186,10 @@ export class ProjectSdkAuthController {
   @Post('magic-link')
   async sendMagicLink(
     @Req() req: Request,
-    @Body() body: { email: string },
+    @Body() body: { email: string; captchaToken?: string },
   ) {
     const { projectId } = this.getPayload(req);
+    await this.assertHuman(req, projectId, body);
     return this.sdkAuth.sendMagicLink(projectId, body.email);
   }
 
@@ -412,8 +428,9 @@ export class ProjectSdkAuthController {
   /** A session without an account; off unless the project allows it. */
   @PlanGate('signup')
   @Post('signin/anonymous')
-  async signInAnonymously(@Req() req: Request) {
+  async signInAnonymously(@Req() req: Request, @Body() body: { captchaToken?: string } = {}) {
     const { projectId } = this.getPayload(req);
+    await this.assertHuman(req, projectId, body);
     return this.anonymousAuth.signInAnonymously(projectId, this.clientIp(req));
   }
 

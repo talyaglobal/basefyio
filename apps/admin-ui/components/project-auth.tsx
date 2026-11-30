@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
+  Bot,
   Check,
   Copy,
   Eye,
@@ -1542,6 +1543,8 @@ function SettingsTab({
         />
       </div>
 
+      <BotProtectionCard projectId={projectId} config={config} onSaved={onSaved} />
+
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <ShieldCheck className="h-4 w-4 text-muted-foreground" />
@@ -1602,6 +1605,99 @@ function SettingsTab({
       <Button onClick={handleSave} disabled={saving || !!minPwError || !!expiryError}>
         {saving ? 'Saving...' : 'Save Settings'}
       </Button>
+    </div>
+  );
+}
+
+/** Per-project CAPTCHA (Cloudflare Turnstile or hCaptcha) with the owner's own keys. Saved on its own. */
+function BotProtectionCard({
+  projectId,
+  config,
+  onSaved,
+}: {
+  projectId: string;
+  config: ProjectAuthConfig;
+  onSaved: (c: ProjectAuthConfig) => void;
+}) {
+  const [enabled, setEnabled] = useState(config.captchaEnabled ?? false);
+  const [provider, setProvider] = useState<'turnstile' | 'hcaptcha'>(config.captchaProvider ?? 'turnstile');
+  const [siteKey, setSiteKey] = useState(config.captchaSiteKey ?? '');
+  const [secret, setSecret] = useState('');
+  const [saving, setSaving] = useState(false);
+  const secretSet = !!config.captchaSecretKeySet;
+  const missingSecret = enabled && !secretSet && !secret.trim();
+
+  async function save(body: Record<string, unknown>, ok: string) {
+    setSaving(true);
+    try {
+      const updated = await api.projects.updateAuthConfig(projectId, body);
+      onSaved(updated);
+      setSecret('');
+      setEnabled(updated.captchaEnabled ?? false);
+      toast.success(ok);
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border p-6 space-y-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <Bot className="h-4 w-4 text-muted-foreground" />
+        Bot protection
+      </h3>
+      <ToggleSetting
+        label="Require a CAPTCHA"
+        description="When on, sign-up, sign-in, anonymous sign-in, magic link, password reset and verification resend are refused unless the request carries a captchaToken your app got from the widget (SDK: captchaToken option; supabase-js: options.captchaToken). If the provider cannot be reached, these requests are refused too. Off by default."
+        checked={enabled}
+        onChange={setEnabled}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="captcha-provider">Provider</Label>
+          <select id="captcha-provider"
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            value={provider}
+            onChange={(e) => setProvider(e.target.value as 'turnstile' | 'hcaptcha')}
+          >
+            <option value="turnstile">Cloudflare Turnstile</option>
+            <option value="hcaptcha">hCaptcha</option>
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="captcha-site-key">Site key (public)</Label>
+          <Input id="captcha-site-key" value={siteKey} onChange={(e) => setSiteKey(e.target.value)} placeholder="Used by your app's widget" autoComplete="off" />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="captcha-secret">Secret key</Label>
+          <Input id="captcha-secret" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password"
+            placeholder={secretSet ? 'Set. Leave empty to keep it, or paste a new one' : 'Paste the secret key from your provider'}
+            aria-invalid={missingSecret} className={missingSecret ? 'border-destructive' : undefined} />
+          <p className="text-xs text-muted-foreground">
+            {secretSet ? 'A secret key is stored (encrypted). It is never shown again.' : 'Stored encrypted and never shown again.'}
+          </p>
+          {missingSecret && <p className="text-xs text-destructive">A secret key is needed to turn this on.</p>}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={saving || missingSecret}
+          onClick={() => save({
+            captchaEnabled: enabled,
+            captchaProvider: provider,
+            captchaSiteKey: siteKey.trim() || null,
+            ...(secret.trim() ? { captchaSecretKey: secret.trim() } : {}),
+          }, 'Bot protection saved')}>
+          {saving ? 'Saving...' : 'Save bot protection'}
+        </Button>
+        {secretSet && (
+          <Button size="sm" variant="outline" disabled={saving}
+            onClick={() => save({ captchaSecretKey: null }, 'Secret key removed; bot protection is off')}>
+            Remove secret key
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

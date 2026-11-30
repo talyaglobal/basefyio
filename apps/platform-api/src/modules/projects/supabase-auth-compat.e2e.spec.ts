@@ -41,6 +41,7 @@ import { ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 import { SupabaseAuthCompatController } from './supabase-auth-compat.controller';
+import { ProjectCaptchaService } from './project-captcha.service';
 import { SupabaseAuthOpenController } from './supabase-auth-open.controller';
 import { ProjectOAuthCallbackController } from './project-oauth-callback.controller';
 import { totpCode, totpStep } from '../../common/crypto/totp';
@@ -423,6 +424,7 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
         { provide: HttpService, useValue: http },
         { provide: ConfigService, useValue: config },
         { provide: ProjectAuthConfigService, useValue: authConfig },
+        ProjectCaptchaService,
         { provide: ImportedPasswordService, useValue: importedPasswords },
       ],
     }).compile();
@@ -838,5 +840,34 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
     expect(unenrollError).toBeNull();
     const { data: after } = await again.auth.getUser();
     expect(after.user!.factors).toEqual([]);
+  });
+
+  it('CAPTCHA: with the project switch on, supabase-js options.captchaToken is verified and a missing one is captcha_failed', async () => {
+    const realFetch = global.fetch;
+    const verified: string[] = [];
+    const spy = jest.spyOn(global, 'fetch').mockImplementation(async (input: any, init?: any) => {
+      if (String(input).includes('challenges.cloudflare.com')) {
+        const token = new URLSearchParams(String(init?.body)).get('response') ?? '';
+        verified.push(token);
+        return new Response(JSON.stringify({ success: token === 'good-token' }), { status: 200 });
+      }
+      return realFetch(input, init);
+    });
+    Object.assign(authCfg, { captchaEnabled: true, captchaProvider: 'turnstile', captchaSecretKey: 'sk-test' });
+    try {
+      const { error: missing } = await supabase.auth.signInWithPassword({ email: 'ada@example.com', password: 'correct horse' });
+      expect(missing).toMatchObject({ code: 'captcha_failed', status: 400 });
+      const { error: bad } = await supabase.auth.signUp({ email: 'captcha.user@example.com', password: 'captcha passphrase', options: { captchaToken: 'bad-token' } });
+      expect(bad).toMatchObject({ code: 'captcha_failed', status: 400 });
+      const { error: recover } = await supabase.auth.resetPasswordForEmail('ada@example.com');
+      expect(recover).toMatchObject({ code: 'captcha_failed', status: 400 });
+      const { data, error } = await supabase.auth.signUp({ email: 'captcha.user@example.com', password: 'captcha passphrase', options: { captchaToken: 'good-token' } });
+      expect(error).toBeNull();
+      expect(data.user!.email).toBe('captcha.user@example.com');
+      expect(verified).toEqual(['bad-token', 'good-token']);
+    } finally {
+      Object.assign(authCfg, { captchaEnabled: false, captchaProvider: null, captchaSecretKey: null });
+      spy.mockRestore();
+    }
   });
 });

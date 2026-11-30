@@ -331,3 +331,37 @@ describe('social sign-in options and sign-out URL', () => {
   });
 });
 
+
+describe('captchaToken (project bot protection)', () => {
+  it('signUp and signIn send it in the body', async () => {
+    const { http, sent } = fakeHttp({ '/rest/v1/auth/signup': { userId: 'u1' }, '/rest/v1/auth/signin': TOKENS });
+    const auth = new AuthClient(http, false);
+    await auth.signUp({ email: 'a@b.co', password: 'pw secret', captchaToken: 'tok-1' });
+    await auth.signIn({ email: 'a@b.co', password: 'pw secret', captchaToken: 'tok-2' });
+    expect(sent[0].body).toMatchObject({ captchaToken: 'tok-1' });
+    expect(sent[1].body).toMatchObject({ captchaToken: 'tok-2' });
+  });
+
+  it('the email-only calls take it as an option and leave it out when not given', async () => {
+    const ok = { message: 'sent' };
+    const { http, sent } = fakeHttp({
+      '/rest/v1/auth/forgot-password': ok,
+      '/rest/v1/auth/magic-link': ok,
+      '/rest/v1/auth/verify-email/resend': ok,
+      '/rest/v1/auth/signin/anonymous': { ...TOKENS, isAnonymous: true },
+    });
+    const auth = new AuthClient(http, false);
+    await auth.forgotPassword('a@b.co', { captchaToken: 't1' });
+    await auth.sendMagicLink('a@b.co', { captchaToken: 't2' });
+    await auth.resendVerification('a@b.co', { captchaToken: 't3' });
+    await auth.signInAnonymously({ captchaToken: 't4' });
+    await auth.forgotPassword('a@b.co');
+    expect(sent.filter((s) => s.method === 'POST' && s.path !== '/rest/v1/auth/signout').map((s) => s.body)).toEqual([
+      { email: 'a@b.co', captchaToken: 't1' },
+      { email: 'a@b.co', captchaToken: 't2' },
+      { email: 'a@b.co', captchaToken: 't3' },
+      { captchaToken: 't4' },
+      { email: 'a@b.co' },
+    ]);
+  });
+});

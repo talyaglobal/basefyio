@@ -65,11 +65,15 @@ examines one page of up to 500 anonymous accounts; repeat it until it reports `m
 | `tokenExpirySeconds` | `1800` | access-token lifetime in seconds, 300 or more; the sign-in session lasts at least 30 days, or as long as the token. Empty, `null` or `0`: users stay signed in until they sign out (the session has no practical end; access tokens last an hour and the SDK renews them). Other values get a 400 |
 | `allowAnonymous` | `false` | enables `POST /rest/v1/auth/signin/anonymous` |
 | `mfaEnforceEnrollment` | `false` | every user must enroll an authenticator at sign-in |
+| `captchaEnabled` | `false` | bot protection: end-user sign-up, sign-in, anonymous sign-in, magic link, forgot password and verification resend need a `captchaToken` (see [Authentication API](auth-api.md#bot-protection-captcha)). Turning it on needs `captchaProvider` and `captchaSecretKey`, otherwise 400 |
+| `captchaProvider` | `null` | `turnstile` (Cloudflare Turnstile) or `hcaptcha` |
+| `captchaSiteKey` | `null` | the public site key your app renders the widget with; returned as is |
+| `captchaSecretKey` | `null` | write-only: stored encrypted and never returned (`GET config` answers `captchaSecretKeySet: true/false`). Empty keeps the stored key; `null` removes it and turns `captchaEnabled` off |
 | `smtpHost`, `smtpPort`, `smtpUser`, `smtpPass`, `senderEmail`, `senderName` | `null` | send the project's mails through your own SMTP instead of the platform mailer |
 | `emailProvider` | `null` | `null` = the platform mailer; `smtp` (or a provider with its key) = your mail service; `none` = the platform sends no auth mail at all (verification, reset, magic link, invitation, e-mail change, welcome). With `none`, create links and codes with the service key through `POST /api/auth/v1/admin/generate_link` and send them yourself |
 | `verifyEmailSubject/Body`, `resetPasswordSubject/Body`, `welcomeSubject/Body`, `inviteUserSubject/Body`, `magicLinkSubject/Body`, `changeEmailSubject/Body`, `reauthSubject/Body` | platform templates | per-project mail templates; `{{project_name}}`, `{{otp}}` and the flow's link are substituted |
 
-The response never includes `smtpPass`.
+The response never includes `smtpPass` or `captchaSecretKey`.
 
 ## Providers
 

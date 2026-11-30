@@ -109,7 +109,7 @@ describe('signin/:provider', () => {
 
   it('the controller refuses a prompt or state outside the allowlist before anything runs', async () => {
     const getOAuthRedirectUrl = jest.fn();
-    const controller = new ProjectSdkAuthController({ getOAuthRedirectUrl } as any, {} as any, {} as any);
+    const controller = new ProjectSdkAuthController({ getOAuthRedirectUrl } as any, {} as any, {} as any, {} as any);
     const req: any = { apiKeyPayload: { projectId: 'p1' } };
     await expect(controller.signinWithProvider(req, 'github', APP, 'login&x=1')).rejects.toBeInstanceOf(BadRequestException);
     await expect(controller.signinWithProvider(req, 'github', APP, 'login', 'a b')).rejects.toBeInstanceOf(BadRequestException);

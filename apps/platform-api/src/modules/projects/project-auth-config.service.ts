@@ -1,6 +1,9 @@
 import { encryptField } from '../../common/crypto/field-crypto';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { assertPasswordMinLength } from './project-auth-limits';
+
+const CAPTCHA_PROVIDER_NAMES = ['turnstile', 'hcaptcha'];
+const MASK = '••••••••';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   ProjectActivityKind,
@@ -111,6 +114,10 @@ export class ProjectAuthConfigService {
       data = { ...data, emailProvider: null, smtpHost: null, smtpUser: null, smtpPass: null, tsmartsendApiKey: null };
     }
 
+    if (['captchaEnabled', 'captchaProvider', 'captchaSiteKey', 'captchaSecretKey'].some((k) => k in data)) {
+      data = await this.withCaptcha(projectId, data);
+    }
+
     const updated = await this.prisma.projectAuthConfig.update({
       where: { projectId },
       data,
@@ -126,6 +133,49 @@ export class ProjectAuthConfigService {
     });
 
     return this.sanitize(updated);
+  }
+
+  /**
+   * Validates the CAPTCHA fields. The secret is write-only: a new value is encrypted, an empty
+   * value (or the mask) keeps the stored one, null removes it and turns the check off.
+   */
+  private async withCaptcha(projectId: string, input: Record<string, any>) {
+    const data = { ...input };
+    if ('captchaEnabled' in data && typeof data.captchaEnabled !== 'boolean') {
+      throw new BadRequestException('captchaEnabled must be a boolean');
+    }
+    if ('captchaProvider' in data) {
+      const v = data.captchaProvider;
+      if (v === '' || v === null) data.captchaProvider = null;
+      else if (typeof v !== 'string' || !CAPTCHA_PROVIDER_NAMES.includes(v)) {
+        throw new BadRequestException('captchaProvider must be "turnstile" or "hcaptcha"');
+      }
+    }
+    if ('captchaSiteKey' in data) {
+      const v = data.captchaSiteKey;
+      if (v !== null && typeof v !== 'string') throw new BadRequestException('captchaSiteKey must be a string');
+      data.captchaSiteKey = typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : null;
+    }
+    if ('captchaSecretKey' in data) {
+      const v = data.captchaSecretKey;
+      if (v === null) {
+        data.captchaSecretKey = null;
+        data.captchaEnabled = false;
+      } else if (typeof v !== 'string') {
+        throw new BadRequestException('captchaSecretKey must be a string');
+      } else if (!v.trim() || v === MASK) {
+        delete data.captchaSecretKey;
+      } else {
+        data.captchaSecretKey = encryptField(v.trim().slice(0, 500));
+      }
+    }
+    const cur: Record<string, any> = await this.getRaw(projectId);
+    const pick = (k: string) => (k in data ? data[k] : cur[k]);
+    if (pick('captchaEnabled') === true && (!pick('captchaProvider') || !pick('captchaSecretKey'))) {
+      throw new BadRequestException('Turning on CAPTCHA needs a provider and its secret key');
+    }
+    if (data.captchaProvider === null && 'captchaProvider' in input) data.captchaEnabled = false;
+    return data;
   }
 
   async getRaw(projectId: string) {
@@ -191,6 +241,11 @@ export class ProjectAuthConfigService {
     result.twitterClientSecret = config.twitterClientSecret ? '••••••••' : null;
     result.allowAnonymous = config.allowAnonymous ?? false;
     result.mfaEnforceEnrollment = config.mfaEnforceEnrollment ?? false;
+    result.captchaEnabled = config.captchaEnabled ?? false;
+    result.captchaProvider = config.captchaProvider ?? null;
+    result.captchaSiteKey = config.captchaSiteKey ?? null;
+    // The secret itself never leaves the server, not even masked.
+    result.captchaSecretKeySet = !!config.captchaSecretKey;
 
     return result;
   }
