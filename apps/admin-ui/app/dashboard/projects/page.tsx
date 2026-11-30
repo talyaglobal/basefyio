@@ -341,11 +341,8 @@ export default function ProjectsPage() {
       setTeams(allTeams);
 
       if (isAllTeams) {
-        // Fetch projects from all teams in parallel
-        const chunks = await Promise.all(
-          allTeams.map((t) => api.projects.list(t.id).catch(() => [] as ProjectListItem[])),
-        );
-        setProjects(chunks.flat());
+        // One request for the projects of every team
+        setProjects(await api.projects.listAll());
         // Merge folders and tags from all teams
         const folderChunks = await Promise.all(
           allTeams.map((t) => api.folders.list(t.id).catch(() => [] as ProjectFolder[])),

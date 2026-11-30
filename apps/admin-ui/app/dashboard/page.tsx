@@ -181,14 +181,10 @@ export default function DashboardPage() {
     setLoading(true);
 
     if (viewTeamId === 'all') {
-      // Fetch projects from all teams
-      Promise.all(
-        teams.map((t) =>
-          api.projects.list(t.id).catch(() => [] as ProjectListItem[]),
-        ),
-      )
-        .then((chunks) => {
-          setProjects(chunks.flat());
+      // One request for the projects of every team
+      api.projects.listAll()
+        .then((all) => {
+          setProjects(all);
           // Same scope as the Team page: the active team's members only.
           return api.teams.listMembers(activeTeamId || teams[0].id).catch(() => [] as TeamMember[]);
         })
@@ -238,15 +234,12 @@ export default function DashboardPage() {
     if (!teams.length) { setAllTeamsProjects([]); return; }
     let cancelled = false;
     setAllTeamsLoading(true);
-    void Promise.all(
-      teams.map((team) =>
-        api.projects.list(team.id)
-          .then((list) => list.filter((p) => p.status === 'ACTIVE').map((p) => ({ ...p, teamId: team.id, teamName: team.name })))
-          .catch(() => [] as (ProjectListItem & { teamId: string; teamName: string })[]),
-      ),
-    ).then((chunks) => {
-      if (!cancelled) setAllTeamsProjects(chunks.flat());
-    }).finally(() => { if (!cancelled) setAllTeamsLoading(false); });
+    void api.projects.listAll()
+      .then((list) => list.filter((p) => p.status === 'ACTIVE').map((p) => ({ ...p, teamId: p.teamId ?? '', teamName: p.teamName ?? '' })))
+      .catch(() => [] as (ProjectListItem & { teamId: string; teamName: string })[])
+      .then((rows) => {
+        if (!cancelled) setAllTeamsProjects(rows);
+      }).finally(() => { if (!cancelled) setAllTeamsLoading(false); });
     return () => { cancelled = true; };
   }, [teams]);
 

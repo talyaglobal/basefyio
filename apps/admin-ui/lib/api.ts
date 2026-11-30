@@ -987,6 +987,10 @@ export const api = {
     list(teamId: string) {
       return request<ProjectListItem[]>(`/projects?teamId=${teamId}`);
     },
+    /** Projects of every team the user belongs to, one request (each row has teamId and teamName). */
+    listAll() {
+      return request<ProjectListItem[]>('/projects/all');
+    },
     get(id: string) {
       return request<Project>(`/projects/${id}`);
     },

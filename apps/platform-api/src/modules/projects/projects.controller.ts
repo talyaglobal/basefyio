@@ -255,6 +255,13 @@ export class ProjectsController {
     return this.projectsService.findAll(teamId, user.sub);
   }
 
+  /** Projects of every team the caller belongs to in one request (declared before ':id'). */
+  @Scopes('projects:read')
+  @Get('all')
+  async findAllTeams(@CurrentUser() user: JwtPayload) {
+    return this.projectsService.findAllForUser(user.sub);
+  }
+
   @Scopes('projects:read')
   @Get('deleted')
   async findDeleted(

@@ -151,15 +151,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       }
       let cancelled = false;
       setProjectsLoading(true);
-      Promise.all(teams.map((t) => api.projects.list(t.id).catch(() => [])))
-        .then((lists) => {
+      api.projects.listAll()
+        .catch(() => [])
+        .then((all) => {
           if (cancelled) return;
-          const seen = new Set<string>();
-          const flat = lists
-            .flat()
-            .filter((p) => p.status === 'ACTIVE')
-            .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
-          setTeamProjects(flat);
+          setTeamProjects(all.filter((p) => p.status === 'ACTIVE'));
         })
         .finally(() => {
           if (!cancelled) setProjectsLoading(false);

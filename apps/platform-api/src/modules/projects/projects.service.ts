@@ -558,13 +558,33 @@ export class ProjectsService implements OnApplicationBootstrap {
 
   async findAll(teamId: string, userId: string) {
     await this.assertTeamMember(teamId, userId);
+    return this.listProjects([teamId], false);
+  }
 
+  /**
+   * Every project of every team the user belongs to, in one query and one size lookup (the "All Teams"
+   * view used to ask for each team in turn). Each row carries its `teamId` and `teamName`.
+   */
+  async findAllForUser(userId: string) {
+    const memberships = await this.prisma.teamMember.findMany({
+      where: { userId },
+      select: { teamId: true },
+    });
+    if (memberships.length === 0) return [];
+    return this.listProjects(
+      memberships.map((m) => m.teamId),
+      true,
+    );
+  }
+
+  private async listProjects(teamIds: string[], withTeam: boolean) {
     const projects = await this.prisma.project.findMany({
       // Deactivated projects are hidden from the main list; they live in their
       // own "Deactivated" view (like trash) until reactivated or auto-purged.
-      where: { teamId, status: { notIn: ['DELETED', 'DEACTIVATED'] } },
+      where: { teamId: { in: teamIds }, status: { notIn: ['DELETED', 'DEACTIVATED'] } },
       orderBy: { createdAt: 'desc' },
       select: {
+        ...(withTeam ? { teamId: true, team: { select: { name: true } } } : {}),
         id: true,
         name: true,
         slug: true,
@@ -648,12 +668,16 @@ export class ProjectsService implements OnApplicationBootstrap {
       }
     }
 
-    return projects.map(({ createdBy, dbName, ...project }) => ({
-      ...project,
-      createdBy,
-      createdByName: createdBy ? creatorById.get(createdBy) ?? null : null,
-      projectSizeBytes: dbSizeByName.get(dbName) ?? null,
-    }));
+    return projects.map(({ createdBy, dbName, ...project }) => {
+      const { team, ...rest } = project as typeof project & { team?: { name: string } };
+      return {
+        ...rest,
+        ...(withTeam ? { teamName: team?.name ?? null } : {}),
+        createdBy,
+        createdByName: createdBy ? creatorById.get(createdBy) ?? null : null,
+        projectSizeBytes: dbSizeByName.get(dbName) ?? null,
+      };
+    });
   }
 
   async update(
