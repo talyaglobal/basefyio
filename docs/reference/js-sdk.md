@@ -58,6 +58,9 @@ when the API answers with a machine-readable code (for example `mfa_required`,
 | `requestReauth()`, `verifyReauth(otp)` | | re-authentication for sensitive actions |
 | `inviteUser(email)` | `POST /rest/v1/auth/invite` | service key only |
 | `signInWithProvider(provider, { redirectTo?, prompt?, state? })` | `GET /rest/v1/auth/signin/:provider` | `provider` is a configured provider id such as `google` or `github`; `prompt` is `login`, `select_account`, `consent` or `none`; `state` is your own value (1–512 of `A-Z a-z 0-9 - . _ ~`), returned in the callback; in a browser, navigates to the provider |
+| `signInWithPasskey({ redirectTo?, prompt?, state? })` | `GET /rest/v1/auth/signin/passkey` | the project's hosted login page with the passkey prompt; in a browser, navigates there; finish with `handleProviderCallback()`. 400 while the project has passkeys off ([limits](auth-api.md#passkeys-webauthn)) |
+| `registerPasskey({ redirectTo?, state? })` | `POST /rest/v1/auth/passkey/register` | needs a session; in a browser, navigates to the hosted login, where the user signs in and creates a passkey |
+| `listPasskeys()`, `removePasskey(id)` | `GET /rest/v1/auth/passkeys`, `DELETE /rest/v1/auth/passkeys/:id` | needs a session; `[{ id, label, createdAt }]` |
 | `handleProviderCallback()` | — | reads the tokens the callback put in `location.hash` (with `idToken` and your `state`), stores them, clears the hash; null when there are none |
 | `providerCallbackError()` | — | `{ error, description?, state? }` when the sign-in came back without a session (`access_denied`, `login_required`, `missing_profile`, `oauth_failed`, …), else null |
 | `getUser()` | `GET /rest/v1/auth/me` | includes `provider` (`github`, `google`, `password`, `anonymous`) and `providers` |

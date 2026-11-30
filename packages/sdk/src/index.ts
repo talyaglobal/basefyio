@@ -23,6 +23,8 @@ export type {
   AuthTokens,
   SignUpResult,
   SignInWithProviderOptions,
+  RegisterPasskeyOptions,
+  Passkey,
   OAuthPrompt,
   ProviderCallbackError,
   SignUpCredentials,

@@ -27,6 +27,7 @@ import { ProjectsService } from './projects.service';
 import { ProjectAuthConfigService } from './project-auth-config.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { ProjectMfaService } from './project-mfa.service';
+import { ProjectPasskeyService } from './project-passkey.service';
 import { assertEmail, assertName, assertPassword, normalisePhone } from './project-user-input';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
 import { ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
@@ -194,6 +195,7 @@ export class ProjectAuthController {
     private readonly configService: ConfigService,
     private readonly activity: ProjectActivityService,
     private readonly mfa: ProjectMfaService,
+    private readonly passkeys?: ProjectPasskeyService,
   ) {}
 
   @Get()
@@ -664,6 +666,11 @@ export class ProjectAuthController {
     @CurrentUser() user?: JwtPayload,
   ) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
+    if (body && 'passkeyEnabled' in body) {
+      // The realm first, the flag after: a realm that refused the change leaves nothing saved.
+      if (!this.passkeys) throw new BadRequestException('Passkeys are not available');
+      await this.passkeys.applySwitch(project, body.passkeyEnabled);
+    }
     const updated = await this.authConfigService.update(projectId, body, user?.sub);
     if (body?.minPasswordLength !== undefined && project.keycloakRealm) {
       // One minimum (#17): Keycloak enforces it on every password it sets.

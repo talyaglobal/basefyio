@@ -1371,6 +1371,175 @@ export class KeycloakAdminService implements OnModuleInit {
     return { message: 'Policies updated' };
   }
 
+  // ── Passkeys (WebAuthn passwordless) on the realm's hosted login ──
+
+  static readonly PASSKEY_FLOW_ALIAS = 'basefyio-passkey-browser';
+  static readonly PASSKEY_REQUIRED_ACTION = 'webauthn-register-passwordless';
+  static readonly PASSKEY_AUTHENTICATOR = 'webauthn-authenticator-passwordless';
+  /** Realm attribute: the browser flow that was bound before passkeys were turned on. */
+  static readonly PASSKEY_PREVIOUS_FLOW_ATTR = 'basefyio.passkey.previousBrowserFlow';
+  /** Realm attribute: 'true' when enabling passkeys is what switched the required action on. */
+  static readonly PASSKEY_ACTION_ENABLED_ATTR = 'basefyio.passkey.enabledRequiredAction';
+
+  private async passkeyAdmin(realmName: string) {
+    const baseUrl = this.config.get<string>('keycloak.url');
+    const adminToken = await this.getAdminAccessToken();
+    const headers = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' };
+    const realmUrl = `${baseUrl}/admin/realms/${encodeURIComponent(realmName)}`;
+    return { headers, realmUrl, authBase: `${realmUrl}/authentication` };
+  }
+
+  /**
+   * Lets the realm's end users sign in with a passkey on the hosted login page. Idempotent:
+   * a second call writes nothing that is already right and never creates a second flow.
+   *
+   *  1. The WebAuthn Passwordless policy: user verification required, discoverable credential
+   *     (resident key) required, ES256 + RS256, relying-party name = the project name. The
+   *     relying-party id stays empty, so it is the Keycloak hostname the browser sees.
+   *  2. The `webauthn-register-passwordless` required action is registered and enabled.
+   *  3. A copy of the realm's current browser flow (`basefyio-passkey-browser`) with the
+   *     WebAuthn Passwordless authenticator as an ALTERNATIVE at the top level, placed after the
+   *     identity-provider redirector (so `kc_idp_hint` social sign-in is unchanged) and before
+   *     the username/password forms, which stay reachable through "Try another way".
+   *  4. That flow is bound as the browser flow; the previous binding is kept in a realm
+   *     attribute so disablePasskeys can restore it.
+   * The flow is bound last, so a failure part-way leaves the realm signing in as before.
+   */
+  async enablePasskeys(realmName: string, rpEntityName: string): Promise<{ flowAlias: string; previousBrowserFlow: string; changed: string[] }> {
+    const alias = KeycloakAdminService.PASSKEY_FLOW_ALIAS;
+    const { headers, realmUrl, authBase } = await this.passkeyAdmin(realmName);
+    const changed: string[] = [];
+    const { data: realm } = await axios.get(realmUrl, { headers });
+
+    // 1. Policy
+    const name = String(rpEntityName ?? '').trim().slice(0, 100) || 'basefyio';
+    const policy: Record<string, unknown> = {
+      webAuthnPolicyPasswordlessRpEntityName: name,
+      webAuthnPolicyPasswordlessSignatureAlgorithms: ['ES256', 'RS256'],
+      webAuthnPolicyPasswordlessUserVerificationRequirement: 'required',
+      webAuthnPolicyPasswordlessRequireResidentKey: 'Yes',
+    };
+    const policyDiff = Object.keys(policy).some((k) => JSON.stringify(realm?.[k]) !== JSON.stringify(policy[k]));
+    if (policyDiff) {
+      await axios.put(realmUrl, policy, { headers });
+      changed.push('policy');
+    }
+
+    // 2. Required action
+    const raAlias = KeycloakAdminService.PASSKEY_REQUIRED_ACTION;
+    const raUrl = `${authBase}/required-actions/${raAlias}`;
+    let action: any = null;
+    try {
+      ({ data: action } = await axios.get(raUrl, { headers }));
+    } catch (err: any) {
+      if (err?.response?.status !== 404) throw err;
+    }
+    if (!action) {
+      await axios.post(`${authBase}/register-required-action`, { providerId: raAlias, name: 'Webauthn Register Passwordless' }, { headers });
+      ({ data: action } = await axios.get(raUrl, { headers }));
+      changed.push('required-action-registered');
+    }
+    let actionSwitchedOn = false;
+    if (!action?.enabled) {
+      await axios.put(raUrl, { ...action, enabled: true }, { headers });
+      actionSwitchedOn = true;
+      changed.push('required-action-enabled');
+    }
+
+    // 3. Flow: create once, then make sure the authenticator is in place.
+    const boundBefore: string = realm?.browserFlow || 'browser';
+    const { data: flows } = await axios.get(`${authBase}/flows`, { headers });
+    if (!(flows || []).some((f: any) => f.alias === alias)) {
+      const source = boundBefore === alias ? 'browser' : boundBefore;
+      await axios.post(`${authBase}/flows/${encodeURIComponent(source)}/copy`, { newName: alias }, { headers });
+      changed.push('flow-created');
+    }
+    const execUrl = `${authBase}/flows/${encodeURIComponent(alias)}/executions`;
+    const topLevel = async () => ((await axios.get(execUrl, { headers })).data || []).filter((e: any) => (e.level ?? 0) === 0);
+    let execs = await topLevel();
+    let mine = execs.find((e: any) => e.providerId === KeycloakAdminService.PASSKEY_AUTHENTICATOR);
+    if (!mine) {
+      await axios.post(`${execUrl}/execution`, { provider: KeycloakAdminService.PASSKEY_AUTHENTICATOR }, { headers });
+      execs = await topLevel();
+      mine = execs.find((e: any) => e.providerId === KeycloakAdminService.PASSKEY_AUTHENTICATOR);
+      if (!mine) throw new Error('Keycloak did not add the WebAuthn Passwordless authenticator to the flow');
+      changed.push('authenticator-added');
+    }
+    if (mine.requirement !== 'ALTERNATIVE') {
+      await axios.put(execUrl, { ...mine, requirement: 'ALTERNATIVE' }, { headers });
+      changed.push('authenticator-alternative');
+    }
+    // Before the first top-level sub-flow (the username/password forms).
+    const formsAt = execs.findIndex((e: any) => e.authenticationFlow === true);
+    const mineAt = execs.findIndex((e: any) => e.id === mine.id);
+    if (formsAt >= 0 && mineAt > formsAt) {
+      for (let i = 0; i < mineAt - formsAt; i++) {
+        await axios.post(`${authBase}/executions/${mine.id}/raise-priority`, {}, { headers });
+      }
+      changed.push('authenticator-moved');
+    }
+
+    // 4. Bind, remembering what was bound.
+    if (realm?.browserFlow !== alias) {
+      const attributes: Record<string, string> = {
+        ...((realm?.attributes ?? {}) as Record<string, string>),
+        [KeycloakAdminService.PASSKEY_PREVIOUS_FLOW_ATTR]: boundBefore,
+        [KeycloakAdminService.PASSKEY_ACTION_ENABLED_ATTR]: actionSwitchedOn ? 'true' : 'false',
+      };
+      await axios.put(realmUrl, { browserFlow: alias, attributes }, { headers });
+      changed.push('flow-bound');
+    }
+    this.logger.log(`Passkeys on for realm "${realmName}"${changed.length ? `: ${changed.join(', ')}` : ' (already set)'}`);
+    const previous = realm?.browserFlow === alias
+      ? (realm?.attributes?.[KeycloakAdminService.PASSKEY_PREVIOUS_FLOW_ATTR] || 'browser')
+      : boundBefore;
+    return { flowAlias: alias, previousBrowserFlow: previous, changed };
+  }
+
+  /**
+   * Undoes enablePasskeys: binds the browser flow that was bound before (falling back to the
+   * built-in `browser` when that flow no longer exists), and switches the required action off
+   * again only when enabling is what switched it on. The copied flow, the policy and the users'
+   * registered passkeys stay, unbound and unused, so turning passkeys back on reuses them.
+   * A realm that was never switched on is not written to.
+   */
+  async disablePasskeys(realmName: string): Promise<{ restoredBrowserFlow: string | null; changed: string[] }> {
+    const alias = KeycloakAdminService.PASSKEY_FLOW_ALIAS;
+    const { headers, realmUrl, authBase } = await this.passkeyAdmin(realmName);
+    const changed: string[] = [];
+    const { data: realm } = await axios.get(realmUrl, { headers });
+    const attrs = (realm?.attributes ?? {}) as Record<string, string>;
+    if (realm?.browserFlow !== alias) {
+      return { restoredBrowserFlow: null, changed };
+    }
+    let previous = attrs[KeycloakAdminService.PASSKEY_PREVIOUS_FLOW_ATTR] || 'browser';
+    const { data: flows } = await axios.get(`${authBase}/flows`, { headers });
+    if (previous === alias || !(flows || []).some((f: any) => f.alias === previous)) previous = 'browser';
+    await axios.put(
+      realmUrl,
+      {
+        browserFlow: previous,
+        attributes: {
+          ...attrs,
+          [KeycloakAdminService.PASSKEY_PREVIOUS_FLOW_ATTR]: '',
+          [KeycloakAdminService.PASSKEY_ACTION_ENABLED_ATTR]: '',
+        },
+      },
+      { headers },
+    );
+    changed.push('flow-restored');
+    if (attrs[KeycloakAdminService.PASSKEY_ACTION_ENABLED_ATTR] === 'true') {
+      const raUrl = `${authBase}/required-actions/${KeycloakAdminService.PASSKEY_REQUIRED_ACTION}`;
+      const { data: action } = await axios.get(raUrl, { headers });
+      if (action?.enabled) {
+        await axios.put(raUrl, { ...action, enabled: false }, { headers });
+        changed.push('required-action-disabled');
+      }
+    }
+    this.logger.log(`Passkeys off for realm "${realmName}": browser flow back to "${previous}"`);
+    return { restoredBrowserFlow: previous, changed };
+  }
+
   async createUser(
     realmName: string,
     data: { email: string; password: string; firstName?: string; lastName?: string; username?: string; id?: string },

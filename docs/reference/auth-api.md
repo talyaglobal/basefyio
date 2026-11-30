@@ -139,6 +139,49 @@ The SDK sends it with `signUp({ …, captchaToken })`, `signIn({ …, captchaTok
 `resendVerification`. supabase-js sends `options.captchaToken` to `/api/auth/v1` routes,
 where the same check applies.
 
+## Passkeys (WebAuthn)
+
+Off by default. When the project owner turns them on (Authentication → Settings → Passkeys, or
+`passkeyEnabled: true` in `PUT /api/projects/:projectId/auth/config`), end users can register a
+passkey and sign in with it **on the project's hosted login page** (the same Keycloak page that
+social sign-in passes through). The password routes above cannot carry WebAuthn, so passkeys
+always go through the browser.
+
+| Call | Auth | Body / query | Response |
+|---|---|---|---|
+| `GET /api/rest/v1/auth/signin/passkey` | anon key | `?redirect_to=&state=&prompt=` | `{ url, provider: "passkey" }`; send the browser to `url` |
+| `POST /api/rest/v1/auth/passkey/register` | anon key + the user's access token | `{ redirectTo?, state? }` | `{ url, provider: "passkey" }`; the user signs in there once more and is then asked to create a passkey |
+| `GET /api/rest/v1/auth/passkeys` | anon key + the user's access token | | `[{ id, label, createdAt }]` |
+| `DELETE /api/rest/v1/auth/passkeys/:credentialId` | anon key + the user's access token | | `{ removed: true, id }`; 404 for any id that is not one of this user's passkeys |
+
+`signin/passkey` works like `signin/:provider` without a provider: the same `redirect_to`
+allowlist (an unregistered URL is 400), the same `state` and `prompt` rules, and the browser
+comes back to `/api/rest/v1/auth/callback/:projectId/passkey` and then to your `redirect_to`
+with the session in the fragment (`handleProviderCallback()` in the SDK). The hosted page opens
+on the passkey prompt; "Try another way" leads to the username and password form. While the
+project has passkeys off, `signin/passkey` and `passkey/register` answer 400. The service key
+alone cannot register, list or remove passkeys: these act on the signed-in user.
+
+Turning the switch on changes the project's realm: the WebAuthn Passwordless policy (user
+verification and a discoverable credential required, ES256 and RS256, the project name as the
+relying-party name), the `webauthn-register-passwordless` required action, and a copy of the
+realm's browser flow, `basefyio-passkey-browser`, with the passkey authenticator as an
+alternative after the identity-provider redirector, bound as the browser flow. Social sign-in is
+unchanged. Turning it off binds the previous browser flow again. Registered passkeys are kept
+and work again when the switch goes back on. If the sign-in service refuses the change, the save
+fails with 503 and nothing is stored.
+
+**Limits.** A passkey is bound to the hostname of the hosted login page (the WebAuthn relying
+party), which is the platform's sign-in hostname, not your app's domain. It works in your app
+only through the hosted page, and it cannot be used for a sign-in form on your own domain.
+Passkeys are not available through the password routes or through `/api/auth/v1` (supabase-js
+has no passkey sign-in). The relying-party id is left empty, so browsers use the hosted page's
+hostname; WebAuthn only accepts that hostname or a parent domain of it, so it cannot be set to
+an unrelated customer domain. Keycloak can serve a realm under its own hostname (the realm's
+Frontend URL), for example `auth.your-app.com`; passkeys made there would belong to that
+hostname (or to `your-app.com`). That needs DNS, a TLS certificate and routing for the hostname
+on the platform side, and is not offered yet.
+
 ## Second factor (authenticator apps)
 
 | Call | Body | Response |

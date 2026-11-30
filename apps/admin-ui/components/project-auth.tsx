@@ -1545,6 +1545,8 @@ function SettingsTab({
 
       <BotProtectionCard projectId={projectId} config={config} onSaved={onSaved} />
 
+      <PasskeysCard projectId={projectId} config={config} onSaved={onSaved} />
+
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <ShieldCheck className="h-4 w-4 text-muted-foreground" />
@@ -1697,6 +1699,56 @@ function BotProtectionCard({
             Remove secret key
           </Button>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Passkey sign-in through the project's hosted login page. Saved on its own; the realm changes first. */
+function PasskeysCard({
+  projectId,
+  config,
+  onSaved,
+}: {
+  projectId: string;
+  config: ProjectAuthConfig;
+  onSaved: (c: ProjectAuthConfig) => void;
+}) {
+  const saved = config.passkeyEnabled ?? false;
+  const [enabled, setEnabled] = useState(saved);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    try {
+      const updated = await api.projects.updateAuthConfig(projectId, { passkeyEnabled: enabled });
+      onSaved(updated);
+      setEnabled(updated.passkeyEnabled ?? false);
+      toast.success(updated.passkeyEnabled ? 'Passkeys are on' : 'Passkeys are off');
+    } catch (err: any) {
+      setEnabled(saved);
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border p-6 space-y-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <KeyRound className="h-4 w-4 text-muted-foreground" />
+        Passkeys
+      </h3>
+      <ToggleSetting
+        label="Allow sign-in with a passkey"
+        description="Users register and use passkeys on this project's hosted login page (SDK: signInWithPasskey, registerPasskey), not in a sign-in form on your own site. A passkey belongs to the hostname of that login page, the platform's sign-in hostname, so it cannot be used on your own domain. Password and social sign-in keep working. Turning this off restores the previous login flow; registered passkeys are kept. Off by default."
+        checked={enabled}
+        onChange={setEnabled}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={saving || enabled === saved} onClick={save}>
+          {saving ? 'Saving...' : 'Save passkeys'}
+        </Button>
       </div>
     </div>
   );

@@ -162,6 +162,19 @@ export interface OAuthRedirectResult {
 
 export type OAuthProvider = 'google' | 'github';
 
+/** Options for registerPasskey: where the hosted login sends the browser back, and your own state. */
+export interface RegisterPasskeyOptions {
+  redirectTo?: string;
+  state?: string;
+}
+
+/** A passkey the signed-in user registered on the project's hosted login page. */
+export interface Passkey {
+  id: string;
+  label: string | null;
+  createdAt: string | null;
+}
+
 export type AuthChangeEvent = 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'EMAIL_VERIFIED' | 'EMAIL_CHANGED';
 export type AuthChangeListener = (event: AuthChangeEvent, session: Session | null) => void;
 

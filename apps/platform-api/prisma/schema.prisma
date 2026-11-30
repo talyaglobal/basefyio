@@ -632,6 +632,9 @@ model ProjectAuthConfig {
   captchaSiteKey        String? @map("captcha_site_key")
   /// Provider secret, encrypted with field-crypto; never returned by the API.
   captchaSecretKey      String? @map("captcha_secret_key")
+  /// Passkey (WebAuthn) sign-in on the realm's hosted login page. Off by default;
+  /// turning it on changes the realm (policy, required action, browser flow).
+  passkeyEnabled        Boolean @default(false) @map("passkey_enabled")
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 

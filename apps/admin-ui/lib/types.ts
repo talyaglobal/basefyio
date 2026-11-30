@@ -1054,6 +1054,8 @@ export interface ProjectAuthConfig {
   captchaSiteKey?: string | null;
   /** The secret is write-only; this only says whether one is stored. */
   captchaSecretKeySet?: boolean;
+  /** Passkey (WebAuthn) sign-in on the project's hosted login page. */
+  passkeyEnabled?: boolean;
 }
 
 export interface ConnectionStrings {

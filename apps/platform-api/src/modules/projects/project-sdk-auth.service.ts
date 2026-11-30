@@ -63,6 +63,9 @@ export type OAuthCallbackResult =
     } & OAuthStateExtras)
   | ({ ok: false; error: OAuthReturnError; redirectTo: string; appState?: string } & OAuthStateExtras);
 
+/** The `provider` value of a passkey sign-in on the hosted login (no identity provider). */
+export const PASSKEY_SIGNIN = 'passkey';
+
 const SUBJECT_FIELDS: Record<EmailType, string> = {
   verify: 'verifyEmailSubject',
   reset: 'resetPasswordSubject',
@@ -697,9 +700,20 @@ export class ProjectSdkAuthService {
       fallbackRedirect?: boolean;
       prompt?: OAuthPrompt;
       appState?: string;
+      /** Prefills the hosted login's username field (passkey registration). */
+      loginHint?: string;
     } = {},
   ) {
     const project = await this.getProject(projectId);
+    // `passkey` is not an identity provider: it opens the realm's own hosted login (no
+    // kc_idp_hint), whose browser flow offers the passkey. Only when the owner turned it on.
+    const isPasskey = provider === PASSKEY_SIGNIN;
+    if (isPasskey) {
+      const cfg = (await this.authConfig.getRaw(projectId)) as { passkeyEnabled?: boolean };
+      if (cfg?.passkeyEnabled !== true) {
+        throw new BadRequestException('Passkeys are off for this project. The project owner can turn them on in Auth settings.');
+      }
+    }
     // The only Keycloak URL in this service that a browser opens, so the only
     // one that must be the public hostname. The rest are server-to-server
     // token and userinfo calls and stay on the internal address. This returned
@@ -753,8 +767,10 @@ export class ProjectSdkAuthService {
       scope: 'openid email profile',
       redirect_uri: callbackUrl,
       state,
-      kc_idp_hint: provider,
     });
+    if (!isPasskey) params.set('kc_idp_hint', provider);
+    const loginHint = typeof opts.loginHint === 'string' ? opts.loginHint.trim() : '';
+    if (loginHint && loginHint.length <= 320) params.set('login_hint', loginHint);
     // Keycloak applies `prompt` itself (login: sign in again; none: no page at all, an error
     // back when there is no session) and forwards it to the provider, whose config no longer
     // fixes one. Without the caller's value, the default the provider config used to force.

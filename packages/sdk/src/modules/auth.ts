@@ -24,6 +24,8 @@ import type {
   BasefyioError,
   SignUpResult,
   SignInWithProviderOptions,
+  RegisterPasskeyOptions,
+  Passkey,
   ProviderCallbackError,
 } from '../lib/types.js';
 
@@ -540,6 +542,60 @@ export class AuthClient {
       return { data, error: null };
     } catch (err: any) {
       return { data: null, error: { message: err.message, status: err.status } };
+    }
+  }
+
+  /**
+   * Passkey sign-in on the project's hosted login page (the project must have passkeys on).
+   * In a browser, navigates there; the session comes back like a social sign-in, so finish
+   * with handleProviderCallback(). The passkey belongs to the hosted page's hostname.
+   */
+  async signInWithPasskey(options?: SignInWithProviderOptions): Promise<BasefyioResponse<OAuthRedirectResult>> {
+    return this.signInWithProvider('passkey', options);
+  }
+
+  /**
+   * Register a passkey for the signed-in user: in a browser, navigates to the hosted login,
+   * where the user signs in once more and creates the passkey, then comes back to `redirectTo`.
+   */
+  async registerPasskey(options?: RegisterPasskeyOptions): Promise<BasefyioResponse<OAuthRedirectResult>> {
+    try {
+      const body: Record<string, string> = {};
+      if (options?.redirectTo) body.redirectTo = options.redirectTo;
+      if (options?.state) body.state = options.state;
+      const data = await this.http.json<OAuthRedirectResult>('/rest/v1/auth/passkey/register', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      if (typeof window !== 'undefined' && data.url) {
+        window.location.href = data.url;
+      }
+      return { data, error: null };
+    } catch (err: any) {
+      return { data: null, error: this.toError(err) };
+    }
+  }
+
+  /** The signed-in user's passkeys. */
+  async listPasskeys(): Promise<BasefyioResponse<Passkey[]>> {
+    try {
+      const data = await this.http.json<Passkey[]>('/rest/v1/auth/passkeys');
+      return { data, error: null };
+    } catch (err: any) {
+      return { data: null, error: this.toError(err) };
+    }
+  }
+
+  /** Remove one of the signed-in user's passkeys. */
+  async removePasskey(id: string): Promise<BasefyioResponse<{ removed: true; id: string }>> {
+    try {
+      const data = await this.http.json<{ removed: true; id: string }>(
+        `/rest/v1/auth/passkeys/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+      );
+      return { data, error: null };
+    } catch (err: any) {
+      return { data: null, error: this.toError(err) };
     }
   }
 

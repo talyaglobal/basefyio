@@ -118,6 +118,10 @@ export class ProjectAuthConfigService {
       data = await this.withCaptcha(projectId, data);
     }
 
+    if ('passkeyEnabled' in data && typeof data.passkeyEnabled !== 'boolean') {
+      throw new BadRequestException('passkeyEnabled must be a boolean');
+    }
+
     const updated = await this.prisma.projectAuthConfig.update({
       where: { projectId },
       data,
@@ -127,7 +131,10 @@ export class ProjectAuthConfigService {
     await this.activity.append(projectId, {
       userId,
       kind: ProjectActivityKind.AUTH_CONFIG_UPDATED,
-      title: 'Auth / email configuration updated',
+      title:
+        'passkeyEnabled' in data
+          ? `Passkeys turned ${data.passkeyEnabled ? 'on' : 'off'}${keys.length > 1 ? ' (with other auth settings)' : ''}`
+          : 'Auth / email configuration updated',
       detail: keys.length ? `Fields: ${keys.slice(0, 20).join(', ')}` : undefined,
       metadata: { keys },
     });
@@ -246,6 +253,7 @@ export class ProjectAuthConfigService {
     result.captchaSiteKey = config.captchaSiteKey ?? null;
     // The secret itself never leaves the server, not even masked.
     result.captchaSecretKeySet = !!config.captchaSecretKey;
+    result.passkeyEnabled = config.passkeyEnabled ?? false;
 
     return result;
   }

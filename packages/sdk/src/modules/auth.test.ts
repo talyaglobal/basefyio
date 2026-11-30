@@ -365,3 +365,40 @@ describe('captchaToken (project bot protection)', () => {
     ]);
   });
 });
+
+describe('passkeys (hosted login)', () => {
+  const REDIRECT = { url: 'https://auth.example.com/realms/kb-p/protocol/openid-connect/auth?x=1', provider: 'passkey' };
+
+  it('signInWithPasskey asks for the hosted-login URL with the same options as a provider', async () => {
+    const { http, sent } = fakeHttp({ '/rest/v1/auth/signin/passkey?redirect_to=https%3A%2F%2Fapp.example.com%2Fcb&state=s1': REDIRECT });
+    const auth = new AuthClient(http, false);
+    const res = await auth.signInWithPasskey({ redirectTo: 'https://app.example.com/cb', state: 's1' });
+    expect(res).toEqual({ data: REDIRECT, error: null });
+    expect(sent[0].method).toBeUndefined();
+  });
+
+  it('registerPasskey posts the redirect and state; list and remove call the user routes', async () => {
+    const { http, sent } = fakeHttp({
+      '/rest/v1/auth/passkey/register': REDIRECT,
+      '/rest/v1/auth/passkeys': [{ id: 'c1', label: 'MacBook', createdAt: '2026-11-01T00:00:00.000Z' }],
+      '/rest/v1/auth/passkeys/c%2F1': { removed: true, id: 'c/1' },
+    });
+    const auth = new AuthClient(http, false);
+    expect((await auth.registerPasskey({ redirectTo: 'https://app.example.com/cb', state: 's2' })).data).toEqual(REDIRECT);
+    expect((await auth.listPasskeys()).data).toEqual([{ id: 'c1', label: 'MacBook', createdAt: '2026-11-01T00:00:00.000Z' }]);
+    expect((await auth.removePasskey('c/1')).data).toEqual({ removed: true, id: 'c/1' });
+    expect(sent.map((s) => [s.method, s.path, s.body])).toEqual([
+      ['POST', '/rest/v1/auth/passkey/register', { redirectTo: 'https://app.example.com/cb', state: 's2' }],
+      [undefined, '/rest/v1/auth/passkeys', undefined],
+      ['DELETE', '/rest/v1/auth/passkeys/c%2F1', undefined],
+    ]);
+  });
+
+  it('returns the server refusal as an error (passkeys off: 400)', async () => {
+    const { http } = fakeHttp({ '/rest/v1/auth/passkey/register': { throws: { message: 'Passkeys are off for this project.', status: 400 } } });
+    const auth = new AuthClient(http, false);
+    const res = await auth.registerPasskey();
+    expect(res.data).toBeNull();
+    expect(res.error).toMatchObject({ message: 'Passkeys are off for this project.', status: 400 });
+  });
+});

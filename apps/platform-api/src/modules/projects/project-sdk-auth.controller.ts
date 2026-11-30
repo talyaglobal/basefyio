@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Delete,
   Param,
   Body,
   Req,
@@ -19,6 +20,8 @@ import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { ProjectAnonymousAuthService } from './project-anonymous-auth.service';
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 import { ProjectCaptchaService } from './project-captcha.service';
+import { ProjectPasskeyService } from './project-passkey.service';
+import { PASSKEY_SIGNIN } from './project-sdk-auth.service';
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { AuthenticatedKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
@@ -32,6 +35,7 @@ export class ProjectSdkAuthController {
     private readonly anonymousAuth: ProjectAnonymousAuthService,
     private readonly gotrue: SupabaseAuthCompatService,
     private readonly captcha: ProjectCaptchaService,
+    private readonly passkeys?: ProjectPasskeyService,
   ) {}
 
   /**
@@ -313,6 +317,25 @@ export class ProjectSdkAuthController {
   }
 
   /**
+   * Passkey sign-in: the project's hosted login page (no identity-provider hint), where the
+   * browser offers the user's passkey; it lands on the same callback as social sign-in.
+   * 400 while the project has passkeys off. Declared before signin/:provider.
+   */
+  @Get('signin/passkey')
+  async signinWithPasskey(
+    @Req() req: Request,
+    @Query('redirect_to') redirectTo?: string,
+    @Query('prompt') prompt?: string,
+    @Query('state') state?: string,
+  ) {
+    const { projectId } = this.getPayload(req);
+    return this.sdkAuth.getOAuthRedirectUrl(projectId, PASSKEY_SIGNIN, redirectTo, {
+      prompt: parseOAuthPrompt(prompt),
+      appState: parseAppState(state),
+    });
+  }
+
+  /**
    * `prompt` (login | select_account | consent | none) goes to Keycloak and the provider;
    * `state` is the app's own value and comes back in the callback fragment unchanged.
    */
@@ -421,6 +444,46 @@ export class ProjectSdkAuthController {
     const payload = this.getPayload(req);
     const { userId } = this.requireUser(payload);
     return this.sdkAuth.regenerateMfaRecoveryCodes(payload.projectId, userId, body?.code ?? '');
+  }
+
+  // ── Passkeys (hosted login) ──
+
+  /**
+   * The signed-in user registers a passkey: they are marked to do so at their next hosted-login
+   * sign-in, and the answer is that sign-in URL (`redirectTo` must be registered). Needs the
+   * user's own access token; the service key alone is refused.
+   */
+  @Post('passkey/register')
+  @HttpCode(200)
+  @AuthenticatedKeyOnly()
+  async registerPasskey(@Req() req: Request, @Body() body: { redirectTo?: string; state?: string } = {}) {
+    const payload = this.getPayload(req);
+    const user = this.requireUser(payload);
+    return this.passkeyService().beginRegistration(payload.projectId, user, {
+      redirectTo: typeof body?.redirectTo === 'string' ? body.redirectTo : undefined,
+      appState: parseAppState(body?.state),
+    });
+  }
+
+  /** The signed-in user's passkeys (id, label, createdAt). */
+  @Get('passkeys')
+  @AuthenticatedKeyOnly()
+  async listPasskeys(@Req() req: Request) {
+    const payload = this.getPayload(req);
+    return this.passkeyService().list(payload.projectId, this.requireUser(payload).userId);
+  }
+
+  /** Removes one of the signed-in user's passkeys. */
+  @Delete('passkeys/:credentialId')
+  @AuthenticatedKeyOnly()
+  async removePasskey(@Req() req: Request, @Param('credentialId') credentialId: string) {
+    const payload = this.getPayload(req);
+    return this.passkeyService().remove(payload.projectId, this.requireUser(payload).userId, credentialId);
+  }
+
+  private passkeyService(): ProjectPasskeyService {
+    if (!this.passkeys) throw new ForbiddenException('Passkeys are not available');
+    return this.passkeys;
   }
 
   // ── Anonymous users ──
