@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 describe('ProjectRlsRunner.runRlsTransaction', () => {
-  it('drops to the role, publishes the claims, runs the body and commits', async () => {
+  it('publishes the claims, drops to the role, runs the body and commits', async () => {
     const { runner } = build();
     const body = jest.fn(async () => 'answer');
     const out = await runner.runRlsTransaction(
@@ -53,10 +53,13 @@ describe('ProjectRlsRunner.runRlsTransaction', () => {
     expect(out).toBe('answer');
     const sql = sqlOf(pools[0]);
     expect(sql[0]).toBe('BEGIN');
-    expect(sql[1]).toBe('SET LOCAL ROLE "authenticated"');
-    expect(sql[2]).toContain(`set_config('request.jwt.claims'`);
-    expect(pools[0].client.query.mock.calls[2][1]).toEqual([JSON.stringify({ sub: 'alice', email: 'a@x.io' })]);
-    expect(sql[3]).toContain(`set_config('request.jwt.role'`);
+    expect(sql[1]).toContain(`set_config('request.jwt.claims'`);
+    expect(pools[0].client.query.mock.calls[1][1]).toEqual([JSON.stringify({ sub: 'alice', email: 'a@x.io' })]);
+    expect(sql[2]).toContain(`set_config('request.jwt.role'`);
+    // Claims are written as the owner; no set_config runs after the role drop.
+    const roleAt = sql.indexOf('SET LOCAL ROLE "authenticated"');
+    expect(roleAt).toBeGreaterThan(2);
+    expect(sql.slice(roleAt).some((s: string) => s.includes('set_config'))).toBe(false);
     expect(sql.at(-1)).toBe('COMMIT');
     expect(body).toHaveBeenCalledWith(pools[0].client);
     expect(pools[0].client.release).toHaveBeenCalled();

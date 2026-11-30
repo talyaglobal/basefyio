@@ -289,6 +289,52 @@ describe('SqlService.execute — runs under the caller role', () => {
     // A ROLLBACK for the failed first attempt.
     expect(calls).toContain('ROLLBACK');
   });
+
+  // The claims are written while the connection is still the owner, so the
+  // database can deny set_config to anon / authenticated without breaking this.
+  it('writes every claim before it drops to the key role', async () => {
+    const { svc, calls } = roleHarness();
+    await svc.execute('p1', 'SELECT 1', undefined, {
+      rls: { role: 'authenticated', jwtClaims: { sub: 'user-1' } },
+    });
+    const roleAt = calls.indexOf('SET LOCAL ROLE "authenticated"');
+    expect(roleAt).toBeGreaterThan(-1);
+    const lastSetConfig = calls.map((c, i) => (c.includes('set_config') ? i : -1)).reduce((a, b) => Math.max(a, b));
+    expect(lastSetConfig).toBeGreaterThan(-1);
+    expect(lastSetConfig).toBeLessThan(roleAt);
+  });
+
+  // A role or setting written at session level during a keyed call (ts_stat ran
+  // set_config('role', …, false) in the reported bypass) must not outlive the
+  // request on a connection the owner's SQL editor borrows next.
+  it('puts the session back before the connection returns to the pool', async () => {
+    const { svc, calls, client } = roleHarness();
+    await svc.execute('p1', 'SELECT 1', undefined, { rls: { role: 'anon' } });
+    const reset = calls.indexOf('SET SESSION AUTHORIZATION DEFAULT; RESET ALL');
+    expect(reset).toBeGreaterThan(calls.indexOf('COMMIT'));
+    expect(client.release).toHaveBeenCalledWith(false);
+  });
+
+  it('resets after a failed keyed statement too, and destroys a connection it cannot reset', async () => {
+    const { svc, calls, client } = roleHarness();
+    client.query.mockImplementation(async (sql: any) => {
+      const text = typeof sql === 'string' ? sql : sql.text;
+      calls.push(text);
+      if (text.includes('FROM t')) throw Object.assign(new Error('boom'), { code: '42P01' });
+      if (text.startsWith('SET SESSION AUTHORIZATION')) throw new Error('reset failed');
+      return { rows: [], fields: [], rowCount: 0 };
+    });
+    await expect(svc.execute('p1', 'SELECT * FROM t', undefined, { rls: { role: 'anon' } })).rejects.toThrow();
+    expect(calls).toContain('ROLLBACK');
+    expect(calls).toContain('SET SESSION AUTHORIZATION DEFAULT; RESET ALL');
+    expect(client.release).toHaveBeenCalledWith(true);
+  });
+
+  it('leaves the owner path without a reset', async () => {
+    const { svc, calls } = roleHarness();
+    await svc.execute('p1', 'SELECT 1', 'u1');
+    expect(calls.some((c) => c.includes('RESET ALL'))).toBe(false);
+  });
 });
 
 describe('SqlService.execute — columns that share a name', () => {

@@ -1055,16 +1055,9 @@ export class PublicApiService {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      // SET LOCAL survives only until COMMIT / ROLLBACK. Tag a failure here so
-      // withRls can tell a missing-role-membership (needs bootstrap) apart from
-      // a query-level RLS denial (which must surface as 403, not a bootstrap loop).
-      try {
-        await client.query(`SET LOCAL ROLE "${ctx.role}"`);
-      } catch (roleErr: any) {
-        if (roleErr && typeof roleErr === 'object') roleErr.__setRoleFailed = true;
-        throw roleErr;
-      }
-
+      // Claims first, written as the owner; then the role. Nothing after SET
+      // LOCAL ROLE calls set_config, so the database can deny it to anon and
+      // authenticated (see SqlService.runWithRole).
       const claimsJson = ctx.jwtClaims
         ? JSON.stringify(ctx.jwtClaims)
         : '{}';
@@ -1080,6 +1073,15 @@ export class PublicApiService {
       // (imported schemas); see jwt-claim-settings.ts.
       for (const [key, value] of jwtClaimSettings(ctx.role, ctx.jwtClaims)) {
         await client.query(`SELECT set_config($1, $2, true)`, [key, value]);
+      }
+      // SET LOCAL survives only until COMMIT / ROLLBACK. Tag a failure here so
+      // withRls can tell a missing-role-membership (needs bootstrap) apart from
+      // a query-level RLS denial (which must surface as 403, not a bootstrap loop).
+      try {
+        await client.query(`SET LOCAL ROLE "${ctx.role}"`);
+      } catch (roleErr: any) {
+        if (roleErr && typeof roleErr === 'object') roleErr.__setRoleFailed = true;
+        throw roleErr;
       }
       // An exposed schema chosen by profile (#264): its tables are named
       // schema-qualified in the generated SQL, and unqualified names inside the

@@ -549,14 +549,13 @@ export class SqlService implements OnModuleDestroy {
 
     const attempt = async (): Promise<T> => {
       const client = await pool.connect();
+      let broken = false;
       try {
         await client.query('BEGIN');
-        try {
-          await client.query(`SET LOCAL ROLE "${rls.role}"`);
-        } catch (roleErr: any) {
-          if (roleErr && typeof roleErr === 'object') roleErr.__setRoleFailed = true;
-          throw roleErr;
-        }
+        // The claims are written while the connection is still the owner, and
+        // only then is the role dropped. Nothing the platform does after SET
+        // LOCAL ROLE needs set_config, so EXECUTE on it can be revoked from
+        // anon and authenticated in the database (see sql-guard.ts).
         await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
           rls.jwtClaims ? JSON.stringify(rls.jwtClaims) : '{}',
         ]);
@@ -568,6 +567,12 @@ export class SqlService implements OnModuleDestroy {
         for (const [key, value] of jwtClaimSettings(rls.role, rls.jwtClaims)) {
           await client.query(`SELECT set_config($1, $2, true)`, [key, value]);
         }
+        try {
+          await client.query(`SET LOCAL ROLE "${rls.role}"`);
+        } catch (roleErr: any) {
+          if (roleErr && typeof roleErr === 'object') roleErr.__setRoleFailed = true;
+          throw roleErr;
+        }
         const out = await fn(client);
         await client.query('COMMIT');
         return out;
@@ -575,11 +580,24 @@ export class SqlService implements OnModuleDestroy {
         try {
           await client.query('ROLLBACK');
         } catch {
-          /* noop */
+          broken = true;
         }
         throw e;
       } finally {
-        client.release();
+        // The connection goes back to a pool the dashboard's owner-level SQL
+        // editor shares. A session-level setting written during the call (a
+        // role, search_path or statement_timeout set through some function the
+        // guard missed) would outlive the transaction and apply to the next
+        // borrower, so the session is put back to how it logged in. A
+        // connection that cannot be reset is destroyed, never reused.
+        if (!broken) {
+          try {
+            await client.query('SET SESSION AUTHORIZATION DEFAULT; RESET ALL');
+          } catch {
+            broken = true;
+          }
+        }
+        client.release(broken);
       }
     };
 

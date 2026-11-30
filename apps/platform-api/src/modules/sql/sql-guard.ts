@@ -571,10 +571,58 @@ const PUBLIC_KEY_FORBIDDEN_FUNCTIONS = new Set([
   'CURSOR_TO_XMLSCHEMA',
 ]);
 
-function publicKeyForbiddenFunction(symbol: string): string | null {
-  const name = bareName(symbol);
-  if (PUBLIC_KEY_FORBIDDEN_FUNCTIONS.has(name)) return name.toLowerCase();
-  if (name.startsWith('DBLINK')) return 'dblink';
+/**
+ * More built-ins a public key may not call, matched only as a call (the name
+ * followed by `(`), so a column that happens to share a name stays usable.
+ *
+ * ts_stat() and ts_rewrite() take a query as text and run it, exactly like
+ * query_to_xml(): `SELECT * FROM ts_stat($q$SELECT to_tsvector(set_config('role',
+ * 'none', false))$q$)` put the anon caller on the project owner, and the role
+ * outlived the transaction on the pooled connection. The large-object functions
+ * let an anonymous caller create and fill server-side objects nobody cleans up,
+ * and pg_sleep() holds one of the project's few pooled connections for the whole
+ * statement timeout. None of them has an anonymous use.
+ */
+const PUBLIC_KEY_FORBIDDEN_CALLS = new Set([
+  'TS_STAT',
+  'TS_REWRITE',
+  'PG_SLEEP',
+  'PG_SLEEP_FOR',
+  'PG_SLEEP_UNTIL',
+  'LO_CREAT',
+  'LO_CREATE',
+  'LO_OPEN',
+  'LO_CLOSE',
+  'LO_FROM_BYTEA',
+  'LO_PUT',
+  'LO_GET',
+  'LO_UNLINK',
+  'LO_TRUNCATE',
+  'LO_TRUNCATE64',
+  'LO_LSEEK',
+  'LO_LSEEK64',
+  'LO_TELL',
+  'LO_TELL64',
+  'LOREAD',
+  'LOWRITE',
+]);
+
+/**
+ * pg_settings is a view whose UPDATE rule calls set_config(), so
+ * `UPDATE pg_settings SET setting = … WHERE name = …` is set_config without the
+ * name. Postgres hides `role` and `session_authorization` from it, but
+ * search_path and statement_timeout are there, and a session-level write to
+ * them outlived the request on the pooled connection. A public key has no
+ * reason to name the view at all.
+ */
+const PUBLIC_KEY_FORBIDDEN_RELATIONS = new Set(['PG_SETTINGS']);
+
+function publicKeyForbiddenFunction(symbols: string[], i: number): string | null {
+  const name = bareName(symbols[i]);
+  if (PUBLIC_KEY_FORBIDDEN_FUNCTIONS.has(name)) return `${name.toLowerCase()}()`;
+  if (name.startsWith('DBLINK')) return 'dblink()';
+  if (PUBLIC_KEY_FORBIDDEN_CALLS.has(name) && symbols[i + 1] === '(') return `${name.toLowerCase()}()`;
+  if (PUBLIC_KEY_FORBIDDEN_RELATIONS.has(name)) return name.toLowerCase();
   return null;
 }
 
@@ -591,8 +639,8 @@ function checkOwnerOnly(stream: Stream): string | null {
     if (setConfigIdentitySetting(stream, i)) return 'SET request.jwt.*';
     if (symbols[i] === 'TRUNCATE' && (!literal || atStatementStart(symbols, i, literal))) return 'TRUNCATE';
     // The named checks above give the clearer message; this one catches every other spelling.
-    const fn = publicKeyForbiddenFunction(symbols[i]);
-    if (fn) return `${fn}()`;
+    const fn = publicKeyForbiddenFunction(symbols, i);
+    if (fn) return fn;
   }
   return null;
 }

@@ -77,18 +77,19 @@ export class ProjectRlsRunner implements OnModuleDestroy {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      try {
-        await client.query(`SET LOCAL ROLE "${ctx.role}"`);
-      } catch (roleErr: any) {
-        if (roleErr && typeof roleErr === 'object') roleErr.__setRoleFailed = true;
-        throw roleErr;
-      }
-
+      // Claims first, as the owner; then the role. Nothing after SET LOCAL ROLE
+      // calls set_config, so the database can deny it to anon / authenticated.
       const claimsJson = ctx.jwtClaims ? JSON.stringify(ctx.jwtClaims) : '{}';
       await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [claimsJson]);
       await client.query(`SELECT set_config('request.jwt.role', $1, true)`, [ctx.role]);
       for (const [key, value] of jwtClaimSettings(ctx.role, ctx.jwtClaims)) {
         await client.query(`SELECT set_config($1, $2, true)`, [key, value]);
+      }
+      try {
+        await client.query(`SET LOCAL ROLE "${ctx.role}"`);
+      } catch (roleErr: any) {
+        if (roleErr && typeof roleErr === 'object') roleErr.__setRoleFailed = true;
+        throw roleErr;
       }
 
       const result = await fn(client);

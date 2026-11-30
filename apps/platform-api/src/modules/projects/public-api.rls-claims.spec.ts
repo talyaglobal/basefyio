@@ -62,12 +62,18 @@ describe('PublicApiService.runRlsTransaction — claims published to policies', 
     ]);
   });
 
-  it('sets the role before any claim and commits after the body', async () => {
+  // Claims are written as the owner, then the role drops: nothing after SET
+  // LOCAL ROLE calls set_config, so the database can deny it to anon and
+  // authenticated.
+  it('writes every claim before the role drop and commits after the body', async () => {
     const { svc, client } = serviceWithClient();
     await (svc as any).runRlsTransaction('p1', { role: 'authenticated', jwtClaims: { sub: 'x' } }, async () => 'ok');
     const sqls = client.query.mock.calls.map(([sql]: [string]) => sql);
     expect(sqls[0]).toBe('BEGIN');
-    expect(sqls[1]).toBe('SET LOCAL ROLE "authenticated"');
+    const roleAt = sqls.indexOf('SET LOCAL ROLE "authenticated"');
+    expect(roleAt).toBeGreaterThan(1);
+    expect(sqls.slice(1, roleAt).every((s: string) => s.includes('set_config'))).toBe(true);
+    expect(sqls.slice(roleAt).some((s: string) => s.includes('set_config'))).toBe(false);
     expect(sqls[sqls.length - 1]).toBe('COMMIT');
   });
 });

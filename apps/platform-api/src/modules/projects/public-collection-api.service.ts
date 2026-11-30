@@ -127,8 +127,7 @@ export class PublicCollectionApiService {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query(`SET LOCAL ROLE "${ctx.role}"`);
-
+      // Claims first, as the owner; then the role (see SqlService.runWithRole).
       const claimsJson = ctx.jwtClaims
         ? JSON.stringify(ctx.jwtClaims)
         : '{}';
@@ -140,6 +139,7 @@ export class PublicCollectionApiService {
         `SELECT set_config('request.jwt.role', $1, true)`,
         [ctx.role],
       );
+      await client.query(`SET LOCAL ROLE "${ctx.role}"`);
 
       const result = await fn(client);
       await client.query('COMMIT');

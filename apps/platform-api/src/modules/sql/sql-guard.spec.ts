@@ -441,3 +441,46 @@ describe('public keys cannot reach set_config or run SQL strings ', () => {
     expect(findForbiddenSqlPattern("select set_config('app.tenant','t1',true)", 'owner')).toBeNull();
   });
 });
+
+/**
+ * Built-ins that run a query given as text, or that write settings by another
+ * name. Each statement below was run against Postgres 16 under SET LOCAL ROLE
+ * anon on an owner connection that is a member of service_role: the ts_stat and
+ * ts_rewrite ones came back as service_role (every row, RLS bypassed) or as the
+ * owner, and the role stayed on the pooled connection after COMMIT.
+ */
+describe('public keys cannot run SQL through ts_stat / ts_rewrite or write pg_settings', () => {
+  const escalations = [
+    "select * from ts_stat($q$select to_tsvector(set_config('role','service_role',false))$q$); select * from secret",
+    "select * from ts_stat($q$select to_tsvector(set_config('role','none',false))$q$)",
+    "select * from ts_stat('select to_tsvector(set_config(''role'',''service_role'',true))')",
+    "select * from pg_catalog.ts_stat($q$select to_tsvector(set_con$q$ || $q$fig('role','none',false))$q$)",
+    'select * from "ts_stat"($q$select to_tsvector(current_user)$q$, \'a\')',
+    "select ts_rewrite('a'::tsquery, $q$select set_config('role','service_role',false)::tsquery, 'a'::tsquery$q$)",
+    "select * from ts_stat($q$select to_tsvector(set_config('request.jwt.claims','{\"sub\":\"bob\"}',true))$q$)",
+    "update pg_settings set setting = '0' where name = 'statement_timeout'",
+    "update pg_catalog.pg_settings set setting = 'evil, public' where name = 'search_path'",
+    "explain analyze update pg_settings set setting = '0' where name = 'statement_timeout'",
+    'select pg_sleep(29)',
+    "select pg_sleep_for('29 seconds')",
+    "select lo_from_bytea(0, 'x')",
+    'select lo_create(0)',
+  ];
+  for (const role of ['anon', 'authenticated'] as const) {
+    it.each(escalations)(`refuses for ${role}: %s`, (q) => {
+      expect(findForbiddenSqlPattern(q, role)).not.toBeNull();
+    });
+  }
+
+  it('keeps columns that share a name with one of the functions', () => {
+    expect(findForbiddenSqlPattern('select ts_stat, lo_get from metrics', 'anon')).toBeNull();
+    expect(findForbiddenSqlPattern("insert into notes(body) values ('ts_stat runs a query')", 'authenticated')).toBeNull();
+  });
+
+  it('leaves them to the service key and the dashboard', () => {
+    for (const role of ['service_role', 'owner'] as const) {
+      expect(findForbiddenSqlPattern("select * from ts_stat('select vec from docs')", role)).toBeNull();
+      expect(findForbiddenSqlPattern('select name, setting from pg_settings', role)).toBeNull();
+    }
+  });
+});
