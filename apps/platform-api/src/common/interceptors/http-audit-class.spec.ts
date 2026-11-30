@@ -43,6 +43,17 @@ describe('classifyHttpAudit (#188)', () => {
     expect(classifyHttpAudit({ method, path, success: true, statusCode: 200 })).toMatchObject({ event, severity, resourceType });
   });
 
+  it('records a data document purge as its own HIGH event, and a plain delete stays an ordinary write', () => {
+    const base = `/api/v1/projects/${P}/data/orders/doc-1`;
+    expect(classifyHttpAudit({ method: 'DELETE', path: `${base}?purge=true`, success: true, statusCode: 204 })).toMatchObject({
+      severity: 'HIGH', event: 'data.document.purged', resourceType: 'data_document', resourceId: P,
+    });
+    expect(classifyHttpAudit({ method: 'DELETE', path: `${base}?purge=true`, success: false, statusCode: 404 }).event).toBe('data.document.purged.failed');
+    expect(classifyHttpAudit({ method: 'DELETE', path: base, success: true, statusCode: 204 }).event).toBeNull();
+    expect(classifyHttpAudit({ method: 'DELETE', path: `${base}?purge=false`, success: true, statusCode: 204 }).event).toBeNull();
+    expect(classifyHttpAudit({ method: 'GET', path: `${base}?purge=true`, success: true }).event).toBeNull();
+  });
+
   it('names the resource behind a project sub-route', () => {
     expect(classifyHttpAudit({ method: 'POST', path: `/api/projects/${P}/branches`, success: true }).resourceType).toBe('branch');
     expect(classifyHttpAudit({ method: 'POST', path: `/api/projects/${P}/storage/buckets`, success: true }).resourceType).toBe('storage');

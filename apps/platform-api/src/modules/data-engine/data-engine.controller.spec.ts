@@ -25,6 +25,28 @@ describe('DataEngineController (#173)', () => {
     expect(err.getStatus()).toBe(404);
   });
 
+  it('purges only with ?purge=true, through the scoped collection, and never soft-deletes then', async () => {
+    const purge = jest.fn().mockResolvedValue(undefined);
+    const del = jest.fn();
+    const { ctrl, svc } = build({ purge, delete: del });
+    await ctrl.deleteRecord('p1', 'note', 'x', undefined, 'true');
+    expect(svc.getEntityCollection).toHaveBeenCalledWith('p1', 'note');
+    expect(purge).toHaveBeenCalledWith('x');
+    expect(del).not.toHaveBeenCalled();
+    await ctrl.deleteRecord('p1', 'note', 'x', undefined, 'false');
+    await ctrl.deleteRecord('p1', 'note', 'y');
+    expect(purge).toHaveBeenCalledTimes(1);
+    expect(del).toHaveBeenCalledTimes(2);
+  });
+
+  it('purge: unknown document is 404, junk flag is 400, a provider without purge is 501', async () => {
+    const a = build({ purge: jest.fn().mockRejectedValue(new DocumentNotFoundError('note', 'x')) });
+    expect(((await a.ctrl.deleteRecord('p', 'note', 'x', undefined, 'true').catch((e) => e)) as any).getStatus()).toBe(404);
+    await expect(a.ctrl.deleteRecord('p', 'note', 'x', undefined, 'yes')).rejects.toBeInstanceOf(BadRequestException);
+    const b = build({ purge: undefined });
+    await expect(b.ctrl.deleteRecord('p', 'note', 'x', undefined, 'true')).rejects.toBeInstanceOf(NotImplementedException);
+  });
+
   it('passes If-Match to the engine and answers a stale version with 409', async () => {
     const update = jest.fn().mockRejectedValue(new ConcurrencyError('note', 'x', 1, 4));
     const { ctrl, res } = build({ update });

@@ -94,6 +94,7 @@ export default function DataEngineDocs() {
           <tr><td><code>GET</code></td><td><code>/entities/:entity</code></td><td>Get entity definition with fields and rules</td></tr>
         </tbody>
       </table>
+      <p>Every field definition needs <code>name</code> and <code>validationRules</code> (an array, <code>[]</code> for none); a missing one is a <code>400</code> that names it, such as <code>fields[0].validationRules is required</code>. Deleting an entity answers <code>409</code> while it still holds documents; purge them first with <code>DELETE /data/:entity/:id?purge=true</code>.</p>
 
       <h3>Document CRUD</h3>
       <table>
@@ -104,7 +105,7 @@ export default function DataEngineDocs() {
           <tr><td><code>GET</code></td><td><code>/data/:entity/:id</code></td><td>Get document by ID</td></tr>
           <tr><td><code>PATCH</code></td><td><code>/data/:entity/:id</code></td><td>Partial update (merge fields)</td></tr>
           <tr><td><code>PUT</code></td><td><code>/data/:entity/:id</code></td><td>Full replacement</td></tr>
-          <tr><td><code>DELETE</code></td><td><code>/data/:entity/:id</code></td><td>Soft delete</td></tr>
+          <tr><td><code>DELETE</code></td><td><code>/data/:entity/:id</code></td><td>Soft delete; <code>?purge=true</code> removes the document and its vector for good (an entity can be deleted once all its documents are purged)</td></tr>
         </tbody>
       </table>
 

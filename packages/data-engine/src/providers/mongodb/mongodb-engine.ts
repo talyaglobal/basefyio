@@ -167,6 +167,7 @@ interface MongoCollectionLike {
     filter: Record<string, unknown>,
     update: Record<string, unknown>,
   ): Promise<UpdateResultLike>;
+  deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
   aggregate(pipeline: Record<string, unknown>[]): MongoCursorLike;
   createIndex(
     spec: Record<string, 1 | -1>,
@@ -613,6 +614,17 @@ class MongoEntityCollection implements EntityCollection {
       { returnDocument: 'after', projection: NO_VECTORS },
     );
     if (!updated) throw new DocumentNotFoundError(this.entity, id);
+  }
+
+  async purge(id: string): Promise<void> {
+    const col = await this.engine._records();
+    // Same tenant + entity pin as scope(), minus the live-only status filter. The vector lives in the same document.
+    const res = await col.deleteOne({
+      'envelope.projectId': this.projectId,
+      'envelope.entity': this.entity,
+      _id: id,
+    });
+    if (!res.deletedCount) throw new DocumentNotFoundError(this.entity, id);
   }
 
   async restore(id: string, _opts?: WriteOpts): Promise<DocResult> {

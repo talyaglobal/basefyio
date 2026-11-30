@@ -22,7 +22,7 @@ route, which any key may call.
 | GET | `/api/v1/projects/:projectId/data/:entity/:id` | service | one record |
 | PATCH | `/api/v1/projects/:projectId/data/:entity/:id` | service | merge fields |
 | PUT | `/api/v1/projects/:projectId/data/:entity/:id` | service | replace |
-| DELETE | `/api/v1/projects/:projectId/data/:entity/:id` | service | delete (204) |
+| DELETE | `/api/v1/projects/:projectId/data/:entity/:id` | service | soft-delete (204); `?purge=true` removes it for good (204) |
 | GET | `/api/v1/projects/:projectId/data-engine/health` | anon | `{ available, reachable }` |
 
 Entity definition body:
@@ -31,7 +31,31 @@ Entity definition body:
 { "logicalName": "orders", "displayName": "Orders", "fields": [ … ], "rules": [ … ], "description": "…", "generatedByAI": false, "aiPrompt": "…" }
 ```
 
-`logicalName` and `displayName` are required (400). The stored definition is
+`logicalName` and `displayName` are required (400). Each entry of `fields` must carry `name` and
+`validationRules` (an array, `[]` for none); a missing one is a `400` naming it, for example
+`fields[0].validationRules is required (an array; use [] for none)`. A complete field definition:
+
+```json
+{
+  "logicalName": "orders",
+  "displayName": "Orders",
+  "fields": [
+    {
+      "id": "f1", "name": "title", "displayName": "Title",
+      "kind": "scalar", "type": "text",
+      "required": true, "unique": false, "indexed": false,
+      "validationRules": [
+        { "id": "r1", "type": "minLength", "config": { "value": 3 }, "errorMessage": "At least 3 characters" }
+      ]
+    }
+  ]
+}
+```
+
+`kind` is `scalar`, `object` (with `children`), `array` (with `itemSchema`), `lookup`, `relation`, and others;
+`type` (scalars) is `text`, `longText`, `number`, `currency`, `boolean`, `date`, `datetime`, `email`, `phone`,
+`url`, `json` or `multiLookup`; rule `type` is `required`, `minLength`, `maxLength`, `regex`, `email`, `phone`,
+`minValue`, `maxValue`, `lookupExists` or `customExpression`. The stored definition is
 `{ id, logicalName, displayName, storageStrategy, schemaVersion, fields, generatedByAI, description? }`.
 
 Bulk insert: `POST data/:entity/bulk` with `{ "documents": [ ... ] }` (1 to 500 objects). Every document is
@@ -39,7 +63,15 @@ validated first; one bad document (named by its index) rejects the whole batch w
 written. If a write fails midway the answer is `207` with `inserted`, `failedIndex` and `error`.
 
 Delete an entity: `DELETE entities/:entity` answers `204` for an empty entity and `409` while it still
-holds documents (soft-deleted ones included); delete or purge the documents first.
+holds documents (soft-deleted ones included). Remove them for good first with
+`DELETE data/:entity/:id?purge=true`, then delete the entity.
+
+Purging: `DELETE data/:entity/:id?purge=true` removes one document, soft-deleted or live, together with its
+vector, and cannot be undone. It is scoped to the project and entity in the URL (the same id in another project
+or entity is never touched), answers `204`, `404` when no such document exists, and `501` on a provider
+without it (MongoDB and PostgreSQL support it). Without `purge` (or with `purge=false`) the delete stays a soft
+delete that `restore` can undo. Every purge is recorded in the audit log as `data.document.purged` (severity
+HIGH; a refused attempt as `data.document.purged.failed`).
 
 Querying `GET data/:entity` takes JSON-encoded parameters `filter` (an object matched against
 the document), `sort` (`{ "path": "createdAt", "direction": "desc" }`), `limit` (1 to 1000), `offset` or `cursor` (the `nextCursor` of the previous page; not both), and

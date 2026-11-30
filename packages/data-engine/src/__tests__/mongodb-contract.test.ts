@@ -111,6 +111,13 @@ const fakeCollection = {
     record('countDocuments', filter);
     return store.filter((d) => matches(d, filter)).length;
   },
+  deleteOne: async (filter: Record<string, unknown>) => {
+    record('deleteOne', filter);
+    const i = store.findIndex((d) => matches(d, filter));
+    if (i < 0) return { deletedCount: 0 };
+    store.splice(i, 1);
+    return { deletedCount: 1 };
+  },
   updateMany: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
     record('updateMany', { filter, update });
     return { modifiedCount: 0 };
@@ -219,6 +226,27 @@ describe('MongoDataEngine contract', () => {
 
     expect(await col.get(created._id)).toBeNull();
     expect(await col.count()).toBe(0);
+  });
+
+  it('purge removes a soft-deleted document for good, and only inside its project and entity', async () => {
+    const col = engine.collection('p1', 'orders');
+    const created = await col.insert({ x: 1 });
+    const otherProject = engine.collection('p2', 'orders');
+    const otherEntity = engine.collection('p1', 'invoices');
+    const bystander = await otherEntity.insert({ y: 2 });
+    await col.delete(created._id);
+
+    // another project or entity can never purge it
+    await expect(otherProject.purge!(created._id)).rejects.toThrow(/not found/);
+    await expect(otherEntity.purge!(created._id)).rejects.toThrow(/not found/);
+    expect(store).toHaveLength(2);
+
+    await col.purge!(created._id);
+    expect(store.map((d) => d._id)).toEqual([bystander._id]);
+    await expect(col.purge!(created._id)).rejects.toThrow(/not found/);
+    const f = calls.deleteOne![2] as Record<string, unknown>;
+    expect(f['envelope.projectId']).toBe('p1');
+    expect(f['envelope.entity']).toBe('orders');
   });
 
   it('restore brings a soft-deleted document back and bumps its version (#173)', async () => {

@@ -73,6 +73,13 @@ export interface EntityCollection {
    */
   restore?(id: string, opts?: WriteOpts): Promise<DocResult>;
 
+  /**
+   * Remove a document for good (soft-deleted ones included), together with its vector.
+   * Pinned to this project and entity. DocumentNotFoundError when no document has this id.
+   * Optional: providers without it answer 501 at the API.
+   */
+  purge?(id: string): Promise<void>;
+
   /** Query documents with filter, sort, pagination, projection. */
   query(q: EntityQuery): Promise<Page<DocResult>>;
 

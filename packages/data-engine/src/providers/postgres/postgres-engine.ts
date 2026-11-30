@@ -321,6 +321,15 @@ class PgEntityCollection implements EntityCollection {
     if (result.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
   }
 
+  async purge(id: string): Promise<void> {
+    const pool = await this.pool();
+    const result = await pool.query(
+      `DELETE FROM ${SCHEMA}.${RECORDS_TABLE} WHERE id = $1 AND project_id = $2 AND entity = $3`,
+      [id, this.projectId, this.entity],
+    );
+    if (result.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
+  }
+
   async restore(id: string, _opts?: WriteOpts): Promise<DocResult> {
     const pool = await this.pool();
     const result = await pool.query(

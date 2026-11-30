@@ -37,7 +37,7 @@ function segments(path: string): string[] {
 }
 
 /** Events that always matter, whatever their status. `match` runs on the path segments after `/api`. */
-const SENSITIVE: Array<{ method: string; match: (p: string[]) => boolean; event: string; severity: AuditSeverity; resourceType?: string }> = [
+const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchParams) => boolean; event: string; severity: AuditSeverity; resourceType?: string }> = [
   { method: 'DELETE', match: (p) => p[0] === 'projects' && p[2] === 'permanent', event: 'project.deleted.permanent', severity: 'CRITICAL', resourceType: 'project' },
   { method: 'DELETE', match: (p) => p[0] === 'projects' && p.length === 2, event: 'project.deleted', severity: 'HIGH', resourceType: 'project' },
   { method: 'POST', match: (p) => p[0] === 'projects' && p[2] === 'deactivate', event: 'project.deactivated', severity: 'HIGH', resourceType: 'project' },
@@ -52,6 +52,8 @@ const SENSITIVE: Array<{ method: string; match: (p: string[]) => boolean; event:
   { method: 'POST', match: (p) => p[0] === 'auth' && (p[1] === 'change-password' || p[1] === 'reset-password'), event: 'user.password.changed', severity: 'HIGH', resourceType: 'user' },
   { method: 'PUT', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
   { method: 'POST', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
+  // Data Engine: a hard delete of one document (`?purge=true`), vector included. `/v1/projects/:id/data/:entity/:docId`.
+  { method: 'DELETE', match: (p, q) => p[0] === 'v1' && p[1] === 'projects' && p[3] === 'data' && p.length === 6 && q.get('purge') === 'true', event: 'data.document.purged', severity: 'HIGH', resourceType: 'data_document' },
 ];
 
 export function classifyHttpAudit(input: {
@@ -71,7 +73,7 @@ export function classifyHttpAudit(input: {
     resourceType = PROJECT_SUB_RESOURCE[parts[2]] ?? 'project';
   }
 
-  const sensitive = SENSITIVE.find((s) => s.method === method && s.match(parts));
+  const sensitive = SENSITIVE.find((s) => s.method === method && s.match(parts, new URLSearchParams(input.path.split('?')[1] ?? '')));
   if (sensitive) {
     // A refused attempt at a sensitive action is at least as serious as the action itself.
     return {

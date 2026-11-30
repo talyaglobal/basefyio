@@ -36,6 +36,30 @@ describe('DataEngineService.createEntityDefinition', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('names the field and the missing key when validationRules is absent, and writes nothing', async () => {
+    const { svc, prisma } = build();
+    const bad = { id: '1', name: 'title', displayName: 'Title', kind: 'scalar', type: 'text', required: false, unique: false, indexed: false };
+    const err: any = await svc.createEntityDefinition('p1', { logicalName: 'n', displayName: 'N', fields: [bad] }).catch((e) => e);
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect(err.message).toBe('fields[0].validationRules is required (an array; use [] for none)');
+    const nested: any = await svc
+      .createEntityDefinition('p1', { logicalName: 'n', displayName: 'N', fields: [{ name: 'o', kind: 'object', validationRules: [], children: [bad] }] })
+      .catch((e) => e);
+    expect(nested.message).toContain('fields[0].children[0].validationRules is required');
+    const noName: any = await svc.createEntityDefinition('p1', { logicalName: 'n', displayName: 'N', fields: [{ validationRules: [] }] }).catch((e) => e);
+    expect(noName.message).toContain('fields[0].name is required');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('accepts a complete field definition', async () => {
+    const { svc, prisma } = build();
+    await svc.createEntityDefinition('p1', {
+      logicalName: 'n', displayName: 'N',
+      fields: [{ id: '1', name: 'title', displayName: 'Title', kind: 'scalar', type: 'text', required: true, unique: false, indexed: false, validationRules: [{ id: 'r1', type: 'minLength', config: { value: 3 } }] }],
+    });
+    expect(prisma.$transaction).toHaveBeenCalled();
+  });
+
   it('answers 409 for a name that already exists', async () => {
     const { svc } = build(async () => {
       throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });

@@ -318,6 +318,10 @@ export class DataEngineController {
     return doc;
   }
 
+  /**
+   * Soft-delete a document; with `?purge=true` remove it for good (soft-deleted ones too), vector included.
+   * A purge is scoped to this project and entity and recorded in the audit log as `data.document.purged`.
+   */
   @Delete('data/:entity/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteRecord(
@@ -325,9 +329,24 @@ export class DataEngineController {
     @Param('entity') entity: string,
     @Param('id') id: string,
     @CurrentUser() user?: JwtPayload,
+    @Query('purge') purgeRaw?: string,
   ) {
     this.assertEngineAvailable();
+    if (purgeRaw !== undefined && purgeRaw !== 'true' && purgeRaw !== 'false') {
+      throw new BadRequestException('purge must be "true" or "false"');
+    }
     const col = await this.collection(projectId, entity);
+    if (purgeRaw === 'true') {
+      if (typeof col.purge !== 'function') {
+        throw new NotImplementedException('This data engine provider cannot purge documents');
+      }
+      try {
+        await col.purge(id);
+      } catch (err) {
+        throw toHttpError(err);
+      }
+      return;
+    }
     try {
       await col.delete(id, { userId: user?.sub });
     } catch (err) {

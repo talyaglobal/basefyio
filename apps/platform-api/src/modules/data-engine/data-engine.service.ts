@@ -97,6 +97,31 @@ export function reembedActive(state: VectorReembedState | null, now = Date.now()
 }
 
 /**
+ * A field definition the schema compiler can read, or a 400 that names the missing part
+ * (`fields[0].validationRules is required ...`) instead of a TypeError from inside the compiler.
+ */
+export function assertFieldDefinitions(fields: unknown[], path = 'fields'): void {
+  fields.forEach((f, i) => {
+    const at = `${path}[${i}]`;
+    if (!f || typeof f !== 'object' || Array.isArray(f)) {
+      throw new BadRequestException(`${at} must be an object (a field definition)`);
+    }
+    const field = f as Record<string, unknown>;
+    if (typeof field.name !== 'string' || !field.name.trim()) {
+      throw new BadRequestException(`${at}.name is required (a non-empty string)`);
+    }
+    if (!Array.isArray(field.validationRules)) {
+      throw new BadRequestException(`${at}.validationRules is required (an array; use [] for none)`);
+    }
+    if (field.children !== undefined) {
+      if (!Array.isArray(field.children)) throw new BadRequestException(`${at}.children must be an array`);
+      assertFieldDefinitions(field.children, `${at}.children`);
+    }
+    if (field.itemSchema !== undefined) assertFieldDefinitions([field.itemSchema], `${at}.itemSchema`);
+  });
+}
+
+/**
  * Data Engine service — the NestJS-injectable wrapper around the
  * @basefyio/data-engine package. Configured from env vars.
  *
@@ -401,7 +426,7 @@ export class DataEngineService implements OnModuleInit {
     const documents = await countDocuments();
     if (documents > 0) {
       throw new ConflictException(
-        `Entity "${entityName}" still holds ${documents} document(s). Delete them first, then delete the entity.`,
+        `Entity "${entityName}" still holds ${documents} document(s). Purge them first (DELETE data/:entity/:id?purge=true), then delete the entity.`,
       );
     }
     await this.prisma.$transaction(async (tx) => {
@@ -431,6 +456,7 @@ export class DataEngineService implements OnModuleInit {
     const { sanitizeEntityName, compileFieldsToJsonSchema } = await import('@basefyio/data-engine');
     const fields = data.fields ?? [];
     if (!Array.isArray(fields)) throw new BadRequestException('fields must be an array');
+    assertFieldDefinitions(fields);
     const physicalName = sanitizeEntityName(data.logicalName);
     // Compiled before anything is written (#173): a malformed field list used to
     // fail after the entity row existed, answering 500 with the entity created.
