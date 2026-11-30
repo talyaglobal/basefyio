@@ -75,6 +75,8 @@ interface Usage {
   apiRequestsMonth: number;
   bandwidthMonth: string;
   mauCount: number;
+  /** When the stored sizes were last measured (the newest of the hourly and 6-hourly passes). */
+  lastCalculatedAt?: string;
 }
 
 interface LimitMetric {
@@ -1284,6 +1286,12 @@ export default function BillingPage() {
             Database size is measured every hour and file storage every 6 hours (and after an import); requests,
             bandwidth and monthly active users update continuously. Sizes use binary units: 1 GB = 1,024 MB =
             1,073,741,824 bytes.
+            {usage.lastCalculatedAt && !Number.isNaN(Date.parse(usage.lastCalculatedAt)) && (
+              <>
+                {' '}Last measured{' '}
+                <time dateTime={usage.lastCalculatedAt}>{new Date(usage.lastCalculatedAt).toLocaleString()}</time>.
+              </>
+            )}
           </p>
           {limits && !limits.exempt && (
             <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
