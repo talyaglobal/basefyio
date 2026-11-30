@@ -13,6 +13,8 @@ import { Observable, tap, catchError, throwError } from 'rxjs';
 import { AuditSinkService } from '../audit/audit-sink.service';
 import { toAuditEvent } from '../audit/audit-event';
 import { classifyHttpAudit } from './http-audit-class';
+import { auditAlertFor, isPlainRead, PlainReadLimiter, plainReadLimitFromEnv } from '../audit/audit-policy';
+import { PlatformAlertsService } from '../../modules/platform-alerts/platform-alerts.service';
 
 @Injectable()
 export class AuditLogInterceptor implements NestInterceptor {
@@ -24,7 +26,13 @@ export class AuditLogInterceptor implements NestInterceptor {
    * (tests, and the integration spec that overrides it). With no forwarder
    * configured, `enqueue` is a no-op.
    */
-  constructor(@Optional() private readonly auditSink?: AuditSinkService) {}
+  constructor(
+    @Optional() private readonly auditSink?: AuditSinkService,
+    @Optional() private readonly alerts?: PlatformAlertsService,
+  ) {}
+
+  /** Successful plain GETs are kept at a bounded rate per actor (AUDIT_GET_LOG_PER_MINUTE, default 60; 0 = no limit). */
+  private readonly readLimiter = new PlainReadLimiter(plainReadLimitFromEnv());
 
   private getActorRole(user: any): string {
     const roles = Array.isArray(user?.roles) ? user.roles : [];
@@ -92,7 +100,21 @@ export class AuditLogInterceptor implements NestInterceptor {
     const statusCode = input.metadataJson?.statusCode as number | undefined;
     const ipAddress = (input.metadataJson?.ipAddress as string | undefined) ?? null;
     const userAgent = (input.metadataJson?.userAgent as string | undefined) ?? null;
-    const classified = classifyHttpAudit({ method, path, success: input.success, statusCode });
+    const query = input.metadataJson?.query as string | undefined;
+    const classified = classifyHttpAudit({ method, path, query, success: input.success, statusCode });
+
+    if (isPlainRead(method, input.success, classified) && !this.readLimiter.allow(input.actorUserId)) return;
+
+    const rule = auditAlertFor(classified.event);
+    if (rule && this.alerts) {
+      void this.alerts.raise({
+        kind: rule.kind,
+        severity: rule.severity,
+        title: rule.title,
+        detail: `${method} ${path} by ${input.actorUserId} (${input.actorRole}), status ${statusCode ?? 'n/a'}`,
+        metadata: { event: classified.event, resourceType: classified.resourceType, resourceId: classified.resourceId, actorUserId: input.actorUserId, ipAddress },
+      });
+    }
 
     const beforeSnapshot: Prisma.InputJsonValue = {
       audit: 'basefyio.http',
@@ -233,6 +255,7 @@ export class AuditLogInterceptor implements NestInterceptor {
             metadataJson: {
               method,
               url: url.split('?')[0],
+              query: url.split('?')[1],
               statusCode: response?.statusCode,
               ipAddress: request?.ip ?? null,
               userAgent: request?.headers?.['user-agent'] ?? null,
@@ -254,6 +277,7 @@ export class AuditLogInterceptor implements NestInterceptor {
             metadataJson: {
               method,
               url: url.split('?')[0],
+              query: url.split('?')[1],
               statusCode: this.failureStatus(err),
               ipAddress: request?.ip ?? null,
               userAgent: request?.headers?.['user-agent'] ?? null,

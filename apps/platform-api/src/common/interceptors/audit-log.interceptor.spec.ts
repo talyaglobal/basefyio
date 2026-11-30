@@ -265,3 +265,49 @@ describe('AuditLogInterceptor → stdout logging', () => {
     expect(logSpy).not.toHaveBeenCalled();
   });
 });
+
+describe('AuditLogInterceptor → alerts and plain GET policy (#188)', () => {
+  const user = { sub: 'user-1', roles: ['USER'] };
+  const PID = '3f2c6d3e-1b1a-4c5e-9d2b-0a1b2c3d4e5f';
+  const call = async (interceptor: AuditLogInterceptor, request: Record<string, unknown>, fail?: Error) => {
+    const obs = fail ? throwError(() => fail) : of({});
+    await lastValueFrom(interceptor.intercept(context({ user, traceId: 't', ...request }), { handle: () => obs })).catch(() => undefined);
+    await flush();
+  };
+
+  it('raises a critical console alert for a permanent project deletion, and none for an ordinary write', async () => {
+    const alerts = { raise: jest.fn().mockResolvedValue(undefined) };
+    const interceptor = new AuditLogInterceptor(undefined, alerts as any);
+    await call(interceptor, { method: 'PATCH', url: `/api/projects/${PID}` });
+    expect(alerts.raise).not.toHaveBeenCalled();
+    await call(interceptor, { method: 'DELETE', url: `/api/projects/${PID}/permanent` });
+    expect(alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ kind: 'audit.project.deleted.permanent', severity: 'critical' }));
+  });
+
+  it('a refused permanent deletion is a warning alert', async () => {
+    const alerts = { raise: jest.fn().mockResolvedValue(undefined) };
+    const interceptor = new AuditLogInterceptor(undefined, alerts as any);
+    await call(interceptor, { method: 'DELETE', url: `/api/projects/${PID}/permanent` }, new ForbiddenException());
+    expect(alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ kind: 'audit.project.deleted.permanent.failed', severity: 'warning' }));
+  });
+
+  it('records a document purge, named by the query string, as data.document.purged', async () => {
+    const interceptor = new AuditLogInterceptor();
+    await call(interceptor, { method: 'DELETE', url: `/api/v1/projects/${PID}/data/orders/d1?purge=true` });
+    expect(auditCreate.mock.calls[0][0].data.metadataJson.event).toBe('data.document.purged');
+  });
+
+  it('bounds successful plain GETs per actor but never failed reads or writes', async () => {
+    process.env.AUDIT_GET_LOG_PER_MINUTE = '2';
+    try {
+      const interceptor = new AuditLogInterceptor();
+      for (let i = 0; i < 5; i++) await call(interceptor, { method: 'GET', url: '/api/projects' });
+      expect(auditCreate).toHaveBeenCalledTimes(2);
+      await call(interceptor, { method: 'GET', url: '/api/projects' }, new NotFoundException());
+      await call(interceptor, { method: 'POST', url: '/api/projects' });
+      expect(auditCreate).toHaveBeenCalledTimes(4);
+    } finally {
+      delete process.env.AUDIT_GET_LOG_PER_MINUTE;
+    }
+  });
+});

@@ -77,6 +77,7 @@ import { DrizzleModule } from './db/drizzle/drizzle.module';
 import { RagModule } from './modules/rag/rag.module';
 import { AiChatModule } from './modules/ai-chat/ai-chat.module';
 import { AgentModule } from './modules/agent/agent.module';
+import { PlatformAlertsModule } from './modules/platform-alerts/platform-alerts.module';
 import configuration from './config/configuration';
 import { TraceIdMiddleware } from './common/middleware/trace-id.middleware';
 import { TokenContextMiddleware } from './common/request-context/token-context';
@@ -88,6 +89,8 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
       load: [configuration],
     }),
     ScheduleModule.forRoot(),
+    // The audit interceptor raises root-console alerts for the audit domain events.
+    PlatformAlertsModule,
     // App-level IP rate limiting (defense in depth against brute-force / DoS).
     // Generous default so legit dashboard/API use is unaffected; the high-volume
     // anonymous data API (rest/v1) is exempt via @SkipThrottle on its controllers.

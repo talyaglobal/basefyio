@@ -59,6 +59,8 @@ const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchPa
 export function classifyHttpAudit(input: {
   method: string;
   path: string;
+  /** The query string, when `path` was recorded without it. */
+  query?: string;
   success: boolean;
   statusCode?: number | null;
 }): HttpAuditClass {
@@ -73,7 +75,7 @@ export function classifyHttpAudit(input: {
     resourceType = PROJECT_SUB_RESOURCE[parts[2]] ?? 'project';
   }
 
-  const sensitive = SENSITIVE.find((s) => s.method === method && s.match(parts, new URLSearchParams(input.path.split('?')[1] ?? '')));
+  const sensitive = SENSITIVE.find((s) => s.method === method && s.match(parts, new URLSearchParams(input.query ?? input.path.split('?')[1] ?? '')));
   if (sensitive) {
     // A refused attempt at a sensitive action is at least as serious as the action itself.
     return {

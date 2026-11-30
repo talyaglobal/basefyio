@@ -1,0 +1,64 @@
+import type { AlertSeverity } from '../../modules/platform-alerts/platform-alerts.service';
+import type { HttpAuditClass } from '../interceptors/http-audit-class';
+
+/**
+ * What the platform operator hears about from the audit trail (#188).
+ *
+ * Domain events (see http-audit-class.ts) that are rare and consequential raise a root-console alert; a
+ * refused attempt at the most serious one is a warning. Everything else stays in the log: an alert per
+ * token revocation would bury the ones that matter. The alert service already absorbs repeats of one
+ * kind for an hour, so a loop of failures is one alert, not a flood.
+ */
+export const AUDIT_ALERT_RULES: Record<string, { severity: AlertSeverity; title: string }> = {
+  'project.deleted.permanent': { severity: 'critical', title: 'A project was deleted permanently' },
+  'project.deleted.permanent.failed': { severity: 'warning', title: 'A permanent project deletion was refused' },
+  'project.db_password.reset': { severity: 'warning', title: 'A project database password was reset' },
+  'database_role.dropped': { severity: 'warning', title: 'A project database role was dropped' },
+};
+
+export function auditAlertFor(event: string | null): { kind: string; severity: AlertSeverity; title: string } | null {
+  const rule = event ? AUDIT_ALERT_RULES[event] : undefined;
+  return rule ? { kind: `audit.${event}`, ...rule } : null;
+}
+
+/**
+ * A successful plain read (GET/HEAD, no domain event, LOW) says almost nothing and made up most of the audit
+ * table. Each actor keeps at most `perMinute` of them per minute; the rest are counted, not stored. Failed,
+ * refused and every non-GET request is never limited.
+ */
+export function isPlainRead(method: string, success: boolean, c: Pick<HttpAuditClass, 'severity' | 'event'>): boolean {
+  const m = method.toUpperCase();
+  return success && (m === 'GET' || m === 'HEAD') && c.event === null && c.severity === 'LOW';
+}
+
+export class PlainReadLimiter {
+  private window = 0;
+  private counts = new Map<string, number>();
+  dropped = 0;
+
+  /** `perMinute` <= 0 turns the limit off. `maxActors` bounds memory: past it, further new actors are not kept that minute. */
+  constructor(private readonly perMinute: number, private readonly maxActors = 5000) {}
+
+  allow(actor: string, now = Date.now()): boolean {
+    if (this.perMinute <= 0) return true;
+    const minute = Math.floor(now / 60_000);
+    if (minute !== this.window) {
+      this.window = minute;
+      this.counts = new Map();
+    }
+    const n = this.counts.get(actor) ?? 0;
+    if (n >= this.perMinute || (n === 0 && this.counts.size >= this.maxActors)) {
+      this.dropped++;
+      return false;
+    }
+    this.counts.set(actor, n + 1);
+    return true;
+  }
+}
+
+export function plainReadLimitFromEnv(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env.AUDIT_GET_LOG_PER_MINUTE);
+  return env.AUDIT_GET_LOG_PER_MINUTE !== undefined && env.AUDIT_GET_LOG_PER_MINUTE !== '' && Number.isFinite(raw)
+    ? Math.floor(raw)
+    : 60;
+}
