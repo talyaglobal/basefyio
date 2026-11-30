@@ -28,7 +28,7 @@ export const EXTRA = {
     return rls.n && fk.n ? yes(`${rls.where}, ${fk.where}`) : no('advisors do not read the schema');
   },
   'an AI assistant that writes SQL against the schema': () => {
-    const f = found(/describePublicSchema/, ['apps/platform-api/src/modules/ai']);
+    const f = found(/class AiSchemaService/, ['apps/platform-api/src/modules/ai']);
     return f.n ? yes(f.where) : part(0.6, 'the assistant is given table names, not columns');
   },
   'sign-in is protected by CAPTCHA and rate limits': () => {
