@@ -6,7 +6,7 @@ jest.mock('@prisma/client', () => ({
   },
 }));
 
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { of, throwError, lastValueFrom } from 'rxjs';
 import { AuditLogInterceptor } from './audit-log.interceptor';
 
@@ -167,5 +167,101 @@ describe('AuditLogInterceptor → audit sink', () => {
     ).resolves.toBe(1);
     await flush();
     expect(auditCreate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AuditLogInterceptor → stdout logging', () => {
+  const user = { sub: 'user-1', roles: ['USER'] };
+  const saved = { all: process.env.AUDIT_LOG_STDOUT, slow: process.env.AUDIT_LOG_SLOW_MS };
+  let logSpy: jest.SpyInstance;
+  let warnSpy: jest.SpyInstance;
+  let nowSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    delete process.env.AUDIT_LOG_STDOUT;
+    delete process.env.AUDIT_LOG_SLOW_MS;
+    logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    nowSpy?.mockRestore();
+    logSpy.mockRestore();
+    warnSpy.mockRestore();
+    for (const [k, v] of [
+      ['AUDIT_LOG_STDOUT', saved.all],
+      ['AUDIT_LOG_SLOW_MS', saved.slow],
+    ] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+
+  async function run(durationMs: number, url = '/api/rest/v1/todos?email=a@b.c&token=secret') {
+    const interceptor = new AuditLogInterceptor();
+    const ctx = context({ method: 'GET', url, user, traceId: 't' });
+    let t = 1_000_000;
+    nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => t);
+    const result = interceptor.intercept(ctx, {
+      handle: () => {
+        t += durationMs;
+        return of(1);
+      },
+    });
+    await lastValueFrom(result);
+    await flush();
+  }
+
+  const lines = () => [...logSpy.mock.calls, ...warnSpy.mock.calls].map((c) => String(c[0]));
+
+  it('writes no stdout line for a fast request by default', async () => {
+    await run(20);
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it('writes exactly one warn line at the threshold, with the path and no query string', async () => {
+    await run(1000);
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0][0]).toBe(
+      'slow request: GET /api/rest/v1/todos — user=user-1 — 1000ms',
+    );
+    expect(lines().join('\n')).not.toMatch(/secret|\?/);
+  });
+
+  it('honours AUDIT_LOG_SLOW_MS', async () => {
+    process.env.AUDIT_LOG_SLOW_MS = '50';
+    await run(60);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['abc', '-5', ''])('falls back to 1000 ms for AUDIT_LOG_SLOW_MS=%j', async (value) => {
+    process.env.AUDIT_LOG_SLOW_MS = value;
+    await run(999);
+    expect(warnSpy).not.toHaveBeenCalled();
+    await run(1000);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('AUDIT_LOG_STDOUT=all writes one log line per request, without the query string', async () => {
+    process.env.AUDIT_LOG_STDOUT = 'all';
+    await run(20);
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(logSpy).toHaveBeenCalledTimes(1);
+    expect(logSpy.mock.calls[0][0]).toBe('GET /api/rest/v1/todos — user=user-1 — 20ms');
+  });
+
+  it('in all mode a slow request writes only the slow warning', async () => {
+    process.env.AUDIT_LOG_STDOUT = 'all';
+    await run(1500);
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('any other AUDIT_LOG_STDOUT value keeps the default', async () => {
+    process.env.AUDIT_LOG_STDOUT = 'yes';
+    await run(20);
+    expect(logSpy).not.toHaveBeenCalled();
   });
 });

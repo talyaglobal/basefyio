@@ -185,6 +185,25 @@ export class AuditLogInterceptor implements NestInterceptor {
     return typeof code === 'number' && code >= 400 && code < 600 ? code : 500;
   }
 
+  /**
+   * Stdout line for a successful request. Authenticated requests are already
+   * persisted by `persistAudit`, so by default only slow ones are logged (one
+   * warn line). `AUDIT_LOG_STDOUT=all` adds a line per request. The query string
+   * is never printed. Env is read per call so tests can change it.
+   */
+  private logRequest(method: string, url: string, actorUserId: string | undefined, duration: number) {
+    const path = String(url ?? '').split('?')[0];
+    const who = actorUserId ?? 'anonymous';
+    const slowRaw = Number(process.env.AUDIT_LOG_SLOW_MS);
+    const slowMs =
+      process.env.AUDIT_LOG_SLOW_MS && Number.isFinite(slowRaw) && slowRaw >= 0 ? slowRaw : 1000;
+    if (duration >= slowMs) {
+      this.logger.warn(`slow request: ${method} ${path} — user=${who} — ${duration}ms`);
+    } else if (process.env.AUDIT_LOG_STDOUT === 'all') {
+      this.logger.log(`${method} ${path} — user=${who} — ${duration}ms`);
+    }
+  }
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest();
     const response = context.switchToHttp().getResponse();
@@ -201,9 +220,7 @@ export class AuditLogInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap(() => {
         const duration = Date.now() - now;
-        this.logger.log(
-          `${method} ${url} — user=${actorUserId ?? 'anonymous'} — ${duration}ms`,
-        );
+        this.logRequest(method, url, actorUserId, duration);
         if (shouldAudit) {
           void this.persistAudit({
             traceId,
