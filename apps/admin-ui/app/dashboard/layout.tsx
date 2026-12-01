@@ -12,6 +12,7 @@ import type { UserInfo, UserProfile, Team, FeatureFlags } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Header } from '@/components/header';
 import { AiAssistant } from '@/components/ai-assistant';
+import { AiAssistantV2 } from '@/components/ai-assistant-v2';
 import { ChangelogPopup } from '@/components/changelog-popup';
 import { DashboardSidebar } from '@/components/dashboard-sidebar';
 import { TourProvider } from '@/components/tour/tour-provider';
@@ -38,7 +39,7 @@ interface DashboardContextValue {
   featuresLoaded: boolean;
 }
 
-export const DEFAULT_FEATURES: FeatureFlags = { organizations_ui: false, nav_v2: false, guided_tours: false };
+export const DEFAULT_FEATURES: FeatureFlags = { organizations_ui: false, nav_v2: false, guided_tours: false, ai_panel_v2: false };
 
 /** Whether the simplified navigation (Phase 1) is on for this user. */
 export function useNavV2() {
@@ -419,11 +420,13 @@ export default function DashboardLayout({
           organizations_ui: !!f?.organizations_ui,
           nav_v2: !!f?.nav_v2,
           guided_tours: !!f?.guided_tours,
+          ai_panel_v2: !!f?.ai_panel_v2,
         };
         setFeatures((prev) =>
           prev.organizations_ui === next.organizations_ui &&
           prev.nav_v2 === next.nav_v2 &&
-          prev.guided_tours === next.guided_tours
+          prev.guided_tours === next.guided_tours &&
+          prev.ai_panel_v2 === next.ai_panel_v2
             ? prev
             : next,
         );
@@ -607,7 +610,8 @@ export default function DashboardLayout({
               )}
             </div>
           </main>
-          <AiAssistant />
+          {/* #161: the rebuilt panel only once the flags say so; until then (and with the flag off) the shipped one. */}
+          {featuresLoaded && features.ai_panel_v2 ? <AiAssistantV2 /> : <AiAssistant />}
         </div>
         <ChangelogPopup />
       </div>

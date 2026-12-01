@@ -10,7 +10,7 @@ function makePrisma(rows: Array<{ key: string; value: unknown }>) {
   };
 }
 
-const OFF = { organizations_ui: false, nav_v2: false, guided_tours: false };
+const OFF = { organizations_ui: false, nav_v2: false, guided_tours: false, ai_panel_v2: false };
 
 describe('FeatureFlagsService', () => {
   it('defaults every flag to off and reads the stored value when there is one', async () => {
@@ -29,7 +29,7 @@ describe('FeatureFlagsService', () => {
     ]);
     const service = new FeatureFlagsService(prisma as any);
     expect(await service.all()).toEqual(OFF);
-    expect((await service.management()).users).toEqual({ organizations_ui: [], nav_v2: [], guided_tours: [] });
+    expect((await service.management()).users).toEqual({ organizations_ui: [], nav_v2: [], guided_tours: [], ai_panel_v2: [] });
   });
 
   it('reads the table once per 30 seconds', async () => {
@@ -100,5 +100,12 @@ describe('FeatureFlagsService', () => {
     prisma.systemSetting.findMany.mockResolvedValue([{ key: 'features.guided_tours', value: false }]);
     await service.set('guided_tours', false);
     expect(await service.all()).toEqual(OFF);
+  });
+
+  it('keeps ai_panel_v2 off by default and turns it on for one enrolled user only', async () => {
+    const service = new FeatureFlagsService(makePrisma([{ key: 'features.ai_panel_v2.users', value: ['owner'] }]) as any);
+    expect(await service.isEnabled('ai_panel_v2')).toBe(false);
+    expect(await service.isEnabled('ai_panel_v2', 'someone-else')).toBe(false);
+    expect(await service.isEnabled('ai_panel_v2', 'owner')).toBe(true);
   });
 });

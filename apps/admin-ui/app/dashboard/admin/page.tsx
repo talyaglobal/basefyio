@@ -2733,6 +2733,33 @@ export default function ManagementPage() {
                 {flagUsers && (flagUsers.guided_tours?.length ?? 0) > 0 && <> ({flagUsers.guided_tours.length} enrolled)</>}
               </button>
             )}
+            {isRoot && profile?.id && (
+              <button
+                type="button"
+                className="rounded-md border px-2.5 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
+                disabled={flagUsers === null || savingFlag}
+                title="Try the new AI assistant panel on this account only, ahead of everyone. Reload the dashboard afterwards."
+                onClick={async () => {
+                  if (!flagUsers) return;
+                  const current = flagUsers.ai_panel_v2 ?? [];
+                  const mine = current.includes(profile.id);
+                  const next = mine ? current.filter((id) => id !== profile.id) : [...current, profile.id];
+                  setSavingFlag(true);
+                  try {
+                    const users = await api.features.setUsers('ai_panel_v2', next);
+                    setFlagUsers(users);
+                    toast.success(mine ? 'New AI panel off for your account' : 'New AI panel on for your account (reload the dashboard)');
+                  } catch (err: any) {
+                    toast.error(err?.message || 'Could not change the flag');
+                  } finally {
+                    setSavingFlag(false);
+                  }
+                }}
+              >
+                {flagUsers?.ai_panel_v2?.includes(profile.id) ? 'New AI panel: on for me' : 'New AI panel: try it on my account'}
+                {flagUsers && (flagUsers.ai_panel_v2?.length ?? 0) > 0 && <> ({flagUsers.ai_panel_v2.length} enrolled)</>}
+              </button>
+            )}
           </div>
         </div>
         <div className="overflow-x-auto">

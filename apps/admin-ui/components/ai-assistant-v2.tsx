@@ -1,0 +1,1513 @@
+'use client';
+
+/**
+ * #161: the rebuilt AI assistant panel, shown only while the `ai_panel_v2`
+ * feature flag is on for the signed-in person (see dashboard/layout.tsx).
+ * `ai-assistant.tsx` stays the shipped panel until this one is proven.
+ */
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { toast } from 'sonner';
+import { api, type AiSqlValidation } from '@/lib/api';
+import {
+  BASEFYIO_AI_SEND_EVENT,
+  buildSqlRunErrorPrompt,
+  buildSqlValidationFixPrompt,
+  dispatchbasefyioAiMessage,
+  type BasefyioAiSendDetail,
+} from '@/lib/basefyio-ai-events';
+import { dispatchbasefyioNotification } from '@/lib/notifications-context';
+import { useActiveTeam } from '@/app/dashboard/layout';
+import { cn } from '@/lib/utils';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  grantsPublicWrite,
+  isReadStatement,
+  outcomeSentence,
+  stepCounts,
+  type AgentStepStatus,
+} from '@/lib/agent-sql';
+import {
+  Bot,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Copy,
+  Loader2,
+  Pencil,
+  Play,
+  Plus,
+  RotateCcw,
+  Send,
+  Sparkles,
+  MessageCircle,
+  ClipboardList,
+  Zap,
+  X,
+  XCircle,
+} from 'lucide-react';
+
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+type AiMode = 'ask' | 'plan' | 'agent';
+
+interface AgentStep {
+  sql: string;
+  rows: number;
+  preview?: string;
+  error?: string;
+  /** Absent on steps saved before approvals existed (they ran, or failed when `error` is set). */
+  status?: AgentStepStatus;
+  /** True when the statement changes data or schema (it ran, or will run, only after approval). */
+  write?: boolean;
+  /** A policy that lets anyone write. */
+  publicWrite?: boolean;
+}
+
+interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  mode?: AiMode;
+  agentSteps?: AgentStep[];
+  /** Agent mode: the request and the model's plan, kept so an approval can finish the answer. */
+  agentRequest?: string;
+  agentPlan?: string;
+}
+
+interface ChatSession {
+  id: string;
+  messages: Message[];
+}
+
+interface AiContext {
+  projectId?: string;
+  projectName?: string;
+  tables?: string[];
+  page?: string;
+  allProjects?: { id: string; name: string }[];
+  mode?: AiMode;
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function getSessionTitle(session: ChatSession): string {
+  const first = session.messages.find((m) => m.role === 'user');
+  if (!first) return 'New chat';
+  return first.content.length > 22 ? first.content.slice(0, 22) + '…' : first.content;
+}
+
+/**
+ * Read whatever history the browser still holds.
+ *
+ * The server is where history lives now; this is only read once, to carry a
+ * person's existing conversations up the first time they sign in after the
+ * change, and the key is cleared afterwards so it cannot drift.
+ */
+function readLegacySessions(key: string): ChatSession[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as ChatSession[];
+    return Array.isArray(parsed) ? parsed.filter((s) => s?.messages?.length) : [];
+  } catch {
+    return [];
+  }
+}
+
+function extractSQLBlocks(text: string): string[] {
+  const regex = /```sql\n?([\s\S]*?)```/gi;
+  const blocks: string[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    const sql = match[1].trim();
+    if (sql) blocks.push(sql);
+  }
+  return blocks;
+}
+
+function parseContent(content: string) {
+  type Part = { type: 'text' | 'sql' | 'code'; value: string; lang?: string };
+  const parts: Part[] = [];
+  const regex = /```(\w*)\n?([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(content)) !== null) {
+    if (match.index > lastIndex)
+      parts.push({ type: 'text', value: content.slice(lastIndex, match.index) });
+    const lang = match[1].toLowerCase();
+    parts.push({ type: lang === 'sql' ? 'sql' : 'code', value: match[2].trim(), lang: match[1] || 'code' });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < content.length)
+    parts.push({ type: 'text', value: content.slice(lastIndex) });
+  return parts;
+}
+
+// ── Mode config ────────────────────────────────────────────────────────────────
+const MODES: {
+  id: AiMode;
+  label: string;
+  icon: React.ElementType;
+  description: string;
+  placeholder: string;
+}[] = [
+  {
+    id: 'ask',
+    label: 'Ask',
+    icon: MessageCircle,
+    description: 'Quick Q&A',
+    placeholder: 'Ask anything…',
+  },
+  {
+    id: 'plan',
+    label: 'Plan',
+    icon: ClipboardList,
+    description: 'Step-by-step planning',
+    placeholder: 'What do you want to plan?',
+  },
+  {
+    id: 'agent',
+    label: 'Agent',
+    icon: Zap,
+    description: 'Runs SQL automatically',
+    placeholder: 'What should I analyze?',
+  },
+];
+
+function getSuggestions(mode: AiMode, page?: string, hasTables?: boolean): string[] {
+  void page;
+  if (mode === 'ask') {
+    if (hasTables) {
+      return ['What tables exist?', 'How do I set up RLS?', 'When do I need indexes?'];
+    }
+    return ['What can basefyio do?', 'How do I connect to PostgreSQL?'];
+  }
+  if (mode === 'plan') {
+    if (hasTables) {
+      return ['Draft a migration plan for my schema', 'Plan a soft-delete strategy'];
+    }
+    return ['Plan a new project schema', 'How should I design auth?'];
+  }
+  if (hasTables) {
+    return ['Analyze all tables and summarize', 'Find missing indexes'];
+  }
+  return ['Review my project and list recommendations', 'Run a database health check'];
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+export function AiAssistantV2() {
+  const pathname = usePathname();
+  const { activeTeamId, profile } = useActiveTeam();
+
+  // ── Visibility ──────────────────────────────────────────────────────────
+  const [open, setOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    // With no saved choice the panel starts open only where it leaves the page room (it docks beside the page from md up).
+    return (localStorage.getItem('basefyio_ai_open') ?? String(window.innerWidth >= 1440)) === 'true';
+  });
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  // ── Resizable width ──────────────────────────────────────────────────────
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+    if (typeof window === 'undefined') return 380;
+    return parseInt(localStorage.getItem('basefyio_ai_width') || '380', 10);
+  });
+  const isDragging = useRef(false);
+  const dragStartX = useRef(0);
+  const dragStartWidth = useRef(380);
+
+  const onDragStart = useCallback((e: React.MouseEvent) => {
+    isDragging.current = true;
+    dragStartX.current = e.clientX;
+    dragStartWidth.current = sidebarWidth;
+    e.preventDefault();
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!isDragging.current) return;
+      const delta = dragStartX.current - e.clientX;
+      const next = Math.min(Math.max(dragStartWidth.current + delta, 280), 760);
+      setSidebarWidth(next);
+    };
+    const onUp = () => {
+      if (isDragging.current) {
+        isDragging.current = false;
+        localStorage.setItem('basefyio_ai_width', dragStartWidth.current.toString());
+      }
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    return () => { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+  }, []);
+
+  // ── Storage key: per user + per team ─────────────────────────────────────
+  // e.g. "basefyio_ai_sessions_abc123_team456"
+  // null means we don't have user/team info yet — sessions are not persisted.
+  const storageKey = profile?.id && activeTeamId
+    ? `basefyio_ai_sessions_${profile.id}_${activeTeamId}`
+    : null;
+
+  // Track the previous key so we know when to reload sessions
+  const prevStorageKeyRef = useRef<string | null>(null);
+
+  // ── Sessions ─────────────────────────────────────────────────────────────
+  const initSession = (): ChatSession => ({ id: genId(), messages: [] });
+  const [sessions, setSessions] = useState<ChatSession[]>(() => [initSession()]);
+  const [activeSessionId, setActiveSessionId] = useState<string>(() => sessions[0].id);
+  /** Turns already sent to the server, so a sync appends only what is new. */
+  const syncedCountRef = useRef<Record<string, number>>({});
+  /** Local conversation id -> the server row created for it. */
+  const serverIdRef = useRef<Record<string, string>>({});
+  const creatingRef = useRef<Set<string>>(new Set());
+
+  // Load this person's history from the server. It is keyed to them by their
+  // token, not by anything the browser supplies, so another account signing in
+  // on the same machine sees its own conversations and not these.
+  useEffect(() => {
+    if (!storageKey || !activeTeamId) return;
+    if (storageKey === prevStorageKeyRef.current) return;
+    prevStorageKeyRef.current = storageKey;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        let summaries = await api.aiChat.listSessions(activeTeamId);
+
+        // First sign-in after history moved server-side: carry up whatever the
+        // browser still holds, once, then forget it locally.
+        if (summaries.length === 0) {
+          const legacy = readLegacySessions(storageKey);
+          for (const s of legacy.slice(-10)) {
+            const created = await api.aiChat.createSession(activeTeamId);
+            await api.aiChat.appendMessages(
+              created.id,
+              s.messages.map((m) => ({ role: m.role, content: m.content })),
+            );
+          }
+          if (legacy.length) summaries = await api.aiChat.listSessions(activeTeamId);
+        }
+        try {
+          localStorage.removeItem(storageKey);
+        } catch {}
+
+        if (cancelled) return;
+        if (!summaries.length) {
+          const fresh = initSession();
+          setSessions([fresh]);
+          setActiveSessionId(fresh.id);
+          return;
+        }
+
+        // Oldest first, so the newest conversation ends up selected.
+        const ordered = [...summaries].reverse();
+        const full = await Promise.all(ordered.map((s) => api.aiChat.getSession(s.id)));
+        if (cancelled) return;
+
+        const loaded: ChatSession[] = full.map((s) => ({
+          id: s.id,
+          messages: s.messages.map((m) => ({
+            id: m.id,
+            role: m.role as Message['role'],
+            content: m.content,
+          })) as Message[],
+        }));
+        for (const s of loaded) syncedCountRef.current[s.id] = s.messages.length;
+        setSessions(loaded);
+        setActiveSessionId(loaded[loaded.length - 1].id);
+      } catch {
+        // History is a convenience: if it cannot be fetched the assistant still
+        // answers, so start a blank conversation rather than blocking the panel.
+        if (!cancelled) {
+          const fresh = initSession();
+          setSessions([fresh]);
+          setActiveSessionId(fresh.id);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [storageKey, activeTeamId]);
+
+  // Push new turns up as they appear. Only the tail is sent, so a long
+  // conversation is not re-uploaded on every keystroke.
+  useEffect(() => {
+    if (!activeTeamId) return;
+    const timer = setTimeout(() => {
+      for (const s of sessions) {
+        // A conversation opened in the browser (first ever, or created while
+        // offline) has no server row yet; filing turns under its local id is
+        // the 404. Create the row first and remember which id it got.
+        let serverId = serverIdRef.current[s.id];
+        if (!serverId) {
+          if (syncedCountRef.current[s.id] !== undefined) serverId = s.id;
+          else {
+            if (!s.messages.length || creatingRef.current.has(s.id)) continue;
+            creatingRef.current.add(s.id);
+            api.aiChat
+              .createSession(activeTeamId)
+              .then((created) => {
+                serverIdRef.current[s.id] = created.id;
+                syncedCountRef.current[s.id] = 0;
+                setSessions((prev) => [...prev]); // re-run this effect to upload
+              })
+              .catch(() => {})
+              .finally(() => creatingRef.current.delete(s.id));
+            continue;
+          }
+        }
+        const already = syncedCountRef.current[s.id] ?? 0;
+        if (s.messages.length <= already) continue;
+        const pending = s.messages.slice(already).map((m) => ({ role: m.role, content: m.content }));
+        syncedCountRef.current[s.id] = s.messages.length;
+        api.aiChat
+          .appendMessages(serverId, pending)
+          .catch(() => {
+            // Let the next change retry from where this one left off.
+            syncedCountRef.current[s.id] = already;
+          });
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [sessions, activeTeamId]);
+
+  const activeSession = sessions.find((s) => s.id === activeSessionId) ?? sessions[0];
+  const messages = activeSession?.messages ?? [];
+  const messagesRef = useRef<Message[]>([]);
+  messagesRef.current = messages;
+
+  const setMessages = useCallback((updater: (prev: Message[]) => Message[]) => {
+    setSessions((prev) =>
+      prev.map((s) =>
+        s.id === activeSessionId ? { ...s, messages: updater(s.messages) } : s,
+      ),
+    );
+  }, [activeSessionId]);
+
+  // A conversation is created on the server first, because its id is what the
+  // messages will be filed under. Creating one locally and syncing later would
+  // mean the first turns had nowhere to go.
+  const newChat = useCallback(async () => {
+    if (!activeTeamId) return;
+    try {
+      const created = await api.aiChat.createSession(activeTeamId);
+      syncedCountRef.current[created.id] = 0;
+      setSessions((prev) => [...prev, { id: created.id, messages: [] }]);
+      setActiveSessionId(created.id);
+    } catch {
+      // Offline or the call failed: open a local conversation so the panel
+      // still works. It syncs on the next successful create.
+      const id = genId();
+      setSessions((prev) => [...prev, { id, messages: [] }]);
+      setActiveSessionId(id);
+    }
+  }, [activeTeamId]);
+
+  const closeSession = useCallback(
+    async (id: string, e: React.MouseEvent) => {
+      e.stopPropagation();
+      // Closing a tab deletes the saved conversation: ask before dropping one
+      // that has anything in it.
+      const target = sessions.find((s) => s.id === id);
+      if (target?.messages.length && !(await confirmDialog({
+        title: 'Close this chat',
+        description: 'Closing this tab deletes the conversation and its history.',
+        confirmText: 'Close chat',
+        destructive: true,
+      }))) return;
+      api.aiChat.deleteSession(serverIdRef.current[id] ?? id).catch(() => {});
+      delete syncedCountRef.current[id];
+      delete serverIdRef.current[id];
+      setSessions((prev) => {
+        if (prev.length === 1) return [{ id: genId(), messages: [] }];
+        const next = prev.filter((s) => s.id !== id);
+        if (activeSessionId === id) setActiveSessionId(next[next.length - 1].id);
+        return next;
+      });
+    },
+    [activeSessionId, sessions],
+  );
+
+  // ── Mode ─────────────────────────────────────────────────────────────────
+  const [mode, setMode] = useState<AiMode>(() => {
+    if (typeof window === 'undefined') return 'ask';
+    return (localStorage.getItem('basefyio_ai_mode') as AiMode) ?? 'ask';
+  });
+  const [modeOpen, setModeOpen] = useState(false);
+  const modeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (modeRef.current && !modeRef.current.contains(e.target as Node)) setModeOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const changeMode = (m: AiMode) => {
+    setMode(m);
+    localStorage.setItem('basefyio_ai_mode', m);
+    setModeOpen(false);
+  };
+
+  // ── AI context ────────────────────────────────────────────────────────────
+  const [context, setContext] = useState<AiContext>({});
+  const [contextLoading, setContextLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [agentStatus, setAgentStatus] = useState<string | null>(null);
+  const [runningSQL, setRunningSQL] = useState<string | null>(null);
+  const [input, setInput] = useState('');
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  // Page context
+  useEffect(() => {
+    if (!pathname) return;
+    const projectMatch = pathname.match(/\/dashboard\/projects\/([^/]+)/);
+    const projectId = projectMatch?.[1];
+    if (projectId && projectId !== 'undefined') {
+      const subPage = pathname.includes('/sql') ? 'sql'
+        : pathname.includes('/tables') ? 'tables'
+        : pathname.includes('/auth') ? 'auth'
+        : pathname.includes('/storage') ? 'storage'
+        : pathname.includes('/connect') ? 'connect'
+        : pathname.includes('/logs') ? 'logs'
+        : 'project-detail';
+      setContext((p) => (p.projectId === projectId && p.page === subPage) ? p : { projectId, page: subPage });
+      Promise.all([
+        api.projects.get(projectId).catch(() => null),
+        api.projects.tables(projectId).catch(() => []),
+      ]).then(([project, tables]) =>
+        setContext((p) => ({ ...p, projectName: project?.name, tables: (tables as any[]).map((t: any) => t.name) })),
+      );
+    } else if (pathname === '/dashboard/projects') {
+      setContext({ page: 'projects' });
+    } else {
+      setContext({ page: 'dashboard' });
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (context.page === 'projects' && activeTeamId) {
+      api.projects.list(activeTeamId)
+        .then((ps) => setContext((p) => ({ ...p, allProjects: ps.map((x) => ({ id: x.id, name: x.name })) })))
+        .catch(() => {});
+    }
+  }, [context.page, activeTeamId]);
+
+  useEffect(() => {
+    if (open) setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+  }, [messages, open, agentStatus]);
+
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 150);
+  }, [open, activeSessionId]);
+
+  // Smart project context from mention
+  const loadProjectContext = useCallback(async (text: string): Promise<AiContext> => {
+    if (context.projectId) return context;
+    const projects = context.allProjects ?? [];
+    const found = projects.find((p) => text.toLowerCase().includes(p.name.toLowerCase()));
+    if (!found) return context;
+    setContextLoading(true);
+    try {
+      const [project, tables] = await Promise.all([
+        api.projects.get(found.id).catch(() => null),
+        api.projects.tables(found.id).catch(() => []),
+      ]);
+      const loaded: AiContext = { ...context, projectId: found.id, projectName: project?.name ?? found.name, tables: (tables as any[]).map((t: any) => t.name) };
+      setContext(loaded);
+      return loaded;
+    } catch { return context; }
+    finally { setContextLoading(false); }
+  }, [context]);
+
+  // Agent loop. Reads run on their own over the read-only path; from the first
+  // statement that changes data or schema onwards, everything waits for approval.
+  const summarizeAgentRun = useCallback(async (
+    userMessage: string,
+    planReply: string,
+    steps: AgentStep[],
+    ctx: AiContext,
+    history: { role: 'user' | 'assistant'; content: string }[],
+  ): Promise<string> => {
+    const summaries = steps.map((st, i) => {
+      const head = `--- Statement ${i + 1} (${st.status ?? 'ran'}) ---\n${st.sql}`;
+      if (st.status === 'failed') return `${head}\n\nFAILED, nothing was changed: ${st.error}`;
+      if (st.status === 'pending') return `${head}\n\nNOT RUN: waiting for the user's approval.`;
+      if (st.status === 'skipped') return `${head}\n\nNOT RUN: an earlier statement failed.`;
+      if (st.status === 'cancelled') return `${head}\n\nNOT RUN: the user cancelled it.`;
+      return st.write
+        ? `${head}\n\nSucceeded, ${st.rows} row${st.rows === 1 ? '' : 's'} affected. Returned: ${st.preview ?? '[]'}`
+        : `${head}\n\nResult (${st.rows} rows):\n${st.preview ?? '[]'}`;
+    });
+    const feedbackMsg =
+      `These are the real outcomes of the statements. ${outcomeSentence(steps)}\n` +
+      `Answer the user's request ("${userMessage}") strictly from them. Start with what failed or did not run, if anything. ` +
+      `Never say a failed, skipped, cancelled or pending statement took effect, never invent row counts, and do not generate new SQL.\n\n` +
+      summaries.join('\n\n');
+    const { reply } = await api.ai.chat(feedbackMsg,
+      [...history.slice(-6), { role: 'user', content: userMessage }, { role: 'assistant', content: planReply }],
+      { ...ctx, mode: 'agent' });
+    return reply;
+  }, []);
+
+  const runAgentLoop = useCallback(async (
+    userMessage: string,
+    ctx: AiContext,
+    history: { role: 'user' | 'assistant'; content: string }[],
+  ): Promise<{ content: string; agentSteps?: AgentStep[]; awaiting: boolean; planReply: string }> => {
+    setAgentStatus('🔍 Generating queries…');
+    const { reply: planReply } = await api.ai.chat(userMessage, history, { ...ctx, mode: 'agent' });
+    const sqlBlocks = extractSQLBlocks(planReply).slice(0, 5);
+    if (sqlBlocks.length === 0 || !ctx.projectId) return { content: planReply, awaiting: false, planReply };
+
+    const agentSteps: AgentStep[] = [];
+    let blocked = false;
+    for (let i = 0; i < sqlBlocks.length; i++) {
+      const sql = sqlBlocks[i];
+      const write = !isReadStatement(sql);
+      if (blocked || write) {
+        blocked = true;
+        agentSteps.push({ sql, rows: 0, status: 'pending', write, publicWrite: grantsPublicWrite(sql) });
+        continue;
+      }
+      setAgentStatus(`⚡ Running read-only query… (${i + 1}/${sqlBlocks.length})`);
+      try {
+        // The server runs it in a READ ONLY transaction and rolls it back.
+        const result = await api.sql.execute(ctx.projectId, sql, { readOnly: true });
+        const rows = result.rowCount ?? result.rows?.length ?? 0;
+        agentSteps.push({ sql, rows, preview: JSON.stringify(result.rows?.slice(0, 20) ?? []), status: 'ran', write: false });
+      } catch (err: any) {
+        const msg = String(err?.message ?? err);
+        if (/read-only sql accepts|read-only transaction/i.test(msg)) {
+          // Not a read after all: it needs approval like any other change.
+          blocked = true;
+          agentSteps.push({ sql, rows: 0, status: 'pending', write: true, publicWrite: grantsPublicWrite(sql) });
+        } else {
+          agentSteps.push({ sql, rows: 0, error: msg, status: 'failed', write: false });
+        }
+      }
+    }
+
+    if (agentSteps.some((st) => st.status === 'pending')) {
+      // Nothing that changes the database has run. Show the plan and wait.
+      return { content: planReply, agentSteps, awaiting: true, planReply };
+    }
+    setAgentStatus('📊 Analyzing results…');
+    const final = await summarizeAgentRun(userMessage, planReply, agentSteps, ctx, history);
+    return { content: final, agentSteps, awaiting: false, planReply };
+  }, [summarizeAgentRun]);
+
+  /** Runs the approved statements in order; the first failure stops the rest. */
+  const approveAgentSteps = useCallback(async (messageId: string) => {
+    const msg = messagesRef.current.find((m) => m.id === messageId);
+    const ctx = context;
+    if (!msg?.agentSteps || !ctx.projectId || loading) return;
+    const steps = msg.agentSteps.map((st) => ({ ...st }));
+    const pending = steps.filter((st) => st.status === 'pending');
+    if (pending.length === 0) return;
+    if (pending.some((st) => st.publicWrite)) {
+      const ok = await confirmDialog({
+        title: 'This lets anyone write',
+        description:
+          'One of these policies uses USING (true) or WITH CHECK (true) for writes, so any visitor with your public key could change these rows. Run it anyway?',
+        confirmText: 'Run anyway',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    setLoading(true);
+    try {
+      let failed = false;
+      for (let i = 0; i < steps.length; i++) {
+        const st = steps[i];
+        if (st.status !== 'pending') continue;
+        if (failed) { st.status = 'skipped'; continue; }
+        setAgentStatus(`⚡ Running approved SQL… (${i + 1}/${steps.length})`);
+        try {
+          const result = await api.sql.execute(ctx.projectId, st.sql);
+          st.rows = result.rowCount ?? result.rows?.length ?? 0;
+          st.preview = JSON.stringify(result.rows?.slice(0, 20) ?? []);
+          st.status = 'ran';
+        } catch (err: any) {
+          st.error = String(err?.message ?? err);
+          st.status = 'failed';
+          failed = true;
+        }
+      }
+      // The approval card keeps the outcome; the answer below is written from it.
+      setMessages((p) => p.map((m) => (m.id === messageId ? { ...m, agentSteps: steps } : m)));
+      setAgentStatus('📊 Analyzing results…');
+      const history = messagesRef.current.slice(-12).map((m) => ({ role: m.role, content: m.content }));
+      const final = await summarizeAgentRun(msg.agentRequest ?? '', msg.agentPlan ?? msg.content, steps, ctx, history);
+      setMessages((p) => [...p, { id: genId(), role: 'assistant', content: final, mode: 'agent' }]);
+    } catch (err: any) {
+      toast.error('AI error: ' + (err?.message ?? err));
+    } finally {
+      setLoading(false);
+      setAgentStatus(null);
+    }
+  }, [context, loading, setMessages, summarizeAgentRun]);
+
+  const cancelAgentSteps = useCallback((messageId: string) => {
+    setMessages((p) => p.map((m) => (m.id === messageId && m.agentSteps
+      ? { ...m, agentSteps: m.agentSteps.map((st) => (st.status === 'pending' ? { ...st, status: 'cancelled' as const } : st)) }
+      : m)));
+  }, [setMessages]);
+
+  // Send
+  const sendMessage = useCallback(async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
+    const historyBefore = messagesRef.current.slice(-12).map((m) => ({ role: m.role, content: m.content }));
+    setMessages((p) => [...p, { id: genId(), role: 'user', content: trimmed, mode }]);
+    setInput('');
+    setLoading(true);
+    try {
+      const ctx = await loadProjectContext(trimmed);
+      const history = historyBefore;
+      if (mode === 'agent') {
+        const { content, agentSteps, awaiting, planReply } = await runAgentLoop(trimmed, ctx, history);
+        setMessages((p) => [...p, {
+          id: genId(), role: 'assistant', content, mode, agentSteps,
+          ...(awaiting ? { agentRequest: trimmed, agentPlan: planReply } : {}),
+        }]);
+        if (!openRef.current) {
+          dispatchbasefyioNotification({
+            type: 'ai',
+            title: 'AI replied',
+            message: 'New AI response is ready in assistant.',
+          });
+        }
+      } else {
+        const { reply } = await api.ai.chat(trimmed, history, { ...ctx, mode });
+        setMessages((p) => [...p, { id: genId(), role: 'assistant', content: reply, mode }]);
+        if (!openRef.current) {
+          dispatchbasefyioNotification({
+            type: 'ai',
+            title: 'AI replied',
+            message: 'New AI response is ready in assistant.',
+          });
+        }
+      }
+    } catch (err: any) {
+      // The plan gate answers with its own upgrade message; show it as is.
+      toast.error(/Pro plan and above/.test(String(err?.message)) ? err.message : 'AI error: ' + err.message);
+    } finally { setLoading(false); setAgentStatus(null); }
+  }, [loading, loadProjectContext, mode, runAgentLoop, setMessages]);
+
+  const sendMessageRef = useRef(sendMessage);
+  sendMessageRef.current = sendMessage;
+
+  useEffect(() => {
+    const onKbAiSend = (e: Event) => {
+      const detail = (e as CustomEvent<BasefyioAiSendDetail>).detail;
+      const msg = detail?.message?.trim();
+      if (!msg) return;
+      setOpen(true);
+      localStorage.setItem('basefyio_ai_open', 'true');
+      const m = detail.mode;
+      if (m === 'ask' || m === 'plan' || m === 'agent') {
+        setMode(m);
+        localStorage.setItem('basefyio_ai_mode', m);
+      }
+      const run = () => {
+        void sendMessageRef.current(msg);
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => setTimeout(run, 0));
+      } else {
+        setTimeout(run, 0);
+      }
+    };
+    window.addEventListener(BASEFYIO_AI_SEND_EVENT, onKbAiSend as EventListener);
+    return () => window.removeEventListener(BASEFYIO_AI_SEND_EVENT, onKbAiSend as EventListener);
+  }, []);
+
+  const runSQL = useCallback(async (sql: string) => {
+    if (!context.projectId) {
+      toast.error('Open a project to run SQL');
+      return;
+    }
+    setRunningSQL(sql);
+    try {
+      const result = await api.sql.execute(context.projectId, sql);
+      const rows = result.rowCount ?? 0;
+      toast.success(`Query finished — ${rows} row${rows === 1 ? '' : 's'}`);
+      const preview = result.rows?.length
+        ? `\`\`\`\n${JSON.stringify(result.rows.slice(0, 5), null, 2)}\n\`\`\``
+        : 'Query ran successfully.';
+      setMessages((p) => [
+        ...p,
+        { id: genId(), role: 'assistant', content: `**Result** (${rows} row${rows === 1 ? '' : 's'}):\n${preview}`, mode },
+      ]);
+    } catch (err: any) {
+      const errMsg = (err?.message ?? String(err)).trim();
+      const summary = errMsg.toLowerCase().startsWith('sql error')
+        ? errMsg
+        : `SQL error: ${errMsg}`;
+      toast.error(summary, {
+        duration: 20_000,
+        action: {
+          label: 'Send to chat',
+          onClick: () => {
+            dispatchbasefyioAiMessage({
+              message: buildSqlRunErrorPrompt(sql, errMsg),
+              mode: 'ask',
+            });
+          },
+        },
+      });
+    }
+    finally { setRunningSQL(null); }
+  }, [context.projectId, mode, setMessages]);
+
+  const currentMode = MODES.find((m) => m.id === mode)!;
+  const suggestions = getSuggestions(mode, context.page, (context.tables?.length ?? 0) > 0);
+  const hasProject = !!context.projectId;
+
+  const toggle = () => {
+    setOpen((o) => { const n = !o; localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false'); return n; });
+  };
+
+  // ── Closed state ──────────────────────────────────────────────────────────
+  if (!open) {
+    return (
+      <div data-tour="shell-ai" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-4 max-md:right-3 max-md:z-30 max-md:h-11 max-md:w-11 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0 max-md:shadow-md">
+        <button onClick={toggle} title="Open AI assistant"
+          className="flex flex-col items-center gap-2 rounded-lg p-2 hover:bg-accent transition-colors group">
+          <Sparkles className="h-4 w-4 text-primary group-hover:scale-110 transition-transform" />
+          <span className="text-[9px] font-semibold tracking-widest text-muted-foreground uppercase"
+            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>AI</span>
+        </button>
+      </div>
+    );
+  }
+
+  // ── Open state ────────────────────────────────────────────────────────────
+  return (
+    <div
+      data-tour="shell-ai"
+      className="flex shrink-0 md:w-[var(--ai-w)] max-md:fixed max-md:bottom-0 max-md:right-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:w-[min(100vw,380px)] max-md:shadow-xl"
+      style={{ '--ai-w': `${sidebarWidth}px` } as React.CSSProperties}
+    >
+      {/* Drag-to-resize handle */}
+      <div
+        onMouseDown={onDragStart}
+        className="w-1 shrink-0 cursor-col-resize hover:bg-primary/40 transition-colors group relative"
+        title="Drag to resize width"
+      >
+        <div className="absolute inset-y-0 left-0 w-4 -translate-x-1.5" />
+      </div>
+
+      {/* Sidebar body */}
+      <div className="flex-1 border-l bg-card flex flex-col overflow-hidden min-w-0">
+
+        {/* Header */}
+        <div className="flex items-center gap-2.5 border-b px-3 py-2.5 shrink-0">
+          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-blue-500 to-blue-700">
+            <Bot className="h-3.5 w-3.5 text-white" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold leading-tight truncate">
+              basefyio AI
+              {context.projectName && (
+                <span className="ml-1.5 font-normal text-muted-foreground">· {context.projectName}</span>
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button onClick={newChat} title="New chat"
+              className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+            <button onClick={toggle} title="Collapse panel"
+              className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Session tabs */}
+        <div
+          ref={tabsRef}
+          className="flex items-center gap-0.5 border-b px-1 py-1 overflow-x-auto scrollbar-none shrink-0 bg-muted/40"
+          style={{ scrollbarWidth: 'none' }}
+        >
+          {sessions.map((session) => {
+            const active = session.id === activeSessionId;
+            const title = getSessionTitle(session);
+            return (
+              <button
+                key={session.id}
+                onClick={() => setActiveSessionId(session.id)}
+                className={`group flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors shrink-0 ${
+                  active
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:bg-background/60 hover:text-foreground'
+                }`}
+              >
+                <span className="max-w-[100px] truncate">{title}</span>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Close chat ${title}`}
+                  onClick={(e) => closeSession(session.id, e)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') closeSession(session.id, e as unknown as React.MouseEvent); }}
+                  className={`ml-0.5 rounded p-0.5 transition-colors ${
+                    active
+                      ? 'hover:bg-muted text-muted-foreground'
+                      : 'text-transparent group-hover:text-muted-foreground hover:bg-muted'
+                  }`}
+                >
+                  <X className="h-2.5 w-2.5" />
+                </span>
+              </button>
+            );
+          })}
+          <button onClick={newChat} title="New chat"
+            className="ml-0.5 shrink-0 rounded p-1 hover:bg-background/60 transition-colors text-muted-foreground">
+            <Plus className="h-3 w-3" />
+          </button>
+        </div>
+
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+          {messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full gap-4 px-2">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow">
+                <currentMode.icon className="h-5 w-5 text-white" />
+              </div>
+              <div className="text-center">
+                <p className="text-sm font-semibold">{currentMode.label} mode</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {hasProject && context.projectName
+                    ? `"${context.projectName}" · ${currentMode.description}`
+                    : currentMode.description}
+                </p>
+              </div>
+              {/* Project hint */}
+              {context.page === 'projects' && !context.projectId && (context.allProjects?.length ?? 0) > 0 && (
+                <div className="w-full rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800 px-3 py-2 text-[11px] text-blue-700 dark:text-blue-300">
+                  💡 Mention a project by name to load its context — e.g.{' '}
+                  <em>&quot;{context.allProjects![0].name}&quot;</em>
+                </div>
+              )}
+              <div className="w-full space-y-1.5">
+                {suggestions.map((s) => (
+                  <button key={s} onClick={() => sendMessage(s)}
+                    className="w-full rounded-lg border bg-background px-3 py-2 text-left text-xs hover:bg-accent transition-colors text-foreground/80 hover:text-foreground">
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            messages.map((msg, idx) => (
+              <MessageBubble
+                key={msg.id}
+                message={msg}
+                canRunSQL={hasProject && msg.mode !== 'agent'}
+                runningSQL={runningSQL}
+                onRunSQL={runSQL}
+                onResend={sendMessage}
+                agentBusy={loading}
+                onApproveAgent={() => void approveAgentSteps(msg.id)}
+                onCancelAgent={() => cancelAgentSteps(msg.id)}
+                projectId={context.projectId}
+                autoCheckSql={idx === messages.length - 1 && msg.role === 'assistant'}
+                onAskFix={(sql, error) => void sendMessage(buildSqlValidationFixPrompt(sql, error))}
+              />
+            ))
+          )}
+
+          {/* Loading */}
+          {(loading || contextLoading) && (
+            <div className="flex items-start gap-2">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700">
+                <Bot className="h-3.5 w-3.5 text-white" />
+              </div>
+              <div className="rounded-2xl rounded-tl-sm bg-muted px-3 py-2 flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground shrink-0" />
+                <span className="text-xs text-muted-foreground">
+                  {agentStatus ?? (contextLoading ? 'Loading project data…' : 'Preparing reply…')}
+                </span>
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Input area */}
+        <div className="border-t p-2.5 shrink-0 space-y-2">
+          {/* Textarea */}
+          <div className="rounded-xl border bg-background focus-within:ring-1 focus-within:ring-primary/40">
+            <textarea
+              // Focused by code whenever the panel opens; that focus must not block an automatic tour.
+              data-tour-autofocus=""
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(input); }
+              }}
+              placeholder={currentMode.placeholder}
+              rows={2}
+              className="w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-sm outline-none placeholder:text-muted-foreground max-h-36"
+              style={{ fieldSizing: 'content' } as React.CSSProperties}
+            />
+
+            {/* Toolbar row */}
+            <div className="flex items-center justify-between px-2 pb-2">
+              {/* Mode selector */}
+              <div ref={modeRef} className="relative">
+                <button
+                  onClick={() => setModeOpen((o) => !o)}
+                  className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-accent ${
+                    mode === 'ask' ? 'border-blue-200 text-blue-600 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800 dark:text-blue-400'
+                    : mode === 'plan' ? 'border-violet-200 text-violet-600 bg-violet-50 dark:bg-violet-950/30 dark:border-violet-800 dark:text-violet-400'
+                    : 'border-amber-200 text-amber-600 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-400'
+                  }`}
+                >
+                  <currentMode.icon className="h-3 w-3" />
+                  <span>{currentMode.label}</span>
+                  <ChevronDown className="h-2.5 w-2.5 opacity-60" />
+                </button>
+
+                {modeOpen && (
+                  <div className="absolute bottom-full left-0 mb-1.5 w-52 rounded-xl border bg-popover shadow-lg overflow-hidden z-50">
+                    {MODES.map((m) => {
+                      const Icon = m.icon;
+                      const active = mode === m.id;
+                      return (
+                        <button key={m.id} onClick={() => changeMode(m.id)}
+                          className={`flex w-full items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-accent ${active ? 'bg-accent' : ''}`}>
+                          <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${
+                            m.id === 'ask' ? 'text-blue-500' : m.id === 'plan' ? 'text-violet-500' : 'text-amber-500'
+                          }`} />
+                          <div>
+                            <p className="text-xs font-semibold">{m.label}</p>
+                            <p className="text-[10px] text-muted-foreground mt-0.5">{m.description}</p>
+                          </div>
+                          {active && <div className="ml-auto mt-0.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Right: clear + send */}
+              <div className="flex items-center gap-1">
+                {messages.length > 0 && (
+                  <button onClick={() => setMessages(() => [])} title="Clear chat"
+                    className="rounded-md p-1.5 hover:bg-accent transition-colors text-muted-foreground">
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  onClick={() => sendMessage(input)}
+                  disabled={!input.trim() || loading || contextLoading}
+                  aria-label="Send message"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40 hover:opacity-90 transition-opacity"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Agent hint */}
+          {mode === 'agent' && hasProject && (
+            <p className="text-[10px] text-center text-amber-600/70 dark:text-amber-400/60">
+              ⚡ Agent mode runs read-only queries on its own; changes to data or schema wait for your approval
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Agent trace ────────────────────────────────────────────────────────────────
+const STEP_LABEL: Record<AgentStepStatus, string> = {
+  ran: 'Succeeded',
+  failed: 'Failed, nothing changed',
+  pending: 'Waiting for your approval',
+  skipped: 'Not run (an earlier statement failed)',
+  cancelled: 'Cancelled',
+};
+
+function AgentTrace({
+  steps,
+  busy = false,
+  onApprove,
+  onCancel,
+}: {
+  steps: AgentStep[];
+  busy?: boolean;
+  onApprove?: () => void;
+  onCancel?: () => void;
+}) {
+  const counts = stepCounts(steps);
+  const awaiting = counts.pending > 0;
+  // Pending changes are shown open: the user must see the SQL before approving it.
+  const [expanded, setExpanded] = useState(awaiting);
+  const statusOf = (st: AgentStep): AgentStepStatus => st.status ?? (st.error ? 'failed' : 'ran');
+  return (
+    <div className={`rounded-lg border text-xs overflow-hidden w-full ${awaiting ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20' : 'bg-background/60'}`}>
+      <button onClick={() => setExpanded((e) => !e)}
+        className="flex w-full items-center gap-2 px-3 py-2 hover:bg-accent transition-colors">
+        <Zap className="h-3 w-3 text-amber-500 shrink-0" />
+        <span className="font-medium flex-1 text-left text-[11px]">
+          {awaiting ? 'Agent wants to change your database — ' : 'Agent — '}
+          {outcomeSentence(steps)}
+        </span>
+        {expanded
+          ? <ChevronUp className="h-3 w-3 text-muted-foreground" />
+          : <ChevronDown className="h-3 w-3 text-muted-foreground" />}
+      </button>
+      {counts.failed > 0 && (
+        <p className="border-t px-3 py-1.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+          {counts.failed} {counts.failed === 1 ? 'statement' : 'statements'} failed. A failed statement changes nothing,
+          whatever the summary below says.
+        </p>
+      )}
+      {expanded && (
+        <div className="border-t divide-y">
+          {steps.map((step, i) => {
+            const st = statusOf(step);
+            const tone = st === 'failed' ? 'text-red-600' : st === 'ran' ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400';
+            return (
+              <div key={i} className="px-3 py-2 space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  {st === 'failed'
+                    ? <XCircle className="h-3 w-3 text-red-500 shrink-0" />
+                    : st === 'ran'
+                      ? <CheckCircle2 className="h-3 w-3 text-green-500 shrink-0" />
+                      : <Zap className="h-3 w-3 text-amber-500 shrink-0" />}
+                  <span className={`text-[11px] font-medium ${tone}`}>
+                    {st === 'ran'
+                      ? step.write
+                        ? `Succeeded · ${step.rows} row${step.rows === 1 ? '' : 's'} affected`
+                        : `${step.rows} row${step.rows === 1 ? '' : 's'} returned`
+                      : STEP_LABEL[st]}
+                  </span>
+                </div>
+                {step.publicWrite && st === 'pending' && (
+                  <p className="text-[10px] font-medium text-red-600">
+                    Warning: this policy lets anyone with your public key write these rows.
+                  </p>
+                )}
+                <pre className="text-[10px] text-muted-foreground font-mono whitespace-pre-wrap break-words bg-muted rounded p-1.5 leading-relaxed">
+                  {/* A change waiting for approval is shown in full. */}
+                  {st !== 'pending' && step.sql.length > 140 ? step.sql.slice(0, 140) + '…' : step.sql}
+                </pre>
+                {step.error && <p className="text-[10px] text-red-500">{step.error}</p>}
+                {st === 'ran' && step.preview && step.preview !== '[]' && (
+                  <pre className="text-[10px] text-muted-foreground font-mono whitespace-pre-wrap break-words max-h-20 overflow-y-auto bg-muted/50 rounded p-1">
+                    {step.preview.length > 400 ? step.preview.slice(0, 400) + '…' : step.preview}
+                  </pre>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {awaiting && onApprove && onCancel && (
+        <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onApprove}
+            className="inline-flex items-center gap-1 rounded bg-amber-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+          >
+            Run {counts.pending} {counts.pending === 1 ? 'statement' : 'statements'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onCancel}
+            className="rounded border px-2.5 py-1 text-[11px] hover:bg-accent disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <span className="text-[10px] text-muted-foreground">Nothing has changed yet. They run in order and stop at the first error.</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Message bubble ─────────────────────────────────────────────────────────────
+const MODE_BADGE: Record<AiMode, string> = {
+  ask: 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400',
+  plan: 'bg-violet-100 text-violet-600 dark:bg-violet-900/40 dark:text-violet-400',
+  agent: 'bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400',
+};
+
+function MessageBubble({
+  message,
+  canRunSQL,
+  runningSQL,
+  onRunSQL,
+  onResend,
+  agentBusy = false,
+  onApproveAgent,
+  onCancelAgent,
+  projectId,
+  autoCheckSql = false,
+  onAskFix,
+}: {
+  message: Message;
+  canRunSQL: boolean;
+  runningSQL: string | null;
+  onRunSQL: (sql: string) => void;
+  onResend: (text: string) => Promise<void>;
+  agentBusy?: boolean;
+  onApproveAgent?: () => void;
+  onCancelAgent?: () => void;
+  /** Open project: its SQL blocks can be checked against its database. */
+  projectId?: string;
+  /** Check this message's SQL blocks as soon as they show (the latest answer only). */
+  autoCheckSql?: boolean;
+  onAskFix?: (sql: string, error: string) => void;
+}) {
+  const isUser = message.role === 'user';
+  const parts = parseContent(message.content);
+  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(message.content);
+  const isLikelyLong = message.content.length > 120 || message.content.includes('\n');
+
+  // Not sticky: a pinned prompt sat on top of the reply text while scrolling.
+  if (isUser) {
+    return (
+      <div className="w-full rounded-xl border border-border/60 bg-card px-3.5 py-2.5 shadow-sm">
+        {!editing ? (
+          <>
+            <p
+              className={cn(
+                'text-xs text-foreground leading-relaxed whitespace-pre-wrap break-words',
+                isLikelyLong && !expanded && 'line-clamp-2',
+              )}
+              title={message.content}
+            >
+              {message.content}
+            </p>
+            {isLikelyLong && (
+              <div className="mt-1.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExpanded((v) => !v)}
+                  className="text-[10px] font-medium text-primary hover:underline"
+                >
+                  {expanded ? 'Show less' : 'Show full'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft(message.content);
+                    setEditing(true);
+                    setExpanded(true);
+                  }}
+                  className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground"
+                >
+                  <Pencil className="h-3 w-3" />
+                  Edit & resend
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="space-y-2">
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={4}
+              className="w-full resize-y rounded-md border bg-background px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-primary/40"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(false);
+                  setDraft(message.content);
+                }}
+                className="text-[10px] text-muted-foreground hover:text-foreground"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = draft.trim();
+                  if (!next) return;
+                  void onResend(next);
+                  setEditing(false);
+                }}
+                className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-[10px] font-medium text-primary-foreground hover:opacity-90"
+              >
+                <Send className="h-3 w-3" />
+                Send again
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ── Assistant message ────────────────────────────────────────────────────
+  return (
+    <div className="flex items-start gap-2">
+      <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700">
+        <Bot className="h-3 w-3 text-white" />
+      </div>
+
+      <div className="flex-1 min-w-0 space-y-1.5 flex flex-col items-start">
+        {message.mode && (
+          <span className={`text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${MODE_BADGE[message.mode]}`}>
+            {message.mode}
+          </span>
+        )}
+        {message.agentSteps && message.agentSteps.length > 0 && (
+          <AgentTrace
+            steps={message.agentSteps}
+            busy={agentBusy}
+            onApprove={onApproveAgent}
+            onCancel={onCancelAgent}
+          />
+        )}
+        {parts.map((part, i) => {
+          if (part.type === 'text') {
+            if (!part.value.trim()) return null;
+            // Escape HTML first to prevent XSS from AI responses or injected content
+            const escaped = part.value
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;');
+            const html = escaped
+              .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+              .replace(/`([^`]+)`/g, '<code class="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">$1</code>')
+              .replace(/\n/g, '<br>');
+            return (
+              <div key={i}
+                className="rounded-2xl rounded-tl-sm bg-muted px-3 py-2 text-xs leading-relaxed text-foreground"
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
+            );
+          }
+          if (part.type === 'sql' && projectId) {
+            const precedingSql = parts
+              .slice(0, i)
+              .filter((p) => p.type === 'sql')
+              .map((p) => p.value)
+              .join(';\n');
+            return (
+              <SqlBlock
+                key={i}
+                sql={part.value}
+                projectId={projectId}
+                precedingSql={precedingSql || undefined}
+                autoCheck={autoCheckSql}
+                canRun={canRunSQL}
+                isRunning={runningSQL === part.value}
+                onRun={() => onRunSQL(part.value)}
+                onAskFix={onAskFix}
+              />
+            );
+          }
+          if (part.type === 'sql' || part.type === 'code') {
+            const isSql = part.type === 'sql';
+            const isRunning = runningSQL === part.value;
+            return (
+              <div key={i} className="w-full rounded-xl border bg-zinc-950 overflow-hidden text-xs">
+                <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/10">
+                  <span className="text-zinc-400 font-mono uppercase tracking-wider text-[10px]">
+                    {isSql ? 'SQL' : part.lang}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(part.value);
+                        toast.success('Copied');
+                      }}
+                      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+                      <Copy className="h-3 w-3" />
+                      <span className="text-[10px]">Copy</span>
+                    </button>
+                    {isSql && canRunSQL && (
+                      <button onClick={() => onRunSQL(part.value)} disabled={isRunning}
+                        className="flex items-center gap-1 rounded px-2 py-0.5 bg-primary/80 hover:bg-primary text-primary-foreground transition-colors disabled:opacity-60">
+                        {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
+                        <span className="text-[10px]">{isRunning ? 'Running…' : 'Run'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <pre className="p-3 overflow-x-auto text-zinc-200 font-mono leading-relaxed text-[11px] whitespace-pre-wrap break-words">
+                  {part.value}
+                </pre>
+              </div>
+            );
+          }
+          return null;
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── SQL block with a pre-run check ──────────────────────────────────────────
+type SqlCheckState =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'done'; result: AiSqlValidation }
+  | { state: 'failed' };
+
+/** Results survive re-renders and reopening the panel; one check per block. */
+const sqlCheckCache = new Map<string, AiSqlValidation>();
+
+function SqlBlock({
+  sql,
+  projectId,
+  precedingSql,
+  autoCheck,
+  canRun,
+  isRunning,
+  onRun,
+  onAskFix,
+}: {
+  sql: string;
+  projectId: string;
+  precedingSql?: string;
+  autoCheck: boolean;
+  canRun: boolean;
+  isRunning: boolean;
+  onRun: () => void;
+  onAskFix?: (sql: string, error: string) => void;
+}) {
+  const key = `${projectId}\u0000${precedingSql ?? ''}\u0000${sql}`;
+  const cached = sqlCheckCache.get(key);
+  const [check, setCheck] = useState<SqlCheckState>(cached ? { state: 'done', result: cached } : { state: 'idle' });
+
+  const runCheck = useCallback(async () => {
+    setCheck({ state: 'checking' });
+    try {
+      const result = await api.ai.validateSql(projectId, sql, precedingSql);
+      sqlCheckCache.set(key, result);
+      setCheck({ state: 'done', result });
+    } catch {
+      setCheck({ state: 'failed' });
+    }
+  }, [key, projectId, sql, precedingSql]);
+
+  useEffect(() => {
+    if (autoCheck && check.state === 'idle') void runCheck();
+  }, [autoCheck, check.state, runCheck]);
+
+  const result = check.state === 'done' ? check.result : null;
+  const invalid = result?.status === 'invalid';
+
+  return (
+    <div
+      className={cn(
+        'w-full rounded-xl border bg-zinc-950 overflow-hidden text-xs',
+        invalid && 'border-red-500/60',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-white/10">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="text-zinc-400 font-mono uppercase tracking-wider text-[10px]">SQL</span>
+          {check.state === 'checking' && (
+            <span className="flex items-center gap-1 text-[10px] text-zinc-400">
+              <Loader2 className="h-3 w-3 animate-spin" /> Checking…
+            </span>
+          )}
+          {result?.status === 'valid' && (
+            <span className="flex items-center gap-1 text-[10px] text-emerald-400" title={result.message}>
+              <CheckCircle2 className="h-3 w-3" /> Valid
+            </span>
+          )}
+          {invalid && (
+            <span className="flex items-center gap-1 text-[10px] text-red-400" title={result.message}>
+              <XCircle className="h-3 w-3" /> Error
+            </span>
+          )}
+          {result?.status === 'unchecked' && (
+            <span className="text-[10px] text-zinc-500" title={result.message}>Not checked</span>
+          )}
+          {(check.state === 'idle' || check.state === 'failed') && (
+            <button
+              type="button"
+              onClick={() => void runCheck()}
+              className="rounded px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+              title="Check this SQL against the project database without running it"
+            >
+              {check.state === 'failed' ? 'Check failed, retry' : 'Check'}
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(sql);
+              toast.success('Copied');
+            }}
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+            <Copy className="h-3 w-3" />
+            <span className="text-[10px]">Copy</span>
+          </button>
+          {canRun && (
+            <button onClick={onRun} disabled={isRunning}
+              title={invalid ? 'The check found an error; running it will most likely fail' : undefined}
+              className={cn(
+                'flex items-center gap-1 rounded px-2 py-0.5 transition-colors disabled:opacity-60',
+                invalid
+                  ? 'bg-zinc-700 hover:bg-zinc-600 text-zinc-200'
+                  : 'bg-primary/80 hover:bg-primary text-primary-foreground',
+              )}>
+              {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
+              <span className="text-[10px]">{isRunning ? 'Running…' : 'Run'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+      <pre className="p-3 overflow-x-auto text-zinc-200 font-mono leading-relaxed text-[11px] whitespace-pre-wrap break-words">
+        {sql}
+      </pre>
+      {result && result.status !== 'valid' && (
+        <div
+          className={cn(
+            'flex items-start justify-between gap-2 border-t px-3 py-1.5 text-[10px]',
+            invalid ? 'border-red-500/30 bg-red-950/40 text-red-300' : 'border-white/10 text-zinc-500',
+          )}
+        >
+          <span className="min-w-0 break-words">{result.message}</span>
+          {invalid && onAskFix && (
+            <button
+              type="button"
+              onClick={() => onAskFix(sql, result.message)}
+              className="shrink-0 rounded bg-red-500/20 px-2 py-0.5 font-medium text-red-200 hover:bg-red-500/30"
+            >
+              Ask AI to fix
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

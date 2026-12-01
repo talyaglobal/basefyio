@@ -22,6 +22,12 @@ export const FEATURE_FLAGS = {
    * profile's `tours` field are always on.
    */
   guided_tours: false,
+  /**
+   * #161: the rebuilt AI assistant panel (streamed replies with Stop, one
+   * rendered markdown bubble per answer, server-first chat sessions). Off
+   * means the shipped panel, unchanged; the streaming route answers 404.
+   */
+  ai_panel_v2: false,
 } as const;
 
 export type FeatureFlagName = keyof typeof FEATURE_FLAGS;

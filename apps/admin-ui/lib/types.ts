@@ -309,6 +309,8 @@ export interface FeatureFlags {
   nav_v2: boolean;
   /** Guided page tours in the dashboard (header Tour button, automatic first-visit tours). */
   guided_tours: boolean;
+  /** #161: the rebuilt AI assistant panel (streaming, markdown, server-first sessions). */
+  ai_panel_v2: boolean;
 }
 
 /** Root console view of the flags: what is on for everyone and who has it ahead of everyone. */
