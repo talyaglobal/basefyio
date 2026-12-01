@@ -61,7 +61,7 @@ describe('EntitlementService — AI assistant (Pro and above)', () => {
 
   it.each([
     ['free', null, false],
-    ['legacy', { grandfathered: true }, false],
+    ['legacy', { grandfathered: true }, true],
     ['pro', { dailyBackups: true }, true],
     ['Business', null, true],
     ['enterprise', null, true],
@@ -138,9 +138,9 @@ describe('EntitlementService — platform-key embeddings (Pro and above, legacy 
     }
   });
 
-  it('leaves the assistant rule alone: legacy still has no AI assistant', async () => {
+  it('assistant and embeddings agree: legacy has the AI assistant too', async () => {
     const s = svc(plan('legacy', { grandfathered: true }));
-    await expect(s.teamCanUseAi('t1')).resolves.toBe(false);
+    await expect(s.teamCanUseAi('t1')).resolves.toBe(true);
     await expect(s.teamCanUsePlatformEmbeddings('t1')).resolves.toBe(true);
   });
 });

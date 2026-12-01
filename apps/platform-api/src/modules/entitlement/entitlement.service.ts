@@ -8,8 +8,8 @@ import { EntitlementKey } from './entitlement-key';
  * plan explicitly sets it to `false`, so introducing this never breaks an
  * existing project/plan.
  */
-/** Plans that include the AI assistant, lowest first. Anything above Pro belongs here too. */
-export const AI_PLAN_NAMES = ['pro', 'business', 'enterprise'];
+/** Plans that include the AI assistant, lowest first. Anything above Pro belongs here too; the grandfathered `legacy` plan is an exception and has it (owner). */
+export const AI_PLAN_NAMES = ['pro', 'business', 'enterprise', 'legacy'];
 export const AI_PLAN_MESSAGE = 'The basefyio AI assistant is available on the Pro plan and above. Upgrade your team plan under Billing to use it.';
 
 /**
