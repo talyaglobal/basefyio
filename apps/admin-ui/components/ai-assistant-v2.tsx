@@ -21,6 +21,8 @@ import { dispatchbasefyioNotification } from '@/lib/notifications-context';
 import { useActiveTeam } from '@/app/dashboard/layout';
 import { cn } from '@/lib/utils';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { MarkdownView, MarkdownTable } from '@/components/ai-markdown';
+import { parseMarkdown, resultTableMarkdown, type Block } from '@/lib/ai-markdown';
 import {
   grantsPublicWrite,
   isReadStatement,
@@ -140,24 +142,6 @@ function extractSQLBlocks(text: string): string[] {
     if (sql) blocks.push(sql);
   }
   return blocks;
-}
-
-function parseContent(content: string) {
-  type Part = { type: 'text' | 'sql' | 'code'; value: string; lang?: string };
-  const parts: Part[] = [];
-  const regex = /```(\w*)\n?([\s\S]*?)```/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(content)) !== null) {
-    if (match.index > lastIndex)
-      parts.push({ type: 'text', value: content.slice(lastIndex, match.index) });
-    const lang = match[1].toLowerCase();
-    parts.push({ type: lang === 'sql' ? 'sql' : 'code', value: match[2].trim(), lang: match[1] || 'code' });
-    lastIndex = match.index + match[0].length;
-  }
-  if (lastIndex < content.length)
-    parts.push({ type: 'text', value: content.slice(lastIndex) });
-  return parts;
 }
 
 // ── Mode config ────────────────────────────────────────────────────────────────
@@ -803,12 +787,13 @@ export function AiAssistantV2() {
       const result = await api.sql.execute(context.projectId, sql);
       const rows = result.rowCount ?? 0;
       toast.success(`Query finished — ${rows} row${rows === 1 ? '' : 's'}`);
+      // A result set reads as a table, in the panel and in the history the model sees.
       const preview = result.rows?.length
-        ? `\`\`\`\n${JSON.stringify(result.rows.slice(0, 5), null, 2)}\n\`\`\``
+        ? resultTableMarkdown(result.rows, result.fields)
         : 'Query ran successfully.';
       setMessages((p) => [
         ...p,
-        { id: genId(), role: 'assistant', content: `**Result** (${rows} row${rows === 1 ? '' : 's'}):\n${preview}`, mode },
+        { id: genId(), role: 'assistant', content: `**Result** (${rows} row${rows === 1 ? '' : 's'}):\n\n${preview}`, mode },
       ]);
     } catch (err: any) {
       const errMsg = (err?.message ?? String(err)).trim();
@@ -1184,11 +1169,7 @@ function AgentTrace({
                   {st !== 'pending' && step.sql.length > 140 ? step.sql.slice(0, 140) + '…' : step.sql}
                 </pre>
                 {step.error && <p className="text-[10px] text-red-500">{step.error}</p>}
-                {st === 'ran' && step.preview && step.preview !== '[]' && (
-                  <pre className="text-[10px] text-muted-foreground font-mono whitespace-pre-wrap break-words max-h-20 overflow-y-auto bg-muted/50 rounded p-1">
-                    {step.preview.length > 400 ? step.preview.slice(0, 400) + '…' : step.preview}
-                  </pre>
-                )}
+                {st === 'ran' && step.preview && step.preview !== '[]' && <StepPreview preview={step.preview} />}
               </div>
             );
           })}
@@ -1254,7 +1235,6 @@ function MessageBubble({
   onAskFix?: (sql: string, error: string) => void;
 }) {
   const isUser = message.role === 'user';
-  const parts = parseContent(message.content);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
@@ -1263,7 +1243,8 @@ function MessageBubble({
   // Not sticky: a pinned prompt sat on top of the reply text while scrolling.
   if (isUser) {
     return (
-      <div className="w-full rounded-xl border border-border/60 bg-card px-3.5 py-2.5 shadow-sm">
+      // A light turn on the right: the reply, not the prompt, is what the eye should land on.
+      <div className={cn('ml-auto rounded-2xl rounded-tr-sm bg-primary/10 px-3 py-2', editing ? 'w-full' : 'max-w-[85%]')}>
         {!editing ? (
           <>
             <p
@@ -1359,83 +1340,137 @@ function MessageBubble({
             onCancel={onCancelAgent}
           />
         )}
-        {parts.map((part, i) => {
-          if (part.type === 'text') {
-            if (!part.value.trim()) return null;
-            // Escape HTML first to prevent XSS from AI responses or injected content
-            const escaped = part.value
-              .replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/"/g, '&quot;');
-            const html = escaped
-              .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-              .replace(/`([^`]+)`/g, '<code class="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">$1</code>')
-              .replace(/\n/g, '<br>');
-            return (
-              <div key={i}
-                className="rounded-2xl rounded-tl-sm bg-muted px-3 py-2 text-xs leading-relaxed text-foreground"
-                dangerouslySetInnerHTML={{ __html: html }}
-              />
-            );
-          }
-          if (part.type === 'sql' && projectId) {
-            const precedingSql = parts
-              .slice(0, i)
-              .filter((p) => p.type === 'sql')
-              .map((p) => p.value)
-              .join(';\n');
+        {/* An empty streaming reply shows the "Preparing reply…" row instead. */}
+        {!!message.content && (
+          <AssistantBody
+            message={message}
+            canRunSQL={canRunSQL}
+            runningSQL={runningSQL}
+            onRunSQL={onRunSQL}
+            projectId={projectId}
+            autoCheckSql={autoCheckSql}
+            onAskFix={onAskFix}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One bubble per reply: text, headings, lists, tables and code all render
+ * inside it, in order. SQL fences keep the Check/Run/Ask-AI-to-fix block.
+ * While the reply streams, code shows plain (no check, no Run) until it settles.
+ */
+function AssistantBody({
+  message,
+  canRunSQL,
+  runningSQL,
+  onRunSQL,
+  projectId,
+  autoCheckSql,
+  onAskFix,
+}: {
+  message: Message;
+  canRunSQL: boolean;
+  runningSQL: string | null;
+  onRunSQL: (sql: string) => void;
+  projectId?: string;
+  autoCheckSql: boolean;
+  onAskFix?: (sql: string, error: string) => void;
+}) {
+  const blocks = React.useMemo(() => parseMarkdown(message.content), [message.content]);
+  const sqlList = React.useMemo(
+    () => blocks.filter((b): b is Extract<Block, { t: 'code' }> => b.t === 'code' && b.lang === 'sql' && !!b.v.trim()).map((b) => b.v.trim()),
+    [blocks],
+  );
+  const settled = !message.streaming;
+  return (
+    <div className="w-full min-w-0 rounded-2xl rounded-tl-sm bg-muted px-3 py-2 text-xs leading-relaxed text-foreground">
+      <MarkdownView
+        blocks={blocks}
+        renderCode={(block, sqlIndex) => {
+          const code = block.v.trim();
+          if (block.lang === 'sql' && sqlIndex !== null && projectId && settled && block.closed) {
+            const precedingSql = sqlList.slice(0, sqlIndex).join(';\n');
             return (
               <SqlBlock
-                key={i}
-                sql={part.value}
+                sql={code}
                 projectId={projectId}
                 precedingSql={precedingSql || undefined}
                 autoCheck={autoCheckSql}
                 canRun={canRunSQL}
-                isRunning={runningSQL === part.value}
-                onRun={() => onRunSQL(part.value)}
+                isRunning={runningSQL === code}
+                onRun={() => onRunSQL(code)}
                 onAskFix={onAskFix}
               />
             );
           }
-          if (part.type === 'sql' || part.type === 'code') {
-            const isSql = part.type === 'sql';
-            const isRunning = runningSQL === part.value;
-            return (
-              <div key={i} className="w-full rounded-xl border bg-zinc-950 overflow-hidden text-xs">
-                <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/10">
-                  <span className="text-zinc-400 font-mono uppercase tracking-wider text-[10px]">
-                    {isSql ? 'SQL' : part.lang}
-                  </span>
+          const isSql = block.lang === 'sql';
+          const isRunning = runningSQL === code;
+          return (
+            <div className="w-full rounded-xl border bg-zinc-950 overflow-hidden text-xs">
+              <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/10">
+                <span className="text-zinc-400 font-mono uppercase tracking-wider text-[10px]">
+                  {isSql ? 'SQL' : block.lang || 'code'}
+                </span>
+                {settled && (
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => {
-                        navigator.clipboard.writeText(part.value);
+                        navigator.clipboard.writeText(code);
                         toast.success('Copied');
                       }}
                       className="flex items-center gap-1 rounded px-1.5 py-0.5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
                       <Copy className="h-3 w-3" />
                       <span className="text-[10px]">Copy</span>
                     </button>
-                    {isSql && canRunSQL && (
-                      <button onClick={() => onRunSQL(part.value)} disabled={isRunning}
+                    {isSql && canRunSQL && block.closed && (
+                      <button onClick={() => onRunSQL(code)} disabled={isRunning}
                         className="flex items-center gap-1 rounded px-2 py-0.5 bg-primary/80 hover:bg-primary text-primary-foreground transition-colors disabled:opacity-60">
                         {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
                         <span className="text-[10px]">{isRunning ? 'Running…' : 'Run'}</span>
                       </button>
                     )}
                   </div>
-                </div>
-                <pre className="p-3 overflow-x-auto text-zinc-200 font-mono leading-relaxed text-[11px] whitespace-pre-wrap break-words">
-                  {part.value}
-                </pre>
+                )}
               </div>
-            );
-          }
-          return null;
-        })}
-      </div>
+              <pre className="p-3 overflow-x-auto text-zinc-200 font-mono leading-relaxed text-[11px] whitespace-pre-wrap break-words">
+                {code}
+              </pre>
+            </div>
+          );
+        }}
+      />
+      {message.streaming && (
+        <span aria-hidden className="mt-1 inline-block h-3 w-1.5 animate-pulse rounded-sm bg-foreground/50 align-middle" />
+      )}
+    </div>
+  );
+}
+
+/** An agent step's returned rows (saved as JSON) shown as a small table. */
+function StepPreview({ preview }: { preview: string }) {
+  const table = React.useMemo(() => {
+    try {
+      const rows = JSON.parse(preview);
+      if (!Array.isArray(rows) || !rows.length || typeof rows[0] !== 'object' || rows[0] === null) return null;
+      const block = parseMarkdown(resultTableMarkdown(rows as Record<string, unknown>[], undefined, { maxRows: 10, maxCols: 8 }))[0];
+      return block?.t === 'table' ? block : null;
+    } catch {
+      return null;
+    }
+  }, [preview]);
+  if (!table) {
+    return (
+      <pre className="text-[10px] text-muted-foreground font-mono whitespace-pre-wrap break-words max-h-20 overflow-y-auto bg-muted/50 rounded p-1">
+        {preview.length > 400 ? preview.slice(0, 400) + '…' : preview}
+      </pre>
+    );
+  }
+  return (
+    <div className="max-h-40 overflow-y-auto">
+      <MarkdownTable block={table} />
     </div>
   );
 }
