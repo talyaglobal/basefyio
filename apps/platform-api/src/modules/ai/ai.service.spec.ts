@@ -221,5 +221,74 @@ describe('AiService.chat — project key that cannot be read (#7)', () => {
     const res = await svc.chat('u1', 'how do I create a table in my project', [], {});
     expect(res.reply).not.toContain(key);
     expect(logged.join(' ')).not.toContain(key);
+
+describe('AiService.chat — platform key metering', () => {
+  const usage = () => ({ assertAllowed: jest.fn().mockResolvedValue(undefined), record: jest.fn().mockResolvedValue(undefined) });
+  function make(env: Record<string, string>, u = usage()) {
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't1' }) },
+      project: {
+        findFirst: jest.fn().mockResolvedValue({ teamId: 't1', id: 'p1' }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'QA' }]),
+      },
+    };
+    const svc: any = new AiService(
+      { get: (k: string) => (k === 'openai.apiKey' ? 'sk-test' : env[k]) } as any,
+      prisma as any,
+      { retrieveContext: jest.fn().mockResolvedValue('') } as any,
+      { assertTeamCanUseAi: jest.fn() } as any,
+      { describe: jest.fn().mockResolvedValue(null) } as any,
+      undefined,
+      u as any,
+    );
+    const create = jest.fn().mockResolvedValue({
+      choices: [{ message: { content: 'ok' } }],
+      usage: { prompt_tokens: 120, completion_tokens: 30 },
+    });
+    svc.openai = { chat: { completions: { create } } };
+    return { svc, create, u };
+  }
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('meters an OpenAI platform call with the tokens the provider reported', async () => {
+    const { svc, u } = make({});
+    await svc.chat('u1', 'show the tables in my project', [], { projectId: 'p1' });
+    expect(u.assertAllowed).toHaveBeenCalledWith('t1', 'openai', 'gpt-4o-mini');
+    expect(u.record).toHaveBeenCalledWith(
+      expect.objectContaining({ teamId: 't1', projectId: 'p1', provider: 'openai', model: 'gpt-4o-mini', inputTokens: 120, outputTokens: 30 }),
+    );
+  });
+
+  it('serves Claude on the platform key when configured, and meters it', async () => {
+    const fetchMock = jest.spyOn(global, 'fetch' as any).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ content: [{ type: 'text', text: 'hi from claude' }], usage: { input_tokens: 900, output_tokens: 40 } }),
+    } as any);
+    const { svc, create, u } = make({ AI_PLATFORM_PROVIDER: 'claude', AI_PLATFORM_CLAUDE_KEY: 'sk-ant-platform' });
+    const out = await svc.chat('u1', 'show the tables in my project', [], { projectId: 'p1' });
+    expect(out.reply).toBe('hi from claude');
+    expect(create).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(u.assertAllowed).toHaveBeenCalledWith('t1', 'claude', 'claude-haiku-5-5');
+    expect(u.record).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'claude', model: 'claude-haiku-5-5', inputTokens: 900, outputTokens: 40 }),
+    );
+  });
+
+  it('falls back to OpenAI when Claude is selected but no key is set', async () => {
+    const { svc, create } = make({ AI_PLATFORM_PROVIDER: 'claude' });
+    await svc.chat('u1', 'show the tables in my project', [], { projectId: 'p1' });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refusal from the cap reaches the caller and no provider call is made', async () => {
+    const u = usage();
+    u.assertAllowed.mockRejectedValue(Object.assign(new Error('cap'), { status: 402 }));
+    const { svc, create } = make({}, u);
+    await expect(svc.chat('u1', 'show the tables in my project', [], { projectId: 'p1' })).rejects.toMatchObject({ status: 402 });
+    expect(create).not.toHaveBeenCalled();
+    expect(u.record).not.toHaveBeenCalled();
   });
 });

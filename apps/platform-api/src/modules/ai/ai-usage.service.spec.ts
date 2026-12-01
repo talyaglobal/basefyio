@@ -17,13 +17,19 @@ describe('ai pricing', () => {
     expect(costMicros(price, 1, 0)).toBe(1n); // 0.15 rounds up, never free
   });
 
+  it('prices Claude Haiku 5.5 by prompt length', () => {
+    const price = priceFor('claude', 'claude-haiku-5-5')!;
+    expect(costMicros(price, 100_000, 1000)).toBe(10_500n); // 100k x 0.10 + 1k x 0.50
+    expect(costMicros(price, 100_001, 1000)).toBe(BigInt(Math.ceil(100_001 * 0.5 + 1000 * 2.5))); // long-prompt rates
+  });
+
   it('applies the markup to the provider cost', () => {
     expect(billedMicros(450n, 2)).toBe(900n);
     expect(billedMicros(1n, 2.5)).toBe(3n); // 2.5 rounds up
   });
 
   it('knows no price for an unlisted model', () => {
-    expect(priceFor('claude', 'claude-haiku-5-5')).toBeNull();
+    expect(priceFor('claude', 'claude-sonnet-9')).toBeNull();
     expect(priceFor('openai', 'gpt-unknown')).toBeNull();
   });
 });
@@ -39,7 +45,7 @@ describe('AiUsageService', () => {
 
   it('refuses a model with no price (fail closed)', async () => {
     const { svc } = make({ AI_PLATFORM_METERING_ENABLED: 'true' });
-    await expect(svc.assertAllowed('t1', 'claude', 'claude-haiku-5-5')).rejects.toMatchObject({ status: 402 });
+    await expect(svc.assertAllowed('t1', 'claude', 'claude-sonnet-9')).rejects.toMatchObject({ status: 402 });
   });
 
   it('refuses a call without a team to bill', async () => {
@@ -72,7 +78,7 @@ describe('AiUsageService', () => {
     const data = (create.mock.calls[0] as any[])[0].data;
     expect(data).toMatchObject({ teamId: 't1', projectId: 'p1', inputTokens: 1000, outputTokens: 500, costMicros: 450n, billedMicros: 900n });
     expect(Number(data.markup)).toBe(2);
-    expect(data.priceVersion).toMatch(/unverified/);
+    expect(data.priceVersion).toBe('2026-12-01');
   });
 
   it('a failed write never breaks the answer', async () => {
