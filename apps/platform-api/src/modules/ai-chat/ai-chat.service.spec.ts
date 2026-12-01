@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { AiChatService } from './ai-chat.service';
+import { AiChatService, cleanMetadata } from './ai-chat.service';
 
 /**
  * Chat history is per person, and that has to be enforced where the data is,
@@ -123,6 +123,43 @@ describe('AiChatService — a session belongs to one person', () => {
       });
     });
 
+    it('stores the mode and the metadata of a turn (#161), and null for what is not valid', async () => {
+      const { svc, calls } = harness();
+      const steps = { agentSteps: [{ sql: 'select 1', rows: 1, status: 'ran' }], agentRequest: 'count' };
+      await svc.appendMessages(ME, 'session-1', [
+        { role: 'user', content: 'count rows', mode: 'agent' },
+        { role: 'assistant', content: 'plan', mode: 'agent', metadata: steps },
+        { role: 'assistant', content: 'odd', mode: 'drop-table', metadata: ['not', 'an', 'object'] },
+        { role: 'assistant', content: 'old client' },
+      ]);
+      const data = calls.find((c) => c.op === 'message.createMany')!.args.data;
+      expect(data[0]).toMatchObject({ sessionId: 'session-1', mode: 'agent' });
+      expect(data[0].metadata).toBeUndefined();
+      expect(data[1].metadata).toEqual(steps);
+      expect(data[2].mode).toBeNull();
+      expect(data[2].metadata).toBeUndefined();
+      // A client that sends neither (the shipped panel) stores null mode and no metadata.
+      expect(data[3].mode).toBeNull();
+      expect(data[3].metadata).toBeUndefined();
+      // Every row is filed under the session that passed the ownership check, never one from the body.
+      expect(data.every((d: any) => d.sessionId === 'session-1')).toBe(true);
+    });
+
+    it('will not file turns with metadata under a session that is not the caller\'s', async () => {
+      const { svc, calls } = harness();
+      await expect(
+        svc.appendMessages(THEM, 'session-1', [{ role: 'assistant', content: 'x', mode: 'agent', metadata: { a: 1 } }]),
+      ).rejects.toThrow(/not found/i);
+      expect(calls.some((c) => c.op === 'message.createMany')).toBe(false);
+    });
+
+    it('returns mode and metadata when a session is read back', async () => {
+      const { svc, calls } = harness();
+      await svc.getSession(ME, 'session-1');
+      const select = calls.find((c) => c.op === 'session.findFirst')!.args.include.messages.select;
+      expect(select).toMatchObject({ mode: true, metadata: true, content: true, role: true });
+    });
+
     it('names the session after the first thing the person said', async () => {
       const { svc, calls } = harness();
       await svc.appendMessages(ME, 'session-1', [{ role: 'user', content: 'how do I add a table' }]);
@@ -167,5 +204,18 @@ describe('AiChatService — a session belongs to one person', () => {
     for (const q of sessionQueries) {
       expect(q.args.where.userId).toBe(ME);
     }
+  });
+});
+
+describe('cleanMetadata', () => {
+  it('keeps a plain object and drops arrays, scalars and oversize objects', () => {
+    expect(cleanMetadata({ a: 1, b: [1, 2] })).toEqual({ a: 1, b: [1, 2] });
+    expect(cleanMetadata(null)).toBeNull();
+    expect(cleanMetadata('x')).toBeNull();
+    expect(cleanMetadata([1])).toBeNull();
+    expect(cleanMetadata({ big: 'x'.repeat(40_000) })).toBeNull();
+    const cyclic: any = {};
+    cyclic.self = cyclic;
+    expect(cleanMetadata(cyclic)).toBeNull();
   });
 });

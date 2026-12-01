@@ -1,13 +1,35 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /** How much history is kept per person, so the table cannot grow without end. */
 const MAX_SESSIONS_PER_USER_TEAM = 30;
 const MAX_MESSAGES_PER_SESSION = 200;
 
+/** Largest structured extra kept per turn (agent steps); a bigger one is dropped, the text is kept. */
+const MAX_METADATA_BYTES = 32_000;
+const MODES = new Set(['ask', 'plan', 'agent']);
+
 export interface ChatMessageInput {
   role: string;
   content: string;
+  /** #161: ask | plan | agent; anything else is stored as null. */
+  mode?: string | null;
+  /** #161: a JSON object of the turn's extras (agent steps); anything else is stored as null. */
+  metadata?: unknown;
+}
+
+/** A plain JSON object within the size cap, or null. Arrays, strings and oversize objects are refused. */
+export function cleanMetadata(value: unknown): Prisma.InputJsonValue | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  let json: string;
+  try {
+    json = JSON.stringify(value);
+  } catch {
+    return null;
+  }
+  if (!json || Buffer.byteLength(json, 'utf8') > MAX_METADATA_BYTES) return null;
+  return JSON.parse(json) as Prisma.InputJsonValue;
 }
 
 /**
@@ -50,7 +72,7 @@ export class AiChatService {
       include: {
         messages: {
           orderBy: { createdAt: 'asc' },
-          select: { id: true, role: true, content: true, createdAt: true },
+          select: { id: true, role: true, content: true, mode: true, metadata: true, createdAt: true },
         },
       },
     });
@@ -76,11 +98,16 @@ export class AiChatService {
   async appendMessages(userId: string, sessionId: string, messages: ChatMessageInput[]) {
     const clean = messages
       .filter((m) => m && typeof m.content === 'string' && m.content.length > 0)
-      .map((m) => ({
-        sessionId,
-        role: String(m.role || 'user').slice(0, 16),
-        content: m.content,
-      }));
+      .map((m) => {
+        const metadata = cleanMetadata(m.metadata);
+        return {
+          sessionId,
+          role: String(m.role || 'user').slice(0, 16),
+          content: m.content,
+          mode: typeof m.mode === 'string' && MODES.has(m.mode) ? m.mode : null,
+          ...(metadata ? { metadata } : {}),
+        };
+      });
     if (!clean.length) return { appended: 0 };
 
     return this.prisma.$transaction(async (tx) => {

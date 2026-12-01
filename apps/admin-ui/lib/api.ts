@@ -3141,7 +3141,15 @@ export const api = {
       return request<{
         id: string;
         title: string | null;
-        messages: { id: string; role: string; content: string; createdAt: string }[];
+        messages: {
+          id: string;
+          role: string;
+          content: string;
+          /** #161: null for turns saved before modes were stored. */
+          mode?: 'ask' | 'plan' | 'agent' | null;
+          metadata?: Record<string, unknown> | null;
+          createdAt: string;
+        }[];
       }>(`/ai/chat/sessions/${encodeURIComponent(id)}`);
     },
     createSession(teamId: string, projectId?: string, title?: string) {
@@ -3150,7 +3158,10 @@ export const api = {
         body: JSON.stringify({ teamId, projectId, title }),
       });
     },
-    appendMessages(id: string, messages: { role: string; content: string }[]) {
+    appendMessages(
+      id: string,
+      messages: { role: string; content: string; mode?: string | null; metadata?: Record<string, unknown> | null }[],
+    ) {
       return request<{ appended: number }>(
         `/ai/chat/sessions/${encodeURIComponent(id)}/messages`,
         { method: 'POST', body: JSON.stringify({ messages }) },

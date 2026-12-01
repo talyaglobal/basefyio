@@ -67,6 +67,11 @@ interface AgentStep {
   write?: boolean;
   /** A policy that lets anyone write. */
   publicWrite?: boolean;
+  /**
+   * Restored from saved history while it was waiting for approval. Whether it
+   * ran later was not saved, so it is never offered to run again from here.
+   */
+  restored?: boolean;
 }
 
 interface Message {
@@ -83,7 +88,13 @@ interface Message {
 }
 
 interface ChatSession {
+  /** Stable local key (tabs, selection); equals `serverId` for a conversation loaded from the server. */
   id: string;
+  /**
+   * The server row. Null until it is created; turns are only ever filed under
+   * this id, never under the local key (that was the "Chat session not found" 404).
+   */
+  serverId: string | null;
   messages: Message[];
 }
 
@@ -103,6 +114,66 @@ class StoppedError extends Error {
     super('Stopped');
     this.name = 'StoppedError';
   }
+}
+
+/** A proxy or network failure that usually clears in a moment (a rolling deploy, a dropped connection). */
+function isTransient(err: any): boolean {
+  const status = Number(err?.status);
+  return status === 502 || status === 503 || status === 504 || !!err?.isNetworkError || /timed out/i.test(String(err?.message));
+}
+
+/** Run a call, and once more after a short pause when it failed transiently. Never used for logouts: 5xx keeps the session. */
+async function retryTransient<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!isTransient(err)) throw err;
+    await new Promise((r) => setTimeout(r, 400));
+    return fn();
+  }
+}
+
+const MODES_SET = new Set<AiMode>(['ask', 'plan', 'agent']);
+
+/** The structured extras of a turn, as saved with it (#161). Kept small: previews are cut. */
+function messageMetadata(m: Message): Record<string, unknown> | null {
+  if (!m.agentSteps?.length && !m.agentRequest) return null;
+  return {
+    ...(m.agentSteps?.length
+      ? {
+          agentSteps: m.agentSteps.slice(0, 10).map((st) => ({
+            ...st,
+            sql: st.sql.slice(0, 4000),
+            preview: st.preview ? st.preview.slice(0, 1500) : undefined,
+            error: st.error ? st.error.slice(0, 1000) : undefined,
+          })),
+        }
+      : {}),
+    ...(m.agentRequest ? { agentRequest: m.agentRequest.slice(0, 4000) } : {}),
+    ...(m.agentPlan ? { agentPlan: m.agentPlan.slice(0, 8000) } : {}),
+  };
+}
+
+function toServerMessage(m: Message) {
+  return { role: m.role, content: m.content, mode: m.mode ?? null, metadata: messageMetadata(m) };
+}
+
+/** A saved turn back into the panel's shape; null mode/metadata (older turns) simply stay absent. */
+function fromServerMessage(m: { id: string; role: string; content: string; mode?: string | null; metadata?: Record<string, unknown> | null }): Message {
+  const out: Message = { id: m.id, role: m.role === 'user' ? 'user' : 'assistant', content: m.content };
+  if (m.mode && MODES_SET.has(m.mode as AiMode)) out.mode = m.mode as AiMode;
+  const meta = m.metadata && typeof m.metadata === 'object' ? m.metadata : null;
+  if (meta && Array.isArray(meta.agentSteps)) {
+    out.agentSteps = (meta.agentSteps as AgentStep[])
+      .filter((st) => st && typeof st.sql === 'string')
+      .map((st) =>
+        // Never offer to run a saved write again: whether it ran after this was saved is unknown.
+        st.status === 'pending' ? { ...st, status: 'cancelled' as const, restored: true } : st,
+      );
+  }
+  if (meta && typeof meta.agentRequest === 'string') out.agentRequest = meta.agentRequest;
+  if (meta && typeof meta.agentPlan === 'string') out.agentPlan = meta.agentPlan;
+  return out;
 }
 
 function genId() {
@@ -249,19 +320,51 @@ export function AiAssistantV2() {
   const storageKey = profile?.id && activeTeamId
     ? `basefyio_ai_sessions_${profile.id}_${activeTeamId}`
     : null;
+  /** Which conversation was open, so a reload or a hard navigation comes back to it. */
+  const activeKey = profile?.id && activeTeamId ? `basefyio_ai_v2_active_${profile.id}_${activeTeamId}` : null;
 
   // Track the previous key so we know when to reload sessions
   const prevStorageKeyRef = useRef<string | null>(null);
 
   // ── Sessions ─────────────────────────────────────────────────────────────
-  const initSession = (): ChatSession => ({ id: genId(), messages: [] });
-  const [sessions, setSessions] = useState<ChatSession[]>(() => [initSession()]);
+  const draftSession = (): ChatSession => ({ id: genId(), serverId: null, messages: [] });
+  const [sessions, setSessions] = useState<ChatSession[]>(() => [draftSession()]);
   const [activeSessionId, setActiveSessionId] = useState<string>(() => sessions[0].id);
-  /** Turns already sent to the server, so a sync appends only what is new. */
+  const sessionsRef = useRef(sessions);
+  sessionsRef.current = sessions;
+  /** Turns already sent to the server (by local key), so a sync appends only what is new. */
   const syncedCountRef = useRef<Record<string, number>>({});
-  /** Local conversation id -> the server row created for it. */
-  const serverIdRef = useRef<Record<string, string>>({});
-  const creatingRef = useRef<Set<string>>(new Set());
+  /** Server rows being created, by local key: one create per conversation, however often it is asked for. */
+  const creatingRef = useRef<Map<string, Promise<string | null>>>(new Map());
+  const uploadingRef = useRef<Set<string>>(new Set());
+  const [syncTick, setSyncTick] = useState(0);
+
+  /**
+   * The server id of a conversation, creating its row first when it has none.
+   * Resolves to null when the server cannot be reached; the panel still
+   * answers and the next sync tries again.
+   */
+  const ensureServerSession = useCallback((localId: string): Promise<string | null> => {
+    const s = sessionsRef.current.find((x) => x.id === localId);
+    if (!s) return Promise.resolve(null);
+    if (s.serverId) return Promise.resolve(s.serverId);
+    if (!activeTeamId) return Promise.resolve(null);
+    const inflight = creatingRef.current.get(localId);
+    if (inflight) return inflight;
+    const p = retryTransient(() => api.aiChat.createSession(activeTeamId))
+      .then((created) => {
+        syncedCountRef.current[localId] = 0;
+        const attach = (list: ChatSession[]) =>
+          list.map((x) => (x.id === localId ? { ...x, serverId: created.id } : x));
+        sessionsRef.current = attach(sessionsRef.current);
+        setSessions(attach);
+        return created.id as string | null;
+      })
+      .catch(() => null)
+      .finally(() => creatingRef.current.delete(localId));
+    creatingRef.current.set(localId, p);
+    return p;
+  }, [activeTeamId]);
 
   // Load this person's history from the server. It is keyed to them by their
   // token, not by anything the browser supplies, so another account signing in
@@ -274,7 +377,7 @@ export function AiAssistantV2() {
     let cancelled = false;
     (async () => {
       try {
-        let summaries = await api.aiChat.listSessions(activeTeamId);
+        let summaries = await retryTransient(() => api.aiChat.listSessions(activeTeamId));
 
         // First sign-in after history moved server-side: carry up whatever the
         // browser still holds, once, then forget it locally.
@@ -295,7 +398,7 @@ export function AiAssistantV2() {
 
         if (cancelled) return;
         if (!summaries.length) {
-          const fresh = initSession();
+          const fresh = draftSession();
           setSessions([fresh]);
           setActiveSessionId(fresh.id);
           return;
@@ -303,25 +406,28 @@ export function AiAssistantV2() {
 
         // Oldest first, so the newest conversation ends up selected.
         const ordered = [...summaries].reverse();
-        const full = await Promise.all(ordered.map((s) => api.aiChat.getSession(s.id)));
+        const full = await Promise.all(ordered.map((s) => retryTransient(() => api.aiChat.getSession(s.id))));
         if (cancelled) return;
 
         const loaded: ChatSession[] = full.map((s) => ({
           id: s.id,
-          messages: s.messages.map((m) => ({
-            id: m.id,
-            role: m.role as Message['role'],
-            content: m.content,
-          })) as Message[],
+          serverId: s.id,
+          messages: s.messages.map(fromServerMessage),
         }));
         for (const s of loaded) syncedCountRef.current[s.id] = s.messages.length;
+        let remembered: string | null = null;
+        try {
+          remembered = activeKey ? localStorage.getItem(activeKey) : null;
+        } catch {}
         setSessions(loaded);
-        setActiveSessionId(loaded[loaded.length - 1].id);
+        setActiveSessionId(
+          loaded.find((s) => s.serverId === remembered)?.id ?? loaded[loaded.length - 1].id,
+        );
       } catch {
         // History is a convenience: if it cannot be fetched the assistant still
         // answers, so start a blank conversation rather than blocking the panel.
         if (!cancelled) {
-          const fresh = initSession();
+          const fresh = draftSession();
           setSessions([fresh]);
           setActiveSessionId(fresh.id);
         }
@@ -330,84 +436,96 @@ export function AiAssistantV2() {
     return () => {
       cancelled = true;
     };
-  }, [storageKey, activeTeamId]);
+  }, [storageKey, activeTeamId, activeKey]);
 
-  // Push new turns up as they appear. Only the tail is sent, so a long
-  // conversation is not re-uploaded on every keystroke.
+  // Remember the open conversation (its server id) for the next page load.
+  useEffect(() => {
+    if (!activeKey) return;
+    const serverId = sessions.find((s) => s.id === activeSessionId)?.serverId;
+    if (!serverId) return;
+    try {
+      localStorage.setItem(activeKey, serverId);
+    } catch {}
+  }, [activeKey, activeSessionId, sessions]);
+
+  // Push new turns up as they settle. Only the tail is sent, and only under a
+  // server id: a conversation without one gets its row created first.
   useEffect(() => {
     if (!activeTeamId) return;
     const timer = setTimeout(() => {
       for (const s of sessions) {
-        // A conversation opened in the browser (first ever, or created while
-        // offline) has no server row yet; filing turns under its local id is
-        // the 404. Create the row first and remember which id it got.
-        let serverId = serverIdRef.current[s.id];
-        if (!serverId) {
-          if (syncedCountRef.current[s.id] !== undefined) serverId = s.id;
-          else {
-            if (!s.messages.length || creatingRef.current.has(s.id)) continue;
-            creatingRef.current.add(s.id);
-            api.aiChat
-              .createSession(activeTeamId)
-              .then((created) => {
-                serverIdRef.current[s.id] = created.id;
-                syncedCountRef.current[s.id] = 0;
-                setSessions((prev) => [...prev]); // re-run this effect to upload
-              })
-              .catch(() => {})
-              .finally(() => creatingRef.current.delete(s.id));
-            continue;
-          }
-        }
         const already = syncedCountRef.current[s.id] ?? 0;
         // A reply that is still streaming in is saved once it settles, not half-written.
         const firstStreaming = s.messages.findIndex((m) => m.streaming);
         const settled = firstStreaming === -1 ? s.messages.length : firstStreaming;
         if (settled <= already) continue;
-        const pending = s.messages.slice(already, settled).map((m) => ({ role: m.role, content: m.content }));
+        if (!s.serverId) {
+          // Creating the row updates `sessions`, which runs this again to upload.
+          void ensureServerSession(s.id);
+          continue;
+        }
+        if (uploadingRef.current.has(s.id)) continue;
+        const serverId = s.serverId;
+        const pending = s.messages.slice(already, settled).map(toServerMessage);
         syncedCountRef.current[s.id] = settled;
+        uploadingRef.current.add(s.id);
         api.aiChat
           .appendMessages(serverId, pending)
-          .catch(() => {
-            // Let the next change retry from where this one left off.
-            syncedCountRef.current[s.id] = already;
-          });
+          .catch((err: any) => {
+            if (err?.status === 404) {
+              // The row is gone (closed in another tab, or aged out past the cap):
+              // file the whole conversation under a new one instead of failing forever.
+              syncedCountRef.current[s.id] = 0;
+              setSessions((prev) => prev.map((x) => (x.id === s.id && x.serverId === serverId ? { ...x, serverId: null } : x)));
+            } else {
+              // Let a later pass retry from where this one left off.
+              syncedCountRef.current[s.id] = already;
+              if (isTransient(err)) setTimeout(() => setSyncTick((t) => t + 1), 2000);
+            }
+          })
+          .finally(() => uploadingRef.current.delete(s.id));
       }
     }, 600);
     return () => clearTimeout(timer);
-  }, [sessions, activeTeamId]);
+  }, [sessions, activeTeamId, ensureServerSession, syncTick]);
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) ?? sessions[0];
   const messages = activeSession?.messages ?? [];
   const messagesRef = useRef<Message[]>([]);
   messagesRef.current = messages;
 
-  const setMessages = useCallback((updater: (prev: Message[]) => Message[]) => {
+  /** Change one conversation's turns; a reply keeps going to the tab it was asked in. */
+  const updateSession = useCallback((sessionId: string, updater: (prev: Message[]) => Message[]) => {
     setSessions((prev) =>
-      prev.map((s) =>
-        s.id === activeSessionId ? { ...s, messages: updater(s.messages) } : s,
-      ),
+      prev.map((s) => (s.id === sessionId ? { ...s, messages: updater(s.messages) } : s)),
     );
-  }, [activeSessionId]);
+  }, []);
 
-  // A conversation is created on the server first, because its id is what the
-  // messages will be filed under. Creating one locally and syncing later would
-  // mean the first turns had nowhere to go.
-  const newChat = useCallback(async () => {
-    if (!activeTeamId) return;
-    try {
-      const created = await api.aiChat.createSession(activeTeamId);
-      syncedCountRef.current[created.id] = 0;
-      setSessions((prev) => [...prev, { id: created.id, messages: [] }]);
-      setActiveSessionId(created.id);
-    } catch {
-      // Offline or the call failed: open a local conversation so the panel
-      // still works. It syncs on the next successful create.
-      const id = genId();
-      setSessions((prev) => [...prev, { id, messages: [] }]);
-      setActiveSessionId(id);
+  const setMessages = useCallback((updater: (prev: Message[]) => Message[]) => {
+    updateSession(activeSessionId, updater);
+  }, [activeSessionId, updateSession]);
+
+  // A new conversation is a local draft until its first turn; the row is made
+  // then (and awaited before any turn is filed), so empty tabs leave nothing behind.
+  const newChat = useCallback(() => {
+    const emptyDraft = sessionsRef.current.find((s) => !s.serverId && s.messages.length === 0);
+    if (emptyDraft) {
+      setActiveSessionId(emptyDraft.id);
+      return;
     }
-  }, [activeTeamId]);
+    const draft = draftSession();
+    setSessions((prev) => [...prev, draft]);
+    setActiveSessionId(draft.id);
+  }, []);
+
+  /** Start the open tab over: its saved conversation is deleted, the tab stays. */
+  const clearActiveChat = useCallback(() => {
+    const target = sessionsRef.current.find((s) => s.id === activeSessionId);
+    if (!target) return;
+    if (target.serverId) api.aiChat.deleteSession(target.serverId).catch(() => {});
+    syncedCountRef.current[target.id] = 0;
+    setSessions((prev) => prev.map((s) => (s.id === target.id ? { ...s, serverId: null, messages: [] } : s)));
+  }, [activeSessionId]);
 
   const closeSession = useCallback(
     async (id: string, e: React.MouseEvent) => {
@@ -421,11 +539,14 @@ export function AiAssistantV2() {
         confirmText: 'Close chat',
         destructive: true,
       }))) return;
-      api.aiChat.deleteSession(serverIdRef.current[id] ?? id).catch(() => {});
+      if (target?.serverId) api.aiChat.deleteSession(target.serverId).catch(() => {});
       delete syncedCountRef.current[id];
-      delete serverIdRef.current[id];
       setSessions((prev) => {
-        if (prev.length === 1) return [{ id: genId(), messages: [] }];
+        if (prev.length === 1) {
+          const fresh = draftSession();
+          setActiveSessionId(fresh.id);
+          return [fresh];
+        }
         const next = prev.filter((s) => s.id !== id);
         if (activeSessionId === id) setActiveSessionId(next[next.length - 1].id);
         return next;
@@ -462,7 +583,21 @@ export function AiAssistantV2() {
   const [loading, setLoading] = useState(false);
   const [agentStatus, setAgentStatus] = useState<string | null>(null);
   const [runningSQL, setRunningSQL] = useState<string | null>(null);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return sessionStorage.getItem('basefyio_ai_v2_draft') ?? '';
+    } catch {
+      return '';
+    }
+  });
+  // An unsent message survives a reload or a hard navigation in this browser tab.
+  useEffect(() => {
+    try {
+      if (input) sessionStorage.setItem('basefyio_ai_v2_draft', input.slice(0, 20_000));
+      else sessionStorage.removeItem('basefyio_ai_v2_draft');
+    } catch {}
+  }, [input]);
   /** The request in flight; Stop aborts it, and so does closing the panel's page. */
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -688,9 +823,14 @@ export function AiAssistantV2() {
       .filter((m) => !m.streaming)
       .slice(-12)
       .map((m) => ({ role: m.role, content: m.content }));
+    // The reply goes to the tab it was asked in, even if another tab is opened meanwhile.
+    const sessionId = activeSessionId;
+    const setMessages = (updater: (prev: Message[]) => Message[]) => updateSession(sessionId, updater);
     setMessages((p) => [...p, { id: genId(), role: 'user', content: trimmed, mode }]);
     setInput('');
     setLoading(true);
+    // The conversation's server row exists before any of its turns is filed.
+    const serverSession = ensureServerSession(sessionId);
     const controller = new AbortController();
     abortRef.current = controller;
     const replyId = genId();
@@ -704,7 +844,7 @@ export function AiAssistantV2() {
       }
     };
     try {
-      const ctx = await loadProjectContext(trimmed);
+      const [ctx] = await Promise.all([loadProjectContext(trimmed), serverSession]);
       const history = historyBefore;
       if (mode === 'agent') {
         const { content, agentSteps, awaiting, planReply } = await runAgentLoop(trimmed, ctx, history);
@@ -747,7 +887,7 @@ export function AiAssistantV2() {
       setLoading(false);
       setAgentStatus(null);
     }
-  }, [loading, loadProjectContext, mode, runAgentLoop, setMessages]);
+  }, [activeSessionId, ensureServerSession, loading, loadProjectContext, mode, runAgentLoop, updateSession]);
 
   const sendMessageRef = useRef(sendMessage);
   sendMessageRef.current = sendMessage;
@@ -1054,7 +1194,7 @@ export function AiAssistantV2() {
               {/* Right: clear + send */}
               <div className="flex items-center gap-1">
                 {messages.length > 0 && (
-                  <button onClick={() => setMessages(() => [])} title="Clear chat"
+                  <button onClick={clearActiveChat} title="Clear chat"
                     className="rounded-md p-1.5 hover:bg-accent transition-colors text-muted-foreground">
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
@@ -1156,7 +1296,9 @@ function AgentTrace({
                       ? step.write
                         ? `Succeeded · ${step.rows} row${step.rows === 1 ? '' : 's'} affected`
                         : `${step.rows} row${step.rows === 1 ? '' : 's'} returned`
-                      : STEP_LABEL[st]}
+                      : step.restored
+                        ? 'Was waiting for approval; whether it ran later was not saved. Check the data before running it again.'
+                        : STEP_LABEL[st]}
                   </span>
                 </div>
                 {step.publicWrite && st === 'pending' && (

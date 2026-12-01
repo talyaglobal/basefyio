@@ -2174,6 +2174,10 @@ model AiChatMessage {
   sessionId String   @map("session_id")
   role      String   @db.VarChar(16)
   content   String   @db.Text
+  /// #161: the panel mode the turn was written in (ask | plan | agent); null for turns saved before it.
+  mode      String?  @db.VarChar(16)
+  /// #161: structured extras of a turn (agent steps and their approval state); null when none.
+  metadata  Json?
   createdAt DateTime @default(now()) @map("created_at")
 
   session AiChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
