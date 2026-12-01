@@ -42,6 +42,7 @@ import {
   RotateCcw,
   Send,
   Sparkles,
+  Square,
   MessageCircle,
   ClipboardList,
   Zap,
@@ -75,6 +76,8 @@ interface Message {
   /** Agent mode: the request and the model's plan, kept so an approval can finish the answer. */
   agentRequest?: string;
   agentPlan?: string;
+  /** The reply is still streaming in; it is not saved to the server until it settles. */
+  streaming?: boolean;
 }
 
 interface ChatSession {
@@ -92,6 +95,14 @@ interface AiContext {
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
+/** The person pressed Stop; not an error to show. */
+class StoppedError extends Error {
+  constructor() {
+    super('Stopped');
+    this.name = 'StoppedError';
+  }
+}
+
 function genId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
@@ -365,9 +376,12 @@ export function AiAssistantV2() {
           }
         }
         const already = syncedCountRef.current[s.id] ?? 0;
-        if (s.messages.length <= already) continue;
-        const pending = s.messages.slice(already).map((m) => ({ role: m.role, content: m.content }));
-        syncedCountRef.current[s.id] = s.messages.length;
+        // A reply that is still streaming in is saved once it settles, not half-written.
+        const firstStreaming = s.messages.findIndex((m) => m.streaming);
+        const settled = firstStreaming === -1 ? s.messages.length : firstStreaming;
+        if (settled <= already) continue;
+        const pending = s.messages.slice(already, settled).map((m) => ({ role: m.role, content: m.content }));
+        syncedCountRef.current[s.id] = settled;
         api.aiChat
           .appendMessages(serverId, pending)
           .catch(() => {
@@ -465,6 +479,12 @@ export function AiAssistantV2() {
   const [agentStatus, setAgentStatus] = useState<string | null>(null);
   const [runningSQL, setRunningSQL] = useState<string | null>(null);
   const [input, setInput] = useState('');
+  /** The request in flight; Stop aborts it, and so does closing the panel's page. */
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -556,9 +576,11 @@ export function AiAssistantV2() {
       `Answer the user's request ("${userMessage}") strictly from them. Start with what failed or did not run, if anything. ` +
       `Never say a failed, skipped, cancelled or pending statement took effect, never invent row counts, and do not generate new SQL.\n\n` +
       summaries.join('\n\n');
-    const { reply } = await api.ai.chat(feedbackMsg,
+    const { reply, aborted } = await api.ai.chatStream(feedbackMsg,
       [...history.slice(-6), { role: 'user', content: userMessage }, { role: 'assistant', content: planReply }],
-      { ...ctx, mode: 'agent' });
+      { ...ctx, mode: 'agent' },
+      { signal: abortRef.current?.signal });
+    if (aborted) throw new StoppedError();
     return reply;
   }, []);
 
@@ -568,13 +590,16 @@ export function AiAssistantV2() {
     history: { role: 'user' | 'assistant'; content: string }[],
   ): Promise<{ content: string; agentSteps?: AgentStep[]; awaiting: boolean; planReply: string }> => {
     setAgentStatus('🔍 Generating queries…');
-    const { reply: planReply } = await api.ai.chat(userMessage, history, { ...ctx, mode: 'agent' });
+    const signal = abortRef.current?.signal;
+    const { reply: planReply, aborted } = await api.ai.chatStream(userMessage, history, { ...ctx, mode: 'agent' }, { signal });
+    if (aborted) throw new StoppedError();
     const sqlBlocks = extractSQLBlocks(planReply).slice(0, 5);
     if (sqlBlocks.length === 0 || !ctx.projectId) return { content: planReply, awaiting: false, planReply };
 
     const agentSteps: AgentStep[] = [];
     let blocked = false;
     for (let i = 0; i < sqlBlocks.length; i++) {
+      if (signal?.aborted) throw new StoppedError();
       const sql = sqlBlocks[i];
       const write = !isReadStatement(sql);
       if (blocked || write) {
@@ -628,11 +653,15 @@ export function AiAssistantV2() {
       if (!ok) return;
     }
     setLoading(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       let failed = false;
       for (let i = 0; i < steps.length; i++) {
         const st = steps[i];
         if (st.status !== 'pending') continue;
+        // Stop between statements: the ones not started yet do not run.
+        if (controller.signal.aborted) { st.status = 'cancelled'; continue; }
         if (failed) { st.status = 'skipped'; continue; }
         setAgentStatus(`⚡ Running approved SQL… (${i + 1}/${steps.length})`);
         try {
@@ -653,8 +682,9 @@ export function AiAssistantV2() {
       const final = await summarizeAgentRun(msg.agentRequest ?? '', msg.agentPlan ?? msg.content, steps, ctx, history);
       setMessages((p) => [...p, { id: genId(), role: 'assistant', content: final, mode: 'agent' }]);
     } catch (err: any) {
-      toast.error('AI error: ' + (err?.message ?? err));
+      if (!(err instanceof StoppedError)) toast.error('AI error: ' + (err?.message ?? err));
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setLoading(false);
       setAgentStatus(null);
     }
@@ -670,10 +700,25 @@ export function AiAssistantV2() {
   const sendMessage = useCallback(async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
-    const historyBefore = messagesRef.current.slice(-12).map((m) => ({ role: m.role, content: m.content }));
+    const historyBefore = messagesRef.current
+      .filter((m) => !m.streaming)
+      .slice(-12)
+      .map((m) => ({ role: m.role, content: m.content }));
     setMessages((p) => [...p, { id: genId(), role: 'user', content: trimmed, mode }]);
     setInput('');
     setLoading(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const replyId = genId();
+    const notify = () => {
+      if (!openRef.current) {
+        dispatchbasefyioNotification({
+          type: 'ai',
+          title: 'AI replied',
+          message: 'New AI response is ready in assistant.',
+        });
+      }
+    };
     try {
       const ctx = await loadProjectContext(trimmed);
       const history = historyBefore;
@@ -683,28 +728,41 @@ export function AiAssistantV2() {
           id: genId(), role: 'assistant', content, mode, agentSteps,
           ...(awaiting ? { agentRequest: trimmed, agentPlan: planReply } : {}),
         }]);
-        if (!openRef.current) {
-          dispatchbasefyioNotification({
-            type: 'ai',
-            title: 'AI replied',
-            message: 'New AI response is ready in assistant.',
-          });
-        }
+        notify();
       } else {
-        const { reply } = await api.ai.chat(trimmed, history, { ...ctx, mode });
-        setMessages((p) => [...p, { id: genId(), role: 'assistant', content: reply, mode }]);
-        if (!openRef.current) {
-          dispatchbasefyioNotification({
-            type: 'ai',
-            title: 'AI replied',
-            message: 'New AI response is ready in assistant.',
-          });
-        }
+        // One bubble that fills in as the reply streams; it is saved once it settles.
+        setMessages((p) => [...p, { id: replyId, role: 'assistant', content: '', mode, streaming: true }]);
+        const result = await api.ai.chatStream(trimmed, history, { ...ctx, mode }, {
+          signal: controller.signal,
+          onDelta: (full) =>
+            setMessages((p) => p.map((m) => (m.id === replyId ? { ...m, content: full } : m))),
+        });
+        let content = result.reply;
+        if (result.aborted) content = content ? `${content}\n\n_Stopped._` : '';
+        else if (result.incomplete) content = `${content}\n\n_The reply was cut off. Send the message again to retry._`.trim();
+        setMessages((p) =>
+          content
+            ? p.map((m) => (m.id === replyId ? { ...m, content, streaming: false } : m))
+            : p.filter((m) => m.id !== replyId),
+        );
+        if (!result.aborted) notify();
       }
     } catch (err: any) {
-      // The plan gate answers with its own upgrade message; show it as is.
-      toast.error(/Pro plan and above/.test(String(err?.message)) ? err.message : 'AI error: ' + err.message);
-    } finally { setLoading(false); setAgentStatus(null); }
+      // Whatever went wrong, a half-written bubble does not stay "streaming".
+      setMessages((p) =>
+        p
+          .map((m) => (m.id === replyId ? { ...m, streaming: false } : m))
+          .filter((m) => m.id !== replyId || m.content),
+      );
+      if (!(err instanceof StoppedError)) {
+        // The plan gate answers with its own upgrade message; show it as is.
+        toast.error(/Pro plan and above/.test(String(err?.message)) ? err.message : 'AI error: ' + err.message);
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setLoading(false);
+      setAgentStatus(null);
+    }
   }, [loading, loadProjectContext, mode, runAgentLoop, setMessages]);
 
   const sendMessageRef = useRef(sendMessage);
@@ -933,7 +991,7 @@ export function AiAssistantV2() {
           )}
 
           {/* Loading */}
-          {(loading || contextLoading) && (
+          {(contextLoading || (loading && !messages.some((m) => m.streaming && m.content))) && (
             <div className="flex items-start gap-2">
               <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700">
                 <Bot className="h-3.5 w-3.5 text-white" />
@@ -1016,14 +1074,25 @@ export function AiAssistantV2() {
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
                 )}
-                <button
-                  onClick={() => sendMessage(input)}
-                  disabled={!input.trim() || loading || contextLoading}
-                  aria-label="Send message"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40 hover:opacity-90 transition-opacity"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                </button>
+                {loading ? (
+                  <button
+                    onClick={stop}
+                    aria-label="Stop generating"
+                    title="Stop"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border bg-background text-foreground hover:bg-accent transition-colors"
+                  >
+                    <Square className="h-3 w-3 fill-current" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => sendMessage(input)}
+                    disabled={!input.trim() || contextLoading}
+                    aria-label="Send message"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40 hover:opacity-90 transition-opacity"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -1,0 +1,285 @@
+import { EventEmitter } from 'events';
+import { ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { AiController } from './ai.controller';
+import { AiService, ChatStreamEvent, PreparedChat } from './ai.service';
+import { completeChat } from './ai-provider';
+
+jest.mock('./ai-provider', () => ({
+  ...jest.requireActual('./ai-provider'),
+  completeChat: jest.fn(),
+}));
+
+/** A stand-in for the Express response: records what was written, can be closed by "the browser". */
+function fakeRes() {
+  const em = new EventEmitter() as any;
+  em.written = [] as string[];
+  em.headers = {} as Record<string, string>;
+  em.statusCode = 0;
+  em.writableEnded = false;
+  em.destroyed = false;
+  em.status = (c: number) => { em.statusCode = c; return em; };
+  em.setHeader = (k: string, v: string) => { em.headers[k.toLowerCase()] = v; };
+  em.flushHeaders = () => {};
+  em.write = (chunk: string) => { em.written.push(chunk); return true; };
+  em.end = () => { em.writableEnded = true; em.emit('close'); };
+  /** The browser went away (Stop, tab closed). */
+  em.disconnect = () => { em.destroyed = true; em.emit('close'); };
+  return em;
+}
+
+function events(res: any): ChatStreamEvent[] {
+  return res.written
+    .filter((c: string) => c.startsWith('data: '))
+    .map((c: string) => JSON.parse(c.slice(6).trim()));
+}
+
+const USER = { sub: 'u1' } as any;
+const MODEL: PreparedChat = { kind: 'model', messages: [{ role: 'user', content: 'hi' }], own: null };
+
+function controller(opts: {
+  flag?: boolean;
+  prepare?: () => Promise<PreparedChat>;
+  stream?: (p: PreparedChat, signal: AbortSignal) => AsyncGenerator<ChatStreamEvent>;
+}) {
+  const ai = {
+    prepareChat: jest.fn(opts.prepare ?? (async () => MODEL)),
+    streamPrepared: jest.fn(
+      opts.stream ??
+        async function* () {
+          yield { type: 'delta', text: 'Hel' } as ChatStreamEvent;
+          yield { type: 'delta', text: 'lo' } as ChatStreamEvent;
+          yield { type: 'done' } as ChatStreamEvent;
+        },
+    ),
+  };
+  const flags = { isEnabled: jest.fn(async () => opts.flag ?? true) };
+  const ctl = new AiController(ai as any, {} as any, flags as any);
+  return { ctl, ai, flags };
+}
+
+describe('POST /ai/chat/stream (AiController.chatStream)', () => {
+  it('answers 404 while ai_panel_v2 is off for the caller, before any check or model call', async () => {
+    const { ctl, ai, flags } = controller({ flag: false });
+    const res = fakeRes();
+    await expect(ctl.chatStream(USER, { message: 'sql for my project' }, res)).rejects.toBeInstanceOf(NotFoundException);
+    expect(flags.isEnabled).toHaveBeenCalledWith('ai_panel_v2', 'u1');
+    expect(ai.prepareChat).not.toHaveBeenCalled();
+    expect(res.written).toEqual([]);
+  });
+
+  it('rejects an empty or missing message with 400', async () => {
+    const { ctl } = controller({});
+    await expect(ctl.chatStream(USER, { message: '  ' }, fakeRes())).rejects.toBeInstanceOf(BadRequestException);
+    await expect(ctl.chatStream(USER, {} as any, fakeRes())).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('lets the plan gate refusal through as an HTTP error, with nothing streamed', async () => {
+    const { ctl, ai } = controller({
+      prepare: async () => {
+        throw new ForbiddenException('AI chat is available on the Pro plan and above');
+      },
+    });
+    const res = fakeRes();
+    await expect(ctl.chatStream(USER, { message: 'sql' }, res)).rejects.toThrow(/Pro plan/);
+    expect(ai.streamPrepared).not.toHaveBeenCalled();
+    expect(res.written).toEqual([]);
+    expect(res.headers['content-type']).toBeUndefined();
+  });
+
+  it('streams deltas then done as SSE and ends the response', async () => {
+    const { ctl, ai } = controller({});
+    const res = fakeRes();
+    await ctl.chatStream(USER, { message: 'sql', history: [{ role: 'user', content: 'a' }, { role: 'system', content: 'x' } as any] }, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toMatch(/text\/event-stream/);
+    expect(events(res)).toEqual([
+      { type: 'delta', text: 'Hel' },
+      { type: 'delta', text: 'lo' },
+      { type: 'done' },
+    ]);
+    expect(res.writableEnded).toBe(true);
+    // Only user/assistant turns from the body reach the prompt.
+    expect(ai.prepareChat).toHaveBeenCalledWith('u1', 'sql', [{ role: 'user', content: 'a' }], {});
+  });
+
+  it('aborts the upstream request when the browser disconnects, and does not abort on a normal end', async () => {
+    let seen: AbortSignal | null = null;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const { ctl } = controller({
+      stream: async function* (_p, signal) {
+        seen = signal;
+        yield { type: 'delta', text: 'partial' };
+        await gate;
+        if (signal.aborted) {
+          yield { type: 'aborted' };
+          return;
+        }
+        yield { type: 'done' };
+      },
+    });
+    const res = fakeRes();
+    const running = ctl.chatStream(USER, { message: 'sql' }, res);
+    await new Promise((r) => setImmediate(r));
+    expect(seen!.aborted).toBe(false);
+    res.disconnect();
+    expect(seen!.aborted).toBe(true);
+    release();
+    await running;
+    // Nothing is written after the disconnect.
+    expect(events(res)).toEqual([{ type: 'delta', text: 'partial' }]);
+
+    const ok = controller({});
+    const res2 = fakeRes();
+    let signal2: AbortSignal | null = null;
+    ok.ai.streamPrepared.mockImplementation(async function* (_p: PreparedChat, s: AbortSignal) {
+      signal2 = s;
+      yield { type: 'done' } as ChatStreamEvent;
+    });
+    await ok.ctl.chatStream(USER, { message: 'sql' }, res2);
+    expect(signal2!.aborted).toBe(false);
+  });
+
+  it('turns an unexpected throw inside the stream into one error event', async () => {
+    const { ctl } = controller({
+      stream: async function* () {
+        yield { type: 'delta', text: 'a' };
+        throw new Error('boom');
+      },
+    });
+    const res = fakeRes();
+    await ctl.chatStream(USER, { message: 'sql' }, res);
+    expect(events(res)).toEqual([
+      { type: 'delta', text: 'a' },
+      { type: 'error', message: 'Error: boom' },
+    ]);
+    expect(res.writableEnded).toBe(true);
+  });
+});
+
+describe('AiService.streamPrepared', () => {
+  function svcWith(create: jest.Mock) {
+    const svc: any = new AiService({ get: (k: string) => (k === 'openai.apiKey' ? 'sk-test' : undefined) } as any, {} as any, {} as any, {} as any);
+    svc.openai = { chat: { completions: { create } } };
+    return svc as AiService;
+  }
+  async function collect(it: AsyncGenerator<ChatStreamEvent>) {
+    const out: ChatStreamEvent[] = [];
+    for await (const e of it) out.push(e);
+    return out;
+  }
+
+  it('sends a direct reply (no key, off-topic) as one delta without calling the model', async () => {
+    const create = jest.fn();
+    const out = await collect(svcWith(create).streamPrepared({ kind: 'reply', reply: 'only basefyio' }, new AbortController().signal));
+    expect(out).toEqual([{ type: 'delta', text: 'only basefyio' }, { type: 'done' }]);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('asks the model to stream, passes the abort signal, and relays the deltas', async () => {
+    const create = jest.fn(async () =>
+      (async function* () {
+        yield { choices: [{ delta: { content: 'Hi' } }] };
+        yield { choices: [{ delta: {} }] };
+        yield { choices: [{ delta: { content: ' there' } }] };
+      })(),
+    );
+    const ac = new AbortController();
+    const out = await collect(svcWith(create).streamPrepared(MODEL, ac.signal));
+    expect(out).toEqual([{ type: 'delta', text: 'Hi' }, { type: 'delta', text: ' there' }, { type: 'done' }]);
+    const [params, options] = create.mock.calls[0] as any[];
+    expect(params).toMatchObject({ model: 'gpt-4o-mini', stream: true });
+    expect(options.signal).toBe(ac.signal);
+  });
+
+  it('reports a model failure as an error event instead of throwing', async () => {
+    const create = jest.fn(async () => {
+      throw new Error('rate limited');
+    });
+    const out = await collect(svcWith(create).streamPrepared(MODEL, new AbortController().signal));
+    expect(out).toEqual([{ type: 'error', message: 'Error: rate limited' }]);
+  });
+
+  it('ends with aborted, not error, when the browser stopped it', async () => {
+    const ac = new AbortController();
+    const create = jest.fn(async () =>
+      (async function* () {
+        yield { choices: [{ delta: { content: 'a' } }] };
+        ac.abort();
+        throw Object.assign(new Error('Request was aborted.'), { name: 'AbortError' });
+      })(),
+    );
+    const out = await collect(svcWith(create).streamPrepared(MODEL, ac.signal));
+    expect(out).toEqual([{ type: 'delta', text: 'a' }, { type: 'aborted' }]);
+
+    const pre = new AbortController();
+    pre.abort();
+    const create2 = jest.fn();
+    expect(await collect(svcWith(create2).streamPrepared(MODEL, pre.signal))).toEqual([{ type: 'aborted' }]);
+    expect(create2).not.toHaveBeenCalled();
+  });
+
+  describe('with the project\'s own key (BYOK)', () => {
+    const mockedComplete = completeChat as jest.MockedFunction<typeof completeChat>;
+    beforeEach(() => mockedComplete.mockReset());
+
+    it.each(['gemini', 'claude'] as const)('sends one %s completion as a single delta, with the abort signal', async (provider) => {
+      mockedComplete.mockResolvedValue('whole answer');
+      const platform = jest.fn();
+      const svc = svcWith(platform);
+      const ac = new AbortController();
+      const own = { provider, apiKey: 'k-own', model: null } as any;
+      const out = await collect(svc.streamPrepared({ ...MODEL, own }, ac.signal));
+      expect(out).toEqual([{ type: 'delta', text: 'whole answer' }, { type: 'done' }]);
+      expect(platform).not.toHaveBeenCalled();
+      expect(mockedComplete).toHaveBeenCalledWith(expect.objectContaining({ provider, apiKey: 'k-own', signal: ac.signal }));
+    });
+
+    it('reports a provider failure as an error event', async () => {
+      mockedComplete.mockRejectedValue(new Error('invalid key'));
+      const out = await collect(svcWith(jest.fn()).streamPrepared({ ...MODEL, own: { provider: 'gemini', apiKey: 'k', model: null } as any }, new AbortController().signal));
+      expect(out).toEqual([{ type: 'error', message: 'Error: invalid key' }]);
+    });
+
+    it('streams a project OpenAI key through its own client and model, never the platform client', async () => {
+      const platform = jest.fn();
+      const svc: any = svcWith(platform);
+      const ownCreate = jest.fn(async () =>
+        (async function* () {
+          yield { choices: [{ delta: { content: 'own' } }] };
+        })(),
+      );
+      const clientFor = jest.spyOn(svc, 'openAiClientFor').mockReturnValue({ chat: { completions: { create: ownCreate } } });
+      const own = { provider: 'openai', apiKey: 'sk-own', model: 'gpt-4.1-mini' } as any;
+      const out = await collect(svc.streamPrepared({ ...MODEL, own }, new AbortController().signal));
+      expect(out).toEqual([{ type: 'delta', text: 'own' }, { type: 'done' }]);
+      expect(clientFor).toHaveBeenCalledWith(own);
+      expect((ownCreate.mock.calls[0] as any[])[0]).toMatchObject({ model: 'gpt-4.1-mini', stream: true });
+      expect(platform).not.toHaveBeenCalled();
+      expect(mockedComplete).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('AiService.prepareChat — project key', () => {
+  it('skips the Pro plan gate when the open project has its own key, and hands the key on', async () => {
+    const own = { provider: 'claude', apiKey: 'k', model: null };
+    const entitlements = { assertTeamCanUseAi: jest.fn(async () => { throw new ForbiddenException('Pro plan and above'); }) };
+    const prisma = {
+      user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't1' }) },
+      project: { findFirst: jest.fn().mockResolvedValue({ teamId: 't1', id: 'p1' }), findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'shop' }]) },
+    };
+    const rag = { retrieveContext: jest.fn().mockResolvedValue('') };
+    const byok = { runtimeFor: jest.fn().mockResolvedValue(own) };
+    // No platform OpenAI key at all: the project's key is enough.
+    const svc = new AiService({ get: () => undefined } as any, prisma as any, rag as any, entitlements as any, undefined, byok as any);
+    const prepared = await svc.prepareChat('u1', 'sql for my project', [], { projectId: 'p1' });
+    expect(entitlements.assertTeamCanUseAi).not.toHaveBeenCalled();
+    expect(byok.runtimeFor).toHaveBeenCalledWith('p1', 'u1');
+    expect(prepared).toMatchObject({ kind: 'model', own });
+
+    byok.runtimeFor.mockResolvedValue(null);
+    const svc2 = new AiService({ get: (k: string) => (k === 'openai.apiKey' ? 'sk' : undefined) } as any, prisma as any, rag as any, entitlements as any, undefined, byok as any);
+    await expect(svc2.prepareChat('u1', 'sql for my project', [], { projectId: 'p1' })).rejects.toThrow(/Pro plan/);
+  });
+});

@@ -2,20 +2,39 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 import { completeChat } from './ai-provider';
-import { ProjectAiConfigService } from './project-ai-config.service';
+import { AiRuntimeConfig, ProjectAiConfigService } from './project-ai-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RagService } from './rag.service';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { AiSchemaService, ProjectSchemaSummary } from './ai-schema.service';
 
-interface ChatMessage {
+export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
 }
 
 type AiMode = 'ask' | 'plan' | 'agent';
 
-interface AiContext {
+/** The platform model and parameters (owner decision: gpt-4o-mini); a project key may choose its own model. */
+const MODEL_PARAMS = { model: 'gpt-4o-mini', max_tokens: 2048, temperature: 0.7 } as const;
+
+/**
+ * What the checks in front of the model decided: answer directly, or call the
+ * model with this prompt. `own` is the project's own provider key when it has
+ * one (the plan gate was skipped for it), null for the platform key.
+ */
+export type PreparedChat =
+  | { kind: 'reply'; reply: string }
+  | { kind: 'model'; messages: OpenAI.Chat.ChatCompletionMessageParam[]; own: AiRuntimeConfig | null };
+
+/** One server-sent event of POST /ai/chat/stream. */
+export type ChatStreamEvent =
+  | { type: 'delta'; text: string }
+  | { type: 'done' }
+  | { type: 'aborted' }
+  | { type: 'error'; message: string };
+
+export interface AiContext {
   projectId?: string;
   projectName?: string;
   tables?: string[];
@@ -131,11 +150,57 @@ export class AiService {
     history: ChatMessage[],
     context: AiContext,
   ) {
+    const prepared = await this.prepareChat(userId, message, history, context);
+    if (prepared.kind === 'reply') return { reply: prepared.reply };
+    const { messages, own } = prepared;
+
+    try {
+      if (own) {
+        const reply = await completeChat({
+          provider: own.provider,
+          apiKey: own.apiKey,
+          model: own.model,
+          messages: messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
+          maxTokens: MODEL_PARAMS.max_tokens,
+          temperature: MODEL_PARAMS.temperature,
+        });
+        return { reply };
+      }
+      const response = await this.openai!.chat.completions.create({
+        ...MODEL_PARAMS,
+        messages,
+      });
+
+      const reply = response.choices[0].message.content ?? '';
+      return { reply };
+    } catch (err: any) {
+      this.logger.error(`${own ? own.provider : 'OpenAI'} API error`, err.message);
+      return { reply: `Error: ${err.message}` };
+    }
+  }
+
+  /**
+   * Every check the non-stream chat makes before it calls the model: the
+   * project's own key (which replaces the Pro plan gate), the API key, the
+   * plan gate (throws ForbiddenException), the scope pre-filter and the
+   * project-membership check on the context. It either answers on its own
+   * (`kind: 'reply'`) or hands back the prompt and the key to use.
+   *
+   * The streaming route awaits this before it sends a single byte, so a plan
+   * refusal still reaches the browser as a plain 403 with its message.
+   */
+  async prepareChat(
+    userId: string,
+    message: string,
+    history: ChatMessage[],
+    context: AiContext,
+  ): Promise<PreparedChat> {
     // A project that saved its own provider key uses it (and its own bill); everyone else uses the
     // platform's OpenAI key and the Pro plan.
     const own = (await this.byok?.runtimeFor(context.projectId, userId)) ?? null;
     if (!this.openai && !own) {
       return {
+        kind: 'reply',
         reply:
           'The AI assistant is unavailable. Set the OPENAI_API_KEY environment variable to enable it.',
       };
@@ -174,6 +239,7 @@ export class AiService {
 
     if (!this.isbasefyioScopedMessage(message, teamProjects.map((p) => p.name))) {
       return {
+        kind: 'reply',
         reply:
           'I only answer basefyio questions for your active team projects. Ask about your project, SQL, auth, storage, backup/export, billing, team, or management.',
       };
@@ -233,31 +299,83 @@ export class AiService {
       })),
       { role: 'user', content: message },
     ];
+    return { kind: 'model', messages, own };
+  }
 
+  /** The OpenAI client for a prepared prompt: the project's own OpenAI key, or the platform's. */
+  protected openAiClientFor(own: AiRuntimeConfig | null): OpenAI | null {
+    if (own?.provider === 'openai') return new OpenAI({ apiKey: own.apiKey, timeout: 60_000, maxRetries: 0 });
+    return own ? null : this.openai;
+  }
+
+  /**
+   * Stream a prepared prompt from the model as text deltas. `signal` is the
+   * browser's connection: when it closes (Stop, tab closed, route change) the
+   * upstream request is aborted, so no tokens are generated for nobody.
+   *
+   * The platform key and a project's own OpenAI key stream through the
+   * OpenAI SDK. A project's Gemini or Claude key does not stream here: it gets
+   * one plain completion (completeChat, same signal), sent as a single delta
+   * and then done, so the v2 panel works the same with every provider.
+   *
+   * Never throws: a model failure becomes one `error` event; an abort ends the
+   * stream quietly with `aborted`.
+   */
+  async *streamPrepared(
+    prepared: PreparedChat,
+    signal: AbortSignal,
+  ): AsyncGenerator<ChatStreamEvent> {
+    if (prepared.kind === 'reply') {
+      yield { type: 'delta', text: prepared.reply };
+      yield { type: 'done' };
+      return;
+    }
+    if (signal.aborted) {
+      yield { type: 'aborted' };
+      return;
+    }
+    const { own } = prepared;
     try {
-      if (own) {
+      const client = this.openAiClientFor(own);
+      if (!client) {
         const reply = await completeChat({
-          provider: own.provider,
-          apiKey: own.apiKey,
-          model: own.model,
-          messages: messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
-          maxTokens: 2048,
-          temperature: 0.7,
+          provider: own!.provider,
+          apiKey: own!.apiKey,
+          model: own!.model,
+          messages: prepared.messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
+          maxTokens: MODEL_PARAMS.max_tokens,
+          temperature: MODEL_PARAMS.temperature,
+          signal,
         });
-        return { reply };
+        if (signal.aborted) {
+          yield { type: 'aborted' };
+          return;
+        }
+        if (reply) yield { type: 'delta', text: reply };
+        yield { type: 'done' };
+        return;
       }
-      const response = await this.openai!.chat.completions.create({
-        model: 'gpt-4o-mini',
-        messages,
-        max_tokens: 2048,
-        temperature: 0.7,
-      });
-
-      const reply = response.choices[0].message.content ?? '';
-      return { reply };
+      const stream = await client.chat.completions.create(
+        { ...MODEL_PARAMS, ...(own?.model ? { model: own.model } : {}), messages: prepared.messages, stream: true },
+        { signal },
+      );
+      for await (const chunk of stream) {
+        if (signal.aborted) break;
+        const text = chunk.choices?.[0]?.delta?.content;
+        if (text) yield { type: 'delta', text };
+      }
+      if (signal.aborted) {
+        yield { type: 'aborted' };
+        return;
+      }
+      yield { type: 'done' };
     } catch (err: any) {
-      this.logger.error(`${own ? own.provider : 'OpenAI'} API error`, err.message);
-      return { reply: `Error: ${err.message}` };
+      if (signal.aborted || err?.name === 'AbortError' || err instanceof OpenAI.APIUserAbortError) {
+        yield { type: 'aborted' };
+        return;
+      }
+      this.logger.error(`${own ? own.provider : 'OpenAI'} stream error`, err?.message);
+      yield { type: 'error', message: `Error: ${err?.message ?? 'the model did not answer'}` };
     }
   }
 

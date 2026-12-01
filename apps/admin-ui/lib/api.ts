@@ -309,6 +309,26 @@ async function requestOnce<T>(
   return parseOkJsonBody<T>(res);
 }
 
+/** What the assistant is told about where the person is (POST /ai/chat and /ai/chat/stream). */
+export interface AiChatContext {
+  projectId?: string;
+  projectName?: string;
+  tables?: string[];
+  page?: string;
+  allProjects?: { id: string; name: string }[];
+  mode?: 'ask' | 'plan' | 'agent';
+}
+
+/** A streamed reply as it ended: finished, stopped by the person, cut off, or a model error shown as text. */
+export interface AiChatStreamResult {
+  reply: string;
+  /** False when the plain route answered instead (stream route missing, or the proxy failed first). */
+  streamed: boolean;
+  aborted?: boolean;
+  incomplete?: boolean;
+  error?: string;
+}
+
 /** Result of checking assistant SQL without running it (POST /ai/validate-sql). */
 export interface AiSqlValidation {
   status: 'valid' | 'invalid' | 'unchecked';
@@ -2988,6 +3008,102 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ message, history, context }),
       });
+    },
+    /**
+     * The same chat, streamed (#161, ai_panel_v2). `onDelta` gets the reply
+     * so far after each chunk. Stop = abort `signal`: the partial reply comes
+     * back with `aborted: true` and the API stops the model.
+     *
+     * Falls back to the plain POST /ai/chat when the stream route is missing
+     * (404: flag off or an older API) or the proxy answered 502/503/504 before
+     * the stream began. A refusal (403 plan gate, 400) is thrown as is. A 401
+     * refreshes the token once (authorizedFetch) and never logs anyone out on 5xx.
+     */
+    async chatStream(
+      message: string,
+      history: { role: 'user' | 'assistant'; content: string }[],
+      context: AiChatContext,
+      opts: { signal?: AbortSignal; onDelta?: (full: string) => void } = {},
+    ): Promise<AiChatStreamResult> {
+      const fallback = async (): Promise<AiChatStreamResult> => {
+        const { reply } = await api.ai.chat(message, history, context);
+        if (opts.signal?.aborted) return { reply: '', streamed: false, aborted: true };
+        opts.onDelta?.(reply);
+        return { reply, streamed: false };
+      };
+      const isAbort = (err: unknown) => (err as { name?: string })?.name === 'AbortError' || !!opts.signal?.aborted;
+
+      let res: Response;
+      try {
+        res = await authorizedFetch('/api/proxy/ai/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ message, history, context }),
+          signal: opts.signal,
+        });
+      } catch (err) {
+        if (isAbort(err)) return { reply: '', streamed: true, aborted: true };
+        if (isNetworkError(err)) return fallback();
+        throw err;
+      }
+      if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) {
+        return fallback();
+      }
+      if (!res.ok) throw await responseError(res, 'AI request failed');
+      if (!(res.headers.get('content-type') || '').includes('text/event-stream') || !res.body) {
+        return fallback();
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let full = '';
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let cut: number;
+          while ((cut = buffer.indexOf('\n\n')) !== -1) {
+            const frame = buffer.slice(0, cut);
+            buffer = buffer.slice(cut + 2);
+            const data = frame
+              .split('\n')
+              .filter((l) => l.startsWith('data:'))
+              .map((l) => l.slice(5).trimStart())
+              .join('\n');
+            if (!data) continue; // a comment line such as ": stream open"
+            let event: { type?: string; text?: string; message?: string };
+            try {
+              event = JSON.parse(data);
+            } catch {
+              continue;
+            }
+            if (event.type === 'delta' && typeof event.text === 'string') {
+              full += event.text;
+              opts.onDelta?.(full);
+            } else if (event.type === 'done') {
+              return { reply: full, streamed: true };
+            } else if (event.type === 'aborted') {
+              return { reply: full, streamed: true, aborted: true };
+            } else if (event.type === 'error') {
+              // Same as the plain route, which answers a model failure as reply text.
+              const msg = event.message || 'Error: the model did not answer';
+              full = full ? `${full}\n\n${msg}` : msg;
+              opts.onDelta?.(full);
+              return { reply: full, streamed: true, error: msg };
+            }
+          }
+        }
+      } catch (err) {
+        if (isAbort(err)) return { reply: full, streamed: true, aborted: true };
+        return { reply: full, streamed: true, incomplete: true };
+      } finally {
+        // Done with this body either way; cancelling a finished stream is a no-op.
+        reader.cancel().catch(() => {});
+      }
+      // The connection closed without a final event (a deploy or a dropped network).
+      return { reply: full, streamed: true, incomplete: true };
     },
     /**
      * Check SQL the assistant proposed without running it (EXPLAIN, or a
