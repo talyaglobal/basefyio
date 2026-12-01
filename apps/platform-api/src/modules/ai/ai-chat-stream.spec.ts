@@ -34,7 +34,13 @@ function events(res: any): ChatStreamEvent[] {
 }
 
 const USER = { sub: 'u1' } as any;
-const MODEL: PreparedChat = { kind: 'model', messages: [{ role: 'user', content: 'hi' }], own: null };
+const MODEL: Extract<PreparedChat, { kind: 'model' }> = {
+  kind: 'model',
+  messages: [{ role: 'user', content: 'hi' }],
+  own: null,
+  platformClaude: null,
+  meter: null,
+};
 
 function controller(opts: {
   flag?: boolean;
@@ -239,6 +245,59 @@ describe('AiService.streamPrepared', () => {
       mockedComplete.mockRejectedValue(new Error('invalid key'));
       const out = await collect(svcWith(jest.fn()).streamPrepared({ ...MODEL, own: { provider: 'gemini', apiKey: 'k', model: null } as any }, new AbortController().signal));
       expect(out).toEqual([{ type: 'error', message: 'Error: invalid key' }]);
+    });
+
+    describe('platform-key metering', () => {
+      const usageSvc = () => {
+        const usage = { assertAllowed: jest.fn(), record: jest.fn().mockResolvedValue(undefined) };
+        const create = jest.fn();
+        const svc: any = new AiService(
+          { get: (k: string) => (k === 'openai.apiKey' ? 'sk-test' : undefined) } as any,
+          {} as any,
+          {} as any,
+          {} as any,
+          undefined,
+          undefined,
+          usage as any,
+        );
+        svc.openai = { chat: { completions: { create } } };
+        return { svc: svc as AiService, usage, create };
+      };
+      const metered = { ...MODEL, meter: { teamId: 't1', projectId: 'p1', userId: 'u1' } };
+      async function* chunks(...items: any[]) {
+        for (const i of items) yield i;
+      }
+
+      it('asks for token counts and records them from the last chunk', async () => {
+        const { svc, usage, create } = usageSvc();
+        create.mockResolvedValue(
+          chunks(
+            { choices: [{ delta: { content: 'hel' } }] },
+            { choices: [{ delta: { content: 'lo' } }] },
+            { choices: [], usage: { prompt_tokens: 50, completion_tokens: 7 } },
+          ),
+        );
+        const out = await collect(svc.streamPrepared(metered, new AbortController().signal));
+        expect(out).toEqual([{ type: 'delta', text: 'hel' }, { type: 'delta', text: 'lo' }, { type: 'done' }]);
+        expect(create.mock.calls[0][0].stream_options).toEqual({ include_usage: true });
+        expect(usage.record).toHaveBeenCalledWith(
+          expect.objectContaining({ teamId: 't1', projectId: 'p1', userId: 'u1', provider: 'openai', model: 'gpt-4o-mini', inputTokens: 50, outputTokens: 7 }),
+        );
+      });
+
+      it('does not meter a stream that ended without token counts', async () => {
+        const { svc, usage, create } = usageSvc();
+        create.mockResolvedValue(chunks({ choices: [{ delta: { content: 'x' } }] }));
+        await collect(svc.streamPrepared(metered, new AbortController().signal));
+        expect(usage.record).not.toHaveBeenCalled();
+      });
+
+      it('never meters a project key', async () => {
+        const { svc, usage } = usageSvc();
+        mockedComplete.mockResolvedValue('answer');
+        await collect(svc.streamPrepared({ ...MODEL, own: { provider: 'claude', apiKey: 'k-own', model: null } as any }, new AbortController().signal));
+        expect(usage.record).not.toHaveBeenCalled();
+      });
     });
 
     it('streams a project OpenAI key through its own client and model, never the platform client', async () => {

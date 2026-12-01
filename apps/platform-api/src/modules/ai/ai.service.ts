@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
-import { completeChat, redactSecrets } from './ai-provider';
+import { completeChat, completeChatDetailed, redactSecrets } from './ai-provider';
+import { AiUsageService } from './ai-usage.service';
 import { AiRuntimeConfig, ProjectAiConfigService } from './project-ai-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RagService } from './rag.service';
@@ -16,6 +17,9 @@ export interface ChatMessage {
 type AiMode = 'ask' | 'plan' | 'agent';
 
 /** The platform model and parameters (owner decision: gpt-4o-mini); a project key may choose its own model. */
+/** The model the platform's own Claude key serves (the cheapest current one; its price is in ai-pricing.ts). */
+const PLATFORM_CLAUDE_MODEL = 'claude-haiku-5-5';
+
 const MODEL_PARAMS = { model: 'gpt-4o-mini', max_tokens: 2048, temperature: 0.7 } as const;
 
 /**
@@ -25,7 +29,15 @@ const MODEL_PARAMS = { model: 'gpt-4o-mini', max_tokens: 2048, temperature: 0.7 
  */
 export type PreparedChat =
   | { kind: 'reply'; reply: string }
-  | { kind: 'model'; messages: OpenAI.Chat.ChatCompletionMessageParam[]; own: AiRuntimeConfig | null };
+  | {
+      kind: 'model';
+      messages: OpenAI.Chat.ChatCompletionMessageParam[];
+      own: AiRuntimeConfig | null;
+      /** Set when the platform serves Claude (AI_PLATFORM_PROVIDER=claude and a key): the call runs on that key. */
+      platformClaude: { apiKey: string; model: string } | null;
+      /** Who a call on the platform key is metered to. Null for a project's own key, which is never metered. */
+      meter: { teamId: string | null; projectId: string | null; userId: string } | null;
+    };
 
 /** One server-sent event of POST /ai/chat/stream. */
 export type ChatStreamEvent =
@@ -135,6 +147,7 @@ export class AiService {
     private readonly entitlements: EntitlementService,
     private readonly schemaReader?: AiSchemaService,
     private readonly byok?: ProjectAiConfigService,
+    private readonly usage?: AiUsageService,
   ) {
     const apiKey = config.get<string>('openai.apiKey');
     if (apiKey) {
@@ -142,6 +155,31 @@ export class AiService {
     } else {
       this.logger.warn('OPENAI_API_KEY not set — AI features disabled');
     }
+  }
+
+  /** The platform's Claude key, when the platform serves Claude (AI_PLATFORM_PROVIDER=claude). */
+  private platformClaude(): { apiKey: string; model: string } | null {
+    if (String(this.config.get('AI_PLATFORM_PROVIDER') ?? 'openai').toLowerCase() !== 'claude') return null;
+    const apiKey = this.config.get<string>('AI_PLATFORM_CLAUDE_KEY') || this.config.get<string>('ANTHROPIC_API_KEY');
+    return apiKey ? { apiKey, model: PLATFORM_CLAUDE_MODEL } : null;
+  }
+
+  /** Records a finished platform-key call (a no-op until AI_PLATFORM_METERING_ENABLED is on; never throws). */
+  private async meterPlatformCall(
+    prepared: Extract<PreparedChat, { kind: 'model' }>,
+    usage: { inputTokens: number; outputTokens: number },
+  ): Promise<void> {
+    if (!prepared.meter || !this.usage) return;
+    const claude = prepared.platformClaude;
+    await this.usage.record({
+      teamId: prepared.meter.teamId,
+      projectId: prepared.meter.projectId,
+      userId: prepared.meter.userId,
+      provider: claude ? 'claude' : 'openai',
+      model: claude ? claude.model : MODEL_PARAMS.model,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+    });
   }
 
   async chat(
@@ -152,9 +190,21 @@ export class AiService {
   ) {
     const prepared = await this.prepareChat(userId, message, history, context);
     if (prepared.kind === 'reply') return { reply: prepared.reply };
-    const { messages, own } = prepared;
+    const { messages, own, platformClaude } = prepared;
 
     try {
+      if (platformClaude) {
+        const res = await completeChatDetailed({
+          provider: 'claude',
+          apiKey: platformClaude.apiKey,
+          model: platformClaude.model,
+          messages: messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
+          maxTokens: MODEL_PARAMS.max_tokens,
+          temperature: MODEL_PARAMS.temperature,
+        });
+        await this.meterPlatformCall(prepared, res);
+        return { reply: res.text };
+      }
       if (own) {
         const reply = await completeChat({
           provider: own.provider,
@@ -172,10 +222,14 @@ export class AiService {
       });
 
       const reply = response.choices[0].message.content ?? '';
+      await this.meterPlatformCall(prepared, {
+        inputTokens: response.usage?.prompt_tokens ?? 0,
+        outputTokens: response.usage?.completion_tokens ?? 0,
+      });
       return { reply };
     } catch (err: any) {
-      const safe = redactSecrets(err?.message ?? 'the model did not answer', own?.apiKey);
-      this.logger.error(`${own ? own.provider : 'OpenAI'} API error: ${safe}`);
+      const safe = redactSecrets(err?.message ?? 'the model did not answer', own?.apiKey ?? platformClaude?.apiKey);
+      this.logger.error(`${own ? own.provider : platformClaude ? 'Claude' : 'OpenAI'} API error: ${safe}`);
       return { reply: `Error: ${safe}` };
     }
   }
@@ -208,7 +262,10 @@ export class AiService {
       };
     }
     const own = runtime;
-    if (!this.openai && !own) {
+    // Without a key of their own the platform's key serves the assistant: OpenAI, or Claude when
+    // AI_PLATFORM_PROVIDER=claude and a Claude key is set.
+    const platformClaude = own ? null : this.platformClaude();
+    if (!this.openai && !own && !platformClaude) {
       return {
         kind: 'reply',
         reply:
@@ -238,6 +295,13 @@ export class AiService {
       if (openProject) billingTeamId = openProject.teamId;
     }
     if (!own) await this.entitlements.assertTeamCanUseAi(billingTeamId);
+    // A call on the platform key is capped and must have a known price (a no-op until
+    // AI_PLATFORM_METERING_ENABLED is on). It is checked here, before anything is sent, so a refusal
+    // (HTTP 402) reaches the browser as a plain error, like the plan gate above.
+    if (!own) {
+      if (platformClaude) await this.usage?.assertAllowed(billingTeamId, 'claude', platformClaude.model);
+      else await this.usage?.assertAllowed(billingTeamId, 'openai', MODEL_PARAMS.model);
+    }
     const teamProjects = activeTeamId
       ? await this.prisma.project.findMany({
           where: { teamId: activeTeamId, status: { not: 'DELETED' } },
@@ -309,7 +373,13 @@ export class AiService {
       })),
       { role: 'user', content: message },
     ];
-    return { kind: 'model', messages, own };
+    return {
+      kind: 'model',
+      messages,
+      own,
+      platformClaude,
+      meter: own ? null : { teamId: billingTeamId, projectId: safeContext.projectId ?? null, userId },
+    };
   }
 
   /** The OpenAI client for a prepared prompt: the project's own OpenAI key, or the platform's. */
@@ -344,8 +414,28 @@ export class AiService {
       yield { type: 'aborted' };
       return;
     }
-    const { own } = prepared;
+    const { own, platformClaude } = prepared;
     try {
+      if (platformClaude) {
+        // Claude on the platform key: one plain completion sent as a single delta, like a project's own Claude key.
+        const res = await completeChatDetailed({
+          provider: 'claude',
+          apiKey: platformClaude.apiKey,
+          model: platformClaude.model,
+          messages: prepared.messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
+          maxTokens: MODEL_PARAMS.max_tokens,
+          temperature: MODEL_PARAMS.temperature,
+          signal,
+        });
+        await this.meterPlatformCall(prepared, res);
+        if (signal.aborted) {
+          yield { type: 'aborted' };
+          return;
+        }
+        if (res.text) yield { type: 'delta', text: res.text };
+        yield { type: 'done' };
+        return;
+      }
       const client = this.openAiClientFor(own);
       if (!client) {
         const reply = await completeChat({
@@ -366,14 +456,25 @@ export class AiService {
         return;
       }
       const stream = await client.chat.completions.create(
-        { ...MODEL_PARAMS, ...(own?.model ? { model: own.model } : {}), messages: prepared.messages, stream: true },
+        {
+          ...MODEL_PARAMS,
+          ...(own?.model ? { model: own.model } : {}),
+          messages: prepared.messages,
+          stream: true,
+          // The platform key is metered: ask the provider for the token counts in the last chunk.
+          ...(own ? {} : { stream_options: { include_usage: true } }),
+        },
         { signal },
       );
+      let usage: { inputTokens: number; outputTokens: number } | null = null;
       for await (const chunk of stream) {
+        if (chunk.usage) usage = { inputTokens: chunk.usage.prompt_tokens ?? 0, outputTokens: chunk.usage.completion_tokens ?? 0 };
         if (signal.aborted) break;
         const text = chunk.choices?.[0]?.delta?.content;
         if (text) yield { type: 'delta', text };
       }
+      // A stream stopped before its last chunk reports no tokens, so that call is not metered (it under-bills).
+      if (usage) await this.meterPlatformCall(prepared, usage);
       if (signal.aborted) {
         yield { type: 'aborted' };
         return;
@@ -384,8 +485,8 @@ export class AiService {
         yield { type: 'aborted' };
         return;
       }
-      const safe = redactSecrets(err?.message ?? 'the model did not answer', own?.apiKey);
-      this.logger.error(`${own ? own.provider : 'OpenAI'} stream error: ${safe}`);
+      const safe = redactSecrets(err?.message ?? 'the model did not answer', own?.apiKey ?? platformClaude?.apiKey);
+      this.logger.error(`${own ? own.provider : platformClaude ? 'Claude' : 'OpenAI'} stream error: ${safe}`);
       yield { type: 'error', message: `Error: ${safe}` };
     }
   }
