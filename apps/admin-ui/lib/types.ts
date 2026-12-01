@@ -2139,3 +2139,11 @@ export interface PlatformCostReport {
   storagePending: boolean;
 }
 
+
+export interface AiProjectConfig {
+  configured: boolean;
+  provider: 'openai' | 'gemini' | 'claude' | null;
+  model: string | null;
+  keyHint: string | null;
+  defaultModels: Record<'openai' | 'gemini' | 'claude', string>;
+}

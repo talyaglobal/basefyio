@@ -55,6 +55,7 @@ import type {
   RealmInfo,
   RealmUser,
   ProjectApiKeys,
+  AiProjectConfig,
   RealmUserDetail,
   RealmSession,
   RealmSessionFull,
@@ -2961,6 +2962,16 @@ export const api = {
   },
 
   ai: {
+    /** The project's own AI provider key (bring your own). The key itself is never returned. */
+    getConfig(projectId: string) {
+      return request<AiProjectConfig>(`/projects/${projectId}/ai-config`);
+    },
+    setConfig(projectId: string, body: { provider: string; apiKey?: string; model?: string }) {
+      return request<AiProjectConfig>(`/projects/${projectId}/ai-config`, { method: 'PUT', body: JSON.stringify(body) });
+    },
+    removeConfig(projectId: string) {
+      return request<AiProjectConfig>(`/projects/${projectId}/ai-config`, { method: 'DELETE' });
+    },
     chat(
       message: string,
       history: { role: 'user' | 'assistant'; content: string }[],

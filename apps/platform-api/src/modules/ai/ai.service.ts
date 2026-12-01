@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
+import { completeChat } from './ai-provider';
+import { ProjectAiConfigService } from './project-ai-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RagService } from './rag.service';
 import { EntitlementService } from '../entitlement/entitlement.service';
@@ -113,6 +115,7 @@ export class AiService {
     private readonly ragService: RagService,
     private readonly entitlements: EntitlementService,
     private readonly schemaReader?: AiSchemaService,
+    private readonly byok?: ProjectAiConfigService,
   ) {
     const apiKey = config.get<string>('openai.apiKey');
     if (apiKey) {
@@ -128,7 +131,10 @@ export class AiService {
     history: ChatMessage[],
     context: AiContext,
   ) {
-    if (!this.openai) {
+    // A project that saved its own provider key uses it (and its own bill); everyone else uses the
+    // platform's OpenAI key and the Pro plan.
+    const own = (await this.byok?.runtimeFor(context.projectId, userId)) ?? null;
+    if (!this.openai && !own) {
       return {
         reply:
           'The AI assistant is unavailable. Set the OPENAI_API_KEY environment variable to enable it.',
@@ -156,7 +162,7 @@ export class AiService {
       });
       if (openProject) billingTeamId = openProject.teamId;
     }
-    await this.entitlements.assertTeamCanUseAi(billingTeamId);
+    if (!own) await this.entitlements.assertTeamCanUseAi(billingTeamId);
     const teamProjects = activeTeamId
       ? await this.prisma.project.findMany({
           where: { teamId: activeTeamId, status: { not: 'DELETED' } },
@@ -229,7 +235,18 @@ export class AiService {
     ];
 
     try {
-      const response = await this.openai.chat.completions.create({
+      if (own) {
+        const reply = await completeChat({
+          provider: own.provider,
+          apiKey: own.apiKey,
+          model: own.model,
+          messages: messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
+          maxTokens: 2048,
+          temperature: 0.7,
+        });
+        return { reply };
+      }
+      const response = await this.openai!.chat.completions.create({
         model: 'gpt-4o-mini',
         messages,
         max_tokens: 2048,
@@ -239,7 +256,7 @@ export class AiService {
       const reply = response.choices[0].message.content ?? '';
       return { reply };
     } catch (err: any) {
-      this.logger.error('OpenAI API error', err.message);
+      this.logger.error(`${own ? own.provider : 'OpenAI'} API error`, err.message);
       return { reply: `Error: ${err.message}` };
     }
   }

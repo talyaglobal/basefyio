@@ -59,6 +59,16 @@ export default function AiDocs() {
         have open, otherwise your active team. Embeddings and retrieval over your own documents are not part of this limit.
       </p>
 
+      <p>
+        <strong>Your own key.</strong> In <em>Project settings &rarr; AI assistant provider</em> you can save an OpenAI, Google
+        Gemini or Anthropic Claude key (and optionally a model). The key is checked with a one-token request before it is
+        saved, stored encrypted and never shown again (only its last four characters). With a key saved, that project&apos;s
+        assistant uses your provider and your bill on every plan, and the Pro requirement does not apply. Remove the key
+        and the assistant goes back to the platform&apos;s model. The key is changed through{" "}
+        <code>PUT /api/projects/:projectId/ai-config</code> (<code>{`{ provider, apiKey, model? }`}</code>), read with{" "}
+        <code>GET</code> and removed with <code>DELETE</code>; it needs the credentials permission on the project&apos;s team.
+      </p>
+
       <h3 id="plans-and-the-daily-limit">Plans and the daily limit</h3>
       <ul>
         <li>

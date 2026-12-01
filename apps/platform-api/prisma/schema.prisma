@@ -364,6 +364,7 @@ model Project {
   tags                ProjectTagAssignment[]
   sqlAuditLogs        SqlAuditLog[]
   authConfig          ProjectAuthConfig?
+  aiConfig            ProjectAiConfig?
   activityLogs        ProjectActivityLog[]
   infrastructure      ProjectInfrastructure?
   dataPlane           DataPlaneProvisioning?
@@ -551,6 +552,21 @@ model ProjectTagAssignment {
 
   @@unique([projectId, tagId])
   @@map("project_tag_assignments")
+}
+
+/// A project's own AI provider key for the dashboard assistant (bring your own key). The key is stored
+/// encrypted (enc:v1:) and is never returned by the API; only the last four characters are shown.
+model ProjectAiConfig {
+  projectId String   @id @map("project_id")
+  provider  String   @db.VarChar(16)
+  apiKeyEnc String   @map("api_key_enc")
+  keyLast4  String   @map("key_last4") @db.VarChar(8)
+  model     String?  @db.VarChar(80)
+  updatedBy String?  @map("updated_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_ai_configs")
 }
 
 model ProjectAuthConfig {

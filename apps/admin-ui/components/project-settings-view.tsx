@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import type { Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
+import type { AiProjectConfig, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -295,6 +295,8 @@ export function ProjectSettingsView() {
         current={project.maxRowsPerTable ?? 1000}
         onSaved={() => { void refreshProject?.(); }}
       />
+
+      <AiProviderCard projectId={project.id} />
 
       <TransferTeamCard
         projectId={project.id}
@@ -607,6 +609,138 @@ function MaxRowsCard({
           </SelectContent>
         </Select>
         {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+      </div>
+    </section>
+  );
+}
+
+const AI_PROVIDER_LABELS: Record<'openai' | 'gemini' | 'claude', string> = {
+  openai: 'OpenAI',
+  gemini: 'Google Gemini',
+  claude: 'Anthropic Claude',
+};
+
+/** Bring-your-own AI key: the project's assistant chats use this key and its bill instead of the platform's. */
+function AiProviderCard({ projectId }: { projectId: string }) {
+  const [config, setConfig] = useState<AiProjectConfig | null>(null);
+  const [provider, setProvider] = useState<'openai' | 'gemini' | 'claude'>('openai');
+  const [apiKey, setApiKey] = useState('');
+  const [model, setModel] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const c = await api.ai.getConfig(projectId);
+      setConfig(c);
+      if (c.provider) setProvider(c.provider);
+      setModel(c.model ?? '');
+    } catch {
+      setConfig(null);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function save() {
+    setSaving(true);
+    try {
+      const c = await api.ai.setConfig(projectId, {
+        provider,
+        ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+        ...(model.trim() ? { model: model.trim() } : {}),
+      });
+      setConfig(c);
+      setApiKey('');
+      toast.success(`${AI_PROVIDER_LABELS[provider]} key saved`);
+    } catch (err: any) {
+      toast.error(err.message || 'Could not save the key');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove() {
+    const ok = await confirmDialog({
+      title: 'Remove the AI key?',
+      description: "The assistant goes back to the platform's model and your plan's limits. Your provider account is not touched.",
+      confirmText: 'Remove key',
+      destructive: true,
+    });
+    if (!ok) return;
+    setSaving(true);
+    try {
+      setConfig(await api.ai.removeConfig(projectId));
+      setApiKey('');
+      toast.success('AI key removed');
+    } catch (err: any) {
+      toast.error(err.message || 'Could not remove the key');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const defaultModel = config?.defaultModels?.[provider] ?? '';
+
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-6" data-tour="project-settings-ai">
+      <div>
+        <h2 className="text-lg font-semibold">AI assistant provider</h2>
+        <p className="text-sm text-muted-foreground">
+          Use your own OpenAI, Google Gemini or Anthropic Claude key for this project&apos;s assistant. Requests go to
+          your provider account and are billed there; the key is stored encrypted and is never shown again. Without a
+          key the assistant uses the platform&apos;s model on Pro and above.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="ai-provider">Provider</Label>
+          <Select value={provider} onValueChange={(v) => setProvider(v as 'openai' | 'gemini' | 'claude')} disabled={saving}>
+            <SelectTrigger id="ai-provider" aria-label="AI provider">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(AI_PROVIDER_LABELS) as Array<keyof typeof AI_PROVIDER_LABELS>).map((p) => (
+                <SelectItem key={p} value={p}>
+                  {AI_PROVIDER_LABELS[p]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="ai-key">API key</Label>
+          <Input
+            id="ai-key"
+            type="password"
+            autoComplete="off"
+            value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)}
+            placeholder={config?.configured && config.provider === provider ? `Saved (${config.keyHint}) — type to replace` : 'Paste your key'}
+            disabled={saving}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="ai-model">Model (optional)</Label>
+          <Input id="ai-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder={defaultModel} disabled={saving} />
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button onClick={save} disabled={saving || (!apiKey.trim() && !(config?.configured && config.provider === provider))}>
+          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          {config?.configured ? 'Update key' : 'Save key'}
+        </Button>
+        {config?.configured && (
+          <Button variant="outline" onClick={remove} disabled={saving}>
+            Remove key
+          </Button>
+        )}
+        {config?.configured && (
+          <span className="text-sm text-muted-foreground">
+            Using {config.provider ? AI_PROVIDER_LABELS[config.provider] : ''} ({config.keyHint})
+          </span>
+        )}
       </div>
     </section>
   );
