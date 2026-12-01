@@ -351,7 +351,12 @@ export interface PendingInvite {
 
 export interface AuthTokens {
   accessToken: string;
-  refreshToken: string;
+  /**
+   * Absent from proxied auth answers: the Next proxy keeps the refresh token in
+   * an HttpOnly cookie (#15). Present only from a URL fragment (OAuth, console
+   * handoff) or when the token is too large for a cookie.
+   */
+  refreshToken?: string;
   idToken?: string;
   expiresIn: number;
   tokenType?: string;

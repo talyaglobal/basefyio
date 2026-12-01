@@ -7,6 +7,8 @@ const ID_TOKEN_KEY = 'basefyio_id_token';
 const AUTH_MARKER_KEY = 'basefyio_logged_in';
 const ROOT_MARKER_KEY = 'basefyio_root';
 const FORCE_PASSWORD_CHANGE_KEY = 'basefyio_force_password_change';
+/** Readable marker the proxy sets next to the HttpOnly refresh-token cookie (lib/session-cookie.ts). */
+const RT_MARKER_KEY = 'basefyio_rt_set';
 
 /** Root domain for cross-subdomain cookies (e.g. `.basefyio.com`). */
 function getRootDomain(): string | undefined {
@@ -28,10 +30,49 @@ export function getAccessToken(): string | undefined {
   return storage?.getItem(TOKEN_KEY) || Cookies.get(TOKEN_KEY);
 }
 
+/**
+ * The refresh token lives in an HttpOnly cookie that the Next proxy sets and
+ * reads (#15); page scripts never see it. The readable `basefyio_rt_set`
+ * marker says the browser holds that cookie.
+ */
+function hasRefreshCookie(): boolean {
+  return Cookies.get(RT_MARKER_KEY) === '1';
+}
+
+/**
+ * A refresh token the browser still holds in JavaScript-readable storage:
+ * an old session from before the cookie (localStorage or the old cookie
+ * copy), or one that just arrived in an OAuth / console-handoff fragment. The
+ * next refresh hands it to the proxy, which moves it into the HttpOnly cookie,
+ * and then it is deleted here.
+ */
+function getPendingRefreshToken(): string | undefined {
+  const storage = getStorage();
+  return storage?.getItem(REFRESH_KEY) || Cookies.get(REFRESH_KEY) || undefined;
+}
+
+function dropPendingRefreshToken() {
+  getStorage()?.removeItem(REFRESH_KEY);
+  Cookies.remove(REFRESH_KEY, { path: '/' });
+}
+
+/** True while this origin holds a session (an access token, or a refresh token to get one). */
+export function hasSession(): boolean {
+  return !!getAccessToken() || !!getPendingRefreshToken() || hasRefreshCookie();
+}
+
 export function setTokens(tokens: AuthTokens) {
   const storage = getStorage();
   storage?.setItem(TOKEN_KEY, tokens.accessToken);
-  storage?.setItem(REFRESH_KEY, tokens.refreshToken);
+  if (tokens.refreshToken) {
+    // Only from a URL fragment (OAuth, console handoff) or when the token was
+    // too large for the cookie: keep it until the next refresh adopts it.
+    storage?.setItem(REFRESH_KEY, tokens.refreshToken);
+    Cookies.remove(REFRESH_KEY, { path: '/' });
+  } else if (hasRefreshCookie()) {
+    // The proxy has put the refresh token in the HttpOnly cookie.
+    dropPendingRefreshToken();
+  }
   if (tokens.idToken) {
     storage?.setItem(ID_TOKEN_KEY, tokens.idToken);
   } else {
@@ -39,12 +80,6 @@ export function setTokens(tokens: AuthTokens) {
   }
   const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
   Cookies.set(TOKEN_KEY, tokens.accessToken, {
-    expires: 30,
-    sameSite: 'lax',
-    path: '/',
-    ...(isSecure ? { secure: true } : {}),
-  });
-  Cookies.set(REFRESH_KEY, tokens.refreshToken, {
     expires: 30,
     sameSite: 'lax',
     path: '/',
@@ -70,6 +105,56 @@ export function setTokens(tokens: AuthTokens) {
   } else {
     Cookies.remove(FORCE_PASSWORD_CHANGE_KEY, { path: '/' });
   }
+}
+
+export type RefreshResult =
+  | { ok: true; tokens: AuthTokens }
+  /** The refresh token was genuinely rejected (400/401): the session is over. */
+  | { ok: false; rejected: true; status: number }
+  /** Network failure or 5xx: try again later, log nobody out. */
+  | { ok: false; rejected: false; status: number };
+
+let refreshInFlight: Promise<RefreshResult> | null = null;
+
+/**
+ * Trade the refresh token for a new access token through the same-origin
+ * proxy, which reads the HttpOnly cookie. One refresh at a time per tab.
+ * Does not clear anything itself: the caller decides, and only a rejected
+ * result may end the session.
+ */
+export function refreshSession(): Promise<RefreshResult> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async (): Promise<RefreshResult> => {
+    const pending = getPendingRefreshToken();
+    let res: Response;
+    try {
+      res = await fetch('/api/proxy/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify(pending ? { refreshToken: pending } : {}),
+      });
+    } catch {
+      return { ok: false, rejected: false, status: 0 };
+    }
+    if (res.ok) {
+      let tokens: AuthTokens | null = null;
+      try {
+        tokens = (await res.json()) as AuthTokens;
+      } catch {
+        tokens = null;
+      }
+      if (!tokens?.accessToken) return { ok: false, rejected: false, status: res.status };
+      setTokens(tokens);
+      return { ok: true, tokens };
+    }
+    if (res.status === 400 || res.status === 401) return { ok: false, rejected: true, status: res.status };
+    return { ok: false, rejected: false, status: res.status };
+  })().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
 }
 
 /**
@@ -101,6 +186,8 @@ export function clearTokens() {
   storage?.removeItem(ID_TOKEN_KEY);
   Cookies.remove(TOKEN_KEY, { path: '/' });
   Cookies.remove(REFRESH_KEY, { path: '/' });
+  // The HttpOnly cookie itself is cleared by the proxy (logout, rejected refresh).
+  Cookies.remove(RT_MARKER_KEY, { path: '/' });
   const rootDomain = getRootDomain();
   Cookies.remove(AUTH_MARKER_KEY, { path: '/', ...(rootDomain ? { domain: rootDomain } : {}) });
   Cookies.remove(ROOT_MARKER_KEY, { path: '/', ...(rootDomain ? { domain: rootDomain } : {}) });
@@ -116,9 +203,13 @@ export function hasSessionMarker(): boolean {
   return Cookies.get(AUTH_MARKER_KEY) === '1';
 }
 
+/**
+ * A refresh token still readable by script (see getPendingRefreshToken), or
+ * undefined once it lives only in the HttpOnly cookie. Callers that need the
+ * token server-side send nothing and let the proxy add it from the cookie.
+ */
 export function getRefreshToken(): string | undefined {
-  const storage = getStorage();
-  return storage?.getItem(REFRESH_KEY) || Cookies.get(REFRESH_KEY);
+  return getPendingRefreshToken();
 }
 
 export function getIdToken(): string | undefined {
@@ -226,31 +317,16 @@ export function startProactiveRefresh() {
   }
 
   async function doRefresh() {
-    const rt = getRefreshToken();
-    if (!rt) return;
-    try {
-      const res = await fetch('/api/proxy/auth/refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: rt }),
-      });
-      if (res.ok) {
-        const tokens: AuthTokens = await res.json();
-        setTokens(tokens);
-        schedule();
-        return;
-      }
-
-      // Auth or transient failures: keep retrying forever.
-      // The user should NEVER be auto-logged-out by a background refresh.
-      // Only an explicit user logout should clear tokens.
-      // Retry with backoff (30s for transient, 60s for hard auth failures).
-      const backoff = res.status === 400 || res.status === 401 ? 60_000 : 30_000;
-      refreshTimer = setTimeout(() => void doRefresh(), backoff);
-    } catch {
-      // Network issue: retry later without forcing logout.
-      refreshTimer = setTimeout(() => void doRefresh(), 30_000);
+    if (!hasSession()) return;
+    const result = await refreshSession();
+    if (result.ok) {
+      schedule();
+      return;
     }
+    // Auth or transient failures: keep retrying. A background refresh NEVER
+    // logs the user out; a rejected session is handled where a request needs it.
+    const backoff = result.rejected ? 60_000 : 30_000;
+    refreshTimer = setTimeout(() => void doRefresh(), backoff);
   }
 
   // Also refresh when the tab becomes visible again (laptop open, tab switch)
@@ -259,6 +335,13 @@ export function startProactiveRefresh() {
     document.addEventListener('visibilitychange', onVisibilityChange);
   }
 
+  // A refresh token still in script-readable storage (a session from before
+  // the HttpOnly cookie, or one just delivered in a URL fragment) is moved
+  // into the cookie right away instead of waiting for the access token to age.
+  if (getPendingRefreshToken()) {
+    void doRefresh();
+    return;
+  }
   schedule();
 }
 
@@ -267,19 +350,8 @@ function onVisibilityChange() {
   const expiry = getTokenExpiry();
   if (!expiry) return;
   // If token expires within 5 minutes, refresh immediately
-  if (expiry - Date.now() < 300_000) {
-    const rt = getRefreshToken();
-    if (!rt) return;
-    fetch('/api/proxy/auth/refresh', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken: rt }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((tokens) => {
-        if (tokens) setTokens(tokens as AuthTokens);
-      })
-      .catch(() => {});
+  if (expiry - Date.now() < 300_000 && hasSession()) {
+    void refreshSession();
   }
 }
 

@@ -312,9 +312,9 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
     // Revoke tokens server-side (fire-and-forget) then redirect to login.
     // We intentionally do NOT follow the Keycloak logout URL to avoid
     // showing Keycloak's "Do you want to log out?" confirmation page.
-    if (refreshToken) {
-      api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
-    }
+    // The proxy adds the HttpOnly cookie's refresh token and clears the cookie;
+    // `refreshToken` is only set for a token still in script-readable storage.
+    api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
 
     window.location.href = '/login';
   }

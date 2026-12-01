@@ -5,7 +5,9 @@ import { getAccessToken, getIdToken, getRefreshToken, getTokenExpiry } from '@/l
 
 /**
  * Runs on app.<domain> and hands its session to the admin console on
- * admin.<domain>, which keeps its own localStorage. The tokens travel in the
+ * admin.<domain>, which keeps its own session. Normally the server route
+ * /api/proxy/auth/session/handoff does it from the HttpOnly refresh cookie;
+ * the client-side path below only serves a session from before that cookie. The tokens travel in the
  * URL fragment (never sent to a server), the same way the OAuth callback
  * delivers them, and only ever to the admin host of this same domain.
  */
@@ -24,7 +26,14 @@ export default function SessionHandoffPage() {
 
     const accessToken = getAccessToken();
     const refreshToken = getRefreshToken();
-    if (!accessToken || !refreshToken) {
+    if (!refreshToken) {
+      // The refresh token lives in an HttpOnly cookie this page cannot read
+      // (#15): the server route refreshes the session and redirects to the
+      // console with the tokens in the fragment, or with handoff=none.
+      window.location.replace(`/api/proxy/auth/session/handoff?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    if (!accessToken) {
       // Nothing to hand over: let the console show its sign-in form.
       window.location.replace(`${loginUrl}&handoff=none`);
       return;

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { CreditCard } from 'lucide-react';
-import { parseJwt, getAccessToken, getRefreshToken, setRootMarker, startProactiveRefresh, stopProactiveRefresh } from '@/lib/auth';
+import { parseJwt, getAccessToken, hasSession, setRootMarker, startProactiveRefresh, stopProactiveRefresh } from '@/lib/auth';
 import { api } from '@/lib/api';
 import type { UserInfo, UserProfile, Team, FeatureFlags } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -185,7 +185,7 @@ export default function DashboardLayout({
     // token can be briefly absent (refresh in flight, large-token cookie drop),
     // and the user demanded the session never end on its own — only an explicit
     // Logout clears both tokens. A genuinely logged-out visitor has neither.
-    if (!getAccessToken() && !getRefreshToken()) {
+    if (!hasSession()) {
       // Keep the page they asked for, so signing in (or the admin console's
       // session handoff) returns them to it.
       router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);

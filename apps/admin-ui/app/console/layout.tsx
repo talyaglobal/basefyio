@@ -28,9 +28,9 @@ import {
 import { api } from '@/lib/api';
 import {
   clearTokens,
-  getAccessToken,
   getIdToken,
   getRefreshToken,
+  hasSession,
   setRootMarker,
   startProactiveRefresh,
 } from '@/lib/auth';
@@ -96,7 +96,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    if (!getAccessToken() && !getRefreshToken()) {
+    if (!hasSession()) {
       router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       return;
     }
@@ -143,7 +143,8 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
     const refreshToken = getRefreshToken();
     const idToken = getIdToken();
     clearTokens();
-    if (refreshToken) api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
+    // The proxy adds the HttpOnly cookie's refresh token and clears the cookie.
+    api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
     window.location.href = '/login?handoff=none';
   }
 

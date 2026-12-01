@@ -54,9 +54,9 @@ function CliAuthorizeContent() {
     if (!cliState || port === null) return;
     setActionLoading(true);
     try {
-      const refreshToken = getRefreshToken();
-      if (!refreshToken) throw new Error('No refresh token');
-      const { exchangeCode, port: loopbackPort } = await api.auth.cliAuthorize(cliState, refreshToken);
+      // The proxy adds the refresh token from its HttpOnly cookie when this
+      // tab holds no script-readable copy.
+      const { exchangeCode, port: loopbackPort } = await api.auth.cliAuthorize(cliState, getRefreshToken());
       window.location.href = `http://127.0.0.1:${loopbackPort}/callback?code=${encodeURIComponent(exchangeCode)}`;
     } catch {
       setActionLoading(false);

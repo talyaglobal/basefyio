@@ -1,7 +1,7 @@
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
 import { createSseParser } from './sse-parser';
-import { getAccessToken, getRefreshToken, setTokens, clearTokens } from './auth';
+import { getAccessToken, clearTokens, hasSession, refreshSession } from './auth';
 import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, ConsoleStorage, ConsoleDisk } from './console-types';
 import type { ConsoleAlertFeed } from './console-alert-types';
 import type { ConsoleStatus, PublicStatus, IncidentView, IncidentInput } from './platform-status-types';
@@ -233,54 +233,50 @@ async function requestOnce<T>(
       throw err;
     }
 
-    const refreshToken = getRefreshToken();
-    if (refreshToken) {
-      try {
-        const refreshRes = await fetch('/api/proxy/auth/refresh', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
+    // The refresh token sits in an HttpOnly cookie the proxy reads (#15), so
+    // "is there a session to refresh" is answered by hasSession().
+    if (hasSession()) {
+      const result = await refreshSession();
+      if (result.ok) {
+        const retry = await fetch(`/api/proxy${path}`, {
+          ...options,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${result.tokens.accessToken}`,
+            ...options.headers,
+          },
         });
-        if (refreshRes.ok) {
-          const tokens: AuthTokens = await parseOkJsonBody<AuthTokens>(refreshRes);
-          setTokens(tokens);
-          const retry = await fetch(`/api/proxy${path}`, {
-            ...options,
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${tokens.accessToken}`,
-              ...options.headers,
-            },
-          });
-          if (retry.ok) return parseOkJsonBody<T>(retry);
-        }
-        // Refresh endpoint reached but rejected the credentials (400/401) — the
-        // refresh token is genuinely invalid (e.g. the Keycloak SSO session was
-        // dropped). Per product rule, force a clean re-login: clear tokens and
-        // redirect to /login instead of leaving the user stuck on an error
-        // screen. (Transient 5xx/network failures below do NOT log out.)
-        if (refreshRes.status === 400 || refreshRes.status === 401) {
-          clearTokens();
-          if (
-            typeof window !== 'undefined' &&
-            !window.location.pathname.startsWith('/login')
-          ) {
-            window.location.assign('/login');
-          }
-          throw new Error('Session expired');
-        }
-        // Transient server-side refresh failures should not force logout.
-        throw new Error('Session refresh temporarily unavailable. Please retry.');
-      } catch (err: any) {
-        const msg = String(err?.message || '');
-        if (msg.includes('Session expired')) {
+        if (retry.ok) return parseOkJsonBody<T>(retry);
+        if (retry.status !== 401) {
+          const body = (await retry.json().catch(() => ({}))) as { message?: string; code?: string };
+          const err = new Error(body.message || `Request failed: ${retry.status}`) as Error & {
+            code?: string;
+            status?: number;
+          };
+          err.code = body.code || body.message;
+          err.status = retry.status;
           throw err;
         }
+        // A fresh token still answered 401: not a session problem we can fix
+        // here, and no reason to log anyone out.
+        throw new Error('Unauthorized');
       }
-      // Network/proxy intermittent issues should not immediately log user out.
+      // Refresh endpoint reached but rejected the credentials (400/401) — the
+      // refresh token is genuinely invalid (e.g. the Keycloak SSO session was
+      // dropped). Per product rule, force a clean re-login: clear tokens and
+      // redirect to /login instead of leaving the user stuck on an error
+      // screen. Transient 5xx/network failures do NOT log out.
+      if (result.rejected) {
+        clearTokens();
+        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+          window.location.assign('/login');
+        }
+        throw new Error('Session expired');
+      }
+      // Network/proxy intermittent issues should not log the user out.
       throw new Error('Connection issue while refreshing session. Please retry.');
     }
-    // No refresh token at all — user state is genuinely empty. Don't auto-
+    // No session at all — user state is genuinely empty. Don't auto-
     // redirect; just throw so the caller surfaces the error. The user can
     // navigate to /login themselves if they want to.
     throw new Error('Unauthorized');
@@ -400,24 +396,10 @@ export interface DowngradePreview {
  * /login; a transient failure returns null and logs nobody out.
  */
 async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return null;
-  let refreshRes: Response;
-  try {
-    refreshRes = await fetch('/api/proxy/auth/refresh', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
-  } catch {
-    return null;
-  }
-  if (refreshRes.ok) {
-    const tokens: AuthTokens = await parseOkJsonBody<AuthTokens>(refreshRes);
-    setTokens(tokens);
-    return tokens.accessToken;
-  }
-  if (refreshRes.status === 400 || refreshRes.status === 401) {
+  if (!hasSession()) return null;
+  const result = await refreshSession();
+  if (result.ok) return result.tokens.accessToken;
+  if (result.rejected) {
     clearTokens();
     if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
       window.location.assign('/login');
@@ -764,8 +746,14 @@ export const api = {
       }
       return res.json();
     },
+    /**
+     * Revoke the session. The proxy adds the refresh token from its HttpOnly
+     * cookie and clears that cookie; `refreshToken` is only passed for a token
+     * still held in script-readable storage. keepalive lets it finish while the
+     * page navigates to /login.
+     */
     logout(
-      refreshToken: string,
+      refreshToken?: string,
       postLogoutRedirectUri?: string,
       idToken?: string,
     ) {
@@ -773,6 +761,7 @@ export const api = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken, postLogoutRedirectUri, idToken }),
+        keepalive: true,
       });
     },
     getOAuthProviders() {
@@ -785,7 +774,8 @@ export const api = {
     getCliStatePort(state: string) {
       return request<{ port: number }>(`/auth/cli-state?state=${encodeURIComponent(state)}`);
     },
-    cliAuthorize(state: string, refreshToken: string) {
+    /** The proxy adds the refresh token from its HttpOnly cookie when none is passed. */
+    cliAuthorize(state: string, refreshToken?: string) {
       return request<{ exchangeCode: string; port: number }>('/auth/cli-authorize', {
         method: 'POST',
         body: JSON.stringify({ state, refreshToken }),
