@@ -105,11 +105,13 @@ export class StorageBucketApi {
   private http: BasefyioFetchClient;
   private projectId: string;
   private bucket: string;
+  private cdnUrl?: string;
 
-  constructor(http: BasefyioFetchClient, projectId: string, bucket: string) {
+  constructor(http: BasefyioFetchClient, projectId: string, bucket: string, cdnUrl?: string) {
     this.http = http;
     this.projectId = projectId;
     this.bucket = bucket;
+    this.cdnUrl = cdnUrl ? cdnUrl.replace(/\/+$/, '') : undefined;
   }
 
   private basePath(): string {
@@ -393,7 +395,10 @@ export class StorageBucketApi {
   }
 
   getPublicUrl(path: string, options?: PublicUrlOptions): string {
-    const objects = `${this.http.getBaseUrl()}/projects/${this.projectId}/storage/buckets/${encodeURIComponent(this.bucket)}/objects`;
+    // With a cdnUrl the link points at the CDN host that caches public files; without one it
+    // points at the API, exactly as before.
+    const base = this.cdnUrl ? `${this.cdnUrl}/api` : this.http.getBaseUrl();
+    const objects = `${base}/projects/${this.projectId}/storage/buckets/${encodeURIComponent(this.bucket)}/objects`;
     const transform = options?.transform;
     if (!transform) {
       // Same as the render URL below: a browser follows this through <img src> or a link and
@@ -419,10 +424,12 @@ export class StorageBucketApi {
 export class StorageClient {
   private http: BasefyioFetchClient;
   private projectId: string;
+  private cdnUrl?: string;
 
-  constructor(http: BasefyioFetchClient, projectId: string) {
+  constructor(http: BasefyioFetchClient, projectId: string, cdnUrl?: string) {
     this.http = http;
     this.projectId = projectId;
+    this.cdnUrl = cdnUrl;
   }
 
   private basePath(): string {
@@ -430,7 +437,7 @@ export class StorageClient {
   }
 
   from(bucket: string): StorageBucketApi {
-    return new StorageBucketApi(this.http, this.projectId, bucket);
+    return new StorageBucketApi(this.http, this.projectId, bucket, this.cdnUrl);
   }
 
   async listBuckets(): Promise<BasefyioResponse<StorageBucket[]>> {

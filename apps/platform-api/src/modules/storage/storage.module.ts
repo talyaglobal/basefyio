@@ -16,6 +16,7 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { BillingModule } from '../billing/billing.module';
 import { ProjectActivityModule } from '../projects/project-activity.module';
 import { ProjectDbModule } from '../project-db/project-db.module';
+import { CdnPurgeService, CdnPurgeInterceptor } from './cdn-purge';
 
 @Module({
   imports: [PrismaModule, BillingModule, ProjectActivityModule, ProjectDbModule],
@@ -28,6 +29,8 @@ import { ProjectDbModule } from '../project-db/project-db.module';
     StorageCatalogService,
     UploadSessionService,
     S3KeysService,
+    CdnPurgeService,
+    CdnPurgeInterceptor,
     {
       // Root credentials, internal endpoint only: the admin API is never called on the public host.
       provide: MINIO_ADMIN,

@@ -158,6 +158,9 @@ Behaviour is described in [storage-api.md](./storage-api.md).
 | `S3_KEYS_MAX_PER_PROJECT` | `5` | yes / yes | Active S3 keys per project. |
 | `STORAGE_MAX_UPLOAD_MB` | `500` | no / no | Ceiling of a single-request upload; the body is spooled to disk and streamed to the store. |
 | `STORAGE_PUBLIC_CACHE_SECONDS` | `300` | no / no | `max-age` of a download from a public bucket with no access rule on the key (shared caches such as a CDN may keep it). `0` makes it revalidate on every read. |
+| `STORAGE_CDN_URL` | _(unset)_ | no / no | Host that caches public bucket files, for example `https://cdn.example.com`. With `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` set, replacing, moving or deleting a file also purges its cached public link (the `download` link the SDK builds). Folder deletes and image-transform links expire with `STORAGE_PUBLIC_CACHE_SECONDS`. |
+| `CLOUDFLARE_API_TOKEN` | _(unset)_ | no / yes | Token with the **Cache Purge** permission on one zone, used only for the purge above. Never use a token that can edit DNS. |
+| `CLOUDFLARE_ZONE_ID` | _(unset)_ | no / no | Zone the cache purge runs in. |
 | `STORAGE_UPLOAD_TMP_DIR` | `<os tmp>/basefyio-uploads` | no / no | Disk spool for uploads in flight. |
 | `STORAGE_MAX_CONCURRENT_UPLOADS` | `8` | no / no | Uploads streaming to the store at once per API process; beyond it the API answers 503. |
 | `STORAGE_RESUMABLE_CHUNK_MB` | `8` | no / no | Default chunk size of a resumable upload (clamped to 5–64). |

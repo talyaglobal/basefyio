@@ -9,6 +9,12 @@ export interface BasefyioClientOptions {
   projectId?: string;
   /** Anon or service key. Defaults to BASEFYIO_ANON_KEY env (fallback: KOLAYBASE_ANON_KEY). */
   apiKey?: string;
+  /**
+   * Host that caches public bucket files (for example https://cdn.basefyio.com). When set,
+   * `storage.from(bucket).getPublicUrl()` returns links on this host so repeat reads are served
+   * from the CDN. Only public buckets are cached; private files always come from the API.
+   */
+  cdnUrl?: string;
   autoRefreshToken?: boolean;
   headers?: Record<string, string>;
 }

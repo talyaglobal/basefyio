@@ -318,3 +318,17 @@ describe('StorageBucketApi signed uploads (#261)', () => {
     });
   });
 });
+
+describe('getPublicUrl with a cdnUrl', () => {
+  const http = { getBaseUrl: () => 'https://api.example.com/api', getApiKey: () => 'anon-key' } as never;
+  it('uses the CDN host for download and render links, and ignores a trailing slash', () => {
+    const b = new StorageBucketApi(http, 'project-1', 'avatars', 'https://cdn.example.com/');
+    expect(b.getPublicUrl('a b.png')).toBe(
+      'https://cdn.example.com/api/projects/project-1/storage/buckets/avatars/objects/download?path=a%20b.png&apikey=anon-key',
+    );
+    expect(b.getPublicUrl('a.png', { transform: { width: 100 } })).toContain('https://cdn.example.com/api/projects/project-1/storage/buckets/avatars/objects/render?path=a.png&width=100');
+  });
+  it('keeps the API host when no cdnUrl is given', () => {
+    expect(new StorageBucketApi(http, 'project-1', 'avatars').getPublicUrl('a.png')).toContain('https://api.example.com/api/projects/');
+  });
+});
