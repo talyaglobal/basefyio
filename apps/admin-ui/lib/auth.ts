@@ -25,9 +25,22 @@ function getStorage() {
   return window.localStorage;
 }
 
+/**
+ * The access token, from localStorage. It used to be mirrored in a
+ * script-readable cookie as well (#15); a session that only has that old
+ * copy is moved into localStorage once and the cookie is removed.
+ */
 export function getAccessToken(): string | undefined {
   const storage = getStorage();
-  return storage?.getItem(TOKEN_KEY) || Cookies.get(TOKEN_KEY);
+  const stored = storage?.getItem(TOKEN_KEY);
+  if (stored) return stored;
+  const legacy = Cookies.get(TOKEN_KEY);
+  if (legacy) {
+    storage?.setItem(TOKEN_KEY, legacy);
+    Cookies.remove(TOKEN_KEY, { path: '/' });
+    return legacy;
+  }
+  return undefined;
 }
 
 /**
@@ -79,12 +92,9 @@ export function setTokens(tokens: AuthTokens) {
     storage?.removeItem(ID_TOKEN_KEY);
   }
   const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
-  Cookies.set(TOKEN_KEY, tokens.accessToken, {
-    expires: 30,
-    sameSite: 'lax',
-    path: '/',
-    ...(isSecure ? { secure: true } : {}),
-  });
+  // No script-readable cookie copy of the access token any more (#15): the
+  // middleware never read it and the browser dropped it past ~4 KB anyway.
+  Cookies.remove(TOKEN_KEY, { path: '/' });
   // Small marker cookie for middleware checks; avoids JWT cookie size limits.
   // Set on root domain so the marketing site can detect logged-in state.
   const rootDomain = getRootDomain();
