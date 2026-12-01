@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { api } from '@/lib/api';
+import { api, type EventStreamHandle } from '@/lib/api';
 import { useImportProgress } from '@/lib/import-progress-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -405,7 +405,7 @@ export function CreateProjectDialog({
     teamProjects.find((p) => p.id === zipExistingProjectId)?.name ??
     (reimportTarget?.projectId === zipExistingProjectId ? reimportTarget.projectName : '');
   const [zipImporting, setZipImporting] = useState(false);
-  const eventSourceRef = useRef<EventSource | null>(null);
+  const eventSourceRef = useRef<EventStreamHandle | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const dismissedDuringImportRef = useRef(false);
   /** True while the current job is a re-import (cancel must not delete project). */

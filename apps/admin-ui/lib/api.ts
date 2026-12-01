@@ -1,5 +1,6 @@
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
+import { createSseParser } from './sse-parser';
 import { getAccessToken, getRefreshToken, setTokens, clearTokens } from './auth';
 import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, ConsoleStorage, ConsoleDisk } from './console-types';
 import type { ConsoleAlertFeed } from './console-alert-types';
@@ -444,6 +445,157 @@ export async function authorizedFetch(url: string, init: RequestInit = {}): Prom
   if (res.status !== 401) return res;
   const fresh = await refreshAccessToken();
   return fresh ? send(fresh) : res;
+}
+
+/** A server-sent event stream opened with openEventStream(). */
+export interface EventStreamHandle {
+  close(): void;
+}
+
+/**
+ * Server-sent events over fetch(), so the access token travels in the
+ * Authorization header (refreshed once on 401) and never in a URL, where it
+ * would land in proxy logs and browser history (#15). EventSource cannot set
+ * headers, which is why the streams used to carry `?access_token=`.
+ *
+ * Named events reach onEvent, including a server-sent `error` event. A
+ * transport failure, a non-2xx answer or the stream ending reaches onError.
+ * With `reconnect`, a dropped stream (network, 5xx, end of body) is opened
+ * again with backoff until close(); a 4xx answer stops it for good.
+ */
+export function openEventStream(
+  url: string,
+  handlers: {
+    onOpen?: () => void;
+    onEvent: (type: string, data: string) => void;
+    onError?: (error: Error & { status?: number }) => void;
+    reconnect?: boolean;
+  },
+): EventStreamHandle {
+  let closed = false;
+  let controller: AbortController | null = null;
+  let retryMs = 1000;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const fail = (message: string, status?: number) => {
+    const err = new Error(message) as Error & { status?: number };
+    if (status) err.status = status;
+    handlers.onError?.(err);
+  };
+
+  const scheduleRetry = () => {
+    if (closed || !handlers.reconnect) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      void connect();
+    }, retryMs);
+    retryMs = Math.min(retryMs * 2, 15_000);
+  };
+
+  async function connect() {
+    if (closed) return;
+    controller = new AbortController();
+    let res: Response;
+    try {
+      res = await authorizedFetch(url, {
+        headers: { Accept: 'text/event-stream' },
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+    } catch (err: any) {
+      if (closed || err?.name === 'AbortError') return;
+      // A rejected refresh has already sent the user to /login.
+      if (String(err?.message || '').includes('Session expired')) return;
+      fail('Event stream connection failed');
+      scheduleRetry();
+      return;
+    }
+    if (closed) return;
+    if (!res.ok || !res.body) {
+      fail(`Event stream failed: ${res.status}`, res.status);
+      // A 4xx will not get better by retrying (forbidden, gone, no session).
+      if (res.status >= 500) scheduleRetry();
+      return;
+    }
+    retryMs = 1000;
+    handlers.onOpen?.();
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    const parser = createSseParser((type, data) => {
+      if (!closed) handlers.onEvent(type, data);
+    });
+    try {
+      while (!closed) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        parser.push(decoder.decode(value, { stream: true }));
+      }
+    } catch (err: any) {
+      if (closed || err?.name === 'AbortError') return;
+    }
+    if (closed) return;
+    fail('Event stream ended');
+    scheduleRetry();
+  }
+
+  void connect();
+
+  return {
+    close() {
+      closed = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = null;
+      controller?.abort();
+    },
+  };
+}
+
+/**
+ * A background job's progress stream (export, Supabase import): `state`,
+ * `progress`, then `completed` or `failed` (or a named `error` event with a
+ * message), after which the stream closes. Drops reconnect, as EventSource did.
+ */
+function openJobEventStream(
+  url: string,
+  opts: {
+    onProgress: (data: any) => void;
+    onCompleted: (data: any) => void;
+    onFailed: (error: string) => void;
+    onError?: (error: Error) => void;
+    onState?: (state: string) => void;
+    failedFallback: string;
+    completedParseError?: string;
+  },
+): EventStreamHandle {
+  const handle: EventStreamHandle = openEventStream(url, {
+    reconnect: true,
+    onError: (err) => opts.onError?.(err),
+    onEvent: (type, raw) => {
+      let data: any;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = undefined;
+      }
+      if (type === 'state') {
+        if (data) opts.onState?.(data.state);
+      } else if (type === 'progress') {
+        if (data) opts.onProgress(data);
+      } else if (type === 'completed') {
+        handle.close();
+        if (data !== undefined) opts.onCompleted(data);
+        else if (opts.completedParseError) opts.onFailed(opts.completedParseError);
+      } else if (type === 'failed') {
+        handle.close();
+        opts.onFailed(data?.error || opts.failedFallback);
+      } else if (type === 'error' && data?.message) {
+        handle.close();
+        opts.onFailed(data.message);
+      }
+    },
+  });
+  return handle;
 }
 
 /** Error from a failed proxy response, using the server's message when there is one. */
@@ -1316,63 +1468,15 @@ export const api = {
         onProgress: (data: ExportJobProgressEvent) => void;
         onCompleted: (data: ExportJobResult) => void;
         onFailed: (error: string) => void;
-        onError?: (error: Event) => void;
+        onError?: (error: Error) => void;
         onState?: (state: string) => void;
       },
-    ): EventSource {
-      const token = getAccessToken();
-      const url = `/api/proxy/projects/${projectId}/export/jobs/${jobId}/events${token ? `?token=${encodeURIComponent(token)}` : ''}`;
-      const es = new EventSource(url);
-
-      es.addEventListener('state', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          callbacks.onState?.(data.state);
-        } catch {}
+    ): EventStreamHandle {
+      return openJobEventStream(`/api/proxy/projects/${projectId}/export/jobs/${jobId}/events`, {
+        ...callbacks,
+        failedFallback: 'Export failed',
+        completedParseError: 'Export completed, but response parsing failed',
       });
-
-      es.addEventListener('progress', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          callbacks.onProgress(data);
-        } catch {}
-      });
-
-      es.addEventListener('completed', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          callbacks.onCompleted(data);
-        } catch {
-          callbacks.onFailed('Export completed, but response parsing failed');
-        }
-        es.close();
-      });
-
-      es.addEventListener('failed', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          callbacks.onFailed(data.error || 'Export failed');
-        } catch {
-          callbacks.onFailed('Export failed');
-        }
-        es.close();
-      });
-
-      es.addEventListener('error', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          if (data?.message) {
-            callbacks.onFailed(data.message);
-            es.close();
-          }
-        } catch {}
-      });
-
-      es.onerror = (e) => {
-        callbacks.onError?.(e);
-      };
-
-      return es;
     },
     async downloadExport(projectId: string, jobId: string): Promise<{
       blob: Blob;
@@ -1500,67 +1604,14 @@ export const api = {
         onProgress: (data: ImportJobProgressEvent) => void;
         onCompleted: (data: any) => void;
         onFailed: (error: string) => void;
-        onError?: (error: Event) => void;
+        onError?: (error: Error) => void;
         onState?: (state: string) => void;
       },
-    ): EventSource {
-      const token = getAccessToken();
-      const url = `/api/proxy/projects/import-supabase/jobs/${jobId}/events${token ? `?token=${encodeURIComponent(token)}` : ''}`;
-
-      const es = new EventSource(url);
-
-      es.addEventListener('state', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          callbacks.onState?.(data.state);
-        } catch {}
+    ): EventStreamHandle {
+      return openJobEventStream(`/api/proxy/projects/import-supabase/jobs/${jobId}/events`, {
+        ...callbacks,
+        failedFallback: 'Import failed',
       });
-
-      es.addEventListener('progress', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          callbacks.onProgress(data);
-        } catch {}
-      });
-
-      es.addEventListener('completed', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          callbacks.onCompleted(data);
-        } catch (err) {
-          console.error('[SSE] Error handling completed event:', err);
-        }
-        es.close();
-      });
-
-      es.addEventListener('failed', (e) => {
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          callbacks.onFailed(data.error || 'Import failed');
-        } catch {
-          callbacks.onFailed('Import failed');
-        }
-        es.close();
-      });
-
-      es.addEventListener('error', (e) => {
-        // Backend may emit a named "error" event with JSON payload.
-        // If a message is present, treat it as a failed import.
-        try {
-          const data = JSON.parse((e as MessageEvent).data);
-          if (data?.message) {
-            callbacks.onFailed(data.message);
-            es.close();
-            return;
-          }
-        } catch {}
-      });
-
-      es.onerror = (e) => {
-        callbacks.onError?.(e);
-      };
-
-      return es;
     },
 
     tables(projectId: string) {

@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api } from '@/lib/api';
+import { api, type EventStreamHandle } from '@/lib/api';
 import type { ExportJobProgressEvent, ExportJobResult } from '@/lib/types';
 
 const STORAGE_KEY = 'basefyio_active_exports';
@@ -91,7 +91,7 @@ export function ExportProgressProvider({ children }: { children: ReactNode }) {
   const [modalShowingExport, setModalShowingExport] = useState(false);
   const [onReopenModal, setOnReopenModalState] = useState<(() => void) | null>(null);
   const streamsRef = useRef<
-    Record<string, { es: EventSource | null; timer: ReturnType<typeof setInterval> | null }>
+    Record<string, { es: EventStreamHandle | null; timer: ReturnType<typeof setInterval> | null }>
   >({});
   const callbacksRef = useRef<Record<string, (() => void) | undefined>>({});
   const resumedRef = useRef(false);

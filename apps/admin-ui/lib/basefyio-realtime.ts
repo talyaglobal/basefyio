@@ -1,5 +1,6 @@
 import type { RealtimeEventEnvelope } from './realtime-types';
 import { getAccessToken } from './auth';
+import { openEventStream, type EventStreamHandle } from './api';
 
 /**
  * Realtime is on by default. The legacy NEXT_PUBLIC_BASEFYIO_REALTIME_PHASE1 opt-in
@@ -14,57 +15,57 @@ export function isRealtimePhase1Enabled() {
 
 type ChannelHub = {
   listeners: Set<(event: RealtimeEventEnvelope) => void>;
-  source: EventSource | null;
+  source: EventStreamHandle | null;
   retryMs: number;
   retryTimer: ReturnType<typeof setTimeout> | null;
   seenEventIds: Set<string>;
 };
 
-// One EventSource per channel, shared by every subscriber in this tab (layout, notifications,
+// One stream per channel, shared by every subscriber in this tab (layout, notifications,
 // pages and panels used to open one stream each for the same channel).
 const hubs = new Map<string, ChannelHub>();
 
 function attachHub(channelName: string, hub: ChannelHub) {
   if (hub.listeners.size === 0) return;
-  const token = getAccessToken();
-  if (!token) return;
-  const params = new URLSearchParams({ channels: channelName, access_token: token });
-  const source = new EventSource(`/api/proxy/realtime/stream?${params.toString()}`);
-  hub.source = source;
-
-  source.addEventListener('kb_event', (raw) => {
-    try {
-      const evt = raw as MessageEvent<string>;
-      const event = JSON.parse(evt.data) as RealtimeEventEnvelope;
-      if (event.eventId && hub.seenEventIds.has(event.eventId)) return;
-      if (event.eventId) {
-        hub.seenEventIds.add(event.eventId);
-        if (hub.seenEventIds.size > 300) {
-          const first = hub.seenEventIds.values().next().value;
-          if (first) hub.seenEventIds.delete(first);
+  if (!getAccessToken()) return;
+  // fetch-based SSE: the token goes in the Authorization header, never in the
+  // URL (#15). Reconnects use this hub's own backoff below.
+  const params = new URLSearchParams({ channels: channelName });
+  const source = openEventStream(`/api/proxy/realtime/stream?${params.toString()}`, {
+    onOpen: () => {
+      hub.retryMs = 1000;
+    },
+    onEvent: (type, data) => {
+      if (type !== 'kb_event') return;
+      try {
+        const event = JSON.parse(data) as RealtimeEventEnvelope;
+        if (event.eventId && hub.seenEventIds.has(event.eventId)) return;
+        if (event.eventId) {
+          hub.seenEventIds.add(event.eventId);
+          if (hub.seenEventIds.size > 300) {
+            const first = hub.seenEventIds.values().next().value;
+            if (first) hub.seenEventIds.delete(first);
+          }
         }
+        for (const fn of [...hub.listeners]) fn(event);
+      } catch {
+        // Ignore malformed event payloads.
       }
-      for (const fn of [...hub.listeners]) fn(event);
-    } catch {
-      // Ignore malformed event payloads.
-    }
+    },
+    onError: () => {
+      if (hub.source !== source) return;
+      source.close();
+      hub.source = null;
+      if (hub.listeners.size === 0) return;
+      if (hub.retryTimer) clearTimeout(hub.retryTimer);
+      hub.retryTimer = setTimeout(() => {
+        hub.retryTimer = null;
+        attachHub(channelName, hub);
+      }, hub.retryMs);
+      hub.retryMs = Math.min(hub.retryMs * 2, 15000);
+    },
   });
-
-  source.onopen = () => {
-    hub.retryMs = 1000;
-  };
-
-  source.onerror = () => {
-    if (hub.listeners.size === 0) return;
-    source.close();
-    hub.source = null;
-    if (hub.retryTimer) clearTimeout(hub.retryTimer);
-    hub.retryTimer = setTimeout(() => {
-      hub.retryTimer = null;
-      attachHub(channelName, hub);
-    }, hub.retryMs);
-    hub.retryMs = Math.min(hub.retryMs * 2, 15000);
-  };
+  hub.source = source;
 }
 
 export function subscribebasefyioRealtime(

@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { getAccessToken } from '@/lib/auth';
 import { createContext, useContext, useState, useRef, useCallback, useEffect, type ReactNode } from 'react';
-import { api } from '@/lib/api';
+import { api, type EventStreamHandle } from '@/lib/api';
 import {
   normalizeImportProgressData,
   type ImportProgressData,
@@ -117,7 +117,7 @@ function isPublicAuthPath(pathname: string | null): boolean {
 export function ImportProgressProvider({ children }: { children: ReactNode }) {
   const [activeImport, setActiveImport] = useState<ActiveImport | null>(null);
   const [modalShowingImport, setModalShowingImport] = useState(false);
-  const esRef = useRef<EventSource | null>(null);
+  const esRef = useRef<EventStreamHandle | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const onCompletedRef = useRef<((data: ImportProgressData) => void) | null>(null);
   const [onReopenModal, setOnReopenModalState] = useState<(() => void) | null>(null);

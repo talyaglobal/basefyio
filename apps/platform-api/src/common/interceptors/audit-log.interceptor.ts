@@ -16,6 +16,35 @@ import { classifyHttpAudit } from './http-audit-class';
 import { auditAlertFor, isPlainRead, PlainReadLimiter, plainReadLimitFromEnv } from '../audit/audit-policy';
 import { PlatformAlertsService } from '../../modules/platform-alerts/platform-alerts.service';
 
+/** Query parameters that carry credentials; never stored in the audit log (#15). */
+const SECRET_QUERY_PARAMS = new Set(['access_token', 'token', 'apikey', 'api_key', 'refresh_token', 'id_token', 'ticket']);
+
+/**
+ * The query string of `url` with credential parameters replaced by
+ * `[redacted]`, or undefined when there is none. Other parameters stay as they
+ * were, so audit classification (e.g. `purge=true`) still sees them.
+ */
+export function redactedQuery(url: string): string | undefined {
+  const at = (url || '').indexOf('?');
+  if (at < 0) return undefined;
+  const raw = url.slice(at + 1);
+  if (!raw) return raw;
+  return raw
+    .split('&')
+    .map((pair) => {
+      const eq = pair.indexOf('=');
+      const rawKey = eq >= 0 ? pair.slice(0, eq) : pair;
+      let key = rawKey;
+      try {
+        key = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+      } catch {
+        // keep the raw key
+      }
+      return SECRET_QUERY_PARAMS.has(key.toLowerCase()) ? `${rawKey}=[redacted]` : pair;
+    })
+    .join('&');
+}
+
 @Injectable()
 export class AuditLogInterceptor implements NestInterceptor {
   private readonly logger = new Logger('AuditLog');
@@ -255,7 +284,7 @@ export class AuditLogInterceptor implements NestInterceptor {
             metadataJson: {
               method,
               url: url.split('?')[0],
-              query: url.split('?')[1],
+              query: redactedQuery(url),
               statusCode: response?.statusCode,
               ipAddress: request?.ip ?? null,
               userAgent: request?.headers?.['user-agent'] ?? null,
@@ -277,7 +306,7 @@ export class AuditLogInterceptor implements NestInterceptor {
             metadataJson: {
               method,
               url: url.split('?')[0],
-              query: url.split('?')[1],
+              query: redactedQuery(url),
               statusCode: this.failureStatus(err),
               ipAddress: request?.ip ?? null,
               userAgent: request?.headers?.['user-agent'] ?? null,

@@ -15,6 +15,9 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   const channels = request.nextUrl.searchParams.get('channels') || '';
+  // The admin UI sends the token in the Authorization header (fetch-based SSE,
+  // #15). The query-token fallback only serves tabs still running the previous
+  // bundle (EventSource with the token in the URL); remove it next release.
   const token =
     request.headers.get('Authorization') ||
     request.nextUrl.searchParams.get('access_token');

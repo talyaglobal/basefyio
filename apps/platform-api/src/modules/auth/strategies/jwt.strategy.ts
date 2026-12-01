@@ -6,6 +6,20 @@ import { passportJwtSecret } from 'jwks-rsa';
 import { JwtPayload } from '../../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../../prisma/prisma.service';
 
+/**
+ * `?access_token=` for the platform JWT, accepted only where a browser
+ * EventSource cannot send a header: GET on an event stream (`.../stream`,
+ * `.../events`). Everywhere else the token must come in the Authorization
+ * header, so a token pasted into any other URL does not authenticate (#15).
+ */
+export function queryAccessToken(req: any): string | null {
+  const v = req?.query?.access_token;
+  if (typeof v !== 'string' || !v) return null;
+  if (String(req?.method || '').toUpperCase() !== 'GET') return null;
+  const path = String(req?.path ?? req?.originalUrl ?? req?.url ?? '').split('?')[0].replace(/\/+$/, '');
+  return /\/(stream|events)$/.test(path) ? v : null;
+}
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
@@ -17,10 +31,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         ExtractJwt.fromAuthHeaderAsBearerToken(),
-        (req: any) => {
-          const v = req?.query?.access_token;
-          return typeof v === 'string' ? v : null;
-        },
+        queryAccessToken,
       ]),
       secretOrKeyProvider: passportJwtSecret({
         cache: true,

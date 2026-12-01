@@ -8,7 +8,7 @@ jest.mock('@prisma/client', () => ({
 
 import { BadRequestException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { of, throwError, lastValueFrom } from 'rxjs';
-import { AuditLogInterceptor } from './audit-log.interceptor';
+import { AuditLogInterceptor, redactedQuery } from './audit-log.interceptor';
 
 function context(request: Record<string, unknown>, statusCode = 200) {
   return {
@@ -309,5 +309,42 @@ describe('AuditLogInterceptor → alerts and plain GET policy (#188)', () => {
     } finally {
       delete process.env.AUDIT_GET_LOG_PER_MINUTE;
     }
+  });
+});
+
+describe('credentials in the query string never reach the audit log (#15)', () => {
+  const user = { sub: 'user-1', roles: ['USER'] };
+
+  it('redacts access_token, token, apikey and friends, keeping other parameters', () => {
+    expect(redactedQuery('/api/realtime/stream?channels=team%3A1&access_token=eyJ.a.b')).toBe(
+      'channels=team%3A1&access_token=[redacted]',
+    );
+    expect(redactedQuery('/x?token=abc&apikey=k&API_KEY=k2&refresh_token=r&ticket=t&purge=true')).toBe(
+      'token=[redacted]&apikey=[redacted]&API_KEY=[redacted]&refresh_token=[redacted]&ticket=[redacted]&purge=true',
+    );
+    expect(redactedQuery('/x?access%5Ftoken=s')).toBe('access%5Ftoken=[redacted]');
+  });
+
+  it('returns undefined without a query and leaves a query with no secret unchanged', () => {
+    expect(redactedQuery('/api/projects')).toBeUndefined();
+    expect(redactedQuery('/api/projects?page=2&q=a+b')).toBe('page=2&q=a+b');
+  });
+
+  it('hands only the redacted query on, for successful and failed requests, and stores no secret', async () => {
+    const interceptor = new AuditLogInterceptor();
+    const persist = jest.spyOn(interceptor as any, 'persistAudit');
+    const url = '/api/projects/p1/export/jobs/j1/events?token=secret-jwt';
+    await lastValueFrom(interceptor.intercept(context({ user, method: 'POST', url }), { handle: () => of({}) }));
+    await flush();
+    await lastValueFrom(
+      interceptor.intercept(context({ user, method: 'POST', url }), { handle: () => throwError(() => new BadRequestException()) }),
+    ).catch(() => undefined);
+    await flush();
+    expect(persist).toHaveBeenCalledTimes(2);
+    for (const [input] of persist.mock.calls as any[]) {
+      expect(input.metadataJson.query).toBe('token=[redacted]');
+    }
+    expect(auditCreate).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(auditCreate.mock.calls)).not.toContain('secret-jwt');
   });
 });
