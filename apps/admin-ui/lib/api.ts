@@ -57,6 +57,7 @@ import type {
   RealmUser,
   ProjectApiKeys,
   AiProjectConfig,
+  AiUsageSummary,
   RealmUserDetail,
   RealmSession,
   RealmSessionFull,
@@ -3038,6 +3039,10 @@ export const api = {
     },
     removeConfig(projectId: string) {
       return request<AiProjectConfig>(`/projects/${projectId}/ai-config`, { method: 'DELETE' });
+    },
+    /** This month's usage of the platform's AI key for the project's team, and the monthly cap. */
+    getUsage(projectId: string) {
+      return request<AiUsageSummary>(`/projects/${projectId}/ai-usage`);
     },
     chat(
       message: string,

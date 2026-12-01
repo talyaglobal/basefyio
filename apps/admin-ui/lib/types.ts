@@ -2147,6 +2147,17 @@ export interface PlatformCostReport {
 }
 
 
+/** This month's platform-key AI usage for the project's team (USD billed, with the monthly cap). */
+export interface AiUsageSummary {
+  enabled: boolean;
+  month: string;
+  markup: number;
+  billedUsd: number;
+  costUsd: number;
+  capUsd: number;
+  calls: number;
+}
+
 export interface AiProjectConfig {
   configured: boolean;
   provider: 'openai' | 'gemini' | 'claude' | null;

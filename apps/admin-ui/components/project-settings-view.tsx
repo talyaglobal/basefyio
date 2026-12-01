@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import type { AiProjectConfig, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
+import type { AiProjectConfig, AiUsageSummary, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -628,6 +628,12 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   const [model, setModel] = useState('');
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [usage, setUsage] = useState<AiUsageSummary | null>(null);
+
+  useEffect(() => {
+    // Only shown while metering is on; a failure just hides the line.
+    api.ai.getUsage(projectId).then(setUsage).catch(() => setUsage(null));
+  }, [projectId]);
 
   const load = useCallback(async () => {
     try {
@@ -769,6 +775,13 @@ function AiProviderCard({ projectId }: { projectId: string }) {
           </span>
         )}
       </div>
+      {usage?.enabled && !config?.configured && (
+        <p className="text-sm text-muted-foreground" data-testid="ai-platform-usage">
+          Platform AI this month ({usage.month}): ${usage.billedUsd.toFixed(2)} of ${usage.capUsd.toFixed(2)} used across{' '}
+          {usage.calls} {usage.calls === 1 ? 'call' : 'calls'}. At the limit the assistant stops until next month; add your
+          own key above to continue without a limit.
+        </p>
+      )}
     </section>
   );
 }
