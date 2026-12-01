@@ -151,10 +151,10 @@ const { data } = await bf.storage.from('reports').createSignedUrl(
       {/* ── Dashboard ───────────────────────────────── */}
       <h2>Caching public files</h2>
       <p>
-        Downloads from a <strong>public</strong> bucket carry <code>Cache-Control: public, max-age=300</code> (default; the
-        platform operator can change it), an <code>ETag</code> and a <code>Last-Modified</code>, and answer
+        Downloads from a <strong>public</strong> bucket carry <code>Cache-Control: public, max-age=60</code> on basefyio cloud (300 by default when self-hosting; the
+        operator can change it), an <code>ETag</code> and a <code>Last-Modified</code>, and answer
         <code>304</code> to a matching <code>If-None-Match</code>. Private buckets and any file covered by an access rule
-        answer <code>private, no-cache</code>, so a cache in front never serves them to someone else. A file that is replaced can still be served from a cache until its <code>max-age</code> ends, unless the cache is purged on write. Point your files at a
+        answer <code>private, no-cache</code>, so a cache in front never serves them to someone else. A file that is replaced can still be served from a cache until its <code>max-age</code> ends (60 seconds on basefyio cloud). Point your files at a
         cache host by passing <code>cdnUrl</code> to <code>createClient</code>: <code>getPublicUrl()</code> then returns links on that host.
       </p>
       <pre><code>{`const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })

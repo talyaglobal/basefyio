@@ -27,7 +27,6 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Request, Response } from 'express';
 import { createReadStream } from 'fs';
 import { StorageService } from './storage.service';
-import { CdnPurgeInterceptor } from './cdn-purge';
 import { ImageTransformService } from './image-transform.service';
 import { StorageAccessService, StoragePolicyMode } from './storage-access.service';
 import { isPrivileged, ownerMeta, storageCaller } from './storage-caller';
@@ -168,7 +167,6 @@ const isPathList = (v: unknown): v is string[] =>
  * overwrite. With no rule, nothing here changes.
  */
 @Controller('projects/:projectId/storage')
-@UseInterceptors(CdnPurgeInterceptor)
 @UseGuards(JwtOrApiKeyGuard)
 @ServiceKeyOnly()
 export class StorageController {

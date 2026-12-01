@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Body,
   Controller,
-  UseInterceptors,
   Delete,
   Get,
   Head,
@@ -26,7 +25,6 @@ import {
   UploadSessionView,
   readRawBody,
 } from './upload-session.service';
-import { CdnPurgeInterceptor } from './cdn-purge';
 import { storageCaller } from './storage-caller';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
 import { AuthenticatedKeyOnly, ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
@@ -50,7 +48,6 @@ import { ProjectActivityKind, ProjectActivityService } from '../projects/project
  * dashboard reaches the API through a proxy that forwards bodies, not headers.
  */
 @Controller('projects/:projectId/storage/buckets/:bucketName/upload-sessions')
-@UseInterceptors(CdnPurgeInterceptor)
 @UseGuards(JwtOrApiKeyGuard)
 @ServiceKeyOnly()
 export class UploadSessionController {
