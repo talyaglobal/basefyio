@@ -3409,6 +3409,13 @@ export const api = {
         `/admin/management/doc/${slug}`,
       );
     },
+    /** Create or replace a root-only management document (PUT upserts by slug). */
+    managementDocSave(slug: string, body: { title?: string; content: string }) {
+      return request<{ slug: string; title: string; content: string; updatedAt: string | null }>(
+        `/admin/management/doc/${slug}`,
+        { method: 'PUT', body: JSON.stringify(body) },
+      );
+    },
     managementPlans() {
       return request<ManagementPlan[]>('/billing/management/plans');
     },

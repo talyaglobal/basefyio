@@ -10,6 +10,8 @@ import {
   Activity,
   Gauge,
   BarChart3,
+  HandCoins,
+  Presentation,
   Box,
   ExternalLink,
   HardDrive,
@@ -64,6 +66,8 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
     items: [
       { href: '/console/marketing-strategy', label: 'Marketing strategy', icon: TrendingUp },
       { href: '/console/go-to-market', label: 'Go-to-market', icon: Rocket },
+      { href: '/console/product-presentation', label: 'Product presentation', icon: Presentation },
+      { href: '/console/investor-presentation', label: 'Investor presentation', icon: HandCoins },
       { href: '/console/seo', label: 'SEO manager', icon: Search },
       { href: '/console/marketing-agency', label: 'Marketing agency', icon: Megaphone },
       { href: '/console/gamification', label: 'Gamification', icon: Trophy },
