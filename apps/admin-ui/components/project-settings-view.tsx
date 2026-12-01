@@ -627,6 +627,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   const [apiKey, setApiKey] = useState('');
   const [model, setModel] = useState('');
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -661,6 +662,22 @@ function AiProviderCard({ projectId }: { projectId: string }) {
     }
   }
 
+  async function testKey() {
+    setTesting(true);
+    try {
+      const r = await api.ai.testConfig(projectId, {
+        provider,
+        ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+        ...(model.trim() ? { model: model.trim() } : {}),
+      });
+      toast.success(`${AI_PROVIDER_LABELS[provider]} accepted the key (model ${r.model})`);
+    } catch (err: any) {
+      toast.error(err.message || 'The key test failed');
+    } finally {
+      setTesting(false);
+    }
+  }
+
   async function remove() {
     const ok = await confirmDialog({
       title: 'Remove the AI key?',
@@ -690,7 +707,8 @@ function AiProviderCard({ projectId }: { projectId: string }) {
         <p className="text-sm text-muted-foreground">
           Use your own OpenAI, Google Gemini or Anthropic Claude key for this project&apos;s assistant. Requests go to
           your provider account and are billed there; the key is stored encrypted and is never shown again. Without a
-          key the assistant uses the platform&apos;s model on Pro and above.
+          key the assistant uses the platform&apos;s model on Pro and above. This key is used for the assistant only; it does
+          not apply to embeddings.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -723,13 +741,22 @@ function AiProviderCard({ projectId }: { projectId: string }) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="ai-model">Model (optional)</Label>
-          <Input id="ai-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder={defaultModel} disabled={saving} />
+          <Input id="ai-model" list="ai-model-options" value={model} onChange={(e) => setModel(e.target.value)} placeholder={defaultModel} disabled={saving} />
+          <datalist id="ai-model-options">
+            {(config?.suggestedModels?.[provider] ?? []).map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Button onClick={save} disabled={saving || (!apiKey.trim() && !(config?.configured && config.provider === provider))}>
+        <Button onClick={save} disabled={saving || testing || (!apiKey.trim() && !(config?.configured && config.provider === provider))}>
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           {config?.configured ? 'Update key' : 'Save key'}
+        </Button>
+        <Button variant="outline" onClick={testKey} disabled={saving || testing || (!apiKey.trim() && !(config?.configured && config.provider === provider))}>
+          {testing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          Test connection
         </Button>
         {config?.configured && (
           <Button variant="outline" onClick={remove} disabled={saving}>

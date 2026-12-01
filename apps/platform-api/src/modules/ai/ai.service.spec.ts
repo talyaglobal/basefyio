@@ -185,3 +185,41 @@ describe('AiService.chat — server-read schema', () => {
     expect(p).toContain('latest message is in English');
   });
 });
+
+
+describe('AiService.chat — project key that cannot be read (#7)', () => {
+  it('answers honestly and never calls the platform key', async () => {
+    const create = jest.fn();
+    const svc: any = new AiService(
+      { get: (k: string) => (k === 'openai.apiKey' ? 'sk-platform' : undefined) } as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      undefined as any,
+      { runtimeFor: jest.fn().mockResolvedValue({ unreadable: true, provider: 'claude' }) } as any,
+    );
+    svc.openai = { chat: { completions: { create } } };
+    const res = await svc.chat('u1', 'how do I create a table', [], { projectId: 'p1' });
+    expect(res.reply).toMatch(/saved AI key can't be read/);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the project key out of the error reply and the log', async () => {
+    const key = 'sk-ant-secretsecret1234';
+    const svc: any = new AiService(
+      { get: () => undefined } as any,
+      { user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't' }) }, project: { findFirst: jest.fn().mockResolvedValue({ teamId: 't' }), findMany: jest.fn().mockResolvedValue([]) } } as any,
+      {} as any,
+      {} as any,
+      undefined as any,
+      { runtimeFor: jest.fn().mockResolvedValue({ provider: 'claude', apiKey: key, model: null }) } as any,
+    );
+    const provider = require('./ai-provider');
+    jest.spyOn(provider, 'completeChat').mockRejectedValue(new Error(`bad key ${key}`));
+    const logged: string[] = [];
+    svc.logger = { error: (m: string) => logged.push(m), warn: jest.fn(), log: jest.fn() };
+    const res = await svc.chat('u1', 'how do I create a table in my project', [], {});
+    expect(res.reply).not.toContain(key);
+    expect(logged.join(' ')).not.toContain(key);
+  });
+});

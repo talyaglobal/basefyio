@@ -66,7 +66,11 @@ export default function AiDocs() {
         assistant uses your provider and your bill on every plan, and the Pro requirement does not apply. Remove the key
         and the assistant goes back to the platform&apos;s model. The key is changed through{" "}
         <code>PUT /api/projects/:projectId/ai-config</code> (<code>{`{ provider, apiKey, model? }`}</code>), read with{" "}
-        <code>GET</code> and removed with <code>DELETE</code>; it needs the credentials permission on the project&apos;s team.
+        <code>GET</code> and removed with <code>DELETE</code>; it needs the credentials permission on the project&apos;s team.{" "}
+        <code>POST /api/projects/:projectId/ai-config/test</code> checks a key (the one in the request, or the saved one)
+        without saving it and answers with the provider&apos;s reason when it fails. If a saved key can no longer be read,
+        the assistant says so and asks you to save it again; it never switches to the platform&apos;s key on its own, and
+        provider error messages are shown with any key text removed. The key applies to the assistant only, not to embeddings.
       </p>
 
       <h3 id="plans-and-the-daily-limit">Plans and the daily limit</h3>

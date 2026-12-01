@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
-import { completeChat } from './ai-provider';
+import { completeChat, redactSecrets } from './ai-provider';
 import { AiRuntimeConfig, ProjectAiConfigService } from './project-ai-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RagService } from './rag.service';
@@ -174,8 +174,9 @@ export class AiService {
       const reply = response.choices[0].message.content ?? '';
       return { reply };
     } catch (err: any) {
-      this.logger.error(`${own ? own.provider : 'OpenAI'} API error`, err.message);
-      return { reply: `Error: ${err.message}` };
+      const safe = redactSecrets(err?.message ?? 'the model did not answer', own?.apiKey);
+      this.logger.error(`${own ? own.provider : 'OpenAI'} API error: ${safe}`);
+      return { reply: `Error: ${safe}` };
     }
   }
 
@@ -197,7 +198,16 @@ export class AiService {
   ): Promise<PreparedChat> {
     // A project that saved its own provider key uses it (and its own bill); everyone else uses the
     // platform's OpenAI key and the Pro plan.
-    const own = (await this.byok?.runtimeFor(context.projectId, userId)) ?? null;
+    const runtime = (await this.byok?.runtimeFor(context.projectId, userId)) ?? null;
+    if (runtime && 'unreadable' in runtime) {
+      // The project chose its own key, so never fall back to the platform's key: tell the user.
+      return {
+        kind: 'reply',
+        reply:
+          "This project's saved AI key can't be read. Open the project's AI settings, enter the key again and save it.",
+      };
+    }
+    const own = runtime;
     if (!this.openai && !own) {
       return {
         kind: 'reply',
@@ -374,8 +384,9 @@ export class AiService {
         yield { type: 'aborted' };
         return;
       }
-      this.logger.error(`${own ? own.provider : 'OpenAI'} stream error`, err?.message);
-      yield { type: 'error', message: `Error: ${err?.message ?? 'the model did not answer'}` };
+      const safe = redactSecrets(err?.message ?? 'the model did not answer', own?.apiKey);
+      this.logger.error(`${own ? own.provider : 'OpenAI'} stream error: ${safe}`);
+      yield { type: 'error', message: `Error: ${safe}` };
     }
   }
 

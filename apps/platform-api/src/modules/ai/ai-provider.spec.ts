@@ -1,4 +1,4 @@
-import { completeChat, verifyKey, DEFAULT_MODELS, AiProviderError } from './ai-provider';
+import { completeChat, verifyKey, DEFAULT_MODELS, AiProviderError, redactSecrets } from './ai-provider';
 
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
 
@@ -53,7 +53,45 @@ describe('completeChat', () => {
 
   it('turns a provider error into an AiProviderError that carries the provider message and status', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ error: { message: 'invalid x-api-key' } }), { status: 401 })));
-    await expect(verifyKey('claude', 'bad')).rejects.toMatchObject({ message: 'invalid x-api-key', status: 401 });
+    await expect(verifyKey('claude', 'bad')).rejects.toMatchObject({ status: 401, kind: 'invalid_key' });
+    await expect(verifyKey('claude', 'bad')).rejects.toThrow(/Anthropic Claude rejected the API key \(401\)/);
     await expect(verifyKey('claude', 'bad')).rejects.toBeInstanceOf(AiProviderError);
+  });
+
+  it('never sends temperature to Claude (current models reject sampling parameters)', async () => {
+    const f = jest.spyOn(global, 'fetch').mockImplementation(() => ok({ content: [{ type: 'text', text: 'x' }] }));
+    await completeChat({ provider: 'claude', apiKey: 'sk-ant-1', messages: [{ role: 'user', content: 'q' }], maxTokens: 10, temperature: 0.7 });
+    expect(JSON.parse((f.mock.calls[0] as [string, RequestInit])[1].body as string)).not.toHaveProperty('temperature');
+  });
+
+  it('classifies quota, model and network failures and keeps the key out of the message', async () => {
+    const key = 'sk-proj-abcdefghijklmnop';
+    jest.spyOn(global, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify({ error: { message: `Incorrect API key provided: ${key}. Visit the dashboard.` } }), { status: 401 })),
+    );
+    const err = await completeChat({ provider: 'gemini', apiKey: key, messages: [{ role: 'user', content: 'q' }], maxTokens: 5, temperature: 0 }).catch((e) => e);
+    expect(err.kind).toBe('invalid_key');
+    expect(err.message).not.toContain(key);
+
+    jest.spyOn(global, 'fetch').mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ error: { message: 'You exceeded your current quota' } }), { status: 429 })));
+    await expect(verifyKey('gemini', 'AIza1234567')).rejects.toMatchObject({ kind: 'quota' });
+
+    jest.spyOn(global, 'fetch').mockImplementation(() => Promise.reject(new TypeError('fetch failed')));
+    await expect(verifyKey('claude', 'sk-ant-1234567')).rejects.toMatchObject({ kind: 'unreachable' });
+  });
+
+  it('turns a Claude refusal and a Gemini block into honest errors', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(() => ok({ stop_reason: 'refusal', content: [] }));
+    await expect(verifyKey('claude', 'sk-ant-1234567')).rejects.toMatchObject({ kind: 'refused' });
+    jest.spyOn(global, 'fetch').mockImplementation(() => ok({ promptFeedback: { blockReason: 'SAFETY' } }));
+    await expect(verifyKey('gemini', 'AIza1234567')).rejects.toMatchObject({ kind: 'refused' });
+  });
+});
+
+describe('redactSecrets', () => {
+  it('removes provider key shapes and the project key itself', () => {
+    expect(redactSecrets('bad key sk-ant-api03-abcDEF123 and AIzaSyA1b2C3d4E5')).not.toMatch(/abcDEF123|A1b2C3d4E5/);
+    expect(redactSecrets('Incorrect API key provided: sk-proj-abc***xyz')).not.toContain('abc***xyz');
+    expect(redactSecrets('the token my-custom-key-9999 failed', 'my-custom-key-9999')).toBe('the token [key] failed');
   });
 });

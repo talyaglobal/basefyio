@@ -2989,6 +2989,12 @@ export const api = {
     setConfig(projectId: string, body: { provider: string; apiKey?: string; model?: string }) {
       return request<AiProjectConfig>(`/projects/${projectId}/ai-config`, { method: 'PUT', body: JSON.stringify(body) });
     },
+    testConfig(projectId: string, body: { provider: string; apiKey?: string; model?: string }) {
+      return request<{ ok: true; provider: string; model: string }>(`/projects/${projectId}/ai-config/test`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+    },
     removeConfig(projectId: string) {
       return request<AiProjectConfig>(`/projects/${projectId}/ai-config`, { method: 'DELETE' });
     },

@@ -2148,4 +2148,5 @@ export interface AiProjectConfig {
   model: string | null;
   keyHint: string | null;
   defaultModels: Record<'openai' | 'gemini' | 'claude', string>;
+  suggestedModels?: Record<'openai' | 'gemini' | 'claude', string[]>;
 }
