@@ -193,10 +193,11 @@ export default function DashboardLayout({
     }
 
     const token = getAccessToken();
-    if (token) {
-      setUser(parseJwt(token));
-      startProactiveRefresh();
-    }
+    if (token) setUser(parseJwt(token));
+    // Also without an access token: a refresh token still in script-readable
+    // storage (older session, OAuth fragment) is moved into the HttpOnly
+    // cookie right away and yields a fresh access token (#15).
+    startProactiveRefresh();
 
     let cancelled = false;
 
