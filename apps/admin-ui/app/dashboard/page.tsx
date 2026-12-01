@@ -65,12 +65,15 @@ function buildStatusData(
 ) {
   const active = projects.filter((p) => p.status === 'ACTIVE').length;
   const paused = projects.filter((p) => p.status === 'PAUSED').length;
-  // Deactivated projects are the paused ones in the main list plus any legacy
-  // frozen rows, which the separately fetched count covers (it includes both,
-  // so take whichever is larger rather than adding them up).
+  // Paused projects are in the main list (and in Total Projects). Legacy frozen
+  // rows are only in the separately fetched deactivated count; show the surplus
+  // as its own slice so Active + Deactivated + Frozen never exceeds the total
+  // the cards and the Projects page show.
+  const frozen = Math.max(0, deactivatedCount - paused);
   return [
     { name: 'Active', value: active, color: '#14b8a6', query: 'status=ACTIVE' },
-    { name: 'Deactivated', value: Math.max(paused, deactivatedCount), color: '#f59e0b', query: 'view=deactivated' },
+    { name: 'Deactivated', value: paused, color: '#f59e0b', query: 'view=deactivated' },
+    { name: 'Frozen (legacy)', value: frozen, color: '#a78bfa', query: 'view=deactivated' },
     { name: 'Deleted', value: deletedCount, color: '#ef4444', query: 'view=trash' },
   ].filter((d) => d.value > 0);
 }

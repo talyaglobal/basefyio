@@ -594,7 +594,7 @@ export default function BillingPage() {
 
   const handleRequestStudentOtp = async () => {
     if (!activeTeamId || !studentEmail.trim()) return;
-    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(studentEmail.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail.trim())) {
       setStudentResult({ ok: false, message: 'Enter a valid email address.' });
       return;
     }
@@ -1024,7 +1024,11 @@ export default function BillingPage() {
           </Button>
         </div>
         {cards?.unavailable ? (
-          <p className="text-sm text-muted-foreground">Your saved cards could not be loaded right now. Refresh the page to try again.</p>
+          <p className="text-sm text-muted-foreground">
+            {canManage
+              ? 'Your saved cards could not be loaded right now. Refresh the page to try again.'
+              : 'Saved cards are visible to the team owner only.'}
+          </p>
         ) : !cards || cards.methods.length === 0 ? (
           <p className="text-muted-foreground">
             No card on file.
