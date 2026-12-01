@@ -130,7 +130,7 @@ export function ProjectBackupHealthPanel({
               <p className="font-medium">
                 Off-site copies: enabled
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  {offsite.endpoint}/{offsite.bucket} · {offsite.encrypted ? 'encrypted' : 'not encrypted'}
+                  {offsite.encrypted ? 'encrypted' : 'not encrypted'} off-site copy
                 </span>
               </p>
               <p className="text-xs text-muted-foreground">

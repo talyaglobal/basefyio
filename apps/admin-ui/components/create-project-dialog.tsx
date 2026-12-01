@@ -733,7 +733,28 @@ export function CreateProjectDialog({
       onOpenChange(false);
       router.push(`/dashboard/projects/${project.id}`);
     } catch (err: any) {
-      toast.error(err.message);
+      // A gateway timeout or 5xx can arrive after the server already created the project.
+      // Look it up by name before reporting failure, so nobody retries into a duplicate.
+      const uncertain = !err?.status || err.status >= 500;
+      if (uncertain && targetTeamId) {
+        try {
+          const existing = (await api.projects.list(targetTeamId)).find((p) => p.name === name);
+          if (existing) {
+            toast.success(`Project "${existing.name}" was created (the server answered slowly)`);
+            resetState();
+            onCreated();
+            onOpenChange(false);
+            router.push(`/dashboard/projects/${existing.id}`);
+            return;
+          }
+        } catch {
+          /* fall through to the error message */
+        }
+      }
+      toast.error(
+        err?.message ||
+          'Creating the project did not finish. Check the project list before trying again.',
+      );
     } finally {
       setLoading(false);
     }
