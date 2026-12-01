@@ -157,6 +157,21 @@ async function postJson(
  * Plain `fetch` for Gemini and Claude (no extra dependency); the OpenAI SDK for OpenAI.
  */
 export async function completeChat(input: CompleteInput): Promise<string> {
+  return (await completeChatDetailed(input)).text;
+}
+
+export interface ChatResult {
+  text: string;
+  /** Tokens the provider reports it billed. 0 when the provider did not report them. */
+  inputTokens: number;
+  outputTokens: number;
+  model: string;
+}
+
+const count = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+
+/** Same call as completeChat, with the token counts the provider reported (used to meter platform keys). */
+export async function completeChatDetailed(input: CompleteInput): Promise<ChatResult> {
   const model = input.model || DEFAULT_MODELS[input.provider];
   const system = input.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
   const turns = input.messages.filter((m) => m.role !== 'system');
@@ -168,7 +183,12 @@ export async function completeChat(input: CompleteInput): Promise<string> {
         { model, messages: input.messages, max_tokens: input.maxTokens, temperature: input.temperature },
         { signal: input.signal },
       );
-      return res.choices[0]?.message?.content ?? '';
+      return {
+        text: res.choices[0]?.message?.content ?? '',
+        inputTokens: count(res.usage?.prompt_tokens),
+        outputTokens: count(res.usage?.completion_tokens),
+        model,
+      };
     } catch (err: any) {
       if (input.signal?.aborted || err?.name === 'AbortError') throw err;
       throw providerError('openai', err?.status, err?.message ?? 'OpenAI request failed', input.apiKey);
@@ -193,10 +213,15 @@ export async function completeChat(input: CompleteInput): Promise<string> {
     if (json?.stop_reason === 'refusal') {
       throw new AiProviderError(describe('refused', 'claude', undefined, ''), undefined, 'refused');
     }
-    return (json?.content ?? [])
-      .filter((p: { type?: string }) => p?.type === 'text')
-      .map((p: { text?: string }) => p.text ?? '')
-      .join('');
+    return {
+      text: (json?.content ?? [])
+        .filter((p: { type?: string }) => p?.type === 'text')
+        .map((p: { text?: string }) => p.text ?? '')
+        .join(''),
+      inputTokens: count(json?.usage?.input_tokens),
+      outputTokens: count(json?.usage?.output_tokens),
+      model,
+    };
   }
 
   // gemini
@@ -215,7 +240,13 @@ export async function completeChat(input: CompleteInput): Promise<string> {
   if (json?.promptFeedback?.blockReason) {
     throw new AiProviderError(describe('refused', 'gemini', undefined, String(json.promptFeedback.blockReason)), undefined, 'refused');
   }
-  return (json?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('');
+  // Gemini bills its internal "thinking" tokens as output, so they count towards the output total.
+  return {
+    text: (json?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join(''),
+    inputTokens: count(json?.usageMetadata?.promptTokenCount),
+    outputTokens: count(json?.usageMetadata?.candidatesTokenCount) + count(json?.usageMetadata?.thoughtsTokenCount),
+    model,
+  };
 }
 
 /** A one-token call that proves the key works for the provider, used before a key is saved. */

@@ -569,6 +569,27 @@ model ProjectAiConfig {
   @@map("project_ai_configs")
 }
 
+/// One AI call that ran on a platform provider key (never a project's own key). Costs are USD micro-dollars.
+model AiUsageEvent {
+  id           String   @id @default(uuid())
+  projectId    String?  @map("project_id")
+  teamId       String   @map("team_id")
+  userId       String?  @map("user_id")
+  provider     String   @db.VarChar(16)
+  model        String   @db.VarChar(80)
+  inputTokens  Int      @map("input_tokens")
+  outputTokens Int      @map("output_tokens")
+  costMicros   BigInt   @map("cost_micros")
+  billedMicros BigInt   @map("billed_micros")
+  markup       Decimal  @db.Decimal(6, 3)
+  priceVersion String   @map("price_version") @db.VarChar(32)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([teamId, createdAt])
+  @@index([projectId, createdAt])
+  @@map("ai_usage_events")
+}
+
 model ProjectAuthConfig {
   id                    String  @id @default(uuid())
   projectId             String  @unique @map("project_id")
