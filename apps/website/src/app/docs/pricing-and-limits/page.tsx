@@ -100,7 +100,7 @@ export default function PricingAndLimitsDocs() {
       <h2>What a project gets</h2>
       <ul>
         <li>
-          <strong>Region and location</strong> — EU (Germany), Nuremberg. It is the only region today;
+          <strong>Region and location</strong> — EU (Germany), Falkenstein. It is the only region today;
           data stays in the EU.
         </li>
         <li>

@@ -1,9 +1,10 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { PublicApiController } from './public-api.controller';
 import { PublicCollectionApiController } from './public-collection-api.controller';
 import { DataApiGuard } from '../../common/guards/data-api.guard';
 import { DEFAULT_DATA_ACCESS } from './project-data-access';
+import { DEDICATED_PROVISION_FAILED_MESSAGE } from './project-compute';
 
 /**
  * The New project dialog's options as create() sees them: a chosen password, the compute
@@ -12,10 +13,27 @@ import { DEFAULT_DATA_ACCESS } from './project-data-access';
  */
 const TEAM = '2c2d9e3e-2b4b-4a5d-9c8e-1f2a3b4c5d6e';
 
-function build(opts: { plan?: { dedicatedDb: boolean; displayName: string } | null; dedicatedHost?: boolean } = {}) {
+const PG = {
+  host: 'bf-pg-commitcamp_x1',
+  port: 5432,
+  adminUser: 'postgres',
+  adminPassword: 'pg-admin-secret',
+  containerName: 'bf-pg-commitcamp_x1',
+  volumeName: 'bf-pg-commitcamp_x1-data',
+};
+
+function build(
+  opts: {
+    plan?: { dedicatedDb: boolean; displayName: string } | null;
+    dedicatedHost?: boolean;
+    provision?: () => Promise<typeof PG>;
+  } = {},
+) {
   const created: any[] = [];
   const bootstrap: any[] = [];
   const users: Array<[string, string]> = [];
+  const sharedDbs: string[] = [];
+  const hostDbs: Array<[string, string]> = [];
   const svc: any = Object.create(ProjectsService.prototype);
   svc.logger = { log: () => {}, warn: () => {}, error: () => {} };
   svc.config = { get: (k: string) => ({ 'database.host': 'postgres', 'database.port': 5432 } as any)[k] };
@@ -41,18 +59,27 @@ function build(opts: { plan?: { dedicatedDb: boolean; displayName: string } | nu
   };
   svc.infra = {
     isDedicatedDbEnabled: () => opts.dedicatedHost ?? false,
-    provisionPostgres: jest.fn(async () => {
-      throw new Error('not in this test');
-    }),
+    provisionPostgres: jest.fn(
+      opts.provision ??
+        (async () => {
+          throw new Error('not in this test');
+        }),
+    ),
+    discardPostgresContainer: jest.fn(async () => undefined),
+    recordPostgresInfrastructure: jest.fn(async () => undefined),
   };
   svc.uniqueSlug = async () => 'commitcamp_x1';
   svc.uniqueDatabaseNameAndUser = async () => ({ dbName: 'kb_db1', dbUser: 'kb_user_u1' });
   svc.keycloak = {
     assertHealthy: async () => undefined,
-    createRealm: async () => undefined,
+    createRealm: jest.fn(async () => undefined),
     createClients: async () => ({ anonKey: 'anon', serviceKey: 'service' }),
+    deleteRealm: jest.fn(async () => undefined),
   };
-  svc.createDatabase = async () => undefined;
+  svc.createDatabase = async (db: string) => void sharedDbs.push(db);
+  svc.createDatabaseOnHost = jest.fn(async (db: string, host: string) => void hostDbs.push([db, host]));
+  svc.createDatabaseUserOnHost = async (user: string, password: string) => void users.push([user, password]);
+  svc.applyRlsBootstrapOnHost = async () => undefined;
   svc.createDatabaseUser = async (user: string, password: string) => void users.push([user, password]);
   svc.applyRlsBootstrap = async (db: string, user: string, flags: unknown) => void bootstrap.push({ db, user, flags });
   svc.sharedAdminTarget = () => ({ host: 'postgres', port: 5432, user: 'admin', password: 'x' });
@@ -62,7 +89,18 @@ function build(opts: { plan?: { dedicatedDb: boolean; displayName: string } | nu
   svc.realtime = { publish: async () => undefined };
   svc.usageService = { incrementProjectCount: async () => undefined };
   svc.pgbouncer = { regenerateConfig: async () => undefined };
-  return { svc: svc as ProjectsService, created, bootstrap, users, quota: svc.quota, infra: svc.infra };
+  return {
+    svc: svc as ProjectsService,
+    created,
+    bootstrap,
+    users,
+    sharedDbs,
+    hostDbs,
+    quota: svc.quota,
+    infra: svc.infra,
+    keycloak: svc.keycloak,
+    prisma: svc.prisma,
+  };
 }
 
 describe('ProjectsService.create — New project dialog options', () => {
@@ -113,18 +151,123 @@ describe('ProjectsService.create — New project dialog options', () => {
     expect(users).toHaveLength(0);
   });
 
-  it('answers 400 for a dedicated size where the region has no room, even on Pro', async () => {
-    const { svc } = build({ plan: { dedicatedDb: true, displayName: 'Pro' }, dedicatedHost: false });
+  it.each([
+    ['Pro', true],
+    ['Free', false],
+  ])('answers 400 "not available yet" for a dedicated size while dedicated compute is off (%s)', async (name, dedicatedDb) => {
+    const { svc, infra, users, created, sharedDbs } = build({ plan: { dedicatedDb, displayName: name }, dedicatedHost: false });
     await expect(svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'small' } as any, 'u1')).rejects.toThrow(
-      new BadRequestException('Dedicated compute is not available in this region yet'),
+      new BadRequestException('Dedicated compute is not available yet. Create the project with Shared compute.'),
+    );
+    expect(infra.provisionPostgres).not.toHaveBeenCalled();
+    expect(users).toHaveLength(0);
+    expect(sharedDbs).toHaveLength(0);
+    expect(created).toHaveLength(0);
+  });
+
+  it.each([
+    ['on', true],
+    ['off', false],
+  ])('Shared on a Pro plan stays shared with DEDICATED_DB_ENABLED %s', async (_label, dedicatedHost) => {
+    const { svc, infra, quota, created, sharedDbs, hostDbs } = build({
+      plan: { dedicatedDb: true, displayName: 'Pro' },
+      dedicatedHost,
+      provision: async () => PG,
+    });
+    await svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'shared' } as any, 'u1');
+    await svc.create({ teamId: TEAM, name: 'commitcamp2' } as any, 'u1');
+    expect(infra.provisionPostgres).not.toHaveBeenCalled();
+    expect(quota.shouldUseDedicatedDb).not.toHaveBeenCalled();
+    expect(hostDbs).toHaveLength(0);
+    expect(sharedDbs).toEqual(['kb_db1', 'kb_db1']);
+    expect(created.map((c) => [c.computeTier, c.dbHost])).toEqual([
+      ['shared', 'postgres'],
+      ['shared', 'postgres'],
+    ]);
+  });
+
+  it('places an accepted dedicated size on its own database, sized from the tier table, and records that size', async () => {
+    const { svc, infra, created, sharedDbs, hostDbs } = build({
+      plan: { dedicatedDb: true, displayName: 'Pro' },
+      dedicatedHost: true,
+      provision: async () => PG,
+    });
+    await svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'micro' } as any, 'u1');
+    expect(infra.provisionPostgres).toHaveBeenCalledWith(expect.objectContaining({ cpuMillis: 250, memoryMb: 512 }));
+    expect(hostDbs).toEqual([['kb_db1', PG.host]]);
+    expect(sharedDbs).toHaveLength(0);
+    expect(created[0]).toMatchObject({ computeTier: 'micro', dbHost: PG.host });
+    expect(infra.recordPostgresInfrastructure).toHaveBeenCalledWith(
+      expect.objectContaining({ containerName: PG.containerName, cpuMillis: 250, memoryMb: 512 }),
     );
   });
 
-  it('sizes an accepted dedicated tier from the tier table, and records shared when it falls back', async () => {
-    const { svc, infra, created } = build({ plan: { dedicatedDb: true, displayName: 'Pro' }, dedicatedHost: true });
-    await svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'micro' } as any, 'u1');
-    expect(infra.provisionPostgres).toHaveBeenCalledWith(expect.objectContaining({ cpuMillis: 250, memoryMb: 512 }));
-    expect(created[0].computeTier).toBe('shared');
+  async function expectHonestFailure(promise: Promise<unknown>) {
+    const err = await promise.then(
+      () => null,
+      (e) => e,
+    );
+    expect(err).toBeInstanceOf(ServiceUnavailableException);
+    expect(err.message).toBe(DEDICATED_PROVISION_FAILED_MESSAGE);
+    expect(err.getResponse()).toMatchObject({ code: 'dedicated_compute_failed' });
+    // No cause and no credentials reach the customer.
+    expect(JSON.stringify(err.getResponse())).not.toMatch(/docker|pg-admin-secret|ENOENT/i);
+  }
+
+  it('fails the create honestly when provisioning throws: nothing created, no shared fallback', async () => {
+    const { svc, infra, keycloak, created, sharedDbs, hostDbs, users } = build({
+      plan: { dedicatedDb: true, displayName: 'Pro' },
+      dedicatedHost: true,
+      provision: async () => {
+        throw new Error('connect ENOENT /var/run/docker.sock');
+      },
+    });
+    await expectHonestFailure(svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'small' } as any, 'u1'));
+    expect(infra.provisionPostgres).toHaveBeenCalledTimes(1);
+    expect(sharedDbs).toHaveLength(0);
+    expect(hostDbs).toHaveLength(0);
+    expect(users).toHaveLength(0);
+    expect(keycloak.createRealm).not.toHaveBeenCalled();
+    expect(created).toHaveLength(0);
+  });
+
+  it('removes the new container when the database setup on it fails, and creates nothing else', async () => {
+    const { svc, infra, keycloak, created, sharedDbs } = build({
+      plan: { dedicatedDb: true, displayName: 'Pro' },
+      dedicatedHost: true,
+      provision: async () => PG,
+    });
+    (svc as any).createDatabaseOnHost = jest.fn(async () => {
+      throw new Error('connection refused');
+    });
+    await expectHonestFailure(svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'micro' } as any, 'u1'));
+    expect(infra.discardPostgresContainer).toHaveBeenCalledWith(PG.containerName, PG.volumeName);
+    expect(sharedDbs).toHaveLength(0);
+    expect(keycloak.createRealm).not.toHaveBeenCalled();
+    expect(created).toHaveLength(0);
+  });
+
+  it('removes the realm and the container when the project row cannot be saved', async () => {
+    const { svc, infra, keycloak, prisma, sharedDbs } = build({
+      plan: { dedicatedDb: true, displayName: 'Pro' },
+      dedicatedHost: true,
+      provision: async () => PG,
+    });
+    prisma.project.create.mockRejectedValueOnce(new Error('unique violation'));
+    await expectHonestFailure(svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'micro' } as any, 'u1'));
+    expect(keycloak.deleteRealm).toHaveBeenCalledWith('bf-commitcamp_x1');
+    expect(infra.discardPostgresContainer).toHaveBeenCalledWith(PG.containerName, PG.volumeName);
+    expect(infra.recordPostgresInfrastructure).not.toHaveBeenCalled();
+    expect(sharedDbs).toHaveLength(0);
+  });
+
+  it('a failing shared create still surfaces its own error unchanged', async () => {
+    const { svc, infra } = build();
+    (svc as any).createDatabase = async () => {
+      throw new Error('shared host down');
+    };
+    await expect(svc.create({ teamId: TEAM, name: 'commitcamp' } as any, 'u1')).rejects.toThrow('shared host down');
+    expect(infra.discardPostgresContainer).not.toHaveBeenCalled();
   });
 
   it('passes the data access settings into the RLS bootstrap and stores them', async () => {

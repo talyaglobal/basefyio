@@ -79,7 +79,7 @@ before.
 | Field | Values | Default | Meaning |
 |---|---|---|---|
 | `dbPassword` | 12–128 characters, no spaces, with upper and lower case, a number and a special character | generated | the database password; empty or omitted means the server generates one |
-| `computeTier` | `shared`, `micro`, `small`, `medium`, `large`, `xl` | `shared` | `shared` runs on the shared PostgreSQL server. A dedicated size reserves CPU and memory (Micro 0.25 vCPU / 0.5 GB … XL 4 vCPU / 8 GB) and is accepted only when the team's plan includes a dedicated database and the region has room; otherwise 400 `Dedicated compute is not available on the <plan> plan` or `… in this region yet` |
+| `computeTier` | `shared`, `micro`, `small`, `medium`, `large`, `xl` | `shared` | `shared` runs on the shared PostgreSQL server. A dedicated size reserves CPU and memory (Micro 0.25 vCPU / 0.5 GB … XL 4 vCPU / 8 GB) and is accepted only when the region has a host for dedicated databases and the team's plan includes one; otherwise 400 `Dedicated compute is not available yet. Create the project with Shared compute.` (checked first) or `Dedicated compute is not available on the <plan> plan`. Only an explicit dedicated size gets a dedicated database: `shared` never does, on any plan. If an accepted size cannot be set up, the create answers 503 with `code: "dedicated_compute_failed"`, nothing is created or charged, and the project is never placed on the shared server instead |
 | `region` | `eu-central` | `eu-central` | where the data lives (Germany) |
 | `dataAccess.dataApi` | boolean | `true` | `false`: the REST data API (`/api/rest/v1/…`) answers 403 `The Data API is disabled for this project` for every key; the dashboard, the SQL editor, auth and storage keep working |
 | `dataAccess.autoGrantNewTables` | boolean | `true` | `false`: new `public` tables and sequences are not granted to `anon` and `authenticated`; grant access table by table. `service_role` is always granted |
@@ -88,7 +88,8 @@ before.
 
 `dataAccess`, when sent, carries all three fields. `GET /api/projects/compute-options?teamId=`
 answers `{ region, planAllowsDedicated, dedicatedAvailable, tiers: [{ id, label, vcpu, memoryGb,
-available, reason }] }`, the same rule the create call enforces.
+available, reason }] }`, the same rule the create call enforces. `reason` is `Coming soon` while no
+host can run a dedicated database (every plan), else `Pro and above` on a plan without one, else null.
 
 ### The project object
 

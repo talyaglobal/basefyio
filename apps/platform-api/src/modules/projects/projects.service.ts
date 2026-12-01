@@ -7,6 +7,7 @@ import {
   BadRequestException,
   BadGatewayException,
   ConflictException,
+  ServiceUnavailableException,
   OnApplicationBootstrap,
   Optional,
 } from '@nestjs/common';
@@ -29,6 +30,8 @@ import {
   computeOptionsFor,
   computeTierRefusal,
   dedicatedSizeFor,
+  DEDICATED_PROVISION_FAILED_CODE,
+  DEDICATED_PROVISION_FAILED_MESSAGE,
   DEFAULT_REGION,
   type ComputeOptions,
   type ComputeTierId,
@@ -271,21 +274,15 @@ export class ProjectsService implements OnApplicationBootstrap {
       if (refusal) throw new BadRequestException(refusal);
     }
 
-    // Dedicated placement is a deliberate, capacity-bound decision, so it takes
-    // two things: a host declared to have room (DEDICATED_DB_ENABLED) and a plan
-    // that includes it. Docker being reachable is not on its own a reason to
-    // hand a project its own database — that would put every new project,
-    // free ones included, on a container of its own.
+    // A dedicated database is created only for a dedicated size chosen
+    // explicitly, and that choice was checked above (plan and a host declared to
+    // have room, DEDICATED_DB_ENABLED). Choosing Shared never yields one, on any
+    // plan: the project gets exactly what the customer picked, and the row
+    // records it.
     //
     // Projects keep whatever placement they were created with; a plan change
     // does not move data between the shared cluster and a dedicated container.
-    //
-    // A dedicated size chosen in the dialog was checked above; without one, a
-    // plan with a dedicated database keeps getting one, sized by the plan.
-    const needsDedicatedDb =
-      !branch &&
-      (computeTier !== 'shared' ||
-        (this.infra.isDedicatedDbEnabled() && (await this.quota.shouldUseDedicatedDb(dto.teamId))));
+    const needsDedicatedDb = !branch && computeTier !== 'shared';
 
     const projectId = randomUUID();
     const slug = await this.uniqueSlug(this.toSlug(normalizedName));
@@ -316,12 +313,29 @@ export class ProjectsService implements OnApplicationBootstrap {
         }
       | undefined;
 
+    // A dedicated size that cannot be set up fails the create: never a silent
+    // move to the shared server. Whatever was created for it is removed first,
+    // and the customer reads what happened and what to do; the cause goes to the
+    // log only.
+    const refuseDedicated = async (stage: string, err: any): Promise<never> => {
+      this.logger.error(
+        `Dedicated Postgres (${computeTier}) for "${normalizedName}" (${projectId}) failed at ${stage}; the project was not created: ${err?.message ?? err}`,
+        err?.stack,
+      );
+      if (dedicatedPg) {
+        await this.infra.discardPostgresContainer(dedicatedPg.containerName, dedicatedPg.volumeName);
+      }
+      throw new ServiceUnavailableException({
+        code: DEDICATED_PROVISION_FAILED_CODE,
+        message: DEDICATED_PROVISION_FAILED_MESSAGE,
+      });
+    };
+
     if (needsDedicatedDb) {
       try {
         const size = dedicatedSizeFor(computeTier);
-        const plan = size ? null : await this.quota.getTeamPlan(dto.teamId);
-        const memoryMb = size?.memoryMb ?? (plan?.dbMemoryMb || 1024);
-        const cpuMillis = size?.cpuMillis ?? (plan?.dbCpuMillis || 1000);
+        if (!size) throw new Error(`no size defined for compute tier "${computeTier}"`);
+        const { memoryMb, cpuMillis } = size;
         const pgResult = await this.infra.provisionPostgres({
           projectId,
           projectSlug: slug,
@@ -341,38 +355,41 @@ export class ProjectsService implements OnApplicationBootstrap {
           cpuMillis,
         };
       } catch (err: any) {
-        // Loud on purpose: the project stays usable on the shared cluster, but
-        // it is not getting the isolation its plan was sold on. This downgrade
-        // went unnoticed for months at warn level.
-        this.logger.error(
-          `Failed to provision dedicated Postgres for "${normalizedName}", falling back to the shared cluster: ${err.message}`,
-          err?.stack,
-        );
+        // provisionPostgres removes what it created before it throws.
+        await refuseDedicated('provisioning', err);
       }
-    }
-
-    if (actualAdminUser && actualAdminPassword) {
-      await this.createDatabaseOnHost(dbName, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword);
-      await this.createDatabaseUserOnHost(dbUser, dbPassword, dbName, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword);
-      await this.applyRlsBootstrapOnHost(dbName, dbUser, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword, dataAccess);
-    } else {
-      await this.createDatabase(dbName);
-      await this.createDatabaseUser(dbUser, dbPassword, dbName);
-      await this.applyRlsBootstrap(dbName, dbUser, dataAccess);
     }
 
     const adminTarget: AdminTarget =
       actualAdminUser && actualAdminPassword
         ? { host: actualDbHost, port: actualDbPort, user: actualAdminUser, password: actualAdminPassword }
         : this.sharedAdminTarget();
-    if (importSource === 'MANUAL') {
-      // Imports bring their own extension layout (the importer installs into an
-      // `extensions` schema); pre-installing here would turn its CREATE EXTENSION
-      // statements into no-ops and leave the copied schema pointing at nothing.
-      // Never throws: a missing extension is reported, not fatal.
-      await this.provisioning.installDefaultExtensions({ ...adminTarget, dbName });
+    let companion: Awaited<ReturnType<ProjectsService['provisionReadonlyRole']>>;
+    try {
+      if (actualAdminUser && actualAdminPassword) {
+        await this.createDatabaseOnHost(dbName, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword);
+        await this.createDatabaseUserOnHost(dbUser, dbPassword, dbName, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword);
+        await this.applyRlsBootstrapOnHost(dbName, dbUser, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword, dataAccess);
+      } else {
+        await this.createDatabase(dbName);
+        await this.createDatabaseUser(dbUser, dbPassword, dbName);
+        await this.applyRlsBootstrap(dbName, dbUser, dataAccess);
+      }
+
+      if (importSource === 'MANUAL') {
+        // Imports bring their own extension layout (the importer installs into an
+        // `extensions` schema); pre-installing here would turn its CREATE EXTENSION
+        // statements into no-ops and leave the copied schema pointing at nothing.
+        // Never throws: a missing extension is reported, not fatal.
+        await this.provisioning.installDefaultExtensions({ ...adminTarget, dbName });
+      }
+      companion = await this.provisionReadonlyRole(adminTarget, dbName, dbUser);
+    } catch (err: any) {
+      // Shared placement: unchanged, the error goes up as before. Dedicated: the
+      // database lives inside the new container, so removing it undoes all of this.
+      if (!dedicatedPg) throw err;
+      return refuseDedicated('database setup', err);
     }
-    const companion = await this.provisionReadonlyRole(adminTarget, dbName, dbUser);
 
     let anonKey: string;
     let serviceKey: string;
@@ -412,7 +429,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       );
     }
 
-    const project = await this.prisma.project.create({
+    const createRow = () => this.prisma.project.create({
       data: {
         id: projectId,
         name: normalizedName,
@@ -434,8 +451,8 @@ export class ProjectsService implements OnApplicationBootstrap {
         importSource,
         databaseType,
         region,
-        // What the project actually runs on: a dedicated size that fell back to
-        // the shared cluster is recorded as shared.
+        // What the project actually runs on. A dedicated tier reaches this line
+        // only with its container in hand (a failure refused the create above).
         computeTier: dedicatedPg ? computeTier : 'shared',
         dataApiEnabled: dataAccess.dataApi,
         autoGrantNewTables: dataAccess.autoGrantNewTables,
@@ -452,6 +469,20 @@ export class ProjectsService implements OnApplicationBootstrap {
           : {}),
       },
     });
+    let project: Awaited<ReturnType<typeof createRow>>;
+    if (!dedicatedPg) {
+      project = await createRow();
+    } else {
+      try {
+        project = await createRow();
+      } catch (err: any) {
+        // Nothing points at the realm or the container without the row.
+        await this.keycloak.deleteRealm(realmName).catch(() =>
+          this.logger.warn(`Rollback: could not delete orphaned realm "${realmName}"`),
+        );
+        return refuseDedicated('saving the project', err);
+      }
+    }
 
     if (dedicatedPg) {
       // Now that the project row exists the foreign key resolves. If this is

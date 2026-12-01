@@ -163,33 +163,41 @@ export class InfrastructureService implements OnModuleInit {
       if (!err.message?.includes('already in use')) throw err;
     }
 
-    const container = await this.docker.createContainer({
-      name: containerName,
-      Image: this.pgImage,
-      Env: [
-        `POSTGRES_USER=${adminUser}`,
-        `POSTGRES_PASSWORD=${adminPassword}`,
-        `POSTGRES_DB=postgres`,
-      ],
-      Labels: this.resourceLabels('postgres', opts.projectId),
-      HostConfig: {
-        RestartPolicy: { Name: 'unless-stopped' },
-        Memory: opts.memoryMb * 1024 * 1024,
-        NanoCpus: opts.cpuMillis * 1_000_000,
-        Binds: [`${volumeName}:/var/lib/postgresql/data`],
-        NetworkMode: this.networkName,
-      },
-      Healthcheck: {
-        Test: ['CMD-SHELL', `pg_isready -U ${adminUser}`],
-        Interval: 5_000_000_000,
-        Timeout: 5_000_000_000,
-        Retries: 10,
-      },
-    });
+    // From here on a failure removes the container and the volume before it is
+    // reported: the caller refuses the project and must not leave either behind.
+    // The slug carries a random suffix, so the volume name is this project's alone.
+    try {
+      const container = await this.docker.createContainer({
+        name: containerName,
+        Image: this.pgImage,
+        Env: [
+          `POSTGRES_USER=${adminUser}`,
+          `POSTGRES_PASSWORD=${adminPassword}`,
+          `POSTGRES_DB=postgres`,
+        ],
+        Labels: this.resourceLabels('postgres', opts.projectId),
+        HostConfig: {
+          RestartPolicy: { Name: 'unless-stopped' },
+          Memory: opts.memoryMb * 1024 * 1024,
+          NanoCpus: opts.cpuMillis * 1_000_000,
+          Binds: [`${volumeName}:/var/lib/postgresql/data`],
+          NetworkMode: this.networkName,
+        },
+        Healthcheck: {
+          Test: ['CMD-SHELL', `pg_isready -U ${adminUser}`],
+          Interval: 5_000_000_000,
+          Timeout: 5_000_000_000,
+          Retries: 10,
+        },
+      });
 
-    await container.start();
+      await container.start();
 
-    await this.waitForHealthy(containerName, 60_000);
+      await this.waitForHealthy(containerName, 60_000);
+    } catch (err) {
+      await this.discardPostgresContainer(containerName, volumeName);
+      throw err;
+    }
 
     this.logger.log(`Dedicated Postgres provisioned: ${containerName}`);
 

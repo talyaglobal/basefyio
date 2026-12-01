@@ -153,6 +153,19 @@ describe('InfrastructureService against a fake Engine API', () => {
     expect(out).toMatchObject({ host: 'bf-pg-demo', port: 5432, containerName: 'bf-pg-demo' });
   });
 
+  it('removes the container and the volume it created when provisioning fails, then reports the failure', async () => {
+    const d = fakeDocker();
+    const { svc } = makeService(d.client);
+    await svc.onModuleInit();
+    d.container('bf-pg-demo').start.mockRejectedValueOnce(new Error('no space left on device'));
+    await expect(
+      svc.provisionPostgres({ projectId: 'p1', projectSlug: 'demo', memoryMb: 256, cpuMillis: 500 }),
+    ).rejects.toThrow('no space left on device');
+    expect(d.container('bf-pg-demo').remove).toHaveBeenCalled();
+    expect(d.client.getVolume).toHaveBeenCalledWith('bf-pg-demo-data');
+    expect(d.volume.remove).toHaveBeenCalled();
+  });
+
   it('discards a container and its volume (containers stop/delete, volumes delete)', async () => {
     const d = fakeDocker();
     const { svc } = makeService(d.client);

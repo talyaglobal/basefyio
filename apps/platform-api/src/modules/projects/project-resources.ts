@@ -11,9 +11,9 @@ import { DEFAULT_REGION, REGION_LABELS, type ProjectRegion } from './project-com
  * means the plan has no cap (Legacy); it is never inferred from a missing value.
  */
 
-/** Where the region's servers are. The cost model names the host's data centre (nbg1). */
+/** Where the region's servers are: the cluster's nodes all run in Hetzner fsn1 (Falkenstein). */
 export const REGION_LOCATIONS: Record<ProjectRegion, string> = {
-  'eu-central': 'Nuremberg, Germany',
+  'eu-central': 'Falkenstein, Germany',
 };
 
 export interface ResourcesPlanInput {

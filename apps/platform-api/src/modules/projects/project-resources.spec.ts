@@ -13,9 +13,9 @@ const base: ResourcesInput = {
 };
 
 describe('buildProjectResources', () => {
-  it('reports shared compute in Nuremberg with the plan caps', () => {
+  it('reports shared compute in Falkenstein with the plan caps', () => {
     const r = buildProjectResources(base);
-    expect(r.region).toEqual({ id: 'eu-central', label: 'EU (Germany)', location: 'Nuremberg, Germany' });
+    expect(r.region).toEqual({ id: 'eu-central', label: 'EU (Germany)', location: 'Falkenstein, Germany' });
     expect(r.compute).toEqual({ mode: 'shared', label: 'Shared', vcpu: null, memoryGb: null, reserved: false });
     expect(r.database).toMatchObject({ projectBytes: 50 * 1024 * 1024, organizationBytes: 200 * 1024 * 1024, limitBytes: 1024 ** 3 });
     expect(r.storage.limitBytes).toBe(2 * 1024 ** 3);

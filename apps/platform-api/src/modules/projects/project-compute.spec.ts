@@ -17,22 +17,29 @@ describe('compute tiers', () => {
     );
   });
 
-  it('refuse a dedicated size where the region has no room', () => {
-    expect(computeTierRefusal('small', { planDedicated: true, planDisplayName: 'Pro', regionHasCapacity: false })).toBe(
-      'Dedicated compute is not available in this region yet',
-    );
+  it('refuse a dedicated size where no host can run one, on every plan, before naming the plan', () => {
+    const msg = 'Dedicated compute is not available yet. Create the project with Shared compute.';
+    expect(computeTierRefusal('small', { planDedicated: true, planDisplayName: 'Pro', regionHasCapacity: false })).toBe(msg);
+    expect(computeTierRefusal('micro', { planDedicated: false, planDisplayName: 'Free', regionHasCapacity: false })).toBe(msg);
     expect(computeTierRefusal('small', { planDedicated: true, planDisplayName: 'Pro', regionHasCapacity: true })).toBeNull();
   });
 
-  it('offer shared plus five disabled tiers with a reason when nothing dedicated is available', () => {
-    const free = computeOptionsFor({ planDedicated: false, planDisplayName: 'Free', regionHasCapacity: false });
-    expect(free.dedicatedAvailable).toBe(false);
-    expect(free.tiers.map((t) => t.id)).toEqual(['shared', 'micro', 'small', 'medium', 'large', 'xl']);
-    expect(free.tiers[0]).toMatchObject({ available: true, reason: null });
-    expect(free.tiers.slice(1).every((t) => !t.available && t.reason === 'Pro and above')).toBe(true);
+  it('offer shared plus five disabled "Coming soon" tiers while dedicated compute is off, on every plan', () => {
+    for (const planDedicated of [false, true]) {
+      const o = computeOptionsFor({ planDedicated, planDisplayName: planDedicated ? 'Pro' : 'Free', regionHasCapacity: false });
+      expect(o.dedicatedAvailable).toBe(false);
+      expect(o.planAllowsDedicated).toBe(planDedicated);
+      expect(o.tiers.map((t) => t.id)).toEqual(['shared', 'micro', 'small', 'medium', 'large', 'xl']);
+      expect(o.tiers[0]).toMatchObject({ id: 'shared', available: true, reason: null });
+      expect(o.tiers.slice(1).every((t) => !t.available && t.reason === 'Coming soon')).toBe(true);
+    }
+  });
 
-    const pro = computeOptionsFor({ planDedicated: true, planDisplayName: 'Pro', regionHasCapacity: false });
-    expect(pro.planAllowsDedicated).toBe(true);
-    expect(pro.tiers.slice(1).every((t) => t.reason === 'Not available in this region yet')).toBe(true);
+  it('name the plan when a host exists but the plan has no dedicated database, and open the sizes on Pro', () => {
+    const free = computeOptionsFor({ planDedicated: false, planDisplayName: 'Free', regionHasCapacity: true });
+    expect(free.tiers.slice(1).every((t) => !t.available && t.reason === 'Pro and above')).toBe(true);
+    const pro = computeOptionsFor({ planDedicated: true, planDisplayName: 'Pro', regionHasCapacity: true });
+    expect(pro.dedicatedAvailable).toBe(true);
+    expect(pro.tiers.every((t) => t.available && t.reason === null)).toBe(true);
   });
 });
