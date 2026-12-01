@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25",
+  "generatedAt": "2026-12-01",
   "dashboard": [
     "/",
     "/auth/handoff",
@@ -64,9 +64,11 @@
     "/console/costs",
     "/console/gamification",
     "/console/go-to-market",
+    "/console/investor-presentation",
     "/console/manage",
     "/console/marketing-agency",
     "/console/marketing-strategy",
+    "/console/product-presentation",
     "/console/projects",
     "/console/projects/[id]",
     "/console/reliability",
