@@ -68,6 +68,13 @@ const bf2 = createClient({
       </table>
 
       {/* ── Database ────────────────────────────────── */}
+      <h2>Starter app</h2>
+      <p>
+        The repository includes a small Next.js app under <code>examples/nextjs-starter</code>. It signs users up and in,
+        keeps a per-user todo list protected by row-level security, uploads files and refreshes other tabs live. Copy the folder, run its <code>schema.sql</code> in the SQL
+        editor, add your project id and anon key to <code>.env.local</code>, and start it with <code>npm run dev</code>.
+      </p>
+
       <h2>Database</h2>
 
       <h3>Query Builder</h3>
