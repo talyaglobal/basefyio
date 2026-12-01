@@ -61,6 +61,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/platform-status/platform-status.controller.ts': ['jwt-only', 'status page administration; public routes need no credential'],
   'modules/features/features.controller.ts': ['jwt-only', 'dashboard feature flags and their operator management'],
   'modules/ai/ai.controller.ts': ['jwt-only', 'dashboard assistant (paid model calls)'],
+  'modules/ai/project-ai-config.controller.ts': ['jwt-only', 'a project AI provider key is a credential; a token must never read or change it'],
   'modules/ai-chat/ai-chat.controller.ts': ['jwt-only', 'dashboard assistant (paid model calls)'],
   'modules/recommendation/recommendation.controller.ts': ['jwt-only', 'dashboard editor suggestions'],
   'modules/search/search.controller.ts': ['jwt-only', 'dashboard global search'],
