@@ -277,6 +277,17 @@ describe('AiService.chat — platform key metering', () => {
     );
   });
 
+  it('uses ANTHROPIC_API_KEY when AI_PLATFORM_CLAUDE_KEY is not set', async () => {
+    jest.spyOn(global, 'fetch' as any).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 } }),
+    } as any);
+    const { svc, create } = make({ AI_PLATFORM_PROVIDER: 'claude', ANTHROPIC_API_KEY: 'sk-ant-shared' });
+    await svc.chat('u1', 'show the tables in my project', [], { projectId: 'p1' });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('falls back to OpenAI when Claude is selected but no key is set', async () => {
     const { svc, create } = make({ AI_PLATFORM_PROVIDER: 'claude' });
     await svc.chat('u1', 'show the tables in my project', [], { projectId: 'p1' });
