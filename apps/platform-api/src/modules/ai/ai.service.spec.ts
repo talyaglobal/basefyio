@@ -221,6 +221,8 @@ describe('AiService.chat — project key that cannot be read (#7)', () => {
     const res = await svc.chat('u1', 'how do I create a table in my project', [], {});
     expect(res.reply).not.toContain(key);
     expect(logged.join(' ')).not.toContain(key);
+  });
+});
 
 describe('AiService.chat — platform key metering', () => {
   const usage = () => ({ assertAllowed: jest.fn().mockResolvedValue(undefined), record: jest.fn().mockResolvedValue(undefined) });
