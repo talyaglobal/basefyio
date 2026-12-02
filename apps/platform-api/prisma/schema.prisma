@@ -365,6 +365,7 @@ model Project {
   sqlAuditLogs        SqlAuditLog[]
   authConfig          ProjectAuthConfig?
   aiConfig            ProjectAiConfig?
+  networkRestriction  ProjectNetworkRestriction?
   activityLogs        ProjectActivityLog[]
   infrastructure      ProjectInfrastructure?
   dataPlane           DataPlaneProvisioning?
@@ -588,6 +589,22 @@ model AiUsageEvent {
   @@index([teamId, createdAt])
   @@index([projectId, createdAt])
   @@map("ai_usage_events")
+}
+
+/// Who may open a direct database connection (through the pooler) to this project, and whether
+/// that connection must use TLS. Enforced by the pooler only when PGBOUNCER_NETWORK_RESTRICTIONS
+/// is on; the platform's own access never goes through these rules.
+model ProjectNetworkRestriction {
+  projectId    String   @id @map("project_id")
+  enabled      Boolean  @default(false)
+  allowedCidrs String[] @default([]) @map("allowed_cidrs")
+  tlsRequired  Boolean  @default(false) @map("tls_required")
+  updatedBy    String?  @map("updated_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_network_restrictions")
 }
 
 model ProjectAuthConfig {
