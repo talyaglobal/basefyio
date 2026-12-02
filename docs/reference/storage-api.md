@@ -94,8 +94,11 @@ bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, 
 ### Who can read what
 
 A **public** bucket's objects are readable by anyone through `public-url` and `download`. A
-**private** bucket is still readable by any holder of the anon key through `download`, unless
-an access rule narrows it:
+**private** bucket is readable only with the service key, a dashboard session or a signed URL: the
+anon key (header, `?apikey=` or Bearer) is refused with `403` on `download` and `render`, whether or not
+the object exists. A private bucket can still be opened up on purpose with a `public-read` rule on the
+bucket or a key prefix, and an access rule can narrow a public bucket further (v4.9.6; before it a
+private bucket with no rule was served to the anon key). Access rules:
 
 | Method | Path | Tier | Purpose |
 |---|---|---|---|

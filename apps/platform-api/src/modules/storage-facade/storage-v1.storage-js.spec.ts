@@ -570,6 +570,15 @@ describe('download / exists / info', () => {
     await user('alice').from('docs').upload('dir/file.txt', new Blob(['the bytes'], { type: 'text/plain' }), { cacheControl: '60' });
   });
 
+  it('refuses the bare public key on a private bucket with no rule (and does not reveal which paths exist)', async () => {
+    for (const path of ['dir/file.txt', 'dir/missing.txt']) {
+      const res = await fetch(`${base}/api/storage/v1/object/docs/${path}`, { headers: { apikey: PROJECT.anonKey } });
+      // Supabase style: HTTP 400 carrying statusCode "403"; identical for an existing and a missing path.
+      expect(res.status).toBe(400);
+      expect((await res.json()).statusCode).toBe('403');
+    }
+  });
+
   it('download returns the bytes', async () => {
     const { data, error } = await user('alice').from('docs').download('dir/file.txt');
     expect(error).toBeNull();
@@ -577,7 +586,7 @@ describe('download / exists / info', () => {
   });
 
   it('the byte response carries type, length, ETag, caching, ranges and a cross-origin policy', async () => {
-    const res = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt`, { headers: { apikey: PROJECT.anonKey } });
+    const res = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt`, { headers: { apikey: PROJECT.anonKey, authorization: 'Bearer user-alice' } });
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/plain');
     expect(res.headers.get('content-length')).toBe('9');
@@ -591,21 +600,21 @@ describe('download / exists / info', () => {
   });
 
   it('?download turns the response into an attachment, with an optional file name', async () => {
-    const a = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt?download`, { headers: { apikey: PROJECT.anonKey } });
+    const a = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt?download`, { headers: { apikey: PROJECT.anonKey, authorization: 'Bearer user-alice' } });
     expect(a.headers.get('content-disposition')).toMatch(/^attachment; filename="file.txt"/);
     await a.arrayBuffer();
-    const b = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt?download=report.txt`, { headers: { apikey: PROJECT.anonKey } });
+    const b = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt?download=report.txt`, { headers: { apikey: PROJECT.anonKey, authorization: 'Bearer user-alice' } });
     expect(b.headers.get('content-disposition')).toMatch(/^attachment; filename="report.txt"/);
     await b.arrayBuffer();
   });
 
   it('honours a Range header with 206 and Content-Range', async () => {
-    const res = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt`, { headers: { apikey: PROJECT.anonKey, range: 'bytes=4-6' } });
+    const res = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt`, { headers: { apikey: PROJECT.anonKey, authorization: 'Bearer user-alice', range: 'bytes=4-6' } });
     expect(res.status).toBe(206);
     expect(res.headers.get('content-range')).toBe('bytes 4-6/9');
     expect(res.headers.get('content-length')).toBe('3');
     expect(await res.text()).toBe('byt');
-    const bad = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt`, { headers: { apikey: PROJECT.anonKey, range: 'bytes=50-60' } });
+    const bad = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt`, { headers: { apikey: PROJECT.anonKey, authorization: 'Bearer user-alice', range: 'bytes=50-60' } });
     expect(bad.status).toBe(416);
     await bad.arrayBuffer();
   });
@@ -616,7 +625,7 @@ describe('download / exists / info', () => {
     const missing = await user('alice').from('docs').exists('dir/nope.txt');
     expect(missing.data).toBe(false);
     expect((missing.error as StorageApiError).status).toBe(400);
-    const head = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt`, { method: 'HEAD', headers: { apikey: PROJECT.anonKey } });
+    const head = await fetch(`${base}/api/storage/v1/object/docs/dir/file.txt`, { method: 'HEAD', headers: { apikey: PROJECT.anonKey, authorization: 'Bearer user-alice' } });
     expect(head.status).toBe(200);
     expect(head.headers.get('content-length')).toBe('9');
   });

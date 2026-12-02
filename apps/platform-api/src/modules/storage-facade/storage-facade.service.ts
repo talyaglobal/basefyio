@@ -279,7 +279,15 @@ export class StorageFacadeService {
       return rows.rows[0];
     }
     const mode = await this.access.resolveMode(project.id, bucket, key);
-    if (!mode || isPrivileged(who.caller)) return null;
+    if (isPrivileged(who.caller)) return null;
+    if (!mode) {
+      // No rule is not "open" to the bare public key: a private bucket answers anon with 403.
+      // (Signed-in end users keep reading a rule-less bucket here, as existing apps rely on it.)
+      if (who.caller.kind === 'anon' && !(await this.storage.bucketIsPublic(minioBucket))) {
+        throw StorageFacadeError.forbidden('Bucket is private');
+      }
+      return null;
+    }
     const stat = mode === 'owner-only' ? await this.storage.statObjectIn(minioBucket, key) : null;
     if (mode === 'owner-only' && !stat) throw StorageFacadeError.notFound();
     this.access.assertCanRead(who.caller, mode, stat, key);

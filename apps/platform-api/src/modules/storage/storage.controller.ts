@@ -17,6 +17,7 @@ import {
   MaxFileSizeValidator,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   NotImplementedException,
   PayloadTooLargeException,
@@ -516,27 +517,22 @@ export class StorageController {
     @CurrentUser() user: JwtPayload | undefined,
     @Res() res: Response,
   ) {
+    // Authorise before touching the store: a refused caller must not learn
+    // whether the object exists (403 either way), and nothing is opened for it.
+    const gate = await this.authorizeRead(req, projectId, user?.sub, bucketName, objectPath);
     const { stream, stat } = await this.storage.getObject(
       projectId,
       user?.sub,
       bucketName,
       objectPath,
     );
-    const mode = await this.assertReadable(req, projectId, bucketName, objectPath, stat, stream);
+    this.assertReadable(req, gate.mode, objectPath, stat, stream);
 
     // A shared cache (CDN, proxy) may keep a copy only when anyone could have
     // fetched it: the bucket is public and no access rule narrows this key.
     // Everything else says `private`, so a CDN placed in front never serves a
     // protected object to somebody else.
-    let cacheable = false;
-    if (!mode) {
-      try {
-        const { minioBucket } = await this.storage.resolveBucket(projectId, user?.sub, bucketName);
-        cacheable = await this.storage.bucketIsPublic(minioBucket);
-      } catch {
-        cacheable = false;
-      }
-    }
+    const cacheable = gate.cacheable;
     const etag = stat.etag ? `"${String(stat.etag).replace(/"/g, '')}"` : undefined;
     const cacheHeaders: Record<string, string> = {
       'Cache-Control': cacheable ? publicCacheControl() : 'private, no-cache',
@@ -583,6 +579,7 @@ export class StorageController {
       throw new NotImplementedException('Image transforms are not available on this build');
     }
     const opts = this.transforms.parseTransformQuery(query || {});
+    const gate = await this.authorizeRead(req, projectId, user?.sub, bucketName, objectPath);
     const { stream, stat } = await this.storage.getObject(
       projectId,
       user?.sub,
@@ -590,9 +587,11 @@ export class StorageController {
       objectPath,
     );
     // Before the ETag check: a refused caller must not learn whether its cached copy is current.
-    await this.assertReadable(req, projectId, bucketName, objectPath, stat, stream);
+    this.assertReadable(req, gate.mode, objectPath, stat, stream);
 
-    const cacheControl = `public, max-age=${this.transforms.limits.cacheSeconds}`;
+    // `public` only for what anyone may fetch; a private object a service key
+    // rendered must never sit in a shared cache for the next anon caller.
+    const cacheControl = `${gate.cacheable ? 'public' : 'private'}, max-age=${this.transforms.limits.cacheSeconds}`;
     const etag = this.transforms.etagFor(stat.etag, opts);
     if (ifNoneMatch && ifNoneMatch.split(',').some((tag) => tag.trim() === etag)) {
       stream.destroy();
@@ -648,26 +647,58 @@ export class StorageController {
   }
 
   /**
-   * Access-rule check shared by download and render. A no-op when the bucket
-   * has no rule; otherwise the object's stream is closed before refusing.
+   * First half of the read check, run BEFORE the object is opened.
+   *
+   *  - A rule matches: a caller the rule refuses outright (anon on
+   *    authenticated-read / owner-only) is refused here. The owner check needs
+   *    the object's metadata and happens in {@link assertReadable}.
+   *  - No rule matches: only the service key and dashboard members may read a
+   *    private bucket. Anon and authenticated callers are limited to public
+   *    buckets. "No rule" never means "open"; the bucket's own flag decides.
    */
-  private async assertReadable(
+  private async authorizeRead(
     req: Request,
     projectId: string,
+    userId: string | undefined,
     bucketName: string,
+    objectPath: string,
+  ): Promise<{ mode: StoragePolicyMode | null; cacheable: boolean }> {
+    const caller = storageCaller(req);
+    const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
+    if (mode) {
+      // Anon is refused by both authenticated-read and owner-only; only an end user's owner tag needs the stat.
+      if (mode !== 'public-read' && caller.kind === 'anon') this.access.assertCanRead(caller, mode, null, objectPath);
+      return { mode, cacheable: false };
+    }
+    let isPublic: boolean;
+    try {
+      const { minioBucket } = await this.storage.resolveBucket(projectId, userId, bucketName);
+      isPublic = await this.storage.bucketIsPublic(minioBucket);
+    } catch (err) {
+      // An unknown bucket stays "not found" for privileged callers; anyone else
+      // gets the same refusal as a private bucket, so names leak nothing.
+      if (isPrivileged(caller)) throw err;
+      throw new ForbiddenException('Bucket is private');
+    }
+    if (!isPublic && !isPrivileged(caller)) throw new ForbiddenException('Bucket is private');
+    return { mode: null, cacheable: isPublic };
+  }
+
+  /** Second half: the owner-only rule needs the object's metadata. Closes the stream when refusing. */
+  private assertReadable(
+    req: Request,
+    mode: StoragePolicyMode | null,
     objectPath: string,
     stat: { metaData?: Record<string, unknown> },
     stream: { destroy: (err?: Error) => unknown },
-  ): Promise<StoragePolicyMode | null> {
-    const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
-    if (!mode) return null;
+  ): void {
+    if (!mode) return;
     try {
       this.access.assertCanRead(storageCaller(req), mode, stat, objectPath);
     } catch (err) {
       stream.destroy();
       throw err;
     }
-    return mode;
   }
 
   @Get('buckets/:bucketName/objects/url')

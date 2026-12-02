@@ -57,7 +57,9 @@ function deps() {
     getPresignedUrl: jest.fn().mockResolvedValue({ url: 'signed', expiresIn: 3600 }),
     resolveBucket: jest.fn().mockResolvedValue({ project: { id: 'p1' }, minioBucket: 'bf-p-docs' }),
     statObjectIn: jest.fn().mockResolvedValue(null),
-    bucketIsPublic: jest.fn().mockResolvedValue(false),
+    // Public by default so the older cases keep exercising the happy path; the
+    // access matrix below sets it explicitly.
+    bucketIsPublic: jest.fn().mockResolvedValue(true),
   };
   const activity = { append: jest.fn().mockResolvedValue(undefined) };
   const transforms = {
@@ -287,8 +289,9 @@ describe('downloadObject', () => {
   it('marks a private bucket, or a key under a rule, private', async () => {
     const a = deps();
     a.storage.getObject.mockResolvedValue({ stream: sourceStream(), stat });
+    a.storage.bucketIsPublic.mockResolvedValue(false);
     const res1 = fakeRes();
-    await a.controller.downloadObject('p1', 'b', 'a.png', anonReq, undefined, res1);
+    await a.controller.downloadObject('p1', 'b', 'a.png', serviceReq, undefined, res1);
     expect(res1.headers['Cache-Control']).toBe('private, no-cache');
 
     const b = deps();
@@ -326,8 +329,9 @@ describe('downloadObject', () => {
       ForbiddenException,
     );
 
-    expect(access.assertCanRead).toHaveBeenCalledWith({ kind: 'anon' }, 'authenticated-read', stat, 'a.png');
-    expect(stream.destroy).toHaveBeenCalled();
+    // Refused before the object is opened: nothing to close, nothing learned.
+    expect(access.assertCanRead).toHaveBeenCalledWith({ kind: 'anon' }, 'authenticated-read', null, 'a.png');
+    expect(storage.getObject).not.toHaveBeenCalled();
     expect(stream.pipe).not.toHaveBeenCalled();
   });
 });
@@ -445,7 +449,7 @@ describe('renderObject', () => {
     await expect(
       controller.renderObject('p1', 'b', 'a.png', { width: '200' }, 'W/"abc-123"', anonReq, undefined, res),
     ).rejects.toThrow(ForbiddenException);
-    expect(stream.destroy).toHaveBeenCalled();
+    expect(storage.getObject).not.toHaveBeenCalled();
     expect(res.status).not.toHaveBeenCalledWith(304);
     expect(transforms.transform).not.toHaveBeenCalled();
   });
@@ -670,4 +674,82 @@ describe('withoutFolderName (#168)', () => {
     expect('name' in withoutFolderName({ name: '', prefix: 'avatars/' })).toBe(false);
     expect(withoutFolderName({ name: 'a.png', size: 3 })).toEqual({ name: 'a.png', size: 3 });
   });
+});
+
+// ── Who may read what: route x bucket x rule x caller ─────────────────────
+// Regression for the P0 where a private bucket with no rule was served to the
+// anon key ("no rule" was read as "open"). The key can reach the handler by
+// header or by ?apikey=; both leave the same request shape, anon.
+describe('read access matrix (download and render)', () => {
+  const stat = { etag: 'abc', size: 10, metaData: { 'content-type': 'image/png', owner: 'alice' } };
+  const noCaller = {} as any;
+
+  type Route = 'download' | 'render';
+  const callers: Record<string, any> = {
+    none: noCaller,
+    anon: anonReq,
+    authenticated: aliceReq,
+    service: serviceReq,
+    dashboard: dashboardReq,
+  };
+
+  async function call(route: Route, c: ReturnType<typeof deps>, req: any) {
+    const res = fakeRes();
+    const u = req === dashboardReq ? user : undefined;
+    if (route === 'download') await c.controller.downloadObject('p1', 'b', 'a.png', req, u, res);
+    else {
+      c.transforms.tryAcquire.mockReturnValue(jest.fn());
+      c.transforms.transform.mockReturnValue({ stream: { once: jest.fn(), pipe: jest.fn() }, contentType: 'image/png', format: 'png' });
+      await c.controller.renderObject('p1', 'b', 'a.png', { width: '10' }, undefined, req, u, res);
+    }
+    return res;
+  }
+
+  for (const route of ['download', 'render'] as Route[]) {
+    describe(route, () => {
+      it.each(['anon', 'authenticated', 'none'])('private bucket, no rule: %s is refused before the object is opened', async (who) => {
+        const c = deps();
+        c.storage.bucketIsPublic.mockResolvedValue(false);
+        c.storage.getObject.mockResolvedValue({ stream: sourceStream(), stat });
+        await expect(call(route, c, callers[who])).rejects.toThrow(ForbiddenException);
+        // A missing and an existing object must look the same to a refused caller.
+        expect(c.storage.getObject).not.toHaveBeenCalled();
+      });
+
+      it.each(['service', 'dashboard'])('private bucket, no rule: %s is served, never cacheable by a CDN', async (who) => {
+        const c = deps();
+        c.storage.bucketIsPublic.mockResolvedValue(false);
+        c.storage.getObject.mockResolvedValue({ stream: sourceStream(), stat });
+        const res = await call(route, c, callers[who]);
+        expect(c.storage.getObject).toHaveBeenCalled();
+        expect(String(res.headers['Cache-Control'])).toMatch(/^private/);
+      });
+
+      it.each(['anon', 'authenticated', 'service', 'dashboard'])('public bucket, no rule: %s is served and the CDN may cache it', async (who) => {
+        const c = deps();
+        c.storage.bucketIsPublic.mockResolvedValue(true);
+        c.storage.getObject.mockResolvedValue({ stream: sourceStream(), stat });
+        const res = await call(route, c, callers[who]);
+        expect(String(res.headers['Cache-Control'])).toMatch(/^public/);
+      });
+
+      it('private bucket with a rule: anon is still refused by the rule', async () => {
+        const c = deps();
+        c.storage.bucketIsPublic.mockResolvedValue(false);
+        c.access.resolveMode.mockResolvedValue('authenticated-read');
+        c.access.assertCanRead.mockImplementation(() => {
+          throw new ForbiddenException('signed-in users only');
+        });
+        await expect(call(route, c, anonReq)).rejects.toThrow(ForbiddenException);
+        expect(c.storage.getObject).not.toHaveBeenCalled();
+      });
+
+      it('a bucket the caller cannot resolve reads as private, not as 404', async () => {
+        const c = deps();
+        c.storage.resolveBucket.mockRejectedValue(new NotFoundException('Bucket not found'));
+        await expect(call(route, c, anonReq)).rejects.toThrow(ForbiddenException);
+        await expect(call(route, c, serviceReq)).rejects.toThrow(NotFoundException);
+      });
+    });
+  }
 });
