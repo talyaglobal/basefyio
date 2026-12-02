@@ -2158,6 +2158,18 @@ export interface AiUsageSummary {
   calls: number;
 }
 
+/** Who may open a direct database connection to a project, and whether TLS is required. */
+export interface NetworkRestriction {
+  enabled: boolean;
+  allowedCidrs: string[];
+  tlsRequired: boolean;
+  maxCidrs: number;
+  /** Whether the pooler applies the rules at all. */
+  enforced: boolean;
+  /** Whether the pooler is known to see real client addresses. */
+  clientAddressesVerified: boolean;
+}
+
 export interface AiProjectConfig {
   configured: boolean;
   provider: 'openai' | 'gemini' | 'claude' | null;

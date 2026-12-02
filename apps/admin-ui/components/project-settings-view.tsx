@@ -7,13 +7,14 @@ import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import type { AiProjectConfig, AiUsageSummary, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
+import type { AiProjectConfig, AiUsageSummary, NetworkRestriction, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -297,6 +298,7 @@ export function ProjectSettingsView() {
       />
 
       <AiProviderCard projectId={project.id} />
+      <NetworkAccessCard projectId={project.id} />
 
       <TransferTeamCard
         projectId={project.id}
@@ -610,6 +612,115 @@ function MaxRowsCard({
         </Select>
         {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
       </div>
+    </section>
+  );
+}
+
+/** Who may open a direct database connection to this project, and whether it must use TLS. */
+function NetworkAccessCard({ projectId }: { projectId: string }) {
+  const [rule, setRule] = useState<NetworkRestriction | null>(null);
+  const [enabled, setEnabled] = useState(false);
+  const [tlsRequired, setTlsRequired] = useState(false);
+  const [ranges, setRanges] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.networkRestrictions
+      .get(projectId)
+      .then((r) => {
+        setRule(r);
+        setEnabled(r.enabled);
+        setTlsRequired(r.tlsRequired);
+        setRanges(r.allowedCidrs.join('\n'));
+      })
+      .catch(() => setRule(null));
+  }, [projectId]);
+
+  const list = () =>
+    ranges
+      .split(/[\s,]+/)
+      .map((r) => r.trim())
+      .filter(Boolean);
+
+  async function save(confirmLockout = false) {
+    setSaving(true);
+    try {
+      const saved = await api.networkRestrictions.set(projectId, {
+        enabled,
+        allowedCidrs: list(),
+        tlsRequired,
+        ...(confirmLockout ? { confirmLockout: true } : {}),
+      });
+      setRule(saved);
+      setRanges(saved.allowedCidrs.join('\n'));
+      toast.success('Network access saved');
+    } catch (err: any) {
+      if (!confirmLockout && /lock yourself out/i.test(err?.message ?? '')) {
+        setSaving(false);
+        const ok = await confirmDialog({
+          title: 'Lock yourself out?',
+          description: err.message,
+          confirmText: 'Save anyway',
+          destructive: true,
+        });
+        if (ok) await save(true);
+        return;
+      }
+      toast.error(err?.message || 'Could not save network access');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!rule) return null;
+  const unverified = enabled && list().length > 0 && !rule.clientAddressesVerified;
+
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-6" data-tour="project-settings-network">
+      <div>
+        <h2 className="text-lg font-semibold">Network access</h2>
+        <p className="text-sm text-muted-foreground">
+          Limit which addresses may open a direct database connection to this project, and require TLS. The
+          dashboard, the API and the platform&apos;s own access are never blocked by these rules.
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="net-enabled">Restrict direct connections</Label>
+        <Switch id="net-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={saving} aria-label="Restrict direct connections" />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="net-ranges">Allowed addresses</Label>
+        <Textarea
+          id="net-ranges"
+          value={ranges}
+          onChange={(e) => setRanges(e.target.value)}
+          placeholder={'203.0.113.7\n198.51.100.0/24'}
+          rows={4}
+          disabled={saving || !enabled}
+        />
+        <p className="text-xs text-muted-foreground">
+          One IPv4 or IPv6 address or range (CIDR) per line, up to {rule.maxCidrs}. Leave empty to allow every address.
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="net-tls">Require TLS</Label>
+        <Switch id="net-tls" checked={tlsRequired} onCheckedChange={setTlsRequired} disabled={saving} aria-label="Require TLS" />
+      </div>
+      {!rule.enforced && (
+        <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+          These rules are saved, but the database pooler is not applying them yet on this installation.
+        </p>
+      )}
+      {rule.enforced && unverified && (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          The pooler does not yet see the real address of each client, so an address list cannot tell clients apart.
+          The TLS requirement is enforced.
+        </p>
+      )}
+      <Button onClick={() => void save()} disabled={saving}>
+        {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+        Save network access
+      </Button>
     </section>
   );
 }

@@ -58,6 +58,7 @@ import type {
   ProjectApiKeys,
   AiProjectConfig,
   AiUsageSummary,
+  NetworkRestriction,
   RealmUserDetail,
   RealmSession,
   RealmSessionFull,
@@ -3019,6 +3020,21 @@ export const api = {
     delete(id: string) {
       return request<{ success: boolean }>(`/project-folders/${id}`, {
         method: 'DELETE',
+      });
+    },
+  },
+
+  networkRestrictions: {
+    get(projectId: string) {
+      return request<NetworkRestriction>(`/projects/${projectId}/network-restrictions`);
+    },
+    set(
+      projectId: string,
+      body: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean; confirmLockout?: boolean },
+    ) {
+      return request<NetworkRestriction>(`/projects/${projectId}/network-restrictions`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
       });
     },
   },
