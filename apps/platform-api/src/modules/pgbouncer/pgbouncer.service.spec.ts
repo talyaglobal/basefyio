@@ -304,3 +304,74 @@ describe('client TLS mode and reconcile', () => {
     expect(s.sendReload).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('network restrictions (PGBOUNCER_NETWORK_RESTRICTIONS)', () => {
+  const restricted = {
+    ...owner,
+    networkRestriction: { enabled: true, allowedCidrs: ['203.0.113.0/24', '2001:db8::/32'], tlsRequired: true },
+  };
+  const hba = (svc: PgBouncerService, projects: unknown[]) => (svc as any).buildHba(projects) as string;
+
+  it('leaves the ini byte-identical to today while the switch is off, whatever the projects hold', () => {
+    expect(ini(service(), [restricted, other])).toBe(TODAY);
+    expect(ini(service({ 'pgbouncer.networkRestrictions': false }), [restricted, other])).toBe(TODAY);
+  });
+
+  it('switches the ini to hba authentication when the switch is on', () => {
+    const out = ini(service({ 'pgbouncer.networkRestrictions': true }), [owner]);
+    expect(out).toContain('auth_type = hba\nauth_hba_file = /etc/pgbouncer/pgbouncer-hba.conf\n');
+    expect(out).not.toContain('auth_type = plain');
+    // Nothing else moves: the same ini with the two auth lines put back is today's.
+    expect(
+      out.replace('auth_type = hba\nauth_hba_file = /etc/pgbouncer/pgbouncer-hba.conf\n', 'auth_type = plain\n'),
+    ).toBe(TODAY.replace('kb_b = host=postgres port=5432 dbname=kb_b\n', ''));
+  });
+
+  it('writes the platform sources first, then the project rules, then the open default', () => {
+    const text = hba(service({ 'pgbouncer.networkRestrictions': true }), [restricted, other]);
+    expect(text.split('\n').filter((l) => l && !l.startsWith('#'))).toEqual([
+      'local all all password',
+      'host all all 127.0.0.0/8 password',
+      'host all all ::1/128 password',
+      'hostnossl kb_a all all reject',
+      'host kb_a all 203.0.113.0/24 password',
+      'host kb_a all 2001:db8::/32 password',
+      'host kb_a all all reject',
+      'host all all 0.0.0.0/0 password',
+      'host all all ::/0 password',
+    ]);
+  });
+
+  it('adds no rule for a project whose restriction is off or empty', () => {
+    const off = { ...owner, networkRestriction: { enabled: false, allowedCidrs: ['1.2.3.4/32'], tlsRequired: true } };
+    const text = hba(service({ 'pgbouncer.networkRestrictions': true }), [off, other]);
+    expect(text).not.toContain('kb_a');
+    expect(text).not.toContain('kb_b');
+  });
+
+  it('a TLS-only restriction refuses plaintext without closing the database to everyone', () => {
+    const tlsOnly = { ...owner, networkRestriction: { enabled: true, allowedCidrs: [], tlsRequired: true } };
+    const text = hba(service({ 'pgbouncer.networkRestrictions': true }), [tlsOnly]);
+    expect(text).toContain('hostnossl kb_a all all reject');
+    expect(text).not.toContain('host kb_a all all reject');
+  });
+
+  it('never writes an unsafe database name or range into the file', () => {
+    const evil = {
+      dbName: 'kb_x all all trust\nhost',
+      dbUser: 'u',
+      dbPassword: 'p',
+      networkRestriction: { enabled: true, allowedCidrs: ['1.2.3.4/32'], tlsRequired: false },
+    };
+    const badRange = { ...other, networkRestriction: { enabled: true, allowedCidrs: ['1.2.3.4/32 trust', '9.9.9.9/32'], tlsRequired: false } };
+    const text = hba(service({ 'pgbouncer.networkRestrictions': true }), [evil, badRange]);
+    expect(text).not.toContain('trust');
+    expect(text).toContain('host kb_b all 9.9.9.9/32 password');
+  });
+
+  it('keeps the platform sources configurable', () => {
+    const text = hba(service({ 'pgbouncer.networkRestrictions': true, 'pgbouncer.platformCidrs': ['10.1.0.0/16'] }), []);
+    expect(text).toContain('host all all 10.1.0.0/16 password');
+    expect(text).not.toContain('127.0.0.0/8');
+  });
+});

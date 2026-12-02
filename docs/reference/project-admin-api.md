@@ -668,6 +668,19 @@ A verification record has `id`, `projectId`, `trigger`, `status` (`RUNNING`, `PA
 `finishedAt` and `durationMs`. Only one verification runs at a time per API instance (409 while one
 is running). Configuration and the schedule: [../BACKUP_OFFSITE_AND_VERIFICATION.md](../ops/backup-offsite-and-verification.md).
 
+## Network access to the database
+
+Who may open a direct database connection (through the pooler) to a project, and whether that connection must use TLS. Both routes need a signed-in session; an API token cannot read or change this.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/projects/:id/network-restrictions` | session | The project's rules: `enabled`, `allowedCidrs`, `tlsRequired`, plus `enforced` (whether the pooler applies rules at all) and `clientAddressesVerified` (whether the pooler is known to see real client addresses). Any team member may read it |
+| PUT | `/api/projects/:id/network-restrictions` | session | Body `{ "enabled": true, "allowedCidrs": ["203.0.113.0/24"], "tlsRequired": true, "confirmLockout": false }`. Needs the credentials permission. At most 50 IPv4 or IPv6 ranges; a bare address means a single host. A list that does not contain the caller's own address is refused with `error: "would_lock_out"` unless `confirmLockout` is `true` |
+
+The platform's own access (the API's pooler sidecar) is never subject to these rules. Rules take effect on the
+pooler only when the operator turns on `PGBOUNCER_NETWORK_RESTRICTIONS`; until the pooler sees real client
+addresses the allowlist cannot tell clients apart. See [Network restrictions](../ops/network-restrictions.md).
+
 ## Preview branches
 
 | Method | Path | Tier | Purpose |

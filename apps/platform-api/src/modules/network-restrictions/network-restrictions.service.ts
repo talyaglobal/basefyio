@@ -1,0 +1,109 @@
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../../prisma/prisma.service';
+import { roleAllows } from '../teams/role-permissions';
+import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
+import { ipInAny, MAX_ALLOWED_CIDRS, parseCidrList } from './cidr';
+
+export interface NetworkRestrictionView {
+  enabled: boolean;
+  allowedCidrs: string[];
+  tlsRequired: boolean;
+  maxCidrs: number;
+  /** Whether the pooler enforces these rules at all (PGBOUNCER_NETWORK_RESTRICTIONS). */
+  enforced: boolean;
+  /**
+   * Whether the pooler is known to see real client addresses. Behind a shared load balancer or proxy
+   * it sees the proxy's address, so an allowlist cannot tell clients apart: said plainly in the dashboard.
+   */
+  clientAddressesVerified: boolean;
+}
+
+/**
+ * Per-project network access to the database: an IP allowlist and a TLS requirement for direct
+ * connections through the pooler. This service stores and validates the rules; the pooler applies them
+ * only while PGBOUNCER_NETWORK_RESTRICTIONS is on, and the platform's own access never goes through them.
+ */
+@Injectable()
+export class NetworkRestrictionsService {
+  private readonly logger = new Logger(NetworkRestrictionsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+    private readonly pooler: PgBouncerService,
+  ) {}
+
+  async get(projectId: string, userId: string): Promise<NetworkRestrictionView> {
+    await this.access(projectId, userId, false);
+    const row = await this.prisma.projectNetworkRestriction.findUnique({ where: { projectId } });
+    return this.view(row);
+  }
+
+  async set(
+    projectId: string,
+    userId: string,
+    body: { enabled?: unknown; allowedCidrs?: unknown; tlsRequired?: unknown; confirmLockout?: unknown },
+    callerIp: string | null,
+  ): Promise<NetworkRestrictionView> {
+    await this.access(projectId, userId, true);
+    if (typeof body?.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
+    if (body.tlsRequired !== undefined && typeof body.tlsRequired !== 'boolean') {
+      throw new BadRequestException('tlsRequired must be true or false');
+    }
+    const parsed = parseCidrList(body.allowedCidrs ?? []);
+    if (parsed.error) throw new BadRequestException(`allowedCidrs: ${parsed.error}`);
+    const tlsRequired = body.tlsRequired === true;
+
+    // A list that would shut the person out of their own database is refused unless they say they mean it.
+    if (body.enabled && parsed.cidrs.length > 0 && callerIp && !ipInAny(callerIp, parsed.cidrs) && body.confirmLockout !== true) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'would_lock_out',
+        message: `Your current address (${callerIp}) is not in this list. Add it, or confirm that you want to lock yourself out.`,
+      });
+    }
+
+    const row = await this.prisma.projectNetworkRestriction.upsert({
+      where: { projectId },
+      create: { projectId, enabled: body.enabled, allowedCidrs: parsed.cidrs, tlsRequired, updatedBy: userId },
+      update: { enabled: body.enabled, allowedCidrs: parsed.cidrs, tlsRequired, updatedBy: userId },
+    });
+    this.logger.log(
+      `network restriction for ${projectId} set by ${userId}: enabled=${row.enabled} ranges=${row.allowedCidrs.length} tls=${row.tlsRequired}`,
+    );
+    // Apply it now. A pooler that cannot be reloaded keeps its old rules; the periodic reconcile catches up.
+    try {
+      await this.pooler.regenerateConfig();
+    } catch (err: any) {
+      this.logger.warn(`pooler config not refreshed after a network restriction change: ${err?.message}`);
+    }
+    return this.view(row);
+  }
+
+  private view(row: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean } | null): NetworkRestrictionView {
+    return {
+      enabled: row?.enabled ?? false,
+      allowedCidrs: row?.allowedCidrs ?? [],
+      tlsRequired: row?.tlsRequired ?? false,
+      maxCidrs: MAX_ALLOWED_CIDRS,
+      enforced: this.config.get<boolean>('pgbouncer.networkRestrictions') === true,
+      clientAddressesVerified: this.config.get<boolean>('pgbouncer.clientAddressesVerified') === true,
+    };
+  }
+
+  private async access(projectId: string, userId: string, manage: boolean) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { teamId: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const member = project.teamId
+      ? await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } } })
+      : null;
+    if (!member) throw new ForbiddenException("Not a member of this project's team");
+    if (manage && !(await roleAllows(this.prisma, project.teamId, member.role, 'canResetDbPassword'))) {
+      throw new ForbiddenException("Your role cannot change this project's network access (it needs the credentials permission)");
+    }
+  }
+}

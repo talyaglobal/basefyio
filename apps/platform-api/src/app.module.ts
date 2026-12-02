@@ -40,6 +40,7 @@ import { RedisModule } from './modules/redis/redis.module';
 import { RedisService } from './modules/redis/redis.service';
 import { RedisThrottlerStorage } from './common/throttling/redis-throttler-storage';
 import { AiModule } from './modules/ai/ai.module';
+import { NetworkRestrictionsModule } from './modules/network-restrictions/network-restrictions.module';
 import { StripeModule } from './modules/stripe/stripe.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { QuickbooksModule } from './modules/quickbooks/quickbooks.module';
@@ -143,6 +144,7 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     TeamIntegrationsModule,
     RedisModule,
     AiModule,
+    NetworkRestrictionsModule,
     StripeModule,
     BillingModule,
     QuickbooksModule,

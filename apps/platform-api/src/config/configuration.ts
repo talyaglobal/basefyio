@@ -146,6 +146,19 @@ export default () => {
     /** Also cap client connections per database (PgBouncer 1.24+, verified at runtime before it is written). */
     dbClientLimits: process.env.PGBOUNCER_DB_CLIENT_LIMITS === 'true',
     /**
+     * Enforce each project's network allowlist and TLS requirement at the pooler (auth_type = hba).
+     * Off (the default) leaves pgbouncer.ini exactly as before. Only meaningful when the pooler sees real
+     * client addresses; see docs/ops/network-restrictions.md.
+     */
+    networkRestrictions: process.env.PGBOUNCER_NETWORK_RESTRICTIONS === 'true',
+    /** Set only once the pooler is known to see real client addresses (PROXY protocol or a direct load balancer). */
+    clientAddressesVerified: process.env.PGBOUNCER_CLIENT_ADDRESSES_VERIFIED === 'true',
+    /** Source ranges that always reach every database (the API's own pooler sidecar). Comma separated. */
+    platformCidrs: (process.env.PGBOUNCER_PLATFORM_CIDRS || '127.0.0.0/8,::1/128')
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean),
+    /**
      * server_reset_query, run in transaction mode too (server_reset_query_always).
      * `RESET ALL` stops one client's session SET (e.g. default_transaction_read_only)
      * from reaching the next client of the same pool. Unset = no reset, as before.

@@ -1,0 +1,81 @@
+jest.mock('../teams/role-permissions', () => ({ roleAllows: jest.fn().mockResolvedValue(true) }));
+jest.mock('../pgbouncer/pgbouncer.service', () => ({ PgBouncerService: class {} }));
+jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
+
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NetworkRestrictionsService } from './network-restrictions.service';
+import { roleAllows } from '../teams/role-permissions';
+
+function make(opts: { project?: any; member?: any; cfg?: Record<string, unknown>; regenerate?: jest.Mock } = {}) {
+  const upsert = jest.fn(async ({ create }: any) => ({ ...create }));
+  const prisma: any = {
+    project: { findFirst: jest.fn().mockResolvedValue('project' in opts ? opts.project : { teamId: 't1' }) },
+    teamMember: { findUnique: jest.fn().mockResolvedValue('member' in opts ? opts.member : { role: 'OWNER' }) },
+    projectNetworkRestriction: { findUnique: jest.fn().mockResolvedValue(null), upsert },
+  };
+  const regenerate = opts.regenerate ?? jest.fn().mockResolvedValue(undefined);
+  const svc = new NetworkRestrictionsService(prisma, { get: (k: string) => opts.cfg?.[k] } as any, { regenerateConfig: regenerate } as any);
+  return { svc, prisma, upsert, regenerate };
+}
+
+describe('NetworkRestrictionsService', () => {
+  beforeEach(() => (roleAllows as jest.Mock).mockResolvedValue(true));
+
+  it('reads the defaults for a project with no rules', async () => {
+    const { svc } = make({ cfg: { 'pgbouncer.networkRestrictions': true } });
+    expect(await svc.get('p1', 'u1')).toMatchObject({ enabled: false, allowedCidrs: [], tlsRequired: false, enforced: true, clientAddressesVerified: false });
+  });
+
+  it('refuses a caller who is not on the team', async () => {
+    await expect(make({ member: null }).svc.get('p1', 'u1')).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses an unknown project', async () => {
+    await expect(make({ project: null }).svc.get('p1', 'u1')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuses a role without the credentials permission', async () => {
+    (roleAllows as jest.Mock).mockResolvedValue(false);
+    await expect(make().svc.set('p1', 'u1', { enabled: true, allowedCidrs: [] }, null)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('stores normalised ranges and refreshes the pooler', async () => {
+    const { svc, upsert, regenerate } = make();
+    const out = await svc.set('p1', 'u1', { enabled: true, allowedCidrs: ['203.0.113.7', '10.0.0.0/8'], tlsRequired: true }, '203.0.113.7');
+    expect(upsert.mock.calls[0][0].create).toMatchObject({ projectId: 'p1', enabled: true, allowedCidrs: ['203.0.113.7/32', '10.0.0.0/8'], tlsRequired: true, updatedBy: 'u1' });
+    expect(out.allowedCidrs).toEqual(['203.0.113.7/32', '10.0.0.0/8']);
+    expect(regenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [{ enabled: 'yes', allowedCidrs: [] }, /enabled/],
+    [{ enabled: true, allowedCidrs: ['not-an-ip'] }, /allowedCidrs/],
+    [{ enabled: true, allowedCidrs: 'x' }, /allowedCidrs/],
+    [{ enabled: true, allowedCidrs: [], tlsRequired: 'x' }, /tlsRequired/],
+  ])('rejects bad input %j', async (body, message) => {
+    await expect(make().svc.set('p1', 'u1', body as any, null)).rejects.toThrow(message);
+  });
+
+  it('refuses a list that locks the caller out unless they confirm', async () => {
+    const { svc, upsert } = make();
+    const err: any = await svc.set('p1', 'u1', { enabled: true, allowedCidrs: ['198.51.100.0/24'] }, '203.0.113.7').catch((e) => e);
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect(err.getResponse()).toMatchObject({ error: 'would_lock_out' });
+    expect(upsert).not.toHaveBeenCalled();
+    await svc.set('p1', 'u1', { enabled: true, allowedCidrs: ['198.51.100.0/24'], confirmLockout: true }, '203.0.113.7');
+    expect(upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not lock-check a disabled rule set or an empty list', async () => {
+    const { svc, upsert } = make();
+    await svc.set('p1', 'u1', { enabled: false, allowedCidrs: ['198.51.100.0/24'] }, '203.0.113.7');
+    await svc.set('p1', 'u1', { enabled: true, allowedCidrs: [], tlsRequired: true }, '203.0.113.7');
+    expect(upsert).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the saved rules when the pooler cannot be refreshed', async () => {
+    const { svc, upsert } = make({ regenerate: jest.fn().mockRejectedValue(new Error('no pooler')) });
+    await expect(svc.set('p1', 'u1', { enabled: true, allowedCidrs: [] }, null)).resolves.toMatchObject({ enabled: true });
+    expect(upsert).toHaveBeenCalledTimes(1);
+  });
+});
