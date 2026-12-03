@@ -1362,6 +1362,15 @@ export interface PitrRecoveryWindow {
   baseBackupCount: number;
   walSegmentCount: number;
   retentionDays: number;
+  /**
+   * `docker`: self-hosted compose driver. `cluster`: the platform's continuous
+   * backup archive (every instant in the window is exact). `unavailable`:
+   * exact recovery is switched off on this platform. Absent on older APIs.
+   */
+  mode?: 'docker' | 'cluster' | 'unavailable';
+  exactRecovery?: boolean;
+  /** Cluster mode: whether the change log archive is current (null when unknown). */
+  archivingHealthy?: boolean | null;
 }
 
 /** A point-in-time restore running in the background. */

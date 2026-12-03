@@ -191,6 +191,8 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
   }, [job, load]);
 
   const ready = !!window?.earliest;
+  const mode = window?.mode ?? 'docker';
+  const clusterMode = mode === 'cluster';
 
   // Before the first physical base there is nothing to replay onto, so a target
   // that early lands on the nearest snapshot instead of the exact instant.
@@ -281,11 +283,16 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Reading recovery window…
         </div>
+      ) : mode === 'unavailable' ? (
+        <div className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+          Exact point-in-time recovery is not available on this platform right now. Your database is still backed
+          up every night; restore one of those backups from the list on this page.
+        </div>
       ) : !ready ? (
         <div className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-          No base backup has been taken yet. Base backups are taken automatically every night (they cover the whole
-          cluster, so they cannot be started per project); recovery becomes available once
-          the first one completes.
+          {clusterMode
+            ? 'The platform has not completed its first backup in this retention window yet, so there is no point to recover to. Recovery becomes available once it completes.'
+            : 'No base backup has been taken yet. Base backups are taken automatically every night (they cover the whole cluster, so they cannot be started per project); recovery becomes available once the first one completes.'}
         </div>
       ) : (
         <>
@@ -294,14 +301,23 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
               <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Earliest</p>
               <p className="text-sm font-medium">{fmt(window!.earliest)}</p>
             </div>
-            <div className="rounded-lg border bg-muted/30 px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                Exact from
-              </p>
-              <p className="text-sm font-medium">
-                {window!.continuousFrom ? fmt(window!.continuousFrom) : 'Not yet'}
-              </p>
-            </div>
+            {clusterMode ? (
+              <div className="rounded-lg border bg-muted/30 px-3 py-2">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Change log</p>
+                <p className="text-sm font-medium">
+                  {window!.archivingHealthy === false ? 'Delayed' : window!.archivingHealthy ? 'Current' : 'Unknown'}
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-lg border bg-muted/30 px-3 py-2">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                  Exact from
+                </p>
+                <p className="text-sm font-medium">
+                  {window!.continuousFrom ? fmt(window!.continuousFrom) : 'Not yet'}
+                </p>
+              </div>
+            )}
             <div className="rounded-lg border bg-muted/30 px-3 py-2">
               <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Latest</p>
               <p className="text-sm font-medium">{fmt(window!.latest)}</p>
@@ -353,10 +369,17 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
             </p>
           )}
 
+          {clusterMode && window!.archivingHealthy === false && (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+              The change log archive is running behind, so the latest recoverable moment is older than usual. Our team
+              is notified automatically.
+            </p>
+          )}
+
           <p className="text-xs text-muted-foreground">
-            {window!.baseBackupCount} base backup{window!.baseBackupCount === 1 ? '' : 's'} ·{' '}
-            {window!.walSegmentCount} archived change segment
-            {window!.walSegmentCount === 1 ? '' : 's'}
+            {clusterMode
+              ? `${window!.baseBackupCount} platform backup${window!.baseBackupCount === 1 ? '' : 's'} in the window · every moment between earliest and latest is recovered exactly`
+              : `${window!.baseBackupCount} base backup${window!.baseBackupCount === 1 ? '' : 's'} · ${window!.walSegmentCount} archived change segment${window!.walSegmentCount === 1 ? '' : 's'}`}
           </p>
         </>
       )}
@@ -381,7 +404,10 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
                 <>
                   This replaces the current contents of the database with its state at{' '}
                   <strong>{target ? formatDateTime(target) : '—'}</strong> ({timeZone}). Anything written
-                  after that moment is lost. Consider exporting a backup first.
+                  after that moment is lost.{' '}
+                  {clusterMode
+                    ? 'A copy of the current database is saved first, and you can undo the restore by recovering to the moment just before it started.'
+                    : 'Consider exporting a backup first.'}
                 </>
               )}
             </DialogDescription>

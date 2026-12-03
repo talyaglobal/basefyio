@@ -430,6 +430,28 @@ Point-in-time recovery uses volumes only the production file defines; see
 | `PITR_RECOVERY_MEMORY_MB` / `PITR_RECOVERY_CPU_MILLIS` | `1024` / `1000` | no / no | Memory cap and CPU share (1000 = one core) of the throwaway recovery container. |
 | `PITR_ATOMIC_MAX_OBJECTS` | `4000` | no / no | Dumps up to this many objects are loaded in one transaction (all or nothing); larger ones object by object. |
 | `POSTGRES_WAL_ARCHIVE_DIR` | `/var/lib/postgresql/wal_archive` | no / no | Where Postgres archives finished WAL segments (the prod file mounts a volume there). |
+
+**On Kubernetes** (CloudNativePG archives WAL and daily base backups of the whole server) the compose
+loops above (WAL spool shipping, nightly `pg_basebackup` and per-project dumps, Docker scratch sweep)
+do not run, and the "run a cluster base backup" action is refused. Exact per-project recovery there
+uses one Kubernetes Job on a reused volume and is **off unless `PITR_CLUSTER_MODE=on`**.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PITR_PLATFORM` | detected | `kubernetes` or `docker` forces the platform; otherwise a pod is recognised by `KUBERNETES_SERVICE_HOST`. |
+| `PITR_CLUSTER_MODE` | `off` | `on` turns on the Kubernetes restore driver. Off: the dashboard says exact recovery is not available and restores answer 503. |
+| `PITR_JOB_IMAGE` | empty | Image of the restore Job: the cluster's CNPG operand image (PostgreSQL 16, the same extensions, barman-cloud). Empty refuses restores. |
+| `PITR_CLUSTER_NAMESPACE` | `basefyio-restore` | Namespace of the Job, its volume, its Service and its quota. |
+| `PITR_CLUSTER_SCRATCH_CLAIM` / `PITR_CLUSTER_SCRATCH_GI` | `pitr-restore-scratch` / `120` | The reused volume and its size. A server that would not fit (total size x 1.15 + 5 GiB) is refused before anything starts. |
+| `PITR_CLUSTER_SERVICE` | `pitr-restore` | Service in front of the Job's pod; ready only once recovery has promoted. |
+| `PITR_ARCHIVE_ENDPOINT` / `PITR_ARCHIVE_BUCKET` / `PITR_ARCHIVE_SERVER` | in-cluster MinIO / `basefyio-pg-backups` / `pg` | The barman object store and server folder. The API lists `<server>/base/` to compute the window. |
+| `PITR_ARCHIVE_SECRET` | `pitr-archive-readonly` | Secret in the restore namespace with `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` of a read-only archive user. |
+| `PITR_ARCHIVE_RETENTION_DAYS` | `14` | Retention shown in the dashboard (CNPG's `retentionPolicy`). |
+| `PITR_JOB_CPU_REQUEST` / `PITR_JOB_CPU_LIMIT` / `PITR_JOB_MEMORY_REQUEST` / `PITR_JOB_MEMORY_LIMIT` | `500m` / `2` / `1Gi` / `3Gi` | Resources of the restore Job. |
+| `PITR_CLUSTER_RECOVERY_WAIT_MINUTES` | `150` | How long restoring the base and replaying WAL may take. With this driver `PITR_RESTORE_TIMEOUT_MINUTES` defaults to `240`. |
+| `PITR_CLUSTER_MAX_AGE_HOURS` | `6` | The sweeper deletes any restore Job older than this, and earlier any Job whose run is not running. |
+| `PITR_CLUSTER_DB_USER` / `PITR_CLUSTER_DB_PASSWORD` | `POSTGRES_USER` / `POSTGRES_PASSWORD` | Login for the recovered server (the role and password restored from the archive). |
+| `PITR_ROLLBACK_RETENTION_DAYS` | `7` | How long the copy of a database taken just before a restore is kept (`bf-platform-pitr/<project>/pre-restore/`). |
 | `DISK_PROBE_DATA_PATH` | `/` | no / no | Path whose filesystem carries Docker's data (Admin console → server disk). |
 | `DISK_PROBE_SYSTEM_PATH` | `/host/system` | no / no | Bind-mounted empty host directory used to measure the system disk. |
 | `DISK_WARN_PERCENT` / `DISK_CRITICAL_PERCENT` | `80` / `90` | no / no | Disk usage thresholds for the warning and critical states. |
