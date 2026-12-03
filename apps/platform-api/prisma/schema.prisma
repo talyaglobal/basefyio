@@ -366,6 +366,7 @@ model Project {
   authConfig          ProjectAuthConfig?
   aiConfig            ProjectAiConfig?
   networkRestriction  ProjectNetworkRestriction?
+  customDomains       ProjectCustomDomain[]
   activityLogs        ProjectActivityLog[]
   infrastructure      ProjectInfrastructure?
   dataPlane           DataPlaneProvisioning?
@@ -605,6 +606,33 @@ model ProjectNetworkRestriction {
   project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@map("project_network_restrictions")
+}
+
+/// A hostname of the project's own that serves the project's API (feedback #1). Status moves
+/// pending_dns -> verified -> issuing -> active, or to failed; see custom-domains/domain-state.ts.
+/// Nothing is served on it until the cluster has an Ingress and certificate for it.
+model ProjectCustomDomain {
+  id                String    @id @default(uuid())
+  projectId         String    @map("project_id")
+  hostname          String    @unique
+  /// "custom" (the customer's own zone, ownership proven by TXT) or "platform" (<name>.<platform suffix>).
+  kind              String    @default("custom")
+  status            String    @default("pending_dns")
+  verificationToken String    @map("verification_token")
+  /// Result of the last DNS check: { txt: boolean, route: boolean, detail?: string }.
+  lastCheck         Json?     @map("last_check")
+  lastCheckedAt     DateTime? @map("last_checked_at")
+  lastError         String?   @map("last_error")
+  verifiedAt        DateTime? @map("verified_at")
+  activatedAt       DateTime? @map("activated_at")
+  createdBy         String?   @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  project           Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([status])
+  @@map("project_custom_domains")
 }
 
 model ProjectAuthConfig {
