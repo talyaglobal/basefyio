@@ -106,7 +106,7 @@ export function pitrClusterSettings(env: Env = process.env): PitrClusterSettings
     archiveEndpoint: (env.PITR_ARCHIVE_ENDPOINT || 'http://minio.basefyio-data.svc.cluster.local:9000').trim(),
     archiveBucket: dnsLabel(env, 'PITR_ARCHIVE_BUCKET', 'basefyio-pg-backups'),
     archiveServer: dnsLabel(env, 'PITR_ARCHIVE_SERVER', 'pg'),
-    retentionDays: intFrom(env, 'PITR_ARCHIVE_RETENTION_DAYS', 14),
+    retentionDays: intFrom(env, 'PITR_ARCHIVE_RETENTION_DAYS', 7),
     resources: {
       requests: {
         cpu: quantity(env, 'PITR_JOB_CPU_REQUEST', '500m'),
