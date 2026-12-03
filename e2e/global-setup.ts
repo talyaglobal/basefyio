@@ -102,6 +102,9 @@ export default async function globalSetup(config: FullConfig) {
   await context.addInitScript(() => {
     try {
       window.localStorage.setItem('basefyio_tours_auto', 'off');
+      // The "What's New" card opens for every release date and can sit over a button a spec
+      // clicks (it covered Run on the SQL page). No spec is about it, so it starts dismissed.
+      window.localStorage.setItem('basefyio_changelog_popup_dismissed', '2999-12-31');
     } catch {
       /* storage unavailable */
     }
@@ -112,7 +115,10 @@ export default async function globalSetup(config: FullConfig) {
   await page.locator('input[type="password"]').first().fill(password);
   await page.getByRole('button', { name: /^sign in$/i }).first().click();
   await page.waitForURL(/\/dashboard/, { timeout: 45_000 });
-  await page.evaluate(() => window.localStorage.setItem('basefyio_tours_auto', 'off'));
+  await page.evaluate(() => {
+    window.localStorage.setItem('basefyio_tours_auto', 'off');
+    window.localStorage.setItem('basefyio_changelog_popup_dismissed', '2999-12-31');
+  });
   await page.context().storageState({ path: STATE_FILE });
   await browser.close();
   console.log(`e2e: signed in as ${email}; project ${project.id}; organization ${process.env.E2E_ORG_ID}`);
