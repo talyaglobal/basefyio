@@ -14,6 +14,7 @@ const alertVariants = cva('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-m
   } },
   defaultVariants: { variant: 'info' },
 });
+const TITLE: Record<string, string> = { success: 'text-success-text', warning: 'text-warning-text', danger: 'text-danger-text', info: 'text-info-text', neutral: 'text-neutral-text' };
 const ICON: Record<string, LucideIcon> = { success: CircleCheck, warning: TriangleAlert, danger: OctagonAlert, info: Info, neutral: CirclePause };
 
 export function Alert({ variant = 'info', title, children, action, className }: VariantProps<typeof alertVariants> & { title: React.ReactNode; children?: React.ReactNode; action?: React.ReactNode; className?: string }) {
@@ -23,7 +24,7 @@ export function Alert({ variant = 'info', title, children, action, className }: 
     <div role={urgent ? 'alert' : 'status'} className={cn(alertVariants({ variant }), className)}>
       <Icon className="size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-[1_1_320px] text-body-sm text-foreground">
-        <b className={cn('font-semibold', `text-${variant}-text`)}>{title}</b> {children}
+        <b className={cn('font-semibold', TITLE[variant ?? 'info'])}>{title}</b> {children}
       </div>
       {action}
     </div>
