@@ -1,3 +1,4 @@
+import { restrictSqlExecFunctionsSql } from './restrict-sql-exec';
 import {
   Injectable,
   Logger,
@@ -3663,6 +3664,13 @@ export class ProjectsService implements OnApplicationBootstrap {
       await projectClient.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO "${sanitizedUser}"`);
       await projectClient.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO "${sanitizedUser}"`);
       await projectClient.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO "${sanitizedUser}"`);
+      // Browser-shippable roles may not call functions that run their argument as SQL.
+      // Best effort: only a superuser connection can change pg_catalog functions.
+      try {
+        await projectClient.query(restrictSqlExecFunctionsSql(sanitizedUser));
+      } catch (err: any) {
+        this.logger.warn(`Could not restrict SQL-executing functions in "${sanitizedDb}": ${err.message}`);
+      }
     } finally {
       projectClient.release();
       await projectPool.end();
