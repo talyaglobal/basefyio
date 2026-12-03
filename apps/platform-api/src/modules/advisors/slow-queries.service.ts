@@ -29,7 +29,16 @@ const ENABLE_SQL = 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements;';
 export class SlowQueriesService {
   constructor(private readonly db: ProjectDatabaseService) {}
 
-  report(projectId: string, userId: string): Promise<SlowQueryReport> {
+  async report(projectId: string, userId: string): Promise<SlowQueryReport> {
+    const first = await this.db.withProjectDb(projectId, userId, (client) => readSlowQueries(client));
+    if (first.available || first.reason !== 'not_installed') return first;
+    // The statistics extension ships with the server and is on the platform's allowlist; turning it on is what the
+    // page would otherwise ask the user to do, and the project role cannot (CREATE EXTENSION needs the admin role).
+    try {
+      await this.db.setExtension(projectId, userId, { name: 'pg_stat_statements', enabled: true });
+    } catch {
+      return first;
+    }
     return this.db.withProjectDb(projectId, userId, (client) => readSlowQueries(client));
   }
 }
@@ -38,23 +47,17 @@ export async function readSlowQueries(client: PoolClient): Promise<SlowQueryRepo
   await client.query('BEGIN READ ONLY');
   try {
     await client.query(`SET LOCAL statement_timeout = ${STATEMENT_TIMEOUT_MS}`);
-    const pre = await client.query(`SELECT current_setting('shared_preload_libraries', true) AS libs`);
-    if (!String(pre.rows?.[0]?.libs ?? '').split(',').map((l) => l.trim()).includes('pg_stat_statements')) {
-      return {
-        available: false,
-        reason: 'not_preloaded',
-        hint: 'The database server does not load pg_stat_statements. Add it to shared_preload_libraries and restart Postgres, then enable the extension.',
-      };
-    }
     const ext = await client.query(`SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements'`);
     if (!ext.rows?.length) {
       return {
         available: false,
         reason: 'not_installed',
-        hint: `Enable the extension in this project: ${ENABLE_SQL}`,
+        hint: 'Enable pg_stat_statements under Database > Extensions (or run: ' + ENABLE_SQL + ' as an admin), then reload.',
       };
     }
-    const res = await client.query(
+    let res;
+    try {
+      res = await client.query(
       `SELECT queryid::text AS query_id,
               left(query, 2000) AS query,
               calls::float8 AS calls,
@@ -68,7 +71,19 @@ export async function readSlowQueries(client: PoolClient): Promise<SlowQueryRepo
           AND query NOT ILIKE '%pg_stat_statements%'
         ORDER BY mean_exec_time DESC
         LIMIT ${SLOW_QUERY_LIMIT}`,
-    );
+      );
+    } catch (err: any) {
+      // The project role is not allowed to read shared_preload_libraries, so the check is the query itself: the
+      // extension errors with SQLSTATE 55000 when the server did not load its library.
+      if (err?.code === '55000') {
+        return {
+          available: false,
+          reason: 'not_preloaded',
+          hint: 'The database server does not load pg_stat_statements. Add it to shared_preload_libraries and restart Postgres, then enable the extension.',
+        };
+      }
+      throw err;
+    }
     return {
       available: true,
       generatedAt: new Date().toISOString(),
