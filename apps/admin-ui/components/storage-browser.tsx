@@ -144,7 +144,7 @@ function BucketList({
   useLiveProjectRefresh(projectId, ['storage.'], load);
 
   // Bucket names are lowercase letters, digits and hyphens; the form says so instead of fixing silently.
-  const bucketName = newName.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
+  const bucketName = newName.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
 
   async function handleCreate() {
     if (!bucketName) return;
@@ -209,6 +209,9 @@ function BucketList({
                 Names use lowercase letters, digits and hyphens. This bucket will be created as &quot;{bucketName}&quot;.
               </p>
             )}
+            {bucketName.length > 0 && bucketName.length < 3 && (
+              <p className="text-xs text-destructive">Bucket names need at least 3 characters.</p>
+            )}
           </div>
           <label className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm cursor-pointer">
             <input
@@ -219,7 +222,7 @@ function BucketList({
             />
             Public
           </label>
-          <Button size="sm" onClick={handleCreate} disabled={!bucketName}>
+          <Button size="sm" onClick={handleCreate} disabled={bucketName.length < 3}>
             Create
           </Button>
           <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setNewName(''); }}>
