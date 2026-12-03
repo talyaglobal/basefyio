@@ -112,10 +112,11 @@ export class KubernetesProvisioner implements DomainProvisioner {
       const r = await this.call('DELETE', path);
       if (r.status >= 300 && r.status !== 404) throw new Error(`Kubernetes: ${r.status} ${r.json?.message ?? ''}`.trim());
     }
-    // The certificate's Secret is owned by nobody; delete it too so no key material is left behind.
+    // The certificate's Secret outlives the Certificate unless cert-manager runs with
+    // --enable-certificate-owner-ref. Deleting it is best effort: the Role may rightly not allow touching
+    // Secrets, and a leftover key of a removed hostname serves nothing (no Ingress names it).
     const ns = encodeURIComponent(this.opts.namespace);
-    const r = await this.call('DELETE', `/api/v1/namespaces/${ns}/secrets/${objectName(d.id)}-tls`);
-    if (r.status >= 300 && r.status !== 404) throw new Error(`Kubernetes: ${r.status} ${r.json?.message ?? ''}`.trim());
+    await this.call('DELETE', `/api/v1/namespaces/${ns}/secrets/${objectName(d.id)}-tls`).catch(() => undefined);
   }
 }
 

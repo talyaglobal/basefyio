@@ -93,7 +93,8 @@ export function startGate(opts: GateOptions): Server {
     const timer = setTimeout(() => raw.destroy(), opts.handshakeTimeoutMs ?? 10_000);
     handle(raw)
       .catch((err) => {
-        log(`gate: closed ${raw.remoteAddress}: ${err?.message ?? err}`);
+        // The balancer's TCP health check connects and closes without a byte: not worth a log line.
+        if (raw.bytesRead > 0) log(`gate: closed ${raw.remoteAddress}: ${err?.message ?? err}`);
         raw.destroy();
       })
       .finally(() => clearTimeout(timer));
