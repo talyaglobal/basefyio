@@ -1,0 +1,165 @@
+{
+  "$schema": "basefyio notification tokens v1 — single source for email (hex), push and preferences",
+  "email": {
+    "light": {
+      "canvas": "#f1f5f9",
+      "surface": "#ffffff",
+      "border": "#e2e8f0",
+      "text": "#0f172a",
+      "body": "#334155",
+      "subtle": "#64748b",
+      "link": "#1d4ed8",
+      "codeBg": "#f8fafc",
+      "accent": "#2563eb",
+      "accentFg": "#ffffff",
+      "info": {
+        "bg": "#eff6ff",
+        "border": "#bfdbfe",
+        "text": "#1e40af",
+        "glyph": "#1d4ed8"
+      },
+      "success": {
+        "bg": "#f0fdf4",
+        "border": "#bbf7d0",
+        "text": "#166534",
+        "glyph": "#15803d"
+      },
+      "warning": {
+        "bg": "#fffbeb",
+        "border": "#fde68a",
+        "text": "#92400e",
+        "glyph": "#b45309"
+      },
+      "danger": {
+        "bg": "#fef2f2",
+        "border": "#fecaca",
+        "text": "#991b1b",
+        "glyph": "#b91c1c"
+      },
+      "neutral": {
+        "bg": "#f8fafc",
+        "border": "#e2e8f0",
+        "text": "#334155",
+        "glyph": "#475569"
+      }
+    },
+    "dark": {
+      "canvas": "#0b1120",
+      "surface": "#0f172a",
+      "border": "#1e293b",
+      "text": "#f8fafc",
+      "body": "#cbd5e1",
+      "subtle": "#94a3b8",
+      "link": "#93c5fd",
+      "codeBg": "#1e293b",
+      "accent": "#60a5fa",
+      "accentFg": "#0f172a",
+      "info": {
+        "bg": "#172554",
+        "border": "#1e40af",
+        "text": "#bfdbfe",
+        "glyph": "#60a5fa"
+      },
+      "success": {
+        "bg": "#052e16",
+        "border": "#166534",
+        "text": "#bbf7d0",
+        "glyph": "#4ade80"
+      },
+      "warning": {
+        "bg": "#451a03",
+        "border": "#92400e",
+        "text": "#fde68a",
+        "glyph": "#fbbf24"
+      },
+      "danger": {
+        "bg": "#450a0a",
+        "border": "#991b1b",
+        "text": "#fecaca",
+        "glyph": "#f87171"
+      },
+      "neutral": {
+        "bg": "#1e293b",
+        "border": "#334155",
+        "text": "#e2e8f0",
+        "glyph": "#94a3b8"
+      }
+    },
+    "type": {
+      "font": "Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
+      "mono": "'JetBrains Mono',Menlo,Consolas,monospace",
+      "h1": "22/30 600 (mobile 20)",
+      "body": "15/24",
+      "small": "13/20",
+      "footer": "12/18",
+      "otp": "32 mono 600 tracking 0.3em (mobile 28)"
+    },
+    "layout": {
+      "maxWidth": 600,
+      "cardRadius": 12,
+      "padDesktop": "36 40",
+      "padMobile": "24 20",
+      "mobileBreakpoint": 480,
+      "buttonMinHeight": 44
+    }
+  },
+  "push": {
+    "icons": {
+      "info": "/push/icon-192.png",
+      "warning": "/push/icon-warning-192.png",
+      "critical": "/push/icon-critical-192.png",
+      "manifest": "/push/icon-512.png",
+      "badge": "/push/badge-96.png"
+    },
+    "limits": {
+      "title": 40,
+      "body": 100,
+      "actions": 2
+    },
+    "severity": {
+      "critical": {
+        "urgency": "high",
+        "requireInteraction": true,
+        "renotify": true,
+        "quietHours": "bypass"
+      },
+      "warning": {
+        "urgency": "normal",
+        "quietHours": "hold"
+      },
+      "info": {
+        "urgency": "low",
+        "silent": true,
+        "quietHours": "summary"
+      }
+    },
+    "groupThreshold": {
+      "count": 3,
+      "windowMinutes": 10
+    }
+  },
+  "app": {
+    "light": {
+      "bg": "#f8fafc",
+      "card": "#ffffff",
+      "muted": "#f1f5f9",
+      "border": "#e2e8f0",
+      "input": "#cbd5e1",
+      "fg": "#0f172a",
+      "mfg": "#475569",
+      "primary": "#2563eb",
+      "pfg": "#ffffff"
+    },
+    "dark": {
+      "bg": "#0b1120",
+      "card": "#0f172a",
+      "muted": "#1e293b",
+      "border": "#1e293b",
+      "input": "#334155",
+      "fg": "#f8fafc",
+      "mfg": "#94a3b8",
+      "primary": "#60a5fa",
+      "pfg": "#0f172a"
+    }
+  }
+}

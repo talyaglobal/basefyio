@@ -1,31 +1,63 @@
+/* app/globals.css — basefyio design system v2
+   Drop-in replacement for the :root / .dark blocks. Colors are HSL triplets,
+   consumed as hsl(var(--token)) or hsl(var(--token) / <alpha>). */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 220 20% 98%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 214 89% 40%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 214 89% 40%; /* 46% failed 4.5:1 with white text (#156) */
     --primary-foreground: 0 0% 100%;
-    --secondary: 214 30% 93%;
-    --secondary-foreground: 214 60% 20%;
-    --muted: 214 25% 93%;
-    --muted-foreground: 214 20% 38%;
-    --accent: 214 35% 91%;
-    --accent-foreground: 214 60% 22%;
-    --destructive: 0 72% 46%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 214 25% 87%;
-    --input: 214 25% 87%;
+    --secondary: 220 14% 95%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 218 11% 40%;
+    --accent: 220 14% 94%;
+    --accent-foreground: 222 47% 11%;
+    --border: 220 13% 89%;
+    --input: 220 13% 82%;
     --ring: 214 89% 40%;
+    --success: 152 76% 28%;
+    --success-foreground: 0 0% 100%;
+    --success-subtle: 145 65% 95%;
+    --success-border: 146 45% 76%;
+    --success-text: 152 80% 22%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 26 83% 14%;
+    --warning-subtle: 46 100% 94%;
+    --warning-border: 42 85% 68%;
+    --warning-text: 28 90% 28%;
+    --danger: 0 72% 45%;
+    --danger-foreground: 0 0% 100%;
+    --danger-subtle: 0 86% 97%;
+    --danger-border: 0 75% 84%;
+    --danger-text: 0 72% 38%;
+    --info: 199 89% 34%;
+    --info-foreground: 0 0% 100%;
+    --info-subtle: 199 90% 95%;
+    --info-border: 199 70% 78%;
+    --info-text: 200 85% 27%;
+    --neutral: 215 16% 38%;
+    --neutral-foreground: 0 0% 100%;
+    --neutral-subtle: 214 24% 95%;
+    --neutral-border: 214 20% 84%;
+    --neutral-text: 215 22% 30%;
+    --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+    --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.10), 0 2px 4px -2px rgb(15 23 42 / 0.06);
+    --shadow-lg: 0 16px 40px -8px rgb(15 23 42 / 0.20), 0 4px 12px -4px rgb(15 23 42 / 0.10);
+    --overlay: rgb(15 23 42 / 0.35);
+    --destructive: var(--danger);
+    --destructive-foreground: var(--danger-foreground);
     --radius: 0.75rem;
-
-    /* Refined glass tokens — neutral white, no colour tint */
+    --brand-gradient: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #2563eb 100%); /* logo tile only */
+    /* legacy glass tokens (kept until .glass users are migrated) */
     --glass-bg: rgba(255, 255, 255, 0.75);
     --glass-bg-strong: rgba(255, 255, 255, 0.96);
     --glass-border: rgba(0, 0, 0, 0.08);
@@ -33,9 +65,6 @@
     --glass-shadow: 0 2px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
     --glass-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
     --glass-blur: 16px;
-
-    /* Brand gradient — navy → elegant blue */
-    --brand-gradient: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #2563eb 100%);
     --brand-gradient-subtle: linear-gradient(135deg, rgba(30,58,138,0.08) 0%, rgba(37,99,235,0.08) 100%);
   }
 
@@ -44,22 +73,50 @@
     --foreground: 210 40% 96%;
     --card: 230 22% 12%;
     --card-foreground: 210 40% 96%;
-    --popover: 230 22% 12%;
+    --popover: 230 22% 13%;
     --popover-foreground: 210 40% 96%;
     --primary: 214 85% 62%;
     --primary-foreground: 230 25% 8%;
-    --secondary: 217 32% 18%;
+    --secondary: 228 20% 17%;
     --secondary-foreground: 210 40% 96%;
-    --muted: 217 32% 18%;
-    --muted-foreground: 215 20% 60%;
-    --accent: 214 30% 20%;
-    --accent-foreground: 214 85% 75%;
-    --destructive: 0 62.8% 50%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 217 32% 22%;
-    --input: 217 32% 22%;
+    --muted: 228 20% 16%;
+    --muted-foreground: 218 16% 66%;
+    --accent: 228 18% 19%;
+    --accent-foreground: 210 40% 96%;
+    --border: 228 18% 21%;
+    --input: 228 16% 27%;
     --ring: 214 85% 62%;
-
+    --success: 150 60% 44%;
+    --success-foreground: 150 80% 6%;
+    --success-subtle: 152 40% 12%;
+    --success-border: 150 38% 24%;
+    --success-text: 145 60% 66%;
+    --warning: 40 92% 56%;
+    --warning-foreground: 30 80% 8%;
+    --warning-subtle: 38 45% 11%;
+    --warning-border: 38 48% 26%;
+    --warning-text: 43 92% 64%;
+    --danger: 0 70% 50%;
+    --danger-foreground: 0 0% 100%;
+    --danger-subtle: 0 40% 13%;
+    --danger-border: 0 42% 28%;
+    --danger-text: 0 90% 74%;
+    --info: 199 85% 52%;
+    --info-foreground: 200 80% 7%;
+    --info-subtle: 200 45% 12%;
+    --info-border: 200 42% 26%;
+    --info-text: 198 85% 70%;
+    --neutral: 215 14% 55%;
+    --neutral-foreground: 230 25% 8%;
+    --neutral-subtle: 225 18% 16%;
+    --neutral-border: 222 16% 27%;
+    --neutral-text: 215 20% 74%;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.65), 0 4px 12px -4px rgb(0 0 0 / 0.5);
+    --overlay: rgb(0 0 0 / 0.6);
+    --destructive: var(--danger);
+    --destructive-foreground: var(--danger-foreground);
     --glass-bg: rgba(22, 24, 30, 0.85);
     --glass-bg-strong: rgba(22, 24, 30, 0.97);
     --glass-border: rgba(255, 255, 255, 0.08);
@@ -67,27 +124,15 @@
     --glass-shadow: 0 2px 12px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);
     --glass-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
   }
-}
 
-@layer base {
-  * {
-    @apply border-border;
-  }
+  * { @apply border-border; }
+  html, body { font-variant-numeric: tabular-nums; }
+  body { @apply bg-background text-foreground font-sans text-body antialiased; }
 
-  /* One keyboard focus ring for every control; inputs keep their own ring. */
-  :where(a, button, [role='button'], summary):focus-visible {
+  /* One focus ring for every control: 2px ring, 2px offset */
+  :where(a, button, [role='button'], [role='tab'], [role='checkbox'], [role='switch'], [role='menuitem'], summary, [tabindex='0']):focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
-  }
-
-  body {
-    @apply bg-background text-foreground;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  html {
-    overflow-x: hidden;
   }
 }
 

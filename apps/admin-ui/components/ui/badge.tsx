@@ -1,32 +1,48 @@
+// components/ui/badge.tsx — status is always icon + label + tone, never color alone
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { CircleCheck, TriangleAlert, OctagonAlert, Info, CirclePause, LoaderCircle, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+  'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-sm border px-2 text-caption [&_svg]:size-3',
   {
     variants: {
       variant: {
+        success: 'border-success-border bg-success-subtle text-success-text',
+        warning: 'border-warning-border bg-warning-subtle text-warning-text',
+        danger: 'border-danger-border bg-danger-subtle text-danger-text',
+        info: 'border-info-border bg-info-subtle text-info-text',
+        neutral: 'border-neutral-border bg-neutral-subtle text-neutral-text',
         default: 'border-transparent bg-primary text-primary-foreground',
+        destructive: 'border-transparent bg-danger text-danger-foreground',
+        outline: 'border-border text-foreground',
         secondary: 'border-transparent bg-secondary text-secondary-foreground',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground',
-        outline: 'text-foreground',
       },
     },
-    defaultVariants: {
-      variant: 'default',
-    },
+    defaultVariants: { variant: 'neutral' },
   },
 );
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {}
+const ICON: Record<string, LucideIcon> = { success: CircleCheck, warning: TriangleAlert, danger: OctagonAlert, info: Info, neutral: CirclePause };
 
-function Badge({ className, variant, ...props }: BadgeProps) {
+export { badgeVariants };
+export function Badge({
+  className, variant, icon, children, ...props
+}: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants> & { icon?: LucideIcon | false }) {
+  const Icon = icon === false ? null : icon ?? (variant ? ICON[variant] : undefined);
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    <span className={cn(badgeVariants({ variant }), className)} {...props}>
+      {Icon && <Icon aria-hidden />}
+      {children}
+    </span>
   );
 }
 
-export { Badge, badgeVariants };
+/** Project status → badge props. Replaces .status-* utility classes. */
+export const PROJECT_STATUS = {
+  ACTIVE: { variant: 'success', label: 'Healthy', icon: CircleCheck },
+  PAUSED: { variant: 'neutral', label: 'Paused', icon: CirclePause },
+  PROVISIONING: { variant: 'info', label: 'Provisioning', icon: LoaderCircle },
+  ERROR: { variant: 'danger', label: 'Error', icon: OctagonAlert },
+} as const;
