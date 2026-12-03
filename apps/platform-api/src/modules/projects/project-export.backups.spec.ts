@@ -65,4 +65,19 @@ describe('ProjectExportService cloud backups', () => {
     expect(list.map((b) => b.takenAt)).toEqual(['2026-11-24T03:00:00.000Z', '2026-11-22T03:00:00.000Z']);
     expect(list[0].lastModified).toBe(copiedAt.toISOString());
   });
+
+  it('retention ages a copied backup from when it was taken (#289)', async () => {
+    const now = Date.now();
+    const iso = (ms: number) => new Date(ms).toISOString().replace(/[:.]/g, '-');
+    const old = `p1/1-auto-backup-a-${iso(now - 9 * 86_400_000)}.zip`;
+    const fresh = `p1/2-auto-backup-a-${iso(now - 2 * 86_400_000)}.zip`;
+    const { svc, storage } = build('MEMBER');
+    (storage as any).ensurePlatformBucket = jest.fn(async () => undefined);
+    // Both copied an hour ago: lastModified alone would keep the old one.
+    storage.listPlatformObjects.mockImplementation((async () =>
+      [old, fresh].map((name) => ({ name, size: 1, lastModified: new Date(now - 3_600_000) }))) as any);
+    await svc.cleanupOldAutoBackups();
+    expect(storage.removePlatformObject).toHaveBeenCalledTimes(1);
+    expect(storage.removePlatformObject).toHaveBeenCalledWith('bf-platform-auto-backups', old);
+  });
 });

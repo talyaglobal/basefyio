@@ -388,7 +388,12 @@ export class ProjectExportService {
     this.logger.log(`Daily auto-backup: enqueued ${enqueued}/${projects.length} project(s)`);
   }
 
-  /** Drop auto-backups older than the retention window (runs after the nightly sweep). */
+  /**
+   * Drop auto-backups older than the retention window (runs after the nightly
+   * sweep). Age is measured from when the backup was taken, read from its key:
+   * a bucket copy resets lastModified, and measuring from it kept every copied
+   * backup a week past its window (#289).
+   */
   @Cron('30 4 * * *')
   async cleanupOldAutoBackups() {
     await this.storage.ensurePlatformBucket(AUTO_BACKUP_BUCKET);
@@ -397,7 +402,7 @@ export class ProjectExportService {
 
     let removed = 0;
     for (const object of objects) {
-      if (object.lastModified.getTime() < cutoff) {
+      if (backupTakenAt(object).getTime() < cutoff) {
         try {
           await this.storage.removePlatformObject(AUTO_BACKUP_BUCKET, object.name);
           removed++;

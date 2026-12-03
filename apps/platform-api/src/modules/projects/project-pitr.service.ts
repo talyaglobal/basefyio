@@ -26,6 +26,7 @@ import {
 } from './project-activity.service';
 import { BackupOffsiteService } from './backups/backup-offsite.service';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
+import { backupTakenAt } from './backups/backup-taken-at';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 
 const execFileAsync = promisify(execFile);
@@ -553,7 +554,10 @@ export class ProjectPitrService {
       // them, so ageing one out here would silently shorten the replay reach.
       if (obj.name.startsWith(CLUSTER_BASE_PREFIX)) continue;
       const limit = obj.name.startsWith(CLUSTER_WAL_PREFIX) ? walCutoff : cutoff;
-      if (obj.lastModified.getTime() >= limit) continue;
+      // A project base's age is read from its key: a bucket copy resets
+      // lastModified and would keep copied bases past the window (#289).
+      // WAL segment names carry no time, so they keep lastModified.
+      if (backupTakenAt(obj).getTime() >= limit) continue;
       await this.storage
         .removePlatformObject(PITR_BUCKET, obj.name)
         .catch(() => undefined);
