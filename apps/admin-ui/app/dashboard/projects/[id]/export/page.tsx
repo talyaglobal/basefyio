@@ -320,16 +320,16 @@ export default function ProjectExportPage() {
           {[
             ['includeDatabase', 'Database (pg_dump)'],
             ['includeAuth', 'Auth users and realm'],
-            ['includeStorage', 'Storage buckets and objects'],
+            ['includeStorage', 'Storage buckets and files (stored inside the archive)'],
             ['includeConfig', 'Project metadata and config'],
           ].map(([key, label]) => (
             <label
               key={key}
-              className="flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm hover:bg-accent/55 dark:hover:bg-accent/30 transition-colors"
+              className="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm hover:bg-accent/55 dark:hover:bg-accent/30 transition-colors"
             >
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-primary"
+                className="h-4 w-4 shrink-0 cursor-pointer rounded border-input accent-primary"
                 checked={options[key as keyof typeof options]}
                 onChange={(e) =>
                   setOptions((prev) => ({
@@ -589,7 +589,16 @@ export default function ProjectExportPage() {
                   <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3">
                     <div className="flex items-center gap-2 text-sm">
                       <PackageCheck className="h-4 w-4 text-emerald-600" />
-                      <span>Archive ready: {result.filename}</span>
+                      <div>
+                        <div>Archive ready: {result.filename}</div>
+                        {result.storage && (
+                          <div className="text-xs text-muted-foreground">
+                            {result.storage.skipped
+                              ? `Storage was not included: ${result.storage.skipped}`
+                              : `Storage: ${result.storage.objects} file${result.storage.objects === 1 ? '' : 's'} in ${result.storage.buckets} bucket${result.storage.buckets === 1 ? '' : 's'} (${fmtBytes(result.storage.bytes)})`}
+                          </div>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button onClick={handleDownload} disabled={downloading}>

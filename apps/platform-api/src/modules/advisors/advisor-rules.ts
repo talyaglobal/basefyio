@@ -186,7 +186,11 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
       const detail = writers.length
         ? `Row-level security is off on ${schema}.${table} and the ${writers.join(' and ')} role${
             writers.length > 1 ? 's' : ''
-          } may insert, update or delete its rows. Anyone holding the project's public key can change this table through the data API.`
+          } may insert, update or delete its rows. ${
+            writers.includes('anon')
+              ? "Anyone holding the project's public (anon) key can change this table through the data API."
+              : 'Any signed-in user (the authenticated role) can change this table through the data API; the public (anon) key can only read it.'
+          }`
         : `Row-level security is off on ${schema}.${table}, so every role with a grant on it sees every row. Turn it on and add policies before exposing the table through the data API.`;
       return {
         id: `rls_disabled:${schema}.${table}`,

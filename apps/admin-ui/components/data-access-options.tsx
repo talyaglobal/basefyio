@@ -23,7 +23,7 @@ const OPTIONS: Array<{
   {
     key: 'autoGrantNewTables',
     label: 'Grant API access to new tables automatically',
-    help: 'New tables in the public schema are granted to the anon and authenticated roles, so the API keys can reach them (row-level security still applies). Tables that already exist keep their grants.',
+    help: 'New tables in the public schema are granted to the anon role (read only) and the authenticated role (read and write), so the API keys can reach them (row-level security still applies). Tables that already exist keep their grants.',
     recommendation: 'We recommend turning this off to control access manually.',
   },
   {

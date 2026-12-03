@@ -319,14 +319,14 @@ export default function DashboardPage() {
       {profile?.role === 'ROOT' && <RootAlertsPanel showRead={false} title="ROOT Alerts (Unread)" />}
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
           <p className="text-sm text-muted-foreground">
             Your team&apos;s activity at a glance.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button asChild className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
             <Link prefetch={false} href="/dashboard/blueprints" data-tour="overview-sheet-to-app">
               <FileSpreadsheet className="mr-2 h-4 w-4" />

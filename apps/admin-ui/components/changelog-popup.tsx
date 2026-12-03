@@ -85,13 +85,13 @@ export function ChangelogPopup() {
   if (!visible || !entry || activeImport) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 animate-in slide-in-from-bottom-4 fade-in duration-300">
+    <div className="fixed bottom-3 left-3 right-3 z-40 sm:bottom-4 sm:left-auto sm:right-4 animate-in slide-in-from-bottom-4 fade-in duration-300">
       <Link
         href={`/dashboard/changelog/${entry.slug}`}
         onClick={handleClick}
-        className="group block w-80 rounded-xl border bg-white/95 dark:bg-zinc-900/95 shadow-lg backdrop-blur-sm transition-colors hover:border-primary/40"
+        className="group block w-full sm:w-80 rounded-xl border bg-white/95 dark:bg-zinc-900/95 shadow-lg backdrop-blur-sm transition-colors hover:border-primary/40"
       >
-        <div className="p-4">
+        <div className="p-3 sm:p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
@@ -121,13 +121,13 @@ export function ChangelogPopup() {
               {entry.title}
             </p>
             {entry.summary && (
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed line-clamp-2">
+              <p className="mt-1 hidden text-xs text-muted-foreground leading-relaxed line-clamp-2 sm:block">
                 {entry.summary}
               </p>
             )}
           </div>
 
-          <div className="mt-3 text-[11px] font-medium text-primary group-hover:underline">
+          <div className="mt-2 text-[11px] font-medium text-primary group-hover:underline sm:mt-3">
             Read more &rarr;
           </div>
         </div>

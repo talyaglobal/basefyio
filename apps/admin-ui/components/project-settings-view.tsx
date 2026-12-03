@@ -61,6 +61,7 @@ export function ProjectSettingsView() {
   const router = useRouter();
   const { project, loading, refreshProject } = useProject();
   const [name, setName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [folderId, setFolderId] = useState<string | null>(null);
   const [tagIds, setTagIds] = useState<string[]>([]);
@@ -103,9 +104,12 @@ export function ProjectSettingsView() {
     if (!project) return;
     const parsed = settingsFormSchema.safeParse({ name, description });
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? 'Invalid form');
+      const issue = parsed.error.issues[0];
+      if (issue?.path[0] === 'name') setNameError(issue.message);
+      toast.error(issue?.message ?? 'Invalid form');
       return;
     }
+    setNameError(null);
     setSaving(true);
     try {
       // Send only what this form changed, so a stale tab or another member's edit to
@@ -168,9 +172,19 @@ export function ProjectSettingsView() {
             <Input
               id="project-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError) setNameError(null);
+              }}
               autoComplete="off"
+              aria-invalid={nameError ? true : undefined}
+              aria-describedby={nameError ? 'project-name-error' : undefined}
             />
+            {nameError && (
+              <p id="project-name-error" className="text-xs text-destructive">
+                {nameError}
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="project-description">Description</Label>
