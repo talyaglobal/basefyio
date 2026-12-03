@@ -22,6 +22,7 @@ import { StorageService } from './storage.service';
 import { StorageAccessService } from './storage-access.service';
 import { StorageCaller, isPrivileged, ownerMeta, ownerTag } from './storage-caller';
 import { StorageCatalogService } from './storage-catalog.service';
+import { BucketLimitsService } from './bucket-limits.service';
 import { downloadOnlyHeaders } from './storage-public-safety';
 
 /** S3 and compatible stores require every part but the last to be at least this large. */
@@ -139,6 +140,7 @@ export class UploadSessionService {
     private readonly storage: StorageService,
     private readonly access: StorageAccessService,
     @Optional() private readonly catalog?: StorageCatalogService,
+    @Optional() private readonly limits?: BucketLimitsService,
   ) {
     const chunkMb = positive(this.config.get('storage.resumable.chunkMb'), 8);
     this.defaultChunkBytes = Math.min(MAX_CHUNK_BYTES, Math.max(MIN_CHUNK_BYTES, Math.floor(chunkMb * 1024 * 1024)));
@@ -172,7 +174,8 @@ export class UploadSessionService {
     const contentType = (input?.contentType || 'application/octet-stream').slice(0, 255);
 
     const { project, minioBucket } = await this.storage.resolveBucket(projectId, dashboardUserId, bucket);
-    await this.storage.assertWithinBucketLimits(projectId, bucket, size, contentType);
+    // The declared size and type are binding: chunks can never take the file past `size`.
+    await this.limits?.assertUpload(projectId, bucket, { size, contentType });
     await this.quota.assertCanUploadStorage(project.teamId, size);
 
     const mode = await this.access.resolveMode(projectId, bucket, path);

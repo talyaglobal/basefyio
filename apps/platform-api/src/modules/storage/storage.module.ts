@@ -8,6 +8,7 @@ import { StoragePolicyController } from './storage-policy.controller';
 import { UploadSessionService } from './upload-session.service';
 import { UploadSessionController } from './upload-session.controller';
 import { StorageCatalogService } from './storage-catalog.service';
+import { BucketLimitsService } from './bucket-limits.service';
 import { S3KeysService } from './s3-keys.service';
 import { S3KeysController } from './s3-keys.controller';
 import { HttpMinioAdmin, MINIO_ADMIN } from './minio-admin.client';
@@ -26,6 +27,7 @@ import { ProjectDbModule } from '../project-db/project-db.module';
     UploadSpoolSweeper,
     StorageAccessService,
     StorageCatalogService,
+    BucketLimitsService,
     UploadSessionService,
     S3KeysService,
     {
@@ -41,6 +43,6 @@ import { ProjectDbModule } from '../project-db/project-db.module';
     },
   ],
   // The Supabase-compatible facade (storage-facade) builds on these.
-  exports: [StorageService, StorageAccessService, ImageTransformService, StorageCatalogService, S3KeysService],
+  exports: [StorageService, StorageAccessService, ImageTransformService, StorageCatalogService, BucketLimitsService, S3KeysService],
 })
 export class StorageModule {}

@@ -37,6 +37,7 @@ import { ProjectRlsRunner } from '../project-db/project-rls-runner';
 import { ImageTransformService } from '../storage/image-transform.service';
 import { StorageAccessService } from '../storage/storage-access.service';
 import { StorageCatalogService } from '../storage/storage-catalog.service';
+import { BucketLimitsService } from '../storage/bucket-limits.service';
 import { StorageService } from '../storage/storage.service';
 import { ProjectWakeService } from './project-wake.service';
 import { StorageFacadeService } from './storage-facade.service';
@@ -322,6 +323,7 @@ function rlsRunnerStub(store: FakeStore) {
   });
   return {
     calls,
+    supabaseCompatEnabled: jest.fn(async () => PROJECT.supabaseCompat),
     runRlsTransaction: jest.fn(async (_p: string, ctx: any, fn: (c: any) => Promise<unknown>, opts: { dryRun?: boolean } = {}) => {
       const c = client(ctx);
       const wrapped = {
@@ -376,6 +378,7 @@ let transformAvailable = true;
 
 const anon = () => new StorageClient(`${base}/api/p/${PROJECT.id}/storage/v1`, { apikey: PROJECT.anonKey, Authorization: `Bearer ${PROJECT.anonKey}` });
 const user = (sub: string) => new StorageClient(`${base}/api/p/${PROJECT.id}/storage/v1`, { apikey: PROJECT.anonKey, Authorization: `Bearer user-${sub}` });
+const bucketLimitRows = new Map<string, { projectId: string; bucket: string; fileSizeLimit: bigint | null; allowedMimeTypes: string[] }>();
 const service = () => new StorageClient(`${base}/api/storage/v1`, { apikey: PROJECT.serviceKey, Authorization: `Bearer ${PROJECT.serviceKey}` });
 
 beforeAll(async () => {
@@ -422,6 +425,21 @@ beforeAll(async () => {
     },
     projectUsage: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     projectActivityLog: { create: jest.fn().mockResolvedValue({}) },
+    // The platform's per-bucket limits table, in memory.
+    storageBucketLimit: {
+      findUnique: jest.fn(async ({ where }: any) => bucketLimitRows.get(where.projectId_bucket.bucket) ?? null),
+      findMany: jest.fn(async () => [...bucketLimitRows.values()]),
+      upsert: jest.fn(async ({ where, create, update }: any) => {
+        const key = where.projectId_bucket.bucket;
+        const row = { ...(bucketLimitRows.get(key) ?? create), ...update };
+        bucketLimitRows.set(key, row);
+        return row;
+      }),
+      deleteMany: jest.fn(async ({ where }: any) => {
+        bucketLimitRows.delete(where.bucket);
+        return { count: 1 };
+      }),
+    },
   };
   const catalog = {
     getBucketIfAvailable: jest.fn(async (_p: string, name: string) =>
@@ -443,6 +461,7 @@ beforeAll(async () => {
       { provide: StorageService, useValue: store },
       { provide: StorageAccessService, useValue: access },
       { provide: StorageCatalogService, useValue: catalog },
+      BucketLimitsService,
       { provide: ProjectRlsRunner, useValue: runner },
       { provide: ImageTransformService, useValue: transforms },
       { provide: ConfigService, useValue: config },
@@ -477,6 +496,7 @@ beforeEach(() => {
   runner.calls.length = 0;
   store.buckets.clear();
   store.catalog.clear();
+  bucketLimitRows.clear();
   store.buckets.set('docs', { public: false, createdAt: '2026-10-28T00:00:00.000Z', objects: new Map() });
   store.buckets.set('public-docs', { public: true, createdAt: '2026-10-28T00:00:00.000Z', objects: new Map() });
 });
@@ -557,6 +577,45 @@ describe('upload / update', () => {
     const wrongType = await user('alice').from('limited').upload('x.png', 'png', { contentType: 'image/png' });
     expect((wrongType.error as StorageApiError).statusCode).toBe('415');
     expect((await user('alice').from('limited').upload('ok.txt', 'tiny', { contentType: 'text/plain' })).error).toBeNull();
+  });
+
+  it('limits set through the API apply, with messages that name the limit', async () => {
+    await service().updateBucket('docs', { public: false, fileSizeLimit: 4, allowedMimeTypes: ['text/*'] });
+    const tooBig = await user('alice').from('docs').upload('big.txt', 'five!', { contentType: 'text/plain' });
+    expect((tooBig.error as StorageApiError).statusCode).toBe('413');
+    expect(tooBig.error?.message).toMatch(/bucket "docs" accepts files up to 4 bytes/);
+    const wrong = await user('alice').from('docs').upload('a.png', 'png', { contentType: 'image/png' });
+    expect((wrong.error as StorageApiError).statusCode).toBe('415');
+    expect(wrong.error?.message).toMatch(/image\/png are not allowed in bucket "docs"; it accepts: text\/\*/);
+    expect(store.buckets.get('docs')?.objects.size).toBe(0);
+  });
+
+  it('a body streamed with no length is cut off at the limit with a 413 and leaves nothing behind', async () => {
+    await service().updateBucket('docs', { public: false, fileSizeLimit: 10 });
+    const chunks = [Buffer.from('0123456789'), Buffer.from('more')];
+    const res = await fetch(`${base}/api/storage/v1/object/docs/streamed.txt`, {
+      method: 'POST',
+      headers: { apikey: PROJECT.anonKey, Authorization: 'Bearer user-alice', 'content-type': 'text/plain' },
+      body: new ReadableStream({
+        pull(controller) {
+          const next = chunks.shift();
+          if (next) controller.enqueue(next);
+          else controller.close();
+        },
+      }),
+      duplex: 'half',
+    } as any);
+    const body = await res.json();
+    expect(body.statusCode).toBe('413');
+    expect(store.buckets.get('docs')?.objects.has('streamed.txt')).toBe(false);
+  });
+
+  it('existing files are never re-checked when a limit is tightened', async () => {
+    await user('alice').from('docs').upload('old.txt', 'a long existing file', { contentType: 'text/plain' });
+    await service().updateBucket('docs', { public: false, fileSizeLimit: 2, allowedMimeTypes: ['image/*'] });
+    const { data, error } = await user('alice').from('docs').download('old.txt');
+    expect(error).toBeNull();
+    expect(await data!.text()).toBe('a long existing file');
   });
 
   it('preset mode: a bare anon key cannot write', async () => {
@@ -766,6 +825,18 @@ describe('signed URLs', () => {
 });
 
 describe('signed uploads', () => {
+  it('uploadToSignedUrl is held to the bucket limits', async () => {
+    await service().updateBucket('docs', { public: false, fileSizeLimit: 3, allowedMimeTypes: ['text/plain'] });
+    const { data } = await user('alice').from('docs').createSignedUploadUrl('incoming/limited.txt');
+    const anonymousClient = new StorageClient(`${base}/api/p/p1/storage/v1`, {});
+    const big = await anonymousClient.from('docs').uploadToSignedUrl('incoming/limited.txt', data!.token, Buffer.from('four'), { contentType: 'text/plain' });
+    expect((big.error as StorageApiError).statusCode).toBe('413');
+    const type = await anonymousClient.from('docs').uploadToSignedUrl('incoming/limited.txt', data!.token, Buffer.from('ok'), { contentType: 'text/csv' });
+    expect((type.error as StorageApiError).statusCode).toBe('415');
+    const ok = await anonymousClient.from('docs').uploadToSignedUrl('incoming/limited.txt', data!.token, Buffer.from('ok'), { contentType: 'text/plain' });
+    expect(ok.error).toBeNull();
+  });
+
   it('createSignedUploadUrl then uploadToSignedUrl stores the object as the minting user', async () => {
     const { data, error } = await user('alice').from('docs').createSignedUploadUrl('incoming/u.txt');
     expect(error).toBeNull();
@@ -796,6 +867,19 @@ describe('signed uploads', () => {
 describe('move / copy', () => {
   beforeEach(async () => {
     await user('alice').from('docs').upload('from/a.txt', 'moving');
+  });
+
+  it('a copy or move into another bucket is held to that bucket\'s limits', async () => {
+    await service().updateBucket('public-docs', { public: true, allowedMimeTypes: ['image/*'] });
+    const c = user('alice').from('docs');
+    const copied = await c.copy('from/a.txt', 'a.txt', { destinationBucket: 'public-docs' });
+    expect((copied.error as StorageApiError).statusCode).toBe('415');
+    const moved = await c.move('from/a.txt', 'a.txt', { destinationBucket: 'public-docs' });
+    expect((moved.error as StorageApiError).statusCode).toBe('415');
+    expect((await c.exists('from/a.txt')).data).toBe(true);
+    // A rename in place is not re-checked against the bucket's own limits.
+    await service().updateBucket('docs', { public: false, fileSizeLimit: 1 });
+    expect((await c.move('from/a.txt', 'from/b.txt')).error).toBeNull();
   });
 
   it('move renames, also across buckets, and refuses to land on an existing object', async () => {
@@ -872,13 +956,13 @@ describe('buckets', () => {
     const s = service();
     expect(await s.createBucket('avatars', { public: true, fileSizeLimit: 1024, allowedMimeTypes: ['image/*'] })).toEqual({ data: { name: 'avatars' }, error: null });
     expect(store.buckets.get('avatars')?.public).toBe(true);
-    expect((app.get(StorageCatalogService) as any).updateBucket).toHaveBeenCalledWith('p1', 'avatars', { public: true, fileSizeLimit: 1024, allowedMimeTypes: ['image/*'] });
+    expect((app.get(StorageCatalogService) as any).updateBucket).toHaveBeenCalledWith('p1', 'avatars', { fileSizeLimit: 1024, allowedMimeTypes: ['image/*'] });
 
     const dup = await s.createBucket('avatars');
     expect((dup.error as StorageApiError).statusCode).toBe('409');
 
     const got = await s.getBucket('avatars');
-    expect(got.data).toMatchObject({ id: 'avatars', name: 'avatars', owner: '', public: true, file_size_limit: null, allowed_mime_types: null });
+    expect(got.data).toMatchObject({ id: 'avatars', name: 'avatars', owner: '', public: true, file_size_limit: 1024, allowed_mime_types: ['image/*'] });
     expect(got.data?.created_at).toEqual(expect.any(String));
 
     const all = await s.listBuckets();
@@ -887,7 +971,7 @@ describe('buckets', () => {
     expect(await s.updateBucket('avatars', { public: false })).toEqual({ data: { message: 'Successfully updated' }, error: null });
     expect(store.buckets.get('avatars')?.public).toBe(false);
 
-    await user('alice').from('avatars').upload('a.txt', 'x');
+    await user('alice').from('avatars').upload('a.png', 'x', { contentType: 'image/png' });
     const notEmpty = await s.deleteBucket('avatars');
     expect((notEmpty.error as StorageApiError).statusCode).toBe('409');
     expect(notEmpty.error?.message).toBe('The bucket you tried to delete is not empty');
@@ -897,6 +981,35 @@ describe('buckets', () => {
     expect(await s.deleteBucket('avatars')).toEqual({ data: { message: 'Successfully deleted' }, error: null });
     expect(store.buckets.has('avatars')).toBe(false);
     expect(((await s.getBucket('avatars')).error as StorageApiError).statusCode).toBe('404');
+  });
+
+  it('bucket bodies with an unknown field are refused with 400 and change nothing', async () => {
+    const s = service();
+    // storage-js only sends the fields it knows, so the stray field goes over the wire by hand.
+    const created = await fetch(`${base}/api/storage/v1/bucket`, {
+      method: 'POST',
+      headers: { apikey: PROJECT.serviceKey, Authorization: `Bearer ${PROJECT.serviceKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'odd', name: 'odd', public: false, colour: 'red' }),
+    });
+    const createdBody = await created.json();
+    expect(createdBody.statusCode).toBe('400');
+    expect(createdBody.message).toMatch(/Unknown field: colour/);
+    expect(store.buckets.has('odd')).toBe(false);
+    const res = await fetch(`${base}/api/storage/v1/bucket/docs`, {
+      method: 'PUT',
+      headers: { apikey: PROJECT.serviceKey, Authorization: `Bearer ${PROJECT.serviceKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ public: true, allowedMimeTypes: ['image/*'], fileSizeLimitt: 5 }),
+    });
+    expect((await res.json()).message).toMatch(/Unknown field: fileSizeLimitt/);
+    expect(store.buckets.get('docs')?.public).toBe(false);
+    const badType = await s.updateBucket('docs', { public: false, allowedMimeTypes: ['images'] });
+    expect((badType.error as StorageApiError).statusCode).toBe('400');
+  });
+
+  it('a size given as a string ("1MB") is stored in bytes', async () => {
+    const s = service();
+    expect((await s.createBucket('sized', { public: false, fileSizeLimit: '1MB' })).error).toBeNull();
+    expect((await s.getBucket('sized')).data?.file_size_limit).toBe(1024 * 1024);
   });
 
   it('the anon key cannot administer buckets, and in preset mode cannot list them either', async () => {

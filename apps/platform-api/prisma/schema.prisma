@@ -2421,6 +2421,25 @@ model StoragePolicy {
   @@map("storage_policies")
 }
 
+/// Upload limits of one bucket: the largest accepted file and the accepted media types. Checked
+/// when bytes arrive on every upload route, never against files already stored. No row = no
+/// bucket limit (the plan's quota and the platform's per-request ceiling still apply).
+model StorageBucketLimit {
+  projectId        String   @map("project_id")
+  /// Logical bucket name as the project sees it.
+  bucket           String
+  /// Bytes; null = no size limit.
+  fileSizeLimit    BigInt?  @map("file_size_limit")
+  /// e.g. ["image/png", "image/*"]; empty = any type.
+  allowedMimeTypes String[] @default([]) @map("allowed_mime_types")
+  updatedBy        String?  @map("updated_by")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@id([projectId, bucket])
+  @@map("storage_bucket_limits")
+}
+
 /// Something the platform operator has to see: an automatic volume growth, a
 /// restore refused for lack of disk, a self-healing action. Shown in the root
 /// console as a red badge until a root user acknowledges it.

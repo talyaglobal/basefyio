@@ -58,10 +58,15 @@ await bf.storage.createBucket('assets', { public: true })
 
 // List all buckets
 const { data: buckets } = await bf.storage.listBuckets()
-// [{ name, public, objectCount, totalSize, createdAt }]
+// [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
 
 // Change visibility (public ↔ private)
 await bf.storage.updateBucket('avatars', { public: true })
+
+// Upload limits: largest file and accepted types (image/* matches every image type)
+await bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+await bf.storage.updateBucket('photos', { fileSizeLimit: 10 * 1024 * 1024 })
+await bf.storage.updateBucket('photos', { allowedMimeTypes: null }) // any type again
 
 // Delete a bucket (must be empty; a bucket with files answers 409)
 await bf.storage.deleteBucket('avatars')
@@ -71,6 +76,20 @@ await bf.storage.deleteBucket('avatars', { force: true })`}</code></pre>
       <p className="text-sm">
         Bucket names are 3–63 characters, lowercase letters, numbers and hyphens, and can&apos;t
         start or end with a hyphen.
+      </p>
+      <h3>Upload limits</h3>
+      <p className="text-sm">
+        A bucket can cap the size of one file (<code>fileSizeLimit</code>: bytes, or a size such
+        as <code>&quot;5MB&quot;</code> or <code>&quot;1.5 GB&quot;</code>; 1 MB = 1024 KB) and the
+        media types it accepts (<code>allowedMimeTypes</code>: <code>image/png</code>,
+        <code>image/*</code>, <code>*/*</code>). <code>null</code> removes a limit. Every upload
+        route checks them when the file arrives: the SDK and REST uploads, signed upload URLs,
+        resumable uploads, the dashboard, and a copy or move into another bucket. A file over the
+        limit is refused with <code>413</code>, a type outside the list with <code>415</code>, and
+        the message names the bucket and its limit. Files already in the bucket are never
+        re-checked when you tighten a limit. Your plan&apos;s storage quota and the per-upload
+        ceiling still apply, so the strictest limit wins. A bucket body with a field the API does
+        not know is refused with <code>400</code>.
       </p>
       <p className="text-sm">
         A bucket belongs to the project that created it, and every route checks that before
@@ -169,6 +188,8 @@ bf.storage.from('assets').getPublicUrl('logo.png')
           structure; if files already exist you&apos;re asked to overwrite or skip them.</li>
         <li><strong>Public link</strong> — copy a shareable URL for a public bucket, folder, or file.</li>
         <li>Toggle a bucket between <strong>public</strong> and <strong>private</strong>.</li>
+        <li><strong>Bucket settings</strong> — set the size limit (with a unit) and the accepted
+          file types; the bucket list shows both.</li>
       </ul>
 
       {/* ── REST ────────────────────────────────────── */}
@@ -180,8 +201,8 @@ bf.storage.from('assets').getPublicUrl('logo.png')
         </thead>
         <tbody>
           <tr><td>GET</td><td><code>/buckets</code></td><td>List buckets</td></tr>
-          <tr><td>POST</td><td><code>/buckets</code></td><td>Create bucket <code>{`{ name, public }`}</code></td></tr>
-          <tr><td>PATCH</td><td><code>/buckets/:bucket</code></td><td>Set visibility <code>{`{ public }`}</code></td></tr>
+          <tr><td>POST</td><td><code>/buckets</code></td><td>Create bucket <code>{`{ name, public, fileSizeLimit, allowedMimeTypes }`}</code></td></tr>
+          <tr><td>PATCH</td><td><code>/buckets/:bucket</code></td><td>Visibility and upload limits <code>{`{ public, fileSizeLimit, allowedMimeTypes }`}</code>; send at least one, unknown fields answer 400</td></tr>
           <tr><td>DELETE</td><td><code>/buckets/:bucket</code></td><td>Delete bucket</td></tr>
           <tr><td>GET</td><td><code>/buckets/:bucket/public-url?path=</code></td><td>Public URL (public buckets)</td></tr>
           <tr><td>POST</td><td><code>/buckets/:bucket/folders</code></td><td>Create folder <code>{`{ path }`}</code></td></tr>

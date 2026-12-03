@@ -17,15 +17,48 @@ download and render behind it — accept the **anon key**, which may also travel
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | GET | `/api/projects/:projectId/storage/buckets` | anon + user | list buckets |
-| POST | `/api/projects/:projectId/storage/buckets` | service | `{ name, public? }` — create |
-| PATCH | `/api/projects/:projectId/storage/buckets/:bucketName` | service | `{ public }` — toggle visibility |
+| POST | `/api/projects/:projectId/storage/buckets` | service | `{ name, public?, fileSizeLimit?, allowedMimeTypes? }` — create |
+| PATCH | `/api/projects/:projectId/storage/buckets/:bucketName` | service | `{ public?, fileSizeLimit?, allowedMimeTypes? }` (at least one) — visibility and upload limits; a field left out keeps its value |
 | DELETE | `/api/projects/:projectId/storage/buckets/:bucketName` | service | delete; a bucket that still holds files answers `409` ("not empty") unless `?force=true`, which deletes the bucket and every file in it |
 | GET | `/api/projects/:projectId/storage/buckets/:bucketName/public-url` | anon | `?path=` → `{ public, url }` (`url` is `null` for a private bucket) |
 
-A bucket: `{ id, name, public, createdAt, objectCount, totalSize }`. Names are 3–63
+A bucket: `{ id, name, public, createdAt, objectCount, totalSize, fileSizeLimit, allowedMimeTypes }`. Names are 3–63
 characters, letters, digits and hyphens, not starting or ending with a hyphen (400). Buckets
 are created from the dashboard (Storage) or from your server — never from a browser, since
 creation needs the service key.
+
+### Upload limits per bucket
+
+A bucket can cap the size of one file and the media types it accepts:
+
+| Field | Value |
+|---|---|
+| `fileSizeLimit` | bytes as a number (`5242880`), or a size string with binary units: `"5MB"`, `"1.5 GB"`, `"500KB"` (B, KB, MB, GB, TB; 1 MB = 1024 KB). `null` removes the limit. At least 1 byte, at most 5 TB |
+| `allowedMimeTypes` | a list such as `["image/png", "image/*", "application/pdf"]`; `type/*` matches every subtype, `*/*` matches everything. Entries are lowercased and de-duplicated, at most 100. `null` or `[]` accepts any type |
+
+The snake_case spellings `file_size_limit` and `allowed_mime_types` are accepted too. Any other field in a
+create or update body is refused with `400 Unknown field: <name>` (it used to be ignored with a 200).
+
+The limits are checked when bytes arrive, on every upload route: the multipart upload below (also used by
+the dashboard), `storage/v1` uploads, signed upload URLs, resumable upload sessions (on the declared `size`
+and `contentType` when the session opens), and a copy or move into another bucket. A file over the limit
+answers `413` and a type outside the list `415`, both naming the bucket and its limit:
+
+```json
+{ "statusCode": 413, "message": "The file is 6 MB (6291456 bytes); bucket \"avatars\" accepts files up to 5 MB (5242880 bytes)" }
+{ "statusCode": 415, "message": "Files of type application/pdf are not allowed in bucket \"avatars\"; it accepts: image/*" }
+```
+
+The type checked is the upload's `Content-Type` without parameters (a file sent with none counts as
+`application/octet-stream`). Limits never apply to files already stored: tightening a bucket leaves its
+existing files readable, and a rename inside the bucket is not re-checked. The plan's storage quota and the
+per-request ceiling (`STORAGE_MAX_UPLOAD_MB`, resumable: `STORAGE_RESUMABLE_MAX_MB`) still apply, so the
+strictest limit wins. S3 access keys write to the storage host directly and are not held to bucket limits.
+
+```bash
+curl -s -X PATCH "$API/buckets/avatars" -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"fileSizeLimit":"5MB","allowedMimeTypes":["image/png","image/jpeg","image/webp"]}'
+```
 
 ### Bucket ownership
 
@@ -191,6 +224,7 @@ What a key can do, and what it cannot:
   `ListBucketMultipartUploads`, `GetObject`, `PutObject`, `DeleteObject`,
   `AbortMultipartUpload`, `ListMultipartUploadParts`. No bucket creation or deletion, no bucket
   policy (a key cannot make a bucket public), no listing of all buckets, no admin API.
+- A key writes to the storage host directly, so per-bucket upload limits do not apply to it.
 - Creating or deleting a bucket through the API updates the policy of every key of the project.
   A bucket is removed from the policy **before** it is deleted; if that update fails the delete
   answers 502 and nothing is removed.
@@ -233,18 +267,19 @@ curl -s "$API/buckets" -H "apikey: $SERVICE_KEY" -H "Content-Type: application/j
 
 | Status | When |
 |---|---|
-| 400 | `Bucket name must be 3-63 chars…`; `File path is required`; `Folder name is required`; `Invalid folder path`; `Invalid destination`; `Cannot move a folder into itself`; `Expiry must be between 60 and 604800 seconds`; a chunk at the wrong offset |
+| 400 | `Unknown field: <name>` in a bucket body; a malformed `fileSizeLimit` or `allowedMimeTypes`; `Send at least one of: public, fileSizeLimit, allowedMimeTypes`; `Bucket name must be 3-63 chars…`; `File path is required`; `Folder name is required`; `Invalid folder path`; `Invalid destination`; `Cannot move a folder into itself`; `Expiry must be between 60 and 604800 seconds`; a chunk at the wrong offset |
 | 403 | anon key on a service route; bare anon key on a user route; an access rule refused the read |
 | 404 | `Bucket "<name>" not found` (also a bucket another project owns, an ambiguous legacy bucket or a platform bucket: the answer is the same as for a missing one); `Object "<key>" not found`; unknown upload session |
 | 409 | `Bucket "<name>" already exists`; `Bucket name "<name>" overlaps another project's storage namespace`; `Bucket name "<name>" is reserved` |
 | 502 | deleting a bucket whose S3 key policy could not be updated |
-| 413 | upload above `STORAGE_MAX_UPLOAD_MB`; render source above the transform limit |
-| 415 | render of a non-image |
+| 413 | upload above `STORAGE_MAX_UPLOAD_MB` or above the bucket's `fileSizeLimit`; render source above the transform limit |
+| 415 | upload of a type outside the bucket's `allowedMimeTypes`; render of a non-image |
 | 501 / 503 | transforms unavailable on this build / too many concurrent renders |
 
 Source: `apps/platform-api/src/modules/storage/storage.controller.ts`,
 `storage-policy.controller.ts`, `upload-session.controller.ts`, `storage.service.ts`,
 `storage-access.service.ts`, `image-transform.service.ts`, `upload-session.service.ts`,
 `s3-keys.controller.ts`, `s3-keys.service.ts`, `s3-key-policy.ts`, `minio-admin.client.ts`,
-`bucket-names.ts` (ownership rules), `bucket-owner-backfill.ts`;
+`bucket-names.ts` (ownership rules), `bucket-owner-backfill.ts`, `bucket-limits.ts` and
+`bucket-limits.service.ts` (upload limits);
 SDK: `packages/sdk/src/modules/storage.ts`.

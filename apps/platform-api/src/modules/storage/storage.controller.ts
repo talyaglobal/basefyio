@@ -49,6 +49,8 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
+import { BucketLimitInputError, BucketLimitsPatch, formatBytes, hasLimits, parseBucketBody } from './bucket-limits';
+import { BucketLimitsService } from './bucket-limits.service';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -132,6 +134,9 @@ export function withoutFolderName<T extends { name?: string; prefix?: string }>(
  * with that name, listed "my-bucket", and made the lowercase spelling a 409.
  */
 export function assertBucketBody(body: { name?: unknown; public?: unknown } | undefined): void {
+  if (body !== undefined && body !== null && (typeof body !== 'object' || Array.isArray(body))) {
+    throw new BadRequestException('The request body must be a JSON object');
+  }
   const name = body?.name;
   if (typeof name === 'string' && /[A-Z]/.test(name)) {
     throw new BadRequestException('Bucket name must use lowercase letters, digits and hyphens only');
@@ -139,6 +144,27 @@ export function assertBucketBody(body: { name?: unknown; public?: unknown } | un
   if (body?.public !== undefined && typeof body.public !== 'boolean') {
     throw new BadRequestException('"public" must be true or false');
   }
+}
+
+/**
+ * The limit fields of a bucket create/update body, with unknown fields refused
+ * (they used to be swallowed with a 200). `allowed` names the route's own fields.
+ */
+export function bucketBodyLimits(body: unknown, allowed: readonly string[]): BucketLimitsPatch {
+  try {
+    return parseBucketBody(body, allowed).limits;
+  } catch (err) {
+    if (err instanceof BucketLimitInputError) throw new BadRequestException(err.message);
+    throw err;
+  }
+}
+
+/** One line for the activity log: "max 5 MB, image/*" or "no limits". */
+export function describeLimits(l: { fileSizeLimit: number | null; allowedMimeTypes: string[] | null }): string {
+  const parts: string[] = [];
+  if (l.fileSizeLimit !== null) parts.push(`max ${formatBytes(l.fileSizeLimit)}`);
+  if (l.allowedMimeTypes?.length) parts.push(l.allowedMimeTypes.join(', '));
+  return parts.length ? parts.join('; ') : 'no limits';
 }
 
 /** An object path a caller may name: not empty, no NUL, no ".." segment. */
@@ -176,6 +202,7 @@ export class StorageController {
     private readonly activity: ProjectActivityService,
     private readonly transforms: ImageTransformService,
     private readonly access: StorageAccessService,
+    private readonly limits: BucketLimitsService,
   ) {}
 
   /** `statObject` for access checks, resolving the physical bucket once per request. */
@@ -201,18 +228,21 @@ export class StorageController {
   @Post('buckets')
   async createBucket(
     @Param('projectId') projectId: string,
-    @Body() body: { name: string; public?: boolean },
+    @Body() body: { name: string; public?: boolean; fileSizeLimit?: number | string | null; allowedMimeTypes?: string[] | null },
     @CurrentUser() user?: JwtPayload,
   ) {
     assertBucketBody(body);
+    // Parsed before the bucket exists, so a bad limit creates nothing.
+    const patch = bucketBodyLimits(body, ['name', 'public']);
     const result = await this.storage.createBucket(projectId, user?.sub, body.name, body.public);
+    const limits = await this.limits.set(projectId, body.name, patch, user?.sub);
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.STORAGE_BUCKET_CREATED,
       title: `Storage bucket created: ${body.name}`,
-      detail: body.public ? 'Public bucket' : 'Private bucket',
+      detail: `${body.public ? 'Public bucket' : 'Private bucket'}${hasLimits(limits) ? `; ${describeLimits(limits)}` : ''}`,
     });
-    return result;
+    return { ...result, ...limits };
   }
 
   @Delete('buckets/:bucketName')
@@ -237,47 +267,24 @@ export class StorageController {
   async updateBucket(
     @Param('projectId') projectId: string,
     @Param('bucketName') bucketName: string,
-    @Body() body: { public?: boolean; fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null },
+    @Body() body: { public?: boolean; fileSizeLimit?: number | string | null; allowedMimeTypes?: string[] | null },
     @CurrentUser() user?: JwtPayload,
   ) {
-    // {"public":"yes"} used to be truthy and made the bucket public; {} was
-    // answered 200 without changing anything.
-    const hasLimits = body?.fileSizeLimit !== undefined || body?.allowedMimeTypes !== undefined;
+    // {"public":"yes"} used to be truthy and made the bucket public; {} and
+    // unknown fields were answered 200 without changing anything.
+    const patch = bucketBodyLimits(body, ['public']);
     if (body?.public !== undefined && typeof body.public !== 'boolean') {
       throw new BadRequestException('"public" must be true or false');
     }
-    if (body?.public === undefined && !hasLimits) {
-      throw new BadRequestException('Send "public" (true or false), "fileSizeLimit" or "allowedMimeTypes"');
+    const limitsChanged = patch.fileSizeLimit !== undefined || patch.allowedMimeTypes !== undefined;
+    if (body?.public === undefined && !limitsChanged) {
+      throw new BadRequestException('Send at least one of: public, fileSizeLimit, allowedMimeTypes');
     }
-    let result: Record<string, unknown> = {};
-    if (hasLimits) {
-      const size = body.fileSizeLimit;
-      if (size !== undefined && size !== null && (!Number.isInteger(size) || size < 0)) {
-        throw new BadRequestException('"fileSizeLimit" must be a non-negative integer (bytes) or null');
-      }
-      const types = body.allowedMimeTypes;
-      if (
-        types !== undefined &&
-        types !== null &&
-        (!Array.isArray(types) || types.length > 100 || !types.every((t) => typeof t === 'string' && /^[\w.+-]+\/[\w.+*-]+$/.test(t.trim())))
-      ) {
-        throw new BadRequestException('"allowedMimeTypes" must be a list of MIME types such as "image/png", or null');
-      }
-      result = {
-        ...result,
-        ...(await this.storage.updateBucketLimits(projectId, user?.sub, bucketName, {
-          fileSizeLimit: size,
-          allowedMimeTypes: types === undefined ? undefined : types === null || types.length === 0 ? null : types.map((t) => t.trim()),
-        })),
-      };
-      await this.activity.append(projectId, {
-        userId: user?.sub,
-        kind: ProjectActivityKind.STORAGE_BUCKET_UPDATED,
-        title: `Storage bucket limits updated: ${bucketName}`,
-      });
-    }
-    if (typeof body.public === 'boolean') {
-      result = { ...result, ...(await this.storage.toggleBucketPublic(projectId, user?.sub, bucketName, body.public)) };
+    // Ownership first: a bucket this project does not own answers 404 before anything is written.
+    await this.storage.resolveBucket(projectId, user?.sub, bucketName);
+    const result: { public?: boolean; fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null } = {};
+    if (typeof body?.public === 'boolean') {
+      Object.assign(result, await this.storage.toggleBucketPublic(projectId, user?.sub, bucketName, body.public));
       await this.activity.append(projectId, {
         userId: user?.sub,
         kind: ProjectActivityKind.STORAGE_BUCKET_UPDATED,
@@ -285,7 +292,16 @@ export class StorageController {
         detail: body.public ? 'Set public' : 'Set private',
       });
     }
-    return result;
+    const limits = await this.limits.set(projectId, bucketName, patch, user?.sub);
+    if (limitsChanged) {
+      await this.activity.append(projectId, {
+        userId: user?.sub,
+        kind: ProjectActivityKind.STORAGE_BUCKET_UPDATED,
+        title: `Storage bucket limits updated: ${bucketName}`,
+        detail: describeLimits(limits),
+      });
+    }
+    return { ...result, ...limits };
   }
 
   @Get('buckets/:bucketName/public-url')
@@ -504,6 +520,8 @@ export class StorageController {
       throw new ServiceUnavailableException('Too many uploads in progress, retry shortly');
     }
     try {
+      // The bucket's own limits, on the length multer counted and the declared type.
+      await this.limits.assertUpload(projectId, bucketName, { size: file.size, contentType: file.mimetype });
       // Writing over someone else's object counts as touching it.
       const key = objectPath.replace(/^\/+/, '');
       const mode = await this.access.resolveMode(projectId, bucketName, key);

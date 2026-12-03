@@ -8,7 +8,7 @@ import {
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 import { randomUUID } from 'crypto';
-import { mkdirSync } from 'fs';
+import { createWriteStream, mkdirSync } from 'fs';
 import { readdir, stat, unlink } from 'fs/promises';
 import { diskStorage } from 'multer';
 import { tmpdir } from 'os';
@@ -181,4 +181,54 @@ export class UploadSpoolSweeper {
       this.logger.warn(`Upload spool sweep failed: ${err?.message ?? err}`);
     }
   }
+}
+
+/**
+ * Writes a stream of unknown length to the spool, refusing it once it passes
+ * `maxBytes`. The caller owns the file and removes it with {@link removeSpooled};
+ * on failure nothing is left behind. At the limit the rest of the body is read
+ * and discarded rather than the connection torn down, so the client still gets
+ * the answer (`makeError`, typically a 413).
+ */
+export function spoolStream(
+  source: NodeJS.ReadableStream,
+  maxBytes: number,
+  makeError: () => Error,
+): Promise<{ path: string; size: number }> {
+  const path = join(uploadSpoolDir(), `${randomUUID()}${SPOOL_SUFFIX}`);
+  return new Promise((resolve, reject) => {
+    const out = createWriteStream(path);
+    let size = 0;
+    let settled = false;
+    const fail = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      source.removeListener('data', onData);
+      out.destroy();
+      void removeSpooled(path).then(() => reject(err));
+    };
+    const onData = (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        fail(makeError());
+        source.resume(); // drain the rest so the answer can still be written
+        return;
+      }
+      if (!out.write(chunk)) {
+        source.pause();
+        out.once('drain', () => source.resume());
+      }
+    };
+    source.on('data', onData);
+    source.once('error', (err: Error) => fail(err));
+    out.once('error', (err: Error) => fail(err));
+    source.once('end', () => {
+      if (settled) return;
+      out.end(() => {
+        if (settled) return;
+        settled = true;
+        resolve({ path, size });
+      });
+    });
+  });
 }

@@ -1,6 +1,7 @@
 import { ForbiddenException, HttpException, Injectable, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { PoolClient } from 'pg';
+import { createReadStream } from 'fs';
 import { Readable } from 'stream';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ApiKeyPayload } from '../../common/guards/api-key.guard';
@@ -17,6 +18,16 @@ import {
   objectMetadata,
 } from '../storage/storage-catalog.sql';
 import { StorageService } from '../storage/storage.service';
+import { BucketLimitsService } from '../storage/bucket-limits.service';
+import {
+  BucketLimitExceededError,
+  BucketLimitInputError,
+  BucketLimitViolation,
+  BucketLimitsPatch,
+  parseBucketBody,
+  sizeViolation,
+} from '../storage/bucket-limits';
+import { removeSpooled, spoolStream } from '../storage/upload-spool';
 import { StorageFacadeError } from './storage-facade.errors';
 import {
   StatLike,
@@ -147,6 +158,7 @@ export class StorageFacadeService {
     private readonly runner: ProjectRlsRunner,
     private readonly signing: StorageSigningService,
     private readonly transforms: ImageTransformService,
+    private readonly limits: BucketLimitsService,
   ) {}
 
   // ── Who and what ────────────────────────────────────────
@@ -220,8 +232,11 @@ export class StorageFacadeService {
     opts: UploadOptions,
   ): Promise<{ Id: string; Key: string }> {
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
-    const limits = await this.catalog.getBucketIfAvailable(project.id, bucket);
-    this.assertWithinBucketLimits(limits, input.size, input.contentType);
+    const { limits, violation } = await this.limits.check(project.id, bucket, {
+      size: Buffer.isBuffer(input.body) ? input.body.length : input.size,
+      contentType: input.contentType,
+    });
+    if (violation) throw this.limitError(violation);
 
     const existing = await this.storage.statObjectIn(minioBucket, key);
     if (existing && !opts.upsert) throw StorageFacadeError.duplicate();
@@ -249,19 +264,39 @@ export class StorageFacadeService {
     if (input.cacheControl) meta['Cache-Control'] = input.cacheControl;
     if (input.userMetadata) meta[USER_METADATA_HEADER] = JSON.stringify(input.userMetadata).slice(0, 2048);
 
-    const body = Buffer.isBuffer(input.body) ? Readable.from(input.body) : input.body;
-    const size = Buffer.isBuffer(input.body) ? input.body.length : input.size ?? 0;
-    const uploaded = await this.storage.uploadObjectStream(
-      project.id,
-      undefined,
-      bucket,
-      key,
-      body,
-      size,
-      input.contentType || 'application/octet-stream',
-      meta,
-      size === 0 && Buffer.isBuffer(input.body),
-    );
+    let body = Buffer.isBuffer(input.body) ? Readable.from(input.body) : input.body;
+    let size = Buffer.isBuffer(input.body) ? input.body.length : input.size ?? 0;
+    // A body with no declared length is spooled first and refused past the bucket's limit,
+    // so the store never holds a partial file and an existing object is never replaced by one.
+    const cap = limits?.fileSizeLimit ?? null;
+    let spooled: string | undefined;
+    if (cap !== null && !Buffer.isBuffer(input.body) && input.size === undefined) {
+      const out = await spoolStream(input.body, cap, () => new BucketLimitExceededError(sizeViolation(bucket, cap))).catch(
+        (err) => {
+          if (err instanceof BucketLimitExceededError) throw this.limitError(err.violation);
+          throw err;
+        },
+      );
+      spooled = out.path;
+      size = out.size;
+      body = createReadStream(out.path);
+    }
+    let uploaded;
+    try {
+      uploaded = await this.storage.uploadObjectStream(
+        project.id,
+        undefined,
+        bucket,
+        key,
+        body,
+        size,
+        input.contentType || 'application/octet-stream',
+        meta,
+        size === 0 && (Buffer.isBuffer(input.body) || spooled !== undefined),
+      );
+    } finally {
+      if (spooled) await removeSpooled(spooled);
+    }
     return { Id: uploaded.id ?? syntheticObjectId(bucket, key), Key: `${bucket}/${key}` };
   }
 
@@ -409,6 +444,12 @@ export class StorageFacadeService {
     if (!(destinationBucket === bucket && sourceKey === destinationKey)) {
       if (await this.storage.statObjectIn(destPhysical, destinationKey)) throw StorageFacadeError.duplicate();
     }
+    if (destinationBucket !== bucket) {
+      // In another bucket the file is new, so that bucket's limits apply.
+      const src = await this.storage.statObjectIn(minioBucket, sourceKey);
+      if (!src) throw StorageFacadeError.notFound();
+      await this.assertBucketAccepts(project, destinationBucket, src);
+    }
     if (this.rls(project)) {
       if (destinationBucket !== bucket) await this.catalog.upsertBucket(project.id, { name: destinationBucket, public: false });
       // The row moves under the caller's policies and the store follows inside
@@ -444,6 +485,7 @@ export class StorageFacadeService {
     const source = await this.storage.statObjectIn(minioBucket, sourceKey);
     if (!source) throw StorageFacadeError.notFound();
     if (await this.storage.statObjectIn(destPhysical, destinationKey)) throw StorageFacadeError.duplicate();
+    await this.assertBucketAccepts(project, destinationBucket, source);
     const owner = ownerTag(who.caller);
     if (this.rls(project)) {
       await this.runRls(
@@ -575,13 +617,14 @@ export class StorageFacadeService {
     for (const b of names) {
       const isPublic = await this.storage.bucketIsPublic(b.physical);
       const row = await this.catalog.getBucketIfAvailable(project.id, b.name);
+      const limits = await this.limits.get(project.id, b.name);
       out.push({
         id: b.name,
         name: b.name,
         owner: '',
         public: isPublic,
-        file_size_limit: row?.file_size_limit ?? null,
-        allowed_mime_types: row?.allowed_mime_types ?? null,
+        file_size_limit: limits?.fileSizeLimit ?? null,
+        allowed_mime_types: limits?.allowedMimeTypes ?? null,
         created_at: row?.created_at ? this.iso(row.created_at) : b.createdAt,
         updated_at: row?.updated_at ? this.iso(row.updated_at) : b.createdAt,
       });
@@ -599,40 +642,44 @@ export class StorageFacadeService {
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, name);
     const isPublic = await this.storage.bucketIsPublic(minioBucket);
     const row = await this.catalog.getBucketIfAvailable(project.id, name);
+    const limits = await this.limits.get(project.id, name);
     const now = new Date().toISOString();
     return {
       id: name,
       name,
       owner: '',
       public: isPublic,
-      file_size_limit: row?.file_size_limit ?? null,
-      allowed_mime_types: row?.allowed_mime_types ?? null,
+      file_size_limit: limits?.fileSizeLimit ?? null,
+      allowed_mime_types: limits?.allowedMimeTypes ?? null,
       created_at: row?.created_at ? this.iso(row.created_at) : now,
       updated_at: row?.updated_at ? this.iso(row.updated_at) : now,
     };
   }
 
   async createBucket(project: FacadeProject, body: Record<string, unknown>): Promise<{ name: string }> {
+    const limits = this.bucketLimits(body);
     const name = String(body.id ?? body.name ?? '').trim();
     if (!name) throw StorageFacadeError.invalid('Bucket id is required');
+    if (body.public !== undefined && body.public !== null && typeof body.public !== 'boolean') {
+      throw StorageFacadeError.invalid('public must be true or false');
+    }
     await this.storage.createBucket(project.id, undefined, name, body.public === true);
-    const limits = this.bucketLimits(body);
     if (limits.fileSizeLimit !== undefined || limits.allowedMimeTypes !== undefined) {
-      await this.catalog.updateBucket(project.id, name, { public: body.public === true, ...limits });
+      await this.limits.set(project.id, name, limits);
     }
     return { name };
   }
 
   async updateBucket(project: FacadeProject, name: string, body: Record<string, unknown>): Promise<{ message: string }> {
+    const limits = this.bucketLimits(body);
+    if (body.public !== undefined && body.public !== null && typeof body.public !== 'boolean') {
+      throw StorageFacadeError.invalid('public must be true or false');
+    }
     await this.storage.resolveBucket(project.id, undefined, name);
     if (typeof body.public === 'boolean') {
       await this.storage.toggleBucketPublic(project.id, undefined, name, body.public);
     }
-    const limits = this.bucketLimits(body);
-    await this.catalog.updateBucket(project.id, name, {
-      public: typeof body.public === 'boolean' ? body.public : undefined,
-      ...limits,
-    });
+    await this.limits.set(project.id, name, limits);
     return { message: 'Successfully updated' };
   }
 
@@ -801,43 +848,38 @@ export class StorageFacadeService {
     this.requireWriter(who);
   }
 
-  private assertWithinBucketLimits(limits: CatalogBucketRow | null, size: number | undefined, contentType: string): void {
-    if (!limits) return;
-    const cap = limits.file_size_limit === null ? null : Number(limits.file_size_limit);
-    if (cap !== null && Number.isFinite(cap) && cap > 0 && size !== undefined && size > cap) {
-      throw StorageFacadeError.payloadTooLarge();
-    }
-    const allowed = limits.allowed_mime_types;
-    if (Array.isArray(allowed) && allowed.length > 0) {
-      const type = (contentType || '').split(';')[0].trim().toLowerCase();
-      const ok = allowed.some((pattern) => {
-        const p = String(pattern).trim().toLowerCase();
-        if (p === '*/*' || p === type) return true;
-        if (p.endsWith('/*')) return type.startsWith(p.slice(0, -1));
-        return false;
-      });
-      if (!ok) throw StorageFacadeError.invalidMimeType(type || contentType);
-    }
+  /** The Supabase-shaped refusal for an upload a bucket does not accept. */
+  private limitError(v: BucketLimitViolation): StorageFacadeError {
+    return v.status === 413
+      ? StorageFacadeError.payloadTooLarge(v.message)
+      : new StorageFacadeError({ statusCode: '415', error: 'invalid_mime_type', message: v.message }, 415);
   }
 
-  private bucketLimits(body: Record<string, unknown>): { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null } {
-    const out: { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null } = {};
-    if ('file_size_limit' in body) {
-      const raw = body.file_size_limit;
-      if (raw === null || raw === undefined) out.fileSizeLimit = null;
-      else {
-        const n = Number(raw);
-        if (!Number.isInteger(n) || n < 0) throw StorageFacadeError.invalid('file_size_limit must be a non-negative integer');
-        out.fileSizeLimit = n;
+  /** A copy or a move into `bucket` makes a new object there: that bucket's limits apply. */
+  private async assertBucketAccepts(project: FacadeProject, bucket: string, source: StatLike): Promise<void> {
+    const { violation } = await this.limits.check(project.id, bucket, {
+      size: source.size,
+      contentType: source.metaData?.['content-type'] as string | undefined,
+    });
+    if (violation) throw this.limitError(violation);
+  }
+
+  /**
+   * The limit fields of a bucket body (`file_size_limit`, `allowed_mime_types`, or their
+   * camelCase spelling). Unknown fields are refused with 400 instead of being ignored.
+   */
+  private bucketLimits(body: Record<string, unknown>): BucketLimitsPatch {
+    try {
+      // `type` is what newer storage-js sends for the bucket kind; only the standard kind exists here.
+      const { fields, limits } = parseBucketBody(body, ['id', 'name', 'public', 'type']);
+      if (fields.type !== undefined && fields.type !== null && fields.type !== 'STANDARD') {
+        throw new BucketLimitInputError(`Bucket type ${String(fields.type)} is not supported; only STANDARD buckets exist`);
       }
+      return limits;
+    } catch (err) {
+      if (err instanceof BucketLimitInputError) throw StorageFacadeError.invalid(err.message);
+      throw err;
     }
-    if ('allowed_mime_types' in body) {
-      const raw = body.allowed_mime_types;
-      if (raw === null || raw === undefined) out.allowedMimeTypes = null;
-      else if (Array.isArray(raw) && raw.every((v) => typeof v === 'string')) out.allowedMimeTypes = raw as string[];
-      else throw StorageFacadeError.invalid('allowed_mime_types must be an array of strings');
-    }
-    return out;
   }
 
   private bucketFromRow(row: CatalogBucketRow): SupabaseBucket {

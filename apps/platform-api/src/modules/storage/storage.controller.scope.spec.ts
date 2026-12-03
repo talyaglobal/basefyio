@@ -23,6 +23,15 @@ import { ApiKeyGuard } from '../../common/guards/api-key.guard';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
 import { StorageController } from './storage.controller';
 
+const limitsMock = () => ({
+  set: jest.fn(async (_p: string, _b: string, patch: { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null }) => ({
+    fileSizeLimit: patch.fileSizeLimit ?? null,
+    allowedMimeTypes: patch.allowedMimeTypes ?? null,
+  })),
+  assertUpload: jest.fn().mockResolvedValue(null),
+});
+
+
 /**
  * Who may reach which storage route, read from what Nest itself reads.
  *
@@ -234,7 +243,7 @@ describe('StorageController — handler behaviour', () => {
       assertCanRead: jest.fn(),
       assertCanModifyAll: jest.fn().mockResolvedValue(undefined),
     };
-    const controller = new StorageController(storage as any, activity as any, {} as any, access as any);
+    const controller = new StorageController(storage as any, activity as any, {} as any, access as any, limitsMock() as any);
     return { storage, activity, access, controller };
   }
 
@@ -285,7 +294,11 @@ describe('StorageController — handler behaviour', () => {
 
   it('updateBucket toggles visibility and records the direction', async () => {
     const { storage, activity, controller } = deps();
-    await expect(controller.updateBucket('p1', 'docs', { public: true }, user)).resolves.toEqual({ public: true });
+    await expect(controller.updateBucket('p1', 'docs', { public: true }, user)).resolves.toEqual({
+      public: true,
+      fileSizeLimit: null,
+      allowedMimeTypes: null,
+    });
     await controller.updateBucket('p1', 'docs', { public: false }, user);
     expect(storage.toggleBucketPublic.mock.calls).toEqual([
       ['p1', 'u1', 'docs', true],
@@ -392,9 +405,10 @@ describe('StorageController — bucket request validation', () => {
     const storage = {
       createBucket: jest.fn().mockResolvedValue({ id: 'b', name: 'docs' }),
       toggleBucketPublic: jest.fn().mockResolvedValue({ public: true }),
+      resolveBucket: jest.fn().mockResolvedValue({ minioBucket: 'bf-p-docs' }),
     };
     const activity = { append: jest.fn().mockResolvedValue(undefined) };
-    const controller = new StorageController(storage as any, activity as any, {} as any, {} as any);
+    const controller = new StorageController(storage as any, activity as any, {} as any, {} as any, limitsMock() as any);
     return { storage, activity, controller };
   }
   const user = { sub: 'u1' } as any;
@@ -412,7 +426,7 @@ describe('StorageController — bucket request validation', () => {
 
   it('updateBucket refuses a body with no public field', async () => {
     const { storage, controller } = build();
-    await expect(controller.updateBucket('p1', 'docs', {} as any, user)).rejects.toThrow(/true or false/);
+    await expect(controller.updateBucket('p1', 'docs', {} as any, user)).rejects.toThrow(/at least one of/);
     await expect(controller.updateBucket('p1', 'docs', undefined as any, user)).rejects.toBeInstanceOf(
       BadRequestException,
     );

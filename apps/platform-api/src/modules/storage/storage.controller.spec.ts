@@ -35,6 +35,15 @@ import {
 } from '@nestjs/common';
 import { MAX_FILE_SIZE, StorageController, pageObjects, withoutFolderName } from './storage.controller';
 
+const limitsMock = () => ({
+  set: jest.fn(async (_p: string, _b: string, patch: { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null }) => ({
+    fileSizeLimit: patch.fileSizeLimit ?? null,
+    allowedMimeTypes: patch.allowedMimeTypes ?? null,
+  })),
+  assertUpload: jest.fn().mockResolvedValue(null),
+});
+
+
 const user = { sub: 'u1' } as any;
 
 // Request shapes as the guards leave them.
@@ -78,7 +87,7 @@ function deps() {
     assertCanModifyAll: jest.fn().mockResolvedValue(undefined),
     filterListing: jest.fn(async (_c: unknown, _m: unknown, objects: unknown[]) => objects),
   };
-  const controller = new StorageController(storage as any, activity as any, transforms as any, access as any);
+  const controller = new StorageController(storage as any, activity as any, transforms as any, access as any, limitsMock() as any);
   return { storage, activity, transforms, access, controller };
 }
 

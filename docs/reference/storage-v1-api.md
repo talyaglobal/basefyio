@@ -79,9 +79,13 @@ An upload body is either multipart (the file under the empty field name, plus `c
 and `metadata` text fields) or the raw bytes with `content-type`, `cache-control: max-age=<n>`
 and `x-metadata` (base64 JSON). The answer is `{ Id, Key: "bucket/path" }`. The ceiling is
 `STORAGE_MAX_UPLOAD_MB` (default 500 MB; bodies are spooled to disk); a bucket's own
-`file_size_limit` and `allowed_mime_types` apply as well. The dashboard sets the same two limits
-(Storage, bucket Settings, Upload limits) and its uploads and resumable upload sessions obey them
-(`413` over the size cap, `415` for a type not on the list).
+`file_size_limit` and `allowed_mime_types` apply as well, also to `uploadToSignedUrl` and to a
+copy or move into another bucket: `statusCode: "413"` (`Payload too large`) or `"415"`
+(`invalid_mime_type`), the message naming the bucket and its limit. A raw body sent without a
+`Content-Length` to a bucket with a size limit is counted as it arrives and refused past the limit;
+nothing is stored. Limits never apply to files already in the bucket. The dashboard sets
+the same two limits (Storage, bucket Settings, Upload limits) and its uploads and resumable upload
+sessions obey them.
 
 A `FileObject` is `{ name, id, updated_at, created_at, last_accessed_at, metadata }`; a folder
 has `id: null` and `metadata: null`; a file's `metadata` is
@@ -127,6 +131,13 @@ Changing the secret, or the service key when it stands in, invalidates every URL
 
 ¹ In `rls` mode, what the policies on `storage.buckets` allow; in `presets` mode, a signed-in
 user or the service key. Bucket names are 3–63 characters of letters, digits and hyphens.
+
+`file_size_limit` is bytes or a size string (`"5MB"`, `"1.5GB"`; binary units), `null` for none;
+`allowed_mime_types` is a list of `type/subtype`, `type/*` or `*/*`, `null` for any type. The
+camelCase spellings (`fileSizeLimit`, `allowedMimeTypes`) are accepted too. Any other body field
+(besides `id`, `name`, `public` and `type: "STANDARD"`) answers `statusCode: "400"` naming it.
+The limits are the same ones the dashboard and `/api/projects/:projectId/storage` set; see
+[storage-api.md](storage-api.md#upload-limits-per-bucket).
 
 ## Catalog (operator)
 
