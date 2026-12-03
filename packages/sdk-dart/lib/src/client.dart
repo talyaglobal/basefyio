@@ -24,12 +24,12 @@ class BasefyioClient {
   BasefyioClient({
     String? url,
     String? key,
-    String? projectId,
+    this.projectId,
     Map<String, String>? headers,
     http.Client? httpClient,
     Duration timeout = const Duration(seconds: 30),
     bool autoRefresh = true,
-  }) : projectId = projectId {
+  }) {
     final apiKey = key;
     if (apiKey == null || apiKey.isEmpty) {
       throw BasefyioException('Missing key. Pass the project key as key:.');
