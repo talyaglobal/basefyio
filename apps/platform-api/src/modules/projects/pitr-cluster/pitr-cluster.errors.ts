@@ -96,7 +96,7 @@ const RESERVED_DATABASES = new Set(['postgres', 'template0', 'template1', 'kolay
 export function assertProjectDatabaseName(dbName: string, env: NodeJS.ProcessEnv = process.env): string {
   const reserved = new Set(RESERVED_DATABASES);
   if (env.POSTGRES_DB) reserved.add(env.POSTGRES_DB.toLowerCase());
-  if (!/^[a-z_][a-z0-9_]{0,62}$/.test(dbName) || reserved.has(dbName.toLowerCase())) {
+  if (!/^[A-Za-z0-9_][A-Za-z0-9_-]{0,62}$/.test(dbName) || reserved.has(dbName.toLowerCase())) {
     throw new PitrRestoreError(
       `This project's database cannot be recovered automatically. ${UNCHANGED} Please contact support.`,
       `refused database name ${JSON.stringify(dbName)}`,

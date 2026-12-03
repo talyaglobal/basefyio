@@ -20,6 +20,7 @@ import {
   restoreTimeoutMs,
 } from './project-pitr.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
+import { pitrDriver } from './pitr-cluster/pitr-cluster.config';
 
 export type PitrRestoreStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
@@ -63,7 +64,8 @@ const intFromEnv = (name: string, fallback: number) => {
  */
 export const pitrLimits = () => ({
   enabled: !/^(false|off|0|no)$/i.test(process.env.PITR_RESTORE_ENABLED ?? ''),
-  maxConcurrent: intFromEnv('PITR_RESTORE_MAX_CONCURRENT', 1),
+  // The Kubernetes driver has one scratch volume: one restore at a time, whatever the setting.
+  maxConcurrent: pitrDriver() === 'cluster' ? 1 : intFromEnv('PITR_RESTORE_MAX_CONCURRENT', 1),
   maxQueued: intFromEnv('PITR_RESTORE_MAX_QUEUED', 5),
   maxPerHour: intFromEnv('PITR_RESTORE_MAX_PER_HOUR', 3),
   queueMaxMs: intFromEnv('PITR_RESTORE_QUEUE_MAX_MINUTES', 120) * 60_000,
