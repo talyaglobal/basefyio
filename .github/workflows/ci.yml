@@ -84,15 +84,13 @@ jobs:
         run: npm run lint:rebrand
 
       - name: Unit + integration tests
-        # Each jest worker's heap grows with every suite it runs. At node's default (about 2 GB) a
-        # worker died with an out-of-memory error and took unrelated suites with it; 4 GB held for a
-        # while, then the suite outgrew it too (marketing-insights was the suite that hit it). So the
-        # heap stays at 4 GB and a worker that holds more than 3 GB after a test file is replaced by
-        # a fresh one, which keeps the growth bounded however many suites there are.
+        # The heap of a jest worker only grows, so the suite runs in two workers and a worker that
+        # holds too much is replaced (apps/platform-api/jest.config.js: maxWorkers, workerIdleMemoryLimit).
+        # Do not pass --workerIdleMemoryLimit here: a command-line value overrides the tuned one.
         env:
           NODE_OPTIONS: --max-old-space-size=4096
           MONGO_TEST_URL: mongodb://localhost:27017
-        run: npm test -- --no-coverage --forceExit --workerIdleMemoryLimit=3GB
+        run: npm test -- --no-coverage --forceExit
 
   typecheck-admin-ui:
     name: Admin UI — typecheck
