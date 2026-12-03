@@ -105,6 +105,21 @@ Extensions are not created through SQL on any path; use the dashboard's Database
 page or `PUT /api/projects/:projectId/database/extensions` (see
 [project-admin-api.md](./project-admin-api.md)).
 
+For the owner and the service key, a refusal names the way forward after the pattern:
+
+| Refused | Do instead |
+|---|---|
+| `CREATE EXTENSION` | Database → Extensions, then drop the line from the script |
+| `GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES` | Settings → Data access grants new tables to `anon` / `authenticated` (and always to `service_role`); for your own grants, run the migration over the direct database connection, where it runs as the project owner |
+| `SET ROLE service_role` | `SET LOCAL ROLE service_role;` as the first statement of the same run (it ends with the run; bypasses RLS, so it seeds `FORCE ROW LEVEL SECURITY` tables) |
+| `COPY` | Table Editor import, or `\copy` from psql over the direct connection |
+
+A Postgres error that a migration from a host with a uuid `auth.uid()` or an `auth.users` table
+typically hits carries a `details.hint` with the fix instead of Postgres' generic one:
+`operator does not exist: uuid = text` and `default expression is of type text` (switch
+`auth.uid()` to uuid, or cast), and `relation "auth.users" does not exist` (drop the foreign
+key). See the import checklist on the security docs page.
+
 ## Examples
 
 Read with the anon key as a signed-in user (RLS applies):
