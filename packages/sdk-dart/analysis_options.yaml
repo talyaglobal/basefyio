@@ -1,0 +1,6 @@
+include: package:lints/recommended.yaml
+
+linter:
+  rules:
+    # The tests use one-line `if` returns in table-driven mock handlers.
+    curly_braces_in_flow_control_structures: false

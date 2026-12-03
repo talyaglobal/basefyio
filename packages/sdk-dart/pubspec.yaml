@@ -1,0 +1,11 @@
+name: basefyio
+description: Client for a basefyio project - table queries, end-user sign-in and file storage.
+version: 0.1.0
+homepage: https://github.com/talyaglobal/basefyio/tree/main/packages/sdk-dart
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+dependencies:
+  http: ^1.2.0
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0
