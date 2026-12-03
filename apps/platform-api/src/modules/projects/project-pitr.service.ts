@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -29,6 +30,9 @@ import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backup
 import { backupTakenAt } from './backups/backup-taken-at';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 import { PitrRestoreError } from './pitr-restore-error';
+import { atomicMaxObjects, intFromEnv, recoveryWaitMs, restoreTimeoutMs } from './pitr-limits';
+import { onKubernetes, pitrDriver, PitrDriver } from './pitr-cluster/pitr-cluster.config';
+import { PitrClusterService } from './pitr-cluster/pitr-cluster.service';
 
 const execFileAsync = promisify(execFile);
 
@@ -114,7 +118,19 @@ export interface RecoveryWindow {
   baseBackupCount: number;
   walSegmentCount: number;
   retentionDays: number;
+  /**
+   * Which driver answers: `docker` (compose host), `cluster` (Kubernetes,
+   * CloudNativePG archive) or `unavailable` (Kubernetes with the switch off).
+   */
+  mode: PitrDriver;
+  /** True when a restore replays to the exact instant (no nearest-snapshot fallback). */
+  exactRecovery: boolean;
+  /** Cluster driver: whether WAL archiving is current (null when not known). */
+  archivingHealthy: boolean | null;
 }
+
+/** Legacy objects in the PITR bucket that the Kubernetes driver owns and prunes itself. */
+const CLUSTER_DRIVER_KEY = /^[^/]+\/(pre-restore|recovered)\//;
 
 /**
  * Point-in-time recovery for project databases.
@@ -140,7 +156,32 @@ export class ProjectPitrService {
     private readonly activity: ProjectActivityService,
     private readonly offsite: BackupOffsiteService,
     private readonly alerts: PlatformAlertsService,
+    @Optional() private readonly cluster?: PitrClusterService,
   ) {}
+
+  /** The Kubernetes driver; only reached when `pitrDriver()` is `cluster`. */
+  private clusterDriver(): PitrClusterService {
+    if (!this.cluster) throw new ServiceUnavailableException('Point-in-time recovery is not available right now.');
+    return this.cluster;
+  }
+
+  private legacyLoopsLogged = false;
+
+  /**
+   * The compose-era loops (WAL spool shipping, physical base backup, per-project
+   * nightly dump, Docker scratch sweep) cannot work in a Kubernetes pod and only
+   * load the database there: CNPG archives WAL and base backups itself.
+   */
+  private legacyLoopsOff(loop: string): boolean {
+    if (!onKubernetes()) return false;
+    if (!this.legacyLoopsLogged) {
+      this.legacyLoopsLogged = true;
+      this.logger.log(
+        `Running on Kubernetes: compose-era PITR loops are off (${loop} and the others); CloudNativePG archives WAL and base backups. Restore driver: ${pitrDriver()}.`,
+      );
+    }
+    return true;
+  }
 
   // ── Access control ─────────────────────────────────────────────────────────
 
@@ -213,6 +254,35 @@ export class ProjectPitrService {
   async getRecoveryWindow(projectId: string, userId: string): Promise<RecoveryWindow> {
     await this.assertMember(projectId, userId);
 
+    const driver = pitrDriver();
+    if (driver === 'cluster') {
+      const w = await this.clusterDriver().getWindow();
+      return {
+        earliest: w.earliest,
+        latest: w.latest,
+        continuousFrom: w.continuousFrom,
+        baseBackupCount: w.baseBackupCount,
+        walSegmentCount: w.walSegmentCount,
+        retentionDays: w.retentionDays,
+        mode: 'cluster',
+        exactRecovery: true,
+        archivingHealthy: w.archivingHealthy,
+      };
+    }
+    if (driver === 'unavailable') {
+      return {
+        earliest: null,
+        latest: null,
+        continuousFrom: null,
+        baseBackupCount: 0,
+        walSegmentCount: 0,
+        retentionDays: RECOVERY_WINDOW_DAYS,
+        mode: 'unavailable',
+        exactRecovery: false,
+        archivingHealthy: null,
+      };
+    }
+
     const [bases, cluster] = await Promise.all([
       this.storage
         .listPlatformObjects(PITR_BUCKET, `${projectId}/base/`)
@@ -231,6 +301,9 @@ export class ProjectPitrService {
         baseBackupCount: 0,
         walSegmentCount: cluster.walCount,
         retentionDays: RECOVERY_WINDOW_DAYS,
+        mode: 'docker',
+        exactRecovery: continuousFrom !== null,
+        archivingHealthy: null,
       };
     }
 
@@ -246,6 +319,9 @@ export class ProjectPitrService {
       baseBackupCount: bases.length,
       walSegmentCount: cluster.walCount,
       retentionDays: RECOVERY_WINDOW_DAYS,
+      mode: 'docker',
+      exactRecovery: continuousFrom !== null,
+      archivingHealthy: null,
     };
   }
 
@@ -346,6 +422,11 @@ export class ProjectPitrService {
     if (actor?.role !== 'ROOT') {
       throw new ForbiddenException('Only ROOT can trigger a cluster base backup');
     }
+    if (onKubernetes()) {
+      throw new BadRequestException(
+        'On Kubernetes, CloudNativePG takes the base backups (ScheduledBackup pg-daily); take one with `kubectl cnpg backup` instead.',
+      );
+    }
 
     void this.captureClusterBaseBackup()
       .then(() => this.pruneClusterBases())
@@ -358,6 +439,11 @@ export class ProjectPitrService {
 
   @Cron('0 2 * * *')
   async runDailyBaseBackups() {
+    if (this.legacyLoopsOff('nightly pg_basebackup and per-project dumps')) {
+      // Old per-project dumps still age out under the same 7-day policy.
+      await this.pruneExpired();
+      return;
+    }
     const projects = await this.prisma.project.findMany({
       where: { status: 'ACTIVE' },
       select: {
@@ -464,6 +550,7 @@ export class ProjectPitrService {
    */
   @Cron(CronExpression.EVERY_10_MINUTES)
   async shipWalSegments() {
+    if (this.legacyLoopsOff('WAL spool shipping')) return;
     if (this.shippingWal) {
       this.logger.warn('WAL shipping from the previous interval is still running; skipping this one');
       return;
@@ -554,6 +641,8 @@ export class ProjectPitrService {
       // Physical bases are retained by count instead — pruneClusterBases owns
       // them, so ageing one out here would silently shorten the replay reach.
       if (obj.name.startsWith(CLUSTER_BASE_PREFIX)) continue;
+      // Rollback copies and recovered dumps of the Kubernetes driver keep their own retention.
+      if (CLUSTER_DRIVER_KEY.test(obj.name)) continue;
       const limit = obj.name.startsWith(CLUSTER_WAL_PREFIX) ? walCutoff : cutoff;
       // A project base's age is read from its key: a bucket copy resets
       // lastModified and would keep copied bases past the window (#289).
@@ -648,6 +737,7 @@ export class ProjectPitrService {
    */
   @Cron(CronExpression.EVERY_10_MINUTES)
   async sweepDeadScratch() {
+    if (this.legacyLoopsOff('Docker scratch sweep')) return;
     let entries: string[];
     try {
       entries = await readdir(SCRATCH_ROOT);
@@ -1053,6 +1143,16 @@ export class ProjectPitrService {
     if (target.getTime() > Date.now()) {
       throw new BadRequestException('targetTime cannot be in the future');
     }
+    const driver = pitrDriver();
+    if (driver === 'cluster') {
+      await this.clusterDriver().validateTarget(target);
+      return target;
+    }
+    if (driver === 'unavailable') {
+      throw new ServiceUnavailableException(
+        'Point-in-time recovery is not available on this platform right now. Your database was not changed; nightly backups are listed above.',
+      );
+    }
     if (await this.findClusterBaseBefore(target)) return target;
 
     const bases = await this.storage
@@ -1086,6 +1186,16 @@ export class ProjectPitrService {
     userId: string | null,
     ctx: PitrRestoreContext,
   ): Promise<PitrRestoreResult> {
+    const driver = pitrDriver();
+    if (driver === 'cluster') return this.clusterDriver().executeRestore(project, target, userId, ctx);
+    if (driver === 'unavailable') {
+      // Never the snapshot fallback on Kubernetes: it is not the instant the customer chose.
+      throw new PitrRestoreError(
+        'Point-in-time recovery is not available on this platform right now. Your database was not changed.',
+        'restore reached executeRestore with the Kubernetes driver switched off',
+        false,
+      );
+    }
     await ctx.phase('preparing', 'Checking backups and free space');
 
     // True point-in-time recovery: replay archived WAL onto a physical base so
@@ -1169,6 +1279,10 @@ export class ProjectPitrService {
   /** Remove what a dead run left behind: its throwaway container and scratch directory. */
   async cleanupRun(runId: string): Promise<void> {
     if (!/^[0-9a-f]{8}$/.test(runId)) return;
+    if (onKubernetes()) {
+      if (pitrDriver() === 'cluster') await this.cluster?.cleanupRun(runId);
+      return;
+    }
     const runDir = join(SCRATCH_ROOT, `restore-${runId}`);
     if (this.scratchLeases.has(runDir)) return;
     const docker = new Docker(dockerodeOptions(dockerConnectionFromEnv()));
@@ -1221,17 +1335,7 @@ export type PitrProject = {
 
 export { PitrRestoreError };
 
-const intFromEnv = (name: string, fallback: number) => {
-  const n = Number.parseInt(process.env[name] ?? '', 10);
-  return Number.isFinite(n) && n > 0 ? n : fallback;
-};
-
-/** How long a throwaway may spend replaying WAL before the run gives up. */
-export const recoveryWaitMs = () => intFromEnv('PITR_RECOVERY_WAIT_MINUTES', 15) * 60_000;
-/** Hard deadline for one whole restore job. */
-export const restoreTimeoutMs = () => intFromEnv('PITR_RESTORE_TIMEOUT_MINUTES', 60) * 60_000;
-/** Above this many dump entries the final load is not run as one transaction. */
-export const atomicMaxObjects = () => intFromEnv('PITR_ATOMIC_MAX_OBJECTS', 4000);
+export { recoveryWaitMs, restoreTimeoutMs, atomicMaxObjects };
 
 /** Postgres rejects the ISO 8601 "T"/"Z" form in recovery_target_time. */
 export function recoveryTargetLiteral(target: Date): string {

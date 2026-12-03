@@ -46,6 +46,7 @@ import { ProjectActivityModule } from './project-activity.module';
 import { ProjectExportService } from './project-export.service';
 import { ProjectPitrService } from './project-pitr.service';
 import { PitrRestoreJobsService } from './pitr-restore-jobs.service';
+import { PitrClusterService } from './pitr-cluster/pitr-cluster.service';
 import { ProjectSleepService } from './project-sleep.service';
 import { ProjectTrashNoticeService } from './project-trash-notice.service';
 import { PlatformAlertsModule } from '../platform-alerts/platform-alerts.module';
@@ -116,6 +117,7 @@ import { ProjectBranchesController } from './branches/project-branches.controlle
     ProjectExportService,
     ProjectPitrService,
     PitrRestoreJobsService,
+    PitrClusterService,
     ProjectSleepService,
     ProjectTrashNoticeService,
     ProjectArchiveImportService,
