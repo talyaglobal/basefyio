@@ -2235,8 +2235,8 @@ export function CreateProjectDialog({
               </Badge>
               <Badge variant="secondary">
                 <Shield className="h-3 w-3 mr-1" />
-                {importResult.auth.users} users
-                {importResult.auth.passwords ? ` · ${importResult.auth.passwords} with passwords` : ''}
+                {importResult.auth.users} users added
+                {importResult.auth.passwords ? ` · ${importResult.auth.passwords} passwords kept` : ''}
               </Badge>
               <Badge variant="secondary">
                 <HardDrive className="h-3 w-3 mr-1" />

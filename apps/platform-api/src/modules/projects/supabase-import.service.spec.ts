@@ -1087,3 +1087,37 @@ describe('SupabaseImportService.importAuth', () => {
     expect(progress.warnings).toContain('Auth user "bad@example.com" was not imported: duplicate key');
   });
 });
+
+describe('SupabaseImportService.insertSingleRow', () => {
+  function fakeClient(generated: string[]) {
+    const calls: Array<{ sql: string; values: unknown[] }> = [];
+    return {
+      calls,
+      host: 'h',
+      port: 1,
+      database: `db_${Math.random()}`,
+      query: jest.fn(async (sql: string, values: unknown[]) => {
+        calls.push({ sql, values });
+        if (sql.includes('pg_attribute')) return { rows: generated.map((name) => ({ name })) };
+        return { rows: [] };
+      }),
+    };
+  }
+
+  it('overrides identity columns and leaves generated columns out', async () => {
+    const svc = service();
+    svc.generatedColumnCache = new Map();
+    const client = fakeClient(['search_normalized']);
+    await svc.insertSingleRow(
+      client,
+      'users',
+      ['id', 'email', 'search_normalized'],
+      { id: 1, email: 'a@b.c', search_normalized: 'x' },
+      {},
+    );
+    const insert = client.calls.find((c) => c.sql.startsWith('INSERT'))!;
+    expect(insert.sql).toContain('OVERRIDING SYSTEM VALUE');
+    expect(insert.sql).not.toContain('search_normalized');
+    expect(insert.values).toEqual([1, 'a@b.c']);
+  });
+});
