@@ -30,7 +30,7 @@ export function DbTlsNotice({ project }: { project: { dbTlsNoticeAt?: string | n
           href={DB_TLS_DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-amber-500"
+          className="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-amber-600"
         >
           Connection guide
         </a>
