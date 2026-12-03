@@ -307,6 +307,8 @@ export default function TeamSettingsPage() {
   /** Map of memberId → [{teamName, role}] for "All Teams" view */
   const [memberTeamRoles, setMemberTeamRoles] = useState<Record<string, { teamName: string; role: string }[]>>({});
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([]);
+  // Plan member limit, read so a full team says so before the invite dialog (not after Send).
+  const [memberQuota, setMemberQuota] = useState<{ count: number; max: number | null; plan: string } | null>(null);
   const [myInvites, setMyInvites] = useState<TeamInvite[]>([]);
   const [loading, setLoading] = useState(true);
   const [reinvitingInviteId, setReinvitingInviteId] = useState<string | null>(null);
@@ -406,6 +408,19 @@ export default function TeamSettingsPage() {
       ]);
       if (!stillCurrent()) return; // a newer load superseded this one
       setMembers(m);
+      Promise.all([api.billing.subscription(teamId), api.billing.usage(teamId)])
+        .then(([sub, usage]) => {
+          if (!stillCurrent()) return;
+          const max = sub?.plan?.maxTeamMembers;
+          setMemberQuota({
+            count: Number(usage?.memberCount ?? m.length),
+            max: typeof max === 'number' ? max : null,
+            plan: String(sub?.plan?.displayName ?? ''),
+          });
+        })
+        .catch(() => {
+          if (stillCurrent()) setMemberQuota(null);
+        });
       setTeamProjects(projects);
       setPendingInvites(pi);
       setMyInvites(mi);
@@ -643,10 +658,31 @@ export default function TeamSettingsPage() {
             <RefreshCw className="h-4 w-4" />
           </Button>
           {hasPermission('canInviteMembers') && (
-            <Button onClick={() => setDialogOpen(true)} data-tour="team-invite">
-              <Plus className="mr-2 h-4 w-4" />
-              Invite
-            </Button>
+            <div className="flex items-center gap-2">
+              {memberQuota && memberQuota.max !== null && (
+                <span
+                  className={`text-xs tabular-nums ${memberQuota.count >= memberQuota.max ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}
+                  title={memberQuota.plan ? `${memberQuota.plan} plan member limit` : 'Plan member limit'}
+                >
+                  {memberQuota.count}/{memberQuota.max} members
+                  {memberQuota.count >= memberQuota.max && (
+                    <>
+                      {' '}
+                      <a href="/dashboard/billing" className="underline">Upgrade</a>
+                    </>
+                  )}
+                </span>
+              )}
+              <Button
+                onClick={() => setDialogOpen(true)}
+                disabled={!!memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max}
+                title={memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max ? 'Member limit reached: upgrade the plan to invite more people' : undefined}
+                data-tour="team-invite"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Invite
+              </Button>
+            </div>
           )}
         </div>
       </div>

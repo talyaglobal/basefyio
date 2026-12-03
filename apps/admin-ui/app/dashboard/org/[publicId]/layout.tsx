@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -30,7 +30,7 @@ export default function OrganizationLayout({ children }: { children: React.React
   const publicId = params?.publicId ?? '';
   const router = useRouter();
   const pathname = usePathname() ?? '';
-  const { activeTeamId, setActiveTeamId, features, featuresLoaded, refreshKey } = useDashboard();
+  const { activeTeamId, setActiveTeamId, features, featuresLoaded, refreshKey, teams } = useDashboard();
 
   const [organization, setOrganization] = useState<OrganizationOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,6 +64,29 @@ export default function OrganizationLayout({ children }: { children: React.React
     void api.teams.setActive(organization.id).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organization?.id]);
+
+  // Picking another organization in the header switcher while on an organization page: follow it, so
+  // the header, the address and the content all name the same organization. Only after the page's own
+  // organization has been made active once (confirmed), so the initial sync is never mistaken for a pick.
+  const confirmedRef = useRef(false);
+  useEffect(() => {
+    confirmedRef.current = false;
+  }, [publicId]);
+  useEffect(() => {
+    if (!organization || !activeTeamId) return;
+    if (activeTeamId === organization.id) {
+      confirmedRef.current = true;
+      return;
+    }
+    if (!confirmedRef.current) return;
+    const picked = teams.find((t) => t.id === activeTeamId);
+    if (!picked) return;
+    const current = orgPath({ id: organization.id, publicId: organization.publicId });
+    const sub = pathname.startsWith(current) ? pathname.slice(current.length) : '';
+    confirmedRef.current = false;
+    router.replace(orgPath(picked, sub));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTeamId]);
 
   const base = orgPath(organization ? { id: organization.id, publicId: organization.publicId } : { id: publicId, publicId });
   const contextValue = useMemo(
