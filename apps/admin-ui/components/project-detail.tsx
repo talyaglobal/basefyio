@@ -301,8 +301,8 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col items-stretch gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 md:flex-1">
           {nameEditing ? (
             <Input
               ref={nameInputRef}
@@ -365,7 +365,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             Created {formatDateTime(project.createdAt)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 md:justify-end">
           <button
             type="button"
             onClick={openStatusDialog}

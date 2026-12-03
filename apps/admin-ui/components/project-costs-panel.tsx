@@ -225,7 +225,7 @@ export function ProjectCostsPanel({
         </div>
 
         {/* Breakdown */}
-        <div className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           {projects.length === 0 ? (
             <p className="text-sm text-muted-foreground">No active projects in this billing period.</p>
           ) : (

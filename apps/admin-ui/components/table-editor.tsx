@@ -1604,12 +1604,12 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         </div>
       ) : (
         <div
-          className="flex flex-1 min-h-0 gap-0 overflow-hidden rounded-lg border"
+          className="flex flex-1 min-h-0 flex-col gap-0 overflow-hidden rounded-lg border md:flex-row"
         >
           {/* Sidebar: table list */}
           <div
-            className="shrink-0 border-r bg-muted/30 flex flex-col relative"
-            style={{ width: sidebarWidth }}
+            className="relative flex max-h-44 w-full shrink-0 flex-col border-b bg-muted/30 md:max-h-none md:w-[var(--table-sidebar-width)] md:border-b-0 md:border-r"
+            style={{ ['--table-sidebar-width' as string]: `${sidebarWidth}px` }}
           >
             <div className="sticky top-0 z-10 shrink-0 border-b bg-muted/40 p-2 backdrop-blur-sm" data-tour="project-tables-find">
               <div className="relative">
@@ -1793,7 +1793,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             {/* Drag handle */}
             <div
               onMouseDown={handleResizeMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40 transition-colors z-10"
+              className="absolute right-0 top-0 z-10 hidden h-full w-1 cursor-col-resize transition-colors hover:bg-primary/40 md:block"
               title="Drag to resize"
             />
           </div>
@@ -1802,8 +1802,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
           <div className="flex-1 min-w-0 flex flex-col">
             {selectedKey ? (
               <>
-                <div className="flex items-center border-b bg-muted/30 px-2 py-1.5" data-tour="project-tables-open-tabs">
-                  <div className="flex items-center gap-1 overflow-x-auto min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-y-1 border-b bg-muted/30 px-2 py-1.5" data-tour="project-tables-open-tabs">
+                  <div className="flex min-w-0 basis-full items-center gap-1 overflow-x-auto md:basis-0 md:flex-1">
                     {openTabs.map((tab) => {
                       const active = tab === selectedKey;
                       const { kind: tabKind, name: tabName } = parseKey(tab);
@@ -1841,7 +1841,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       );
                     })}
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:ml-2 md:shrink-0">
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { void loadTables(); void reloadTableData(); }} title="Refresh">
                       <RefreshCw className="h-3.5 w-3.5" />
                     </Button>
@@ -1902,7 +1902,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                 ) : (
                 <>
                 {/* Toolbar */}
-                <div className="flex items-center justify-between gap-3 border-b px-4 py-2 bg-card">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-4 py-2 bg-card">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="font-mono text-sm font-semibold truncate">{selected}</span>
                     <Badge variant="secondary" className="text-xs shrink-0">
@@ -1911,10 +1911,10 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       {appliedFilter ? (data?.total === 1 ? ' matches' : ' match') : ''}
                     </Badge>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0" data-tour="project-tables-grid-toolbar">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0" data-tour="project-tables-grid-toolbar">
                     <Input
                       placeholder="Filter rows..."
-                      className="h-8 w-48 text-xs"
+                      className="h-8 w-full text-xs sm:w-48"
                       value={filterText}
                       onChange={(e) => setFilterText(e.target.value)}
                     />
