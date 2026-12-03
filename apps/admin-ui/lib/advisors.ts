@@ -28,6 +28,33 @@ export interface AdvisorReport {
   skippedRules: { ruleId: string; reason: string }[];
 }
 
+/** Rows the API reads per rule (ADVISOR_ROW_LIMIT in platform-api); a rule at this count may have more. */
+export const ADVISOR_RULE_LIMIT = 200;
+
+export interface AdvisorFindingGroup {
+  ruleId: string;
+  title: string;
+  severity: AdvisorSeverity;
+  findings: AdvisorFinding[];
+  /** True when the rule hit the API's row limit, so the real count may be higher. */
+  capped: boolean;
+}
+
+/** Findings grouped by rule, in first-seen order, flagging rules cut off at the row limit. */
+export function groupFindingsByRule(findings: AdvisorFinding[], limit = ADVISOR_RULE_LIMIT): AdvisorFindingGroup[] {
+  const groups = new Map<string, AdvisorFindingGroup>();
+  for (const f of findings) {
+    let g = groups.get(f.ruleId);
+    if (!g) {
+      g = { ruleId: f.ruleId, title: f.title, severity: f.severity, findings: [], capped: false };
+      groups.set(f.ruleId, g);
+    }
+    g.findings.push(f);
+  }
+  for (const g of groups.values()) g.capped = g.findings.length >= limit;
+  return [...groups.values()];
+}
+
 /** Response of GET /projects/:id/advisors/slow-queries. */
 export interface SlowQuery {
   queryId: string | null;
