@@ -349,7 +349,7 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
             <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
               {window!.continuousFrom
                 ? `Exact recovery reaches back to ${fmt(window!.continuousFrom)}. An earlier time cannot be reconstructed precisely, so the database would be restored to the nearest snapshot instead.`
-                : 'No continuous backup exists yet, so the database would be restored to the nearest snapshot rather than the exact time you pick. The first one is taken tonight.'}
+                : 'Exact-time recovery is not available for this project right now: no continuous change log is being kept for it. A restore lands on the nearest nightly snapshot taken before the time you pick, and changes made after that snapshot are not included.'}
             </p>
           )}
 
