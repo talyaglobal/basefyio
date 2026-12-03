@@ -128,9 +128,9 @@ export function buildRestoreJob(s: PitrClusterSettings, input: RestoreJobInput) 
   const ps = input.primarySettings;
   const activeDeadlineSeconds = Math.ceil(s.recoveryWaitMs / 1000) + 3600;
   const env = (k: string, v: string) => ({ name: k, value: v });
-  const fromArchiveSecret = (k: string) => ({
-    name: k,
-    valueFrom: { secretKeyRef: { name: s.archiveSecret, key: k } },
+  const fromArchiveSecret = (envName: string, key: string) => ({
+    name: envName,
+    valueFrom: { secretKeyRef: { name: s.archiveSecret, key } },
   });
   const labels = {
     [PITR_APP_LABEL]: PITR_APP_VALUE,
@@ -204,14 +204,16 @@ export function buildRestoreJob(s: PitrClusterSettings, input: RestoreJobInput) 
                 env('ARCHIVE_BUCKET', s.archiveBucket),
                 env('ARCHIVE_SERVER', s.archiveServer),
                 env('DB_USER', s.dbUser),
+                env('AWS_DEFAULT_REGION', 'us-east-1'),
                 env('MAX_CONNECTIONS', ps.max_connections ?? '300'),
                 env('MAX_WORKER_PROCESSES', ps.max_worker_processes ?? '32'),
                 env('MAX_WAL_SENDERS', ps.max_wal_senders ?? '10'),
                 env('MAX_PREPARED_TRANSACTIONS', ps.max_prepared_transactions ?? '0'),
                 env('MAX_LOCKS_PER_TRANSACTION', ps.max_locks_per_transaction ?? '64'),
                 env('SHARED_PRELOAD_LIBRARIES', ps.shared_preload_libraries ?? ''),
-                fromArchiveSecret('AWS_ACCESS_KEY_ID'),
-                fromArchiveSecret('AWS_SECRET_ACCESS_KEY'),
+                // barman-cloud reads the standard AWS variables; the Secret keeps basefyio names.
+                fromArchiveSecret('AWS_ACCESS_KEY_ID', 'PITR_ARCHIVE_ACCESS_KEY'),
+                fromArchiveSecret('AWS_SECRET_ACCESS_KEY', 'PITR_ARCHIVE_SECRET_KEY'),
               ],
               resources: s.resources,
               readinessProbe: {

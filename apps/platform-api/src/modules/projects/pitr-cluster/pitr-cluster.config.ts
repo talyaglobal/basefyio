@@ -72,7 +72,7 @@ export interface PitrClusterSettings {
   serviceName: string;
   /** Operand image with PostgreSQL 16, the cluster's extensions and barman-cloud. Empty = not configured. */
   jobImage: string;
-  /** Secret in `namespace` with AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY of the read-only archive user. */
+  /** Secret in `namespace` with PITR_ARCHIVE_ACCESS_KEY / PITR_ARCHIVE_SECRET_KEY of the read-only archive user. */
   archiveSecret: string;
   /** The barman object store: endpoint, bucket and server (folder) name. */
   archiveEndpoint: string;

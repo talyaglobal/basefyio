@@ -445,7 +445,7 @@ uses one Kubernetes Job on a reused volume and is **off unless `PITR_CLUSTER_MOD
 | `PITR_CLUSTER_SCRATCH_CLAIM` / `PITR_CLUSTER_SCRATCH_GI` | `pitr-restore-scratch` / `120` | The reused volume and its size. A server that would not fit (total size x 1.15 + 5 GiB) is refused before anything starts. |
 | `PITR_CLUSTER_SERVICE` | `pitr-restore` | Service in front of the Job's pod; ready only once recovery has promoted. |
 | `PITR_ARCHIVE_ENDPOINT` / `PITR_ARCHIVE_BUCKET` / `PITR_ARCHIVE_SERVER` | in-cluster MinIO / `basefyio-pg-backups` / `pg` | The barman object store and server folder. The API lists `<server>/base/` to compute the window. |
-| `PITR_ARCHIVE_SECRET` | `pitr-archive-readonly` | Secret in the restore namespace with `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` of a read-only archive user. |
+| `PITR_ARCHIVE_SECRET` | `pitr-archive-readonly` | Secret in the restore namespace with `PITR_ARCHIVE_ACCESS_KEY` / `PITR_ARCHIVE_SECRET_KEY` of a read-only archive user. |
 | `PITR_ARCHIVE_RETENTION_DAYS` | `14` | Retention shown in the dashboard (CNPG's `retentionPolicy`). |
 | `PITR_JOB_CPU_REQUEST` / `PITR_JOB_CPU_LIMIT` / `PITR_JOB_MEMORY_REQUEST` / `PITR_JOB_MEMORY_LIMIT` | `500m` / `2` / `1Gi` / `3Gi` | Resources of the restore Job. |
 | `PITR_CLUSTER_RECOVERY_WAIT_MINUTES` | `150` | How long restoring the base and replaying WAL may take. With this driver `PITR_RESTORE_TIMEOUT_MINUTES` defaults to `240`. |
