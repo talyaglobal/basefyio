@@ -631,7 +631,11 @@ decrypted on the way in when the server holds the backup key. The answer is the 
 answer above.
 
 **Point in time.** `GET …/pitr/window` answers `{ earliest, latest, continuousFrom, baseBackupCount,
-walSegmentCount, retentionDays }`. `POST …/pitr/restore` takes an ISO timestamp that is not in the
+walSegmentCount, retentionDays, mode, exactRecovery, archivingHealthy }`. `mode` is `docker`
+(self-hosted), `cluster` (the platform's continuous archive; every instant in the window is exact) or
+`unavailable` (exact recovery switched off; restores answer 503). In `cluster` mode a copy of the
+current database is saved before anything is written, and a restore can be undone by recovering to the
+moment just before it started. `POST …/pitr/restore` takes an ISO timestamp that is not in the
 future and answers **202** with a job `{ jobId, status: "queued", phase, message, targetTime, queuePosition, … }`;
 the restore runs in the background. Poll `GET …/pitr/restore/:jobId` until `status` is `succeeded`
 (`restoredTo`, `exact: true` for a write-ahead-log replay, `exact: false` with an explanatory `message`
