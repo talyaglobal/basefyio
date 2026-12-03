@@ -912,16 +912,36 @@ export default function IntegrationsPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { activeTeamId } = useActiveTeam();
+  // The team connection belongs to the project's own team, which can differ
+  // from the team currently selected in the dashboard switcher.
+  const [projectTeamId, setProjectTeamId] = useState<string | null>(null);
   const [teamGitHub, setTeamGitHub] = useState<TeamGitHubStatus | null>(null);
   const [teamVercel, setTeamVercel] = useState<TeamVercelStatus | null>(null);
   const [loadingTeam, setLoadingTeam] = useState(true);
 
   useEffect(() => {
-    if (!activeTeamId) return;
+    let cancelled = false;
+    api.projects
+      .get(id)
+      .then((p) => {
+        if (!cancelled) setProjectTeamId(p.teamId || activeTeamId || null);
+      })
+      .catch(() => {
+        if (!cancelled) setProjectTeamId(activeTeamId || null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, activeTeamId]);
+
+  const effectiveTeamId = projectTeamId;
+
+  useEffect(() => {
+    if (!effectiveTeamId) return;
     setLoadingTeam(true);
     Promise.all([
-      api.teamIntegrations.getGitHubStatus(activeTeamId),
-      api.teamIntegrations.getVercelStatus(activeTeamId),
+      api.teamIntegrations.getGitHubStatus(effectiveTeamId),
+      api.teamIntegrations.getVercelStatus(effectiveTeamId),
     ])
       .then(([gh, vc]) => {
         setTeamGitHub(gh);
@@ -932,7 +952,7 @@ export default function IntegrationsPage() {
         setTeamVercel({ connected: false, oauthConfigured: false });
       })
       .finally(() => setLoadingTeam(false));
-  }, [activeTeamId]);
+  }, [effectiveTeamId]);
 
   return (
     <div className="space-y-6">
@@ -980,12 +1000,12 @@ export default function IntegrationsPage() {
         <div className="basefyio-grid-row-hover grid gap-6 lg:grid-cols-2">
           <GitHubCard
             projectId={id}
-            teamId={activeTeamId || ''}
+            teamId={effectiveTeamId || ''}
             teamGitHub={teamGitHub}
           />
           <VercelCard
             projectId={id}
-            teamId={activeTeamId || ''}
+            teamId={effectiveTeamId || ''}
             teamVercel={teamVercel}
           />
         </div>
