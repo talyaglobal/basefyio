@@ -87,8 +87,8 @@ describe('DocstoreBackupService', () => {
     process.env = { ...env };
   });
 
-  it('reads its settings: on by default, 14 days, at least one day', () => {
-    expect(readDocstoreBackupSettings({})).toEqual({ enabled: true, retentionDays: 14 });
+  it('reads its settings: on by default, 7 days, at least one day', () => {
+    expect(readDocstoreBackupSettings({})).toEqual({ enabled: true, retentionDays: 7 });
     expect(readDocstoreBackupSettings({ DOCSTORE_BACKUP_ENABLED: 'false', DOCSTORE_BACKUP_RETENTION_DAYS: '0' })).toEqual({
       enabled: false,
       retentionDays: 1,

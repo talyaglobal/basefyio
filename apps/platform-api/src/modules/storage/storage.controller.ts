@@ -261,7 +261,7 @@ export class StorageController {
         types !== null &&
         (!Array.isArray(types) || types.length > 100 || !types.every((t) => typeof t === 'string' && /^[\w.+-]+\/[\w.+*-]+$/.test(t.trim())))
       ) {
-        throw new BadRequestException('"allowedMimeTypes" must be a list of MIME types such as "image/png" or "image/*", or null');
+        throw new BadRequestException('"allowedMimeTypes" must be a list of MIME types such as "image/png", or null');
       }
       result = {
         ...result,
