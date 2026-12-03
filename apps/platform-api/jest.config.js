@@ -32,6 +32,11 @@ module.exports = {
   testEnvironment: 'node',
   // Jest's default is one worker per CPU core minus one. On a 16-core laptop that is 15 node processes, each
   // holding a ts-jest compiler, which freezes the machine while the suite runs. Two workers keep it usable;
-  // CI (which has the machine to itself) uses half the cores. Override with JEST_WORKERS=<n> or --maxWorkers.
-  maxWorkers: process.env.JEST_WORKERS || (process.env.CI ? '50%' : 2),
+  // CI also uses two (see workerIdleMemoryLimit). Override with JEST_WORKERS=<n> or --maxWorkers.
+  maxWorkers: process.env.JEST_WORKERS || 2,
+  // With 300+ suites the heap of one worker only ever grows, and CI (two cores, so one worker) ran it all in a
+  // single process: marketing-insights.service.spec.ts, a 15-line test that happens to run late, died with
+  // "heap out of memory" on three separate runs although every test passed. A worker that holds more than this
+  // when it is idle is replaced by a fresh one. It only applies when jest uses child workers, so CI keeps two.
+  workerIdleMemoryLimit: '1200MB',
 };
