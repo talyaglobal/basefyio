@@ -172,6 +172,7 @@ export class UploadSessionService {
     const contentType = (input?.contentType || 'application/octet-stream').slice(0, 255);
 
     const { project, minioBucket } = await this.storage.resolveBucket(projectId, dashboardUserId, bucket);
+    await this.storage.assertWithinBucketLimits(projectId, bucket, size, contentType);
     await this.quota.assertCanUploadStorage(project.teamId, size);
 
     const mode = await this.access.resolveMode(projectId, bucket, path);

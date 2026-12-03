@@ -237,21 +237,54 @@ export class StorageController {
   async updateBucket(
     @Param('projectId') projectId: string,
     @Param('bucketName') bucketName: string,
-    @Body() body: { public: boolean },
+    @Body() body: { public?: boolean; fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null },
     @CurrentUser() user?: JwtPayload,
   ) {
     // {"public":"yes"} used to be truthy and made the bucket public; {} was
     // answered 200 without changing anything.
-    if (typeof body?.public !== 'boolean') {
+    const hasLimits = body?.fileSizeLimit !== undefined || body?.allowedMimeTypes !== undefined;
+    if (body?.public !== undefined && typeof body.public !== 'boolean') {
       throw new BadRequestException('"public" must be true or false');
     }
-    const result = await this.storage.toggleBucketPublic(projectId, user?.sub, bucketName, body.public);
-    await this.activity.append(projectId, {
-      userId: user?.sub,
-      kind: ProjectActivityKind.STORAGE_BUCKET_UPDATED,
-      title: `Storage bucket visibility updated: ${bucketName}`,
-      detail: body.public ? 'Set public' : 'Set private',
-    });
+    if (body?.public === undefined && !hasLimits) {
+      throw new BadRequestException('Send "public" (true or false), "fileSizeLimit" or "allowedMimeTypes"');
+    }
+    let result: Record<string, unknown> = {};
+    if (hasLimits) {
+      const size = body.fileSizeLimit;
+      if (size !== undefined && size !== null && (!Number.isInteger(size) || size < 0)) {
+        throw new BadRequestException('"fileSizeLimit" must be a non-negative integer (bytes) or null');
+      }
+      const types = body.allowedMimeTypes;
+      if (
+        types !== undefined &&
+        types !== null &&
+        (!Array.isArray(types) || types.length > 100 || !types.every((t) => typeof t === 'string' && /^[\w.+-]+\/[\w.+*-]+$/.test(t.trim())))
+      ) {
+        throw new BadRequestException('"allowedMimeTypes" must be a list of MIME types such as "image/png" or "image/*", or null');
+      }
+      result = {
+        ...result,
+        ...(await this.storage.updateBucketLimits(projectId, user?.sub, bucketName, {
+          fileSizeLimit: size,
+          allowedMimeTypes: types === undefined ? undefined : types === null || types.length === 0 ? null : types.map((t) => t.trim()),
+        })),
+      };
+      await this.activity.append(projectId, {
+        userId: user?.sub,
+        kind: ProjectActivityKind.STORAGE_BUCKET_UPDATED,
+        title: `Storage bucket limits updated: ${bucketName}`,
+      });
+    }
+    if (typeof body.public === 'boolean') {
+      result = { ...result, ...(await this.storage.toggleBucketPublic(projectId, user?.sub, bucketName, body.public)) };
+      await this.activity.append(projectId, {
+        userId: user?.sub,
+        kind: ProjectActivityKind.STORAGE_BUCKET_UPDATED,
+        title: `Storage bucket visibility updated: ${bucketName}`,
+        detail: body.public ? 'Set public' : 'Set private',
+      });
+    }
     return result;
   }
 

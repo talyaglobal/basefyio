@@ -23,6 +23,9 @@ import {
   FolderPlus,
   Globe,
   HardDrive,
+  LayoutGrid,
+  List,
+  X,
   Link2,
   Lock,
   Plus,
@@ -418,6 +421,33 @@ function BucketSettings({
   const [toggling, setToggling] = useState(false);
   const [policyMode, setPolicyMode] = useState<PolicyChoice>('default');
   const [policySaving, setPolicySaving] = useState(false);
+  const [limitMb, setLimitMb] = useState('');
+  const [limitTypes, setLimitTypes] = useState('');
+  const [limitsSaving, setLimitsSaving] = useState(false);
+  useEffect(() => {
+    setLimitMb(bucketInfo?.fileSizeLimit ? String(Math.round((bucketInfo.fileSizeLimit / (1024 * 1024)) * 100) / 100) : '');
+    setLimitTypes((bucketInfo?.allowedMimeTypes ?? []).join(', '));
+  }, [bucketInfo?.fileSizeLimit, bucketInfo?.allowedMimeTypes]);
+
+  async function handleSaveLimits() {
+    const mb = limitMb.trim();
+    const bytes = mb === '' ? null : Math.round(Number(mb) * 1024 * 1024);
+    if (bytes !== null && (!Number.isFinite(bytes) || bytes < 1)) {
+      toast.error('Enter the size limit as a positive number of MB, or leave it empty for no limit');
+      return;
+    }
+    const types = limitTypes.split(/[\s,]+/).filter(Boolean);
+    setLimitsSaving(true);
+    try {
+      await api.storage.updateBucketLimits(projectId, bucketName, bytes, types.length ? types : null);
+      toast.success('Upload limits saved');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setLimitsSaving(false);
+    }
+  }
 
   // The bucket-wide rule (prefix ''). Prefix rules are set through the API.
   useEffect(() => {
@@ -591,6 +621,44 @@ function BucketSettings({
         </div>
       </section>
 
+      {/* Upload limits */}
+      <section className="rounded-md border">
+        <div className="border-b px-4 py-3">
+          <h3 className="text-sm font-semibold">Upload limits</h3>
+        </div>
+        <div className="space-y-3 px-4 py-4">
+          <label className="block text-sm">
+            <span className="font-medium">Maximum file size (MB)</span>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={limitMb}
+              onChange={(e) => setLimitMb(e.target.value)}
+              placeholder="No limit"
+              className="mt-1 block h-8 w-48 rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="font-medium">Allowed file types</span>
+            <input
+              type="text"
+              value={limitTypes}
+              onChange={(e) => setLimitTypes(e.target.value)}
+              placeholder="image/*, application/pdf"
+              className="mt-1 block h-8 w-full rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            <span className="mt-1 block text-xs text-muted-foreground">
+              Comma-separated MIME types; <code>image/*</code> matches every image. Leave empty to allow any type. Files
+              already in the bucket are not changed.
+            </span>
+          </label>
+          <Button size="sm" onClick={handleSaveLimits} disabled={limitsSaving}>
+            {limitsSaving ? 'Saving...' : 'Save limits'}
+          </Button>
+        </div>
+      </section>
+
       {/* Danger zone */}
       <section className="rounded-md border border-red-200 dark:border-red-800">
         <div className="border-b border-red-200 dark:border-red-800 px-4 py-3">
@@ -650,6 +718,23 @@ function ObjectBrowser({
     router.push(`${pathname}?${q.toString()}`, { scroll: false });
   };
   const [filterText, setFilterText] = useState('');
+  const [viewMode, setViewModeState] = useState<'list' | 'grid'>('list');
+  const [previewFile, setPreviewFile] = useState<StorageObject | null>(null);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('storage-view') === 'grid') setViewModeState('grid');
+    } catch {
+      /* storage blocked: stay on the list */
+    }
+  }, []);
+  const setViewMode = (m: 'list' | 'grid') => {
+    setViewModeState(m);
+    try {
+      window.localStorage.setItem('storage-view', m);
+    } catch {
+      /* not persisted */
+    }
+  };
   const [sort, setSort] = useState<{ key: 'name' | 'size' | 'modified'; dir: 'asc' | 'desc' }>({ key: 'name', dir: 'asc' });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -1194,11 +1279,31 @@ function ObjectBrowser({
         >
           {sort.dir === 'asc' ? 'A → Z' : 'Z → A'}
         </Button>
+        <div className="flex overflow-hidden rounded border" role="group" aria-label="View">
+          <button
+            type="button"
+            title="List view"
+            aria-pressed={viewMode === 'list'}
+            onClick={() => setViewMode('list')}
+            className={`flex h-8 w-8 items-center justify-center ${viewMode === 'list' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
+          >
+            <List className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            title="Grid view"
+            aria-pressed={viewMode === 'grid'}
+            onClick={() => setViewMode('grid')}
+            className={`flex h-8 w-8 items-center justify-center border-l ${viewMode === 'grid' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* File list */}
       <div className="rounded-md border" data-tour="project-storage-files">
-        <div className="flex items-center gap-3 border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground">
+        <div className={`items-center gap-3 border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground ${viewMode === 'grid' ? 'hidden' : 'flex'}`}>
           <input
             type="checkbox"
             className="h-3.5 w-3.5 rounded"
@@ -1223,6 +1328,59 @@ function ObjectBrowser({
               <Upload className="mr-1.5 h-3.5 w-3.5" />
               Upload files
             </Button>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {needle && shownFolders.length === 0 && shownFiles.length === 0 && (
+              <div className="col-span-full flex h-24 items-center justify-center text-sm text-muted-foreground">
+                Nothing here matches &quot;{filterText}&quot;.
+              </div>
+            )}
+            {shownFolders.map((folder) => (
+              <div
+                key={folder.prefix}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(folder.prefix!); }}
+                onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(null); }}
+                onDrop={(e) => { e.preventDefault(); handleDropMove(folder.prefix!); }}
+                className={`flex items-center gap-2 rounded-md border p-3 text-sm ${dragOver === folder.prefix ? 'bg-primary/10 ring-1 ring-primary' : 'hover:bg-muted/30'}`}
+              >
+                <input type="checkbox" className="h-3.5 w-3.5 rounded" checked={selected.has(folder.prefix!)} onChange={() => toggleSelect(folder.prefix!)} />
+                <button onClick={() => setPrefix(folder.prefix!)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                  <Folder className="h-5 w-5 shrink-0 text-blue-500" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{folder.prefix!.replace(prefix, '').replace(/\/$/, '')}</span>
+                </button>
+              </div>
+            ))}
+            {shownFiles.map((file) => {
+              const fileName = file.name.replace(prefix, '');
+              return (
+                <div
+                  key={file.name}
+                  draggable
+                  onDragStart={() => startDrag(file.name)}
+                  className={`flex flex-col gap-2 rounded-md border p-3 text-sm ${selected.has(file.name) ? 'bg-primary/5' : 'hover:bg-muted/30'}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <input type="checkbox" className="h-3.5 w-3.5 rounded" checked={selected.has(file.name)} onChange={() => toggleSelect(file.name)} />
+                    <button type="button" onClick={() => setPreviewFile(file)} className="flex min-w-0 flex-1 items-center gap-2 text-left" title="Preview">
+                      <FileIcon name={fileName} />
+                      <span className="min-w-0 flex-1 truncate">{fileName}</span>
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>{formatBytes(file.size)}</span>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" className="h-6 w-6" title="Copy URL" disabled={urlLoading === file.name} onClick={() => handleCopyUrl(file.name)}>
+                        <Link2 className="h-3 w-3" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" title="Download" onClick={() => handleDownload(file.name)}>
+                        <Download className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div>
@@ -1303,7 +1461,9 @@ function ObjectBrowser({
                     onChange={() => toggleSelect(file.name)}
                   />
                   <FileIcon name={fileName} />
-                  <span className="flex-1 truncate">{fileName}</span>
+                  <button type="button" className="flex-1 truncate text-left hover:underline" title="Preview" onClick={() => setPreviewFile(file)}>
+                    {fileName}
+                  </button>
                   <span className="w-24 text-right text-muted-foreground">{formatBytes(file.size)}</span>
                   <span className="w-44 text-right text-muted-foreground">{formatDate(file.lastModified)}</span>
                   <div className="flex w-28 justify-end gap-1">
@@ -1349,6 +1509,17 @@ function ObjectBrowser({
           </div>
         )}
       </div>
+
+      {previewFile && (
+        <FilePreviewDialog
+          projectId={projectId}
+          bucketName={bucketName}
+          file={previewFile}
+          label={previewFile.name.replace(prefix, '')}
+          onClose={() => setPreviewFile(null)}
+          onDownload={() => handleDownload(previewFile.name)}
+        />
+      )}
 
       {moveSources && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !moving && setMoveSources(null)}>
@@ -1428,6 +1599,116 @@ function ObjectBrowser({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── File preview ─────────────────────────────────────────
+
+type PreviewKind = 'image' | 'pdf' | 'text' | 'none';
+const TEXT_PREVIEW_MAX_BYTES = 256 * 1024;
+const BINARY_PREVIEW_MAX_BYTES = 25 * 1024 * 1024;
+
+function previewKind(name: string): PreviewKind {
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif', 'bmp', 'ico'].includes(ext)) return 'image';
+  if (ext === 'pdf') return 'pdf';
+  if (['txt', 'md', 'json', 'csv', 'log', 'xml', 'yml', 'yaml', 'html', 'css', 'js', 'ts', 'tsx', 'sql', 'toml', 'ini', 'env'].includes(ext)) return 'text';
+  return 'none';
+}
+
+function FilePreviewDialog({
+  projectId,
+  bucketName,
+  file,
+  label,
+  onClose,
+  onDownload,
+}: {
+  projectId: string;
+  bucketName: string;
+  file: StorageObject;
+  label: string;
+  onClose: () => void;
+  onDownload: () => void;
+}) {
+  const kind = previewKind(file.name);
+  const tooBig = file.size > (kind === 'text' ? TEXT_PREVIEW_MAX_BYTES : BINARY_PREVIEW_MAX_BYTES);
+  const [url, setUrl] = useState<string | null>(null);
+  const [text, setText] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (kind === 'none' || tooBig) return;
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/proxy/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/download?path=${encodeURIComponent(file.name)}`,
+          { headers: { Authorization: `Bearer ${getAccessToken()}` } },
+        );
+        if (!res.ok) throw new Error(`Preview failed: ${res.status}`);
+        if (kind === 'text') {
+          const body = await res.text();
+          if (!cancelled) setText(body);
+        } else {
+          const blob = await res.blob();
+          // An SVG is shown through <img>, which does not run its scripts.
+          objectUrl = URL.createObjectURL(blob);
+          if (!cancelled) setUrl(objectUrl);
+        }
+      } catch (err: any) {
+        if (!cancelled) setError(err.message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [projectId, bucketName, file.name, kind, tooBig]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Preview of ${label}`}>
+      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-lg border bg-background shadow-lg" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-3 border-b px-4 py-3">
+          <h3 className="min-w-0 flex-1 text-sm font-semibold break-all">{label}</h3>
+          <span className="text-xs text-muted-foreground">{formatBytes(file.size)}</span>
+          <Button variant="outline" size="sm" onClick={onDownload}>
+            <Download className="mr-1.5 h-3.5 w-3.5" />
+            Download
+          </Button>
+          <Button variant="ghost" size="icon" className="h-7 w-7" title="Close" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="min-h-[12rem] flex-1 overflow-auto p-4">
+          {kind === 'none' ? (
+            <p className="text-sm text-muted-foreground">There is no preview for this file type. Download it to open it.</p>
+          ) : tooBig ? (
+            <p className="text-sm text-muted-foreground">This file is too large to preview here. Download it to open it.</p>
+          ) : error ? (
+            <p className="text-sm text-destructive">{error}</p>
+          ) : kind === 'text' ? (
+            text === null ? <p className="text-sm text-muted-foreground">Loading...</p> : <pre className="whitespace-pre-wrap break-words text-xs">{text}</pre>
+          ) : url === null ? (
+            <p className="text-sm text-muted-foreground">Loading...</p>
+          ) : kind === 'image' ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt={label} className="mx-auto max-h-[70vh] max-w-full object-contain" />
+          ) : (
+            <iframe src={url} title={label} className="h-[70vh] w-full rounded border" />
+          )}
+        </div>
+      </div>
     </div>
   );
 }

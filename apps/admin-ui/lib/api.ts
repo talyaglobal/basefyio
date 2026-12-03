@@ -2824,6 +2824,12 @@ export const api = {
         body: JSON.stringify({ public: isPublic }),
       });
     },
+    updateBucketLimits(projectId: string, bucketName: string, fileSizeLimit: number | null, allowedMimeTypes: string[] | null) {
+      return request<{ fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null }>(
+        `/projects/${projectId}/storage/buckets/${bucketName}`,
+        { method: 'PATCH', body: JSON.stringify({ fileSizeLimit, allowedMimeTypes }) },
+      );
+    },
     listObjects(projectId: string, bucketName: string, prefix = '') {
       const p = prefix ? `?prefix=${encodeURIComponent(prefix)}` : '';
       return request<StorageObject[]>(`/projects/${projectId}/storage/buckets/${bucketName}/objects${p}`);

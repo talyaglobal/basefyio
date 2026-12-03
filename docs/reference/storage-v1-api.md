@@ -79,7 +79,9 @@ An upload body is either multipart (the file under the empty field name, plus `c
 and `metadata` text fields) or the raw bytes with `content-type`, `cache-control: max-age=<n>`
 and `x-metadata` (base64 JSON). The answer is `{ Id, Key: "bucket/path" }`. The ceiling is
 `STORAGE_MAX_UPLOAD_MB` (default 500 MB; bodies are spooled to disk); a bucket's own
-`file_size_limit` and `allowed_mime_types` apply as well.
+`file_size_limit` and `allowed_mime_types` apply as well. The dashboard sets the same two limits
+(Storage, bucket Settings, Upload limits) and its uploads and resumable upload sessions obey them
+(`413` over the size cap, `415` for a type not on the list).
 
 A `FileObject` is `{ name, id, updated_at, created_at, last_accessed_at, metadata }`; a folder
 has `id: null` and `metadata: null`; a file's `metadata` is

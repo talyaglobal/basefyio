@@ -70,6 +70,7 @@ function build(config: Record<string, unknown> = {}) {
   const quota = { assertCanUploadStorage: jest.fn().mockResolvedValue(undefined) };
   const storage = {
     resolveBucket: jest.fn().mockResolvedValue({ project, minioBucket: 'bf-proj-docs' }),
+    assertWithinBucketLimits: jest.fn().mockResolvedValue(undefined),
     resolveProject: jest.fn().mockResolvedValue(project),
     resolveProjectBucket: jest.fn().mockResolvedValue('bf-proj-docs'),
     statObjectIn: jest.fn().mockResolvedValue(null),

@@ -7,6 +7,8 @@ import {
   BadRequestException,
   ConflictException,
   Optional,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -20,6 +22,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QuotaService } from '../billing/quota.service';
 import { StorageCatalogService } from './storage-catalog.service';
+import { checkBucketLimits } from './bucket-limits';
 import { downloadOnlyHeaders, withoutAnonymousListing } from './storage-public-safety';
 import {
   PLATFORM_BUCKETS as PLATFORM_BUCKET_NAMES,
@@ -47,6 +50,10 @@ export interface BucketSummary {
   createdAt: string;
   objectCount: number;
   totalSize: number;
+  /** Largest accepted file in bytes; null means no cap. */
+  fileSizeLimit: number | null;
+  /** Accepted MIME types (`image/*` allowed); null means any. */
+  allowedMimeTypes: string[] | null;
 }
 
 /** One MinIO bucket as measured by the last full storage pass. */
@@ -239,6 +246,12 @@ export class StorageService {
   async listBuckets(projectId: string, userId?: string): Promise<BucketSummary[]> {
     const project = await this.assertProjectAccess(projectId, userId);
     const results: BucketSummary[] = [];
+    const limits = new Map<string, { file_size_limit: number | string | null; allowed_mime_types: string[] | null }>();
+    try {
+      for (const row of (await this.catalog?.listBuckets(projectId)) ?? []) limits.set(row.name, row);
+    } catch {
+      /* no catalog yet: buckets show without limits */
+    }
 
     for (const b of await this.ownedPhysicalBuckets(project)) {
       const stats = await this.bucketStats(b.physical);
@@ -251,6 +264,8 @@ export class StorageService {
         createdAt: b.creationDate.toISOString(),
         objectCount: stats.objectCount,
         totalSize: stats.totalSize,
+        fileSizeLimit: limits.get(b.name)?.file_size_limit == null ? null : Number(limits.get(b.name)!.file_size_limit),
+        allowedMimeTypes: limits.get(b.name)?.allowed_mime_types ?? null,
       });
     }
 
@@ -525,6 +540,20 @@ export class StorageService {
 
     await this.catalog?.setBucketPublic(projectId, bucketName, isPublic);
     return { public: isPublic };
+  }
+
+  /** Sets the bucket's upload size cap and MIME list; `null` clears one, `undefined` keeps it. */
+  async updateBucketLimits(
+    projectId: string,
+    userId: string | undefined,
+    bucketName: string,
+    limits: { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null },
+  ) {
+    const project = await this.assertProjectAccess(projectId, userId);
+    await this.ownedBucket(project, bucketName);
+    if (!this.catalog) throw new BadRequestException('Bucket limits are not available for this project');
+    await this.catalog.updateBucket(projectId, bucketName, limits);
+    return { fileSizeLimit: limits.fileSizeLimit, allowedMimeTypes: limits.allowedMimeTypes };
   }
 
   /**
@@ -899,6 +928,22 @@ export class StorageService {
     await (this.client.copyObject as any)(destPhysical, destKey, `/${srcPhysical}/${srcKey}`);
   }
 
+  /** Refuses an upload that breaks the bucket's size cap or MIME list (413 / 415). */
+  async assertWithinBucketLimits(
+    projectId: string,
+    bucketName: string,
+    size: number | undefined,
+    contentType: string,
+  ): Promise<void> {
+    const row = (await this.catalog?.getBucketIfAvailable(projectId, bucketName)) ?? null;
+    const bad = checkBucketLimits(row, size, contentType);
+    if (!bad) return;
+    if (bad.kind === 'size') {
+      throw new PayloadTooLargeException(`File exceeds this bucket's size limit of ${bad.limit} bytes`);
+    }
+    throw new UnsupportedMediaTypeException(`File type ${bad.type || 'unknown'} is not allowed in this bucket`);
+  }
+
   async uploadObject(
     projectId: string,
     userId: string | undefined,
@@ -912,6 +957,7 @@ export class StorageService {
     }
 
     const project = await this.assertProjectAccess(projectId, userId);
+    await this.assertWithinBucketLimits(projectId, bucketName, buffer.length, contentType);
     await this.quota.assertCanUploadStorage(project.teamId, buffer.length);
 
     const minioBucket = await this.ownedBucket(project, bucketName);
@@ -963,6 +1009,7 @@ export class StorageService {
     }
 
     const project = await this.assertProjectAccess(projectId, userId);
+    await this.assertWithinBucketLimits(projectId, bucketName, size, contentType);
     await this.quota.assertCanUploadStorage(project.teamId, size);
 
     const minioBucket = await this.ownedBucket(project, bucketName);

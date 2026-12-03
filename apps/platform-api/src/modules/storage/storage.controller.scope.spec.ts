@@ -418,6 +418,12 @@ describe('StorageController — bucket request validation', () => {
     );
     expect(storage.toggleBucketPublic).not.toHaveBeenCalled();
   });
+  it('updateBucket validates the limits and refuses a bad MIME list', async () => {
+    const { controller } = build();
+    await expect(controller.updateBucket('p1', 'docs', { fileSizeLimit: -1 } as any, user)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.updateBucket('p1', 'docs', { allowedMimeTypes: ['not a mime'] } as any, user)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
 
   it('updateBucket still accepts real booleans', async () => {
     const { storage, controller } = build();
