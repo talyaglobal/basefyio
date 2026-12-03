@@ -1269,6 +1269,7 @@ export default function ProjectsPage() {
                   <SortableFolderItem
                     key={folder.id}
                     folder={folder}
+                    orgName={isAllTeams && teams.length > 1 ? teams.find((t) => t.id === folder.teamId)?.name : undefined}
                     active={selectedFolder === folder.id && !showTrash && !showDeactivated}
                     count={projects.filter((p) => p.folderId === folder.id).length}
                     onClick={() => pickFolder(folder.id)}
@@ -2412,9 +2413,11 @@ function AllFolderDrop({
 
 // ── SortableFolderItem ────────────────────────────────────────────────────────
 function SortableFolderItem({
-  folder, active, count, onClick, onEdit, onDelete, onContextMenu, dropHighlight,
+  folder, orgName, active, count, onClick, onEdit, onDelete, onContextMenu, dropHighlight,
 }: {
   folder: ProjectFolder;
+  /** Owning organization, shown in the All Organizations view so same-named folders can be told apart. */
+  orgName?: string;
   active: boolean;
   count: number;
   onClick: () => void;
@@ -2440,6 +2443,7 @@ function SortableFolderItem({
       ref={(el) => { setSortRef(el); setDropRef(el); }}
       style={style}
       {...attributes}
+      aria-label={`Folder ${folder.name}${orgName ? ` in ${orgName}` : ''}, ${count} project${count === 1 ? '' : 's'}`}
       onContextMenu={onContextMenu}
       className={`group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors w-full select-none ${
         drop ? SIDEBAR_DROP_ROW :
@@ -2456,7 +2460,10 @@ function SortableFolderItem({
         <GripVertical className={`h-3 w-3 ${drop ? 'text-primary/40' : 'text-muted-foreground/30'}`} />
       </span>
       <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: folder.color }} />
-      <span className="flex-1 truncate" title={folder.name}>{folder.name}</span>
+      <span className="flex min-w-0 flex-1 flex-col" title={orgName ? `${folder.name} (${orgName})` : folder.name}>
+        <span className="truncate">{folder.name}</span>
+        {orgName && <span className="truncate text-[10px] font-normal text-muted-foreground">{orgName}</span>}
+      </span>
       <span className={`text-xs tabular-nums ${drop ? 'text-primary/80' : 'text-muted-foreground'}`}>{count}</span>
       <span className="hidden group-hover:flex items-center gap-0.5">
         <button onClick={(e) => { e.stopPropagation(); onEdit(); }} aria-label={`Edit folder ${folder.name}`} className="rounded p-0.5 hover:bg-muted">
@@ -2500,6 +2507,8 @@ function DraggableTag({
       ref={(el) => { setSortRef(el); setDropRef(el); }}
       style={style}
       {...attributes}
+      aria-label={`${selected ? 'Clear filter' : 'Filter by'} tag ${tag.name}`}
+      aria-pressed={selected}
       onContextMenu={onContextMenu}
       className={`group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors select-none ${
         drop ? SIDEBAR_DROP_ROW :
