@@ -236,7 +236,7 @@ fewer records are candidates. One search also has a server-side time limit,
 time; above that a search answers `429` and can be retried.
 
 **Backups.** The document store, records and vectors included, is backed up every night and each
-backup is kept 14 days. Recovery is operator-assisted on request; there is no
+backup is kept 7 days. Recovery is operator-assisted on request; there is no
 self-service restore and no point-in-time recovery, so a restore brings back the state of one
 nightly backup. Platform-mode vectors can also be recomputed from the records with `reembed`.
 

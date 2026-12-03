@@ -208,7 +208,7 @@ curl -s -X POST ${apiUrl}/api/v1/projects/$PROJECT_ID/data/articles/search \\
       </p>
       <p>
         The document store, records and vectors included, is backed up every night and each backup is kept
-        14 days. Recovery is operator-assisted on request; there is no self-service restore
+        7 days. Recovery is operator-assisted on request; there is no self-service restore
         and no point-in-time recovery, so a restore brings back the state of one nightly backup. Platform-mode
         vectors can also be recomputed with <code>reembed</code>.
       </p>

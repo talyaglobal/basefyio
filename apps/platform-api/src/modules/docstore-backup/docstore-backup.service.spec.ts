@@ -93,7 +93,7 @@ describe('DocstoreBackupService', () => {
       enabled: false,
       retentionDays: 1,
     });
-    expect(readDocstoreBackupSettings({ DOCSTORE_BACKUP_RETENTION_DAYS: 'x' }).retentionDays).toBe(14);
+    expect(readDocstoreBackupSettings({ DOCSTORE_BACKUP_RETENTION_DAYS: 'x' }).retentionDays).toBe(7);
   });
 
   it('writes every collection in mongodump format and the manifest last', async () => {

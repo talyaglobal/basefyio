@@ -59,7 +59,7 @@ export interface DocstoreBackupSettings {
 export function readDocstoreBackupSettings(env: NodeJS.ProcessEnv): DocstoreBackupSettings {
   const enabled = (env.DOCSTORE_BACKUP_ENABLED ?? '').trim().toLowerCase() !== 'false';
   const raw = Number.parseInt((env.DOCSTORE_BACKUP_RETENTION_DAYS ?? '').trim(), 10);
-  const retentionDays = Number.isFinite(raw) ? Math.max(1, raw) : 14;
+  const retentionDays = Number.isFinite(raw) ? Math.max(1, raw) : 7;
   return { enabled, retentionDays };
 }
 
