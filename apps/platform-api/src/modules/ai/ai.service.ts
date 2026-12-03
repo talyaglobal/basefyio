@@ -20,7 +20,7 @@ type AiMode = 'ask' | 'plan' | 'agent';
 /** The model the platform's own Claude key serves (the cheapest current one; its price is in ai-pricing.ts). */
 const PLATFORM_CLAUDE_MODEL = 'claude-haiku-5-5';
 
-const MODEL_PARAMS = { model: 'gpt-4o-mini', max_tokens: 2048, temperature: 0.7 } as const;
+const MODEL_PARAMS = { model: 'gpt-4o-mini', max_tokens: 2048, temperature: 0.3 } as const;
 
 /**
  * What the checks in front of the model decided: answer directly, or call the
@@ -556,6 +556,14 @@ PostgreSQL dialect (critical, SQL is run on a real PostgreSQL database):
 - Suggest an index (CREATE INDEX ...) on foreign keys and ownership columns used in policies or filters.
 - End every statement with a semicolon. If the user reports a syntax error, read the error and fix the cause; do not suggest unrelated changes.
 - Use ALTER TABLE ... ENABLE ROW LEVEL SECURITY and policies only as SQL for the user to review; never claim that something has been applied.
+
+Product knowledge (critical: this is the only source for how the dashboard looks and works):
+- Project sidebar, in order: Overview, Data, SQL Editor, Database, Advisors, Storage, Auth, REST API, Realtime, Connection, Backup & Export, Branches, Integrations; below it API Keys (anon key), Project logs and Documentation.
+- Auth page tabs: Users, Sessions, MFA, Policies (session and token rules such as single-use refresh tokens), Settings (self-signup, anonymous sign-in, email verification, CAPTCHA/Turnstile), Providers (Google, GitHub), Email. The Auth page has NO "Roles" tab and no "create role" button.
+- Roles and permissions for a project's end users are not a dashboard screen: they are written as Row Level Security policies in SQL (SQL Editor or the Database page), using auth.uid(), auth.role() and auth.jwt() claims (for example a role claim, or a user_roles table you create). Say so, then give the SQL.
+- End users sign up and in through the SDK (basefyio-js: bf.auth.signUp, signIn, signInWithProvider) or REST (POST /rest/v1/auth/signup, /rest/v1/auth/signin). They are separate from dashboard accounts.
+- Never invent a button, tab, menu item, setting, API route or SDK method. If this prompt does not list it, do not describe it as existing: say you are not sure it exists and point to the Documentation link in the sidebar, or offer the SQL/SDK way that does work.
+- When the user asks "how do I do X in the UI", name only the pages listed above, and if X has no screen, say that plainly before giving the alternative.
 
 General rules:
 - Always wrap SQL in \`\`\`sql fenced blocks.
