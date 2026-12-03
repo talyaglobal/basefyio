@@ -15,6 +15,7 @@ import { ProjectsService } from './projects.service';
 import { ProjectArchiveImportService } from './project-archive-import.service';
 import { EXPORT_QUEUE } from '../queue/queue.module';
 import { grantedByRole } from '../teams/role-permissions';
+import { backupTakenAt } from './backups/backup-taken-at';
 import type {
   ExportJobData,
   ExportJobResult,
@@ -193,7 +194,10 @@ export class ProjectExportService {
       objectKey: o.name,
       filename: o.name.split('/').pop() || o.name,
       size: o.size,
+      /** When the storage server received the file; a bucket copy resets it. */
       lastModified: o.lastModified.toISOString(),
+      /** When the backup itself was made (from the key's stamp; #289). */
+      takenAt: backupTakenAt(o).toISOString(),
       kind,
       /** Stored encrypted at rest (BACKUP_ENCRYPT_LOCAL); restore decrypts transparently. */
       encrypted: o.name.endsWith(ENCRYPTED_SUFFIX),
@@ -202,7 +206,7 @@ export class ProjectExportService {
     return [
       ...manual.map((o) => toEntry(o, 'manual' as const)),
       ...auto.map((o) => toEntry(o, 'auto' as const)),
-    ].sort((a, b) => (a.lastModified < b.lastModified ? 1 : -1));
+    ].sort((a, b) => (a.takenAt < b.takenAt ? 1 : -1));
   }
 
   /**

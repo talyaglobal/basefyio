@@ -49,4 +49,20 @@ describe('ProjectExportService cloud backups', () => {
     expect(f.filename).toBe('2026-11-23.zip');
     expect(f.size).toBe(3);
   });
+
+  it('lists backups by when they were taken, not when storage received them (#289)', async () => {
+    const copiedAt = new Date('2026-11-26T18:34:00Z');
+    const { svc, storage } = build('MEMBER');
+    (storage as any).ensurePlatformBucket = jest.fn(async () => undefined);
+    storage.listPlatformObjects.mockImplementation((async (bucket: string) =>
+      bucket === 'bf-platform-auto-backups'
+        ? [
+            { name: 'p1/1-auto-backup-a-2026-11-22T03-00-00-000Z.zip', size: 1, lastModified: copiedAt },
+            { name: 'p1/2-auto-backup-a-2026-11-24T03-00-00-000Z.zip', size: 1, lastModified: copiedAt },
+          ]
+        : []) as any);
+    const list = await svc.listCloudBackups('p1', 'u1');
+    expect(list.map((b) => b.takenAt)).toEqual(['2026-11-24T03:00:00.000Z', '2026-11-22T03:00:00.000Z']);
+    expect(list[0].lastModified).toBe(copiedAt.toISOString());
+  });
 });
