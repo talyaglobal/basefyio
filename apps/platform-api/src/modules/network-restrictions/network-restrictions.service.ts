@@ -10,7 +10,7 @@ export interface NetworkRestrictionView {
   allowedCidrs: string[];
   tlsRequired: boolean;
   maxCidrs: number;
-  /** Whether the pooler enforces these rules at all (PGBOUNCER_NETWORK_RESTRICTIONS). */
+  /** Whether the rules are applied at all (PGBOUNCER_NETWORK_RESTRICTIONS or PGBOUNCER_GATE_RULES). */
   enforced: boolean;
   /**
    * Whether the pooler is known to see real client addresses. Behind a shared load balancer or proxy
@@ -87,7 +87,9 @@ export class NetworkRestrictionsService {
       allowedCidrs: row?.allowedCidrs ?? [],
       tlsRequired: row?.tlsRequired ?? false,
       maxCidrs: MAX_ALLOWED_CIDRS,
-      enforced: this.config.get<boolean>('pgbouncer.networkRestrictions') === true,
+      // Either the pooler's own hba rules or the database gate in front of it (PGBOUNCER_GATE_RULES).
+      enforced:
+        this.config.get<boolean>('pgbouncer.networkRestrictions') === true || this.config.get<boolean>('pgbouncer.gateRules') === true,
       clientAddressesVerified: this.config.get<boolean>('pgbouncer.clientAddressesVerified') === true,
     };
   }

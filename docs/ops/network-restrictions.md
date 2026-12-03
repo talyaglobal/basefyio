@@ -16,14 +16,39 @@ With `PGBOUNCER_NETWORK_RESTRICTIONS=true` the pooler switches from `auth_type =
 
 Every rule that lets someone in uses the `password` method, which checks the cleartext password against `userlist.txt` as before. With the switch off no rule file is written and `pgbouncer.ini` is byte-identical to the previous release.
 
-## What it cannot do yet: real client addresses
+## Real client addresses: the database gate
 
-The pooler can only filter on the address it sees. On the Kubernetes cluster, public traffic reaches the pooler through the load balancer and then the shared ingress-nginx TCP proxy, so the pooler sees the proxy's pod address, not the client's. In that setup an allowlist does not distinguish clients, and it must not be sold as protection. Two ways to fix it, both cluster changes:
+The pooler can only filter on the address it sees. The public database endpoint is a Hetzner load balancer,
+which proxies TCP and does not keep the client's address. `externalTrafficPolicy: Local` does not change
+that, because the balancer still opens its own connection. PgBouncer has no documented PROXY protocol support.
+A pooler-level allowlist therefore cannot be enforced on that path. The fix is a small gate in front of the
+pooler:
 
-- enable the PROXY protocol on the shared TCP service and on the pooler (`proxy_protocol` in PgBouncer), or
-- give the pooler its own load balancer Service with `externalTrafficPolicy: Local`.
+```
+client --TLS--> load balancer (PROXY protocol v2) --> pg-gate :6433 --loopback TLS--> pgbouncer :6432
+```
 
-Until one of them is in place, leave `PGBOUNCER_NETWORK_RESTRICTIONS` off, or turn it on knowing it only enforces the TLS requirement. Set `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED=true` once the pooler is confirmed to see real addresses; the dashboard marks the allowlist as unverified until then.
+`pg-gate` (`node dist/pg-gate`, the API image as a second sidecar) does the following:
+
+1. reads the client's address from the PROXY header, and refuses a connection that has none;
+2. answers the client's SSLRequest and terminates TLS with the pooler's own certificate (`pgbouncer-tls`).
+   `sslnegotiation=direct` (PostgreSQL 17, opt-in) is refused. GSSAPI encryption is declined with `N`, as the pooler does;
+3. reads the StartupMessage to learn the database, and applies the project's rules from `gate-rules.json`:
+   plaintext refused when TLS is required, then only the listed ranges, and an unknown address is refused
+   for a restricted database;
+4. replays the startup to the pooler over loopback TLS and joins the two streams. The pooler checks the
+   password exactly as before. It sees 127.0.0.1, which its rules always let through.
+
+A refused client gets a normal PostgreSQL error (`28000`) that says which address was refused. CancelRequests
+are passed on unchanged. With no rules file loaded yet, the gate refuses connections (fail closed) instead
+of letting everyone in.
+
+The API writes `gate-rules.json` next to `pgbouncer.ini` when `PGBOUNCER_GATE_RULES=true`. The gate re-reads
+it every 5 seconds and keeps the previous rules if a file is damaged. With the switch off nothing is
+written, and the pooler config is unchanged.
+
+The second way, a node port with `externalTrafficPolicy: Local` reached directly (no balancer), also keeps
+addresses. It gives up the balancer's health checks and failover, so it is not used.
 
 ## TLS
 
@@ -31,7 +56,16 @@ Production already refuses plaintext on the public pooler endpoint (`PGBOUNCER_C
 
 ## Rolling it out
 
-1. Deploy the release with the switch off (nothing changes).
-2. Change the cluster so the pooler sees real client addresses; verify by connecting from a known address and reading the pooler log.
-3. Set `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED=true` and `PGBOUNCER_NETWORK_RESTRICTIONS=true`, restart one API replica, and check `SHOW` output and a connection from an allowed and a blocked address.
-4. Rollback: unset `PGBOUNCER_NETWORK_RESTRICTIONS`; the next config write restores `auth_type = plain`.
+1. Deploy the release with every switch off (nothing changes).
+2. Set `PGBOUNCER_GATE_RULES=true` on the API and check that `/etc/pgbouncer/gate-rules.json` appears in the pod.
+3. Add the `pg-gate` container (port 6433) and a second load-balancer Service with
+   `load-balancer.hetzner.cloud/uses-proxyprotocol: "true"`, port 6432 to target port 6433. Keep the existing
+   balancer as it is. Test the new one by IP from an allowed and from a refused address. The gate logs each refusal.
+4. Move `db.basefyio.com` to the new balancer. Then set `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED=true`; the
+   dashboard stops calling the allowlist unverified.
+5. Rollback: point `db.basefyio.com` back at the old balancer. The gate is then out of the path. Remove the
+   sidecar later.
+
+`PGBOUNCER_NETWORK_RESTRICTIONS` (the pooler's own hba rules) stays off on the cluster: behind the gate every
+client arrives from loopback, so those rules would never refuse anyone. It is for installs where clients
+reach the pooler directly.

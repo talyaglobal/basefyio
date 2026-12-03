@@ -12,6 +12,7 @@ import { access, chmod, rename, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { buildGateRules } from '../network-restrictions/gate/gate-rules';
 
 const execFileAsync = promisify(execFile);
 
@@ -110,10 +111,11 @@ export class PgBouncerService implements OnModuleInit {
 
   async regenerateConfig(opts: { onlyIfChanged?: boolean } = {}): Promise<void> {
     const restrictions = this.networkRestrictionsOn();
+    const gateRules = this.gateRulesOn();
     const projects: PoolerProject[] = await this.prisma.project.findMany({
       where: { status: 'ACTIVE' },
       select: {
-        ...(restrictions
+        ...(restrictions || gateRules
           ? { networkRestriction: { select: { enabled: true, allowedCidrs: true, tlsRequired: true } } }
           : {}),
         dbName: true,
@@ -142,13 +144,17 @@ export class PgBouncerService implements OnModuleInit {
     const userlistContent = this.buildUserlist(projects);
     // Only when network restrictions are on: with them off no hba file exists and the ini is unchanged.
     const hbaContent = restrictions ? this.buildHba(projects) : '';
+    // The database gate's rules (PGBOUNCER_GATE_RULES): the same per-project rules, for the sidecar that sees
+    // real client addresses through the PROXY protocol. Not written at all while the switch is off.
+    const gateContent = gateRules ? this.buildGateRulesText(projects) : '';
 
-    const fingerprint = iniContent + '\0' + userlistContent + '\0' + hbaContent;
+    const fingerprint = iniContent + '\0' + userlistContent + '\0' + hbaContent + '\0' + gateContent;
     if (opts.onlyIfChanged && this.lastWritten === fingerprint) return;
     this.lastWritten = fingerprint;
 
     // The hba file goes first: the ini that points at it is only ever written after it exists.
     if (restrictions) await this.writeAtomically(join(this.configDir, 'pgbouncer-hba.conf'), hbaContent);
+    if (gateRules) await this.writeAtomically(join(this.configDir, 'gate-rules.json'), gateContent);
     await this.writeAtomically(join(this.configDir, 'pgbouncer.ini'), iniContent);
     await this.writeAtomically(join(this.configDir, 'userlist.txt'), userlistContent);
 
@@ -221,6 +227,18 @@ ${this.serverResetLines()}${tlsLines}`;
   /** PGBOUNCER_NETWORK_RESTRICTIONS: enforce each project's allowlist and TLS requirement. Off by default. */
   private networkRestrictionsOn(): boolean {
     return this.config.get<boolean>('pgbouncer.networkRestrictions') === true;
+  }
+
+  /** PGBOUNCER_GATE_RULES: write gate-rules.json for the database gate sidecar. Off by default. */
+  private gateRulesOn(): boolean {
+    return this.config.get<boolean>('pgbouncer.gateRules') === true;
+  }
+
+  /** gate-rules.json; stable for the same rules (no timestamp) so the reconcile pass does not rewrite it. */
+  buildGateRulesText(projects: PoolerProject[]): string {
+    const tlsRequiredEverywhere = this.config.get<string>('pgbouncer.clientTlsMode') === 'require';
+    const file = buildGateRules(projects, { tlsRequiredEverywhere, now: new Date(0) });
+    return JSON.stringify(file, null, 2) + '\n';
   }
 
   /** `auth_type = plain` as it has always been; with network restrictions on, hba rules choose the method. */

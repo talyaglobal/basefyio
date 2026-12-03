@@ -153,6 +153,11 @@ export default () => {
     networkRestrictions: process.env.PGBOUNCER_NETWORK_RESTRICTIONS === 'true',
     /** Set only once the pooler is known to see real client addresses (PROXY protocol or a direct load balancer). */
     clientAddressesVerified: process.env.PGBOUNCER_CLIENT_ADDRESSES_VERIFIED === 'true',
+    /**
+     * Write gate-rules.json for the database gate sidecar (pg-gate), which reads client addresses from the PROXY
+     * protocol and enforces the allowlist in front of the pooler. Off by default; see docs/ops/network-restrictions.md.
+     */
+    gateRules: process.env.PGBOUNCER_GATE_RULES === 'true',
     /** Source ranges that always reach every database (the API's own pooler sidecar). Comma separated. */
     platformCidrs: (process.env.PGBOUNCER_PLATFORM_CIDRS || '127.0.0.0/8,::1/128')
       .split(',')
