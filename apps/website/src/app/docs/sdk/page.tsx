@@ -266,7 +266,10 @@ await bf.storage.createBucket('avatars', { public: true })
 await bf.storage.deleteBucket('avatars')
 
 // Update bucket
-await bf.storage.updateBucket('avatars', { public: false })`}</code></pre>
+await bf.storage.updateBucket('avatars', { public: false })
+
+// Upload limits: largest file and accepted types (413 / 415 on upload)
+await bf.storage.updateBucket('avatars', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })`}</code></pre>
 
       <h3>File Operations</h3>
       <pre><code>{`const bucket = bf.storage.from('avatars')

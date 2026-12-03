@@ -242,6 +242,31 @@ export interface StorageBucket {
   createdAt: string;
   objectCount: number;
   totalSize: number;
+  /** Largest file the bucket accepts, in bytes; null = no bucket limit. */
+  fileSizeLimit?: number | null;
+  /** Media types the bucket accepts (`image/png`, `image/*`, `*\/*`); null = any type. */
+  allowedMimeTypes?: string[] | null;
+}
+
+/**
+ * Upload limits of a bucket. Checked on every upload (413 over the size, 415 for another type),
+ * never against files already stored.
+ */
+export interface BucketLimitOptions {
+  /** Bytes (`5242880`) or a size string with binary units (`'5MB'`, `'1.5 GB'`); `null` removes the limit. */
+  fileSizeLimit?: number | string | null;
+  /** e.g. `['image/png', 'image/*']`; `null` or `[]` accepts any type. */
+  allowedMimeTypes?: string[] | null;
+}
+
+export interface CreateBucketOptions extends BucketLimitOptions {
+  /** Readable by anyone at its URL (default false). */
+  public?: boolean;
+}
+
+/** Send at least one field; a field left out keeps its current value. */
+export interface UpdateBucketOptions extends BucketLimitOptions {
+  public?: boolean;
 }
 
 export interface StorageObject {

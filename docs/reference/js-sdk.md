@@ -174,7 +174,11 @@ loads directly in a browser `<img src>` or link: without a transform it is the d
 for a private object you hand to a browser, use `createSignedUrl()`.
 
 Bucket administration (service key): `bf.storage.listBuckets()`, `createBucket(name,
-{ public? })`, `updateBucket(name, { public })`, `deleteBucket(name)`; access rules:
+{ public?, fileSizeLimit?, allowedMimeTypes? })`, `updateBucket(name, { public?, fileSizeLimit?,
+allowedMimeTypes? })`, `deleteBucket(name)`. `fileSizeLimit` is bytes or a size string (`'5MB'`),
+`allowedMimeTypes` a list such as `['image/*']`, `null` removes either; an upload over the size
+answers 413 and another type 415 (see [storage-api.md](storage-api.md#upload-limits-per-bucket));
+access rules:
 `getPolicies()`, `setBucketPolicy(bucket, { mode, pathPrefix? })`,
 `removeBucketPolicy(bucket, pathPrefix?)` with modes `public-read`, `authenticated-read`,
 `owner-only`. Most object routes need a signed-in user (download and render accept the anon

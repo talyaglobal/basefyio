@@ -2,8 +2,10 @@ import type { BasefyioFetchClient } from '../lib/fetch.js';
 import type {
   BasefyioError,
   BasefyioResponse,
+  CreateBucketOptions,
   StorageBucket,
   StorageObject,
+  UpdateBucketOptions,
   UploadOptions,
   SignedUrlOptions,
 } from '../lib/types.js';
@@ -449,11 +451,18 @@ export class StorageClient {
     }
   }
 
-  async createBucket(name: string, options?: { public?: boolean }): Promise<BasefyioResponse<StorageBucket>> {
+  /**
+   * Create a bucket. `fileSizeLimit` (bytes or `'5MB'`) and `allowedMimeTypes` (`['image/*']`) set its
+   * upload limits; an upload over the size answers 413, another type 415.
+   */
+  async createBucket(name: string, options?: CreateBucketOptions): Promise<BasefyioResponse<StorageBucket>> {
     try {
+      const body: Record<string, unknown> = { name, public: options?.public ?? false };
+      if (options?.fileSizeLimit !== undefined) body.fileSizeLimit = options.fileSizeLimit;
+      if (options?.allowedMimeTypes !== undefined) body.allowedMimeTypes = options.allowedMimeTypes;
       const data = await this.http.json<StorageBucket>(`${this.basePath()}/buckets`, {
         method: 'POST',
-        body: JSON.stringify({ name, public: options?.public ?? false }),
+        body: JSON.stringify(body),
       });
       return { data, error: null };
     } catch (err: any) {
@@ -474,11 +483,22 @@ export class StorageClient {
     }
   }
 
-  async updateBucket(name: string, options: { public: boolean }): Promise<BasefyioResponse<StorageBucket>> {
+  /**
+   * Change a bucket's visibility and/or upload limits. A field left out keeps its value; `null`
+   * removes a limit. Limits never apply to files already in the bucket.
+   */
+  async updateBucket(
+    name: string,
+    options: UpdateBucketOptions,
+  ): Promise<BasefyioResponse<Partial<Pick<StorageBucket, 'public' | 'fileSizeLimit' | 'allowedMimeTypes'>>>> {
     try {
-      const data = await this.http.json<StorageBucket>(
+      const body: Record<string, unknown> = {};
+      if (options.public !== undefined) body.public = options.public;
+      if (options.fileSizeLimit !== undefined) body.fileSizeLimit = options.fileSizeLimit;
+      if (options.allowedMimeTypes !== undefined) body.allowedMimeTypes = options.allowedMimeTypes;
+      const data = await this.http.json<Partial<Pick<StorageBucket, 'public' | 'fileSizeLimit' | 'allowedMimeTypes'>>>(
         `${this.basePath()}/buckets/${encodeURIComponent(name)}`,
-        { method: 'PATCH', body: JSON.stringify(options) },
+        { method: 'PATCH', body: JSON.stringify(body) },
       );
       return { data, error: null };
     } catch (err: any) {

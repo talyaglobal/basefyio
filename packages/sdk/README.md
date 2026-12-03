@@ -29,6 +29,8 @@ The legacy `KOLAYBASE_*` variable names are still read as a fallback.
 
 - `bigint`, `numeric` and `COUNT(*)` values come back as strings (Postgres wire types); convert them yourself.
 - `orRaw()` injects its argument into the SQL condition. Never pass user input to it.
+- Buckets can limit uploads: `bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })`
+  (also `updateBucket`; `null` removes a limit). An upload over the size answers 413, another type 415.
 - `VERSION` is exported for diagnostics.
 
 Docs: https://basefyio.com/docs/sdk

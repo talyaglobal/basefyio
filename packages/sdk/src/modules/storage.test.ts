@@ -229,6 +229,33 @@ describe('uploadResumable', () => {
   });
 });
 
+describe('bucket limits', () => {
+  it('createBucket sends the limits only when given', async () => {
+    const { http, calls } = fakeHttp(() => ({ id: 'b', name: 'photos' }));
+    const client = new StorageClient(http, 'project-1');
+    await client.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] });
+    await client.createBucket('plain');
+    expect(JSON.parse(calls[0].body as string)).toEqual({
+      name: 'photos',
+      public: false,
+      fileSizeLimit: '5MB',
+      allowedMimeTypes: ['image/*'],
+    });
+    expect(JSON.parse(calls[1].body as string)).toEqual({ name: 'plain', public: false });
+  });
+
+  it('updateBucket sends only the fields named, and null to clear a limit', async () => {
+    const { http, calls } = fakeHttp(() => ({ fileSizeLimit: null, allowedMimeTypes: ['image/png'] }));
+    const client = new StorageClient(http, 'project-1');
+    const res = await client.updateBucket('avatars', { fileSizeLimit: null, allowedMimeTypes: ['image/png'] });
+    expect(res.data).toEqual({ fileSizeLimit: null, allowedMimeTypes: ['image/png'] });
+    expect(calls[0]).toMatchObject({ method: 'PATCH', path: BASE });
+    expect(JSON.parse(calls[0].body as string)).toEqual({ fileSizeLimit: null, allowedMimeTypes: ['image/png'] });
+    await client.updateBucket('avatars', { public: true });
+    expect(JSON.parse(calls[1].body as string)).toEqual({ public: true });
+  });
+});
+
 describe('access rules', () => {
   it('reads, sets and removes bucket rules through the service-key routes', async () => {
     const { http, calls } = fakeHttp((call) => {
