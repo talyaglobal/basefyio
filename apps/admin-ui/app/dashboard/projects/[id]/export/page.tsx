@@ -451,7 +451,10 @@ export default function ProjectExportPage() {
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {fmtBytes(b.size)} • {formatDateTime(b.lastModified)}
+                  {fmtBytes(b.size)} •{' '}
+                  <span title={b.takenAt && b.takenAt !== b.lastModified ? `Stored ${formatDateTime(b.lastModified)}` : undefined}>
+                    taken {formatDateTime(b.takenAt ?? b.lastModified)}
+                  </span>
                   {b.kind === 'auto' && ' • daily backup, kept 7 days'}
                 </p>
               </div>

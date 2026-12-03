@@ -23,6 +23,7 @@ import { StorageService } from '../../storage/storage.service';
 import { ProjectActivityKind, ProjectActivityService } from '../project-activity.service';
 import { ENCRYPTED_SUFFIX, createDecryptStream, getBackupKey } from './backup-crypto';
 import { envFlag, envInt, envList } from './backup-env';
+import { backupTakenAt } from './backup-taken-at';
 import {
   TABLE_COUNTS_ENTRY,
   TableCountsFile,
@@ -519,8 +520,11 @@ export class BackupVerificationService {
     for (const o of objects) {
       const pid = o.name.split('/')[0];
       if (!pid) continue;
+      // Taken-at from the key, not lastModified: a bucket copy resets the
+      // latter and would make an old archive look like last night's (#289).
+      const entry = { ...o, lastModified: backupTakenAt(o) };
       const cur = newest.get(pid);
-      if (!cur || o.lastModified.getTime() > cur.lastModified.getTime()) newest.set(pid, o);
+      if (!cur || entry.lastModified.getTime() > cur.lastModified.getTime()) newest.set(pid, entry);
     }
     return newest;
   }

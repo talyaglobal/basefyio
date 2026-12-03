@@ -165,7 +165,7 @@ export function ProjectBackupHealthPanel({
           <div className="flex items-center gap-2">
             <p className="font-medium">Restore verification</p>
             {latest ? <VerificationStatusChip status={latest.status} /> : (
-              <span className="text-xs text-muted-foreground">never run for this project</span>
+              <span className="text-xs text-muted-foreground">not yet verified for this project</span>
             )}
           </div>
           <Button size="sm" onClick={() => void verifyNow()} data-tour="project-backup-verify" disabled={!!running || loading || !hasBackup} title={hasBackup ? undefined : 'No nightly backup exists yet to verify'}>
@@ -182,7 +182,10 @@ export function ProjectBackupHealthPanel({
         <p className="text-xs text-muted-foreground">
           The newest nightly archive is rebuilt into a throwaway database on the cluster, its tables are counted and
           compared with the counts taken when the backup was made, and the database is dropped again.{' '}
-          {health && (health.verification.enabled ? 'Runs every Sunday at 05:00 UTC.' : 'The weekly run is switched off.')}
+          {health &&
+            (health.verification.enabled
+              ? 'The scheduled drill runs every Sunday at 05:00 UTC on one project at a time, in rotation, so a given project is verified once every few weeks. Use Verify now to check this project today.'
+              : 'The weekly run is switched off.')}
         </p>
         {latest && latest.status !== 'RUNNING' && (
           <div className="grid gap-1 text-xs sm:grid-cols-2">

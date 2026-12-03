@@ -1261,7 +1261,10 @@ export interface CloudBackupItem {
   objectKey: string;
   filename: string;
   size: number;
+  /** When the storage server received the file; copying a bucket resets it. */
   lastModified: string;
+  /** When the backup itself was made. Absent from an older API. */
+  takenAt?: string;
   /** auto = scheduled daily backup (7-day retention); manual = user export (24h). */
   kind?: 'manual' | 'auto';
   /** Stored encrypted at rest (BACKUP_ENCRYPT_LOCAL); restore decrypts transparently. */
