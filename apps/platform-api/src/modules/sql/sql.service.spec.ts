@@ -395,6 +395,19 @@ describe('sqlErrorDetails', () => {
     const d = sqlErrorDetails({ code: '23505', detail: 'Key (id)=(1) already exists.' }, 'insert into t values (1)');
     expect(d).toEqual({ code: '23505', detail: 'Key (id)=(1) already exists.' });
   });
+
+  it('replaces the generic cast hint on uuid = text with the auth.uid() step (#295)', () => {
+    const d = sqlErrorDetails(
+      { code: '42883', message: 'operator does not exist: uuid = text', hint: 'You might need to add explicit type casts.' },
+      'select * from notes where user_id = auth.uid()',
+    );
+    expect(String(d.hint)).toMatch(/auth\.uid\(\) returns text/);
+  });
+
+  it('keeps the Postgres hint when there is no better one', () => {
+    const d = sqlErrorDetails({ code: '42601', message: 'syntax error', hint: 'pg hint' }, 'selec 1');
+    expect(d.hint).toBe('pg hint');
+  });
 });
 
 describe('SqlService.execute — notices and error position', () => {

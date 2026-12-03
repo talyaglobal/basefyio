@@ -18,6 +18,7 @@ import { EmbeddingService } from '../embedding/embedding.service';
 import { ProjectsService } from '../projects/projects.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
 import { findForbiddenSqlPattern, findNonReadStatement, SqlCallerRole } from './sql-guard';
+import { forbiddenOperationHint, migrationErrorHint } from './sql-migration-hints';
 
 /** Postgres "insufficient_privilege" — SET LOCAL ROLE raises this when the
  *  connecting db user was never granted membership in the target role. */
@@ -62,14 +63,16 @@ export interface SqlNotice {
  * no line either.
  */
 export function sqlErrorDetails(
-  err: { code?: string; position?: string | number; detail?: string; hint?: string; where?: string; routine?: string },
+  err: { code?: string; message?: string; position?: string | number; detail?: string; hint?: string; where?: string; routine?: string },
   query: string,
   shift = 0,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (err.code) out.code = err.code;
   if (err.detail) out.detail = err.detail;
-  if (err.hint) out.hint = err.hint;
+  // A step that fixes the common migration errors beats Postgres' generic "add a cast".
+  const hint = migrationErrorHint(err) ?? err.hint;
+  if (hint) out.hint = hint;
   if (err.where) out.where = err.where;
   const raw = err.position !== undefined ? Number(err.position) : NaN;
   const pos = raw - shift;
@@ -662,7 +665,7 @@ export class SqlService implements OnModuleDestroy {
     if (pattern) {
       throw new BadRequestException(
         role === 'owner' || role === 'service_role'
-          ? `Forbidden SQL operation: ${pattern}`
+          ? `Forbidden SQL operation: ${pattern}${forbiddenOperationHint(pattern) ? `. ${forbiddenOperationHint(pattern)}` : ''}`
           : `Forbidden SQL operation: ${pattern}. Schema and policy changes need the service key and must be made from your server, not over the anon key.`,
       );
     }
