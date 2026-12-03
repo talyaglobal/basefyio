@@ -375,3 +375,31 @@ describe('network restrictions (PGBOUNCER_NETWORK_RESTRICTIONS)', () => {
     expect(text).not.toContain('127.0.0.0/8');
   });
 });
+
+describe('database gate rules (PGBOUNCER_GATE_RULES)', () => {
+  const restricted = { ...owner, networkRestriction: { enabled: true, allowedCidrs: ['203.0.113.0/24'], tlsRequired: false } };
+
+  async function writes(cfg: Record<string, unknown>) {
+    const prisma = { project: { findMany: jest.fn().mockResolvedValue([restricted, other]) } };
+    const s: any = new PgBouncerService(prisma as any, { get: (k: string) => cfg[k] } as any);
+    s.ensureTlsCert = jest.fn().mockResolvedValue(false);
+    s.supportsDbClientLimits = jest.fn().mockResolvedValue(false);
+    s.writeAtomically = jest.fn().mockResolvedValue(undefined);
+    s.sendReload = jest.fn().mockResolvedValue(undefined);
+    await s.regenerateConfig();
+    return { calls: s.writeAtomically.mock.calls as Array<[string, string]>, select: prisma.project.findMany.mock.calls[0][0].select };
+  }
+
+  it('writes nothing new and reads no rules while the switch is off', async () => {
+    const { calls, select } = await writes({});
+    expect(calls.map((c) => c[0])).toEqual(['/etc/pgbouncer/pgbouncer.ini', '/etc/pgbouncer/userlist.txt']);
+    expect(select.networkRestriction).toBeUndefined();
+  });
+
+  it('writes gate-rules.json with the switched-on projects, the ini untouched', async () => {
+    const { calls } = await writes({ 'pgbouncer.gateRules': true, 'pgbouncer.clientTlsMode': 'require' });
+    const gate = calls.find((c) => c[0].endsWith('gate-rules.json'))!;
+    expect(JSON.parse(gate[1])).toMatchObject({ version: 1, tlsRequiredEverywhere: true, databases: { kb_a: { allowedCidrs: ['203.0.113.0/24'] } } });
+    expect(calls.find((c) => c[0].endsWith('pgbouncer.ini'))![1]).toContain('auth_type = plain');
+  });
+});
