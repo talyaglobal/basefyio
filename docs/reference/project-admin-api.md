@@ -685,6 +685,34 @@ The platform's own access (the API's pooler sidecar) is never subject to these r
 pooler only when the operator turns on `PGBOUNCER_NETWORK_RESTRICTIONS`; until the pooler sees real client
 addresses the allowlist cannot tell clients apart. See [Network restrictions](../ops/network-restrictions.md).
 
+## Custom domains
+
+A hostname of the project's own (for example `api.example.com`) that serves the project's API with its own
+certificate. A paid add-on: paid plans and Enterprise. All routes need a signed-in session; an API token cannot
+read or change them. While the deployment has not turned the feature on (`CUSTOM_DOMAINS_ENABLED`), `GET` answers
+`{ "enabled": false, "domains": [] }` and the other routes answer 404.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/projects/:id/custom-domains` | session | `enabled`, `planAllows`, `planMessage`, `canManage`, `cnameTarget`, `platformSuffix`, `maxPerProject`, `provisioner` (`manual` or `kubernetes`), `priceMonthlyCents` (null while not charged) and `domains`. Any team member may read it |
+| POST | `/api/projects/:id/custom-domains` | session | Body `{ "hostname": "api.example.com" }`. Needs the credentials permission and a plan with custom domains (403 `CUSTOM_DOMAIN_PLAN_REQUIRED`). 400 for a hostname that is not accepted, 409 when it is in use |
+| POST | `/api/projects/:id/custom-domains/:domainId/verify` | session | Checks the DNS records now and moves the domain as far as it can go. A failed domain starts again |
+| GET | `/api/projects/:id/custom-domains/:domainId/manifest` | session | The Certificate and Ingress for the domain as a document stream (`{ "yaml": "..." }`), for operators who apply them by hand |
+| DELETE | `/api/projects/:id/custom-domains/:domainId` | session | Removes the domain; its Ingress, certificate and key are deleted first when the platform created them |
+
+A domain has `id`, `hostname`, `kind` (`custom`, or `platform` for a name under the platform's own zone),
+`status`, `records` (the DNS records to set: `type`, `name`, `value`, `purpose`), `lastCheck` (`txt`, `route`,
+`detail`), `lastCheckedAt`, `lastError`, `verifiedAt`, `activatedAt` and `createdAt`.
+
+Status moves `pending_dns` → `verified` → `issuing` → `active`, or to `failed` (DNS records not found within
+seven days, or the certificate could not be issued). A customer domain needs two records: a CNAME from the
+hostname to `cnameTarget`, and a TXT record `_basefyio-challenge.<hostname>` with the value
+`basefyio-domain-verification=<token>`, which proves ownership before any certificate is requested.
+
+Accepted hostnames are plain ASCII names of at least three labels. Wildcards, IP addresses, internationalised
+names (including `xn--` labels), the platform's own domains and anything below them are refused. On an active
+custom domain the data API only accepts that project's keys: a key of another project answers 403.
+
 ## Preview branches
 
 | Method | Path | Tier | Purpose |

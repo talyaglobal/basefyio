@@ -41,6 +41,7 @@ import { RedisService } from './modules/redis/redis.service';
 import { RedisThrottlerStorage } from './common/throttling/redis-throttler-storage';
 import { AiModule } from './modules/ai/ai.module';
 import { NetworkRestrictionsModule } from './modules/network-restrictions/network-restrictions.module';
+import { CustomDomainsModule } from './modules/custom-domains/custom-domains.module';
 import { StripeModule } from './modules/stripe/stripe.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { QuickbooksModule } from './modules/quickbooks/quickbooks.module';
@@ -145,6 +146,7 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     RedisModule,
     AiModule,
     NetworkRestrictionsModule,
+    CustomDomainsModule,
     StripeModule,
     BillingModule,
     QuickbooksModule,

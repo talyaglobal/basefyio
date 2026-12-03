@@ -623,6 +623,8 @@ model ProjectCustomDomain {
   lastCheck         Json?     @map("last_check")
   lastCheckedAt     DateTime? @map("last_checked_at")
   lastError         String?   @map("last_error")
+  /// When the current wait for DNS records began (creation, or the last retry after a failure).
+  pendingSince      DateTime  @default(now()) @map("pending_since")
   verifiedAt        DateTime? @map("verified_at")
   activatedAt       DateTime? @map("activated_at")
   createdBy         String?   @map("created_by")

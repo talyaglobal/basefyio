@@ -10,6 +10,7 @@ CREATE TABLE "project_custom_domains" (
     "last_check" JSONB,
     "last_checked_at" TIMESTAMP(3),
     "last_error" TEXT,
+    "pending_since" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "verified_at" TIMESTAMP(3),
     "activated_at" TIMESTAMP(3),
     "created_by" TEXT,

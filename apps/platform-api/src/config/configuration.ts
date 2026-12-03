@@ -200,6 +200,47 @@ export default () => {
   },
 
   publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:4000',
+
+  /**
+   * Per-project custom domains for the API (feedback #1). Everything is off until CUSTOM_DOMAINS_ENABLED=true:
+   * GET says enabled: false, the other routes answer 404 and the dashboard hides the card. See docs/ops/custom-domains.md.
+   */
+  customDomains: {
+    enabled: process.env.CUSTOM_DOMAINS_ENABLED === 'true',
+    /**
+     * Where a customer points their hostname (CNAME). Empty = the host of PUBLIC_API_URL. A DNS-only record
+     * that follows the ingress load balancer (for example domains.basefyio.com) is the intended value.
+     */
+    cnameTarget: (process.env.CUSTOM_DOMAINS_CNAME_TARGET || '').trim().toLowerCase(),
+    /**
+     * Zone under which a project may take a name of its own without proving ownership (<name>.<suffix>),
+     * for example basefyio.com. Empty = only the customer's own domains. Needs a wildcard DNS record.
+     */
+    platformSuffix: (process.env.CUSTOM_DOMAINS_PLATFORM_SUFFIX || '').trim().toLowerCase().replace(/^\.+|\.+$/g, ''),
+    /** Domains the platform itself uses; no project may claim them or anything below them. Comma separated. */
+    reservedZones: (process.env.CUSTOM_DOMAINS_RESERVED_ZONES || 'basefyio.com,basefyio.io,nfyio.com,kolaybase.com')
+      .split(',')
+      .map((z) => z.trim().toLowerCase())
+      .filter(Boolean),
+    maxPerProject: parseInt(process.env.CUSTOM_DOMAINS_MAX_PER_PROJECT || '5', 10),
+    /**
+     * How the Ingress and certificate are created once a domain is verified: "manual" (an operator applies the
+     * manifest; the domain waits in "verified") or "kubernetes" (the API creates them through its service account).
+     */
+    provisioner: process.env.CUSTOM_DOMAINS_PROVISIONER === 'kubernetes' ? 'kubernetes' : 'manual',
+    namespace: process.env.CUSTOM_DOMAINS_NAMESPACE || 'basefyio-app',
+    /** cert-manager issuer for customer domains (HTTP-01) and for platform-suffix names (DNS-01). */
+    issuerKind: process.env.CUSTOM_DOMAINS_ISSUER_KIND === 'ClusterIssuer' ? 'ClusterIssuer' : 'Issuer',
+    issuerName: process.env.CUSTOM_DOMAINS_ISSUER || 'basefyio-custom-domains',
+    platformIssuer: process.env.CUSTOM_DOMAINS_PLATFORM_ISSUER || 'letsencrypt-production',
+    serviceName: process.env.CUSTOM_DOMAINS_SERVICE || 'api',
+    servicePort: parseInt(process.env.CUSTOM_DOMAINS_SERVICE_PORT || '4000', 10),
+    /** Background re-check of pending and issuing domains, seconds. 0 = only when someone presses Verify. */
+    reconcileSeconds: parseInt(process.env.CUSTOM_DOMAINS_RECONCILE_SECONDS || '0', 10),
+    /** Monthly price per domain in cents. 0 (the default) = not charged yet and no price shown (owner decision open). */
+    priceMonthlyCents: parseInt(process.env.CUSTOM_DOMAINS_PRICE_MONTHLY_CENTS || '0', 10),
+  },
+
   websiteUrl: process.env.WEBSITE_URL || 'http://localhost:3002',
 
   // State that must never be evicted — queue bookkeeping, the cron lease,

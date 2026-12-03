@@ -21,6 +21,7 @@ import {
 import { isSupabaseCompat } from '../../modules/projects/postgrest/compat';
 import { hashSecretKey, isSecretKey } from '../utils/secret-keys';
 import { MauTracker } from '../../modules/billing/mau-tracker.service';
+import { CustomDomainsService } from '../../modules/custom-domains/custom-domains.service';
 
 /** How stale a key's "last used" may get before a request refreshes it. */
 const KEY_USE_RESOLUTION_MS = 5 * 60_000;
@@ -52,10 +53,16 @@ export class ApiKeyGuard implements CanActivate {
     @Optional() private readonly keycloak?: KeycloakAdminService,
     // Monthly active users: a verified user token is an active user (fire-and-forget).
     @Optional() private readonly mau?: MauTracker,
+    // Custom domains (feedback #1): a request on a project's own hostname may only use that project's keys.
+    @Optional() private readonly customDomains?: CustomDomainsService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
+    // Null unless CUSTOM_DOMAINS_ENABLED and the Host is an active custom domain; checked in admit().
+    request.customDomainProjectId = this.customDomains
+      ? await this.customDomains.projectForHost(String(request.headers?.host ?? '')).catch(() => null)
+      : null;
     const headerKey = request.headers['apikey'];
     // A browser following a link — an email verification button, an EventSource
     // subscription — cannot set headers, so the key may arrive in the query
@@ -260,6 +267,9 @@ export class ApiKeyGuard implements CanActivate {
   }
 
   private admit(context: ExecutionContext, request: any, payload: ApiKeyPayload): boolean {
+    if (request.customDomainProjectId && request.customDomainProjectId !== payload.projectId) {
+      throw new ForbiddenException('This domain serves another project. Use the API URL of the project this key belongs to.');
+    }
     request.apiKeyPayload = payload;
     // Decided once here, where every admitted request passes, so the data-plane
     // controller and its error filter agree on the dialect the caller speaks.

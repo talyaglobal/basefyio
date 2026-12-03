@@ -49,6 +49,7 @@ const DOC_MAP: DocMapEntry[] = [
       `${M}/projects/backups/project-backups.controller.ts`,
       `${M}/projects/branches/project-branches.controller.ts`,
       `${M}/network-restrictions/network-restrictions.controller.ts`,
+      `${M}/custom-domains/custom-domains.controller.ts`,
     ],
   },
   { doc: 'docs/reference/project-users-api.md', controllers: [`${M}/projects/project-auth.controller.ts`] },

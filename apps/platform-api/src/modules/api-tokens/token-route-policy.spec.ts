@@ -63,6 +63,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/ai/ai.controller.ts': ['jwt-only', 'dashboard assistant (paid model calls)'],
   'modules/ai/project-ai-config.controller.ts': ['jwt-only', 'a project AI provider key is a credential; a token must never read or change it'],
   'modules/network-restrictions/network-restrictions.controller.ts': ['jwt-only', 'who may reach a project database is a security setting; a token must never change it'],
+  'modules/custom-domains/custom-domains.controller.ts': ['jwt-only', 'which hostnames serve a project is a security setting; a token must never change it'],
   'modules/ai/ai-usage.controller.ts': ['jwt-only', 'dashboard billing view of platform AI usage'],
   'modules/ai-chat/ai-chat.controller.ts': ['jwt-only', 'dashboard assistant (paid model calls)'],
   'modules/recommendation/recommendation.controller.ts': ['jwt-only', 'dashboard editor suggestions'],
