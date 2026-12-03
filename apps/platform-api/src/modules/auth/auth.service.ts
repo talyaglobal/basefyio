@@ -572,11 +572,18 @@ export class AuthService {
     });
     if (existingUser) {
       try {
-        const isEnabled = await this.keycloak.getPlatformUserEnabledById(existingUser.id);
-        if (!isEnabled) {
+        // The two Keycloak lookups are independent, so they run together; the verdicts keep their old order
+        // (inactive first, then social-only) and a failing lookup still lets the sign-in go on to Keycloak.
+        const [enabledResult, methodsResult] = await Promise.allSettled([
+          this.keycloak.getPlatformUserEnabledById(existingUser.id),
+          this.keycloak.getPlatformUserSignInMethodsById(existingUser.id),
+        ]);
+        if (enabledResult.status === 'rejected') throw enabledResult.reason;
+        if (!enabledResult.value) {
           throw new UnauthorizedException('ACCOUNT_INACTIVE');
         }
-        const methods = await this.keycloak.getPlatformUserSignInMethodsById(existingUser.id);
+        if (methodsResult.status === 'rejected') throw methodsResult.reason;
+        const methods = methodsResult.value;
         if (methods.signOnMethod !== 'local') {
           throw new UnauthorizedException(
             `SOCIAL_LOGIN_ONLY:${methods.signOnMethod.toUpperCase()}`,

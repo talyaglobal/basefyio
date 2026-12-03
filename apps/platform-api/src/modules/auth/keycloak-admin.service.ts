@@ -476,7 +476,17 @@ export class KeycloakAdminService implements OnModuleInit {
     return alias;
   }
 
+  // The admin token is a password grant against the master realm, which is the most expensive thing Keycloak does
+  // (password hashing, about a CPU-second under load). It used to be fetched on every admin call, so one sign-in
+  // paid for several of them. It is now kept until shortly before it expires and shared by concurrent callers.
+  private adminToken: { value: string; expiresAt: number } | null = null;
+  private adminTokenInflight: Promise<string> | null = null;
+  private static readonly ADMIN_TOKEN_SAFETY_MS = 15_000;
+
   private async getAdminAccessToken(): Promise<string> {
+    const cached = this.adminToken;
+    if (cached && cached.expiresAt - Date.now() > KeycloakAdminService.ADMIN_TOKEN_SAFETY_MS) return cached.value;
+    if (this.adminTokenInflight) return this.adminTokenInflight;
     const baseUrl = this.config.get<string>('keycloak.url');
     const params = new URLSearchParams({
       grant_type: 'password',
@@ -484,12 +494,20 @@ export class KeycloakAdminService implements OnModuleInit {
       username: this.config.get<string>('keycloak.adminUser')!,
       password: this.config.get<string>('keycloak.adminPassword')!,
     });
-    const { data } = await axios.post(
-      `${baseUrl}/realms/master/protocol/openid-connect/token`,
-      params.toString(),
-      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
-    );
-    return data.access_token;
+    this.adminTokenInflight = axios
+      .post(`${baseUrl}/realms/master/protocol/openid-connect/token`, params.toString(), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      })
+      .then(({ data }) => {
+        const ttlMs = Number(data.expires_in) > 0 ? Number(data.expires_in) * 1000 : 0;
+        // A token with no usable lifetime is used once and not kept.
+        this.adminToken = ttlMs > 0 ? { value: data.access_token, expiresAt: Date.now() + ttlMs } : null;
+        return data.access_token as string;
+      })
+      .finally(() => {
+        this.adminTokenInflight = null;
+      });
+    return this.adminTokenInflight;
   }
 
   private async ensurePlatformOAuthClient() {
