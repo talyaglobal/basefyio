@@ -1,10 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { CheckCircle2, Copy, Gauge, Lightbulb, Loader2, RefreshCw, Shield } from 'lucide-react';
 import { api } from '@/lib/api';
-import type { AdvisorCategory, AdvisorFinding, AdvisorReport, AdvisorSeverity } from '@/lib/advisors';
+import {
+  ADVISOR_RULE_LIMIT,
+  groupFindingsByRule,
+  type AdvisorCategory,
+  type AdvisorFinding,
+  type AdvisorFindingGroup,
+  type AdvisorReport,
+  type AdvisorSeverity,
+} from '@/lib/advisors';
 import { useProject } from '@/contexts/project-context';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/format';
@@ -64,6 +72,52 @@ function FindingCard({ finding }: { finding: AdvisorFinding }) {
   );
 }
 
+function RuleGroup({ group, filter }: { group: AdvisorFindingGroup; filter: string }) {
+  const q = filter.trim().toLowerCase();
+  const shown = q
+    ? group.findings.filter((f) => `${f.entity} ${f.detail}`.toLowerCase().includes(q))
+    : group.findings;
+  if (q && shown.length === 0) return null;
+  const countLabel = group.capped ? `${ADVISOR_RULE_LIMIT}+` : String(group.findings.length);
+
+  async function copyAll() {
+    try {
+      await navigator.clipboard.writeText(shown.map((f) => f.fixSql).join('\n\n'));
+      toast.success(`Copied fix SQL for ${shown.length} finding${shown.length === 1 ? '' : 's'}`);
+    } catch {
+      toast.error('Could not copy to the clipboard');
+    }
+  }
+
+  return (
+    <details className="rounded-lg border" open={group.findings.length <= 3 || !!q}>
+      <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-sm font-medium">
+        <SeverityBadge severity={group.severity} />
+        <span className="min-w-0 flex-1">{group.title}</span>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+          {q ? `${shown.length} of ${countLabel}` : countLabel}
+        </span>
+      </summary>
+      <div className="space-y-3 border-t p-4">
+        {group.capped && (
+          <p className="text-xs text-amber-700 dark:text-amber-400">
+            Showing the first {ADVISOR_RULE_LIMIT} findings for this check; your database may have more. Fix these and
+            refresh to see the rest.
+          </p>
+        )}
+        <Button variant="outline" size="sm" className="h-7" onClick={copyAll}>
+          <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy all fix SQL ({shown.length})
+        </Button>
+        <ul className="space-y-3">
+          {shown.map((f) => (
+            <FindingCard key={f.id} finding={f} />
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
 /**
  * Security and performance advisors (#218): a read-only scan of the project
  * database. Fixes are shown to copy into the SQL editor; nothing runs from here.
@@ -74,6 +128,14 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState('');
+  const groupsByCategory = useMemo(() => {
+    const out: Record<string, AdvisorFindingGroup[]> = {};
+    for (const { key } of CATEGORIES) {
+      out[key] = groupFindingsByRule((report?.findings ?? []).filter((f) => f.category === key));
+    }
+    return out;
+  }, [report]);
   const isNoSql = project?.databaseType === 'NOSQL';
 
   const load = useCallback(
@@ -147,6 +209,14 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
         </div>
       ) : report ? (
         <div className="space-y-6">
+          <input
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter findings by table, index or text"
+            aria-label="Filter findings"
+            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+          />
           {CATEGORIES.map(({ key, label, icon: Icon }) => {
             const items = report.findings.filter((f) => f.category === key);
             return (
@@ -154,17 +224,17 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
                   <Icon className="h-4 w-4" /> {label}
                   <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
-                    {items.length}
+                    {groupsByCategory[key].some((g) => g.capped) ? `${items.length}+` : items.length}
                   </span>
                 </h3>
                 {items.length === 0 ? (
                   <p className="text-xs text-muted-foreground">No {label.toLowerCase()} issues found.</p>
                 ) : (
-                  <ul className="space-y-3">
-                    {items.map((f) => (
-                      <FindingCard key={f.id} finding={f} />
+                  <div className="space-y-3">
+                    {groupsByCategory[key].map((g) => (
+                      <RuleGroup key={g.ruleId} group={g} filter={filter} />
                     ))}
-                  </ul>
+                  </div>
                 )}
               </div>
             );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type {
   Project,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn, projectStatusLabel } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
+import { api } from '@/lib/api';
 
 type AdvisorCategory = 'SECURITY' | 'PERFORMANCE' | 'DATABASE' | 'AUTH' | 'INTEGRATIONS';
 
@@ -127,7 +128,7 @@ export function buildAdvisorItems(
       id: 'auth-skipped',
       category: 'AUTH',
       title: `${importLog.auth.skipped} auth user(s) skipped`,
-      body: 'Users that already exist in Keycloak or lack an email are skipped. Review import warnings for details.',
+      body: 'Users that already exist in this project or lack an email are skipped. Review import warnings for details.',
       cta: { label: 'Auth settings', href: `${basePath}/auth` },
     });
   }
@@ -219,6 +220,27 @@ export function ProjectAdvisorSection({
   const vc = vercelIntegration ?? project.vercel;
   const integrationsPath = `/dashboard/projects/${project.id}/integrations`;
 
+  // The card shows the database as it is now; the import log is a separate, labelled line.
+  const [liveTables, setLiveTables] = useState<{ count: number; rows: number } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api.projects
+      .tables(project.id)
+      .then((t) => {
+        if (cancelled) return;
+        setLiveTables({
+          count: t.length,
+          rows: t.reduce((sum, x) => sum + Math.max(0, Number(x.rowCount) || 0), 0),
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setLiveTables(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [project.id]);
+
   const items = useMemo(
     () =>
       buildAdvisorItems(
@@ -290,10 +312,15 @@ export function ProjectAdvisorSection({
             Data snapshot
           </p>
           <p className="mt-1.5 text-sm font-medium">
-            {importLog
-              ? `${importLog.database.tables} tables · ${importLog.database.rows.toLocaleString('en-US')} rows`
+            {liveTables
+              ? `${liveTables.count.toLocaleString('en-US')} tables · ~${liveTables.rows.toLocaleString('en-US')} rows`
               : '—'}
           </p>
+          {importLog && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Last import: {importLog.database.tables} tables · {importLog.database.rows.toLocaleString('en-US')} rows copied
+            </p>
+          )}
         </div>
       </div>
 

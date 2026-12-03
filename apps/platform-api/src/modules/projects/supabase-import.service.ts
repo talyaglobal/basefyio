@@ -3805,6 +3805,31 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return { rowCount: totalRows, strategyLabel };
   }
 
+  private generatedColumnCache?: Map<string, { at: number; cols: Set<string> }>;
+
+  /** Columns of a destination table that Postgres computes itself (cached for a minute). */
+  private async destGeneratedColumns(client: any, tableName: string): Promise<Set<string>> {
+    const key = `${client?.host ?? ''}:${client?.port ?? ''}/${client?.database ?? ''}/${tableName}`;
+    const cache = (this.generatedColumnCache ??= new Map());
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < 60_000) return hit.cols;
+    let cols = new Set<string>();
+    try {
+      const res = await client.query(
+        `SELECT a.attname AS name
+           FROM pg_attribute a
+          WHERE a.attrelid = to_regclass(quote_ident($1))
+            AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated <> ''`,
+        [tableName],
+      );
+      cols = new Set<string>((res.rows ?? []).map((r: any) => String(r.name)));
+    } catch {
+      // Inside an aborted transaction or on an old server: fall back to no filtering.
+    }
+    cache.set(key, { at: Date.now(), cols });
+    return cols;
+  }
+
   private async insertSingleRow(
     client: any,
     tableName: string,
@@ -3813,9 +3838,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     typeMap: Record<string, string>,
     knownColumns?: Set<string>,
   ) {
-    const filteredKeys = knownColumns
+    // Generated columns (GENERATED ALWAYS AS ...) refuse a supplied value; the
+    // destination computes them itself, so they are left out of the insert.
+    const generated = await this.destGeneratedColumns(client, tableName);
+    const filteredKeys = (knownColumns
       ? keys.filter((k) => knownColumns.has(k.replace(/[^a-zA-Z0-9_]/g, '')))
-      : keys;
+      : keys
+    ).filter((k) => !generated.has(k.replace(/[^a-zA-Z0-9_]/g, '')));
     if (!filteredKeys.length) return;
 
     const cleanKeys = filteredKeys.map((k) => k.replace(/[^a-zA-Z0-9_]/g, ''));
@@ -3865,7 +3894,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     });
 
     await client.query(
-      `INSERT INTO "${tableName}" (${cols}) VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
+      // OVERRIDING SYSTEM VALUE keeps the source's ids in GENERATED ALWAYS AS IDENTITY
+      // columns; it is accepted (and a no-op) for tables without one.
+      `INSERT INTO "${tableName}" (${cols}) OVERRIDING SYSTEM VALUE VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
       values,
     );
   }

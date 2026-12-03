@@ -140,8 +140,8 @@ export function ProjectImportLogCard({
           </Badge>
           <Badge variant="secondary" className="font-normal">
             <Shield className="mr-1 h-3 w-3" />
-            {importLog.auth.users} users
-            {importLog.auth.passwords ? ` · ${importLog.auth.passwords} with passwords` : ''}
+            {importLog.auth.users} users added
+            {importLog.auth.passwords ? ` · ${importLog.auth.passwords} passwords kept` : ''}
           </Badge>
           <Badge variant="secondary" className="font-normal">
             <HardDrive className="mr-1 h-3 w-3" />
@@ -234,7 +234,7 @@ export function ProjectImportLogCard({
                   projectName,
                   projectId,
                   kind: 'auth_skipped',
-                  detail: `${importLog.auth.skipped} auth user(s) were skipped during Supabase import (not imported into Keycloak).`,
+                  detail: `${importLog.auth.skipped} auth user(s) were skipped during Supabase import (already present in this project or without an email).`,
                 })}
               />
             </div>
