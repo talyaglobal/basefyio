@@ -1,0 +1,125 @@
+import Foundation
+
+/// What the sign-up, sign-in and refresh routes return.
+public struct Tokens: Equatable {
+    public let accessToken: String
+    public let refreshToken: String
+    public let expiresIn: Int
+    public let userId: String?
+
+    init?(_ json: Any?) {
+        guard let j = json as? JSON, let access = j["accessToken"] as? String, !access.isEmpty else { return nil }
+        accessToken = access
+        refreshToken = (j["refreshToken"] as? String) ?? ""
+        expiresIn = (j["expiresIn"] as? Int) ?? 300
+        userId = j["userId"] as? String
+    }
+}
+
+/// The signed-in user's state kept on the client.
+public struct Session: Equatable {
+    public var accessToken: String
+    public let refreshToken: String
+    /// nil when no expiry is known (a token set with `setAccessToken`); it is never refreshed.
+    public let expiresAt: Date?
+    public let userId: String?
+}
+
+/// Signs users up and in and keeps their session on the client. After `signIn` every request carries
+/// `Authorization: Bearer <token>` beside the project key, so the data API runs as that user. With auto refresh
+/// (the default) a token about to expire is refreshed right before it is used.
+public final class AuthClient: @unchecked Sendable {
+    private let http: HTTPLayer
+    private let autoRefresh: Bool
+    private let now: () -> Date
+    private let lock = NSLock()
+    private var current: Session?
+    private var refreshing = false
+
+    init(_ http: HTTPLayer, autoRefresh: Bool, now: @escaping () -> Date = Date.init) {
+        self.http = http
+        self.autoRefresh = autoRefresh
+        self.now = now
+    }
+
+    public var session: Session? { withLock { current } }
+
+    // Locks are only held inside these synchronous helpers, never across an await.
+    private func withLock<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
+    @discardableResult
+    public func signUp(email: String, password: String, firstName: String? = nil, lastName: String? = nil, captchaToken: String? = nil) async throws -> Tokens {
+        var body: JSON = ["email": email, "password": password]
+        if let firstName { body["firstName"] = firstName }
+        if let lastName { body["lastName"] = lastName }
+        if let captchaToken { body["captchaToken"] = captchaToken }
+        return try await tokenCall("/rest/v1/auth/signup", body)
+    }
+
+    /// `captchaToken` is only needed when the project turned on bot protection.
+    @discardableResult
+    public func signIn(email: String, password: String, captchaToken: String? = nil) async throws -> Tokens {
+        var body: JSON = ["email": email, "password": password]
+        if let captchaToken { body["captchaToken"] = captchaToken }
+        return try await tokenCall("/rest/v1/auth/signin", body)
+    }
+
+    /// Forget the session on this client. There is no server-side session to end.
+    public func signOut() { withLock { current = nil } }
+
+    public func getUser() async throws -> JSON {
+        guard session != nil else { throw BasefyioError("Not signed in") }
+        guard let user = try await http.json("GET", "/rest/v1/auth/me") as? JSON else { throw BasefyioError("unexpected response") }
+        return user
+    }
+
+    /// Exchange the refresh token for new tokens. A refusal from the server (4xx) ends the session; a transport
+    /// failure keeps it so the caller can retry.
+    @discardableResult
+    public func refresh() async throws -> Tokens {
+        guard let s = session, !s.refreshToken.isEmpty else { throw BasefyioError("No refresh token available") }
+        withLock { refreshing = true }
+        defer { withLock { refreshing = false } }
+        do {
+            let data = try await http.json("POST", "/rest/v1/auth/refresh", body: .init(json: ["refreshToken": s.refreshToken]), auth: false)
+            guard let tokens = Tokens(data) else { throw BasefyioError("unexpected response") }
+            setSession(tokens)
+            return tokens
+        } catch let e as BasefyioError {
+            if let status = e.status, (400..<500).contains(status) { signOut() }
+            throw e
+        }
+    }
+
+    /// Use an access token obtained elsewhere. No expiry is known, so it is never refreshed.
+    public func setAccessToken(_ token: String) {
+        withLock {
+            if var s = current { s.accessToken = token; current = s }
+            else { current = Session(accessToken: token, refreshToken: "", expiresAt: nil, userId: nil) }
+        }
+    }
+
+    /// The token to send with the next request, refreshing it first when it is about to expire.
+    func bearer() async -> String? {
+        let (s, busy) = withLock { (current, refreshing) }
+        if let s, autoRefresh, !busy, !s.refreshToken.isEmpty, let exp = s.expiresAt, now() >= exp.addingTimeInterval(-30) {
+            _ = try? await refresh()
+        }
+        return session?.accessToken
+    }
+
+    private func tokenCall(_ path: String, _ body: JSON) async throws -> Tokens {
+        let data = try await http.json("POST", path, body: .init(json: body), auth: false)
+        guard let tokens = Tokens(data) else { throw BasefyioError("unexpected response") }
+        setSession(tokens)
+        return tokens
+    }
+
+    private func setSession(_ t: Tokens) {
+        withLock { current = Session(accessToken: t.accessToken, refreshToken: t.refreshToken, expiresAt: now().addingTimeInterval(TimeInterval(t.expiresIn)), userId: t.userId) }
+    }
+}
