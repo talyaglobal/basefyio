@@ -6,6 +6,7 @@ import {
   NotFoundException,
   BadRequestException,
   OnModuleDestroy,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
@@ -66,6 +67,7 @@ export interface SqlRlsContext {
 }
 
 /** Whether every executed statement is queued for semantic indexing; on unless switched off. */
+const publicKeysBlocked = () => (process.env.SQL_PUBLIC_KEYS_BLOCKED ?? 'off').toLowerCase() === 'on';
 const SQL_QUERY_EMBEDDING = aiEnabled() && (process.env.SQL_QUERY_EMBEDDING ?? 'on').toLowerCase() !== 'off';
 
 /** Rows returned per result set when a statement cannot be paged. */
@@ -279,6 +281,14 @@ export class SqlService implements OnModuleDestroy {
       runId?: string;
     },
   ) {
+    // Containment switch (security report 2026-12-02): when SQL_PUBLIC_KEYS_BLOCKED=on a
+    // browser-shippable key (anon / authenticated) may not use this endpoint at all.
+    // Refused before the statement is read or a connection is taken. Off by default.
+    if (opts?.rls && opts.rls.role !== 'service_role' && publicKeysBlocked()) {
+      throw new ForbiddenException(
+        'Public API keys cannot run raw SQL. Use the REST API (/rest/v1) or a server-side secret key.',
+      );
+    }
     const project = await this.prisma.project.findFirst({
       // A sleeping project is still there. The dashboard's SQL editor may use
       // it while it sleeps (a keyed request wakes it before reaching here);
@@ -509,7 +519,7 @@ export class SqlService implements OnModuleDestroy {
       const auditLog = await this.prisma.sqlAuditLog.create({
         data: {
           projectId,
-          userId: userId || 'sdk',
+          userId: userId || (opts?.rls ? `sdk:${opts.rls.role}` : 'sdk'),
           query,
           rowCount: result.rowCount,
           duration,
@@ -599,7 +609,7 @@ export class SqlService implements OnModuleDestroy {
       await this.prisma.sqlAuditLog.create({
         data: {
           projectId,
-          userId: userId || 'sdk',
+          userId: userId || (opts?.rls ? `sdk:${opts.rls.role}` : 'sdk'),
           query,
           error: err.message,
           duration,
