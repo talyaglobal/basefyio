@@ -72,7 +72,7 @@ describe('restore job manifest', () => {
     expect(env.TARGET_TIME).toBe('2026-12-02 14:31:00.000+00');
     expect(env.BACKUP_ID).toBe('20261202T020000');
     expect(env.MAX_CONNECTIONS).toBe('300');
-    expect(env.AWS_ACCESS_KEY_ID).toEqual({ secretKeyRef: { name: 'pitr-archive-readonly', key: 'AWS_ACCESS_KEY_ID' } });
+    expect(env.AWS_ACCESS_KEY_ID).toEqual({ secretKeyRef: { name: 'pitr-archive-readonly', key: 'PITR_ARCHIVE_ACCESS_KEY' } });
     // The platform password never goes into the Job.
     expect(JSON.stringify(job)).not.toContain('secret-pw');
     // The script never archives into the live store.
