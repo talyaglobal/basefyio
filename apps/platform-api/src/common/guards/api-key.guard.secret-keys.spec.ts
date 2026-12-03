@@ -111,3 +111,25 @@ describe('ApiKeyGuard with secret keys', () => {
     ).resolves.toBe(true);
   });
 });
+
+describe('ApiKeyGuard on a custom domain (feedback #1)', () => {
+  const domains = (projectId: string | null) => ({ projectForHost: jest.fn().mockResolvedValue(projectId) }) as any;
+
+  it("admits the domain's own project", async () => {
+    const g = new ApiKeyGuard(prismaWith(), config, reflector, undefined, undefined, undefined, domains('p1'));
+    await expect(g.canActivate(makeCtx({ apikey: SECRET, host: 'api.example.com' }).context)).resolves.toBe(true);
+  });
+
+  it("refuses another project's key", async () => {
+    const g = new ApiKeyGuard(prismaWith(), config, reflector, undefined, undefined, undefined, domains('p2'));
+    await expect(g.canActivate(makeCtx({ apikey: SECRET, host: 'api.example.com' }).context)).rejects.toThrow('another project');
+  });
+
+  it('changes nothing on a platform host or when the lookup fails', async () => {
+    const g = new ApiKeyGuard(prismaWith(), config, reflector, undefined, undefined, undefined, domains(null));
+    await expect(g.canActivate(makeCtx({ apikey: SECRET, host: 'api.basefyio.com' }).context)).resolves.toBe(true);
+    const failing = { projectForHost: jest.fn().mockRejectedValue(new Error('db down')) } as any;
+    const g2 = new ApiKeyGuard(prismaWith(), config, reflector, undefined, undefined, undefined, failing);
+    await expect(g2.canActivate(makeCtx({ apikey: SECRET, host: 'api.example.com' }).context)).resolves.toBe(true);
+  });
+});
