@@ -16,15 +16,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const PLAN_ROWS: Array<[string, string, string, string, string]> = [
-  ["Price per month", "$0", "$20", "$100", "$0 (grandfathered)"],
-  ["Projects", "2", "10", "100", "Unlimited"],
-  ["Database size", "1 GB", "30 GB", "300 GB", "Unlimited"],
-  ["File storage", "1 GB", "30 GB", "300 GB", "Unlimited"],
-  ["Team members", "2", "10", "100", "Unlimited"],
-  ["Egress per month", "1 GB", "50 GB", "500 GB", "Unlimited"],
-  ["API requests per month", "50,000", "1,000,000", "10,000,000", "Unlimited"],
-  ["Monthly active users", "50,000", "100,000", "Unlimited", "Unlimited"],
-  ["Compute", "Shared", "Shared today", "Shared today", "Shared"],
+  ["Price per month", "$0", "$20", "$100", "Custom"],
+  ["Projects", "2", "10", "100", "Agreed with you"],
+  ["Database size", "1 GB", "30 GB", "300 GB", "Agreed with you"],
+  ["File storage", "1 GB", "30 GB", "300 GB", "Agreed with you"],
+  ["Team members", "2", "10", "100", "Agreed with you"],
+  ["Egress per month", "1 GB", "50 GB", "500 GB", "Agreed with you"],
+  ["API requests per month", "50,000", "1,000,000", "10,000,000", "Agreed with you"],
+  ["Monthly active users", "50,000", "100,000", "Unlimited", "Agreed with you"],
+  ["Compute", "Shared", "Shared today", "Shared today", "Agreed with you"],
   ["Embeddings on the platform's key", "—", "1,000,000 tokens / project / day", "1,000,000 tokens / project / day", "1,000,000 tokens / project / day"],
 ];
 
@@ -42,10 +42,9 @@ export default function PricingAndLimitsDocs() {
           covered by the plan, up to the plan&apos;s limits.
         </li>
         <li>
-          <strong>Is it unlimited?</strong> No, except on the <strong>Legacy</strong> plan (accounts that
-          existed before the current plans; not offered to new customers), which has no caps. Free, Pro
-          and Business each have a limit for database size and for file storage. <strong>Enterprise</strong>{" "}
-          limits are agreed per organization (see below).
+          <strong>Is it unlimited?</strong> No. Free, Pro and Business each have a limit for database
+          size and for file storage. <strong>Enterprise</strong> limits are agreed per organization (see
+          below).
         </li>
       </ul>
       <p>
@@ -62,7 +61,7 @@ export default function PricingAndLimitsDocs() {
             <th>Free</th>
             <th>Pro</th>
             <th>Business</th>
-            <th>Legacy</th>
+            <th>Enterprise</th>
           </tr>
         </thead>
         <tbody>
@@ -92,7 +91,7 @@ export default function PricingAndLimitsDocs() {
       <p>
         <strong>Embeddings.</strong> Computing embeddings with the platform&apos;s key (pgvector embeddings,
         and Data Engine vectors the platform computes from your records&apos; text) is included from the Pro
-        plan, Legacy teams included, up to 1,000,000 tokens per project per UTC day; Enterprise gets the
+        plan, up to 1,000,000 tokens per project per UTC day; Enterprise gets the
         same. With the project&apos;s own embedding provider key it is available on every plan, without a
         limit.
       </p>
@@ -226,8 +225,7 @@ export default function PricingAndLimitsDocs() {
       </p>
       <p>
         Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and
-        upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Legacy plans,
-        Enterprise limits left empty, and a monthly figure that still belongs to the previous month are
+        upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Enterprise limits left empty, and a monthly figure that still belongs to the previous month are
         never enforced.
       </p>
       <p>

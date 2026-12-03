@@ -80,7 +80,7 @@ export default function AiDocs() {
           its own endpoint) is never gated or limited; its provider bills it directly.
         </li>
         <li>
-          <strong>The platform&apos;s key: Pro plan and above</strong> (Business, Enterprise and Legacy
+          <strong>The platform&apos;s key: Pro plan and above</strong> (Business and Enterprise
           teams included). Below it, requests answer <code>403</code> with{" "}
           <code>EMBEDDING_PLAN_REQUIRED</code> and nothing is sent to the provider.
         </li>

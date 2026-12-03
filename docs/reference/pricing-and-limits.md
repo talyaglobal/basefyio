@@ -5,10 +5,8 @@ What a project gets, what it costs, and what happens at a limit. Two short answe
 - **Is disk billed by the MB, or by package?** By package. A plan is charged at its flat
   monthly price. Database size and file storage are not metered into the invoice: they are
   covered by the plan, up to the plan's limits.
-- **Is it unlimited?** No, except on the **Legacy** plan (accounts that existed before the
-  current plans; not offered to new customers), which has no caps. Free, Pro and Business each
-  have a limit for database size and for file storage. **Enterprise** limits are agreed per
-  organization (see below).
+- **Is it unlimited?** No. Free, Pro and Business each have a limit for database size and for
+  file storage. **Enterprise** limits are agreed per organization (see below).
 
 The plan catalogue is live data: `GET /api/billing/plans` (public) and the Billing page show
 the values in force. The table below lists the figures of the hosted service as of
@@ -17,22 +15,22 @@ installation starts from different defaults and its operator can change them.
 
 ## Limits per plan
 
-| | Free | Pro | Business | Legacy |
+| | Free | Pro | Business | Enterprise |
 |---|---|---|---|---|
-| Price per month | $0 | $20 | $100 | $0 (grandfathered) |
-| Projects | 2 | 10 | 100 | Unlimited |
-| Database size | 1 GB | 30 GB | 300 GB | Unlimited |
-| File storage | 1 GB | 30 GB | 300 GB | Unlimited |
-| Team members | 2 | 10 | 100 | Unlimited |
-| Egress per month | 1 GB | 50 GB | 500 GB | Unlimited |
-| API requests per month | 50,000 | 1,000,000 | 10,000,000 | Unlimited |
-| Monthly active users | 50,000 | 100,000 | Unlimited | Unlimited |
-| Compute | Shared | Shared today (see below) | Shared today (see below) | Shared |
+| Price per month | $0 | $20 | $100 | Custom |
+| Projects | 2 | 10 | 100 | Agreed with you |
+| Database size | 1 GB | 30 GB | 300 GB | Agreed with you |
+| File storage | 1 GB | 30 GB | 300 GB | Agreed with you |
+| Team members | 2 | 10 | 100 | Agreed with you |
+| Egress per month | 1 GB | 50 GB | 500 GB | Agreed with you |
+| API requests per month | 50,000 | 1,000,000 | 10,000,000 | Agreed with you |
+| Monthly active users | 50,000 | 100,000 | Unlimited | Agreed with you |
+| Compute | Shared | Shared today (see below) | Shared today (see below) | Agreed with you |
 | Embeddings on the platform's key | — | 1,000,000 tokens per project per day | 1,000,000 tokens per project per day | 1,000,000 tokens per project per day |
 
 **Embeddings.** Computing embeddings with the platform's key (pgvector embeddings, and Data
 Engine vectors the platform computes from your records' text) is included from the Pro plan,
-Legacy teams included, up to 1,000,000 tokens per project per UTC day; Enterprise gets the same.
+up to 1,000,000 tokens per project per UTC day; Enterprise gets the same.
 With the project's own embedding provider key it is available on every plan, without a limit.
 See [embeddings-api.md](./embeddings-api.md#plans-and-the-daily-limit).
 
@@ -104,7 +102,7 @@ shown on the Billing page next to each figure:
 
 Never refused, in any mode: health checks, the Billing and payment routes (you can always pay
 and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes.
-Legacy plans, Enterprise limits left empty, and a monthly figure that still belongs to the
+Enterprise limits left empty, and a monthly figure that still belongs to the
 previous month are never enforced.
 
 What the database-size limit cannot stop: connections straight to PostgreSQL through the

@@ -201,7 +201,7 @@ curl -s -X POST ${apiUrl}/api/v1/projects/$PROJECT_ID/data/articles/search \\
         <code>409 VECTOR_MODEL_MISMATCH</code> until you call <code>reembed</code> and it finishes.{" "}
         <code>pending</code> counts records still waiting for a vector, <code>failed</code> those whose last
         embedding failed. With the platform&apos;s key, computing embeddings needs the{" "}
-        <strong>Pro plan or above</strong> (Legacy included; <code>403 EMBEDDING_PLAN_REQUIRED</code> otherwise,
+        <strong>Pro plan or above</strong> (<code>403 EMBEDDING_PLAN_REQUIRED</code> otherwise,
         already when you set platform mode) and is limited to <strong>1,000,000 tokens per project per day</strong>{" "}
         (<code>429 EMBEDDING_DAILY_LIMIT</code>). With your own provider key it works on every plan, without a
         limit. See <Link href="/docs/ai#plans-and-the-daily-limit">plans and the daily limit</Link>.
