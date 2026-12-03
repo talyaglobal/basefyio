@@ -120,6 +120,39 @@ ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 -- Force RLS for table owner too (recommended)
 ALTER TABLE profiles FORCE ROW LEVEL SECURITY;`}</code></pre>
 
+      <h3 id="seeding-forced-rls">Seeding a table with FORCE ROW LEVEL SECURITY</h3>
+      <p>
+        A forced table applies its policies to the owner too, so an <code>INSERT</code> from the SQL Editor is
+        refused. Start the same run with <code>SET LOCAL ROLE service_role;</code>: it bypasses RLS and ends
+        with the run. (<code>SET ROLE</code> without <code>LOCAL</code> is refused.)
+      </p>
+      <pre><code>{`SET LOCAL ROLE service_role;
+INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');`}</code></pre>
+
+      <h2 id="importing-schemas">Checklist: importing a schema from Supabase</h2>
+      <ul>
+        <li>
+          <strong><code>auth.uid()</code> returns text</strong> in a new project, so <code>user_id = auth.uid()</code> on a
+          uuid column fails with <code>operator does not exist: uuid = text</code>. While nothing uses it yet, open
+          Database → Policies and choose <em>Switch to uuid</em>; then <code>DEFAULT auth.uid()</code> and
+          <code> user_id = auth.uid()</code> work unchanged. Otherwise compare with <code>user_id::text = auth.uid()</code>.
+          Projects imported from Supabase already have the uuid version.
+        </li>
+        <li><strong><code>auth.email()</code></strong>, <code>auth.jwt()</code> and <code>auth.role()</code> exist and read the signed-in user&apos;s token.</li>
+        <li>
+          <strong>No <code>auth.users</code> table.</strong> Users live in the project&apos;s auth service, so drop
+          <code> REFERENCES auth.users(id)</code> and keep <code>user_id uuid NOT NULL DEFAULT auth.uid()</code>. Keep
+          names or emails you need in your own <code>profiles</code> table.
+        </li>
+        <li><strong><code>CREATE EXTENSION</code></strong>: turn extensions on from Database → Extensions and remove the line.</li>
+        <li>
+          <strong><code>GRANT</code>, <code>REVOKE</code>, <code>ALTER DEFAULT PRIVILEGES</code></strong> are refused in the SQL
+          Editor. Settings → Data access grants new tables to <code>anon</code> and <code>authenticated</code>; for your own
+          grants, run the migration with psql over the direct database connection, as the project owner.
+        </li>
+        <li><strong><code>SET ROLE service_role</code></strong>: use <code>SET LOCAL ROLE service_role;</code> (see above).</li>
+      </ul>
+
       <h2>Best Practices</h2>
       <ul>
         <li><strong>Always enable RLS</strong> on tables that store user data. Without RLS, the <code>anon</code> role can read everything.</li>
