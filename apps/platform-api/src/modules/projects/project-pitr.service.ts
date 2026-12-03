@@ -28,6 +28,7 @@ import { BackupOffsiteService } from './backups/backup-offsite.service';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
 import { backupTakenAt } from './backups/backup-taken-at';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
+import { PitrRestoreError } from './pitr-restore-error';
 
 const execFileAsync = promisify(execFile);
 
@@ -1218,21 +1219,7 @@ export type PitrProject = {
   databaseType: string;
 };
 
-/**
- * A restore failure with a message fit for the dashboard (`userMessage`) and
- * one for the operator (`detail`). `alert` marks failures the platform team
- * should look at rather than ones the customer can fix.
- */
-export class PitrRestoreError extends Error {
-  constructor(
-    readonly userMessage: string,
-    readonly detail: string,
-    readonly alert: boolean,
-  ) {
-    super(detail);
-    this.name = 'PitrRestoreError';
-  }
-}
+export { PitrRestoreError };
 
 const intFromEnv = (name: string, fallback: number) => {
   const n = Number.parseInt(process.env[name] ?? '', 10);
