@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import type { AiProjectConfig, AiUsageSummary, NetworkRestriction, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
+import { CustomDomainsCard } from '@/components/custom-domains-card';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -313,6 +314,7 @@ export function ProjectSettingsView() {
 
       <AiProviderCard projectId={project.id} />
       <NetworkAccessCard projectId={project.id} />
+      <CustomDomainsCard projectId={project.id} />
 
       <TransferTeamCard
         projectId={project.id}

@@ -59,6 +59,8 @@ import type {
   AiProjectConfig,
   AiUsageSummary,
   NetworkRestriction,
+  CustomDomain,
+  CustomDomainsOverview,
   RealmUserDetail,
   RealmSession,
   RealmSessionFull,
@@ -3042,6 +3044,24 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify(body),
       });
+    },
+  },
+
+  customDomains: {
+    list(projectId: string) {
+      return request<CustomDomainsOverview>(`/projects/${projectId}/custom-domains`);
+    },
+    add(projectId: string, hostname: string) {
+      return request<CustomDomain>(`/projects/${projectId}/custom-domains`, {
+        method: 'POST',
+        body: JSON.stringify({ hostname }),
+      });
+    },
+    verify(projectId: string, domainId: string) {
+      return request<CustomDomain>(`/projects/${projectId}/custom-domains/${domainId}/verify`, { method: 'POST' });
+    },
+    remove(projectId: string, domainId: string) {
+      return request<{ removed: true }>(`/projects/${projectId}/custom-domains/${domainId}`, { method: 'DELETE' });
     },
   },
 

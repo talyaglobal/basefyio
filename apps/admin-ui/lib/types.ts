@@ -2190,6 +2190,37 @@ export interface NetworkRestriction {
   clientAddressesVerified: boolean;
 }
 
+export type CustomDomainStatus = 'pending_dns' | 'verified' | 'issuing' | 'active' | 'failed';
+
+/** One hostname that serves a project's API (feedback #1). */
+export interface CustomDomain {
+  id: string;
+  hostname: string;
+  kind: 'custom' | 'platform';
+  status: CustomDomainStatus;
+  records: Array<{ type: 'CNAME' | 'TXT'; name: string; value: string; purpose: string }>;
+  lastCheck: { txt: boolean; route: boolean; detail?: string } | null;
+  lastCheckedAt: string | null;
+  lastError: string | null;
+  verifiedAt: string | null;
+  activatedAt: string | null;
+  createdAt: string;
+}
+
+export interface CustomDomainsOverview {
+  enabled: boolean;
+  planAllows: boolean;
+  planMessage: string | null;
+  canManage: boolean;
+  cnameTarget: string;
+  platformSuffix: string | null;
+  maxPerProject: number;
+  provisioner: 'manual' | 'kubernetes';
+  /** Monthly price per domain in cents; null while it is not charged. */
+  priceMonthlyCents: number | null;
+  domains: CustomDomain[];
+}
+
 export interface AiProjectConfig {
   configured: boolean;
   provider: 'openai' | 'gemini' | 'claude' | null;
