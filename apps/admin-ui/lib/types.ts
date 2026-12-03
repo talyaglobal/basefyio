@@ -125,6 +125,8 @@ export interface VercelDeployment {
 }
 
 export interface Project {
+  /** Single-project read: whether this user may deactivate or delete it (absent on older API). */
+  canManage?: boolean;
   id: string;
   name: string;
   slug: string;

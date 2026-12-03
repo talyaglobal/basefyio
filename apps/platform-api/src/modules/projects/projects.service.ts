@@ -1506,8 +1506,15 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     if (!project) throw new NotFoundException('Project not found');
 
+    // Whether this caller may deactivate or delete the project (the dashboard disables the
+    // buttons otherwise). Same rule the server enforces in sleep() and remove().
+    let canManage = true;
     if (userId) {
-      await this.assertTeamMember(project.teamId, userId);
+      const role = await this.assertTeamMember(project.teamId, userId);
+      canManage =
+        role === 'OWNER' ||
+        project.createdBy === userId ||
+        (await grantedByRole(this.prisma, project.teamId, role, 'canDeleteProjects'));
     }
 
     // No stored credential leaves the general read (#14): the database passwords, the service
@@ -1536,6 +1543,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     return {
       ...safe,
       lastImportAt: lastImport?.createdAt ?? null,
+      canManage,
       // Set while the project's app still connects to the pooler without TLS (dashboard notice).
       dbTlsNoticeAt: project.dbTlsNoticeAt ?? null,
       folder,
@@ -2016,7 +2024,13 @@ export class ProjectsService implements OnApplicationBootstrap {
       throw new ForbiddenException('You are not a member of this team');
     }
     const isCreator = project.createdBy === userId;
-    if (membership.role !== 'OWNER' && !isCreator) {
+    // Same rule as delete: owner, creator, or a role whose stored
+    // canDeleteProjects flag grants it (Admin by default).
+    if (
+      membership.role !== 'OWNER' &&
+      !isCreator &&
+      !(await grantedByRole(this.prisma, project.teamId, membership.role, 'canDeleteProjects'))
+    ) {
       throw new ForbiddenException('You can only deactivate projects you created');
     }
 

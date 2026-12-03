@@ -323,6 +323,7 @@ export function ProjectSettingsView() {
       <DangerZone
         projectId={project.id}
         projectName={project.name}
+        canManage={project.canManage !== false}
         onDone={() => router.push('/dashboard/projects')}
       />
     </div>
@@ -409,10 +410,12 @@ function TransferTeamCard({
 function DangerZone({
   projectId,
   projectName,
+  canManage,
   onDone,
 }: {
   projectId: string;
   projectName: string;
+  canManage: boolean;
   onDone: () => void;
 }) {
   const [busy, setBusy] = useState<null | 'deactivate' | 'delete'>(null);
@@ -461,7 +464,7 @@ function DangerZone({
             Freeze it and free a plan slot. Nothing is deleted; reactivate anytime.
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={deactivate} disabled={busy !== null} className="shrink-0">
+        <Button type="button" variant="outline" onClick={deactivate} disabled={busy !== null || !canManage} title={canManage ? undefined : 'This action needs the Owner or Admin role, or being the project creator.'} className="shrink-0">
           {busy === 'deactivate' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Power className="mr-2 h-4 w-4" />}
           Deactivate
         </Button>
@@ -474,7 +477,7 @@ function DangerZone({
             Move to trash. Permanently removed after {TRASH_RETENTION_HOURS} hours.
           </p>
         </div>
-        <Button type="button" variant="destructive" onClick={remove} disabled={busy !== null} className="shrink-0">
+        <Button type="button" variant="destructive" onClick={remove} disabled={busy !== null || !canManage} title={canManage ? undefined : 'This action needs the Owner or Admin role, or being the project creator.'} className="shrink-0">
           <Trash2 className="mr-2 h-4 w-4" />
           Delete
         </Button>

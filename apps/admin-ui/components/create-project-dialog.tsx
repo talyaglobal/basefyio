@@ -737,23 +737,32 @@ export function CreateProjectDialog({
       // Look it up by name before reporting failure, so nobody retries into a duplicate.
       const uncertain = !err?.status || err.status >= 500;
       if (uncertain && targetTeamId) {
-        try {
-          const existing = (await api.projects.list(targetTeamId)).find((p) => p.name === name);
-          if (existing) {
-            toast.success(`Project "${existing.name}" was created (the server answered slowly)`);
-            resetState();
-            onCreated();
-            onOpenChange(false);
-            router.push(`/dashboard/projects/${existing.id}`);
-            return;
+        // The server may still be provisioning (it can take minutes): keep the dialog busy and
+        // look again every 5 s for up to 4 minutes, with a visible message, before giving up.
+        const loadingId = toast.loading('Still creating the project, this can take a few minutes…');
+        {
+          for (let i = 0; i < 48; i++) {
+            try {
+              const existing = (await api.projects.list(targetTeamId)).find((p) => p.name === name);
+              if (existing) {
+                toast.success(`Project "${existing.name}" was created (the server answered slowly)`, { id: loadingId });
+                resetState();
+                onCreated();
+                onOpenChange(false);
+                router.push(`/dashboard/projects/${existing.id}`);
+                return;
+              }
+            } catch {
+              /* keep looking */
+            }
+            await new Promise((r) => setTimeout(r, 5000));
           }
-        } catch {
-          /* fall through to the error message */
+          toast.dismiss(loadingId);
         }
       }
       toast.error(
         err?.message ||
-          'Creating the project did not finish. Check the project list before trying again.',
+          'Creating the project is taking longer than expected. Check the project list before trying again; it may still appear.',
       );
     } finally {
       setLoading(false);

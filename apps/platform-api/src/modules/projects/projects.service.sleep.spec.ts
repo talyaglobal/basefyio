@@ -6,7 +6,7 @@ import { ProjectsService } from './projects.service';
  * produces, chosen by the customer from the status badge. A pause, not a
  * lock — nothing is deleted and a keyed request activates it again.
  */
-function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNER' | 'MEMBER'; creator?: string; count?: number }) {
+function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNER' | 'ADMIN' | 'MEMBER'; creator?: string; count?: number }) {
   const project = {
     id: 'p1',
     teamId: 't1',
@@ -36,6 +36,7 @@ function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNE
       findFirst: jest.fn().mockResolvedValue(project),
       updateMany: jest.fn().mockResolvedValue({ count: opts.count ?? 1 }),
     },
+    teamRolePermission: { findUnique: jest.fn().mockResolvedValue(null) },
     teamMember: {
       findUnique: jest.fn().mockResolvedValue({ teamId: 't1', userId: 'u1', role: opts.role ?? 'OWNER' }),
       findMany: jest.fn().mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]),
@@ -111,6 +112,19 @@ describe('ProjectsService.sleep — a project deactivated from the dashboard', (
     keycloak.disableRealm.mockRejectedValueOnce(new Error('keycloak down'));
 
     await expect(svc.sleep('p1', 'u1')).resolves.toEqual({ message: 'Project deactivated' });
+  });
+
+  it('lets an admin deactivate a project they did not create (role grants canDeleteProjects)', async () => {
+    const prev = process.env.ORG_PERMISSIONS_ENFORCED;
+    process.env.ORG_PERMISSIONS_ENFORCED = 'on';
+    try {
+      const { svc, prisma } = build({ status: 'ACTIVE', role: 'ADMIN', creator: 'someone-else' });
+      await svc.sleep('p1', 'u1');
+      expect(prisma.project.updateMany).toHaveBeenCalled();
+    } finally {
+      if (prev === undefined) delete process.env.ORG_PERMISSIONS_ENFORCED;
+      else process.env.ORG_PERMISSIONS_ENFORCED = prev;
+    }
   });
 
   it('refuses a member who did not create it', async () => {
