@@ -1528,6 +1528,8 @@ export interface ExportJobResult {
   objectKey: string;
   filename: string;
   size: number;
+  /** What the Storage part of the archive holds; absent when Storage was not exported. */
+  storage?: { buckets: number; objects: number; bytes: number; skipped?: string };
 }
 
 export interface ExportJobProgressEvent {

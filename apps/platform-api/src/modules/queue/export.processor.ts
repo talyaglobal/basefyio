@@ -64,6 +64,8 @@ export interface ExportJobResult {
   objectKey: string;
   filename: string;
   size: number;
+  /** What the Storage part of the archive actually holds (absent when Storage was not exported). */
+  storage?: { buckets: number; objects: number; bytes: number; skipped?: string };
 }
 
 /** An active job older than this with no progress is an orphan of a dead process. */
@@ -199,6 +201,7 @@ export class ExportProcessor extends WorkerHost {
         }
       }
 
+      let storageSummary: ExportJobResult['storage'];
       if (job.data.includeStorage) {
         await job.updateProgress({
           step: 'storage',
@@ -206,8 +209,9 @@ export class ExportProcessor extends WorkerHost {
           percent: 55,
         } satisfies ExportJobProgress);
         try {
-          await this.exportStorage(project.id, storageDir);
+          storageSummary = await this.exportStorage(project.id, storageDir);
         } catch (err: any) {
+          storageSummary = { buckets: 0, objects: 0, bytes: 0, skipped: err?.message ?? 'unknown' };
           this.logger.warn(
             `Storage export skipped for "${project.slug}": ${err?.message}`,
           );
@@ -316,6 +320,7 @@ export class ExportProcessor extends WorkerHost {
         objectKey: storedKey,
         filename: storedName,
         size: uploaded.size,
+        ...(storageSummary ? { storage: storageSummary } : {}),
       };
     } catch (err: any) {
       await this.activity.append(project.id, {
@@ -494,7 +499,12 @@ export class ExportProcessor extends WorkerHost {
     );
   }
 
-  private async exportStorage(projectId: string, storageDir: string) {
+  private async exportStorage(
+    projectId: string,
+    storageDir: string,
+  ): Promise<NonNullable<ExportJobResult['storage']>> {
+    let objectCount = 0;
+    let byteCount = 0;
     const buckets = await this.storage.listBuckets(projectId, undefined);
     await writeFile(
       join(storageDir, 'buckets.json'),
@@ -525,8 +535,11 @@ export class ExportProcessor extends WorkerHost {
           object.name,
         );
         await pipeline(stream, createWriteStream(outPath));
+        objectCount += 1;
+        byteCount += object.size || 0;
       }
     }
+    return { buckets: buckets.length, objects: objectCount, bytes: byteCount };
   }
 
   private async exportMetadata(projectId: string, metadataDir: string) {
