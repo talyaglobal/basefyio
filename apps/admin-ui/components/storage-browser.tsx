@@ -35,6 +35,16 @@ import {
   Upload,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import {
+  SIZE_UNITS,
+  SizeUnit,
+  bytesToSize,
+  describeLimits,
+  isMimePattern,
+  limitViolation,
+  parseMimeList,
+  sizeToBytes,
+} from '@/lib/storage-limits';
 
 // ── helpers ──────────────────────────────────────────────
 
@@ -131,6 +141,9 @@ function BucketList({
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newPublic, setNewPublic] = useState(false);
+  const [newSize, setNewSize] = useState('');
+  const [newUnit, setNewUnit] = useState<SizeUnit>('MB');
+  const [newTypes, setNewTypes] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -151,11 +164,24 @@ function BucketList({
 
   async function handleCreate() {
     if (!bucketName) return;
+    let limits: { fileSizeLimit?: number; allowedMimeTypes?: string[] } = {};
     try {
-      await api.storage.createBucket(projectId, bucketName, newPublic);
+      const size = sizeToBytes(newSize, newUnit);
+      const types = parseMimeList(newTypes);
+      const bad = types?.find((t) => !isMimePattern(t));
+      if (bad) throw new Error(`"${bad}" is not a file type; use e.g. image/png or image/*`);
+      limits = { ...(size ? { fileSizeLimit: size } : {}), ...(types ? { allowedMimeTypes: types } : {}) };
+    } catch (err: any) {
+      toast.error(err.message);
+      return;
+    }
+    try {
+      await api.storage.createBucket(projectId, bucketName, newPublic, limits);
       toast.success(`Bucket "${bucketName}" created`);
       setNewName('');
       setNewPublic(false);
+      setNewSize('');
+      setNewTypes('');
       setCreating(false);
       await load();
     } catch (err: any) {
@@ -197,7 +223,8 @@ function BucketList({
       </div>
 
       {creating && (
-        <div className="flex items-end gap-3 rounded-md border bg-muted/30 p-4">
+        <div className="space-y-3 rounded-md border bg-muted/30 p-4">
+        <div className="flex items-end gap-3">
           <div className="flex-1 space-y-1.5">
             <label className="text-xs font-medium">Bucket name</label>
             <Input
@@ -228,9 +255,25 @@ function BucketList({
           <Button size="sm" onClick={handleCreate} disabled={bucketName.length < 3}>
             Create
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setNewName(''); }}>
+          <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setNewName(''); setNewSize(''); setNewTypes(''); }}>
             Cancel
           </Button>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium" htmlFor="new-bucket-size">Max file size (optional)</label>
+            <SizeLimitInput id="new-bucket-size" value={newSize} unit={newUnit} onValue={setNewSize} onUnit={setNewUnit} />
+          </div>
+          <div className="min-w-[16rem] flex-1 space-y-1.5">
+            <label className="text-xs font-medium" htmlFor="new-bucket-types">Allowed file types (optional)</label>
+            <Input
+              id="new-bucket-types"
+              placeholder="e.g. image/png, image/*, application/pdf"
+              value={newTypes}
+              onChange={(e) => setNewTypes(e.target.value)}
+            />
+          </div>
+        </div>
         </div>
       )}
 
@@ -238,6 +281,7 @@ function BucketList({
         <div className="flex items-center gap-3 border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground" data-tour="project-storage-bucket-list">
           <span className="flex-1">Bucket</span>
           <span className="w-20 text-center">Access</span>
+          <span className="hidden w-44 md:block">Upload limits</span>
           <span className="w-20 text-right">Objects</span>
           <span className="w-24 text-right">Size</span>
           <span className="w-40 text-right">Created</span>
@@ -284,6 +328,12 @@ function BucketList({
                 )}
               </div>
 
+              <span
+                className="hidden w-44 truncate text-xs text-muted-foreground md:block"
+                title={describeLimits(bucket) ?? 'No upload limits'}
+              >
+                {describeLimits(bucket) ?? '—'}
+              </span>
               <span className="w-20 text-right text-muted-foreground">
                 {bucket.objectCount}
               </span>
@@ -421,33 +471,6 @@ function BucketSettings({
   const [toggling, setToggling] = useState(false);
   const [policyMode, setPolicyMode] = useState<PolicyChoice>('default');
   const [policySaving, setPolicySaving] = useState(false);
-  const [limitMb, setLimitMb] = useState('');
-  const [limitTypes, setLimitTypes] = useState('');
-  const [limitsSaving, setLimitsSaving] = useState(false);
-  useEffect(() => {
-    setLimitMb(bucketInfo?.fileSizeLimit ? String(Math.round((bucketInfo.fileSizeLimit / (1024 * 1024)) * 100) / 100) : '');
-    setLimitTypes((bucketInfo?.allowedMimeTypes ?? []).join(', '));
-  }, [bucketInfo?.fileSizeLimit, bucketInfo?.allowedMimeTypes]);
-
-  async function handleSaveLimits() {
-    const mb = limitMb.trim();
-    const bytes = mb === '' ? null : Math.round(Number(mb) * 1024 * 1024);
-    if (bytes !== null && (!Number.isFinite(bytes) || bytes < 1)) {
-      toast.error('Enter the size limit as a positive number of MB, or leave it empty for no limit');
-      return;
-    }
-    const types = limitTypes.split(/[\s,]+/).filter(Boolean);
-    setLimitsSaving(true);
-    try {
-      await api.storage.updateBucketLimits(projectId, bucketName, bytes, types.length ? types : null);
-      toast.success('Upload limits saved');
-      onUpdate();
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setLimitsSaving(false);
-    }
-  }
 
   // The bucket-wide rule (prefix ''). Prefix rules are set through the API.
   useEffect(() => {
@@ -621,43 +644,12 @@ function BucketSettings({
         </div>
       </section>
 
-      {/* Upload limits */}
-      <section className="rounded-md border">
-        <div className="border-b px-4 py-3">
-          <h3 className="text-sm font-semibold">Upload limits</h3>
-        </div>
-        <div className="space-y-3 px-4 py-4">
-          <label className="block text-sm">
-            <span className="font-medium">Maximum file size (MB)</span>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              value={limitMb}
-              onChange={(e) => setLimitMb(e.target.value)}
-              placeholder="No limit"
-              className="mt-1 block h-8 w-48 rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">Allowed file types</span>
-            <input
-              type="text"
-              value={limitTypes}
-              onChange={(e) => setLimitTypes(e.target.value)}
-              placeholder="image/*, application/pdf"
-              className="mt-1 block h-8 w-full rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-            <span className="mt-1 block text-xs text-muted-foreground">
-              Comma-separated MIME types; <code>image/*</code> matches every image. Leave empty to allow any type. Files
-              already in the bucket are not changed.
-            </span>
-          </label>
-          <Button size="sm" onClick={handleSaveLimits} disabled={limitsSaving}>
-            {limitsSaving ? 'Saving...' : 'Save limits'}
-          </Button>
-        </div>
-      </section>
+      <UploadLimitsSection
+        projectId={projectId}
+        bucketName={bucketName}
+        bucketInfo={bucketInfo}
+        onUpdate={onUpdate}
+      />
 
       {/* Danger zone */}
       <section className="rounded-md border border-red-200 dark:border-red-800">
@@ -691,6 +683,137 @@ function BucketSettings({
         </div>
       </section>
     </div>
+  );
+}
+
+// ── Upload limits ────────────────────────────────────────
+
+function SizeLimitInput({
+  id,
+  value,
+  unit,
+  onValue,
+  onUnit,
+}: {
+  id: string;
+  value: string;
+  unit: SizeUnit;
+  onValue: (v: string) => void;
+  onUnit: (u: SizeUnit) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <Input
+        id={id}
+        inputMode="decimal"
+        placeholder="No limit"
+        value={value}
+        onChange={(e) => onValue(e.target.value)}
+        className="w-28"
+      />
+      <select
+        aria-label="Size unit"
+        value={unit}
+        onChange={(e) => onUnit(e.target.value as SizeUnit)}
+        className="h-9 rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        {SIZE_UNITS.map((u) => (
+          <option key={u} value={u}>{u}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function UploadLimitsSection({
+  projectId,
+  bucketName,
+  bucketInfo,
+  onUpdate,
+}: {
+  projectId: string;
+  bucketName: string;
+  bucketInfo: StorageBucket;
+  onUpdate: () => void;
+}) {
+  const initial = bytesToSize(bucketInfo.fileSizeLimit);
+  const [size, setSize] = useState(initial.value);
+  const [unit, setUnit] = useState<SizeUnit>(initial.unit);
+  const [types, setTypes] = useState((bucketInfo.allowedMimeTypes ?? []).join(', '));
+  const [saving, setSaving] = useState(false);
+  const typesKey = (bucketInfo.allowedMimeTypes ?? []).join(',');
+
+  // A reload of the bucket (after a save, or from another tab) shows what the server holds.
+  useEffect(() => {
+    const s = bytesToSize(bucketInfo.fileSizeLimit);
+    setSize(s.value);
+    setUnit(s.unit);
+    setTypes(typesKey ? typesKey.split(',').join(', ') : '');
+  }, [bucketInfo.fileSizeLimit, typesKey]);
+
+  async function save() {
+    let fileSizeLimit: number | null;
+    let allowedMimeTypes: string[] | null;
+    try {
+      fileSizeLimit = sizeToBytes(size, unit);
+      allowedMimeTypes = parseMimeList(types);
+      const bad = allowedMimeTypes?.find((t) => !isMimePattern(t));
+      if (bad) throw new Error(`"${bad}" is not a file type; use e.g. image/png or image/*`);
+    } catch (err: any) {
+      toast.error(err.message);
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.storage.updateBucketLimits(projectId, bucketName, { fileSizeLimit, allowedMimeTypes });
+      toast.success('Upload limits saved');
+      onUpdate();
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="rounded-md border">
+      <div className="border-b px-4 py-3">
+        <h3 className="text-sm font-semibold">Upload limits</h3>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Checked on every upload (dashboard, API, SDK, signed upload URLs). Files already in the bucket are not affected.
+          Your plan&apos;s storage quota still applies.
+        </p>
+      </div>
+      <div className="space-y-4 px-4 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <label className="text-sm font-medium" htmlFor="bucket-size-limit">Max file size</label>
+            <p className="mt-0.5 text-xs text-muted-foreground">Larger files are refused (413). Leave empty for no limit.</p>
+          </div>
+          <SizeLimitInput id="bucket-size-limit" value={size} unit={unit} onValue={setSize} onUnit={setUnit} />
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium" htmlFor="bucket-mime-types">Allowed file types</label>
+          <p className="text-xs text-muted-foreground">
+            MIME types separated by commas, e.g. <code>image/png, image/*, application/pdf</code>. Other types are refused
+            (415). Leave empty to accept any type.
+          </p>
+          <textarea
+            id="bucket-mime-types"
+            rows={2}
+            value={types}
+            onChange={(e) => setTypes(e.target.value)}
+            placeholder="Any type"
+            className="w-full rounded-md border bg-background px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
+        <div className="flex justify-end">
+          <Button size="sm" onClick={save} disabled={saving}>
+            {saving ? 'Saving…' : 'Save limits'}
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -847,6 +970,9 @@ function ObjectBrowser({
   const uploadAbortRef = useRef<AbortController | null>(null);
   async function uploadOne(path: string, file: File) {
     const signal = uploadAbortRef.current?.signal;
+    // The server decides; this only spares sending a file the bucket will refuse anyway.
+    const refused = bucketInfo ? limitViolation(bucketName, bucketInfo, file) : null;
+    if (refused) throw new Error(refused);
     try {
       if (file.size >= RESUMABLE_THRESHOLD) {
         await api.storage.uploadResumable(projectId, bucketName, path, file, setUploadProgress, signal);

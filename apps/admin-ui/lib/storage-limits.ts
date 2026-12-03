@@ -1,0 +1,88 @@
+/**
+ * The bucket upload-limit form on the storage page: a size with a unit and a
+ * list of media types. The API is the judge (it answers 400 with the reason);
+ * these helpers only turn the form into the request and back.
+ */
+
+export const SIZE_UNITS = ['KB', 'MB', 'GB'] as const;
+export type SizeUnit = (typeof SIZE_UNITS)[number];
+
+const FACTOR: Record<SizeUnit, number> = { KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3 };
+
+/** Bytes for a form value; '' (or 0) means "no limit". Throws with a message for the form on nonsense. */
+export function sizeToBytes(value: string, unit: SizeUnit): number | null {
+  const v = value.trim();
+  if (!v) return null;
+  if (!/^\d+(\.\d+)?$/.test(v)) throw new Error('Size limit must be a positive number');
+  const bytes = Math.round(Number(v) * FACTOR[unit]);
+  if (bytes < 1) throw new Error('Size limit must be a positive number');
+  return bytes;
+}
+
+/** The form's value and unit for a stored limit: the largest unit that divides it, else the largest below it. */
+export function bytesToSize(bytes: number | null | undefined): { value: string; unit: SizeUnit } {
+  if (!bytes) return { value: '', unit: 'MB' };
+  const units = [...SIZE_UNITS].reverse();
+  const exact = units.find((u) => bytes % FACTOR[u] === 0);
+  if (exact) return { value: String(bytes / FACTOR[exact]), unit: exact };
+  const unit = units.find((u) => bytes >= FACTOR[u]) ?? 'KB';
+  return { value: String(Math.round((bytes / FACTOR[unit]) * 100) / 100), unit };
+}
+
+/** Media types typed as a list separated by commas, spaces or new lines; empty means "any type". */
+export function parseMimeList(text: string): string[] | null {
+  const items = text
+    .split(/[\s,]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const unique = [...new Set(items)];
+  return unique.length ? unique : null;
+}
+
+/** Whether a typed entry looks like `type/subtype`, `type/*` or `*\/*` (the API checks it again). */
+export function isMimePattern(p: string): boolean {
+  return /^(\*\/\*|[a-z0-9][a-z0-9!#$&^_.+'-]*\/(\*|[a-z0-9][a-z0-9!#$&^_.+'-]*))$/.test(p);
+}
+
+/** `1.5 GB`, `500 KB`, `12 B`. */
+export function formatLimit(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let v = bytes / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${parseFloat(v.toFixed(1))} ${units[i]}`;
+}
+
+/**
+ * Why a bucket will refuse a file, worded like the API's 413 / 415, or null when it fits. The
+ * server checks again; this spares sending a file that cannot land.
+ */
+export function limitViolation(
+  bucket: string,
+  limits: { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null },
+  file: { size: number; type?: string },
+): string | null {
+  if (limits.fileSizeLimit && file.size > limits.fileSizeLimit) {
+    return `The file is ${formatLimit(file.size)}; bucket "${bucket}" accepts files up to ${formatLimit(limits.fileSizeLimit)}`;
+  }
+  const allowed = limits.allowedMimeTypes ?? [];
+  if (allowed.length) {
+    const type = (file.type || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+    const ok = allowed.some((p) => p === '*/*' || p === type || (p.endsWith('/*') && type.startsWith(p.slice(0, -1))));
+    if (!ok) return `Files of type ${type} are not allowed in bucket "${bucket}"; it accepts: ${allowed.join(', ')}`;
+  }
+  return null;
+}
+
+/** One line for the bucket list: "≤ 5 MB · image/*", or null when the bucket has no limits. */
+export function describeLimits(b: { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null }): string | null {
+  const parts: string[] = [];
+  if (b.fileSizeLimit) parts.push(`≤ ${formatLimit(b.fileSizeLimit)}`);
+  const types = b.allowedMimeTypes ?? [];
+  if (types.length) parts.push(types.length > 2 ? `${types.slice(0, 2).join(', ')} +${types.length - 2}` : types.join(', '));
+  return parts.length ? parts.join(' · ') : null;
+}

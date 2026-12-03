@@ -1130,10 +1130,15 @@ export interface StorageBucket {
   createdAt: string;
   objectCount: number;
   totalSize: number;
-  /** Largest accepted file in bytes; null means no cap. */
+  /** Largest accepted upload in bytes; null = no bucket limit. */
   fileSizeLimit?: number | null;
-  /** Accepted MIME types; null means any. */
+  /** Accepted media types (`image/*` wildcards); null = any type. */
   allowedMimeTypes?: string[] | null;
+}
+
+export interface StorageBucketLimits {
+  fileSizeLimit: number | null;
+  allowedMimeTypes: string[] | null;
 }
 
 export interface StorageObject {

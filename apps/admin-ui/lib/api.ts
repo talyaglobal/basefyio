@@ -68,6 +68,7 @@ import type {
   RealmPolicies,
   SqlResult,
   StorageBucket,
+  StorageBucketLimits,
   StorageObject,
   SupabaseImportRequest,
   SupabaseImportJobResponse,
@@ -2809,10 +2810,10 @@ export const api = {
     listBuckets(projectId: string) {
       return request<StorageBucket[]>(`/projects/${projectId}/storage/buckets`);
     },
-    createBucket(projectId: string, name: string, isPublic = false) {
+    createBucket(projectId: string, name: string, isPublic = false, limits?: Partial<StorageBucketLimits>) {
       return request<StorageBucket>(`/projects/${projectId}/storage/buckets`, {
         method: 'POST',
-        body: JSON.stringify({ name, public: isPublic }),
+        body: JSON.stringify({ name, public: isPublic, ...(limits ?? {}) }),
       });
     },
     deleteBucket(projectId: string, bucketName: string) {
@@ -2826,11 +2827,12 @@ export const api = {
         body: JSON.stringify({ public: isPublic }),
       });
     },
-    updateBucketLimits(projectId: string, bucketName: string, fileSizeLimit: number | null, allowedMimeTypes: string[] | null) {
-      return request<{ fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}`,
-        { method: 'PATCH', body: JSON.stringify({ fileSizeLimit, allowedMimeTypes }) },
-      );
+    /** Upload limits only; `null` removes a limit. Visibility is left as it is. */
+    updateBucketLimits(projectId: string, bucketName: string, limits: Partial<StorageBucketLimits>) {
+      return request<StorageBucketLimits>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(limits),
+      });
     },
     listObjects(projectId: string, bucketName: string, prefix = '') {
       const p = prefix ? `?prefix=${encodeURIComponent(prefix)}` : '';
