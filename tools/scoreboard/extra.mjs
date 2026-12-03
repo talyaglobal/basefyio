@@ -1,4 +1,4 @@
-import { hits, cite, exists, fileHas, yes, no, part } from './lib.mjs';
+import { hits, cite, exists, fileHas, yes, no, part, realClient } from './lib.mjs';
 
 /**
  * Probes for the checks the 111-check tool never covered (the 139-check rubric
@@ -61,8 +61,14 @@ export const EXTRA = {
     yesIf(found(/trustedIssuer|thirdPartyAuth|externalJwks/), 'only the project\'s own realm is trusted'),
   'secrets are injected into customer code': () => (exists('apps/platform-api/src/modules/functions') ? null : no('there is no customer code')),
   'long-running services alongside the database': () => null,
-  'a C# or Go client': () =>
-    exists('packages/sdk-go') || exists('packages/sdk-csharp') ? yes('packages/sdk-go or packages/sdk-csharp') : no('missing'),
+  'a C# or Go client': () => {
+    const go = realClient('packages/sdk-go', { manifests: ['go.mod'], exts: ['.go', '.mod'], testRe: /_test\.go$/ });
+    const cs = realClient('packages/sdk-csharp', { manifests: ['*.csproj'], exts: ['.cs', '.csproj'], testRe: /Tests?\.cs$|\/tests\// });
+    const hit = [go, cs].find((c) => c && c.ok);
+    if (hit) return yes(hit.evidence);
+    const present = [go, cs].find(Boolean);
+    return present ? no(present.evidence) : no('missing');
+  },
   'a custom domain per project': () =>
     yesIf(found(/customDomain/, ['apps/platform-api/prisma', 'apps/platform-api/src/modules/projects']), 'only the platform-assigned hostname'),
   'changes stream to a warehouse': () =>

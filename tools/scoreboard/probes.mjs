@@ -1,4 +1,4 @@
-import { hits, cite, fileHas, exists, check, yes, no, part, sources } from './lib.mjs';
+import { hits, cite, fileHas, exists, check, yes, no, part, sources, realClient } from './lib.mjs';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { ROOT } from './lib.mjs';
@@ -430,9 +430,18 @@ export const CATEGORIES = [
         if (packaged && client && tests >= 3) return yes(`packages/sdk-python (${tests} test files)`);
         return no(exists('packages/sdk-python') ? 'directory present but not a packaged, tested client' : 'missing');
       }),
-      check('a Dart or Flutter client', 1, () => (exists('packages/sdk-dart') ? yes('present') : no('missing'))),
-      check('a Swift or Kotlin client', 1, () =>
-        exists('packages/sdk-swift') || exists('packages/sdk-kotlin') ? yes('present') : no('missing')),
+      check('a Dart or Flutter client', 1, () => {
+        const c = realClient('packages/sdk-dart', { manifests: ['pubspec.yaml'], exts: ['.dart'], testRe: /_test\.dart$/ });
+        return !c ? no('missing') : c.ok ? yes(c.evidence) : no(c.evidence);
+      }),
+      check('a Swift or Kotlin client', 1, () => {
+        const swift = realClient('packages/sdk-swift', { manifests: ['Package.swift'], exts: ['.swift'], testRe: /Tests?\.swift$|\/Tests\// });
+        const kotlin = realClient('packages/sdk-kotlin', { manifests: ['build.gradle.kts', 'build.gradle'], exts: ['.kt', '.kts'], testRe: /Test\.kt$|\/src\/test\// });
+        const hit = [swift, kotlin].find((c) => c && c.ok);
+        if (hit) return yes(hit.evidence);
+        const present = [swift, kotlin].find(Boolean);
+        return present ? no(present.evidence) : no('missing');
+      }),
     ],
   },
 

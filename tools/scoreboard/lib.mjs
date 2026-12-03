@@ -100,3 +100,25 @@ export const check = (name, weight, verdict) => ({ name, weight, verdict });
 export const yes = (evidence) => ({ score: 1, evidence });
 export const no = (evidence) => ({ score: 0, evidence });
 export const part = (score, evidence) => ({ score, evidence });
+
+/**
+ * A client library is more than a folder: it is packaged, its code calls the data API, and it has tests.
+ * `testRe` names the test files of the language (a Go test is `*_test.go`, a Dart one `*_test.dart`),
+ * which `sources()` would otherwise skip; the data-API call is looked for in the other files only.
+ */
+export function realClient(dir, { manifests, exts, testRe, minTests = 2 }) {
+  if (!exists(dir)) return null;
+  const all = sources([dir], exts, { includeTests: true });
+  const isTest = (f) => testRe.test(f);
+  const code = all.filter((f) => !isTest(f));
+  const tests = all.filter(isTest);
+  const packaged = manifests.some((m) => exists(`${dir}/${m}`) || all.some((f) => f.endsWith(m.replace(/^\*/, ''))));
+  const callsApi = code.some((f) => /rest\/v1/.test(readFileSync(f, 'utf8')));
+  if (packaged && callsApi && tests.length >= minTests) {
+    return { ok: true, evidence: `${dir} (${code.length} source, ${tests.length} test files)` };
+  }
+  const missing = [!packaged && 'a package manifest', !callsApi && 'calls to the data API', tests.length < minTests && `at least ${minTests} test files`]
+    .filter(Boolean)
+    .join(', ');
+  return { ok: false, evidence: `${dir} is present but lacks ${missing}` };
+}
