@@ -78,6 +78,9 @@ are `canRenameTeam`, `canInviteMembers`, `canRemoveMembers`, `canManageIntegrati
 Where an organization has no row for a role, the defaults apply: an ADMIN has everything except
 `canResetDbPassword` and `canManageBilling`; a MEMBER has `canCreateProjects` only.
 
+In the dashboard's Role Permissions table each Admin and Member cell is a switch a screen reader
+announces as "<permission>: <role>" with its on/off state.
+
 How far the project and billing flags reach is set by the operator with
 [`ORG_PERMISSIONS_ENFORCED`](./configuration.md): `log` (the default) lets the flags grant what they
 promise and only logs where they would deny; `enforce` also denies. Activating a deactivated

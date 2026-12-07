@@ -822,11 +822,11 @@ export function AiAssistant() {
             </p>
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
-            <button onClick={newChat} title="New chat"
+            <button type="button" onClick={newChat} title="New chat" aria-label="New chat"
               className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
               <Plus className="h-3.5 w-3.5" />
             </button>
-            <button onClick={toggle} title="Collapse panel"
+            <button type="button" onClick={toggle} title="Collapse panel" aria-label="Close AI panel"
               className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
@@ -870,7 +870,7 @@ export function AiAssistant() {
               </button>
             );
           })}
-          <button onClick={newChat} title="New chat"
+          <button type="button" onClick={newChat} title="New chat" aria-label="New chat"
             className="ml-0.5 shrink-0 rounded p-1 hover:bg-background/60 transition-colors text-muted-foreground">
             <Plus className="h-3 w-3" />
           </button>

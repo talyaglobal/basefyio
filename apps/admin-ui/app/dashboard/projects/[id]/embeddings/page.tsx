@@ -737,6 +737,7 @@ export default function EmbeddingsPage() {
                     size="icon"
                     className="h-7 w-7 shrink-0"
                     onClick={() => copyToClipboard(project.anonKey, 'Anon key')}
+                    aria-label="Copy anon key"
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
@@ -788,6 +789,7 @@ const results = await fetch('${restUrl}/embeddings/search', {
                   variant="ghost"
                   size="icon"
                   className="absolute right-2 top-2 h-7 w-7"
+                  aria-label="Copy code"
                   onClick={() =>
                     copyToClipboard(
                       `// Store an embedding

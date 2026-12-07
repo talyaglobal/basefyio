@@ -50,6 +50,7 @@ export function ContextHelpPanel() {
         <button
           type="button"
           onClick={() => setIsOpen(false)}
+          aria-label="Close help"
           className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
         >
           <X className="h-3.5 w-3.5" />

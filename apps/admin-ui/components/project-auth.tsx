@@ -184,7 +184,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">Authentication</h1>
         <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={loadAll}>
+          <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">
             <RefreshCw className="h-4 w-4" />
           </Button>
           {activeTab === 'users' && users.some((u) => u.isAnonymous) && (
@@ -619,7 +619,7 @@ function UserDetailDrawer({
             <h2 className="truncate text-base font-semibold">{[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}</h2>
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}><X className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></Button>
         </div>
 
         {loading || !detail ? (
@@ -974,7 +974,7 @@ function PoliciesTab({ projectId }: { projectId: string }) {
             <h3 className="text-sm font-semibold">Brute-force protection</h3>
             <p className="text-xs text-muted-foreground">Temporarily lock accounts after repeated failed logins.</p>
           </div>
-          <Toggle checked={pol.bruteForceProtected} onChange={(v) => set({ bruteForceProtected: v })} />
+          <Toggle label="Brute-force protection" checked={pol.bruteForceProtected} onChange={(v) => set({ bruteForceProtected: v })} />
         </div>
         {pol.bruteForceProtected && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -983,7 +983,7 @@ function PoliciesTab({ projectId }: { projectId: string }) {
             <NumField label="Max wait (seconds)" min={0} max={86400} value={pol.maxFailureWaitSeconds} onChange={(v) => set({ maxFailureWaitSeconds: v })} />
             <div className="flex items-center justify-between rounded-md border px-3 py-2">
               <span className="text-sm">Permanent lockout</span>
-              <Toggle checked={pol.permanentLockout} onChange={(v) => set({ permanentLockout: v })} />
+              <Toggle label="Permanent lockout" checked={pol.permanentLockout} onChange={(v) => set({ permanentLockout: v })} />
             </div>
           </div>
         )}
@@ -1002,7 +1002,7 @@ function PoliciesTab({ projectId }: { projectId: string }) {
                 of them out.
               </p>
             </div>
-            <Toggle checked={pol.revokeRefreshToken} onChange={(v) => set({ revokeRefreshToken: v })} />
+            <Toggle label="Single-use refresh tokens" checked={pol.revokeRefreshToken} onChange={(v) => set({ revokeRefreshToken: v })} />
           </div>
         </div>
       )}
@@ -1031,12 +1031,13 @@ function PoliciesTab({ projectId }: { projectId: string }) {
   );
 }
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${checked ? 'bg-primary' : 'bg-input'}`}
     >
@@ -1397,6 +1398,7 @@ function ProviderCard({
           type="button"
           role="switch"
           aria-checked={isEnabled}
+          aria-label={`Enable ${label} sign-in`}
           onClick={() => setIsEnabled(!isEnabled)}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
             isEnabled ? 'bg-primary' : 'bg-input'
@@ -1412,7 +1414,7 @@ function ProviderCard({
             <Label>Callback URL</Label>
             <div className="flex gap-2">
               <Input value={callbackUrl} readOnly className="font-mono text-xs bg-muted" />
-              <Button variant="outline" size="icon" className="shrink-0" onClick={copyCallback}>
+              <Button variant="outline" size="icon" className="shrink-0" onClick={copyCallback} aria-label="Copy callback URL">
                 {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
@@ -2317,6 +2319,7 @@ function ToggleSetting({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
           checked ? 'bg-primary' : 'bg-input'
@@ -2398,7 +2401,9 @@ const { data: user } = await client.auth.getUser()`;
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={handleCopy}
+        aria-label={copied ? 'Copied' : 'Copy code'}
         className="absolute right-3 top-3 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
       >
         {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
@@ -2515,6 +2520,7 @@ function EditUserDialog({
               type="button"
               role="switch"
               aria-checked={form.enabled}
+              aria-label="Account enabled"
               onClick={() => setForm((p) => ({ ...p, enabled: !p.enabled }))}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
                 form.enabled ? 'bg-primary' : 'bg-input'
@@ -2596,6 +2602,7 @@ function ResetPasswordDialog({
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 tabIndex={-1}
               >
@@ -2694,6 +2701,7 @@ function CreateUserDialog({
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 tabIndex={-1}
               >
