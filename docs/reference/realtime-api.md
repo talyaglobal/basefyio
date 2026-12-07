@@ -230,9 +230,15 @@ to force one.
 | `REALTIME_BROADCAST_PROJECT_RATE_PER_MIN` | `6000` | Broadcasts per minute per project; `0` disables broadcast. |
 | `REALTIME_BROADCAST_REQUIRE_JWT` | `0` | `1` refuses broadcasts from a bare anon key without a signed-in user. |
 
-Writes made through `rest/v1`, collections, the dashboard table editor and the
-Codefyio adapter produce events. Writes made with raw SQL outside the platform
-do not: the stream is fed by the API layer, not by the write-ahead log.
+Writes made through `rest/v1`, collections, the dashboard table editor, the
+Codefyio adapter and the SDK query builder (`bf.from(...)`) produce events. A
+single `INSERT`, `UPDATE` or `DELETE` sent to `POST /api/sql/execute` (which is
+what `bf.from(...)` and `bf.sql()` use) publishes one event per row it returns,
+so it must end in `RETURNING` (the builder always adds `RETURNING *`). An upsert
+is reported as `INSERT`. Not published: SQL without `RETURNING`, multi-statement
+scripts, `WITH … INSERT/UPDATE/DELETE`, tables outside `public`, and writes from
+external Postgres clients. The stream is fed by the API layer, not by the
+write-ahead log.
 
 ## 7. Where to find the keys
 

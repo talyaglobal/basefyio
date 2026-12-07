@@ -2,6 +2,7 @@ import { aiEnabled } from '../../common/utils/ai-switch';
 import {
   Injectable,
   Logger,
+  Optional,
   NotFoundException,
   BadRequestException,
   OnModuleDestroy,
@@ -25,6 +26,8 @@ import {
   viewsWithoutSecurityInvoker,
 } from './sql-migration-hints';
 import { splitStatements } from './sql-lexer';
+import { writeTargetOf } from './sql-write-target';
+import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 
 /** Postgres "insufficient_privilege" — SET LOCAL ROLE raises this when the
  *  connecting db user was never granted membership in the target role. */
@@ -215,6 +218,7 @@ export class SqlService implements OnModuleDestroy {
     private readonly activity: ProjectActivityService,
     private readonly embeddingService: EmbeddingService,
     private readonly projectsService: ProjectsService,
+    @Optional() private readonly realtimeData?: RealtimeDataService,
   ) {}
 
   async execute(
@@ -503,6 +507,7 @@ export class SqlService implements OnModuleDestroy {
           if (notices.length < MAX_NOTICES) notices.push(viewSecurityNotice(view));
         }
       }
+      if (!readOnly && !multi) this.publishWrittenRows(projectId, query, result);
 
       return {
         rows: result.rows,
@@ -667,6 +672,35 @@ export class SqlService implements OnModuleDestroy {
       succeeded: results.length - failed,
       failed,
     };
+  }
+
+  /**
+   * Realtime events for a single INSERT / UPDATE / DELETE that returned its
+   * rows (#167). The SDK's builder writes all go through here with
+   * `RETURNING *`, so `bf.from('t').insert(...)` broadcasts like a REST write.
+   * A statement without RETURNING returns no rows and publishes nothing; a
+   * table without a realtime binding is filtered out by `publishChange`, and
+   * row-level security is applied per subscriber at delivery.
+   */
+  private publishWrittenRows(projectId: string, query: string, result: QueryResult): void {
+    if (!this.realtimeData || !result?.rows?.length) return;
+    const command = (result.command ?? '').toUpperCase();
+    if (command !== 'INSERT' && command !== 'UPDATE' && command !== 'DELETE') return;
+    const target = writeTargetOf(query);
+    if (!target || target.type !== command) return;
+    try {
+      for (const row of result.rows as Record<string, unknown>[]) {
+        this.realtimeData.publishChange(projectId, {
+          type: target.type,
+          kind: 'table',
+          entity: target.table,
+          ...(target.type === 'DELETE' ? { old: row, new: null } : { new: row }),
+        });
+      }
+    } catch (err: any) {
+      // Never let realtime break a write that already committed.
+      this.logger.warn(`realtime publish after SQL write failed: ${err?.message}`);
+    }
   }
 
   /**
