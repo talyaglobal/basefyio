@@ -81,6 +81,10 @@ const bf = createClient({
 await bf.from('posts').insert({ title: 'Hello', status: 'published' })
 
 const { data, error } = await bf.from('posts').select().eq('status', 'published')`}</code></pre>
+      <p>
+        Using another language? The <a href="/docs/sdk#client-libraries">Client libraries</a> section of the
+        SDK page has the install step and a first query for Python, Go, Dart / Flutter and Swift.
+      </p>
       <p>The same table is available over plain HTTP:</p>
       <pre><code>{`curl "${apiUrl}/api/rest/v1/posts?select=*" \\
   -H "apikey: <anon-key>"`}</code></pre>

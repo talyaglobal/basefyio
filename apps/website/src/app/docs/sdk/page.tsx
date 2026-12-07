@@ -3,7 +3,7 @@ import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
 import { getPublicApiUrl } from "@/lib/site-url";
 
 const pageDescription =
-  "JavaScript / TypeScript SDK (basefyio-js): createClient, database queries, auth, and storage from your app.";
+  "JavaScript / TypeScript SDK (basefyio-js) and client libraries for Python, Go, Dart / Flutter and Swift: queries, auth and storage from your app.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return withAbsoluteSiteUrls("/docs/sdk", {
@@ -66,6 +66,64 @@ const bf2 = createClient({
           <tr><td><code>headers</code></td><td>object</td><td>Custom headers for every request</td></tr>
         </tbody>
       </table>
+
+      <h2 id="client-libraries">Client libraries</h2>
+      <p>
+        The rest of this page is about the JavaScript / TypeScript client. Other languages have their
+        own client for the same project API: sign users in and keep the session, read and write tables,
+        run SQL with bound values and manage storage. They all send your project key in the{" "}
+        <code>apikey</code> header and the signed-in user&apos;s token as a Bearer token, refresh the
+        token before it expires, report failures with the HTTP status, code and message, and refuse
+        query mistakes (an unknown filter operator, a negative limit) before any request is sent.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Language</th><th>Install</th><th>Covers</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>TypeScript / JavaScript</td><td><code>npm install basefyio-js</code> (npm registry)</td><td>Auth, tables, SQL, storage, realtime, passkeys, bot protection</td></tr>
+          <tr><td>Python</td><td>From the repository: <code>pip install packages/sdk-python</code>. Not on PyPI yet.</td><td>Auth, tables, SQL, storage</td></tr>
+          <tr><td>Go</td><td><code>go get github.com/talyaglobal/basefyio/packages/sdk-go</code> (a Go module in this repository)</td><td>Auth, tables, SQL, storage</td></tr>
+          <tr><td>Dart / Flutter</td><td>A git dependency in <code>pubspec.yaml</code> (below). Not on pub.dev.</td><td>Auth, tables, SQL, storage; every Flutter platform, the web included</td></tr>
+          <tr><td>Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+)</td><td>The Swift package in <code>packages/sdk-swift</code>, product <code>Basefyio</code>. Clone the repository and add it as a local package; it is not published in a registry.</td><td>Auth, tables, SQL, storage</td></tr>
+        </tbody>
+      </table>
+      <p>
+        The Python, Go, Dart and Swift clients do not include realtime or passkeys; use the JavaScript
+        client, or the HTTP routes in the <a href="/docs/realtime">Realtime</a> and{" "}
+        <a href="/docs/auth">Authentication</a> docs, for those. A read returns at most 1000 rows per request,
+        so page with a range or offset.
+      </p>
+      <p>The first query in each language, against a table named <code>todos</code>:</p>
+      <pre><code>{`# Python
+import basefyio
+bf = basefyio.create_client(url="https://api.basefyio.com", key="<anon key>", project_id="<project id>")
+res = bf.from_("todos").select("id,title").eq("done", False).limit(20).execute()
+print(res.data)`}</code></pre>
+      <pre><code>{`// Go
+bf, err := basefyio.NewClient(basefyio.Options{
+    URL: "https://api.basefyio.com", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project id>",
+})
+res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Execute()`}</code></pre>
+      <pre><code>{`# pubspec.yaml (Dart / Flutter)
+dependencies:
+  basefyio:
+    git:
+      url: https://github.com/talyaglobal/basefyio
+      path: packages/sdk-dart
+
+// Dart
+final bf = BasefyioClient(url: 'https://api.basefyio.com', key: '<anon key>', projectId: '<project id>');
+final res = await bf.from('todos').select('id,title').eq('done', false).limit(20).execute();`}</code></pre>
+      <pre><code>{`// Swift (Package.swift: .package(path: "../basefyio/packages/sdk-swift"))
+import Basefyio
+let bf = try BasefyioClient(url: "https://api.basefyio.com", key: "<anon key>", projectId: "<project id>")
+let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()`}</code></pre>
+      <p>
+        Every package has its own README in <code>packages/</code> with the full surface. The reference
+        for all of them is{" "}
+        <a href="https://github.com/talyaglobal/basefyio/blob/main/docs/reference/client-libraries.md">docs/reference/client-libraries.md</a>.
+      </p>
 
       {/* ── Database ────────────────────────────────── */}
       <h2>Starter app</h2>
