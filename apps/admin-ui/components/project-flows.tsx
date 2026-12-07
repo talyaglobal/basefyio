@@ -490,6 +490,7 @@ function FlowDialog({
   );
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const problems = problemsOf(name, triggerType, cron, actions);
   const hasProblems =
@@ -506,6 +507,7 @@ function FlowDialog({
     setTouched(true);
     if (hasProblems) return;
     setSaving(true);
+    setSaveError(null);
     try {
       const body = {
         name: name.trim(),
@@ -517,11 +519,22 @@ function FlowDialog({
       toast.success(flow ? 'Flow saved' : 'Flow created');
       onSaved(saved as Flow & { webhookSecret?: string });
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to save flow');
+      const raw = String(e?.message || 'Failed to save flow');
+      const msg = /private|internal|loopback|localhost|metadata|blocked|not allowed|invalid url/i.test(raw)
+        ? `${raw} Internal and private addresses are blocked for security; use a public https:// URL.`
+        : raw;
+      setSaveError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
   };
+
+  const saveErrorNode = saveError ? (
+    <p role="alert" className="rounded-md border border-danger-border bg-danger-subtle p-2 text-xs text-danger-text">
+      {saveError}
+    </p>
+  ) : null;
 
   const err = (msg?: string) => (touched && msg ? <p className="text-xs text-red-600">{msg}</p> : null);
 
@@ -652,6 +665,7 @@ function FlowDialog({
             ))}
           </div>
         </div>
+        {saveErrorNode}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
