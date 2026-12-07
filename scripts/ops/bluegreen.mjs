@@ -9,8 +9,9 @@
  *   node scripts/ops/bluegreen.mjs selector-patch <app> <color>  JSON merge patch for the live Service
  *   node scripts/ops/bluegreen.mjs hpa-patch <app> <color>     JSON merge patch moving the HPA to that color
  *   node scripts/ops/bluegreen.mjs color-of-selector '<json>'  prints the color a Service selector names
- *   node scripts/ops/bluegreen.mjs replicas <live> <min> <cpuFreeMilli> <cpuPerPodMilli>
- *                                                              pre-warm size that fits the CPU quota headroom
+ *   node scripts/ops/bluegreen.mjs fit '<free-json>' '<per-pod-json>'   extra pods the quota admits (min over lines)
+ *   node scripts/ops/bluegreen.mjs quota-fit <quota.json> <deploy.json> [credit]   same, from `kubectl get -o json` files
+ *   node scripts/ops/bluegreen.mjs replicas <live> <min> <fit> pre-warm size: live count, >= min, <= fit
  *
  * Model (docs/ops/blue-green-deploys.md): per app two Deployments `<app>-blue`
  * and `<app>-green` whose pods carry `app: <app>` and `color: <color>`; the live
@@ -18,6 +19,7 @@
  * `<app>-green` select one color each; shared Services (the database pooler)
  * select only `app` and therefore both colors at all times.
  */
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const COLORS = ['blue', 'green'];
@@ -84,18 +86,64 @@ export function colorOfSelector(selector) {
 /**
  * How many pods of the new color to start before the switch.
  * Wants the live count (same capacity after the switch), never fewer than the
- * HPA minimum, and never more than the namespace CPU-request headroom allows.
- * Returns { replicas, reason } or { replicas: 0, reason } when even the minimum
- * does not fit (the deploy must stop: no switch onto fewer pods than the floor).
+ * HPA minimum, and never more than the namespace quota still admits (`fit`: the
+ * number of extra pods that fit every quota line: requests and limits of CPU and
+ * memory, see podsThatFit). Returns { replicas, reason }, or { replicas: 0, reason }
+ * when even the minimum does not fit (the deploy must stop: no switch onto fewer
+ * pods than the floor).
  */
-export function prewarmReplicas(live, min, cpuFreeMilli, cpuPerPodMilli) {
-  const [l, m, free, per] = [live, min, cpuFreeMilli, cpuPerPodMilli].map(Number);
-  if (![l, m, free, per].every(Number.isFinite) || m < 1 || per <= 0) throw new Error('replicas: numeric arguments required, min >= 1, per-pod CPU > 0');
+export function prewarmReplicas(live, min, fit) {
+  const [l, m, f] = [live, min, fit].map(Number);
+  if (![l, m, f].every(Number.isFinite) || m < 1) throw new Error('replicas: numeric arguments required, min >= 1');
   const want = Math.max(l, m);
-  const fit = Math.floor(free / per);
-  if (fit >= want) return { replicas: want, reason: `live ${l}, floor ${m}: ${want} fit (${free}m free / ${per}m each)` };
-  if (fit >= m) return { replicas: fit, reason: `only ${fit} of ${want} fit the CPU quota headroom (${free}m free / ${per}m each); the HPA scales up after the switch` };
-  return { replicas: 0, reason: `not even the floor of ${m} fits (${free}m free / ${per}m each): free capacity first` };
+  if (f >= want) return { replicas: want, reason: `live ${l}, floor ${m}: ${want} fit (quota admits ${f} more)` };
+  if (f >= m) return { replicas: f, reason: `only ${f} of ${want} fit the quota headroom; the HPA scales up after the switch` };
+  return { replicas: 0, reason: `not even the floor of ${m} fits (quota admits ${f} more pod(s)): free capacity first` };
+}
+
+/**
+ * Extra pods of one shape that the namespace ResourceQuota still admits.
+ * `free` and `perPod` map a quota line (requests.cpu, limits.memory, ...) to a
+ * number in one unit per line (millicores, MiB). Lines the pod does not use are ignored.
+ */
+export function podsThatFit(free, perPod) {
+  let fit = Infinity;
+  for (const [k, per] of Object.entries(perPod)) {
+    if (!(per > 0)) continue;
+    if (!(k in free)) throw new Error(`no quota headroom given for ${k}`);
+    fit = Math.min(fit, Math.floor(Number(free[k]) / per));
+  }
+  return fit === Infinity ? 0 : Math.max(0, fit);
+}
+
+/** Kubernetes quantity -> millicores (cpu) or MiB (memory). */
+export function quantity(v, kind) {
+  const s = String(v ?? '0').trim();
+  if (kind === 'cpu') return s.endsWith('m') ? Number(s.slice(0, -1)) : Number(s) * 1000;
+  const units = [['Ki', 1 / 1024], ['Mi', 1], ['Gi', 1024], ['Ti', 1024 * 1024], ['k', 1e3 / 1048576], ['M', 1e6 / 1048576], ['G', 1e9 / 1048576]];
+  for (const [suf, f] of units) if (s.endsWith(suf)) return Number(s.slice(0, -suf.length)) * f;
+  return Number(s) / 1048576;
+}
+
+const QUOTA_LINES = { 'requests.cpu': ['requests', 'cpu'], 'requests.memory': ['requests', 'memory'], 'limits.cpu': ['limits', 'cpu'], 'limits.memory': ['limits', 'memory'] };
+
+/**
+ * Extra pods of a Deployment's shape that a ResourceQuota admits, from the two
+ * objects as `kubectl get -o json` returns them. `credit` = pods of the same shape
+ * that already count in `used` and are about to be replaced (the idle color's warm pods).
+ */
+export function quotaFit(quota, deployment, credit = 0) {
+  const containers = deployment.spec.template.spec.containers;
+  const hard = quota.status?.hard ?? quota.spec.hard;
+  const used = quota.status?.used ?? {};
+  const free = {};
+  const per = {};
+  for (const [line, [sect, kind]] of Object.entries(QUOTA_LINES)) {
+    if (!(line in hard)) continue;
+    per[line] = containers.reduce((t, c) => t + quantity(c.resources?.[sect]?.[kind], kind), 0);
+    free[line] = quantity(hard[line], kind) - quantity(used[line], kind) + Number(credit) * per[line];
+  }
+  return podsThatFit(free, per);
 }
 
 function main(argv) {
@@ -112,13 +160,19 @@ function main(argv) {
       case 'selector-patch': console.log(selectorPatch(a[0], a[1])); return 0;
       case 'hpa-patch': console.log(hpaPatch(a[0], a[1])); return 0;
       case 'color-of-selector': console.log(colorOfSelector(a[0]) ?? 'none'); return 0;
+      case 'fit': console.log(podsThatFit(JSON.parse(a[0]), JSON.parse(a[1]))); return 0;
+      case 'quota-fit': {
+        const [q, d] = [a[0], a[1]].map((f) => JSON.parse(readFileSync(f, 'utf8')));
+        console.log(quotaFit(q, d, a[2] ?? 0));
+        return 0;
+      }
       case 'replicas': {
-        const r = prewarmReplicas(a[0], a[1], a[2], a[3]);
+        const r = prewarmReplicas(a[0], a[1], a[2]);
         console.log(`${r.replicas} ${r.reason}`);
         return r.replicas > 0 ? 0 : 1;
       }
       default:
-        console.error('usage: bluegreen.mjs validate-sha|other-color|selector-patch|hpa-patch|color-of-selector|replicas ...');
+        console.error('usage: bluegreen.mjs validate-sha|other-color|selector-patch|hpa-patch|color-of-selector|fit|replicas ...');
         return 2;
     }
   } catch (e) {
