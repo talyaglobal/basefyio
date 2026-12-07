@@ -24,6 +24,20 @@ import { COMPAT_QUERY_PARAM, DIALECT_HEADER, explicitDialect, isSupabaseCompat }
 import { hashSecretKey, isSecretKey } from '../utils/secret-keys';
 import { MauTracker } from '../../modules/billing/mau-tracker.service';
 import { CustomDomainsService } from '../../modules/custom-domains/custom-domains.service';
+import { ApiKeyCacheService, KeyLookup } from './api-key-cache.service';
+
+/** The project columns the guard decides on (and the Data API guard reads after it). */
+const KEY_PROJECT_SELECT = {
+  id: true,
+  anonKey: true,
+  serviceKey: true,
+  serviceKeyLastUsedAt: true,
+  keycloakRealm: true,
+  status: true,
+  deactivatedAt: true,
+  dataApiEnabled: true,
+  restExposedSchemas: true,
+} as const;
 
 /** How stale a key's "last used" may get before a request refreshes it. */
 const KEY_USE_RESOLUTION_MS = 5 * 60_000;
@@ -57,6 +71,8 @@ export class ApiKeyGuard implements CanActivate {
     @Optional() private readonly mau?: MauTracker,
     // Custom domains (feedback #1): a request on a project's own hostname may only use that project's keys.
     @Optional() private readonly customDomains?: CustomDomainsService,
+    // Per-replica key cache (API_KEY_CACHE); without it every request reads the database.
+    @Optional() private readonly keyCache?: ApiKeyCacheService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -81,40 +97,16 @@ export class ApiKeyGuard implements CanActivate {
     // Status is read rather than filtered on, so a deactivated project can be
     // activated instead of refused. Anything else — deleted, or a legacy
     // frozen row — is still "invalid key", which is all a caller needs to know.
-    const PROJECT_SELECT = {
-      id: true,
-      anonKey: true,
-      serviceKey: true,
-      serviceKeyLastUsedAt: true,
-      keycloakRealm: true,
-      status: true,
-      deactivatedAt: true,
-    } as const;
-    // A secret key (`bf_secret_…`) is looked up by its hash and carries service_role rights;
-    // a revoked one is refused like an unknown key.
-    let secretKey: { id: string; lastUsedAt: Date | null } | null = null;
-    let project: {
-      id: string;
-      anonKey: string;
-      serviceKey: string;
-      serviceKeyLastUsedAt: Date | null;
-      keycloakRealm: string;
-      status: string;
-      deactivatedAt?: Date | null;
-    } | null;
-    if (isSecretKey(apiKey)) {
-      const row = await this.prisma.projectSecretKey.findUnique({
-        where: { keyHash: hashSecretKey(apiKey) },
-        select: { id: true, lastUsedAt: true, revokedAt: true, project: { select: PROJECT_SELECT } },
-      });
-      project = row && !row.revokedAt ? row.project : null;
-      secretKey = row && !row.revokedAt ? { id: row.id, lastUsedAt: row.lastUsedAt } : null;
-    } else {
-      project = await this.prisma.project.findFirst({
-        where: { OR: [{ anonKey: apiKey }, { serviceKey: apiKey }] },
-        select: PROJECT_SELECT,
-      });
-    }
+    // The Data API switch and the exposed schemas come with the same row, so the
+    // Data API guard after this one needs no second query (it reads
+    // `request.apiKeyProject`).
+    //
+    // The answer may come from the per-replica key cache (API_KEY_CACHE, at most
+    // 5 s old, dropped on any write to the project or its keys); the decisions
+    // below are made on it exactly as on a fresh row.
+    const { project, secretKey } = await (this.keyCache
+      ? this.keyCache.lookup(apiKey, () => this.loadKey(apiKey))
+      : this.loadKey(apiKey));
 
     if (!project || (project.status !== 'ACTIVE' && project.status !== 'PAUSED')) {
       throw new UnauthorizedException('Invalid API key');
@@ -131,7 +123,13 @@ export class ApiKeyGuard implements CanActivate {
     }
 
     const isService = !!secretKey || project.serviceKey === apiKey;
-    if (isService) this.noteKeyUse(project.id, secretKey, project.serviceKeyLastUsedAt);
+    if (isService) this.noteKeyUse(apiKey, project.id, secretKey, project.serviceKeyLastUsedAt);
+
+    request.apiKeyProject = {
+      id: project.id,
+      dataApiEnabled: project.dataApiEnabled,
+      restExposedSchemas: project.restExposedSchemas,
+    };
 
     // The service key bypasses RLS, so it must never be accepted from a URL.
     if (!headerKey && isService) {
@@ -190,6 +188,27 @@ export class ApiKeyGuard implements CanActivate {
       dbRole,
       jwtClaims,
     });
+  }
+
+  /** The key's project and, for a secret key, the key row: one query, as before the cache. */
+  private async loadKey(apiKey: string): Promise<KeyLookup> {
+    if (isSecretKey(apiKey)) {
+      // A secret key (`bf_secret_…`) is looked up by its hash and carries service_role rights;
+      // a revoked one is refused like an unknown key.
+      const row = await this.prisma.projectSecretKey.findUnique({
+        where: { keyHash: hashSecretKey(apiKey) },
+        select: { id: true, lastUsedAt: true, revokedAt: true, project: { select: KEY_PROJECT_SELECT } },
+      });
+      return {
+        project: row && !row.revokedAt ? row.project : null,
+        secretKey: row && !row.revokedAt ? { id: row.id, lastUsedAt: row.lastUsedAt } : null,
+      };
+    }
+    const project = await this.prisma.project.findFirst({
+      where: { OR: [{ anonKey: apiKey }, { serviceKey: apiKey }] },
+      select: KEY_PROJECT_SELECT,
+    });
+    return { project, secretKey: null };
   }
 
   /**
@@ -264,9 +283,12 @@ export class ApiKeyGuard implements CanActivate {
    * application uses it, and lists when each secret key was last seen. At most one write per key
    * every five minutes, and never in the request's way.
    */
-  private noteKeyUse(projectId: string, secretKey: { id: string; lastUsedAt: Date | null } | null, serviceLastUsedAt: Date | null): void {
+  private noteKeyUse(apiKey: string, projectId: string, secretKey: { id: string; lastUsedAt: Date | null } | null, serviceLastUsedAt: Date | null): void {
     const stale = (at: Date | null) => !at || Date.now() - at.getTime() > KEY_USE_RESOLUTION_MS;
     try {
+      // A cached row keeps its old stamp; bring it up to date with the write
+      // below so the requests that follow do not each write it again.
+      if (stale(secretKey ? secretKey.lastUsedAt : serviceLastUsedAt)) this.keyCache?.noteKeyUse(apiKey, new Date());
       const write = secretKey
         ? stale(secretKey.lastUsedAt) &&
           this.prisma.projectSecretKey.update({ where: { id: secretKey.id }, data: { lastUsedAt: new Date() } })

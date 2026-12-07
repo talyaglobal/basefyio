@@ -114,6 +114,11 @@ turned off on its own without a code change.
 | `AUDIT_LOG_BATCH_MAX_ROWS` | `200` | no / no | Rows per `INSERT`, and the queue length that triggers an early flush (1–5000). |
 | `AUDIT_LOG_BATCH_FLUSH_MS` | `1000` | no / no | Longest time a row waits before it is written (50–60000). |
 | `AUDIT_LOG_BATCH_MAX_BUFFERED` | `10000` | no / no | Hard cap on waiting rows per replica. Past it the oldest rows are dropped, counted and reported in a warning (at most one line a minute) and in the minute stats line. A hard kill (SIGKILL, OOM) loses what is waiting, at most one flush interval of rows. |
+| `API_KEY_CACHE` | on | no / no | Keeps what an API key resolves to (its project, status, keys, Data API switch and exposed schemas) in memory per replica, keyed by the key's SHA-256, so a keyed request no longer reads the `projects` row every time; the Data API check uses the same row instead of a second query. Every write to a project or a secret key in this replica drops the affected entries at once and is published on Redis so the other replicas drop theirs too. When that message cannot get through, an entry still expires within `API_KEY_CACHE_TTL_MS`: a project deactivated, paused, deleted or given new keys on another replica is refused (423 / 401) at most that long later. `off` reads the database on every request, as before. |
+| `API_KEY_CACHE_TTL_MS` | `5000` | no / no | Lifetime of a cached key (0–5000). Values above 5000 are capped at 5000, because an entry carries the project's status and a deactivation must hold within 5 s. `0` disables the cache. |
+| `API_KEY_CACHE_NEGATIVE_TTL_MS` | `2000` | no / no | Lifetime of an "unknown key" answer (0–5000), so a scan with random keys costs one query per key every 2 s instead of one per request. Creating a secret key drops these at once. |
+| `API_KEY_CACHE_MAX_ENTRIES` | `10000` | no / no | Most cached keys per replica; the oldest are dropped first. |
+| `API_KEY_CACHE_BROADCAST` | on | no / no | Publishes invalidations on the Redis channel `basefyio:apikey-cache-invalidate`. `off` leaves only the TTL to bound staleness across replicas. |
 
 The production file runs the cluster image as `ghcr.io/${GHCR_OWNER}/basefyio-postgres:latest`; a digest pin is prepared next
 to that line but stays commented out until a planned maintenance window, because changing the reference recreates
