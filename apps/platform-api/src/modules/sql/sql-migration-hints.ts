@@ -26,6 +26,87 @@ export function forbiddenOperationHint(pattern: string): string | null {
   }
 }
 
+/** One `CREATE EXTENSION IF NOT EXISTS name …;` statement of a script. */
+export interface ExtensionIfNotExists {
+  /** Extension name as Postgres stores it (unquoted names fold to lower case). */
+  name: string;
+  /** Offsets of the statement in the script, its trailing `;` included. */
+  start: number;
+  end: number;
+}
+
+/**
+ * The `CREATE EXTENSION IF NOT EXISTS name [WITH] [SCHEMA s] [VERSION v] [CASCADE]`
+ * statements of a script (#295). A migration written for another host carries
+ * one for an extension the project already has; the SQL editor skips exactly
+ * those and still refuses every other CREATE EXTENSION (the guard is unchanged).
+ * Statements of any other shape are not returned, so they reach the guard.
+ */
+export function createExtensionIfNotExistsStatements(sql: string): ExtensionIfNotExists[] {
+  let statements: Statement[];
+  try {
+    statements = splitStatements(sql);
+  } catch {
+    return [];
+  }
+  const out: ExtensionIfNotExists[] = [];
+  for (const st of statements) {
+    const t = st.tokens;
+    const w = (i: number, v: string) => t[i]?.type === 'word' && t[i].upper === v;
+    if (!(w(0, 'CREATE') && w(1, 'EXTENSION') && w(2, 'IF') && w(3, 'NOT') && w(4, 'EXISTS'))) continue;
+    const nameTok = t[5];
+    if (!nameTok || (nameTok.type !== 'word' && nameTok.type !== 'qident')) continue;
+    // Only the documented options may follow; anything else goes to the guard as written.
+    let i = 6;
+    let ok = true;
+    if (w(i, 'WITH')) i++;
+    while (i < t.length) {
+      if (w(i, 'CASCADE')) {
+        i++;
+      } else if ((w(i, 'SCHEMA') || w(i, 'VERSION')) && t[i + 1] && ['word', 'qident', 'string'].includes(t[i + 1].type)) {
+        i += 2;
+      } else {
+        ok = false;
+        break;
+      }
+    }
+    if (!ok) continue;
+    let end = st.end;
+    const semi = /^\s*;/.exec(sql.slice(end));
+    if (semi) end += semi[0].length;
+    out.push({ name: nameTok.type === 'word' ? nameTok.value.toLowerCase() : nameTok.value, start: st.start, end });
+  }
+  return out;
+}
+
+/**
+ * The script with the given statements blanked out. Every character becomes a
+ * space and every line break stays, so error positions and line numbers that
+ * Postgres reports for the rest of the script still point at the right place.
+ */
+export function blankStatements(sql: string, ranges: { start: number; end: number }[]): string {
+  let out = sql;
+  for (const r of ranges) {
+    const blank = sql.slice(r.start, r.end).replace(/[^\n]/g, ' ');
+    out = out.slice(0, r.start) + blank + out.slice(r.end);
+  }
+  return out;
+}
+
+/** The notice for a skipped CREATE EXTENSION IF NOT EXISTS of an extension that is already on. */
+export function extensionAlreadyEnabledNotice(name: string): { severity: string; message: string; hint: string } {
+  return {
+    severity: 'NOTICE',
+    message: `Extension "${name}" is already enabled in this project; the CREATE EXTENSION IF NOT EXISTS statement was skipped.`,
+    hint: 'Extensions are turned on and off from Database → Extensions.',
+  };
+}
+
+/** The refusal for CREATE EXTENSION IF NOT EXISTS of an extension that is not on yet. */
+export function extensionNotEnabledMessage(name: string): string {
+  return `Forbidden SQL operation: CREATE EXTENSION. Extension "${name}" is not enabled in this project. Turn it on from Database → Extensions (or PUT /api/projects/:projectId/database/extensions), then run the script again: a CREATE EXTENSION IF NOT EXISTS line for an enabled extension is skipped.`;
+}
+
 /**
  * A next step for a Postgres error that a migration written for a host whose
  * auth.uid() returns uuid, or which keeps users in an auth.users table, hits

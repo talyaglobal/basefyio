@@ -19,6 +19,10 @@ import { ProjectsService } from '../projects/projects.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
 import { findForbiddenSqlPattern, findNonReadStatement, SqlCallerRole } from './sql-guard';
 import {
+  blankStatements,
+  createExtensionIfNotExistsStatements,
+  extensionAlreadyEnabledNotice,
+  extensionNotEnabledMessage,
   forbiddenOperationHint,
   migrationErrorHint,
   viewSecurityNotice,
@@ -140,6 +144,18 @@ export class SqlService implements OnModuleDestroy {
    */
   private static readonly POOL_IDLE_MS = 10 * 60_000;
   private evictTimer?: NodeJS.Timeout;
+
+  /** Which of `names` are installed in the project database (pg_extension). */
+  private async installedExtensions(
+    project: { id: string; dbHost: string; dbPort: number; dbUser: string; dbPassword: string; dbName: string },
+    names: string[],
+  ): Promise<Set<string>> {
+    const res = await this.getPool(project).query<{ extname: string }>(
+      'SELECT extname FROM pg_extension WHERE extname = ANY($1::text[])',
+      [Array.from(new Set(names))],
+    );
+    return new Set(res.rows.map((r) => r.extname));
+  }
 
   private getPool(project: {
     id: string;
@@ -264,9 +280,43 @@ export class SqlService implements OnModuleDestroy {
       }
     }
 
+    // A migration written for another host starts with CREATE EXTENSION IF NOT
+    // EXISTS for an extension this project already has (#295). That statement
+    // would change nothing, so it is skipped with a notice; one for an extension
+    // that is not on yet is refused with the way to turn it on. Every other
+    // CREATE EXTENSION still meets the guard below unchanged.
+    const callerRole: SqlCallerRole = opts?.rls ? opts.rls.role : 'owner';
+    const leadNotices: SqlNotice[] = [];
+    if ((callerRole === 'owner' || callerRole === 'service_role') && opts?.readOnly !== true) {
+      const found = createExtensionIfNotExistsStatements(query);
+      if (found.length) {
+        const installed = await this.installedExtensions(project, found.map((f) => f.name));
+        const missing = found.find((f) => !installed.has(f.name));
+        if (missing) throw new BadRequestException(extensionNotEnabledMessage(missing.name));
+        query = blankStatements(query, found);
+        for (const name of new Set(found.map((f) => f.name))) leadNotices.push(extensionAlreadyEnabledNotice(name));
+        if (!query.trim()) {
+          return {
+            rows: [],
+            fields: [],
+            rowCount: null,
+            duration: 0,
+            page: 1,
+            limit: MAX_UNPAGED_ROWS,
+            paginated: false,
+            capped: false,
+            total: null,
+            totalIsApprox: false,
+            resultSets: [],
+            notices: leadNotices,
+          };
+        }
+      }
+    }
+
     // A dashboard team member is the owner in the SQL editor and keeps DDL; a
     // key-authed caller is only as privileged as the role it runs under.
-    this.validateQuery(query, opts?.rls ? opts.rls.role : 'owner');
+    this.validateQuery(query, callerRole);
     const readOnly = opts?.readOnly === true;
     if (readOnly) {
       if (opts?.rls) throw new BadRequestException('Read-only SQL runs with owner access only.');
@@ -293,7 +343,7 @@ export class SqlService implements OnModuleDestroy {
           'Running statements separately is only for the dashboard SQL editor, without parameters or read-only mode.',
         );
       }
-      return this.executeSeparately(project, projectId, query, userId);
+      return this.executeSeparately(project, projectId, query, userId, leadNotices);
     }
 
     const trimmed = query.replace(/--[^\n]*/g, '').trim();
@@ -339,7 +389,7 @@ export class SqlService implements OnModuleDestroy {
     }
 
     const startTime = Date.now();
-    const notices: SqlNotice[] = [];
+    const notices: SqlNotice[] = [...leadNotices];
     const countSql =
       canPaginate && opts?.countTotal
         ? `SELECT COUNT(*)::int AS total FROM (SELECT 1 FROM (${stripped}) AS _bf_paged_count LIMIT 10001) sub`
@@ -562,6 +612,7 @@ export class SqlService implements OnModuleDestroy {
     projectId: string,
     query: string,
     userId?: string,
+    leadNotices: SqlNotice[] = [],
   ) {
     const statements = splitStatements(query).filter((st) => st.text.trim());
     if (statements.length === 0) throw new BadRequestException('The script has no statements to run.');
@@ -570,7 +621,7 @@ export class SqlService implements OnModuleDestroy {
         `Run at most ${MAX_SEPARATE_STATEMENTS} statements separately at once; split the script.`,
       );
     }
-    const notices: SqlNotice[] = [];
+    const notices: SqlNotice[] = [...leadNotices];
     const t0 = Date.now();
     const results = await this.runWithRole(project, projectId, undefined, async (client) => {
       const onNotice = (n: { severity?: string; message?: string; detail?: string; hint?: string }) => {
