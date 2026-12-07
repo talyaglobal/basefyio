@@ -40,6 +40,16 @@ any route runs: `400`, `{"statusCode":400,"message":"Request body is not valid J
 Every error response, this one included, carries the CORS headers, so a browser sees the
 status and the body instead of a network error.
 
+## Dashboard session
+
+The dashboard never ends a session on its own. On a `401` it refreshes the session silently and
+sends the request once more, with the same 65-second bound as the first try; only a refresh the
+server rejects (`400`/`401`) signs the user out. A `5xx`, a timeout or a network failure keeps
+the session and shows the error with a retry. The account profile (`GET /api/auth/profile`)
+answers within about four seconds even when the identity server is slow (the sign-in method
+fields then fall back to `local`), and the dashboard retries a failed profile load in the
+background instead of waiting on it.
+
 ## Validation errors
 
 Request bodies are validated with a whitelist (`ValidationPipe({ whitelist, forbidNonWhitelisted })`

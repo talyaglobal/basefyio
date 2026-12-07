@@ -243,14 +243,34 @@ async function requestOnce<T>(
     if (hasSession()) {
       const result = await refreshSession();
       if (result.ok) {
-        const retry = await fetch(`/api/proxy${path}`, {
-          ...options,
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${result.tokens.accessToken}`,
-            ...options.headers,
-          },
-        });
+        // The one retry after a silent refresh is bounded like the first try (#338):
+        // a hung retry left pages spinning with no error to show.
+        const retryController = new AbortController();
+        const retryTimeout = setTimeout(() => retryController.abort(), REQUEST_TIMEOUT_MS);
+        let retry: Response;
+        try {
+          retry = await fetch(`/api/proxy${path}`, {
+            signal: retryController.signal,
+            ...options,
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${result.tokens.accessToken}`,
+              ...options.headers,
+            },
+          });
+        } catch (err: any) {
+          if (err?.name === 'AbortError') {
+            throw new Error('Request timed out — the server may be restarting. Try again shortly.');
+          }
+          if (isNetworkError(err)) {
+            const friendly = new Error(NETWORK_ERROR_MESSAGE) as Error & { isNetworkError?: boolean };
+            friendly.isNetworkError = true;
+            throw friendly;
+          }
+          throw err;
+        } finally {
+          clearTimeout(retryTimeout);
+        }
         if (retry.ok) return parseOkJsonBody<T>(retry);
         if (retry.status !== 401) {
           const body = (await retry.json().catch(() => ({}))) as { message?: string; code?: string };

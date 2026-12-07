@@ -83,6 +83,9 @@ export function useOrgNoun() {
     : { on, noun: 'Team', nouns: 'Teams', lower: 'team', lowers: 'teams' };
 }
 
+/** Waits between profile retries after a failed load (#338). */
+const PROFILE_RETRY_DELAYS_MS = [1_000, 3_000, 8_000, 15_000];
+
 /** The organization route for a team, when the organization pages are on and the team has a public id. */
 export function orgPath(team: Pick<Team, 'id' | 'publicId'> | null | undefined, sub = ''): string {
   const id = team?.publicId || team?.id;
@@ -208,19 +211,29 @@ export default function DashboardLayout({
 
       if (cancelled) return;
 
-      const startedAt = Date.now();
-      api.auth
-        .getProfile()
-        .then((p) => {
-          if (cancelled) return;
-          setProfileState(p);
-          setProfileStartedAt(startedAt);
-          if (p.forcePasswordChange) {
-            Cookies.set('basefyio_force_password_change', '1', { expires: 7, path: '/' });
-            router.replace('/set-new-password');
-          }
-        })
-        .catch(() => {});
+      // A failed or slow profile load is retried a few times, never left as a forever spinner
+      // on the pages that wait for it (#338). A 401 is refreshed silently inside request().
+      const loadProfile = (attempt: number) => {
+        const startedAt = Date.now();
+        api.auth
+          .getProfile()
+          .then((p) => {
+            if (cancelled) return;
+            setProfileState(p);
+            setProfileStartedAt(startedAt);
+            if (p.forcePasswordChange) {
+              Cookies.set('basefyio_force_password_change', '1', { expires: 7, path: '/' });
+              router.replace('/set-new-password');
+            }
+          })
+          .catch(() => {
+            if (cancelled || attempt >= PROFILE_RETRY_DELAYS_MS.length) return;
+            setTimeout(() => {
+              if (!cancelled) loadProfile(attempt + 1);
+            }, PROFILE_RETRY_DELAYS_MS[attempt]);
+          });
+      };
+      loadProfile(0);
 
       const cachedTeam = Cookies.get('basefyio_active_team');
       let resolved = false;

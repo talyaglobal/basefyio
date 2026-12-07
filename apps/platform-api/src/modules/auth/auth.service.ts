@@ -30,6 +30,18 @@ import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
 
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
+
+/** How long GET /auth/profile waits for the identity server's extra details. */
+export const PROFILE_IDENTITY_DEADLINE_MS = 4_000;
+
+/** `p`, or a rejection after `ms`; the slow call itself is left to finish in the background. */
+export function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer within ${ms} ms`)), ms);
+  });
+  return Promise.race([p, deadline]).finally(() => clearTimeout(timer));
+}
 const isMfaLoginSignal = (e: unknown): e is HttpException => {
   if (!(e instanceof HttpException)) return false;
   const body = e.getResponse();
@@ -1481,14 +1493,21 @@ export class AuthService {
     let signOnMethod: 'local' | 'google' | 'github' = 'local';
     let forcePasswordChange = false;
     try {
-      const methods = await this.keycloak.getPlatformUserSignInMethodsById(userId, user.email);
+      // Both lookups run side by side and are bounded: a slow identity server held this
+      // request ~20 s while every dashboard page waited on the profile (#338). Past the
+      // bound the profile answers with the defaults below, like a failed lookup.
+      const [methods, force] = await withDeadline(
+        Promise.all([
+          this.keycloak.getPlatformUserSignInMethodsById(userId, user.email),
+          this.keycloak.getPlatformUserForcePasswordChangeById(userId, user.email),
+        ]),
+        PROFILE_IDENTITY_DEADLINE_MS,
+      );
       authProvider = methods.authProvider;
       signOnMethod = methods.signOnMethod;
-      forcePasswordChange = await this.keycloak.getPlatformUserForcePasswordChangeById(
-        userId,
-        user.email,
-      );
-    } catch {
+      forcePasswordChange = force;
+    } catch (err: any) {
+      this.logger.warn(`Profile of ${userId}: sign-in methods unavailable (${err?.message ?? err}); using defaults`);
       authProvider = 'local';
       signOnMethod = 'local';
       forcePasswordChange = false;
