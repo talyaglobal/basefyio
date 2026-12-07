@@ -21,6 +21,7 @@ import {
   installUnsavedInputTracker,
   recoverFromKnownSkew,
   recoverFromSkew,
+  rememberNavigation,
   resetUnsavedInput,
 } from '@/lib/version-skew-client';
 
@@ -61,6 +62,14 @@ export function VersionSkewGuard() {
       recoverFromSkew(event.reason);
     };
     const onNewVersion = () => setShowBanner(true);
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented && event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+      if (link.origin === window.location.origin) rememberNavigation(link.href);
+    };
+    document.addEventListener('click', onClick, true);
 
     window.addEventListener('error', onError, true);
     window.addEventListener('unhandledrejection', onRejection);
@@ -69,6 +78,7 @@ export function VersionSkewGuard() {
       window.removeEventListener('error', onError, true);
       window.removeEventListener('unhandledrejection', onRejection);
       window.removeEventListener(NEW_VERSION_EVENT, onNewVersion);
+      document.removeEventListener('click', onClick, true);
     };
   }, []);
 
