@@ -77,6 +77,32 @@ export default function FlowsDocs() {
         </li>
       </ul>
 
+      <h2 id="what-flows-do-not-do">What runs, and what does not (yet)</h2>
+      <ul>
+        <li>
+          <strong>No template variables.</strong> Action fields are sent exactly as written; text such as{' '}
+          <code>{'{{trigger.payload.who}}'}</code> is not replaced. The run&apos;s input (the webhook body, or the{' '}
+          <code>input</code> of the trigger route) is stored with the run and shown in its details, but actions do not
+          read it.
+        </li>
+        <li>
+          <strong>Run now with an input.</strong> The dashboard&apos;s Run button sends no input. To record one, call the
+          trigger route with the service key:{' '}
+          <code>{'POST /api/projects/:projectId/flows/:id/trigger'}</code> with <code>{'{ "input": { … } }'}</code>.
+        </li>
+        <li>
+          <strong>Retries and timeouts.</strong> A run that fails (an action fails without <code>continueOnError</code>)
+          is retried once, from the first action, after about 3 seconds; the run shows its attempt number. Each{' '}
+          <code>http.request</code> waits up to 10 seconds and does not follow redirects; neither is configurable.
+        </li>
+        <li>
+          <strong>Triggers and actions.</strong> Triggers are <code>manual</code>, <code>webhook</code> and{' '}
+          <code>schedule</code>; there is no database-change or auth-event trigger. Actions are <code>log</code> and{' '}
+          <code>http.request</code>; there is no SQL or e-mail action. To react to row changes, subscribe with{' '}
+          <a href="/docs/realtime">Realtime</a> from a server and call the flow&apos;s webhook.
+        </li>
+      </ul>
+
       <h2>REST API</h2>
       <p>
         All routes are under <code>{`${apiUrl}/api/projects/:projectId/flows`}</code>. They need

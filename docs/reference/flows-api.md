@@ -90,6 +90,18 @@ services. A flow that is disabled cannot be triggered (400 `Flow is disabled`).
 A flow row: `{ id, projectId, name, enabled, trigger, actions, webhookSecretConfigured, createdAt, updatedAt }`.
 A run records its status, the input it was given and one `{ type, ok, status?, detail? }` per action.
 
+What a flow does not do (today, checked against `flows.service.ts`):
+
+- **No templating.** Action fields (`message`, `url`, `headers`, `body`) are sent as written;
+  `{{…}}` is not replaced. The run's `input` is stored and shown, never passed to the actions.
+- **Retry.** A failing run (an action fails without `continueOnError`) is retried once from the
+  first action, after about 3 s (BullMQ `attempts: 2`, exponential backoff 3000 ms); `attempt`
+  on the run says which try it is. Not configurable per flow or per action.
+- **HTTP.** `http.request` has a fixed 10 s timeout and follows no redirects (a 3xx counts as
+  success, below 400). No retry or backoff setting per action.
+- **Triggers / actions.** Only `manual`, `webhook`, `schedule`; only `log`, `http.request`.
+  The dashboard's Run button sends no input; `POST …/flows/:id/trigger` with `{ "input": … }` does.
+
 ## Example
 
 ```bash
