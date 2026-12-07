@@ -28,6 +28,17 @@ export default function DataEngineDocs() {
         tells your application what the active one supports.
       </p>
 
+      <h2>Collections or entities?</h2>
+      <p>
+        A project has two document stores, and they do not share data. <strong>NoSQL collections</strong>{" "}
+        (<code>/api/rest/v1/collections</code>) are JSONB tables in the project&apos;s own Postgres
+        database: the dashboard&apos;s <em>New → NoSQL Collection</em> creates them, and they work with
+        the anon key under row-level security. <strong>Data Engine entities</strong> (this page) live in
+        the document store, carry a declared field list, versions, soft delete and vector search, and
+        need the service key: <em>New → Entity</em> creates them. A collection&apos;s name is not an
+        entity, so this API answers <code>503 Entity is not registered</code> for it.
+      </p>
+
       <h2>Key Features</h2>
       <ul>
         <li><strong>Schema-driven documents</strong> — Define entities with typed fields. Documents are validated against your schema on every write.</li>
@@ -358,6 +369,8 @@ const { data: health } = await bf.data.health()
         <li><strong>Document browser</strong> — Expandable JSON cards with envelope metadata (version, status, timestamps)</li>
         <li><strong>JSON filter</strong> — Filter documents with JSON syntax, e.g. <code>{`{"status":"active"}`}</code></li>
         <li><strong>Insert / Edit / Delete</strong> — Full CRUD with JSON editors</li>
+        <li><strong>Delete entity</strong> — In the entity header; only an empty entity can be deleted (the API answers 409 while documents remain)</li>
+        <li><strong>API path</strong> — The header shows the entity&apos;s records route, <code>/api/v1/projects/&lt;projectId&gt;/data/&lt;entity&gt;</code></li>
         <li><strong>Pagination</strong> — Server-side, 50 documents per page</li>
         <li><strong>Engine label</strong> — Read-only &quot;basefyio Data Engine&quot; badge</li>
       </ul>

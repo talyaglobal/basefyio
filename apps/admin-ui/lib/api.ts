@@ -1834,6 +1834,12 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
+    /** Delete an empty entity definition; 409 while it still holds documents (#355). */
+    deleteEntityDefinition(projectId: string, entityName: string) {
+      return request<void>(`/v1/projects/${projectId}/entities/${encodeURIComponent(entityName)}`, {
+        method: 'DELETE',
+      });
+    },
     getEntityDefinition(projectId: string, entityName: string) {
       return request<import('./types').EntityDefinitionInfo>(`/v1/projects/${projectId}/entities/${encodeURIComponent(entityName)}`);
     },

@@ -1894,7 +1894,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     }
                   />
                 ) : selKind === 'entity' && selName ? (
-                  <EntityDocumentsPanel projectId={projectId} entityName={selName} />
+                  <EntityDocumentsPanel
+                    projectId={projectId}
+                    entityName={selName}
+                    onDeleted={() => {
+                      if (selectedKey) closeTab(selectedKey);
+                      void loadTables();
+                    }}
+                  />
                 ) : !selected ? (
                   <div className="flex flex-1 items-center justify-center text-muted-foreground">
                     Select an item from the sidebar

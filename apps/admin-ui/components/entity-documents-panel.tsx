@@ -196,7 +196,16 @@ function EditDocDialog({
 
 // ── Entity Documents Panel ──────────────────────────────────
 
-export function EntityDocumentsPanel({ projectId, entityName }: { projectId: string; entityName: string }) {
+export function EntityDocumentsPanel({
+  projectId,
+  entityName,
+  onDeleted,
+}: {
+  projectId: string;
+  entityName: string;
+  /** Called after the entity definition itself was deleted (#355). */
+  onDeleted?: () => void;
+}) {
   const [entity, setEntity] = useState<EntityDefinitionInfo | null>(null);
   const [docs, setDocs] = useState<DataEnginePage | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
@@ -296,6 +305,33 @@ export function EntityDocumentsPanel({ projectId, entityName }: { projectId: str
     }
   }
 
+  async function handleDeleteEntity() {
+    const hasDocs = (docs?.total ?? 0) > 0;
+    if (hasDocs) {
+      toast.error(`Delete the ${docs!.total} document(s) of ${entityName} first: only an empty entity can be deleted.`);
+      return;
+    }
+    const ok = await confirmDialog({
+      title: 'Delete entity?',
+      description: (
+        <>
+          The entity <strong>{entity?.displayName ?? entityName}</strong> (<code className="font-mono text-xs">{entityName}</code>)
+          and its definition will be deleted. This cannot be undone.
+        </>
+      ),
+      confirmText: 'Delete entity',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await api.projects.deleteEntityDefinition(projectId, entityName);
+      toast.success(`Entity "${entity?.displayName ?? entityName}" deleted`);
+      onDeleted?.();
+    } catch (err: any) {
+      toast.error(err.message);
+    }
+  }
+
   const totalPages = docs ? Math.max(1, Math.ceil(docs.total / LIMIT)) : 1;
   const currentPage = page + 1;
 
@@ -316,7 +352,20 @@ export function EntityDocumentsPanel({ projectId, entityName }: { projectId: str
           {entity?.description && (
             <p className="text-xs text-muted-foreground mt-0.5">{entity.description}</p>
           )}
+          {/* The records API of this entity, like the REST path shown for SQL tables (#354). */}
+          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground" data-testid="entity-api-path">
+            API: /api/v1/projects/{projectId}/data/{entityName} (service key; the anon key is refused)
+          </p>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 text-xs text-destructive hover:text-destructive"
+          onClick={() => void handleDeleteEntity()}
+          title="Delete this entity (only when it has no documents)"
+        >
+          <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete entity
+        </Button>
       </div>
 
       {/* Toolbar */}
