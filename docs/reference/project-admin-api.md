@@ -76,6 +76,11 @@ record, including its `anonKey` and — this once — the generated `dbPassword`
 Every field after `databaseType` is optional; leaving them out creates the project exactly as
 before.
 
+The database side (database, owner role, row-level-security roles, extensions, read-only role)
+and the identity realm are created side by side. If either fails, the create waits for the
+other, removes the realm, the database, the owner role and the read-only role, and answers with
+the same error as before; nothing is left behind.
+
 Each create writes one log line per provisioning step and a summary line
 (`project-create timings: … total=<ms>`) on the API, so operators can see where the time goes.
 

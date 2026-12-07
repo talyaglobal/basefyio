@@ -89,6 +89,9 @@ function build(
   svc.realtime = { publish: async () => undefined };
   svc.usageService = { incrementProjectCount: async () => undefined };
   svc.pgbouncer = { regenerateConfig: async () => undefined };
+  svc.dropDatabase = jest.fn(async () => undefined);
+  svc.dropDatabaseUser = jest.fn(async () => undefined);
+  svc.dropReadonlyRoleQuietly = jest.fn(async () => undefined);
   return {
     svc: svc as ProjectsService,
     created,
@@ -231,7 +234,7 @@ describe('ProjectsService.create — New project dialog options', () => {
     expect(created).toHaveLength(0);
   });
 
-  it('removes the new container when the database setup on it fails, and creates nothing else', async () => {
+  it('removes the new container and the realm created beside it when the database setup on it fails', async () => {
     const { svc, infra, keycloak, created, sharedDbs } = build({
       plan: { dedicatedDb: true, displayName: 'Pro' },
       dedicatedHost: true,
@@ -243,7 +246,9 @@ describe('ProjectsService.create — New project dialog options', () => {
     await expectHonestFailure(svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'micro' } as any, 'u1'));
     expect(infra.discardPostgresContainer).toHaveBeenCalledWith(PG.containerName, PG.volumeName);
     expect(sharedDbs).toHaveLength(0);
-    expect(keycloak.createRealm).not.toHaveBeenCalled();
+    // The realm is created side by side with the database (#287) and removed on rollback.
+    expect(keycloak.deleteRealm).toHaveBeenCalledWith('bf-commitcamp_x1');
+    expect((svc as any).dropDatabase).not.toHaveBeenCalled();
     expect(created).toHaveLength(0);
   });
 
