@@ -1580,8 +1580,10 @@ export const api = {
       return request<AdvisorReport>(`/projects/${projectId}/advisors${qs ? `?${qs}` : ''}`);
     },
     /** The slowest statements of the project database, from pg_stat_statements. */
-    slowQueries(projectId: string) {
-      return request<SlowQueryReport>(`/projects/${projectId}/advisors/slow-queries`);
+    slowQueries(projectId: string, opts?: { includePlatform?: boolean }) {
+      return request<SlowQueryReport>(
+        `/projects/${projectId}/advisors/slow-queries${opts?.includePlatform ? '?includePlatform=true' : ''}`,
+      );
     },
     createBranch(projectId: string, data: { name: string; dataMode?: 'schema' | 'full' }) {
       return request<PreviewBranchCreateResponse>(`/projects/${projectId}/branches`, {

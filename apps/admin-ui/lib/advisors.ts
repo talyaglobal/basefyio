@@ -67,5 +67,12 @@ export interface SlowQuery {
 }
 
 export type SlowQueryReport =
-  | { available: true; generatedAt: string; queries: SlowQuery[] }
+  | {
+      available: true;
+      generatedAt: string;
+      queries: SlowQuery[];
+      /** The platform's own statements left out (#359); absent on older servers. */
+      hiddenPlatformQueries?: number;
+      statsResetAt?: string | null;
+    }
   | { available: false; reason: 'not_preloaded' | 'not_installed'; hint: string };
