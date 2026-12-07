@@ -59,10 +59,20 @@ renewals.
 - **Free plan**: the last card may be removed, except while the team owes money (an unpaid
   invoice, a failed renewal or a failed upgrade still being retried).
 - Removing the default card makes another saved card the default first.
+- The card list answers `unavailable: true` only when the payment provider cannot be reached.
+  A team whose stored customer id the provider does not know has no cards: the list is
+  empty, and adding a card creates a fresh customer.
 - A card saved on another customer answers `404`. Two card removals for one team at once:
   the second answers `409`.
 - Choosing a paid plan (`change-plan`, `preview-plan-change`, `checkout`) needs a saved
   default card: otherwise `400` with `code: "card_required"`.
+
+## Suspended accounts
+
+An account whose payment failed past its grace period is suspended (`accountStatus:
+"FROZEN"` on `GET /billing/subscription`). The dashboard then opens only the organization's
+Billing page (to add a card or pay the open invoice), Account (profile, sign out) and
+Feedback (support); any other page goes to Billing. Paying lifts the suspension.
 
 ## Moving to Free
 

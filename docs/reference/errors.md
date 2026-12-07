@@ -23,15 +23,32 @@ API never leaks a stack trace or a database error it did not choose to surface.
 
 | Status | Meaning | Typical messages |
 |---|---|---|
-| 400 | the request is malformed or refused by a rule | validation (below); `Invalid table name`; `Invalid function name`; `Invalid ${what}: "…"` from the PostgREST parser; `Empty body`; `No columns provided`; `Expiry must be between 60 and 604800 seconds`; `Bucket name must be 3-63 chars, alphanumeric and hyphens, cannot start/end with hyphen`; a refused SQL pattern; `Password must be at least N characters`; `Invalid or expired verification code` |
+| 400 | the request is malformed or refused by a rule | validation (below); `Invalid table name`; `Invalid function name`; `Invalid ${what}: "…"` from the PostgREST parser; `Empty body`; `No columns provided` (an upsert, or an array mixing `{}` with filled rows); `Expiry must be between 60 and 604800 seconds`; `Bucket name must be 3-63 chars, alphanumeric and hyphens, cannot start/end with hyphen`; a refused SQL pattern; `Password must be at least N characters`; `Invalid or expired verification code` |
 | 401 | no usable credential | `Missing apikey`; `Invalid API key`; `The service key must be sent in the apikey header, not the query string`; `Invalid or expired access token`; `Invalid email or password`; `Invalid or expired refresh token`; `Invalid or expired API token`; `Unauthorized` (dashboard session missing or expired) |
 | 403 | the credential is valid but not allowed here | `This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.`; `This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.`; `This API key does not belong to the requested project`; `API token is missing required scope(s): …`; `API tokens are not accepted on this route; it needs a dashboard session.`; `This API token is limited to another team.`; `Function "<fn>" is SECURITY DEFINER …`; `Not a member of this team`; `Self-signup is disabled for this project`; `Invite requires service_role key`; `Missing Authorization header` (a route that needs the end user's token) |
 | 404 | the named thing does not exist for this caller | `Project not found`; `Bucket "<name>" not found`; `Object "<key>" not found`; `Document "<id>" not found`; `Flow not found`; `User not found` |
 | 409 | conflict with existing state | `Email already registered`; `Email already in use`; `Bucket "<name>" already exists`; `User already exists in this project` |
-| 413 | body too large | JSON bodies above 10 MB; uploads above the storage limit are reported as 400 by the file validator |
+| 413 | body too large | JSON bodies above 10 MB (`code` `payload_too_large`); uploads above the storage limit are reported as 400 by the file validator |
 | 429 | rate limit | 300 requests per minute per IP on non-data routes (`ThrottlerException: Too Many Requests`) |
 | 500 | unexpected | `Internal server error` |
 | 503 | a dependency is down or a module is off | `Data Engine is temporarily unavailable …`; `Codefyio adapter is not configured` |
+
+## Malformed JSON
+
+A body sent as `Content-Type: application/json` that is not valid JSON is answered before
+any route runs: `400`, `{"statusCode":400,"message":"Request body is not valid JSON","code":"invalid_json"}`.
+Every error response, this one included, carries the CORS headers, so a browser sees the
+status and the body instead of a network error.
+
+## Dashboard session
+
+The dashboard never ends a session on its own. On a `401` it refreshes the session silently and
+sends the request once more, with the same 65-second bound as the first try; only a refresh the
+server rejects (`400`/`401`) signs the user out. A `5xx`, a timeout or a network failure keeps
+the session and shows the error with a retry. The account profile (`GET /api/auth/profile`)
+answers within about four seconds even when the identity server is slow (the sign-in method
+fields then fall back to `local`), and the dashboard retries a failed profile load in the
+background instead of waiting on it.
 
 ## Validation errors
 

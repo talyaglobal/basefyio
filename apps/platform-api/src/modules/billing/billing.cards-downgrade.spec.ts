@@ -149,6 +149,23 @@ describe('saved cards', () => {
     expect(res).toMatchObject({ cardRequired: true, lastCardRemovable: false });
   });
 
+  it('a customer id the payment account does not know lists no cards, not "could not be loaded" (#324)', async () => {
+    const { service, processor } = setup({ cards: [] });
+    processor.listPaymentMethods.mockRejectedValueOnce(
+      Object.assign(new Error("No such customer: 'cus_old'"), { code: 'resource_missing' }),
+    );
+    const res = await service.listPaymentMethods('t1', 'u1');
+    expect(res.methods).toEqual([]);
+    expect(res.unavailable).toBeUndefined();
+  });
+
+  it('a real outage still says the cards could not be loaded', async () => {
+    const { service, processor } = setup({ cards: [] });
+    processor.listPaymentMethods.mockRejectedValueOnce(Object.assign(new Error('timeout'), { code: 'api_connection_error' }));
+    const res = await service.listPaymentMethods('t1', 'u1');
+    expect(res.unavailable).toBe(true);
+  });
+
   it('adds a second card without moving the default when asked', async () => {
     const { service, getDefault, getCards } = setup({ cards: ['pm_a'] });
     await service.attachPaymentMethod('t1', 'u1', 'pm_new', false);

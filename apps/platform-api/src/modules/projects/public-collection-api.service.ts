@@ -16,6 +16,7 @@ import {
   buildNoSqlSort,
   buildNoSqlProjection,
 } from './nosql-filter.util';
+import { mapRestError } from './pg-error.util';
 
 const NOSQL_SCHEMA = 'nosql';
 const VALID_COLLECTION_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -28,6 +29,49 @@ const ALLOWED_ROLES: ReadonlySet<PgDbRole> = new Set<PgDbRole>([
 ]);
 
 const PG_INSUFFICIENT_PRIVILEGE = '42501';
+const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+type CollectionOp = 'read' | 'insert' | 'update' | 'delete';
+
+/** How a role is named to the caller: the key or token it came from. */
+function roleLabel(role: PgDbRole): string {
+  return role === 'anon' ? 'anon key' : role === 'authenticated' ? 'signed-in user' : role;
+}
+
+/**
+ * The HTTP error for a failed collection statement (#317, #349). A row-level
+ * security refusal used to be read as "the project is missing its RLS roles",
+ * which ran the role auto-heal and then answered 500 on every anon write.
+ */
+export function mapCollectionError(e: any, collection: string, role: PgDbRole, op: CollectionOp): unknown {
+  if (e instanceof Error && 'getStatus' in e) return e;
+  if (e?.code === PG_INSUFFICIENT_PRIVILEGE) {
+    return new ForbiddenException({
+      message:
+        `Row-level security on collection "${collection}" does not allow the ${roleLabel(role)} to ${op} documents. ` +
+        `Add a policy on nosql."${collection}" for the ${role} role, or call from your server with the service key.`,
+      code: 'collection_rls_denied',
+    });
+  }
+  if (e?.code === '42P01') {
+    return new NotFoundException(`Collection "${collection}" not found`);
+  }
+  return mapRestError(e);
+}
+
+/** A document body is a JSON object; anything else is a 400 naming what arrived. */
+export function assertDocumentBodies(body: unknown): Record<string, unknown>[] {
+  const docs = Array.isArray(body) ? body : [body];
+  if (body === undefined || body === null || docs.length === 0) {
+    throw new BadRequestException('No documents provided: send a JSON object, or an array of objects');
+  }
+  for (const d of docs) {
+    if (d === null || typeof d !== 'object' || Array.isArray(d)) {
+      throw new BadRequestException('Each document must be a JSON object');
+    }
+  }
+  return docs as Record<string, unknown>[];
+}
 
 @Injectable()
 export class PublicCollectionApiService {
@@ -84,7 +128,9 @@ export class PublicCollectionApiService {
     try {
       return await this.runRlsTransaction(projectId, ctx, fn);
     } catch (e: any) {
-      if (e?.code !== PG_INSUFFICIENT_PRIVILEGE) throw e;
+      // Only a refused SET ROLE means the project's RLS roles are missing. A
+      // policy refusal of the statement itself is the caller's answer (403).
+      if (!(e?.code === PG_INSUFFICIENT_PRIVILEGE && e.__setRoleFailed)) throw e;
 
       const lastAttempt = this.autoHealLastAttemptMs.get(projectId) ?? 0;
       const sinceMs = Date.now() - lastAttempt;
@@ -139,7 +185,12 @@ export class PublicCollectionApiService {
         `SELECT set_config('request.jwt.role', $1, true)`,
         [ctx.role],
       );
-      await client.query(`SET LOCAL ROLE "${ctx.role}"`);
+      try {
+        await client.query(`SET LOCAL ROLE "${ctx.role}"`);
+      } catch (roleErr: any) {
+        if (roleErr && typeof roleErr === 'object') roleErr.__setRoleFailed = true;
+        throw roleErr;
+      }
 
       const result = await fn(client);
       await client.query('COMMIT');
@@ -184,6 +235,52 @@ export class PublicCollectionApiService {
 
   /* ─────────────── Public API methods ─────────────── */
 
+  /** withRls with every failure mapped to a status the caller can act on. */
+  private async run<T>(
+    projectId: string,
+    ctx: RlsContext,
+    collection: string,
+    op: CollectionOp,
+    fn: (client: PoolClient) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.withRls(projectId, ctx, fn);
+    } catch (e) {
+      throw mapCollectionError(e, collection, ctx.role, op);
+    }
+  }
+
+  /**
+   * An empty read under row-level security looks like an empty collection.
+   * When no policy lets this role read at all, say so (403) instead (#317).
+   * A policy that matched no rows still answers an empty list.
+   */
+  private async assertRoleMayRead(client: PoolClient, collection: string, role: PgDbRole): Promise<void> {
+    if (role === 'service_role') return;
+    const res = await client.query(
+      `SELECT c.relrowsecurity AS rls,
+              EXISTS (
+                SELECT 1 FROM pg_policies p
+                 WHERE p.schemaname = $1 AND p.tablename = $2
+                   AND p.cmd IN ('SELECT', 'ALL')
+                   AND (p.roles && ARRAY[$3, 'public']::name[])
+              ) AS has_policy
+         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = $1 AND c.relname = $2`,
+      [NOSQL_SCHEMA, collection, role],
+    );
+    const row = res.rows[0];
+    if (!row) throw new NotFoundException(`Collection "${collection}" not found`);
+    if (row.rls && !row.has_policy) {
+      throw mapCollectionError({ code: PG_INSUFFICIENT_PRIVILEGE }, collection, role, 'read');
+    }
+  }
+
+  /** A malformed id cannot exist: 404, not the Postgres uuid parse error. */
+  private assertDocumentId(docId: string): void {
+    if (!UUID_RE.test(docId)) throw new NotFoundException(`Document "${docId}" not found`);
+  }
+
   async findDocuments(
     projectId: string,
     collection: string,
@@ -198,7 +295,7 @@ export class PublicCollectionApiService {
   ) {
     this.validateCollectionName(collection);
 
-    return this.withRls(projectId, ctx, async (client) => {
+    return this.run(projectId, ctx, collection, 'read', async (client) => {
       const qualified = this.qualifiedName(collection);
       const { where, params } = buildNoSqlFilter(options.filter);
       const orderBy = buildNoSqlSort(options.sort);
@@ -214,34 +311,30 @@ export class PublicCollectionApiService {
       const limitIdx = params.length + 1;
       const offsetIdx = params.length + 2;
 
-      const [dataResult, countResult] = await Promise.all([
-        client.query(
-          `SELECT ${selectExpr} FROM ${qualified} ${whereClause} ${orderBy ? `ORDER BY ${orderBy}` : ''} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
-          [...params, limit, offset],
-        ),
-        client.query(
-          `SELECT COUNT(*)::int AS total FROM ${qualified} ${whereClause}`,
-          params,
-        ),
-      ]);
+      const dataResult = await client.query(
+        `SELECT ${selectExpr} FROM ${qualified} ${whereClause} ${orderBy ? `ORDER BY ${orderBy}` : ''} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+        [...params, limit, offset],
+      );
+      const countResult = await client.query(
+        `SELECT COUNT(*)::int AS total FROM ${qualified} ${whereClause}`,
+        params,
+      );
+      const count = countResult.rows[0]?.total ?? 0;
+      if (count === 0) await this.assertRoleMayRead(client, collection, ctx.role);
 
-      return {
-        data: dataResult.rows,
-        count: countResult.rows[0]?.total ?? 0,
-      };
+      return { data: dataResult.rows, count };
     });
   }
 
   async insertDocuments(
     projectId: string,
     collection: string,
-    body: Record<string, unknown> | Record<string, unknown>[],
+    body: unknown,
     returnRepresentation: boolean,
     ctx: RlsContext,
   ) {
     this.validateCollectionName(collection);
-    const docs = Array.isArray(body) ? body : [body];
-    if (!docs.length) throw new BadRequestException('No documents provided');
+    const docs = assertDocumentBodies(body);
 
     for (const d of docs) {
       const size = Buffer.byteLength(JSON.stringify(d), 'utf8');
@@ -250,7 +343,7 @@ export class PublicCollectionApiService {
       }
     }
 
-    return this.withRls(projectId, ctx, async (client) => {
+    return this.run(projectId, ctx, collection, 'insert', async (client) => {
       const qualified = this.qualifiedName(collection);
       const params: unknown[] = [];
       const valueGroups: string[] = [];
@@ -276,8 +369,9 @@ export class PublicCollectionApiService {
     ctx: RlsContext,
   ) {
     this.validateCollectionName(collection);
+    this.assertDocumentId(docId);
 
-    return this.withRls(projectId, ctx, async (client) => {
+    return this.run(projectId, ctx, collection, 'read', async (client) => {
       const result = await client.query(
         `SELECT * FROM ${this.qualifiedName(collection)} WHERE id = $1`,
         [docId],
@@ -298,8 +392,11 @@ export class PublicCollectionApiService {
     ctx: RlsContext,
   ) {
     this.validateCollectionName(collection);
+    this.assertDocumentId(docId);
+    if (Array.isArray(update)) throw new BadRequestException('The document must be a JSON object');
+    assertDocumentBodies(update);
 
-    return this.withRls(projectId, ctx, async (client) => {
+    return this.run(projectId, ctx, collection, 'update', async (client) => {
       const returning = returnRepresentation ? ' RETURNING *' : '';
       const result = await client.query(
         `UPDATE ${this.qualifiedName(collection)}
@@ -323,8 +420,11 @@ export class PublicCollectionApiService {
     ctx: RlsContext,
   ) {
     this.validateCollectionName(collection);
+    this.assertDocumentId(docId);
+    if (Array.isArray(newDoc)) throw new BadRequestException('The document must be a JSON object');
+    assertDocumentBodies(newDoc);
 
-    return this.withRls(projectId, ctx, async (client) => {
+    return this.run(projectId, ctx, collection, 'update', async (client) => {
       const returning = returnRepresentation ? ' RETURNING *' : '';
       const result = await client.query(
         `UPDATE ${this.qualifiedName(collection)}
@@ -347,8 +447,9 @@ export class PublicCollectionApiService {
     ctx: RlsContext,
   ) {
     this.validateCollectionName(collection);
+    this.assertDocumentId(docId);
 
-    return this.withRls(projectId, ctx, async (client) => {
+    return this.run(projectId, ctx, collection, 'delete', async (client) => {
       const returning = returnRepresentation ? ' RETURNING *' : '';
       const result = await client.query(
         `DELETE FROM ${this.qualifiedName(collection)} WHERE id = $1${returning}`,

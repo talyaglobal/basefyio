@@ -84,6 +84,13 @@ When the project's realm holds sign-in until the address is confirmed, it carrie
 tokens**: `{ userId, emailVerified: false, verificationRequired: true }` — call `verify-email`,
 then `signin`. 409 `Email already registered`.
 
+Sign-up input errors are 400 with `code: "validation_failed"` and `details.field` naming the
+field: `email is required`, `email is not a valid address`, `email is too long (254 characters
+at most)`, `password is required`, `email must be a string`. A password the project's password
+policy refuses (Authentication → Policies: uppercase, lowercase, digits, special characters,
+length, history) is 400 with `code: "weak_password"` and the rule it breaks, for example
+`Password must contain at least 1 digit`.
+
 `POST verify-email/resend` `{ email }` mails a new code to an address that signed up and is not
 confirmed yet. It always answers `{ message: "If the address is waiting for verification, a new
 code has been sent" }`, so it does not reveal whether the address has an account; 429
@@ -91,7 +98,11 @@ code has been sent" }`, so it does not reveal whether the address has an account
 IP, in an hour. Earlier codes stay valid until they expire.
 
 `POST signin` body: `{ email, password, totp?, captchaToken? }`. Wrong credentials: 401
-`Invalid email or password`. A user imported from Supabase signs in with their existing
+`Invalid email or password`. When brute-force protection has locked the account (Authentication
+→ Policies), the answer is 429 `Too many failed sign-in attempts. Try again in N seconds.` with
+`code: "too_many_attempts"` and a `Retry-After` header, even when the password is right. An
+address without an account gets the same 429 after as many failures, so the answer does not
+reveal which addresses have accounts. A user imported from Supabase signs in with their existing
 password; the first sign-in verifies it against the imported hash. When that password is right
 but breaks the project's password rules, the answer is 401 with
 `"code": "password_reset_required"`; send the user through `forgot-password`. When the account has an authenticator enrolled and `totp` was
@@ -307,7 +318,7 @@ const { data: user } = await bf.auth.getUser();
 | 401 | `Invalid email or password`; `Invalid or expired access token`; `Invalid or expired refresh token`; `Invalid code` (`code: invalid_code`); an expired MFA challenge |
 | 403 | `Self-signup is disabled for this project`; `Invite requires service_role key`; `This route acts on the signed-in user…`; anonymous sign-in disabled for the project |
 | 409 | `Email already registered`; `Email already in use`; `User already exists in this project`; `An authenticator is already enrolled for this account.` |
-| 429 | anonymous sign-in rate limit; `verify-email/resend` limit (`code: too_many_attempts`) |
+| 429 | anonymous sign-in rate limit; `verify-email/resend` limit and a locked account on `signin` (`code: too_many_attempts`, `Retry-After`) |
 
 ## E-mail providers
 

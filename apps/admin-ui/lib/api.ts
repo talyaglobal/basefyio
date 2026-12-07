@@ -243,14 +243,34 @@ async function requestOnce<T>(
     if (hasSession()) {
       const result = await refreshSession();
       if (result.ok) {
-        const retry = await fetch(`/api/proxy${path}`, {
-          ...options,
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${result.tokens.accessToken}`,
-            ...options.headers,
-          },
-        });
+        // The one retry after a silent refresh is bounded like the first try (#338):
+        // a hung retry left pages spinning with no error to show.
+        const retryController = new AbortController();
+        const retryTimeout = setTimeout(() => retryController.abort(), REQUEST_TIMEOUT_MS);
+        let retry: Response;
+        try {
+          retry = await fetch(`/api/proxy${path}`, {
+            signal: retryController.signal,
+            ...options,
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${result.tokens.accessToken}`,
+              ...options.headers,
+            },
+          });
+        } catch (err: any) {
+          if (err?.name === 'AbortError') {
+            throw new Error('Request timed out — the server may be restarting. Try again shortly.');
+          }
+          if (isNetworkError(err)) {
+            const friendly = new Error(NETWORK_ERROR_MESSAGE) as Error & { isNetworkError?: boolean };
+            friendly.isNetworkError = true;
+            throw friendly;
+          }
+          throw err;
+        } finally {
+          clearTimeout(retryTimeout);
+        }
         if (retry.ok) return parseOkJsonBody<T>(retry);
         if (retry.status !== 401) {
           const body = (await retry.json().catch(() => ({}))) as { message?: string; code?: string };
@@ -586,11 +606,13 @@ function openJobEventStream(
 }
 
 /** Error from a failed proxy response, using the server's message when there is one. */
-export async function responseError(res: Response, fallback: string): Promise<Error & { status?: number }> {
-  const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+export async function responseError(res: Response, fallback: string): Promise<Error & { status?: number; code?: string }> {
+  const body = (await res.json().catch(() => ({}))) as { message?: string | string[]; code?: unknown };
   const message = Array.isArray(body.message) ? body.message.join(' ') : body.message;
-  const err = new Error(message || `${fallback}: ${res.status}`) as Error & { status?: number };
+  const err = new Error(message || `${fallback}: ${res.status}`) as Error & { status?: number; code?: string };
   err.status = res.status;
+  // The machine-readable code a handler attached (e.g. AI_PLAN_REQUIRED), as request() keeps it.
+  if (typeof body.code === 'string') err.code = body.code;
   return err;
 }
 
@@ -3110,6 +3132,11 @@ export const api = {
     /** This month's usage of the platform's AI key for the project's team, and the monthly cap. */
     getUsage(projectId: string) {
       return request<AiUsageSummary>(`/projects/${projectId}/ai-usage`);
+    },
+    /** Whether the assistant answers for this project (plan, platform key, own key); asked before the first message. */
+    availability(projectId?: string) {
+      const q = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
+      return request<{ available: boolean; code?: string; message?: string }>(`/ai/availability${q}`);
     },
     chat(
       message: string,

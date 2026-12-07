@@ -151,6 +151,23 @@ export function tooManyValues(rows: number, columns: number, compat = false): Er
     : new BadRequestException(`${message} ${hint}`);
 }
 
+/** A body row that names no column: `{}` (or null in an array). */
+function isEmptyRow(row: unknown): boolean {
+  return row === null || row === undefined || (typeof row === 'object' && !Array.isArray(row) && Object.keys(row as object).length === 0);
+}
+
+/**
+ * `n` rows of column defaults. A zero-column SELECT fills every column with its
+ * default (PostgreSQL takes "the first 0 columns"), which DEFAULT VALUES cannot
+ * do for more than one row. `n` is a body length, never caller text.
+ */
+export function defaultValuesInsert(relation: string, n: number): string {
+  const count = Math.max(1, Math.floor(n));
+  return count === 1
+    ? `INSERT INTO ${relation} DEFAULT VALUES RETURNING *`
+    : `INSERT INTO ${relation} SELECT FROM generate_series(1, ${count}) RETURNING *`;
+}
+
 @Injectable()
 export class PublicApiService {
   private readonly logger = new Logger(PublicApiService.name);
@@ -536,7 +553,26 @@ export class PublicApiService {
       const rows = Array.isArray(body) ? body : [body];
       if (!rows.length) throw new BadRequestException('Empty body');
 
-      const keys = Object.keys(rows[0]);
+      // `{}` (or an array of them) inserts rows made only of column defaults, as
+      // PostgREST does: identity ids, now() stamps, counters (#337).
+      if (!resolution && rows.every(isEmptyRow)) {
+        const sql = defaultValuesInsert(qualifiedRelation(ctx.schema, table), rows.length);
+        const run = async (force: boolean) => {
+          if (parsed) {
+            const schema = await this.schemaCache.get(projectId, client, force, ctx.schema);
+            const w = await this.runCompatWrite(client, schema, table, parsed, sql, [], {
+              prefer: { return: 'representation', raw: new Map() },
+              wantsObject: false,
+            });
+            return { __raw: w.raw, __rows: w.out, __count: w.count };
+          }
+          const result = await client.query(sql);
+          return { __raw: result.rows, __rows: result.rows, __count: result.rowCount ?? 0 };
+        };
+        return this.withSchemaRetry(projectId, run);
+      }
+
+      const keys = Object.keys(rows[0] ?? {});
       if (!keys.length) throw new BadRequestException('No columns provided');
 
       const cols = keys.map((k) => this.quoteIdent(k, 'insert column')).join(', ');
@@ -660,6 +696,11 @@ export class PublicApiService {
         const info = this.tableInfo(schema, table);
         const cols = parseColumnsParam(query.columns) ?? [...new Set(rows.flatMap((r) => Object.keys(r ?? {})))];
         for (const c of cols) this.assertColumn(info, c);
+        if (!cols.length && !opts.prefer.resolution) {
+          // insert({}) is a row of column defaults (#337).
+          const sql = defaultValuesInsert(qualifiedRelation(ctx.schema, table), rows.length);
+          return this.runCompatWrite(client, schema, table, parsed, sql, [], opts);
+        }
         if (!cols.length) {
           throw new PostgrestHttpError(400, postgrestBody('PGRST100', 'No columns provided'));
         }

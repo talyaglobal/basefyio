@@ -1,5 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
-import { TurnstileService } from './turnstile.service';
+import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { isNonPublicIp, TurnstileService } from './turnstile.service';
 
 describe('TurnstileService', () => {
   const env = { ...process.env };
@@ -37,5 +37,58 @@ describe('TurnstileService', () => {
     process.env.TURNSTILE_SECRET_KEY = 'secret';
     global.fetch = jest.fn().mockRejectedValue(new Error('network')) as never;
     await expect(new TurnstileService().assertHuman('x')).resolves.toBeUndefined();
+  });
+  describe('#344: a valid token behind the cluster load balancer', () => {
+    beforeEach(() => {
+      process.env.TURNSTILE_SITE_KEY = 'site';
+      process.env.TURNSTILE_SECRET_KEY = 'secret';
+    });
+    const sentBody = (fetchMock: jest.Mock) => fetchMock.mock.calls[0][1].body as URLSearchParams;
+
+    it('never sends a private address as remoteip (it is our balancer, not the visitor)', async () => {
+      const fetchMock = jest.fn().mockResolvedValue({ json: async () => ({ success: true }) });
+      global.fetch = fetchMock as never;
+      await new TurnstileService().assertHuman('tok', '10.0.3.7');
+      expect(sentBody(fetchMock).get('remoteip')).toBeNull();
+      expect(sentBody(fetchMock).get('response')).toBe('tok');
+      expect(sentBody(fetchMock).get('secret')).toBe('secret');
+    });
+
+    it('sends a public visitor address', async () => {
+      const fetchMock = jest.fn().mockResolvedValue({ json: async () => ({ success: true }) });
+      global.fetch = fetchMock as never;
+      await new TurnstileService().assertHuman('tok', '203.0.113.9');
+      expect(sentBody(fetchMock).get('remoteip')).toBe('203.0.113.9');
+    });
+
+    it('classifies addresses', () => {
+      for (const ip of ['10.1.2.3', '172.20.0.1', '192.168.1.1', '127.0.0.1', '100.64.0.1', '169.254.1.1', '::1', 'fd00::1', '::ffff:10.0.0.1', '', 'garbage']) {
+        expect(isNonPublicIp(ip)).toBe(true);
+      }
+      for (const ip of ['203.0.113.9', '8.8.8.8', '172.32.0.1', '2001:db8::1', '::ffff:8.8.8.8']) {
+        expect(isNonPublicIp(ip)).toBe(false);
+      }
+    });
+
+    it('a spent token says so, so the page refreshes the widget', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: false, 'error-codes': ['timeout-or-duplicate'] }) }) as never;
+      const err = await new TurnstileService().assertHuman('used').catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse()).toMatchObject({ code: 'captcha_expired' });
+    });
+
+    it('a wrong secret is our fault: 503, never let through, never a visitor error', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: false, 'error-codes': ['invalid-input-secret'] }) }) as never;
+      const err = await new TurnstileService().assertHuman('tok').catch((e) => e);
+      expect(err).toBeInstanceOf(ServiceUnavailableException);
+      expect(err.getResponse()).toMatchObject({ code: 'captcha_unavailable' });
+    });
+
+    it('a forged token is still refused', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: false, 'error-codes': ['invalid-input-response'] }) }) as never;
+      const err = await new TurnstileService().assertHuman('forged', '203.0.113.9').catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse()).toMatchObject({ code: 'captcha_failed' });
+    });
   });
 });

@@ -380,7 +380,7 @@ function TransferTeamCard({
           <ArrowRightLeft className="h-4 w-4 text-muted-foreground" /> Team
         </h2>
         <p className="text-sm text-muted-foreground">
-          Move this project to another team you own. Its data, auth and storage move with it.
+          Move this project to another team you belong to. Its data, auth and storage move with it, and it takes one of that team's project slots.
         </p>
       </div>
       {others.length === 0 ? (

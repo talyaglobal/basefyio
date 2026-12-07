@@ -73,7 +73,7 @@ page. On Free, the plan costs $0, so none of it is charged.
 
 | Resource | At the limit |
 |---|---|
-| Projects | Creating another project is refused until you delete or deactivate one, or upgrade. |
+| Projects | Creating, importing, reactivating, restoring from the trash or moving another project into the organization is refused with `402` until you delete or deactivate one, or upgrade. Active and sleeping projects hold a slot; deactivated projects and preview branches do not. |
 | Team members | Inviting another member is refused. |
 | File storage | An upload that would take the organization over its limit is refused (HTTP `402`, `Quota Exceeded`) until you delete files or upgrade. |
 | Database size | A move to a plan whose limit your databases exceed is blocked until you delete data. Growth past the limit follows the rollout mode below. |

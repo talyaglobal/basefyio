@@ -161,14 +161,16 @@ export class UsageTrackingMiddleware implements NestMiddleware {
   }
 
   private async resolveOwner(req: Request): Promise<ResolvedOwner | null> {
-    const projectId = req.headers['x-project-id'] as string;
-    if (projectId) {
-      return this.getOwnerForProject(projectId);
-    }
-
+    // The key decides whose request it is. x-project-id is only a hint the caller
+    // chooses: read first, it billed (and rate-limited) whatever project it named (#334).
     const apiKey = req.headers['apikey'] as string;
     if (apiKey) {
       return this.getOwnerByApiKey(apiKey);
+    }
+
+    const projectId = req.headers['x-project-id'] as string;
+    if (projectId) {
+      return this.getOwnerForProject(projectId);
     }
 
     return null;

@@ -194,6 +194,11 @@ function SignupForm() {
 
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  // A Turnstile token is single use: the server spends it on every submit, even one that
+  // fails for another reason (e.g. the email is taken). Remounting the widget after a failed
+  // submit gets a fresh token, so a second press never fails the human check (#310, #344).
+  const [turnstileNonce, setTurnstileNonce] = useState(0);
+  const [formError, setFormError] = useState<string | null>(null);
   useEffect(() => {
     api.auth.publicConfig().then((c) => setTurnstileSiteKey(c.turnstileSiteKey)).catch(() => {});
   }, []);
@@ -203,13 +208,19 @@ function SignupForm() {
     e.preventDefault();
     if (!accepted || !emailValid || !passwordValid) return;
     setLoading(true);
+    setFormError(null);
     try {
       await api.auth.signup({ ...form, planName: selectedPlan, acceptedTerms: true, turnstileToken: turnstileToken ?? undefined });
       setStep('otp');
       setResendCooldown(60);
       toast.success('Verification code sent to your email');
     } catch (err: any) {
-      toast.error(err.message || 'Signup failed');
+      // The same failure shows the same message, in the form, every time.
+      setFormError(err?.message || 'Sign-up failed. Please try again.');
+      if (turnstileSiteKey) {
+        setTurnstileToken(null);
+        setTurnstileNonce((n) => n + 1);
+      }
     } finally {
       setLoading(false);
     }
@@ -496,7 +507,22 @@ function SignupForm() {
                 </p>
               </div>
 
-              {turnstileSiteKey && <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} />}
+              {turnstileSiteKey && (
+                <TurnstileWidget key={turnstileNonce} siteKey={turnstileSiteKey} onToken={setTurnstileToken} />
+              )}
+
+              {formError && (
+                <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {formError}
+                  {/already (registered|exists)/i.test(formError) && (
+                    <>
+                      {' '}
+                      <Link href="/login" className="font-medium underline">Sign in</Link> or{' '}
+                      <Link href="/forgot-password" className="font-medium underline">reset your password</Link>.
+                    </>
+                  )}
+                </p>
+              )}
 
               <Button type="submit" className="w-full" disabled={loading || plansLoading || !accepted || !emailValid || !passwordValid || (!!turnstileSiteKey && !turnstileToken)}>
                 {loading ? 'Sending code...' : 'Sign up'}

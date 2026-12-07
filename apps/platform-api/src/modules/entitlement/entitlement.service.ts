@@ -89,7 +89,8 @@ export class EntitlementService {
   /** Throws 403 with an upgrade message when the team's plan does not include the AI assistant. */
   async assertTeamCanUseAi(teamId: string | null | undefined): Promise<void> {
     if (!(await this.teamCanUseAi(teamId))) {
-      throw new ForbiddenException(AI_PLAN_MESSAGE);
+      // `code` lets the panel show the upgrade hint instead of a bare error (#352).
+      throw new ForbiddenException({ statusCode: 403, code: 'AI_PLAN_REQUIRED', message: AI_PLAN_MESSAGE });
     }
   }
 

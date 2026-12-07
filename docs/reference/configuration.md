@@ -264,7 +264,7 @@ pool global takes effect on the next API restart.
 | `MFA_MAX_ATTEMPTS` | `5` | no / no | Wrong codes allowed per challenge before it is destroyed and the session behind it revoked. |
 | `ANON_SIGNIN_PER_IP_HOURLY` | `30` | no / no | Anonymous accounts one client IP may create per project per hour; `0` disables the limit. |
 | `ANON_SIGNIN_PER_PROJECT_DAILY` | `5000` | no / no | Anonymous accounts a project may create per day; `0` disables the limit. |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset (check off) | no / pass-through | Cloudflare Turnstile human check on the platform sign-up form. Both must be set to switch it on; the site key is public and served to the page by `GET /auth/config`. If Cloudflare cannot be reached from the API, sign-up is let through (the per-IP rate limit still applies). |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset (check off) | no / pass-through | Cloudflare Turnstile human check on the platform sign-up form. Both must be set to switch it on; the site key is public and served to the page by `GET /auth/config`. If Cloudflare cannot be reached from the API, sign-up is let through (the per-IP rate limit still applies). A token Cloudflare refuses answers `400` with `code` `captcha_failed`, or `captcha_expired` for a spent token (the page then shows a fresh check). Every token is spent by the submit that carries it, so the sign-up page renders a fresh check after any failed submit, for example when the email already has an account. A secret Cloudflare rejects (`invalid-input-secret`) answers `503` `captcha_unavailable` and logs an error naming the variable. The client address is sent as `remoteip` only when it is a public address; behind a load balancer that hides client IPs it is left out. |
 
 Anonymous sign-in itself is switched on per project in the dashboard, not here. See
 [auth-api.md](./auth-api.md).
@@ -303,6 +303,15 @@ Details: [REALTIME_API.md](realtime-api.md).
 | `SMTP_TLS_REJECT_UNAUTHORIZED` | `true` | yes / yes | `false` accepts a self-signed server certificate. |
 | `FEEDBACK_NOTIFY_EMAILS` | `support@talyasmart.com` | no / no | Comma-separated recipients of new-feedback notifications. |
 | `BILLING_SUMMARY_RECIPIENT` | `support@talyasmart.com` | no / no | Recipient of the scheduled billing summary mail. |
+
+Every platform mail is sent with an HTML part and a plain-text part made from it (links keep
+their address), from `RESEND_FROM_EMAIL` (or `MAIL_FROM`) with `RESEND_REPLY_TO` as Reply-To.
+Names that users choose (an inviter, an organization) are HTML-escaped in the mail. A password
+reset asked for an account that signs in with Google or GitHub sends a mail saying so (it has
+no password to reset); the page's answer stays the same for every address. Inbox placement also
+depends on things outside the code: the sending domain's SPF, DKIM and DMARC records, and
+whether the mail provider rewrites links for open and click tracking (switch tracking off for
+the sending domain: transactional mail should link straight to the product).
 
 ## Billing
 

@@ -304,7 +304,7 @@ export const DEFINITIONS: TourDef[] = [
       {
         anchor: 'project-settings-team',
         title: 'Team',
-        text: 'Moves this project, with its data, auth and storage, to another team you own.',
+        text: 'Moves this project, with its data, auth and storage, to another team you belong to.',
       },
       {
         anchor: 'project-settings-danger',

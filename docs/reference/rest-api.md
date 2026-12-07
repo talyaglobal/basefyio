@@ -46,6 +46,11 @@ dialect for a raw HTTP client, send `X-Basefyio-Compat: postgrest` (or set
 without it the request is `anon`. The service key runs as `service_role`, which bypasses RLS,
 and must never leave your server. This API is exempt from the per-IP rate limit.
 
+The key alone names the project; no other header is needed. An `x-project-id` header is
+optional, and when sent it must be the key's own project id: another id, or an empty value,
+answers `400` (`x-project-id does not match the API key`), so a key mixed up with another
+project's id shows up at once. Usage is always counted against the key's project.
+
 ## Routes
 
 | Method | Path | Tier | Purpose |
@@ -160,6 +165,11 @@ works on the first request.
 Writes answer `{ "count": n }` unless the request carries `Prefer: return=representation`,
 in which case the affected rows are returned (an insert also honours `?select=` to shape them).
 `Prefer: return=minimal` answers with no body: 201 for an insert, 204 for a `PATCH` or `DELETE`.
+
+An insert of `{}` (or an array of `{}`) adds rows made only of the columns' defaults (identity
+ids, `now()` stamps, counters), like `INSERT … DEFAULT VALUES`; a column without a default
+gets `NULL`, or the not-null error names it. An upsert needs at least one column, and an array
+that mixes `{}` with filled rows answers 400 `No columns provided`.
 
 ```
 POST /api/rest/v1/todos            body: { "title": "Buy milk" }  or  [ {…}, {…} ]

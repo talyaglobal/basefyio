@@ -1,0 +1,109 @@
+import { BadRequestException } from '@nestjs/common';
+
+/**
+ * Input checks and Keycloak error mapping for project end-user sign-up
+ * (#319, #332). Without them a missing email reached Keycloak's user search
+ * as `undefined` (which matched an existing user and answered 409 "Email
+ * already registered"), and a password the realm policy refused came back as
+ * 500 "Failed to create user: Network response was not OK."
+ */
+
+const EMAIL_MAX = 254;
+const NAME_MAX = 255;
+// Pragmatic address check: one @, a non-empty local part, a dotted domain, no spaces.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export interface SignupInput {
+  email: string;
+  password: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+function invalid(message: string, field: string): BadRequestException {
+  return new BadRequestException({ message, code: 'validation_failed', details: { field } });
+}
+
+/** A 400 naming the field for every malformed sign-up body; the normalised input otherwise. */
+export function validateSignupInput(body: unknown): SignupInput {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw invalid('Request body must be a JSON object with email and password', 'body');
+  }
+  const b = body as Record<string, unknown>;
+  if (b.email === undefined || b.email === null || (typeof b.email === 'string' && !b.email.trim())) {
+    throw invalid('email is required', 'email');
+  }
+  if (typeof b.email !== 'string') throw invalid('email must be a string', 'email');
+  const email = b.email.trim();
+  if (email.length > EMAIL_MAX) throw invalid(`email is too long (${EMAIL_MAX} characters at most)`, 'email');
+  if (!EMAIL_RE.test(email)) throw invalid('email is not a valid address', 'email');
+
+  if (b.password === undefined || b.password === null || b.password === '') {
+    throw invalid('password is required', 'password');
+  }
+  if (typeof b.password !== 'string') throw invalid('password must be a string', 'password');
+
+  const out: SignupInput = { email, password: b.password };
+  for (const key of ['firstName', 'lastName'] as const) {
+    const v = b[key];
+    if (v === undefined || v === null) continue;
+    if (typeof v !== 'string') throw invalid(`${key} must be a string`, key);
+    if (v.length > NAME_MAX) throw invalid(`${key} is too long (${NAME_MAX} characters at most)`, key);
+    out[key] = v;
+  }
+  return out;
+}
+
+/** Keycloak's password policy message keys, as the rule they state. */
+const POLICY_MESSAGES: Record<string, (n: string | undefined) => string> = {
+  invalidPasswordMinLengthMessage: (n) => `Password must be at least ${n ?? 'the required number of'} characters`,
+  invalidPasswordMaxLengthMessage: (n) => `Password must be at most ${n ?? 'the allowed number of'} characters`,
+  invalidPasswordMinDigitsMessage: (n) => `Password must contain at least ${n ?? '1'} digit${n && n !== '1' ? 's' : ''}`,
+  invalidPasswordMinUpperCaseCharsMessage: (n) =>
+    `Password must contain at least ${n ?? '1'} uppercase letter${n && n !== '1' ? 's' : ''}`,
+  invalidPasswordMinLowerCaseCharsMessage: (n) =>
+    `Password must contain at least ${n ?? '1'} lowercase letter${n && n !== '1' ? 's' : ''}`,
+  invalidPasswordMinSpecialCharsMessage: (n) =>
+    `Password must contain at least ${n ?? '1'} special character${n && n !== '1' ? 's' : ''}`,
+  invalidPasswordNotUsernameMessage: () => 'Password must not be the same as the email address',
+  invalidPasswordNotEmailMessage: () => 'Password must not be the same as the email address',
+  invalidPasswordHistoryMessage: () => 'Password must not be one of the recently used passwords',
+  invalidPasswordBlacklistedMessage: () => 'This password is too common; choose another one',
+  invalidPasswordRegexPatternMessage: () => 'Password does not match the required pattern',
+};
+
+export interface KeycloakUserError {
+  /** 400 for a refused password or address, 409 for an existing user. */
+  status: 400 | 409;
+  code: 'weak_password' | 'validation_failed' | 'user_already_exists';
+  message: string;
+}
+
+/**
+ * What a Keycloak user-create (or password-set) failure means for the caller,
+ * or null when it is not the caller's input (Keycloak down, our credentials).
+ */
+export function classifyKeycloakUserError(err: any): KeycloakUserError | null {
+  const status: number | undefined = err?.response?.status ?? err?.responseData?.status ?? err?.status;
+  const data = err?.responseData ?? err?.response?.data ?? {};
+  const key: string =
+    (typeof data?.errorMessage === 'string' && data.errorMessage) ||
+    (typeof data?.error === 'string' && data.error) ||
+    (typeof err?.message === 'string' ? err.message : '');
+  const params: unknown[] = Array.isArray(data?.params) ? data.params : [];
+  const policyKey = Object.keys(POLICY_MESSAGES).find((k) => key.includes(k));
+  if (policyKey) {
+    const fromParams = params.find((p) => /^\d+$/.test(String(p)));
+    const fromText = /(\d+)/.exec(String(data?.error_description ?? ''))?.[1];
+    return {
+      status: 400,
+      code: 'weak_password',
+      message: POLICY_MESSAGES[policyKey]((fromParams as string | undefined) ?? fromText),
+    };
+  }
+  if (status === 409) return { status: 409, code: 'user_already_exists', message: 'Email already registered' };
+  if (status === 400 && /email/i.test(key)) {
+    return { status: 400, code: 'validation_failed', message: 'email is not a valid address' };
+  }
+  return null;
+}

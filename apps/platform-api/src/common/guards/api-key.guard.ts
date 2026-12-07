@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   Injectable,
   ForbiddenException,
+  BadRequestException,
   Logger,
   UnauthorizedException,
   Optional,
@@ -139,6 +140,7 @@ export class ApiKeyGuard implements CanActivate {
       );
     }
 
+    this.assertProjectHeaderMatchesKey(request, project.id);
     this.assertKeyMatchesTargetProject(request, project.id, isService);
     let dbRole: PgRequestRole = isService ? 'service_role' : 'anon';
     let jwtClaims: Record<string, unknown> | undefined;
@@ -358,6 +360,29 @@ export class ApiKeyGuard implements CanActivate {
    * it is refused now too. Set SERVICE_KEY_PROJECT_BINDING=log to go back to
    * logging if a self-hosted deployment turns out to have one.
    */
+  /**
+   * `x-project-id` is optional; the key alone names the project. A caller that
+   * does send it must send the key's own project (#334): a mismatch is a mixed-up
+   * configuration (one project's key, another's id) and answers 400 instead of
+   * silently serving the key's project.
+   */
+  private assertProjectHeaderMatchesKey(request: any, keyProjectId: string): void {
+    const raw = request.headers?.['x-project-id'];
+    if (raw === undefined) return;
+    // `/api/p/<id>/…` writes the path's project into both headers itself; the routes
+    // that serve it compare x-bf-project with the key in their own dialect.
+    if (request.headers?.['x-bf-project'] !== undefined && request.headers['x-bf-project'] === raw) return;
+    const value = (Array.isArray(raw) ? raw[0] : String(raw)).trim();
+    if (!value) {
+      throw new BadRequestException(
+        'The x-project-id header is empty. Send the id of the project the API key belongs to, or leave the header out.',
+      );
+    }
+    if (value !== keyProjectId) {
+      throw new BadRequestException('x-project-id does not match the API key');
+    }
+  }
+
   private assertKeyMatchesTargetProject(
     request: any,
     keyProjectId: string,

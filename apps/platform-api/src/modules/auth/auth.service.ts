@@ -30,6 +30,18 @@ import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
 
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
+
+/** How long GET /auth/profile waits for the identity server's extra details. */
+export const PROFILE_IDENTITY_DEADLINE_MS = 4_000;
+
+/** `p`, or a rejection after `ms`; the slow call itself is left to finish in the background. */
+export function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer within ${ms} ms`)), ms);
+  });
+  return Promise.race([p, deadline]).finally(() => clearTimeout(timer));
+}
 const isMfaLoginSignal = (e: unknown): e is HttpException => {
   if (!(e instanceof HttpException)) return false;
   const body = e.getResponse();
@@ -237,7 +249,7 @@ export class AuthService {
       where: { email: { equals: email, mode: 'insensitive' } },
     });
     if (existingDbUser) {
-      throw new ConflictException('Email already registered. Please sign in instead.');
+      throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
     }
     const orphan = await this.keycloak.findPlatformUserByEmail(email);
     if (orphan?.id) {
@@ -397,7 +409,7 @@ export class AuthService {
       // (e.g. an orphan from a prior failed signup) — surface it as a conflict.
       const status = err?.response?.status ?? err?.responseData?.status;
       if (status === 409) {
-        throw new ConflictException('Email already registered. Please sign in instead.');
+        throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
       }
       throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
     }
@@ -412,7 +424,7 @@ export class AuthService {
       // leave the just-created Keycloak user orphaned — roll it back.
       await this.keycloak.deletePlatformUser(keycloakId).catch(() => {});
       if (err?.code === 'P2002') {
-        throw new ConflictException('Email already registered. Please sign in instead.');
+        throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
       }
       throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
     }
@@ -1305,7 +1317,22 @@ export class AuthService {
         emailNorm,
       );
       if (methods.signOnMethod !== 'local') {
-        // Keep generic success response to avoid account-enumeration leaks.
+        // No password to reset. The answer stays generic (no account enumeration), but the
+        // person gets a mail saying how they sign in instead of waiting for one that never
+        // comes (#311).
+        const dbUser = await this.prisma.user.findUnique({
+          where: { email: emailNorm },
+          select: { firstName: true, lastName: true, email: true },
+        });
+        const displayName = dbUser ? getDisplayName(dbUser) : emailNorm.split('@')[0];
+        const sent = await this.email
+          .sendSocialAccountResetNotice(emailNorm, displayName, methods.signOnMethod)
+          .catch(() => null);
+        if (sent) {
+          this.logger.log(`[FORGOT_PASSWORD] ${emailNorm} signs in with ${methods.signOnMethod}: sign-in notice sent`);
+        } else {
+          this.logger.error(`[FORGOT_PASSWORD] ${emailNorm} signs in with ${methods.signOnMethod}: the notice could not be sent`);
+        }
         return { message: 'If that email exists, a reset link has been sent.' };
       }
     } catch {
@@ -1481,14 +1508,21 @@ export class AuthService {
     let signOnMethod: 'local' | 'google' | 'github' = 'local';
     let forcePasswordChange = false;
     try {
-      const methods = await this.keycloak.getPlatformUserSignInMethodsById(userId, user.email);
+      // Both lookups run side by side and are bounded: a slow identity server held this
+      // request ~20 s while every dashboard page waited on the profile (#338). Past the
+      // bound the profile answers with the defaults below, like a failed lookup.
+      const [methods, force] = await withDeadline(
+        Promise.all([
+          this.keycloak.getPlatformUserSignInMethodsById(userId, user.email),
+          this.keycloak.getPlatformUserForcePasswordChangeById(userId, user.email),
+        ]),
+        PROFILE_IDENTITY_DEADLINE_MS,
+      );
       authProvider = methods.authProvider;
       signOnMethod = methods.signOnMethod;
-      forcePasswordChange = await this.keycloak.getPlatformUserForcePasswordChangeById(
-        userId,
-        user.email,
-      );
-    } catch {
+      forcePasswordChange = force;
+    } catch (err: any) {
+      this.logger.warn(`Profile of ${userId}: sign-in methods unavailable (${err?.message ?? err}); using defaults`);
       authProvider = 'local';
       signOnMethod = 'local';
       forcePasswordChange = false;

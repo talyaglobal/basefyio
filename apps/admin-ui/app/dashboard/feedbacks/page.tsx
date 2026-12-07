@@ -122,10 +122,11 @@ export default function FeedbacksPage() {
     }
   }, []);
 
+  // The list does not need the profile (#338): a slow or failed profile left this page
+  // spinning. The profile only decides root-only controls, which appear when it arrives.
   useEffect(() => {
-    if (!profile) return;
     load();
-  }, [profile, load]);
+  }, [load]);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -299,14 +300,6 @@ export default function FeedbacksPage() {
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
   }, [filterStatus, filterType, search, showDeleted]);
-
-  if (profile === null) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">

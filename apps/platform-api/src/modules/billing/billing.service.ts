@@ -1230,6 +1230,13 @@ export class BillingService implements OnModuleInit {
         ...policy,
       };
     } catch (err: any) {
+      // A customer id the live account does not know (left from another account, or
+      // deleted) holds no cards: that is "no card on file", not an outage (#324). Adding
+      // a card heals the id through getOrCreateCustomer.
+      if (err?.code === 'resource_missing') {
+        this.logger.warn(`Team ${teamId} has a customer id the payment account does not know; showing no cards`);
+        return { methods: [], ...policy };
+      }
       this.logger.warn(`Could not list cards for team ${teamId}: ${err.message}`);
       return { methods: [], unavailable: true, ...policy };
     }

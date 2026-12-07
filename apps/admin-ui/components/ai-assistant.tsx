@@ -14,6 +14,8 @@ import {
 import { dispatchbasefyioNotification } from '@/lib/notifications-context';
 import { useActiveTeam } from '@/app/dashboard/layout';
 import { cn } from '@/lib/utils';
+import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
+import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availability-notice';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import {
   grantsPublicWrite,
@@ -454,6 +456,9 @@ export function AiAssistant() {
 
   // ── AI context ────────────────────────────────────────────────────────────
   const [context, setContext] = useState<AiContext>({});
+  // Asked up front so a plan without the assistant shows it before anything is typed (#301).
+  const [aiAvailability, setAiAvailability] = useAiAvailability(context.projectId, open);
+  const aiLocked = aiAvailability?.available === false;
   const [contextLoading, setContextLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [agentStatus, setAgentStatus] = useState<string | null>(null);
@@ -663,7 +668,7 @@ export function AiAssistant() {
   // Send
   const sendMessage = useCallback(async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || loading) return;
+    if (!trimmed || loading || aiLocked) return;
     const historyBefore = messagesRef.current.slice(-12).map((m) => ({ role: m.role, content: m.content }));
     setMessages((p) => [...p, { id: genId(), role: 'user', content: trimmed, mode }]);
     setInput('');
@@ -696,10 +701,11 @@ export function AiAssistant() {
         }
       }
     } catch (err: any) {
-      // The plan gate answers with its own upgrade message; show it as is.
-      toast.error(/Pro plan and above/.test(String(err?.message)) ? err.message : 'AI error: ' + err.message);
+      // The refusal is part of the conversation: the message never sits there unanswered (#352).
+      setMessages((p) => [...p, { id: genId(), role: 'assistant', content: aiErrorText(err), mode }]);
+      setAiAvailability((a) => availabilityAfterError(a, err));
     } finally { setLoading(false); setAgentStatus(null); }
-  }, [loading, loadProjectContext, mode, runAgentLoop, setMessages]);
+  }, [loading, aiLocked, loadProjectContext, mode, runAgentLoop, setMessages, setAiAvailability]);
 
   const sendMessageRef = useRef(sendMessage);
   sendMessageRef.current = sendMessage;
@@ -945,9 +951,11 @@ export function AiAssistant() {
 
         {/* Input area */}
         <div className="border-t p-2.5 shrink-0 space-y-2">
+          {aiLocked && aiAvailability && <AiUnavailableNotice availability={aiAvailability} />}
           {/* Textarea */}
           <div className="rounded-xl border bg-background focus-within:ring-1 focus-within:ring-primary/40">
             <textarea
+              disabled={aiLocked}
               // Focused by code whenever the panel opens; that focus must not block an automatic tour.
               data-tour-autofocus=""
               ref={inputRef}
@@ -1012,7 +1020,7 @@ export function AiAssistant() {
                 )}
                 <button
                   onClick={() => sendMessage(input)}
-                  disabled={!input.trim() || loading || contextLoading}
+                  disabled={aiLocked || !input.trim() || loading || contextLoading}
                   aria-label="Send message"
                   className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40 hover:opacity-90 transition-opacity"
                 >

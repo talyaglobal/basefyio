@@ -67,10 +67,35 @@ export class QuotaService {
     return { plan: sub.plan, usage: currentUsage, subscription: sub };
   }
 
-  async assertCanCreateProject(teamId: string): Promise<void> {
-    const { plan, usage } = await this.getTeamPlanAndUsage(teamId);
+  /**
+   * Projects that hold a plan slot right now, counted from the projects table.
+   * ACTIVE and PAUSED count (a sleeping project keeps its slot); DEACTIVATED,
+   * DELETED and preview branches do not. The cached `team_usage.projectCount`
+   * is not used for enforcement: it drifts when a project changes team or is
+   * restored from the trash, which let a Free team reach "3 of 2" (#298).
+   */
+  async countPlanProjects(teamId: string, excludeProjectId?: string): Promise<number> {
+    return this.prisma.project.count({
+      where: {
+        teamId,
+        status: { notIn: ['DELETED', 'DEACTIVATED'] },
+        parentProjectId: null,
+        ...(excludeProjectId ? { id: { not: excludeProjectId } } : {}),
+      },
+    });
+  }
 
-    if (plan.maxProjects !== null && usage && usage.projectCount >= plan.maxProjects) {
+  /**
+   * Refuses (402) when one more active project would exceed the team's plan.
+   * Every path that adds an active project to a team goes through here:
+   * create, import, reactivate, restore from the trash and move to team.
+   */
+  async assertCanCreateProject(teamId: string, opts: { excludeProjectId?: string } = {}): Promise<void> {
+    const { plan } = await this.getTeamPlanAndUsage(teamId);
+    if (plan.maxProjects === null || plan.maxProjects === undefined) return;
+
+    const count = await this.countPlanProjects(teamId, opts.excludeProjectId);
+    if (count >= plan.maxProjects) {
       throw new QuotaExceededException(
         `You have reached the maximum of ${plan.maxProjects} projects on the ${plan.displayName} plan. Please upgrade to create more projects.`,
         'projects',
