@@ -23,7 +23,7 @@ import { toTourPreferences } from './tour-preferences.service';
 import { EmailService } from '../email/email.service';
 import { BillingService } from '../billing/billing.service';
 import { RedisService } from '../redis/redis.service';
-import { getDisplayName } from '../../common/utils/display-name';
+import { getDisplayName, nameFromOAuthClaims } from '../../common/utils/display-name';
 import { escapeLike } from '../../common/utils/escape-like';
 import { OrganizationsCoreService } from '../organizations/organizations-core.service';
 import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
@@ -499,17 +499,7 @@ export class AuthService {
     familyName?: string,
     fullName?: string,
   ): { firstName: string | null; lastName: string | null } {
-    if (givenName || familyName) {
-      return { firstName: givenName || null, lastName: familyName || null };
-    }
-    if (fullName) {
-      const parts = fullName.trim().split(/\s+/);
-      return {
-        firstName: parts[0] || null,
-        lastName: parts.length > 1 ? parts.slice(1).join(' ') : null,
-      };
-    }
-    return { firstName: null, lastName: null };
+    return nameFromOAuthClaims(givenName, familyName, fullName);
   }
 
   async ensureUserProfile(

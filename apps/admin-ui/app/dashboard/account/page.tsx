@@ -430,9 +430,16 @@ export default function AccountPage() {
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-xs">{profile.role}</Badge>
-            <Badge variant="outline" className="text-xs uppercase">{authProvider}</Badge>
+          {/* Labelled, so the role and sign-in method under the name fields are not read as their values (#341). */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              Platform role
+              <Badge variant="secondary" className="text-xs">{profile.role.charAt(0) + profile.role.slice(1).toLowerCase()}</Badge>
+            </span>
+            <span className="flex items-center gap-1.5">
+              Signs in with
+              <Badge variant="outline" className="text-xs">{providerLabel === 'local' ? 'Email and password' : providerLabel}</Badge>
+            </span>
           </div>
           <Button onClick={handleSaveProfile} disabled={!hasProfileChanges || saving} size="sm" data-tour="account-save">
             {saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}

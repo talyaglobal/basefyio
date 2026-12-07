@@ -33,6 +33,15 @@ describe('personalOrganizationName', () => {
     expect(personalOrganizationName(input)).toBe("Ada Lovelace's Organization");
     expect(personalOrganizationName({ email: 'grace@example.com' })).toBe("grace's Organization");
   });
+
+  it('never takes an email address from the name fields; the login email decides (#341)', () => {
+    expect(
+      personalOrganizationName({ email: 'faruk@talyasmart.example', firstName: 'old.address@gmail.example', lastName: null }),
+    ).toBe("faruk's Organization");
+    expect(personalOrganizationName({ email: 'faruk@talyasmart.example', firstName: 'Omer', lastName: 'x@y.example' })).toBe(
+      "Omer's Organization",
+    );
+  });
 });
 
 describe('OrganizationsCoreService.ensurePersonalOrganization', () => {
