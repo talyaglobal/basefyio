@@ -20,6 +20,25 @@ The API speaks two dialects, chosen per request:
 
 The sections below describe the platform dialect first and the PostgREST differences after.
 
+### Platform dialect and PostgREST dialect side by side
+
+The same request gives a different wire format depending on the dialect. The query grammar,
+filters, ordering, `limit`/`offset`, `in.(...)` filters and embeds behave the same in both.
+
+| | Platform (default) | PostgREST (supabase-js, postgrest-js) |
+|---|---|---|
+| List response body | `{ "data": [...], "count": n }` | bare array `[...]` |
+| Row count | in the body (`count`); `Content-Range` is not sent | `Content-Range: 0-9/n` on `Prefer: count=exact`; 206 for a partial page |
+| `rpc` returning a scalar | array of rows, e.g. `[{ "add": 5 }]` | the bare value, e.g. `5` |
+| Unknown table | 400 with code `PGRST205` | 404 `PGRST205` |
+| Error body | `{ statusCode, message, code?, timestamp }` | `{ code, message, details, hint }` |
+| Single object | read `data[0]` | `Accept: application/vnd.pgrst.object+json`, 406 `PGRST116` when not exactly one row |
+
+Existing supabase-js or postgrest-js code needs no change: their headers select the PostgREST
+dialect. New code written against basefyio-js receives the platform dialect. To force one
+dialect for a raw HTTP client, send `X-Basefyio-Compat: postgrest` (or set
+`REST_SUPABASE_COMPAT` on a self-hosted server).
+
 ## Authentication
 
 `apikey` header with the anon or service key. With the anon key, add
@@ -59,7 +78,7 @@ Response:
 platform dialect always computes it.
 
 A read returns at most 1,000 rows: with no `limit` you get 1,000, and a larger `limit` is lowered to
-1,000. Every read carries `X-Max-Rows: 1000`; compare `count` (or `Content-Range`) with the rows you
+1,000. Every read carries `X-Max-Rows: 1000`; compare `count` (or, in the PostgREST dialect, `Content-Range`) with the rows you
 received and page with `offset`. There is no `page` parameter: `?page=2` answers `400` naming `limit`
 and `offset`.
 
@@ -251,7 +270,7 @@ client.from_("todos").select("id,title").eq("done", False).order("created_at", d
 | 400 | `Invalid table name`; parser errors `Invalid column: "…"`; `Empty body`; `No columns provided`; `No data to update`; a write without filters; `Function "<fn>" not found`; a Postgres error from your statement (its message) |
 | 401 | missing/invalid key; invalid Bearer token |
 | 403 | `Function "<fn>" is SECURITY DEFINER …`; key of another project; `Project not found or inactive` |
-| 404 | unknown table (surfaced as a Postgres error on the relation) |
+| 404 | PostgREST dialect only: unknown table (`PGRST205`). The platform dialect answers an unknown table with 400 and the same code |
 
 **PostgREST dialect**: every error is `{ "code", "message", "details", "hint" }`, which
 postgrest-js returns verbatim as `error`. A Postgres error carries its SQLSTATE as `code`

@@ -144,6 +144,31 @@ Body: { "product_id": 42, "qty": 2 }   # the function's argument names
         missing required argument answers 400; a <code>SECURITY DEFINER</code> function called with only the anon key answers 403.
       </p>
 
+      <h3>Native mode and PostgREST-compatible mode</h3>
+      <p>
+        The REST API answers in one of two formats. Requests from supabase-js and postgrest-js (they send{' '}
+        <code>X-Client-Info</code>, <code>Accept-Profile</code> or a <code>vnd.pgrst</code> media type) get the
+        PostgREST-compatible format; every other caller, including basefyio-js, gets the native format. Add{' '}
+        <code>X-Basefyio-Compat: postgrest</code> to a raw HTTP request to opt in to the compatible format. Filters,
+        ordering, paging and embeds work the same in both.
+      </p>
+      <ul>
+        <li>List body: native <code>{`{ "data": [...], "count": n }`}</code>; compatible: a bare array.</li>
+        <li>
+          Row count: native returns it in the body and sends no <code>Content-Range</code>; compatible sends{' '}
+          <code>Content-Range: 0-9/n</code> with <code>Prefer: count=exact</code> and answers 206 for a partial page.
+        </li>
+        <li>
+          <code>rpc</code> returning a scalar: native an array of rows (<code>[{`{ "add": 5 }`}]</code>); compatible the
+          bare value (<code>5</code>).
+        </li>
+        <li>Unknown table: native 400 with code <code>PGRST205</code>; compatible 404 <code>PGRST205</code>.</li>
+        <li>
+          Errors: native <code>{`{ statusCode, message, code?, timestamp }`}</code>; compatible{' '}
+          <code>{`{ code, message, details, hint }`}</code>.
+        </li>
+      </ul>
+
       <h3>Schemas other than public</h3>
       <p>
         The REST API serves the <code>public</code> schema by default. A project owner or admin can expose more schemas with{' '}
