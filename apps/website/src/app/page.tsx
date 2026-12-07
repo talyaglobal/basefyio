@@ -11,7 +11,6 @@ import { HomeHero } from "@/components/home-hero";
 import { HomeMarketing } from "@/components/home-marketing";
 import { HomeFaq } from "@/components/home-faq";
 import { AuthNav } from "@/components/auth-nav";
-import { AdminFooterLink } from "@/components/admin-footer-link";
 import { MarketingFeedback } from "@/components/marketing-feedback";
 import { HeroIllustration } from "@/components/hero-illustration";
 import { ScrollReveal } from "@/components/scroll-reveal";
@@ -534,7 +533,6 @@ export default async function Home() {
             &copy; {new Date().getFullYear()} basefyio
           </span>
           <div className="flex items-center gap-4">
-            <AdminFooterLink appUrl={appRoot} />
             <a
               href="/llms.txt"
               className="text-xs text-muted-foreground transition-colors hover:text-foreground"
