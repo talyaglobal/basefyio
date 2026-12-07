@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'crypto';
 
 /**
  * Transparent field-level encryption for credentials stored at rest (e.g. a
@@ -83,4 +83,49 @@ export function decryptField(value: string | null | undefined): string | null | 
   const decipher = createDecipheriv('aes-256-gcm', key, iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(ct), decipher.final()]).toString('utf8');
+}
+
+/**
+ * Encrypt any string, even one that already looks like ciphertext, and refuse
+ * without a key. For values a customer chooses (function secrets): a value that
+ * happens to start with `enc:v1:` must not be stored as it is.
+ */
+export function encryptRequired(value: string): string {
+  const key = getKey();
+  if (!key) {
+    throw new Error(
+      'DB_CRED_ENC_KEY is not set, so this secret cannot be encrypted at rest. ' +
+        'Set it to 32 random bytes as base64 or 64 hex characters before storing secrets.',
+    );
+  }
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const ct = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return PREFIX + Buffer.concat([iv, tag, ct]).toString('base64');
+}
+
+/** Decrypt a value written by encryptRequired; throws without a key or on anything else. */
+export function decryptRequired(value: string): string {
+  const key = getKey();
+  if (!key) throw new Error('DB_CRED_ENC_KEY is not set, so this secret cannot be decrypted.');
+  if (!isEncrypted(value)) throw new Error('The stored secret is not encrypted.');
+  const out = decryptField(value);
+  return out as string;
+}
+
+/**
+ * A keyed digest of a secret (HMAC-SHA256 under a key derived from DB_CRED_ENC_KEY), so a listing can
+ * show that a value changed without offering a plain hash to guess short values against. Null without a key.
+ */
+export function keyedDigest(context: string, value: string): string | null {
+  const key = getKey();
+  if (!key) return null;
+  const derived = createHmac('sha256', key).update('basefyio:secret-digest:v1').digest();
+  return createHmac('sha256', derived).update(context).update('\0').update(value).digest('hex');
+}
+
+/** Test hook: forget the cached key so a spec can change DB_CRED_ENC_KEY. */
+export function resetFieldCryptoKeyCacheForTests(): void {
+  cachedKey = undefined;
 }

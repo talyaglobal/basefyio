@@ -27,6 +27,7 @@ export const PLATFORM_BUCKETS: readonly string[] = [
   'bf-platform-docstore-backups',
   'bf-platform-exports',
   'bf-platform-feedback',
+  'bf-platform-functions',
   'bf-platform-marketing',
   'bf-platform-pitr',
 ];
