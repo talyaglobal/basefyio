@@ -1,6 +1,7 @@
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
 import { createSseParser } from './sse-parser';
+import type { RealtimeProjectStatus } from './realtime-types';
 import { getAccessToken, clearTokens, hasSession, refreshSession } from './auth';
 import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, ConsoleStorage, ConsoleDisk } from './console-types';
 import type { ConsoleAlertFeed } from './console-alert-types';
@@ -1424,6 +1425,9 @@ export const api = {
       return request<{ kind: 'table' | 'collection'; entity: string; createdAt: string }[]>(
         `/projects/${projectId}/realtime-bindings`,
       );
+    },
+    realtimeStatus(projectId: string) {
+      return request<RealtimeProjectStatus>(`/projects/${projectId}/realtime-bindings/status`);
     },
     setRealtimeBinding(
       projectId: string,

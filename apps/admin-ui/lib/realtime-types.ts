@@ -25,3 +25,15 @@ export interface RealtimeEventEnvelope {
   payload?: Record<string, unknown>;
 }
 
+
+/** `GET /projects/:id/realtime-bindings/status`: the limits in force for a project's realtime. */
+export interface RealtimeProjectStatus {
+  /** Open streams for this project on the API server that answered (each server counts its own). */
+  connectionsOnThisServer: number;
+  rlsFilter: 'all' | 'jwt' | 'off';
+  heartbeatSeconds: number;
+  replay: { windowSeconds: number; maxEvents: number };
+  presence: { ttlSeconds: number; keyMaxLength: number; metaMaxBytes: number };
+  broadcast: { maxBytes: number; ratePerMin: number; projectRatePerMin: number; requireJwt: boolean } | null;
+  sources: { events: string[]; silent: string[] };
+}
