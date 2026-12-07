@@ -10,8 +10,8 @@
  *
  * So a project that lives on the shared cluster is dumped with the platform's
  * admin login (`database.*`, a superuser), which row security never applies
- * to. The dump flags (`--no-owner --no-acl`) keep the output free of role
- * names and grants, so it restores into the project role exactly as before.
+ * to. `--no-owner` keeps owners out of the output; the grants are kept (#318)
+ * and mapped onto the restoring project's roles (archive-restore-sql.ts).
  * A project on a dedicated host keeps its own login: the platform holds no
  * admin credentials for that server here.
  */

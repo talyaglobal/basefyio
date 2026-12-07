@@ -232,6 +232,24 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
     setRenameValue('');
   }
 
+  // Off by default: a script runs as one transaction (#325). Remembered per browser.
+  const [separateStatements, setSeparateStatements] = useState(false);
+  useEffect(() => {
+    try {
+      setSeparateStatements(localStorage.getItem('bf.sql.separateStatements') === '1');
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  function toggleSeparate(next: boolean) {
+    setSeparateStatements(next);
+    try {
+      localStorage.setItem('bf.sql.separateStatements', next ? '1' : '0');
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
   async function execute(page = 1, queryOverride?: string) {
     const q = queryOverride ?? query;
     if (!activeTab || !q.trim()) return;
@@ -240,7 +258,14 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       updateActiveTab((t) => ({ ...t, error: null, result: null }));
     }
     try {
-      const data = await api.sql.execute(projectId, q, { page, limit: 100, countTotal: page === 1 });
+      const data = await api.sql.execute(
+        projectId,
+        q,
+        separateStatements ? { separateStatements: true } : { page, limit: 100, countTotal: page === 1 },
+      );
+      if (data.mode === 'separate' && data.failed) {
+        toast.warning(`${data.failed} of ${(data.statements ?? []).length} statements failed; the others ran.`);
+      }
       // Only page 1 counts rows; later pages carry the count forward.
       if (page > 1 && data.total == null && result?.total != null) {
         data.total = result.total;
@@ -368,6 +393,23 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
         </Button>
       </div>
 
+      <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <label className="inline-flex cursor-pointer items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={separateStatements}
+            onChange={(e) => toggleSeparate(e.target.checked)}
+            data-testid="sql-separate-statements"
+          />
+          Run statements separately (continue past errors)
+        </label>
+        <span>
+          {separateStatements
+            ? 'Each statement commits on its own; a failing one is reported and the next still runs.'
+            : 'The script runs as one transaction: if any statement fails, none of it is kept.'}
+        </span>
+      </div>
+
       <div className="relative shrink-0">
         <textarea
           value={query}
@@ -475,7 +517,31 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             </div>
           </div>
 
-          {result.resultSets && result.resultSets.length > 1 ? (
+          {result.mode === 'separate' && result.statements ? (
+            // Run separately: every statement with its outcome, in order (#325).
+            <div className="space-y-4" data-testid="sql-statement-results">
+              <div className="text-xs font-medium">
+                {result.succeeded ?? 0} succeeded · {result.failed ?? 0} failed
+              </div>
+              {(() => {
+                let okIdx = 0;
+                return result.statements.map((st) => {
+                  const rs = st.ok ? result.resultSets?.[okIdx++] : undefined;
+                  return (
+                    <div key={st.index} className="space-y-1">
+                      <div className={`text-xs font-medium ${st.ok ? 'text-muted-foreground' : 'text-destructive'}`}>
+                        Statement {st.index}
+                        {st.line ? ` (line ${st.line})` : ''} · {st.ok ? (st.rowCount != null ? countOf(st.rowCount, 'row') : 'executed') : 'failed'}
+                        <span className="ml-2 font-mono font-normal">{st.statement}</span>
+                      </div>
+                      {!st.ok && <div className="whitespace-pre-wrap text-xs text-destructive">{st.error}</div>}
+                      {rs?.fields?.length ? renderResultTable(rs.fields, rs.rows) : null}
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          ) : result.resultSets && result.resultSets.length > 1 ? (
             // Multi-statement script: show every statement's output in order.
             <div className="space-y-4">
               {result.resultSets.map((rs, i) => (

@@ -1,5 +1,6 @@
 'use client';
 
+import { customerPlanLabel } from '@/lib/plan-label';
 import { useEffect, useState } from 'react';
 import { Server } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -71,7 +72,7 @@ export function ProjectResourcesCard({ projectId, host, port }: ProjectResources
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <Server className="h-4 w-4" />
-          Resources{res?.plan ? ` · ${res.plan.displayName} plan` : ''}
+          Resources{customerPlanLabel(res?.plan) ? ` · ${customerPlanLabel(res?.plan)} plan` : ''}
         </div>
         <a
           href={PRICING_DOCS_URL}

@@ -1485,6 +1485,10 @@ export class ProjectsService implements OnApplicationBootstrap {
       dbPassword: project.dbPassword,
       dbName: project.dbName,
       keycloakRealm: project.keycloakRealm,
+      // A ZIP restore re-applies these after replaying the dump (#318).
+      dataApiEnabled: project.dataApiEnabled,
+      autoGrantNewTables: project.autoGrantNewTables,
+      rlsOnNewTables: project.rlsOnNewTables,
     };
   }
 

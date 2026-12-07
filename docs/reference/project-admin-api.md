@@ -478,7 +478,7 @@ are refused with 500.
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | GET | `/api/projects/:id/advisors` | session · token `schema:read` | `?category=security\|performance&refresh=true` — scan the project database for security and performance problems, each with a suggested fix |
-| GET | `/api/projects/:id/advisors/slow-queries` | session · token `schema:read` | The 20 slowest statements of this project database from `pg_stat_statements` (mean time, calls, total, max, rows). Answers `available: false` with a hint when the server does not preload the library or the project has not enabled the extension |
+| GET | `/api/projects/:id/advisors/slow-queries` | session · token `schema:read` | The 20 slowest statements of this project database from `pg_stat_statements` (mean time, calls, total, max, rows). Answers `available: false` with a hint when the server does not preload the library or the project has not enabled the extension. The platform's own statements (`BEGIN`, `SET LOCAL`, savepoints, `set_config`, catalog reads through `pg_catalog`/`information_schema`/privilege checks, the storage bucket list) are left out and counted in `hiddenPlatformQueries`; `?includePlatform=true` shows them. `statsResetAt` is when the statistics were last reset (Postgres 14+, else null) |
 
 Any team member may read the advisors. The scan is read-only: catalog `SELECT`s (`pg_catalog`,
 `pg_stat_user_indexes`) in a `READ ONLY` transaction that is always rolled back, 5 s per rule and
@@ -531,6 +531,16 @@ privilege); the other findings still hold. An unknown `category` is 400.
 | POST | `/api/projects/:id/data-imports/jobs` | session · token `data:write` | start the import into a new or existing table (plan body) |
 | GET | `/api/projects/:id/data-imports/jobs/:jobId/status`, `/events` | session · token `data:read` | job state, or the same as an event stream; send the access token in the `Authorization` header |
 | GET | `/api/projects/:id/data-imports/jobs/:jobId/errors` | session · token `data:read` | CSV of the rejected rows: row number, reason, raw row |
+
+### Sheet to App (blueprints)
+
+`POST /api/blueprints/:id/generate` takes `{ projectId, sheets? }`. It creates the tables of the
+approved model in the target project and, when `sheets` is sent ("Import the rows too"), inserts
+their rows into the tables it created in this run. A table that already existed is never written to;
+the response's `notes` names it. `rows` maps each table to the rows inserted, and `notes` says why a
+table got none (no matching sheet, no matching column, rows that did not fit the column types). The
+dashboard reads the header from the first well-filled row of each sheet, so a title line above the
+table is skipped, and sends up to 20,000 rows per sheet.
 
 ### Supabase import
 
@@ -592,6 +602,27 @@ project is created.
 It restores the database dump, the auth users and the storage objects found in the archive and
 answers `{ project: { id, name, slug }, importedName, appliedName, warnings }`. The upload is held in
 memory; for large projects prefer restoring a stored backup (below).
+
+**What a restore brings back.** The database dump keeps table and column privileges (exports made
+before 2026-12-07 were taken without them). The grants are replayed onto the restoring project's own
+roles: the source project's owner and read-only roles become the target's, `anon`, `authenticated`,
+`service_role` and `PUBLIC` are kept, and a grant naming any other role is skipped. While the dump
+replays, new tables get no automatic API grants, so a table that was closed to the API stays closed;
+afterwards the project's Settings → Data access default grants are put back. Row-level security
+flags and policies come with the dump. A restore **as a new project** also takes the source project's
+Data access settings and its realtime switches from `project.json`. An archive without privileges
+restores as before (the project's default grants apply) and says so in `warnings`.
+
+**Overwrite.** Restoring into an existing project first saves the current database as a plain
+archive in Cloud Backups (`<projectId>/pre-restore-<slug>-<time>.zip`, kept 24 hours like any
+export; if that copy cannot be made, nothing is written). It then drops the tables, views and
+sequences the project role owns that the backup does not have (platform schemas such as `storage`
+and `auth` are never touched), and replays the dump. The response carries `rollbackCopy` with the
+copy's key.
+
+**Not in a backup.** Auth users are recreated without their passwords (password hashes are not
+exported); they sign in after a password reset. Flows, webhooks and secrets are not exported. Both
+are listed in `warnings`.
 
 ### Data import (CSV, XLSX, JSON)
 
@@ -740,6 +771,19 @@ parentProjectId, parentName, parentSlug, branchName, dataMode, syncStatus, syncE
 the copy runs in the background and `syncStatus` moves from `pending` to `ready` or `failed`. The
 list answers `[{ id, name, slug, status, branchName, dataMode, syncStatus, syncError, createdAt,
 createdBy }]`. Delete answers `{ "message": "Preview branch moved to trash" }`.
+
+## Platform audit log (root console)
+
+| Method | Path | Tier | Purpose |
+|---|---|---|---|
+| GET | `/api/observability/audit-logs` | root, or the management permission `canViewAuditLogs` | `?page=&limit=` (at most 100) `&search=&severity=&success=SUCCESS\|FAILED&dateFrom=&dateTo=&asOf=` → `{ data, total, totalExact, page, limit, totalPages, asOf }` |
+| GET | `/api/observability/audit-logs/:id` | the same | one record with actor and resource labels |
+
+Page 1 fixes `asOf`; send it back on later pages so new records do not shift them. The total is
+counted within 3 seconds; past that `totalExact` is `false` and `total` is the table estimate
+(unfiltered) or what the pages read so far (filtered, with one more page offered while a page is
+full). A page that cannot be read within 10 seconds answers `503` with a message to narrow the date
+range or the search; the console shows it with a Retry button.
 
 ## Errors
 

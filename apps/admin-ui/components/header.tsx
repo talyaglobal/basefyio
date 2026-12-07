@@ -1,5 +1,6 @@
 'use client';
 
+import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
 import Link from 'next/link';
@@ -482,8 +483,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                           {team.role === 'OWNER' && (
                             <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 shrink-0 bg-amber-50 dark:bg-amber-950/40 px-1 rounded">Owner</span>
                           )}
-                          {orgUi && team.plan && (
-                            <span className="text-[10px] font-semibold text-primary shrink-0 bg-primary/10 px-1 rounded">{team.plan.displayName}</span>
+                          {orgUi && customerPlanLabel(team.plan, profile?.role === 'ROOT') && (
+                            <span className="text-[10px] font-semibold text-primary shrink-0 bg-primary/10 px-1 rounded">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</span>
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground">

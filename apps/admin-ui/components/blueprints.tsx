@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { splitSheet } from '@/lib/sheet-header';
 import * as XLSX from 'xlsx';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -85,7 +86,10 @@ function dateCell(v: unknown): unknown {
   return v.getHours() || v.getMinutes() || v.getSeconds() ? `${day} ${p(v.getHours())}:${p(v.getMinutes())}:${p(v.getSeconds())}` : day;
 }
 
-async function parseSheets(file: File): Promise<BlueprintSheet[]> {
+/** Rows sent for a data import ("Import the rows too"); the analysis needs only a sample. */
+const MAX_IMPORT_ROWS = 20_000;
+
+async function parseSheets(file: File, maxRows = MAX_SAMPLE_ROWS): Promise<BlueprintSheet[]> {
   const buf = await file.arrayBuffer();
   const isCsv = /\.csv$/i.test(file.name);
   // raw: keep CSV cells as text ("12,50", "01.02.2026"); the server reads them in the file's locale.
@@ -99,9 +103,11 @@ async function parseSheets(file: File): Promise<BlueprintSheet[]> {
     const ws = wb.Sheets[sheetName];
     const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, blankrows: false });
     if (rows.length < 2) continue;
-    const headers = (rows[0] as unknown[]).map((h) => String(h ?? ''));
-    const dataRows = (rows.slice(1, 1 + MAX_SAMPLE_ROWS) as unknown[][]).map((r) => r.map(dateCell));
-    sheets.push({ name, headers, rows: dataRows });
+    // The header is the first well-filled row, not a title line above the table (#323).
+    const split = splitSheet(rows as unknown[][], maxRows);
+    if (split.rows.length === 0) continue;
+    const dataRows = split.rows.map((r) => r.map(dateCell));
+    sheets.push({ name, headers: split.headers, rows: dataRows });
   }
   return sheets;
 }
@@ -329,7 +335,8 @@ export function BlueprintDetailView({
     e.target.value = '';
     if (!file) return;
     try {
-      const sheets = await parseSheets(file);
+      // Every row (up to MAX_IMPORT_ROWS), not the sample the analysis used (#323).
+      const sheets = await parseSheets(file, MAX_IMPORT_ROWS);
       if (sheets.length === 0) toast.error('No usable sheets found');
       else setDataSheets(sheets);
     } catch (err: any) {
@@ -435,8 +442,11 @@ export function BlueprintDetailView({
       const res = await api.blueprints.generate(bp!.id, targetProject, importData ? (dataSheets ?? undefined) : undefined);
       const rowCount = Object.values(res.rows ?? {}).reduce((n, c) => n + c, 0);
       toast.success(
-        `Generated: ${res.created} created, ${res.skipped} skipped${rowCount ? `, ${rowCount} row(s) imported` : ''}`,
+        `Generated: ${res.created} created, ${res.skipped} skipped${importData ? `, ${rowCount} row(s) imported` : ''}`,
       );
+      if (importData && rowCount === 0) {
+        toast.warning('No rows were imported. The notes below say why for each table.');
+      }
       if (res.pendingChanges) {
         toast.info('The model differs from the existing tables. Use "Plan changes" under Schema migrations to apply it.');
       }
@@ -647,6 +657,11 @@ export function BlueprintDetailView({
               <input type="checkbox" checked={importData} onChange={(e) => setImportData(e.target.checked)} />
               Import the rows too
             </label>
+            {importData && !dataSheets && (
+              <span className="text-xs text-muted-foreground">
+                The analysis kept only a sample of rows, so choose the same file again to import all of them.
+              </span>
+            )}
             {importData && (
               <>
                 <input ref={dataRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onDataFile} />

@@ -126,7 +126,7 @@ function StatCard({
 // ── Main ─────────────────────────────────────────────────────
 export default function DashboardPage() {
   const router = useRouter();
-  const { activeTeamId, setActiveTeamId, viewTeamId, setViewTeamId, refreshKey } = useDashboard();
+  const { activeTeamId, setActiveTeamId, viewTeamId, setViewTeamId, refreshKey, refreshTeams } = useDashboard();
   const { profile, teams } = useDashboard();
 
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
@@ -741,7 +741,9 @@ export default function DashboardPage() {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           onCreated={() => {
-            api.projects.list(activeTeamId).then(setProjects).catch(() => {});
+            // Reload every list on the page under the current view (#348): the overview, the
+            // counts and the sidebar all read refreshKey.
+            refreshTeams();
           }}
           teamId={activeTeamId}
         />

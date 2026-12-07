@@ -31,6 +31,8 @@ export default function QuickstartDocs() {
       <p>
         <a href={getAppSignupUrl()}>Sign up</a>, then choose <strong>New project</strong> in the
         dashboard. Every project gets its own database, auth realm, storage and API keys.
+        Creating one usually takes 20 to 60 seconds; the dialog shows what it is doing and how long
+        it has been running, then opens the new project, which also appears in your project list.
       </p>
       <p>The form asks for:</p>
       <ul>

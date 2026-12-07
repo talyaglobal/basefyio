@@ -100,8 +100,13 @@ export default function CapacityPage() {
         <StatCard
           label="Headroom"
           value={m?.headroomProjects !== null && m ? `${formatCount(m.headroomProjects)} projects` : '—'}
-          hint={m ? `${m.headroomPct ?? '—'} % · bottleneck: ${bottleneck?.label ?? '—'}` : undefined}
-          tone={headroomTone(m?.headroomPct ?? null)}
+          hint={
+            m
+              ? `${!data.enabled || data.seedValues ? 'unmeasured estimate · ' : ''}${m.headroomPct ?? '—'} % · bottleneck: ${bottleneck?.label ?? '—'}`
+              : undefined
+          }
+          // Seed values are a survey, not a measurement: never paint them as an alarm (#305).
+          tone={!data.enabled || data.seedValues ? 'default' : headroomTone(m?.headroomPct ?? null)}
         />
       </div>
 

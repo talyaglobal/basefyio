@@ -23,8 +23,13 @@ export class AdvisorsController {
   /** The slowest statements of the project database, from pg_stat_statements. */
   @Scopes('schema:read')
   @Get('slow-queries')
-  slow(@Param('id') id: string, @CurrentUser() u: JwtPayload) {
-    return this.slowQueries.report(id, u.sub);
+  slow(
+    @Param('id') id: string,
+    @CurrentUser() u: JwtPayload,
+    @Query('includePlatform') includePlatform?: string,
+  ) {
+    // The platform's own statements are left out unless asked for (#359).
+    return this.slowQueries.report(id, u.sub, { includePlatform: includePlatform === 'true' || includePlatform === '1' });
   }
 
   @Scopes('schema:read')

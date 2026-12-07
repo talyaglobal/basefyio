@@ -43,5 +43,16 @@ needs a ROOT session, except the benchmark upload, which takes a token.
 | POST | `/api/admin/capacity/benchmarks/results` | token (`CAPACITY_BENCHMARK_TOKEN`): `{ scenario, target, params?, result: { rps, p50, p95, p99, errorRate, byStage? }, startedAt?, finishedAt? }` |
 | POST | `/api/admin/capacity/sample` | take one sample now (useful while the sampler is off) |
 
+### Disk (`GET /api/admin/console/disk`, root)
+
+The console's *Server disk* panel: both filesystems and what fills the data volume. File items
+(project files, backups, platform files, files of deleted projects, buckets with no owning
+project) carry `store: "objects"`. `breakdown.objectStore` is `{ bytes, onVolume, driver }`: the
+files count against the data volume only on a local MinIO whose buckets fit in what the volume
+uses; an S3-compatible store (R2) or larger buckets are listed apart, without a share of the
+volume, so no line goes past 100 %. Without a Docker host the image and cache lines read *not
+measured on this deployment*. While the capacity sampler is off, or the profile is still a seed,
+the Headroom card is labelled an unmeasured estimate and is not coloured as an alarm.
+
 Scenarios the runner should use: `rest-read`, `rest-write`, `sql-execute`, `auth-signin`,
 `storage-download`, `realtime-connect`, `mixed-tenant`, `wake-storm` (never against production).

@@ -49,6 +49,28 @@ export default function BackupsDocs() {
         defaults to a <strong>new project</strong>, so the original stays untouched; overwriting
         the existing project asks you to type its name first.
       </p>
+      <ul>
+        <li>
+          <strong>Privileges come back as they were.</strong> Table and column grants, row-level
+          security and policies are restored exactly; a table you kept closed to the API stays
+          closed. Grants are mapped onto the restoring project&apos;s roles, and a grant to any role
+          outside the project is skipped. Backups taken before 7 December 2026 have no grants in them:
+          their tables get the project&apos;s default API grants, and the restore says so.
+        </li>
+        <li>
+          <strong>Overwrite returns the project to the backup.</strong> A copy of the current database
+          is saved to Cloud Backups first (kept 24 hours). Then tables, views and sequences that are not
+          in the backup are removed, and the backup is replayed.
+        </li>
+        <li>
+          <strong>Restore as a new project</strong> also brings the Data access settings and the
+          realtime switches of the original project.
+        </li>
+        <li>
+          <strong>Not included:</strong> user passwords (users are recreated and sign in after a password
+          reset), flows, webhooks and secrets.
+        </li>
+      </ul>
 
       <h2>Recover to a point in time</h2>
       <ol>

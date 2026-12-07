@@ -72,6 +72,15 @@ sub.unsubscribe();`}</code></pre>
   "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
   "commitTimestamp": "2026-06-12T15:04:05.000Z"
 }`}</code></pre>
+      <p>
+        <code>old</code> on an <code>UPDATE</code> carries only the primary key, never the previous
+        values; on a <code>DELETE</code> it is the whole deleted row. Events are published by the
+        platform when it writes the change, not read from the write-ahead log, so a table&apos;s{" "}
+        <code>REPLICA IDENTITY</code> setting does not change them. A <code>bigint</code> value
+        written through the REST API arrives as a JSON number; one written in the dashboard&apos;s
+        Table editor can arrive as a string (<code>&quot;1001&quot;</code>), so compare ids with{" "}
+        <code>String(id)</code> or parse them.
+      </p>
 
       <h2>Plain EventSource (no SDK)</h2>
       <pre><code>{`const url = 'https://api.basefyio.com/api/realtime/v1/stream'

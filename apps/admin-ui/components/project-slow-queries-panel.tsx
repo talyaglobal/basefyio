@@ -33,19 +33,21 @@ export function ProjectSlowQueriesPanel({ projectId }: { projectId: string }) {
   const [report, setReport] = useState<SlowQueryReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The platform's own statements (session setup, catalog reads) are hidden by default (#359).
+  const [includePlatform, setIncludePlatform] = useState(false);
   const isNoSql = project?.databaseType === 'NOSQL';
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setReport(await api.projects.slowQueries(projectId));
+      setReport(await api.projects.slowQueries(projectId, { includePlatform }));
     } catch (err: any) {
       setError(err?.message || 'Could not read query statistics');
     } finally {
       setLoading(false);
     }
-  }, [projectId]);
+  }, [projectId, includePlatform]);
 
   useEffect(() => {
     if (isNoSql) {
@@ -68,8 +70,22 @@ export function ProjectSlowQueriesPanel({ projectId }: { projectId: string }) {
             The statements with the highest average run time in this database, from pg_stat_statements.
           </p>
           {report?.available && (
-            <p className="mt-1 text-xs text-muted-foreground">Read {formatDateTime(report.generatedAt)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Read {formatDateTime(report.generatedAt)}
+              {report.statsResetAt ? ` · statistics collected since ${formatDateTime(report.statsResetAt)}` : ''}
+              {!includePlatform && report.hiddenPlatformQueries
+                ? ` · ${report.hiddenPlatformQueries} platform statement(s) hidden`
+                : ''}
+            </p>
           )}
+          <label className="mt-1 inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={includePlatform}
+              onChange={(e) => setIncludePlatform(e.target.checked)}
+            />
+            Show platform statements (session setup, catalog reads by the dashboard and the API)
+          </label>
         </div>
         <Button size="sm" variant="outline" onClick={() => load()} disabled={loading}>
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}

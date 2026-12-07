@@ -72,6 +72,9 @@ export function CreateEntityDialog({
           <div>
             <Label>Display name</Label>
             <Input placeholder="e.g. Patients, Orders, Tasks" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+            {name.trim() && !displayName.trim() && (
+              <p className="mt-1 text-xs text-muted-foreground">Required: the name shown in the dashboard.</p>
+            )}
           </div>
           <div>
             <Label>Description (optional)</Label>
@@ -79,7 +82,10 @@ export function CreateEntityDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving || !name.trim() || !displayName.trim()}>{saving ? 'Creating...' : 'Create'}</Button>
+            {/* Both names are required: the button waits for them instead of answering with a toast (#354). */}
+            <Button type="submit" disabled={saving || !name.trim() || !displayName.trim()}>
+              {saving ? 'Creating...' : 'Create'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -104,7 +104,10 @@ spooled to disk, not held in memory. Larger files use upload sessions (below).
 
 ### Image rendering
 
-`render` takes an image object and returns a resized, re-encoded copy:
+`render` takes an image object and returns a resized, re-encoded copy. The public object URL
+(`public-url`, served by the object store) never transforms: query parameters on it are ignored
+and the original comes back. Use `render` here, or `/api/storage/v1/render/image/public/:bucket/:path`
+for a public bucket without a key ([storage-v1-api.md](./storage-v1-api.md)).
 
 | Parameter | Values |
 |---|---|

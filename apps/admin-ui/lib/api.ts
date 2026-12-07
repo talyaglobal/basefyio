@@ -1580,8 +1580,10 @@ export const api = {
       return request<AdvisorReport>(`/projects/${projectId}/advisors${qs ? `?${qs}` : ''}`);
     },
     /** The slowest statements of the project database, from pg_stat_statements. */
-    slowQueries(projectId: string) {
-      return request<SlowQueryReport>(`/projects/${projectId}/advisors/slow-queries`);
+    slowQueries(projectId: string, opts?: { includePlatform?: boolean }) {
+      return request<SlowQueryReport>(
+        `/projects/${projectId}/advisors/slow-queries${opts?.includePlatform ? '?includePlatform=true' : ''}`,
+      );
     },
     createBranch(projectId: string, data: { name: string; dataMode?: 'schema' | 'full' }) {
       return request<PreviewBranchCreateResponse>(`/projects/${projectId}/branches`, {
@@ -1830,6 +1832,12 @@ export const api = {
       return request<import('./types').EntityDefinitionInfo>(`/v1/projects/${projectId}/entities`, {
         method: 'POST',
         body: JSON.stringify(data),
+      });
+    },
+    /** Delete an empty entity definition; 409 while it still holds documents (#355). */
+    deleteEntityDefinition(projectId: string, entityName: string) {
+      return request<void>(`/v1/projects/${projectId}/entities/${encodeURIComponent(entityName)}`, {
+        method: 'DELETE',
       });
     },
     getEntityDefinition(projectId: string, entityName: string) {
@@ -2599,7 +2607,7 @@ export const api = {
     execute(
       projectId: string,
       query: string,
-      opts?: { page?: number; limit?: number; countTotal?: boolean; readOnly?: boolean },
+      opts?: { page?: number; limit?: number; countTotal?: boolean; readOnly?: boolean; separateStatements?: boolean },
     ) {
       return request<SqlResult>('/sql/execute', {
         method: 'POST',
@@ -2611,6 +2619,7 @@ export const api = {
           countTotal: opts?.countTotal,
           // Only sent when set, so older servers never see an unknown field.
           ...(opts?.readOnly ? { readOnly: true } : {}),
+          ...(opts?.separateStatements ? { separateStatements: true } : {}),
         }),
       });
     },
@@ -3654,6 +3663,8 @@ export const api = {
       return request<{
         data: AuditLogEntry[];
         total: number;
+        /** False when the count ran over its time budget and `total` is an estimate (#304). */
+        totalExact?: boolean;
         page: number;
         limit: number;
         totalPages: number;

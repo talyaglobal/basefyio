@@ -24,6 +24,7 @@ import {
   viewSecurityNotice,
   viewsWithoutSecurityInvoker,
 } from './sql-migration-hints';
+import { splitStatements } from './sql-lexer';
 
 /** Postgres "insufficient_privilege" — SET LOCAL ROLE raises this when the
  *  connecting db user was never granted membership in the target role. */
@@ -50,6 +51,32 @@ const SQL_QUERY_EMBEDDING = aiEnabled() && (process.env.SQL_QUERY_EMBEDDING ?? '
 /** Rows returned per result set when a statement cannot be paged. */
 const MAX_UNPAGED_ROWS = 1000;
 const MAX_NOTICES = 200;
+/** Upper bound of a "run statements separately" script (#325). */
+const MAX_SEPARATE_STATEMENTS = 500;
+
+interface SeparateStatementResult {
+  index: number;
+  statement: string;
+  ok: boolean;
+  rowCount: number | null;
+  fields?: { name: string; dataTypeId: number }[];
+  rows?: Record<string, unknown>[];
+  capped?: boolean;
+  error?: string;
+  line?: number;
+  duration: number;
+}
+
+/** The first line of a statement, short enough for a result list. */
+function previewStatement(text: string): string {
+  const one = text.replace(/\s+/g, ' ').trim();
+  return one.length > 160 ? `${one.slice(0, 159)}…` : one;
+}
+
+/** 1-based line of a character offset in the script. */
+function lineOf(script: string, offset: number): number {
+  return script.slice(0, offset).split('\n').length;
+}
 /** What a paged SELECT is wrapped in; an error position counts from the start of it. */
 const PAGED_PREFIX = 'SELECT * FROM (';
 
@@ -213,6 +240,8 @@ export class SqlService implements OnModuleDestroy {
        * READ ONLY transaction that is rolled back. Owner access only.
        */
       readOnly?: boolean;
+      /** Each statement on its own, continuing past errors (#325); see ExecuteSqlDto. */
+      separateStatements?: boolean;
     },
   ) {
     const project = await this.prisma.project.findFirst({
@@ -257,6 +286,15 @@ export class SqlService implements OnModuleDestroy {
     // Sent apart, a value cannot be read as an operation and cannot become
     // syntax. Every character of the statement is still scanned.
     const values = opts?.params?.length ? opts.params : undefined;
+
+    if (opts?.separateStatements) {
+      if (opts.rls || readOnly || values) {
+        throw new BadRequestException(
+          'Running statements separately is only for the dashboard SQL editor, without parameters or read-only mode.',
+        );
+      }
+      return this.executeSeparately(project, projectId, query, userId);
+    }
 
     const trimmed = query.replace(/--[^\n]*/g, '').trim();
     const leading = trimmed.toUpperCase();
@@ -510,6 +548,125 @@ export class SqlService implements OnModuleDestroy {
         details: sqlErrorDetails(err, query, canPaginate ? PAGED_PREFIX.length : 0),
       });
     }
+  }
+
+  /**
+   * "Run statements separately" (#325): every statement of the script runs on its own,
+   * in order, on one owner connection, and commits by itself; a failing statement is
+   * reported and the next one still runs. The answer has one entry per statement. A
+   * transaction the script opened and did not close is rolled back at the end, so the
+   * pooled connection goes back clean.
+   */
+  private async executeSeparately(
+    project: { id: string; teamId: string; dbHost: string; dbPort: number; dbUser: string; dbPassword: string; dbName: string },
+    projectId: string,
+    query: string,
+    userId?: string,
+  ) {
+    const statements = splitStatements(query).filter((st) => st.text.trim());
+    if (statements.length === 0) throw new BadRequestException('The script has no statements to run.');
+    if (statements.length > MAX_SEPARATE_STATEMENTS) {
+      throw new BadRequestException(
+        `Run at most ${MAX_SEPARATE_STATEMENTS} statements separately at once; split the script.`,
+      );
+    }
+    const notices: SqlNotice[] = [];
+    const t0 = Date.now();
+    const results = await this.runWithRole(project, projectId, undefined, async (client) => {
+      const onNotice = (n: { severity?: string; message?: string; detail?: string; hint?: string }) => {
+        if (notices.length < MAX_NOTICES) {
+          notices.push({
+            severity: n.severity ?? 'NOTICE',
+            message: n.message ?? '',
+            ...(n.detail ? { detail: n.detail } : {}),
+            ...(n.hint ? { hint: n.hint } : {}),
+          });
+        }
+      };
+      client.on('notice', onNotice);
+      const out: SeparateStatementResult[] = [];
+      try {
+        for (let i = 0; i < statements.length; i++) {
+          const st = statements[i];
+          const started = Date.now();
+          try {
+            const r = this.objectRows(
+              (await client.query({ text: st.text, rowMode: 'array' } as import('pg').QueryConfig)) as QueryResult,
+            );
+            const rows = r.rows ?? [];
+            out.push({
+              index: i + 1,
+              statement: previewStatement(st.text),
+              ok: true,
+              rowCount: r.rowCount ?? null,
+              fields: r.fields?.map((f) => ({ name: f.name, dataTypeId: f.dataTypeID })),
+              rows: rows.slice(0, MAX_UNPAGED_ROWS),
+              capped: rows.length > MAX_UNPAGED_ROWS,
+              duration: Date.now() - started,
+            });
+          } catch (err: any) {
+            const hint = migrationErrorHint(err);
+            out.push({
+              index: i + 1,
+              statement: previewStatement(st.text),
+              ok: false,
+              rowCount: null,
+              error: `${err?.message ?? err}${hint ? ` ${hint}` : ''}`,
+              line: lineOf(query, st.start),
+              duration: Date.now() - started,
+            });
+          }
+        }
+      } finally {
+        client.removeListener('notice', onNotice);
+        // An open transaction (a BEGIN with no COMMIT, or one a failed statement aborted).
+        await client.query('ROLLBACK').catch(() => undefined);
+      }
+      return out;
+    });
+    const duration = Date.now() - t0;
+    const failed = results.filter((r) => !r.ok).length;
+
+    await this.prisma.sqlAuditLog.create({
+      data: {
+        projectId,
+        userId: userId || 'sdk',
+        query,
+        rowCount: results.reduce((n, r) => n + (r.rowCount ?? 0), 0),
+        duration,
+        ...(failed ? { error: `${failed} of ${results.length} statements failed` } : {}),
+      },
+    });
+    const qPreview = query.replace(/'(?:[^']|'')*'/g, "'…'").replace(/\s+/g, ' ').trim().slice(0, 240);
+    await this.activity.append(projectId, {
+      userId: userId || undefined,
+      kind: failed === results.length ? ProjectActivityKind.SQL_FAILED : ProjectActivityKind.SQL_CHANGED,
+      title: `SQL executed separately (${results.length - failed} of ${results.length} statements succeeded, ${duration}ms)`,
+      detail: `${qPreview}${query.length > 240 ? '…' : ''}`,
+      metadata: { statements: results.length, failed, duration },
+    });
+
+    const last = results.slice().reverse().find((r) => r.ok && r.fields?.length) ?? null;
+    return {
+      rows: last?.rows ?? [],
+      fields: last?.fields ?? [],
+      rowCount: last?.rowCount ?? null,
+      duration,
+      page: 1,
+      limit: MAX_UNPAGED_ROWS,
+      paginated: false,
+      capped: results.some((r) => r.capped),
+      total: null,
+      totalIsApprox: false,
+      resultSets: results
+        .filter((r) => r.ok)
+        .map((r) => ({ fields: r.fields, rows: r.rows, rowCount: r.rowCount })),
+      notices,
+      mode: 'separate' as const,
+      statements: results.map(({ rows: _rows, fields: _fields, ...rest }) => rest),
+      succeeded: results.length - failed,
+      failed,
+    };
   }
 
   /**

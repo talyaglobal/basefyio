@@ -10,6 +10,7 @@ import { Pool, PoolClient } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildConnectionDetails, ConnectionProjectFields } from './project-secrets';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
+import { tableNameClash } from './name-clash';
 
 export interface TableInfo {
   name: string;
@@ -591,9 +592,12 @@ export class ProjectDataService {
     const client = await pool.connect();
 
     try {
+      const clash = await tableNameClash(client, tableName);
+      if (clash) throw new BadRequestException(clash);
       await client.query(sql);
       return { message: `Table "${tableName}" created`, sql };
     } catch (err: any) {
+      if (err instanceof BadRequestException) throw err;
       throw new BadRequestException(`Failed to create table: ${err.message}`);
     } finally {
       client.release();

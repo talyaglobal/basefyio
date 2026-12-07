@@ -111,6 +111,8 @@ export interface ConsoleDiskItem {
   bytes: number | null;
   hint: string;
   measuredAt: string | null;
+  /** `objects`: measured in the object store, not necessarily on this volume (#305). */
+  store?: 'volume' | 'objects';
 }
 
 export interface ConsoleDisk {
@@ -122,6 +124,8 @@ export interface ConsoleDisk {
     unaccountedBytes: number | null;
     measuredAt: string | null;
     pending: boolean;
+    /** Absent on older servers. */
+    objectStore?: { bytes: number; onVolume: boolean; driver: string };
   };
   docker: { rootDir: string | null; volumes: number; dedicatedDbVolumes: number } | null;
   guard: { warnPercent: number; criticalPercent: number; schedule: string };

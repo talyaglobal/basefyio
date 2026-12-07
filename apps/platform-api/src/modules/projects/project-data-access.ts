@@ -66,9 +66,20 @@ function assertOwner(owner: string): void {
  * - `rlsOnNewTables` installs or drops the `ddl_command_end` event trigger.
  */
 export function renderDataAccessSql(owner: string, flags: DataAccessFlags): string {
+  const parts: string[] = [renderDefaultGrantsSql(owner, flags.autoGrantNewTables)];
+  appendRlsTriggerSql(parts, owner, flags);
+  return parts.join('\n\n');
+}
+
+/**
+ * Only the default privileges part of the settings: what new `public` tables and
+ * sequences grant to `anon` / `authenticated`. The owner may run these for itself, so a
+ * ZIP restore (which runs as the project role) re-applies them after the replay (#318).
+ */
+export function renderDefaultGrantsSql(owner: string, autoGrantNewTables: boolean): string {
   assertOwner(owner);
   const parts: string[] = [];
-  if (flags.autoGrantNewTables) {
+  if (autoGrantNewTables) {
     parts.push(
       `ALTER DEFAULT PRIVILEGES FOR ROLE "${owner}" IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLES TO authenticated;`,
@@ -85,7 +96,11 @@ export function renderDataAccessSql(owner: string, flags: DataAccessFlags): stri
   REVOKE USAGE, SELECT, UPDATE ON SEQUENCES FROM anon, authenticated;`,
     );
   }
+  return parts.join('\n\n');
+}
 
+function appendRlsTriggerSql(parts: string[], owner: string, flags: DataAccessFlags): void {
+  assertOwner(owner);
   if (flags.rlsOnNewTables) {
     parts.push(
       `CREATE SCHEMA IF NOT EXISTS ${DATA_ACCESS_SCHEMA};`,
@@ -128,7 +143,6 @@ BEGIN
 END$bf_rls_trigger_off$;`,
     );
   }
-  return parts.join('\n\n');
 }
 
 const AUTO_GRANT_SECTION = /^-- \{\{#autoGrant\}\}[^\n]*\n[\s\S]*?^-- \{\{\/autoGrant\}\}[^\n]*$/gm;

@@ -1,5 +1,6 @@
 'use client';
 
+import { customerPlanLabel } from '@/lib/plan-label';
 import { useMemo, useState } from 'react';
 import { projectStatusLabel } from '@/lib/utils';
 import { formatBytes } from '@/lib/format';
@@ -168,7 +169,7 @@ export function ProjectCostsPanel({
             {formatPeriodDay(period.end)}.{' '}
             {report.plan ? (
               <>
-                Your <span className="text-foreground">{report.plan.displayName}</span> plan is billed at its
+                Your <span className="text-foreground">{customerPlanLabel(report.plan) ?? 'current'}</span> plan is billed at its
                 flat monthly price; this breakdown is an estimate for information only and is not added to your invoice (database and file storage included).
                 {report.plan.name === 'free' ? ' The Free plan costs $0, so these amounts are not charged to you.' : ''}
               </>

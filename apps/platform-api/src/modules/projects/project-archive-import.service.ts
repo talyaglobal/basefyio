@@ -15,6 +15,18 @@ import { ProjectsService } from './projects.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { StorageService } from '../storage/storage.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { renderDefaultGrantsSql, withDataAccessDefaults, type DataAccessFlags } from './project-data-access';
+import {
+  buildExportDumpArgs,
+  buildRestorePsqlArgs,
+  dumpCarriesAcl,
+  renderDropExtraRelationsSql,
+  renderRestorePreamble,
+  scanDumpFile,
+  writeRestoreScript,
+} from './backups/archive-restore-sql';
+import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
 
 const execFileAsync = promisify(execFile);
 
@@ -23,6 +35,29 @@ type ZipImportMode = 'existing' | 'new';
 // An export always carries at least one of these; a ZIP with none would
 // otherwise create an empty project (or leave the target untouched) and report success.
 const EXPORT_MARKERS = ['manifest.json', 'project.json', 'database/dump.sql'];
+/** Same bucket as manual exports, so the rollback copy is listed under Cloud Backups. */
+const ROLLBACK_BUCKET = 'bf-platform-exports';
+
+/** What `project.json` of an export tells a restore (the source project row). */
+interface ExportedProjectMeta {
+  name?: string;
+  dbUser?: string;
+  dataApiEnabled?: boolean;
+  autoGrantNewTables?: boolean;
+  rlsOnNewTables?: boolean;
+  realtimeBindings?: Array<{ kind?: string; entity?: string }>;
+}
+
+/** The source project's Settings → Data access, when the archive carries it. */
+export function exportedDataAccess(meta: ExportedProjectMeta | null): Partial<DataAccessFlags> | undefined {
+  if (!meta) return undefined;
+  const out: Partial<DataAccessFlags> = {};
+  if (typeof meta.dataApiEnabled === 'boolean') out.dataApi = meta.dataApiEnabled;
+  if (typeof meta.autoGrantNewTables === 'boolean') out.autoGrantNewTables = meta.autoGrantNewTables;
+  if (typeof meta.rlsOnNewTables === 'boolean') out.rlsOnNewTables = meta.rlsOnNewTables;
+  return Object.keys(out).length ? out : undefined;
+}
+
 const NOT_AN_EXPORT =
   'This ZIP is not a basefyio project export: it has no manifest.json, project.json or database/dump.sql.';
 
@@ -33,6 +68,7 @@ export class ProjectArchiveImportService {
     private readonly keycloak: KeycloakAdminService,
     private readonly storage: StorageService,
     private readonly activity: ProjectActivityService,
+    private readonly prisma?: PrismaService,
   ) {}
 
   async importArchive(
@@ -98,12 +134,24 @@ export class ProjectArchiveImportService {
 
       const metadataPath = join(extractDir, 'project.json');
       let exportedName = 'Imported Project';
+      let meta: ExportedProjectMeta | null = null;
       if (existsSync(metadataPath)) {
-        const parsed = JSON.parse(await readFile(metadataPath, 'utf8')) as {
-          name?: string;
-        };
-        if (typeof parsed.name === 'string' && parsed.name.trim()) {
-          exportedName = parsed.name.trim();
+        try {
+          meta = JSON.parse(await readFile(metadataPath, 'utf8')) as ExportedProjectMeta;
+        } catch {
+          meta = null;
+        }
+        if (typeof meta?.name === 'string' && meta.name.trim()) {
+          exportedName = meta.name.trim();
+        }
+      }
+      let manifest: { databaseAcl?: unknown } | null = null;
+      const manifestPath = join(extractDir, 'manifest.json');
+      if (existsSync(manifestPath)) {
+        try {
+          manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+        } catch {
+          manifest = null;
         }
       }
 
@@ -122,24 +170,56 @@ export class ProjectArchiveImportService {
             userId,
           )
         : await this.projectsService.create(
-            { name: finalName!, teamId: body.teamId!.trim() },
+            // The source project's Data access settings come along (#318).
+            { name: finalName!, teamId: body.teamId!.trim(), dataAccess: exportedDataAccess(meta) as any },
             userId,
             'ZIP',
           );
 
       const warnings: string[] = [];
+      let rollbackCopy: string | null = null;
 
       const dumpPath = join(extractDir, 'database', 'dump.sql');
       if (existsSync(dumpPath)) {
-        await this.restoreDatabaseDump(project, dumpPath);
+        if (useExistingProject) {
+          // Overwrite: the database as it is now, saved before anything is written (#299).
+          rollbackCopy = await this.saveRollbackCopy(project, tmpRoot);
+        }
+        const flags = withDataAccessDefaults(
+          useExistingProject ? dataAccessFromRow(project) : exportedDataAccess(meta),
+        );
+        const scan = await scanDumpFile(dumpPath);
+        const withAcl = dumpCarriesAcl(manifest, scan.hasAcl);
+        await this.restoreDatabaseDump(project, dumpPath, tmpRoot, {
+          sourceOwner: typeof meta?.dbUser === 'string' ? meta.dbUser : null,
+          withAcl,
+          overwrite: useExistingProject,
+          relations: scan.relations,
+          autoGrantNewTables: flags.autoGrantNewTables,
+        });
+        if (!withAcl) {
+          warnings.push(
+            'This backup was taken before table privileges were included in backups: restored tables received the project\'s default API grants. Check Settings → Data access and your table grants.',
+          );
+        }
       } else {
         warnings.push('database/dump.sql not found in archive, database restore skipped.');
       }
 
       const authUsersPath = join(extractDir, 'auth', 'users.json');
       if (existsSync(authUsersPath)) {
-        await this.restoreAuthUsers(project.keycloakRealm, authUsersPath, warnings);
+        const restored = await this.restoreAuthUsers(project.keycloakRealm, authUsersPath, warnings);
+        if (restored > 0) {
+          warnings.push(
+            `${restored} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Send password reset).`,
+          );
+        }
       }
+
+      if (!useExistingProject) {
+        await this.restoreRealtimeBindings(project.id, meta, warnings);
+      }
+      warnings.push('Flows, webhooks and secrets are not part of a backup; recreate them in the restored project.');
 
       const storageRoot = join(extractDir, 'storage');
       const bucketsPath = join(storageRoot, 'buckets.json');
@@ -152,9 +232,11 @@ export class ProjectArchiveImportService {
         kind: ProjectActivityKind.PROJECT_ZIP_IMPORTED,
         title: 'Project ZIP imported',
         detail: warnings.length ? `${warnings.length} warning(s)` : null,
+        ...(rollbackCopy ? { metadata: { rollbackCopy } } : {}),
       });
 
       return {
+        rollbackCopy,
         project: { id: project.id, name: project.name, slug: project.slug },
         importedName: exportedName,
         appliedName: useExistingProject ? project.name : finalName!,
@@ -168,6 +250,11 @@ export class ProjectArchiveImportService {
     }
   }
 
+  /**
+   * Replay the dump as the project's own role (#318, #299): privileges mapped onto this
+   * project's roles, no default grants on the restored tables, and on an overwrite the
+   * relations the backup does not have dropped first. See archive-restore-sql.ts.
+   */
   private async restoreDatabaseDump(
     project: {
       dbHost: string;
@@ -177,36 +264,113 @@ export class ProjectArchiveImportService {
       dbName: string;
     },
     dumpPath: string,
+    workDir: string,
+    opts: {
+      sourceOwner: string | null;
+      withAcl: boolean;
+      overwrite: boolean;
+      autoGrantNewTables: boolean;
+      relations: string[];
+    },
   ) {
+    const owner = project.dbUser.replace(/[^a-z0-9_]/g, '');
+    const before: string[] = [];
+    const after: string[] = [];
+    if (opts.overwrite) {
+      before.push(renderDropExtraRelationsSql(opts.relations));
+    }
+    if (opts.withAcl) {
+      before.push(renderRestorePreamble(owner));
+      after.push(renderDefaultGrantsSql(owner, opts.autoGrantNewTables));
+    }
+    const scriptPath = join(workDir, 'restore.sql');
+    await writeRestoreScript(dumpPath, scriptPath, {
+      sourceOwner: opts.sourceOwner,
+      targetOwner: owner,
+      before,
+      after,
+    });
     await execFileAsync(
       'psql',
-      [
-        '--host',
-        project.dbHost,
-        '--port',
-        String(project.dbPort),
-        '--username',
-        project.dbUser,
-        '--dbname',
-        project.dbName,
-        '--file',
-        dumpPath,
-      ],
+      buildRestorePsqlArgs(
+        { host: project.dbHost, port: project.dbPort, user: project.dbUser, dbName: project.dbName },
+        scriptPath,
+      ),
       {
         env: {
           ...process.env,
           PGPASSWORD: project.dbPassword,
           PGCONNECT_TIMEOUT: '10',
         },
+        maxBuffer: 16 * 1024 * 1024,
       },
     );
+  }
+
+  /**
+   * The rollback point of an overwrite: a plain archive of the current database in the
+   * exports bucket, listed under Cloud Backups like any export. No copy, no restore.
+   */
+  private async saveRollbackCopy(
+    project: { id: string; slug?: string; dbHost: string; dbPort: number; dbUser: string; dbPassword: string; dbName: string },
+    workDir: string,
+  ): Promise<string> {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const dir = join(workDir, 'rollback');
+    await mkdir(join(dir, 'database'), { recursive: true });
+    const dumpOut = join(dir, 'database', 'dump.sql');
+    const login = resolveDumpLogin(project, adminLoginFromEnv());
+    try {
+      await execFileAsync('pg_dump', buildExportDumpArgs(login, project.dbName, dumpOut), {
+        env: { ...process.env, PGPASSWORD: login.password, PGCONNECT_TIMEOUT: '10' },
+        maxBuffer: 16 * 1024 * 1024,
+      });
+    } catch (err: any) {
+      throw new InternalServerErrorException(
+        `A copy of the current database could not be saved before the restore, so nothing was changed (${dumpFailureReason(err, [login.password, project.dbPassword])}).`,
+      );
+    }
+    const zip = new AdmZip();
+    zip.addLocalFile(dumpOut, 'database');
+    zip.addFile(
+      'manifest.json',
+      Buffer.from(
+        JSON.stringify(
+          { formatVersion: 1, exportedAt: new Date().toISOString(), projectId: project.id, databaseAcl: true, rollbackCopy: true },
+          null,
+          2,
+        ),
+      ),
+    );
+    const zipPath = join(dir, 'rollback.zip');
+    zip.writeZip(zipPath);
+    const key = `${project.id}/pre-restore-${project.slug || 'project'}-${stamp}.zip`;
+    await this.storage.uploadPlatformFileFromPath(ROLLBACK_BUCKET, key, zipPath, 'application/zip');
+    return key;
+  }
+
+  /** Realtime switches of the source project (`project.json`), for a restore as a new project. */
+  private async restoreRealtimeBindings(projectId: string, meta: ExportedProjectMeta | null, warnings: string[]) {
+    const bindings = (meta?.realtimeBindings ?? []).filter(
+      (b): b is { kind: string; entity: string } =>
+        (b?.kind === 'table' || b?.kind === 'collection') && typeof b.entity === 'string' && !!b.entity.trim(),
+    );
+    if (!bindings.length || !this.prisma) return;
+    try {
+      await this.prisma.realtimeBinding.createMany({
+        data: bindings.map((b) => ({ projectId, kind: b.kind, entity: b.entity })),
+        skipDuplicates: true,
+      });
+    } catch {
+      warnings.push('Realtime settings could not be restored; enable realtime on your tables again.');
+    }
   }
 
   private async restoreAuthUsers(
     realmName: string,
     authUsersPath: string,
     warnings: string[],
-  ) {
+  ): Promise<number> {
     const raw = await readFile(authUsersPath, 'utf8');
     const users = JSON.parse(raw) as Array<{
       email?: string;
@@ -215,8 +379,9 @@ export class ProjectArchiveImportService {
       lastName?: string;
       enabled?: boolean;
     }>;
-    if (!Array.isArray(users)) return;
+    if (!Array.isArray(users)) return 0;
 
+    let restored = 0;
     for (const u of users) {
       if (!u.email?.trim()) continue;
       const tempPassword = `Bf-${randomBytes(8).toString('hex')}`;
@@ -228,10 +393,12 @@ export class ProjectArchiveImportService {
           lastName: u.lastName?.trim(),
           password: tempPassword,
         });
+        restored++;
       } catch {
         warnings.push(`Auth user skipped: ${u.email}`);
       }
     }
+    return restored;
   }
 
   private async restoreStorage(
@@ -300,5 +467,19 @@ export class ProjectArchiveImportService {
     }
     return files;
   }
+}
+
+
+/** A project row's Data access flags (only the columns that are present). */
+function dataAccessFromRow(row: {
+  dataApiEnabled?: boolean | null;
+  autoGrantNewTables?: boolean | null;
+  rlsOnNewTables?: boolean | null;
+}): Partial<DataAccessFlags> {
+  const out: Partial<DataAccessFlags> = {};
+  if (typeof row.dataApiEnabled === 'boolean') out.dataApi = row.dataApiEnabled;
+  if (typeof row.autoGrantNewTables === 'boolean') out.autoGrantNewTables = row.autoGrantNewTables;
+  if (typeof row.rlsOnNewTables === 'boolean') out.rlsOnNewTables = row.rlsOnNewTables;
+  return out;
 }
 

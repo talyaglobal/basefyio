@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { escapeLike } from '../../common/utils/escape-like';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
@@ -325,6 +325,55 @@ export class ObservabilityService {
   }
 
   private static readonly AUDIT_PAGE_MAX = 100;
+  /** Time budget of the exact count; past it the estimate is used. */
+  private static readonly AUDIT_COUNT_TIMEOUT_MS = 3_000;
+  /** Time budget of one page of rows (index on created_at: normally milliseconds). */
+  private static readonly AUDIT_ROWS_TIMEOUT_MS = 10_000;
+
+  /**
+   * Run `fn` in a transaction with a local statement_timeout, so a slow audit query
+   * fails fast instead of holding a pool connection until the proxy gives up.
+   * Without `$transaction` (unit tests) it runs on the client directly.
+   */
+  private async withStatementTimeout<T>(ms: number, fn: (tx: PrismaService) => Promise<T>): Promise<T> {
+    const prisma: any = this.prisma;
+    if (typeof prisma.$transaction !== 'function') return fn(this.prisma);
+    return prisma.$transaction(
+      async (tx: any) => {
+        await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${Math.floor(ms)}`);
+        return fn(tx);
+      },
+      { timeout: ms + 2_000, maxWait: 5_000 },
+    );
+  }
+
+  /** Exact count within the time budget, else the table estimate (unfiltered) or null. */
+  private async boundedAuditCount(
+    where: Record<string, unknown>,
+    unfiltered: boolean,
+  ): Promise<{ total: number | null; exact: boolean }> {
+    try {
+      const total = await this.withStatementTimeout(ObservabilityService.AUDIT_COUNT_TIMEOUT_MS, (tx) =>
+        tx.auditLog.count({ where }),
+      );
+      return { total, exact: true };
+    } catch (err: any) {
+      this.logger.warn(`Audit log count over budget, using an estimate: ${err?.message ?? err}`);
+    }
+    if (unfiltered) {
+      try {
+        const rows: Array<{ n: number | bigint | null }> = await (this.prisma as any).$queryRawUnsafe(
+          `SELECT reltuples::bigint AS n FROM pg_class WHERE oid = 'audit_logs'::regclass`,
+        );
+        const n = Number(rows?.[0]?.n ?? 0);
+        if (n > 0) return { total: n, exact: false };
+      } catch {
+        // fall through to the lower bound
+      }
+    }
+    // Unknown: the page works it out from what it reads.
+    return { total: null, exact: false };
+  }
 
   async listAuditLogs(opts: {
     page?: number;
@@ -393,25 +442,47 @@ export class ObservabilityService {
       where.AND = andConditions;
     }
 
-    const total = await this.prisma.auditLog.count({ where });
-    const totalPages = Math.ceil(total / take);
-    const page = Math.min(Math.max(opts.page ?? 1, 1), Math.max(totalPages, 1));
+    // An exact count over millions of rows took longer than the proxy waits, so the
+    // page answered 503 and never loaded (#304). The count gets a time budget; past it
+    // the planner's estimate is shown instead (`totalExact: false`).
+    const counted = await this.boundedAuditCount(where, !opts.search && andConditions.length === 1);
+    let total = counted.total ?? 0;
+    let totalPages = Math.max(Math.ceil(total / take), 1);
+    const requested = Math.max(opts.page ?? 1, 1);
+    const page = counted.total === null ? requested : Math.min(requested, totalPages);
     const skip = (page - 1) * take;
     // A deep offset walks every skipped row; in the second half read from the oldest end instead.
-    const fromOldest = skip > total / 2;
-    const size = Math.min(take, total - skip);
-    let rows = await this.prisma.auditLog.findMany({
-      where,
-      orderBy: { createdAt: fromOldest ? 'asc' : 'desc' },
-      take: Math.max(size, 0),
-      skip: fromOldest ? total - skip - size : skip,
-    });
+    // Only with an exact total: from an estimate the offset from the oldest end would be wrong.
+    const fromOldest = counted.exact && skip > total / 2;
+    const size = counted.exact ? Math.min(take, total - skip) : take;
+    let rows: AuditLog[];
+    try {
+      rows = await this.withStatementTimeout(ObservabilityService.AUDIT_ROWS_TIMEOUT_MS, (tx) =>
+        tx.auditLog.findMany({
+          where,
+          orderBy: { createdAt: fromOldest ? 'asc' : 'desc' },
+          take: Math.max(size, 0),
+          skip: fromOldest ? total - skip - size : skip,
+        }),
+      );
+    } catch (err: any) {
+      this.logger.warn(`Audit log page could not be read: ${err?.message ?? err}`);
+      throw new ServiceUnavailableException(
+        'The audit log could not be read in time. Narrow the date range or the search and retry.',
+      );
+    }
     if (fromOldest) rows = rows.reverse();
+    if (counted.total === null) {
+      // No estimate for a filtered list: as far as this page reaches, plus one page when it is full.
+      total = skip + rows.length;
+      totalPages = page + (rows.length === take ? 1 : 0);
+    }
 
     const enriched = await this.attachUserLabelsToAuditLogs(rows);
     return {
       data: enriched,
       total,
+      totalExact: counted.exact,
       page,
       limit: take,
       totalPages,

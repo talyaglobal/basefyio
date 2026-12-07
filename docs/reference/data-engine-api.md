@@ -5,6 +5,22 @@ The Data Engine stores *entities* — schema-flexible JSON documents with a decl
 PostgreSQL. It is optional: with `DATA_ENGINE_PROVIDER=disabled` (the compose default) every
 route below answers 503.
 
+## Collections or entities?
+
+A project has two document stores, and they do not share data:
+
+- **NoSQL collections** (`/api/rest/v1/collections`, [collections-api.md](./collections-api.md)) are
+  JSONB tables in the project's own Postgres database (schema `nosql`). They are what the dashboard's
+  *New → NoSQL Collection* creates, work with the anon key under row-level security, and appear in
+  realtime and backups with the database.
+- **Data Engine entities** (this page) live in the operator's document store, carry a declared field
+  list, versions (`If-Match`), soft delete and vectors, and need the service key. The dashboard's
+  *New → Entity* creates one.
+
+A collection is not an entity: calling this API with a collection's name answers `503 Entity is not
+registered`. Pick collections for client-side access with policies; pick entities for server-side
+records with a schema, versioning and vector search.
+
 ## Authentication
 
 Service key (`apikey`) or a dashboard session; the anon key is refused — except the health
@@ -17,6 +33,7 @@ route, which any key may call.
 | GET | `/api/v1/projects/:projectId/entities` | service | list entity definitions |
 | POST | `/api/v1/projects/:projectId/entities` | service | define an entity |
 | GET | `/api/v1/projects/:projectId/entities/:entity` | service | one definition (404 `Entity "<name>" not found`) |
+| DELETE | `/api/v1/projects/:projectId/entities/:entity` | service | delete an empty entity (204; 409 while it holds documents) |
 | POST | `/api/v1/projects/:projectId/data/:entity` | service | create a record |
 | GET | `/api/v1/projects/:projectId/data/:entity` | service | query records |
 | GET | `/api/v1/projects/:projectId/data/:entity/:id` | service | one record |
@@ -72,6 +89,17 @@ or entity is never touched), answers `204`, `404` when no such document exists, 
 without it (MongoDB and PostgreSQL support it). Without `purge` (or with `purge=false`) the delete stays a soft
 delete that `restore` can undo. Every purge is recorded in the audit log as `data.document.purged` (severity
 HIGH; a refused attempt as `data.document.purged.failed`).
+
+Filters are objects: a literal value means equality (`{ "status": "active" }`), and an operator object
+applies one or more operators to a field path (`{ "age": { "$gte": 18, "$lt": 65 } }`, nested paths as
+`"address.city"`). Operators: `$eq`, `$ne` (`$neq`), `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`,
+`$contains`, `$containsAny`, `$exists` (boolean), `$regex`, `$iregex`, `$like`, `$ilike`; combine with
+`$and`, `$or` (arrays of filters) and `$not`. An unknown operator is a `400` naming it.
+
+`PATCH data/:entity/:id` merges **top-level** fields only: sending `{ "address": { "city": "Izmir" } }`
+replaces the whole `address` object, so send every nested field you want to keep (or use `PUT`).
+There is no field projection: a record always comes back whole. For a count, read `total` from a list
+call with `limit=1`.
 
 Querying `GET data/:entity` takes JSON-encoded parameters `filter` (an object matched against
 the document), `sort` (`{ "path": "createdAt", "direction": "desc" }`), `limit` (1 to 1000), `offset` or `cursor` (the `nextCursor` of the previous page; not both), and

@@ -1,5 +1,6 @@
 'use client';
 
+import { customerPlanLabel } from '@/lib/plan-label';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -238,7 +239,7 @@ export function CreateProjectDialog({
   reimportMode = 'full',
 }: CreateProjectDialogProps) {
   const router = useRouter();
-  const { teams } = useDashboard();
+  const { teams, profile } = useDashboard();
   const [view, setView] = useState<DialogView>('db-type');
   // Where the project lands: the active team unless the person picks another here.
   const [targetTeamId, setTargetTeamId] = useState(teamId);
@@ -268,6 +269,8 @@ export function CreateProjectDialog({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
+  // Seconds since "Create project" was pressed; the dialog says what is happening meanwhile (#348, #331).
+  const [createElapsed, setCreateElapsed] = useState(0);
   const orgNoun = useOrgNoun();
   // The `create` view's options. An empty password means the server generates one.
   const [dbPassword, setDbPassword] = useState('');
@@ -714,6 +717,9 @@ export function CreateProjectDialog({
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
+    setCreateElapsed(0);
+    const started = Date.now();
+    const ticker = setInterval(() => setCreateElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
     try {
       const relational = (databaseType ?? 'RELATIONAL') === 'RELATIONAL';
       const project = await api.projects.create({
@@ -765,6 +771,7 @@ export function CreateProjectDialog({
           'Creating the project is taking longer than expected. Check the project list before trying again; it may still appear.',
       );
     } finally {
+      clearInterval(ticker);
       setLoading(false);
     }
   }
@@ -1308,8 +1315,8 @@ export function CreateProjectDialog({
                         <SelectItem key={t.id} value={t.id}>
                           <span className="flex items-center gap-2">
                             <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{t.name}</span>
-                            {t.plan?.displayName && (
-                              <Badge variant="secondary" className="text-[10px]">{t.plan.displayName}</Badge>
+                            {customerPlanLabel(t.plan, profile?.role === 'ROOT') && (
+                              <Badge variant="secondary" className="text-[10px]">{customerPlanLabel(t.plan, profile?.role === 'ROOT')}</Badge>
                             )}
                           </span>
                         </SelectItem>
@@ -1397,7 +1404,7 @@ export function CreateProjectDialog({
 
               {targetTeam && (
                 <ProjectPlanSummary
-                  planDisplayName={targetTeam.plan?.displayName ?? null}
+                  planDisplayName={customerPlanLabel(targetTeam.plan, profile?.role === 'ROOT')}
                   limits={planLimits}
                   compute={computeTierOptions.find((t) => t.id === computeTier) ?? null}
                 />
@@ -1507,8 +1514,32 @@ export function CreateProjectDialog({
                 </div>
               )}
 
+              {loading && (
+                <div
+                  className="space-y-1 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground"
+                  role="status"
+                  aria-live="polite"
+                  data-testid="create-project-progress"
+                >
+                  <p className="font-medium text-foreground">
+                    {createElapsed < 10
+                      ? 'Creating the database…'
+                      : createElapsed < 25
+                        ? 'Setting up authentication and API keys…'
+                        : createElapsed < 60
+                          ? 'Applying the starting schema and access settings…'
+                          : 'Still working: a busy server can take a few minutes.'}{' '}
+                    ({createElapsed}s)
+                  </p>
+                  <p>
+                    This usually takes 20 to 60 seconds. Keep this window open: you are taken to the project when it is
+                    ready, and it appears in your project list. Do not press Create again.
+                  </p>
+                </div>
+              )}
+
               <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={() => setView('db-type')}>
+                <Button type="button" variant="outline" onClick={() => setView('db-type')} disabled={loading}>
                   Back
                 </Button>
                 <Button
