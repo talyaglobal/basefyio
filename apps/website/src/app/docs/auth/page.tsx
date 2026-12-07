@@ -140,6 +140,35 @@ await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@ex
         that account, and after five wrong codes the user has to request a new one.
       </p>
 
+      {/* ── Signing out ────────────────────────────────── */}
+      <h2 id="sign-out">Signing out</h2>
+      <p>
+        <code>signOut()</code> ends the session on the server too: the refresh token is revoked, so it cannot
+        mint new tokens. <code>{`{ scope: 'others' }`}</code> signs out every other device,{" "}
+        <code>{`{ scope: 'global' }`}</code> every session including this one. The local session is cleared even
+        when the server cannot be reached.
+      </p>
+      <pre><code>{`await bf.auth.signOut()
+await bf.auth.signOut({ scope: 'others' })`}</code></pre>
+
+      {/* ── Anonymous users ────────────────────────────── */}
+      <h2 id="anonymous-users">Anonymous users</h2>
+      <p>
+        Let a visitor use your app before creating an account. Turn it on under Auth &gt; Settings
+        (&quot;Allow anonymous sign-in&quot;); until then the call is refused with 403. Each sign-in creates a
+        user named <code>anon_&lt;random&gt;</code>; the tokens carry the claim <code>is_anonymous</code>, so a
+        policy can tell these users apart. Sign-ins are rate-limited per client IP and per project per day (429).
+      </p>
+      <pre><code>{`const { data, error } = await bf.auth.signInAnonymously()
+bf.auth.isAnonymous()   // true
+
+// Later: keep the same user id and data, add an email and password
+await bf.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' })`}</code></pre>
+      <p>
+        A policy that keeps anonymous users read-only:{" "}
+        <code>{`coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false`}</code>.
+      </p>
+
       {/* ── Magic links ────────────────────────────────── */}
       <h2>Magic links (passwordless)</h2>
       <p>Email a one-time sign-in code, then exchange it for a session:</p>
@@ -292,6 +321,12 @@ if (!tokens) {
           <tr><td><code>POST /api/rest/v1/auth/refresh</code></td><td><code>{`{ refreshToken }`}</code></td><td>Refresh the access token</td></tr>
           <tr><td><code>GET /api/rest/v1/auth/me</code></td><td>—</td><td>Current user (Bearer token), with <code>provider</code> and <code>providers</code></td></tr>
           <tr><td><code>GET /api/rest/v1/auth/signin/:provider</code></td><td><code>?redirect_to=&amp;prompt=&amp;state=</code></td><td>Start a social-login redirect</td></tr>
+          <tr><td><code>POST /api/rest/v1/auth/signout</code></td><td><code>{`{ refreshToken }`}</code> or <code>{`{ scope: "others" | "global" }`}</code></td><td>End a session on the server (204)</td></tr>
+          <tr><td><code>POST /api/rest/v1/auth/signin/anonymous</code></td><td><code>{`{ captchaToken? }`}</code></td><td>Session without an account (off unless the project allows it)</td></tr>
+          <tr><td><code>POST /api/rest/v1/auth/anonymous/upgrade</code></td><td><code>{`{ email, password, firstName?, lastName? }`}</code></td><td>Turn the anonymous user into an email/password account (Bearer token)</td></tr>
+          <tr><td><code>POST /api/rest/v1/auth/mfa/enroll</code></td><td><code>{`{ challengeId? }`}</code></td><td>Start enrolling an authenticator app</td></tr>
+          <tr><td><code>POST /api/rest/v1/auth/mfa/verify-enrollment</code></td><td><code>{`{ code, challengeId? }`}</code></td><td>Confirm the first code; returns recovery codes</td></tr>
+          <tr><td><code>POST /api/rest/v1/auth/mfa/challenge</code></td><td><code>{`{ challengeId, code }`}</code></td><td>Finish a sign-in that asked for a second factor</td></tr>
           <tr><td><code>POST /api/rest/v1/auth/logout-url</code></td><td><code>{`{ redirectTo, idToken?, state? }`}</code></td><td>URL that ends the browser session</td></tr>
         </tbody>
       </table>
