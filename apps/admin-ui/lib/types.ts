@@ -4,7 +4,6 @@ export interface GitHubIntegration {
   repo?: string;
   branch?: string;
   repoUrl?: string;
-  token?: string;
 }
 
 export interface VercelIntegration {
@@ -13,7 +12,6 @@ export interface VercelIntegration {
   projectName?: string;
   projectUrl?: string;
   dashboardUrl?: string;
-  token?: string;
   teamId?: string;
 }
 
