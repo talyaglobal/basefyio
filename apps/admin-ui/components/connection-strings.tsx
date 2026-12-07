@@ -170,11 +170,12 @@ ${stack} (use the env names above; do not rename keys unless the framework stric
 
 ## 4) REST / basefyio API
 - **JS/TS (preferred):** use **basefyio-js** \`createClient\` with the env block; use \`basefyio.from(...)\` for tables and \`basefyio.auth\` for auth.
-- **Raw HTTP:** send headers \`apikey\` and \`x-project-id\` with PROJECT_ID per API docs.
+- **Existing supabase-js / postgrest-js code** keeps working: the REST API answers in the PostgREST format when it sees their headers. Do not rewrite it; point it at the API URL and use the anon key. basefyio-js is preferred for new code.
+- **Raw HTTP:** send the \`apikey\` header with the project's anon or service key, per API docs.
 - Service role key: server-side only; never expose to client bundles or public repos.
 
 ## 5) External database tools
-The user can also connect to their basefyio database from pgAdmin, DBeaver, DataGrip, TablePlus, or \`psql\` using the host, port, database, user, and password from DATABASE_URL. The database is always accessible — no VPN or tunnel needed.
+The user can also connect to their basefyio database from pgAdmin, DBeaver, DataGrip, TablePlus, or \`psql\` using the host, port, database, user, and password from DATABASE_URL. The database is reachable over the internet; if the project restricts direct connections (Settings > Network access), connect from an allowed address.
 
 ## 6) Official documentation
 - Docs home: https://docs.basefyio.com
@@ -191,7 +192,7 @@ If the browser blocks the API origin, fix connect-src / CORS or use a same-origi
 - Change DATABASE_URL or DIRECT_URL to localhost
 - Echo full secrets in your reply
 - Invent fake values or commit .env to git
-- Install Supabase CLI or point Supabase clients at basefyio URLs`;
+- Install the Supabase CLI or run a local Supabase stack`;
 }
 
 function CopyBlock({
