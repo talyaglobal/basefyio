@@ -306,7 +306,13 @@ export class ApiClient {
     description?: string;
     teamId: string;
   }) {
-    const { data } = await this.client.post('/api/projects', projectData);
+    // Creating a project provisions a database and an auth realm; on a busy
+    // server that has taken well over the 30 s default (83 s on 2026-12-07,
+    // when the CLI gave up and printed "Could not connect" for a project that
+    // was in fact created). Give it three minutes.
+    const { data } = await this.client.post('/api/projects', projectData, {
+      timeout: 180_000,
+    });
     return data;
   }
 
@@ -607,6 +613,15 @@ export async function handleApiError(error: any): Promise<never> {
         }
         process.exit(1);
       }
+    } else if (error.request && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')) {
+      // The server was reached but did not answer in time; the request may
+      // still complete, so a blind retry can hit "name already exists".
+      console.error(chalk.red('The basefyio API took too long to answer.'));
+      console.error(
+        chalk.yellow(
+          'The operation may still have finished on the server. Check the dashboard or run `bf projects` before retrying.',
+        ),
+      );
     } else if (error.request) {
       console.error(chalk.red('Network error: Could not connect to basefyio API'));
       console.error(chalk.yellow(`Make sure the API is running at: ${getApiUrl()}`));
