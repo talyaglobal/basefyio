@@ -93,6 +93,35 @@ export function hardReload(): void {
   window.location.reload();
 }
 
+const NAV_INTENT_MS = 10_000;
+let navIntent: { href: string; at: number } | null = null;
+
+/** Remembers the same-origin link the user just clicked, so a skew reload can still arrive there. */
+export function rememberNavigation(href: string): void {
+  navIntent = { href, at: Date.now() };
+}
+
+/**
+ * Reload after skew: when the user had just clicked an internal link (the chunk for that page
+ * failed, so the URL never changed), go to that page; otherwise reload the current URL.
+ */
+function reloadTowardIntent(): void {
+  const intent = navIntent;
+  navIntent = null;
+  if (intent && Date.now() - intent.at < NAV_INTENT_MS) {
+    try {
+      const url = new URL(intent.href, window.location.href);
+      if (url.origin === window.location.origin) {
+        window.location.assign(url.href);
+        return;
+      }
+    } catch {
+      /* fall through to a plain reload */
+    }
+  }
+  hardReload();
+}
+
 /**
  * Reacts to an error: returns 'none' when it is not a skew error, otherwise reloads once
  * ('reload') or shows the new-version banner ('banner'). Never touches tokens or the session.
@@ -108,7 +137,7 @@ export function recoverFromKnownSkew(): SkewAction {
   const now = Date.now();
   const action = planSkewRecovery({ buildId: CLIENT_BUILD_ID, storage, dirty: hasUnsavedInput(), now });
   if (action === 'reload' && markSkewReload(storage, CLIENT_BUILD_ID, now)) {
-    hardReload();
+    reloadTowardIntent();
     return 'reload';
   }
   announceNewVersion();
