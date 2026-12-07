@@ -93,11 +93,54 @@ export class UsageService {
       this.counters.get(this.bandwidthKey(teamId)),
     ]);
 
+    const footprint = await this.billableFootprint(teamId);
+
     return {
       ...usage,
+      // File storage and database size are the sum of the project rows Billing lists
+      // (#180, #69): a project moved to the trash or deactivated stops counting at
+      // once, instead of when the next six-hourly measurement rewrites the team total.
+      ...(footprint ?? {}),
       apiRequestsMonth: usage.apiRequestsMonth + parseInt(apiReqs || '0', 10),
       bandwidthMonth: usage.bandwidthMonth + BigInt(bw || '0'),
     };
+  }
+
+  /**
+   * Stored file storage and database size of the team's billable (ACTIVE/PAUSED)
+   * projects: the same rows, measured by the same passes, that the Billing project
+   * table and the project Overview show. Null when the sum cannot be read, so the
+   * caller keeps the team snapshot rather than reporting zero.
+   */
+  async billableFootprint(teamId: string): Promise<{ storageBytes: bigint; dbSizeBytes: bigint } | null> {
+    try {
+      const agg = await this.prisma.projectUsage.aggregate({
+        where: { project: { teamId, status: { in: [...BILLABLE_STATUSES] } } },
+        _sum: { storageBytes: true, dbSizeBytes: true },
+      });
+      return {
+        storageBytes: agg._sum.storageBytes ?? BigInt(0),
+        dbSizeBytes: agg._sum.dbSizeBytes ?? BigInt(0),
+      };
+    } catch (err: any) {
+      this.logger.warn(`Could not sum project usage for team ${teamId}: ${err.message}`);
+      return null;
+    }
+  }
+
+  /**
+   * Record bytes just written to a project's buckets on its stored storage figure, so
+   * the next upload's quota check sees them (#322). Measured passes overwrite the
+   * figure with the real total, which also corrects an overwrite counted twice.
+   */
+  async addStorageBytes(projectId: string, teamId: string, bytes: number): Promise<void> {
+    if (!Number.isFinite(bytes) || bytes <= 0) return;
+    const inc = BigInt(Math.round(bytes));
+    await this.prisma.projectUsage.upsert({
+      where: { projectId },
+      update: { storageBytes: { increment: inc } },
+      create: { projectId, teamId, storageBytes: inc },
+    });
   }
 
   /** Per-project counters that have not been flushed to the database yet. */

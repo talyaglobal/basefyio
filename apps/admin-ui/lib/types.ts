@@ -2087,6 +2087,16 @@ export interface TeamCostReport {
   totals: { amountUsd: number; projectedUsd: number };
   /** What the listed projects metered this period. */
   metered: { apiRequests: number; bandwidthBytes: number };
+  /**
+   * The Usage card read in the same request, split into the rows, projects in the
+   * trash or deactivated, and the rest. Null when the team usage could not be read.
+   */
+  reconciliation?: {
+    team: { apiRequests: number; bandwidthBytes: number; storageBytes: number; dbSizeBytes: number };
+    rows: { apiRequests: number; bandwidthBytes: number; storageBytes: number; dbSizeBytes: number };
+    inactive: { projects: number; apiRequests: number; bandwidthBytes: number };
+    other: { apiRequests: number; bandwidthBytes: number };
+  } | null;
   rates: CustomerRates;
   storagePending: boolean;
 }

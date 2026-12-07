@@ -98,6 +98,17 @@ nothing is ever deleted for you.
 With no paid period running, the cheaper plan is bought at once like any other plan change.
 Choosing another paid plan, moving to Free or `resume` replaces or undoes the scheduled change.
 
+## Usage and project costs agree
+
+`usage` and `project-costs` read the same figures. File storage and database size on `usage` are
+the sum of the billable (active or paused) projects that `project-costs` lists, so a project moved
+to the trash or deactivated stops counting toward them at once; the upload quota uses the same
+sum, and every stored upload is added to it straight away (the six-hourly measurement then
+replaces it with the measured total). API requests and traffic are counted per organization:
+`project-costs` returns `reconciliation` with the `usage` figures (`team`), the listed projects
+(`rows`), projects in the trash or deactivated (`inactive`) and the rest (`other`: projects
+permanently deleted or moved to another organization), so `rows + inactive + other = team`.
+
 ## Example
 
 ```bash

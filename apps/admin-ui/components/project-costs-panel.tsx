@@ -134,9 +134,22 @@ export function ProjectCostsPanel({
 
   const { period, projects, totals, rates } = report;
   const progress = Math.round(period.elapsedFraction * 100);
-  // Usage counts every call made for the team; project rows only those tied to a live project.
-  const otherRequests = teamUsage ? Math.max(0, teamUsage.apiRequests - report.metered.apiRequests) : 0;
-  const otherBytes = teamUsage ? Math.max(0, teamUsage.bandwidthBytes - report.metered.bandwidthBytes) : 0;
+  // The server splits the Usage card against the rows in one read (#180); the
+  // client-side difference is only the fallback for an older API.
+  const rec = report.reconciliation ?? null;
+  const inactive = rec?.inactive ?? { projects: 0, apiRequests: 0, bandwidthBytes: 0 };
+  const otherRequests = rec
+    ? rec.other.apiRequests
+    : teamUsage
+      ? Math.max(0, teamUsage.apiRequests - report.metered.apiRequests)
+      : 0;
+  const otherBytes = rec
+    ? rec.other.bandwidthBytes
+    : teamUsage
+      ? Math.max(0, teamUsage.bandwidthBytes - report.metered.bandwidthBytes)
+      : 0;
+  const hasInactive = inactive.apiRequests > 0 || inactive.bandwidthBytes > 0;
+  const hasOther = otherRequests > 0 || otherBytes > 0;
 
   return (
     <div data-tour="billing-project-costs" className="rounded-xl border bg-card p-6">
@@ -261,7 +274,26 @@ export function ProjectCostsPanel({
                       onToggle={() => toggle(p.projectId)}
                     />
                   ))}
-                  {(otherRequests > 0 || otherBytes > 0) && (
+                  {hasInactive && (
+                    <tr className="border-b align-top">
+                      <td className="py-3 pr-3">
+                        <div className="font-medium text-foreground">
+                          Projects in the trash or deactivated ({inactive.projects})
+                        </div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          {[
+                            inactive.apiRequests > 0 ? `${inactive.apiRequests.toLocaleString('en-US')} requests` : null,
+                            inactive.bandwidthBytes > 0 ? `${formatBytes(inactive.bandwidthBytes)} of traffic` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                      </td>
+                      <td className="py-3 pr-3 text-right tabular-nums text-muted-foreground">—</td>
+                      <td className="py-3 text-right tabular-nums text-muted-foreground">—</td>
+                    </tr>
+                  )}
+                  {hasOther && (
                     <tr className="border-b align-top">
                       <td className="py-3 pr-3">
                         <div className="font-medium text-foreground">Other usage</div>
@@ -296,12 +328,13 @@ export function ProjectCostsPanel({
                   </tr>
                 </tfoot>
               </table>
-              {(otherRequests > 0 || otherBytes > 0) && (
+              {(hasInactive || hasOther) && (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Other usage is the difference between the organization&apos;s Usage card and the project rows:
-                  usage this period of projects that have since been permanently deleted or moved to another
-                  organization. It counts toward your plan limits like any other usage but is not priced in this
-                  table.
+                  The rows above add up to the organization&apos;s Usage card. Requests and traffic this period of
+                  projects in the trash or deactivated
+                  {hasOther ? ', and of projects since permanently deleted or moved to another organization (Other usage),' : ''}{' '}
+                  count toward your plan limits but are not priced in this table. Their file storage and database
+                  size do not count: only listed projects add to those figures.
                 </p>
               )}
             </div>
