@@ -79,6 +79,9 @@ Service key, or a dashboard session. The anon key is refused.
 | POST | `/api/projects/:projectId/collections/:collectionName/indexes` | service | body `{ "fieldPath": "status" }` — index a document field |
 
 Collection names must match `^[A-Za-z_][A-Za-z0-9_]*$` (400 `Invalid collection name`).
+
+In the dashboard, deleting a document (the row's trash icon or a bulk delete) asks for confirmation
+first; the API deletes at once and permanently (collections have no soft delete).
 A collection may not share its name with a table in `public` of the same project, and a table
 (created from the dashboard, the table API or Sheet to App) may not share its name with a
 collection; the check ignores case. Either answers 400 (`A table named "orders" already exists in

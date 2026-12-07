@@ -308,6 +308,14 @@ export function CollectionDocumentsPanel({
   }
 
   async function handleDeleteDoc(docId: string) {
+    // A collection document is gone for good: ask first, like a SQL row delete (#175).
+    const ok = await confirmDialog({
+      title: 'Delete document?',
+      description: `Document ${docId} in "${collectionName}" will be deleted permanently.`,
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.projects.deleteDocument(projectId, collectionName, docId);
       toast.success('Document deleted');
