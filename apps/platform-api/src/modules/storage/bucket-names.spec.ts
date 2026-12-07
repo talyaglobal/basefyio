@@ -120,6 +120,8 @@ function sourceFiles(dir: string): string[] {
 /** `bf-…` identifiers that are not buckets (Keycloak realm, MinIO access key of a dedicated store). */
 const NOT_BUCKETS: Array<[file: string, snippet: string]> = [
   ['modules/projects/projects.service.ts', 'const realmName = `bf-${slug}`'],
+  // The create plan (#287) names the Keycloak realm up front so the database and the realm can be built side by side.
+  ['modules/projects/projects.service.ts', 'realmName: `bf-${names.slug}`'],
   ['modules/infrastructure/infrastructure.service.ts', 'const accessKey = `bf-${opts.teamSlug}`'],
 ];
 
