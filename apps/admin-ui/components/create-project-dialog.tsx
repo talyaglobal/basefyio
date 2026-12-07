@@ -1322,6 +1322,22 @@ export function CreateProjectDialog({
                 </FormRow>
               )}
 
+              {atProjectLimit && planLimits && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive"
+                  data-testid="project-limit-reached"
+                >
+                  {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of{' '}
+                  {planLimits.maxProjects} projects on the {planLimits.displayName} plan, so a new project cannot be
+                  created.{' '}
+                  <a href="/dashboard/billing" className="font-medium underline underline-offset-2">
+                    Upgrade on Billing
+                  </a>{' '}
+                  or delete a project to make room.
+                </div>
+              )}
+
               {githubStatus?.oauthConfigured && (
                 <FormRow label="GitHub" hint="Optional">
                   {githubStatus.connected && !githubStatus.expired ? (
@@ -1488,22 +1504,6 @@ export function CreateProjectDialog({
                       {targetTeam.name} has {targetTeam.projectCount} of {freePlanMaxProjects}.
                     </p>
                   )}
-                </div>
-              )}
-
-              {atProjectLimit && planLimits && (
-                <div
-                  role="alert"
-                  className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive"
-                  data-testid="project-limit-reached"
-                >
-                  {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of{' '}
-                  {planLimits.maxProjects} projects on the {planLimits.displayName} plan, so a new project cannot be
-                  created.{' '}
-                  <a href="/dashboard/billing" className="font-medium underline underline-offset-2">
-                    Upgrade on Billing
-                  </a>{' '}
-                  or delete a project to make room.
                 </div>
               )}
 
