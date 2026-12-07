@@ -18,6 +18,7 @@ import {
   isJsonBody,
   rewriteSupabasePaths,
 } from './common/middleware/supabase-paths.middleware';
+import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
@@ -28,21 +29,10 @@ async function bootstrap() {
   // add, which is what the rate limiters, sign-in audit and realtime keys use.
   app.set('trust proxy', trustedProxyHops());
 
-  // Supabase-compatible paths (`/auth/v1/…` at the root, `/api/p/<projectId>/…`),
-  // before anything reads the URL — see the middleware for the shapes.
-  app.use(rewriteSupabasePaths);
-
-  // Nest's own parsers keep req.rawBody (the app was created with rawBody: true); registering
-  // express.json() here instead made Nest skip its parser, and the Stripe webhook, which verifies
-  // the signature over the raw bytes, could never see a body.
-  //
-  // A storage upload (`POST|PUT /storage/v1/object/<bucket>/<path>`) is the file itself,
-  // streamed; when the file happens to be JSON the parser would swallow it before the
-  // route could stream it to the store. The `type` predicate leaves those bodies alone;
-  // the object routes that do take JSON (list, sign, move, copy, upload/sign) keep it.
-  app.useBodyParser('json', { limit: '10mb', type: isJsonBody });
-  app.useBodyParser('urlencoded', { extended: true, limit: '10mb', type: isFormBody });
-
+  // Security headers and CORS come first, before anything that can answer early: an
+  // error raised by a body parser (malformed JSON) must still carry
+  // Access-Control-Allow-Origin, or a browser reports "Failed to fetch" instead of
+  // the 400 (#333).
   app.use(
     helmet({
       hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
@@ -121,6 +111,23 @@ async function bootstrap() {
     ],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
+
+  // Supabase-compatible paths (`/auth/v1/…` at the root, `/api/p/<projectId>/…`),
+  // before anything reads the URL — see the middleware for the shapes.
+  app.use(rewriteSupabasePaths);
+
+  // Nest's own parsers keep req.rawBody (the app was created with rawBody: true); registering
+  // express.json() here instead made Nest skip its parser, and the Stripe webhook, which verifies
+  // the signature over the raw bytes, could never see a body.
+  //
+  // A storage upload (`POST|PUT /storage/v1/object/<bucket>/<path>`) is the file itself,
+  // streamed; when the file happens to be JSON the parser would swallow it before the
+  // route could stream it to the store. The `type` predicate leaves those bodies alone;
+  // the object routes that do take JSON (list, sign, move, copy, upload/sign) keep it.
+  app.useBodyParser('json', { limit: '10mb', type: isJsonBody });
+  app.useBodyParser('urlencoded', { extended: true, limit: '10mb', type: isFormBody });
+  // A body the parsers refuse answers JSON 400/413/415 here; Nest's filters never see it.
+  app.use(bodyParseErrorHandler);
 
   // The Codefyio marketplace adapter is served at the root `/_codefyio/*`
   // (per its spec), so it is excluded from the global `/api` prefix.

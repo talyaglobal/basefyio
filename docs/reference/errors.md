@@ -28,10 +28,17 @@ API never leaks a stack trace or a database error it did not choose to surface.
 | 403 | the credential is valid but not allowed here | `This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.`; `This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.`; `This API key does not belong to the requested project`; `API token is missing required scope(s): …`; `API tokens are not accepted on this route; it needs a dashboard session.`; `This API token is limited to another team.`; `Function "<fn>" is SECURITY DEFINER …`; `Not a member of this team`; `Self-signup is disabled for this project`; `Invite requires service_role key`; `Missing Authorization header` (a route that needs the end user's token) |
 | 404 | the named thing does not exist for this caller | `Project not found`; `Bucket "<name>" not found`; `Object "<key>" not found`; `Document "<id>" not found`; `Flow not found`; `User not found` |
 | 409 | conflict with existing state | `Email already registered`; `Email already in use`; `Bucket "<name>" already exists`; `User already exists in this project` |
-| 413 | body too large | JSON bodies above 10 MB; uploads above the storage limit are reported as 400 by the file validator |
+| 413 | body too large | JSON bodies above 10 MB (`code` `payload_too_large`); uploads above the storage limit are reported as 400 by the file validator |
 | 429 | rate limit | 300 requests per minute per IP on non-data routes (`ThrottlerException: Too Many Requests`) |
 | 500 | unexpected | `Internal server error` |
 | 503 | a dependency is down or a module is off | `Data Engine is temporarily unavailable …`; `Codefyio adapter is not configured` |
+
+## Malformed JSON
+
+A body sent as `Content-Type: application/json` that is not valid JSON is answered before
+any route runs: `400`, `{"statusCode":400,"message":"Request body is not valid JSON","code":"invalid_json"}`.
+Every error response, this one included, carries the CORS headers, so a browser sees the
+status and the body instead of a network error.
 
 ## Validation errors
 
