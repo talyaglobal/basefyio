@@ -127,7 +127,8 @@ export class IntegrationsService {
       repo: project.githubRepo,
       branch: project.githubBranch || 'main',
       repoUrl: `https://github.com/${project.githubOwner}/${project.githubRepo}`,
-      token: project.githubToken,
+      // The stored access token is never returned: any team member can read this status, and the
+      // dashboard does not need it (the server uses the token itself).
     };
   }
 
@@ -265,7 +266,7 @@ export class IntegrationsService {
       projectName,
       projectUrl: vp?.url || null,
       dashboardUrl,
-      token: project.vercelToken,
+      // The stored access token is never returned (see getGitHubStatus).
       teamId: project.vercelTeamId || undefined,
     };
   }
