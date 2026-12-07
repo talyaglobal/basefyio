@@ -15,6 +15,8 @@ import { toAuditEvent } from '../audit/audit-event';
 import { classifyHttpAudit } from './http-audit-class';
 import { auditAlertFor, isPlainRead, PlainReadLimiter, plainReadLimitFromEnv } from '../audit/audit-policy';
 import { PlatformAlertsService } from '../../modules/platform-alerts/platform-alerts.service';
+import { AuditLogWriterService } from '../db/audit-log-writer.service';
+import { randomUUID } from 'crypto';
 
 /** Query parameters that carry credentials; never stored in the audit log (#15). */
 const SECRET_QUERY_PARAMS = new Set(['access_token', 'token', 'apikey', 'api_key', 'refresh_token', 'id_token', 'ticket']);
@@ -48,7 +50,15 @@ export function redactedQuery(url: string): string | undefined {
 @Injectable()
 export class AuditLogInterceptor implements NestInterceptor {
   private readonly logger = new Logger('AuditLog');
-  private static readonly prisma = new PrismaClient();
+  /**
+   * The direct-insert path's own client (AUDIT_LOG_BATCH=off), created on first
+   * use: with batching on it is never built, so it opens no second pool.
+   */
+  private static prisma: PrismaClient | null = null;
+  private static client(): PrismaClient {
+    if (!AuditLogInterceptor.prisma) AuditLogInterceptor.prisma = new PrismaClient();
+    return AuditLogInterceptor.prisma;
+  }
 
   /**
    * The forwarder is optional so the interceptor still constructs on its own
@@ -58,6 +68,7 @@ export class AuditLogInterceptor implements NestInterceptor {
   constructor(
     @Optional() private readonly auditSink?: AuditSinkService,
     @Optional() private readonly alerts?: PlatformAlertsService,
+    @Optional() private readonly writer?: AuditLogWriterService,
   ) {}
 
   /** Successful plain GETs are kept at a bounded rate per actor (AUDIT_GET_LOG_PER_MINUTE, default 60; 0 = no limit). */
@@ -166,33 +177,41 @@ export class AuditLogInterceptor implements NestInterceptor {
       userAgent,
     };
 
+    const data = {
+      traceId: input.traceId,
+      actorUserId: input.actorUserId,
+      actorRole: input.actorRole,
+      action: input.action,
+      resourceType: classified.resourceType,
+      resourceId: classified.resourceId,
+      severity: classified.severity,
+      success: input.success,
+      beforeJson: beforeSnapshot,
+      afterJson: afterSnapshot,
+      metadataJson: {
+        latencyMs: input.latencyMs,
+        method: input.metadataJson?.method,
+        url: input.metadataJson?.url,
+        statusCode: input.metadataJson?.statusCode,
+        event: classified.event,
+        ipAddress,
+        userAgent,
+      } as Prisma.InputJsonValue,
+    };
+
     let row: { id: string; createdAt: Date } | null = null;
-    try {
-      row = await AuditLogInterceptor.prisma.auditLog.create({
-        data: {
-          traceId: input.traceId,
-          actorUserId: input.actorUserId,
-          actorRole: input.actorRole,
-          action: input.action,
-          resourceType: classified.resourceType,
-          resourceId: classified.resourceId,
-          severity: classified.severity,
-          success: input.success,
-          beforeJson: beforeSnapshot,
-          afterJson: afterSnapshot,
-          metadataJson: {
-            latencyMs: input.latencyMs,
-            method: input.metadataJson?.method,
-            url: input.metadataJson?.url,
-            statusCode: input.metadataJson?.statusCode,
-            event: classified.event,
-            ipAddress,
-            userAgent,
-          } as Prisma.InputJsonValue,
-        },
-      });
-    } catch (err: any) {
-      this.logger.warn(`Failed to persist audit log: ${err?.message || err}`);
+    if (this.writer?.enabled) {
+      // Batched (AUDIT_LOG_BATCH, default on): the id and time the column
+      // defaults would have set are set here, so the stored row is the same and
+      // the forwarded copy can still name it.
+      row = { id: randomUUID(), createdAt: new Date() };
+      this.writer.add({ ...data, ...row });
+    } else {
+      try {
+        row = await AuditLogInterceptor.client().auditLog.create({ data });
+      } catch (err: any) {
+        this.logger.warn(`Failed to persist audit log: ${err?.message || err}`);
+      }
     }
 
     // Forwarded whether or not the row was written: when the database is the

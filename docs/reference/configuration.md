@@ -103,6 +103,18 @@ are off unless set to exactly `true`.
 | `POSTGRES_PUBLIC_HOST` | unset → the pooler's external host | yes (`localhost`) / no | Host printed in a project's **direct** (non-pooled) connection string. |
 | `POSTGRES_PUBLIC_PORT` | unset → the pooler's external port | yes (`5433`) / no | Port printed in that string. |
 
+### Platform database load
+
+The API's own bookkeeping on the platform database, per replica. Each switch has a safe default and can be
+turned off on its own without a code change.
+
+| Variable | Default | Compose (dev / prod) | Purpose |
+|---|---|---|---|
+| `AUDIT_LOG_BATCH` | on | no / no | Writes the HTTP access audit rows (`audit_logs`) in batches: rows wait in a bounded in-memory buffer and go out as one multi-row `INSERT` every `AUDIT_LOG_BATCH_FLUSH_MS` or as soon as `AUDIT_LOG_BATCH_MAX_ROWS` are waiting, through the API's shared Prisma pool. Stored rows are unchanged (the API sets the same UUID id and creation time the column defaults would); a row appears up to one flush interval later. The buffer is drained on graceful shutdown (SIGTERM). A failed batch is retried row by row; after 3 consecutive row failures the rest of that batch is dropped and counted. `off` inserts one row per request, as before, on a separate Prisma client. |
+| `AUDIT_LOG_BATCH_MAX_ROWS` | `200` | no / no | Rows per `INSERT`, and the queue length that triggers an early flush (1–5000). |
+| `AUDIT_LOG_BATCH_FLUSH_MS` | `1000` | no / no | Longest time a row waits before it is written (50–60000). |
+| `AUDIT_LOG_BATCH_MAX_BUFFERED` | `10000` | no / no | Hard cap on waiting rows per replica. Past it the oldest rows are dropped, counted and reported in a warning (at most one line a minute) and in the minute stats line. A hard kill (SIGKILL, OOM) loses what is waiting, at most one flush interval of rows. |
+
 The production file runs the cluster image as `ghcr.io/${GHCR_OWNER}/basefyio-postgres:latest`; a digest pin is prepared next
 to that line but stays commented out until a planned maintenance window, because changing the reference recreates
 Postgres. See [image pinning](../ops/image-pinning.md).

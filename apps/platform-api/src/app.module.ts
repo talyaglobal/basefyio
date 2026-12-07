@@ -57,6 +57,7 @@ import {
 } from './modules/health/metrics.controller';
 import { MetricsModule } from './modules/health/metrics.module';
 import { AuditSinkModule } from './common/audit/audit-sink.module';
+import { DbLoadModule } from './common/db/db-load.module';
 import { ClusterModule } from './modules/cluster/cluster.module';
 import { InfrastructureModule } from './modules/infrastructure/infrastructure.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
@@ -176,6 +177,8 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     MetricsModule,
     // Global: audit rows are forwarded to the operator's log pipeline (off unless configured).
     AuditSinkModule,
+    // Global: batched audit writes and the API-key cache (platform DB load, 2026-12-07).
+    DbLoadModule,
     // Global: one replica owns the scheduled jobs; health and metrics report which.
     ClusterModule,
   ],
