@@ -1,3 +1,4 @@
+import { ProjectRateLimitGuard } from '../../common/throttling/project-rate-limit.guard';
 import {
   Controller,
   Get,
@@ -50,7 +51,7 @@ const RPC_QUERY_RESERVED = new Set(['select', 'order', 'limit', 'offset', 'apike
 @SkipThrottle()
 @Controller('rest/v1')
 // DataApiGuard: a project that turned its Data API off answers 403 here.
-@UseGuards(ApiKeyGuard, DataApiGuard)
+@UseGuards(ApiKeyGuard, DataApiGuard, ProjectRateLimitGuard)
 @UseFilters(PostgrestCompatFilter)
 export class PublicApiController {
   constructor(private readonly publicApi: PublicApiService) {}

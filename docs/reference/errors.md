@@ -88,6 +88,7 @@ Source: `apps/platform-api/src/common/filters/all-exceptions.filter.ts`, `main.t
 | HTTP | `code` | Meaning | What to do |
 |---|---|---|---|
 | 429 | `rate_limited` | The project used its plan's request rate (token bucket). `RateLimit-*` headers say how much is left and when it refills. | Retry after `Retry-After` seconds with jitter; raise the plan or spread the load. |
+| 429 | `rate_limited` | One client address exceeded its per-project budget on the data API or the auth routes (only where the operator turned `PROJECT_RATE_LIMIT` on; see configuration.md). Sign-ups and sign-in attempts have small budgets of their own. | Wait `Retry-After` seconds. For bulk work from your own server use the service key, which is not counted. |
 | 503 | `overloaded` | The API process is at its concurrency limit and the wait line is full, or the instance is restarting. | Retry after `Retry-After` (1 s) with jitter; idempotent requests only. |
 
 A project that went to sleep after a quiet spell is not an error: its first keyed request wakes it

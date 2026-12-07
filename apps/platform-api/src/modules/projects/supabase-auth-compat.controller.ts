@@ -1,3 +1,4 @@
+import { ProjectRateLimitGuard } from '../../common/throttling/project-rate-limit.guard';
 import {
   Body,
   Controller,
@@ -43,7 +44,7 @@ import { ProjectCaptchaService } from './project-captcha.service';
  * Spec: docs/specs/supabase-compat-auth.md.
  */
 @Controller('auth/v1')
-@UseGuards(ApiKeyGuard, SupabaseCompatGuard)
+@UseGuards(ApiKeyGuard, SupabaseCompatGuard, ProjectRateLimitGuard)
 @UseFilters(GoTrueExceptionFilter)
 export class SupabaseAuthCompatController {
   constructor(

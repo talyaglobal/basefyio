@@ -249,6 +249,12 @@ pool global takes effect on the next API restart.
 | `SERVICE_KEY_PROJECT_BINDING` | refuse | no / yes | A service key aimed at another project is refused (403). `log` records the call and lets it through instead. |
 | `ANON_WRITE_BINDING` | refuse | no / yes | A bare anon key on a route that needs a signed-in user is refused. `log` records and allows it. |
 | `METRICS_TOKEN` | unset | no / no | Bearer token that unlocks `GET /api/metrics`; without it the route answers 401. See [health-and-metrics.md](../guides/health-and-metrics.md). |
+| `PROJECT_RATE_LIMIT` | off | no / no | `on`: per-project, per-client-IP limits on the REST data API (`/rest/v1`, `/rest/v1/collections`) and the project auth routes (`/rest/v1/auth`, `/auth/v1`), counted in Redis in fixed windows. The service key and secret keys are never counted. Over the limit: `429` `rate_limited` with `Retry-After`; every limited response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. Redis unreachable: requests pass. |
+| `PROJECT_RATE_LIMIT_REST` | `1200/60` | no / no | Requests / seconds per project and IP on the data API. |
+| `PROJECT_RATE_LIMIT_SIGNUP` | `10/60` | no / no | Sign-ups and invites per project and IP. |
+| `PROJECT_RATE_LIMIT_SIGNIN` | `30/60` | no / no | Credential checks per project and IP: sign-in, token, OTP, magic link, password reset, verify, MFA challenge. Counts across accounts, so password spraying from one address is cut off. |
+| `PROJECT_RATE_LIMIT_AUTH` | `120/60` | no / no | Other project auth routes (me, refresh, sign-out, settings) per project and IP. |
+| `FLOW_WEBHOOK_TOLERANCE_SECONDS` | 300 | no / no | How far a flow webhook's signed timestamp may be from the server clock (30 to 3600). See [flows-api.md](flows-api.md). |
 
 ## End-user authentication
 

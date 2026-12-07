@@ -1,3 +1,4 @@
+import { ProjectRateLimitGuard } from '../../common/throttling/project-rate-limit.guard';
 import {
   Controller,
   Get,
@@ -26,7 +27,7 @@ import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 @SkipThrottle()
 @Controller('rest/v1/collections')
 // DataApiGuard: a project that turned its Data API off answers 403 here.
-@UseGuards(ApiKeyGuard, DataApiGuard)
+@UseGuards(ApiKeyGuard, DataApiGuard, ProjectRateLimitGuard)
 export class PublicCollectionApiController {
   constructor(
     private readonly collectionApi: PublicCollectionApiService,

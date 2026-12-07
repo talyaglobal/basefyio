@@ -1,3 +1,4 @@
+import { ProjectRateLimitGuard } from '../../common/throttling/project-rate-limit.guard';
 import {
   Controller,
   Post,
@@ -28,7 +29,7 @@ import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import { parseAppState, parseOAuthPrompt } from './oauth-return.util';
 
 @Controller('rest/v1/auth')
-@UseGuards(ApiKeyGuard)
+@UseGuards(ApiKeyGuard, ProjectRateLimitGuard)
 export class ProjectSdkAuthController {
   constructor(
     private readonly sdkAuth: ProjectSdkAuthService,
