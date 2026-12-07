@@ -16,6 +16,14 @@ Redis, and each subscriber receives every event exactly once.
 There are **three ways** to enable/disable realtime on a table or collection:
 
 1. **Dashboard UI** — project → **Realtime** (its own page) → toggle per entity.
+   The same page has a **Live events** inspector (the last 100 change events of
+   every enabled table and collection, with pause and clear; it reconnects on
+   its own) and a **Limits** block. The inspector reads
+   `GET /api/projects/:projectId/realtime-bindings/inspect` (SSE, as the service
+   role, so it shows every row regardless of RLS); the limits come from
+   `GET /api/projects/:projectId/realtime-bindings/status` (the values of §6 in
+   force, plus the open streams on the API server that answered). Realtime has
+   no per-plan quota.
 2. **Service-key REST API** — for SDK clients and **agents that only hold a
    project API key** (no dashboard login). ← this is what you want for automation.
 3. **Codefyio adapter actions** — `realtime.list` / `realtime.set` (for agents
