@@ -140,6 +140,11 @@ is `PROVISIONING` or `FAILED`, its other routes answer **409** with `code: "PROJ
 or `"PROJECT_PROVISIONING_FAILED"`; `DELETE` of a `PROVISIONING` project answers 409 too. Its API
 keys are not valid until it is `ACTIVE`.
 
+In the dashboard, a project that is being set up opens on a "Setting up your project" page that
+lists the three steps and refreshes every 2 seconds; it switches to the normal project view when
+the project is `ACTIVE`, and shows the reason with **Retry setup** and **Delete project** when it
+is `FAILED`.
+
 Dedicated compute sizes are always created synchronously: a request for async mode with a
 dedicated `computeTier` answers 201 with the ready project. While async mode is switched off on
 the server (`PROJECT_ASYNC_CREATE`), every async request is also answered that way, so a client
