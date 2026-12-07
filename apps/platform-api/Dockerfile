@@ -1,4 +1,6 @@
-FROM node:22-alpine AS base
+# Pinned to an Alpine release that still ships postgresql16-client in its main repository:
+# the floating node:22-alpine tag moved to a release without it and the image stopped building.
+FROM node:22-alpine3.22 AS base
 RUN apk add --no-cache openssl postgresql16-client
 WORKDIR /app
 
