@@ -1,3 +1,4 @@
+import { ProjectDeactivatedException, isProjectHeld } from '../project-hold';
 import {
   CanActivate,
   ExecutionContext,
@@ -86,6 +87,7 @@ export class ApiKeyGuard implements CanActivate {
       serviceKeyLastUsedAt: true,
       keycloakRealm: true,
       status: true,
+      deactivatedAt: true,
     } as const;
     // A secret key (`bf_secret_…`) is looked up by its hash and carries service_role rights;
     // a revoked one is refused like an unknown key.
@@ -97,6 +99,7 @@ export class ApiKeyGuard implements CanActivate {
       serviceKeyLastUsedAt: Date | null;
       keycloakRealm: string;
       status: string;
+      deactivatedAt?: Date | null;
     } | null;
     if (isSecretKey(apiKey)) {
       const row = await this.prisma.projectSecretKey.findUnique({
@@ -114,6 +117,12 @@ export class ApiKeyGuard implements CanActivate {
 
     if (!project || (project.status !== 'ACTIVE' && project.status !== 'PAUSED')) {
       throw new UnauthorizedException('Invalid API key');
+    }
+
+    // A project a team member deactivated stays closed until someone activates it (#314);
+    // only the idle sweep's sleep is woken by a request.
+    if (isProjectHeld(project)) {
+      throw new ProjectDeactivatedException();
     }
 
     if (project.status === 'PAUSED') {
@@ -204,7 +213,8 @@ export class ApiKeyGuard implements CanActivate {
    */
   private async wake(projectId: string, keycloakRealm: string): Promise<void> {
     const { count } = await this.prisma.project.updateMany({
-      where: { id: projectId, status: 'PAUSED' },
+      // Never a held project (#314): a deactivation that lands mid-request wins.
+      where: { id: projectId, status: 'PAUSED', deactivatedAt: null },
       data: { status: 'ACTIVE', pausedAt: null, idleWarningSentAt: null },
     });
     if (count === 0) return; // another request got there first

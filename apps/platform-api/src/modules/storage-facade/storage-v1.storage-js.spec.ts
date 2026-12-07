@@ -939,7 +939,27 @@ describe('public objects', () => {
     expect(res.status).toBe(200);
     await res.arrayBuffer();
     const prisma = app.get(PrismaService) as any;
-    expect(prisma.project.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'p1', status: 'PAUSED' } }));
+    expect(prisma.project.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'p1', status: 'PAUSED', deactivatedAt: null } }),
+    );
+  });
+
+  it('a project a team member deactivated answers 423 to a public request and is not woken (#314)', async () => {
+    await user('alice').from('public-docs').upload('held.txt', 'HELD');
+    const prisma = app.get(PrismaService) as any;
+    prisma.project.updateMany.mockClear();
+    const before = { status: PROJECT.status, deactivatedAt: (PROJECT as any).deactivatedAt };
+    PROJECT.status = 'PAUSED';
+    (PROJECT as any).deactivatedAt = new Date();
+    try {
+      const res = await fetch(`${base}/api/p/p1/storage/v1/object/public/public-docs/held.txt`);
+      expect(res.status).toBe(423);
+      expect(await res.json()).toMatchObject({ statusCode: '423', error: 'project_deactivated' });
+      expect(prisma.project.updateMany).not.toHaveBeenCalled();
+    } finally {
+      PROJECT.status = before.status;
+      (PROJECT as any).deactivatedAt = before.deactivatedAt;
+    }
   });
 
   it('the public render route transforms', async () => {

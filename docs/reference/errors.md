@@ -90,4 +90,15 @@ Source: `apps/platform-api/src/common/filters/all-exceptions.filter.ts`, `main.t
 | 429 | `rate_limited` | The project used its plan's request rate (token bucket). `RateLimit-*` headers say how much is left and when it refills. | Retry after `Retry-After` seconds with jitter; raise the plan or spread the load. |
 | 503 | `overloaded` | The API process is at its concurrency limit and the wait line is full, or the instance is restarting. | Retry after `Retry-After` (1 s) with jitter; idempotent requests only. |
 
-A deactivated project is not an error: its first keyed request wakes it and is served.
+A project that went to sleep after a quiet spell is not an error: its first keyed request wakes it
+and is served.
+
+A project a team member **deactivated** (Settings → Danger zone, or `POST /projects/:id/deactivate`)
+is held instead (since #314): every keyed request (REST, RPC, auth, signup, storage, realtime)
+and every public or signed storage URL answers `423` with
+`{ "code": "project_deactivated", "message": "This project is deactivated. …" }`, and requests do
+not wake it. Open realtime streams receive an `event: closed` frame
+(`{ "reason": "project_deactivated" }`) and end within about 30 seconds. A team member activates
+it again from the dashboard (`POST /projects/:id/reactivate`); the dashboard itself keeps working
+while it is held. Projects deactivated before this change keep the old behaviour (a request wakes
+them) until they are deactivated again.

@@ -90,7 +90,7 @@ const STATUS_OPTIONS: Array<{
   {
     value: 'PAUSED',
     label: 'Deactivated',
-    hint: 'Its API stops answering and sign-in closes until it is activated again. Nothing is deleted, ever; a request carrying its key activates it again.',
+    hint: 'Its API, sign-in, storage and realtime answer 423 until a team member activates it again; requests do not activate it. Nothing is deleted, ever.',
     icon: Moon,
     tone: 'text-amber-500',
   },
@@ -172,7 +172,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
         toast.success(res?.message || 'Project is active again');
       } else {
         await api.projects.sleep(project.id);
-        toast.success('Project deactivated. A request with its API key activates it again.');
+        toast.success('Project deactivated. Its API answers 423 until a team member activates it.');
       }
       setStatusDialogOpen(false);
       await refreshProject?.();

@@ -104,6 +104,7 @@ Frames, as SSE `event:` names:
 | `presence` | `{ type: "join" \| "leave" \| "sync", channel, key?, meta?, members?, at }` |
 | `broadcast` | `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }` |
 | `ping` | `{ t }` every 25 s |
+| `closed` | `{ reason: "project_deactivated", message }` — a team member deactivated the project; the stream ends and reconnecting answers `423` until it is activated again |
 
 ```ts
 const es = new EventSource(

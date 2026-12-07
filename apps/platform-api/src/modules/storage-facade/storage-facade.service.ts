@@ -60,6 +60,8 @@ export interface FacadeProject {
   storagePrefix: string | null;
   teamId: string;
   status: string;
+  /** Set only when a team member deactivated the project (#314); see isProjectHeld. */
+  deactivatedAt?: Date | null;
   keycloakRealm: string;
   serviceKey: string;
   storageAuthz: StorageAuthzMode;
@@ -173,6 +175,7 @@ export class StorageFacadeService {
         storagePrefix: true,
         teamId: true,
         status: true,
+        deactivatedAt: true,
         keycloakRealm: true,
         serviceKey: true,
         storageAuthz: true,

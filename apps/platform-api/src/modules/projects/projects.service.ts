@@ -2044,7 +2044,9 @@ export class ProjectsService implements OnApplicationBootstrap {
     // Flip only if it is still active, so two tabs racing deactivate it once.
     const { count } = await this.prisma.project.updateMany({
       where: { id, status: 'ACTIVE' },
-      data: { status: 'PAUSED', pausedAt: new Date(), idleWarningSentAt: null },
+      // deactivatedAt marks a deliberate deactivation (#314): requests no longer wake it,
+      // the API answers 423 until a team member activates it. The idle sweep leaves it null.
+      data: { status: 'PAUSED', pausedAt: new Date(), deactivatedAt: new Date(), idleWarningSentAt: null },
     });
     if (count === 0) {
       return { message: 'Project is already deactivated' };

@@ -79,7 +79,8 @@ describe('ProjectsService.sleep — a project deactivated from the dashboard', (
     expect(keycloak.disableRealm).toHaveBeenCalledWith('bf-commitcamp');
     expect(prisma.project.updateMany).toHaveBeenCalledWith({
       where: { id: 'p1', status: 'ACTIVE' },
-      data: { status: 'PAUSED', pausedAt: expect.any(Date), idleWarningSentAt: null },
+      // deactivatedAt marks the hold (#314): requests stop waking it.
+      data: { status: 'PAUSED', pausedAt: expect.any(Date), deactivatedAt: expect.any(Date), idleWarningSentAt: null },
     });
     expect(pgbouncer.regenerateConfig).toHaveBeenCalledTimes(1);
     expect(activity.append).toHaveBeenCalledWith(

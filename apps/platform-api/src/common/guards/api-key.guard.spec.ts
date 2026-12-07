@@ -433,6 +433,19 @@ describe('ApiKeyGuard — a sleeping project wakes on the first request', () => 
     expect(h.updates).toEqual([]);
   });
 
+  it('refuses a project a team member deactivated with 423 and does not wake it (#314)', async () => {
+    const h = guardFor({ ...SLEEPING, deactivatedAt: new Date() });
+    await expect(h.g.canActivate(ctx())).rejects.toMatchObject({ status: 423 });
+    expect(h.updates).toEqual([]);
+    expect(h.realms.enabled).toEqual([]);
+  });
+
+  it('the wake never matches a held project (#314)', async () => {
+    const h = guardFor({ ...SLEEPING });
+    await h.g.canActivate(ctx());
+    expect(h.updates[0].where).toEqual({ id: 'p1', status: 'PAUSED', deactivatedAt: null });
+  });
+
   it('leaves an awake project alone', async () => {
     const h = guardFor({ ...SLEEPING, status: 'ACTIVE' });
     await expect(h.g.canActivate(ctx())).resolves.toBe(true);
