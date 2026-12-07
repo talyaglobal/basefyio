@@ -1,5 +1,6 @@
 'use client';
 
+import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
@@ -30,7 +31,7 @@ export default function OrganizationLayout({ children }: { children: React.React
   const publicId = params?.publicId ?? '';
   const router = useRouter();
   const pathname = usePathname() ?? '';
-  const { activeTeamId, setActiveTeamId, features, featuresLoaded, refreshKey, teams } = useDashboard();
+  const { activeTeamId, setActiveTeamId, features, featuresLoaded, refreshKey, teams, profile } = useDashboard();
 
   const [organization, setOrganization] = useState<OrganizationOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -129,9 +130,9 @@ export default function OrganizationLayout({ children }: { children: React.React
               {organization?.isPersonal && (
                 <span className="rounded-full border px-2 py-0.5 text-[11px] font-medium">Personal</span>
               )}
-              {organization?.plan && (
+              {customerPlanLabel(organization?.plan, profile?.role === 'ROOT') && (
                 <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                  {organization.plan.displayName}
+                  {customerPlanLabel(organization?.plan, profile?.role === 'ROOT')}
                 </span>
               )}
               {organization?.organizationId && (

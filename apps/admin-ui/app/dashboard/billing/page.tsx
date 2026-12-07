@@ -946,11 +946,11 @@ export default function BillingPage() {
             <h2 className="text-lg font-semibold text-foreground">Current Plan</h2>
             <div className="flex items-center gap-3 mt-2">
               <span className="text-3xl font-bold text-foreground">
-                {currentPlan?.displayName || 'No Plan'}
+                {isLegacy ? 'Grandfathered' : currentPlan?.displayName || 'No Plan'}
               </span>
               {isLegacy && (
                 <span className="px-2 py-0.5 text-xs bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 rounded-full border border-purple-200 dark:border-purple-700">
-                  Grandfathered
+                  Your original terms
                 </span>
               )}
               {isPaid && (
