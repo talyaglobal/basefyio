@@ -115,7 +115,7 @@ is now the commit sha), the App Router falls back to a full page load.
 
 ## `/api/version`
 
-Both apps answer `GET /api/version`:
+Both Next apps (admin-ui and website, not platform-api) answer `/api/version`:
 
 ```json
 { "app": "admin-ui", "buildId": "<commit sha>", "version": "5.1.5" }

@@ -601,7 +601,7 @@ the dashboard's server routes.
 
 | Build argument | Default | Purpose |
 |---|---|---|
-| `BUILD_SHA` | a one-off `local-…` id | Becomes the Next.js build id and the `buildId` that `GET /api/version` returns. The image workflow passes the commit sha. Both apps compare it with the build an open tab runs and reload once on a mismatch. |
+| `BUILD_SHA` | a one-off `local-…` id | Becomes the Next.js build id and the `buildId` that the `/api/version` route of both Next apps returns. The image workflow passes the commit sha. Both apps compare it with the build an open tab runs and reload once on a mismatch. |
 | `PREVIOUS_IMAGE` | `no-previous-image` (empty history) | Image whose `/_next/static` files this image carries forward, so a tab still running an earlier release finds its chunks after a release. The workflow passes the current `:latest` pinned by digest. Retention: the last 5 builds or 7 days, whichever keeps more (`SKEW_KEEP_BUILDS`, `SKEW_KEEP_DAYS`, cap `SKEW_MAX_BUILDS`=40). See [docs/ops/next-skew-protection.md](../ops/next-skew-protection.md). |
 
 Neither app uses server actions, so `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is not needed. If an action is ever added, that key must be the same for every release (a Secret, not generated per build).
