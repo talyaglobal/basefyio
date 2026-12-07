@@ -393,20 +393,18 @@ function CardForm({
 
 // ── Main Page ───────────────────────────────────────────
 
-// Reserved or grouping codes Intl names but nobody lives in.
-const NOT_COUNTRIES = new Set(['ZZ', 'EU', 'EZ', 'UN', 'XA', 'XB', 'QO', 'AC', 'CP', 'DG', 'EA', 'IC', 'TA']);
+// ISO 3166-1 alpha-2 codes. Intl also names retired codes (DD, FX, SU, YU, ...) that repeat a
+// current country under the same name, so the list is fixed instead of probing Intl.
+const ISO_COUNTRY_CODES = 'AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW'.split(' ');
 
-// Region names from the browser's own data: a code is valid when Intl knows a name for it.
+// Names come from the browser's own data; each ISO code appears once.
 function countryOptions(current: string): [string, string][] {
   const names = new Intl.DisplayNames(['en'], { type: 'region' });
   const list: [string, string][] = [];
-  for (let a = 65; a <= 90; a++) {
-    for (let b = 65; b <= 90; b++) {
-      const code = String.fromCharCode(a, b);
-      let name: string | undefined;
-      try { name = names.of(code); } catch { /* not a region code */ }
-      if (name && name !== code && !NOT_COUNTRIES.has(code)) list.push([code, name]);
-    }
+  for (const code of ISO_COUNTRY_CODES) {
+    let name: string | undefined;
+    try { name = names.of(code); } catch { /* unknown to this browser */ }
+    if (name && name !== code) list.push([code, name]);
   }
   list.sort((x, y) => x[1].localeCompare(y[1]));
   // An older free-text value stays visible until the owner picks a country.
