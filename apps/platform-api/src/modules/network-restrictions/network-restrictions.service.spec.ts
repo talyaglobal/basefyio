@@ -66,6 +66,13 @@ describe('NetworkRestrictionsService', () => {
     expect(upsert).toHaveBeenCalledTimes(1);
   });
 
+  it('does not present an internal proxy address as the caller address', async () => {
+    const { svc } = make();
+    const err: any = await svc.set('p1', 'u1', { enabled: true, allowedCidrs: ['198.51.100.0/24'] }, '10.244.1.0').catch((e) => e);
+    expect(err.getResponse().message).not.toContain('10.244.1.0');
+    expect(err.getResponse().message).toContain('could not read your public address');
+  });
+
   it('does not lock-check a disabled rule set or an empty list', async () => {
     const { svc, upsert } = make();
     await svc.set('p1', 'u1', { enabled: false, allowedCidrs: ['198.51.100.0/24'] }, '203.0.113.7');

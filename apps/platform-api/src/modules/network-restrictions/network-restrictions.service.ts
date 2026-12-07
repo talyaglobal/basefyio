@@ -5,6 +5,9 @@ import { roleAllows } from '../teams/role-permissions';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
 import { ipInAny, MAX_ALLOWED_CIDRS, parseCidrList } from './cidr';
 
+/** Private, loopback, link-local and shared-address ranges: never a customer's public address. */
+const PRIVATE_RANGES = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10'];
+
 export interface NetworkRestrictionView {
   enabled: boolean;
   allowedCidrs: string[];
@@ -60,7 +63,9 @@ export class NetworkRestrictionsService {
       throw new BadRequestException({
         statusCode: 400,
         error: 'would_lock_out',
-        message: `Your current address (${callerIp}) is not in this list. Add it, or confirm that you want to lock yourself out.`,
+        message: ipInAny(callerIp, PRIVATE_RANGES)
+          ? 'We could not read your public address: the request reached the platform through an internal proxy. Make sure your own public address (for example the one shown by "what is my IP") is in this list, or confirm that you want to lock yourself out.'
+          : `Your current address (${callerIp}) is not in this list. Add it, or confirm that you want to lock yourself out.`,
       });
     }
 

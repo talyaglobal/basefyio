@@ -635,6 +635,25 @@ function MaxRowsCard({
   );
 }
 
+/** Why one allowed-address entry is invalid, or null when it is a valid IPv4/IPv6 address or CIDR range. */
+function cidrEntryProblem(entry: string): string | null {
+  const [addr, prefix, extra] = entry.split('/');
+  if (extra !== undefined) return 'has more than one "/"';
+  const isV4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(addr);
+  const isV6 = !isV4 && addr.includes(':') && /^[0-9a-fA-F:.]+$/.test(addr);
+  if (isV4) {
+    if (addr.split('.').some((o) => Number(o) > 255)) return 'is not a valid IPv4 address';
+  } else if (!isV6) {
+    return 'is not an IP address or range';
+  }
+  if (prefix !== undefined) {
+    const n = Number(prefix);
+    const max = isV4 ? 32 : 128;
+    if (!/^\d{1,3}$/.test(prefix) || n > max) return `has an invalid prefix (use 0 to ${max})`;
+  }
+  return null;
+}
+
 /** Who may open a direct database connection to this project, and whether it must use TLS. */
 function NetworkAccessCard({ projectId }: { projectId: string }) {
   const [rule, setRule] = useState<NetworkRestriction | null>(null);
@@ -661,7 +680,15 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
       .map((r) => r.trim())
       .filter(Boolean);
 
+  const rangeProblems = list()
+    .map((entry, i) => ({ entry, problem: cidrEntryProblem(entry), i }))
+    .filter((r) => r.problem !== null);
+
   async function save(confirmLockout = false) {
+    if (rangeProblems.length > 0) {
+      toast.error('Fix the highlighted addresses before saving');
+      return;
+    }
     setSaving(true);
     try {
       const saved = await api.networkRestrictions.set(projectId, {
@@ -720,6 +747,15 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
         <p className="text-xs text-muted-foreground">
           One IPv4 or IPv6 address or range (CIDR) per line, up to {rule.maxCidrs}. Leave empty to allow every address.
         </p>
+        {rangeProblems.length > 0 && (
+          <ul className="space-y-0.5 text-xs text-danger-text" role="alert">
+            {rangeProblems.map((r) => (
+              <li key={`${r.i}-${r.entry}`}>
+                Entry {r.i + 1} (&quot;{r.entry}&quot;) {r.problem}.
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="flex items-center justify-between gap-4">
         <Label htmlFor="net-tls">Require TLS</Label>
