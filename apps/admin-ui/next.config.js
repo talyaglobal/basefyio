@@ -1,26 +1,47 @@
+const { version: RELEASE_VERSION } = require('./package.json');
+
+// One id per build, shared by Next.js (generateBuildId: the App Router hard-navigates
+// when the server's id differs from the page's) and by the version check
+// (app/api/version, components/version-skew-guard.tsx). CI passes the commit sha as
+// BUILD_SHA; a local build gets a one-off id, kept in process.env so every worker of
+// the same build sees the same value. See docs/ops/next-skew-protection.md.
+if (!process.env.BUILD_SHA) process.env.BUILD_SHA = `local-${Date.now().toString(36)}`;
+const BUILD_ID = process.env.BUILD_SHA.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'local';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   output: 'standalone',
+  generateBuildId: async () => BUILD_ID,
+  env: {
+    NEXT_PUBLIC_BUILD_ID: BUILD_ID,
+    NEXT_PUBLIC_RELEASE_VERSION: RELEASE_VERSION,
+  },
   serverExternalPackages: [],
+  // No server actions exist in this app (no "use server" anywhere); the limit only
+  // applies if one is added. See docs/ops/next-skew-protection.md before adding one.
   experimental: {
     serverActions: {
       bodySizeLimit: '10mb',
     },
   },
-  // Signed-in pages and the password flows are an app shell for one visitor: keep them out
-  // of shared caches and search indexes (feedback #143). Next's default for a static page
-  // is s-maxage=31536000, which a CDN would honour. The session itself lives in the browser
-  // (see middleware.ts), so there is deliberately no server-side redirect to /login.
   async headers() {
-    const headers = [
-      { key: 'Cache-Control', value: 'private, no-cache, must-revalidate' },
-      { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+    const noCache = { key: 'Cache-Control', value: 'private, no-cache, must-revalidate' };
+    // Signed-in pages and the password flows are an app shell for one visitor: keep them out
+    // of shared caches and search indexes (feedback #143). Next's default for a static page
+    // is s-maxage=31536000, which a CDN would honour. The session itself lives in the browser
+    // (see middleware.ts), so there is deliberately no server-side redirect to /login.
+    const privatePages = ['/dashboard/:path*', '/forgot-password', '/reset-password', '/set-new-password'].map(
+      (source) => ({ source, headers: [noCache, { key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }),
+    );
+    return [
+      // Every HTML page and RSC payload (same paths, RSC header) is revalidated on each
+      // load, so a browser never keeps the HTML of an older release, whose chunks a newer
+      // image might not hold (version skew). Hashed /_next/static files keep Next's own
+      // `public, max-age=31536000, immutable`; route handlers under /api set their own.
+      { source: '/((?!_next/static|_next/image|api/).*)', headers: [noCache] },
+      ...privatePages,
     ];
-    return ['/dashboard/:path*', '/forgot-password', '/reset-password', '/set-new-password'].map((source) => ({
-      source,
-      headers,
-    }));
   },
   // The root-only area was renamed from "Management" to "Admin". Old links
   // (bookmarks, emails already sent, OAuth callbacks) must keep working.
