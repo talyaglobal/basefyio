@@ -25,6 +25,46 @@ export interface AdvisorFinding {
   entity: string;
   fixSql: string;
   docsHint: string;
+  /**
+   * A fix the dashboard can apply with one click instead of SQL. `storage_policy`: set one of
+   * `choices` as the bucket's access rule (PUT …/storage/buckets/:bucket/policy).
+   */
+  action?: { kind: 'storage_policy'; bucket: string; choices: string[] };
+}
+
+/**
+ * (9) A private bucket with no access rule (#320). Not a catalog query: the bucket list and the
+ * rules live on the platform side, so the service passes them in. With no rule, any signed-in
+ * end user of the project can list, upload, overwrite and delete every file in it. New private
+ * buckets start owner-only; this finds the ones created before that, which are never changed
+ * silently.
+ */
+export const PRIVATE_BUCKET_NO_RULE = 'private_bucket_no_rule';
+
+export function privateBucketFindings(
+  buckets: readonly { name: string; public: boolean }[],
+  rules: readonly { bucket: string }[],
+): AdvisorFinding[] {
+  const covered = new Set(rules.map((r) => r.bucket));
+  return buckets
+    .filter((b) => !b.public && !covered.has(b.name))
+    .map((b) => ({
+      id: `${PRIVATE_BUCKET_NO_RULE}:${b.name}`,
+      ruleId: PRIVATE_BUCKET_NO_RULE,
+      severity: 'warn' as const,
+      category: 'security' as const,
+      title: 'Private bucket without an access rule',
+      detail:
+        `The private bucket "${b.name}" has no access rule, so any signed-in user of your app can list, upload, ` +
+        "overwrite and delete every file in it, including other users' files. Pick a rule: Owner only limits each " +
+        'file to the user who uploaded it; Signed-in users only keeps shared access but refuses the public key.',
+      entity: `storage.${b.name}`,
+      fixSql:
+        `-- Not SQL: set the rule in Storage → ${b.name} → settings, or with the service key:\n` +
+        `-- PUT /api/projects/:projectId/storage/buckets/${b.name}/policy {"mode":"owner-only"}`,
+      docsHint: 'Rules apply to API-key callers; the service key and dashboard members are never restricted.',
+      action: { kind: 'storage_policy' as const, bucket: b.name, choices: ['owner-only', 'authenticated-read'] },
+    }));
 }
 
 export type AdvisorRow = Record<string, unknown>;

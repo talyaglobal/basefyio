@@ -40,7 +40,12 @@ function SeverityBadge({ severity }: { severity: AdvisorSeverity }) {
   );
 }
 
-function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: (f: AdvisorFinding) => Promise<void> }) {
+const STORAGE_RULE_LABEL: Record<string, string> = {
+  'owner-only': 'Owner only',
+  'authenticated-read': 'Signed-in users only',
+};
+
+function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: (f: AdvisorFinding, choice?: string) => Promise<void> }) {
   const [applying, setApplying] = useState(false);
   const applicable = !!onApply && canApplyFix(finding);
 
@@ -54,6 +59,24 @@ function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: 
     setApplying(true);
     try {
       await onApply(finding);
+    } finally {
+      setApplying(false);
+    }
+  }
+
+  async function applyChoice(choice: string) {
+    if (!onApply || finding.action?.kind !== 'storage_policy') return;
+    const ok = await confirmDialog({
+      title: `Set "${STORAGE_RULE_LABEL[choice] ?? choice}" on ${finding.action.bucket}?`,
+      description:
+        choice === 'owner-only'
+          ? 'Each file becomes readable, replaceable and deletable only by the signed-in user who uploaded it. Files uploaded with only a key have no owner and become reachable with the service key only.'
+          : 'Files stay shared between signed-in users; the public key alone is refused.',
+    });
+    if (!ok) return;
+    setApplying(true);
+    try {
+      await onApply(finding, choice);
     } finally {
       setApplying(false);
     }
@@ -78,6 +101,24 @@ function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: 
         </div>
       </div>
       <p className="text-sm text-muted-foreground">{finding.detail}</p>
+      {onApply && finding.action?.kind === 'storage_policy' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Set an access rule:</span>
+          {finding.action.choices.map((choice) => (
+            <Button
+              key={choice}
+              variant="outline"
+              size="sm"
+              className="h-7 px-2"
+              disabled={applying}
+              onClick={() => void applyChoice(choice)}
+            >
+              {applying ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Shield className="mr-1.5 h-3.5 w-3.5" />}
+              {STORAGE_RULE_LABEL[choice] ?? choice}
+            </Button>
+          ))}
+        </div>
+      )}
       <div className="rounded-md border bg-muted/40">
         <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5">
           <span className="text-xs font-medium text-muted-foreground">Suggested fix (review before running)</span>
@@ -106,7 +147,7 @@ function RuleGroup({
 }: {
   group: AdvisorFindingGroup;
   filter: string;
-  onApply?: (f: AdvisorFinding) => Promise<void>;
+  onApply?: (f: AdvisorFinding, choice?: string) => Promise<void>;
 }) {
   const q = filter.trim().toLowerCase();
   const shown = q
@@ -193,10 +234,17 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
 
   // One-click fixes (canApplyFix): run the single statement, then scan again so the finding goes away.
   const applyFix = useCallback(
-    async (finding: AdvisorFinding) => {
+    async (finding: AdvisorFinding, choice?: string) => {
       try {
-        await api.sql.execute(projectId, finding.fixSql);
-        toast.success(`Fixed ${finding.entity}`);
+        if (finding.action?.kind === 'storage_policy') {
+          // #320: a private bucket without a rule gets the rule the user picked.
+          if (choice !== 'owner-only' && choice !== 'authenticated-read') return;
+          await api.storage.setPolicy(projectId, finding.action.bucket, choice);
+          toast.success(`Access rule set on ${finding.action.bucket}`);
+        } else {
+          await api.sql.execute(projectId, finding.fixSql);
+          toast.success(`Fixed ${finding.entity}`);
+        }
         await load(true);
       } catch (err: any) {
         toast.error(err?.message || 'The fix did not run');

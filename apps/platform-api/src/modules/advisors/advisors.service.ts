@@ -1,8 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { ProjectDatabaseService } from '../projects/project-database.service';
+import { StorageService } from '../storage/storage.service';
+import { StorageAccessService } from '../storage/storage-access.service';
 import {
   ADVISOR_RULES,
+  PRIVATE_BUCKET_NO_RULE,
+  privateBucketFindings,
   AdvisorCategory,
   AdvisorCounts,
   AdvisorFinding,
@@ -34,7 +38,34 @@ export class AdvisorsService {
   private readonly logger = new Logger(AdvisorsService.name);
   private readonly cache = new Map<string, { at: number; report: AdvisorReport }>();
 
-  constructor(private readonly db: ProjectDatabaseService) {}
+  constructor(
+    private readonly db: ProjectDatabaseService,
+    @Optional() private readonly storage?: StorageService,
+    @Optional() private readonly storageAccess?: StorageAccessService,
+  ) {}
+
+  /** Platform-side check (#320): private buckets with no access rule. Never fails the scan. */
+  async withStorageFindings(projectId: string, userId: string, report: AdvisorReport): Promise<AdvisorReport> {
+    if (!this.storage || !this.storageAccess) return report;
+    try {
+      const [buckets, rules] = await Promise.all([
+        this.storage.listBuckets(projectId, userId),
+        this.storageAccess.listPolicies(projectId),
+      ]);
+      const extra = privateBucketFindings(buckets, rules);
+      if (!extra.length) return report;
+      const findings = sortFindings([...report.findings, ...extra]);
+      return { ...report, findings, counts: countFindings(findings) };
+    } catch (e: any) {
+      return {
+        ...report,
+        skippedRules: [
+          ...report.skippedRules,
+          { ruleId: PRIVATE_BUCKET_NO_RULE, reason: String(e?.message ?? 'failed').slice(0, 200) },
+        ],
+      };
+    }
+  }
 
   async scan(
     projectId: string,
@@ -49,6 +80,7 @@ export class AdvisorsService {
     } else {
       // withProjectDb checks that the project is active and the user is on its team.
       report = await this.db.withProjectDb(projectId, userId, (client) => runRules(client, ADVISOR_RULES));
+      report = await this.withStorageFindings(projectId, userId, report);
       this.cache.set(key, { at: Date.now(), report });
       this.evictStale();
       if (report.skippedRules.length) {

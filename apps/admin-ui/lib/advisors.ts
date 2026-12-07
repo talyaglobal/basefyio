@@ -12,6 +12,8 @@ export interface AdvisorFinding {
   entity: string;
   fixSql: string;
   docsHint: string;
+  /** A one-click fix that is not SQL (#320): set one of `choices` as the bucket's access rule. */
+  action?: { kind: 'storage_policy'; bucket: string; choices: string[] };
 }
 
 export interface AdvisorReport {

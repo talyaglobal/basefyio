@@ -4,6 +4,7 @@ import {
   EXCLUDED_SCHEMAS,
   countFindings,
   noPrimaryKeyRule,
+  privateBucketFindings,
   qualified,
   quoteIdent,
   rlsDisabledRule,
@@ -15,6 +16,58 @@ import {
   unindexedForeignKeyRule,
   unusedIndexRule,
 } from './advisor-rules';
+
+describe('private_bucket_no_rule (#320)', () => {
+  it('flags private buckets with no rule and offers the two rules as one-click choices', () => {
+    const out = privateBucketFindings(
+      [
+        { name: 'files', public: false },
+        { name: 'avatars', public: false },
+        { name: 'site', public: true },
+      ],
+      [{ bucket: 'avatars' }],
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({
+      id: 'private_bucket_no_rule:files',
+      severity: 'warn',
+      category: 'security',
+      entity: 'storage.files',
+      action: { kind: 'storage_policy', bucket: 'files', choices: ['owner-only', 'authenticated-read'] },
+    });
+  });
+
+  it('finds nothing when every private bucket has a rule', () => {
+    expect(privateBucketFindings([{ name: 'a', public: false }], [{ bucket: 'a' }])).toEqual([]);
+  });
+});
+
+describe('AdvisorsService storage findings (#320)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { AdvisorsService } = require('./advisors.service');
+  const empty = { generatedAt: 'x', counts: countFindings([]), findings: [], skippedRules: [] };
+
+  it('adds the bucket findings to the report', async () => {
+    const svc = new AdvisorsService(
+      {} as any,
+      { listBuckets: jest.fn().mockResolvedValue([{ name: 'files', public: false }]) } as any,
+      { listPolicies: jest.fn().mockResolvedValue([]) } as any,
+    );
+    const r = await svc.withStorageFindings('p1', 'u1', empty);
+    expect(r.findings.map((f: any) => f.ruleId)).toEqual(['private_bucket_no_rule']);
+    expect(r.counts.security).toBe(1);
+  });
+
+  it('a storage failure is a skipped rule, never a failed scan', async () => {
+    const svc = new AdvisorsService(
+      {} as any,
+      { listBuckets: jest.fn().mockRejectedValue(new Error('store down')) } as any,
+      { listPolicies: jest.fn().mockResolvedValue([]) } as any,
+    );
+    const r = await svc.withStorageFindings('p1', 'u1', empty);
+    expect(r.skippedRules).toEqual([{ ruleId: 'private_bucket_no_rule', reason: 'store down' }]);
+  });
+});
 
 describe('quoteIdent', () => {
   it('leaves plain lower-case names bare', () => {
