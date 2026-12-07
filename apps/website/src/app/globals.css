@@ -82,6 +82,10 @@
     scroll-behavior: smooth;
   }
 
+  html {
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-background text-foreground min-h-screen overflow-x-hidden;
     font-family:

@@ -18,7 +18,7 @@ export async function AuthNav({ appUrl }: { appUrl: string }) {
     return (
       <Link
         href={`${appUrl}/dashboard`}
-        className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
+        className="whitespace-nowrap rounded-md bg-emerald-600 px-2.5 py-1.5 text-xs font-medium sm:px-3 sm:text-sm text-white transition-colors hover:bg-emerald-700"
       >
         Dashboard
       </Link>
@@ -28,7 +28,7 @@ export async function AuthNav({ appUrl }: { appUrl: string }) {
   return (
     <Link
       href={appUrl}
-      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+      className="whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
     >
       Sign In
     </Link>

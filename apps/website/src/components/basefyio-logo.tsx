@@ -28,7 +28,7 @@ export function BasefyioLogo({
       {isBeta() && (
         <span
           aria-label="beta release"
-          className="inline-flex shrink-0 items-center rounded-full bg-blue-500/10 px-1.5 py-px text-[10px] font-semibold leading-4 tracking-wide text-blue-700 ring-1 ring-blue-500/30 whitespace-nowrap dark:text-blue-300"
+          className="hidden shrink-0 items-center rounded-full sm:inline-flex bg-blue-500/10 px-1.5 py-px text-[10px] font-semibold leading-4 tracking-wide text-blue-700 ring-1 ring-blue-500/30 whitespace-nowrap dark:text-blue-300"
         >
           {RELEASE_LABEL}
         </span>
