@@ -147,6 +147,11 @@ passkey and sign in with it **on the project's hosted login page** (the same Key
 social sign-in passes through). The password routes above cannot carry WebAuthn, so passkeys
 always go through the browser.
 
+The dashboard shows the hosted login page's address (`<auth host>/realms/<realm>`) and the
+route that starts a passkey sign-in under Authentication → Settings → **Hosted login page**, each
+with a copy button. The page itself is reached per sign-in through the routes below, never by a
+fixed link; a passkey is bound to the auth host's name.
+
 | Call | Auth | Body / query | Response |
 |---|---|---|---|
 | `GET /api/rest/v1/auth/signin/passkey` | anon key | `?redirect_to=&state=&prompt=` | `{ url, provider: "passkey" }`; send the browser to `url` |

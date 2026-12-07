@@ -49,6 +49,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { hostedLoginInfo, type HostedLoginInfo } from '@/lib/hosted-login';
 
 function fmtTs(ts?: number | null) {
   return ts ? formatDateTime(ts) : '—';
@@ -1269,8 +1270,8 @@ function RedirectUrlsCard({
         <div>
           <h3 className="text-sm font-semibold">Redirect URLs</h3>
           <p className="text-xs text-muted-foreground">
-            Where a social sign-in may send the browser back to. Pass one as
-            <code className="mx-1 font-mono">redirect_to</code>
+            Where a social sign-in may send the browser back to. Pass one as{' '}
+            <code className="font-mono">redirect_to</code>{' '}
             and the tokens arrive in that URL&apos;s fragment.
           </p>
         </div>
@@ -1319,8 +1320,8 @@ function RedirectUrlsCard({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        A URL also covers the paths under it, so
-        <code className="mx-1 font-mono">https://app.example.com</code>
+        A URL also covers the paths under it, so{' '}
+        <code className="font-mono">https://app.example.com</code>{' '}
         allows any callback on that origin. Anything not listed falls back to the API host.
       </p>
     </div>
@@ -1545,6 +1546,8 @@ function SettingsTab({
 
       <BotProtectionCard projectId={projectId} config={config} onSaved={onSaved} />
 
+      <HostedLoginCard projectId={projectId} />
+
       <PasskeysCard projectId={projectId} config={config} onSaved={onSaved} />
 
       <div className="rounded-lg border p-6 space-y-4">
@@ -1700,6 +1703,88 @@ function BotProtectionCard({
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Where the hosted login page is (#365): passkeys, authenticator-app setup and social sign-in
+ * run there, and nothing else in the dashboard said where "there" was.
+ */
+function HostedLoginCard({ projectId }: { projectId: string }) {
+  const [info, setInfo] = useState<HostedLoginInfo | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api.projects
+      .connect(projectId)
+      .then((conn) => {
+        if (alive) setInfo(hostedLoginInfo(conn));
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
+
+  async function copy(value: string, what: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${what} copied`);
+    } catch {
+      toast.error('Could not copy. Select the text and copy it instead.');
+    }
+  }
+
+  const rows: { label: string; value: string }[] = info
+    ? [
+        { label: 'Hosted login page', value: info.pageBase },
+        { label: 'Start a passkey sign-in', value: info.startUrl('passkey') },
+      ]
+    : [];
+
+  return (
+    <div className="rounded-lg border p-6 space-y-4" data-testid="hosted-login-card">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <Globe className="h-4 w-4 text-muted-foreground" />
+        Hosted login page
+      </h3>
+      <p className="text-xs text-muted-foreground">
+        Social sign-in, passkeys and authenticator-app (MFA) setup run on this project&apos;s hosted login page,
+        served by basefyio{info ? <> on <code className="font-mono">{info.host}</code></> : null}. Your app does not
+        link to a fixed page: it starts one sign-in with the SDK (
+        <code className="font-mono">bf.auth.signInWithPasskey()</code>,{' '}
+        <code className="font-mono">registerPasskey()</code>,{' '}
+        <code className="font-mono">signInWithProvider(&apos;google&apos;)</code>) or with{' '}
+        <code className="font-mono">GET …/auth/signin/&lt;provider&gt;?redirect_to=&lt;your URL&gt;</code> and the anon
+        key, which answers the page&apos;s address for that attempt. Afterwards the browser returns to{' '}
+        <code className="font-mono">redirect_to</code>, which must be listed under Providers → Redirect URLs. A passkey
+        belongs to the login page&apos;s host name, so it works there and not on your own domain.
+      </p>
+      {failed && <p className="text-xs text-muted-foreground">The address could not be loaded. Reload the page to try again.</p>}
+      {rows.map((row) => (
+        <div key={row.label} className="space-y-1">
+          <Label className="text-xs">{row.label}</Label>
+          <div className="flex items-center gap-2">
+            <code className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-xs" title={row.value}>
+              {row.value}
+            </code>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              aria-label={`Copy ${row.label.toLowerCase()}`}
+              onClick={() => void copy(row.value, row.label)}
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

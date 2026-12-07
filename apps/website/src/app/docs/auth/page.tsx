@@ -220,6 +220,41 @@ if (!tokens) {
         </p>
       </div>
 
+      {/* ── Hosted login and passkeys ─────────────────── */}
+      <h2 id="hosted-login">Hosted login page and passkeys</h2>
+      <p>
+        Social sign-in, passkeys and authenticator-app setup run on your project&apos;s
+        <strong> hosted login page</strong>, served by basefyio. Its address is shown under
+        Auth → Settings → <strong>Hosted login page</strong> in the dashboard, with a copy button. Your app never links
+        to a fixed page: each sign-in is started by the SDK (or by{" "}
+        <code>GET /api/rest/v1/auth/signin/&lt;provider&gt;?redirect_to=…</code> with the anon key, which
+        answers <code>{"{ url }"}</code> for that attempt), and the browser comes back to{" "}
+        <code>redirect_to</code>, which must be listed under Providers → Redirect URLs.
+      </p>
+      <p>
+        Passkeys are off by default. Turn them on under Auth → Settings → <strong>Passkeys</strong>; password and
+        social sign-in keep working. A passkey belongs to the hosted login page&apos;s host name, so it is used there,
+        never in a form on your own domain.
+      </p>
+      <pre><code>{`// sign in with a passkey (navigates to the hosted login page)
+await bf.auth.signInWithPasskey({ redirectTo: 'https://app.example.com/auth/callback' })
+
+// on the callback page, exactly as after a social sign-in
+const tokens = bf.auth.handleProviderCallback()
+
+// a signed-in user adds a passkey (signs in once more on the hosted page)
+await bf.auth.registerPasskey({ redirectTo: 'https://app.example.com/settings' })
+
+// list and remove the signed-in user's passkeys
+const { data: keys } = await bf.auth.listPasskeys()
+await bf.auth.removePasskey(keys[0].id)`}</code></pre>
+      <p>
+        REST: <code>GET /api/rest/v1/auth/signin/passkey</code> (400 while passkeys are off),{" "}
+        <code>POST /api/rest/v1/auth/passkey/register</code>, <code>GET /api/rest/v1/auth/passkeys</code> and{" "}
+        <code>DELETE /api/rest/v1/auth/passkeys/:id</code>, the last three with the user&apos;s access token.
+        Authenticator apps set up on the hosted page show in Auth → MFA as &ldquo;Hosted login&rdquo;.
+      </p>
+
       {/* ── Managing users ─────────────────────────────── */}
       <h2>Managing users from the dashboard</h2>
       <p>
