@@ -259,6 +259,8 @@ export class StorageFacadeService {
       const mode = await this.access.resolveMode(project.id, bucket, key);
       if (mode === 'owner-only' && !isPrivileged(who.caller)) {
         this.access.assertCanOverwrite(who.caller, mode, existing, key);
+      } else if (!mode && existing) {
+        await this.assertRulelessWrite(who, minioBucket, existing, key);
       }
     }
 
@@ -301,6 +303,18 @@ export class StorageFacadeService {
       if (spooled) await removeSpooled(spooled);
     }
     return { Id: uploaded.id ?? syntheticObjectId(bucket, key), Key: `${bucket}/${key}` };
+  }
+
+  /** Whether a physical bucket is private, asked lazily (#320). */
+  private privacy(minioBucket: string) {
+    return async () => !(await this.storage.bucketIsPublic(minioBucket));
+  }
+
+  /** A private bucket with no rule: another end user's file is not overwritten (#320). */
+  private async assertRulelessWrite(who: FacadeCaller, minioBucket: string, existing: { metaData?: Record<string, unknown> }, key: string) {
+    if (isPrivileged(who.caller) || who.caller.kind !== 'authenticated') return;
+    if (await this.storage.bucketIsPublic(minioBucket)) return;
+    this.access.assertRuleless(who.caller, 'overwrite', existing, key);
   }
 
   /** SELECT-level authorisation: the catalog row (rls) or null (presets); throws 404/403. */
@@ -420,7 +434,7 @@ export class StorageFacadeService {
     }
     this.requireWriter(who);
     const statFn = (k: string) => this.storage.statObjectIn(minioBucket, k);
-    await this.access.assertCanModifyAll(who.caller, project.id, bucket, keys, statFn, 'delete');
+    await this.access.assertCanModifyAll(who.caller, project.id, bucket, keys, statFn, 'delete', this.privacy(minioBucket));
     const removed: FileObject[] = [];
     const present: string[] = [];
     for (const key of keys) {
@@ -469,7 +483,7 @@ export class StorageFacadeService {
     this.requireWriter(who);
     const statFn = (k: string) => this.storage.statObjectIn(minioBucket, k);
     if (!(await statFn(sourceKey))) throw StorageFacadeError.notFound();
-    await this.access.assertCanModifyAll(who.caller, project.id, bucket, [sourceKey], statFn, 'move');
+    await this.access.assertCanModifyAll(who.caller, project.id, bucket, [sourceKey], statFn, 'move', this.privacy(minioBucket));
     await this.storage.moveObject(project.id, undefined, bucket, sourceKey, destinationKey, destinationBucket);
     return { message: 'Successfully moved' };
   }
@@ -577,6 +591,7 @@ export class StorageFacadeService {
       this.requireWriter(who);
       const mode = await this.access.resolveMode(project.id, bucket, key);
       if (mode === 'owner-only' && !isPrivileged(who.caller)) this.access.assertCanOverwrite(who.caller, mode, existing, key);
+      else if (!mode && existing) await this.assertRulelessWrite(who, minioBucket, existing, key);
     }
     const token = this.signing.signUpload(project, bucket, key, owner, upsert, isPrivileged(who.caller));
     return { url: `/object/upload/sign/${bucket}/${key}?token=${token}`, token };

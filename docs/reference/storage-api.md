@@ -161,9 +161,15 @@ whole-bucket `owner-only` rule unless the body says otherwise: `accessRule` take
 behaviour every bucket had before). Any other value is a `400` and nothing is created. A public bucket
 gets no rule unless one is named. Buckets that already exist keep the rules they have; to tighten
 one, set a rule with `PUT .../policy` or pick **Owner only** in the bucket's settings. A private
-bucket with no rule lets any signed-in end user of the app list, upload, overwrite and delete its
-files while only the service key reads them, so `owner-only` is the recommended rule for
-user-uploaded files.
+bucket with no rule lets any signed-in end user of the app list, upload and read its files, so
+`owner-only` is the recommended rule for user-uploaded files. In such a bucket an end user cannot
+delete, overwrite or move a file another end user uploaded (403 `Only the owner of "…" can …`),
+nor delete a whole folder at once; their own files and files without an uploader (dashboard,
+service key) work as before. Every read route treats it the same: download, render, signed URLs
+and `storage/v1` all serve signed-in end users and refuse the anon key alone.
+
+SVG and other active types are stored with `Content-Disposition: attachment` and are served as
+downloads, never rendered on the storage origin.
 
 The service key and dashboard team members are never restricted. A rule row:
 `{ id, projectId, bucket, pathPrefix, mode, createdBy, createdAt, updatedAt }`.

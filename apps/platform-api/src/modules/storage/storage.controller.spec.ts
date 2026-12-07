@@ -34,6 +34,8 @@ import {
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { MAX_FILE_SIZE, StorageController, pageObjects, withoutFolderName } from './storage.controller';
+const { decideRuleless } = jest.requireActual('./storage-access.service');
+import { ownerOf } from './storage-caller';
 
 const limitsMock = () => ({
   set: jest.fn(async (_p: string, _b: string, patch: { fileSizeLimit?: number | null; allowedMimeTypes?: string[] | null }) => ({
@@ -85,6 +87,9 @@ function deps() {
     assertCanRead: jest.fn(),
     assertCanOverwrite: jest.fn(),
     assertCanModifyAll: jest.fn().mockResolvedValue(undefined),
+    assertRuleless: jest.fn((caller: any, verb: any, st: any, key: string) => {
+      if (decideRuleless(caller, verb, ownerOf(st)) !== 'allow') throw new ForbiddenException(`refused ${verb} ${key}`);
+    }),
     filterListing: jest.fn(async (_c: unknown, _m: unknown, objects: unknown[]) => objects),
   };
   const controller = new StorageController(storage as any, activity as any, transforms as any, access as any, limitsMock() as any);
@@ -376,6 +381,7 @@ describe('listObjects / deleteObjects / moveObjects / getPresignedUrl under rule
       ['x', 'y/'],
       expect.any(Function),
       'delete',
+      expect.any(Function),
     );
     expect(storage.deleteObjects).toHaveBeenCalledWith('p1', undefined, 'b', ['x', 'y/']);
 
@@ -643,6 +649,7 @@ describe("move, copy, rename and the signed URL: input and existence", () => {
       ["a.txt"],
       expect.any(Function),
       "move",
+      expect.any(Function),
     );
     expect(storage.moveObject).toHaveBeenCalledWith("p1", undefined, "b", "a.txt", "b.txt");
   });
@@ -716,13 +723,22 @@ describe('read access matrix (download and render)', () => {
 
   for (const route of ['download', 'render'] as Route[]) {
     describe(route, () => {
-      it.each(['anon', 'authenticated', 'none'])('private bucket, no rule: %s is refused before the object is opened', async (who) => {
+      it.each(['anon', 'none'])('private bucket, no rule: %s is refused before the object is opened', async (who) => {
         const c = deps();
         c.storage.bucketIsPublic.mockResolvedValue(false);
         c.storage.getObject.mockResolvedValue({ stream: sourceStream(), stat });
         await expect(call(route, c, callers[who])).rejects.toThrow(ForbiddenException);
         // A missing and an existing object must look the same to a refused caller.
         expect(c.storage.getObject).not.toHaveBeenCalled();
+      });
+
+      // #320: a signed-in end user reads, as the signed URL route already allowed.
+      it('private bucket, no rule: an end user reads (no longer refused), never cacheable', async () => {
+        const c = deps();
+        c.storage.bucketIsPublic.mockResolvedValue(false);
+        c.storage.getObject.mockResolvedValue({ stream: sourceStream(), stat });
+        const res = await call(route, c, aliceReq);
+        expect(String(res.headers['Cache-Control'])).toMatch(/^private/);
       });
 
       it.each(['service', 'dashboard'])('private bucket, no rule: %s is served, never cacheable by a CDN', async (who) => {

@@ -389,6 +389,7 @@ beforeAll(async () => {
     resolveMode: jest.fn().mockResolvedValue(null),
     assertCanRead: realAccess.assertCanRead.bind(realAccess),
     assertCanOverwrite: realAccess.assertCanOverwrite.bind(realAccess),
+    assertRuleless: realAccess.assertRuleless.bind(realAccess),
     assertCanModifyAll: jest.fn(async (caller: any, _p: string, bucket: string, keys: string[], statFn: any, verb: any) => {
       // Owner-only buckets: every key must be the caller's own, as the real rule does.
       if (caller.kind === 'service' || caller.kind === 'dashboard') return;
@@ -566,6 +567,16 @@ describe('upload / update', () => {
     expect(store.buckets.get('docs')!.objects.get('a.txt')!.buf.toString()).toBe('two');
     expect((await user('alice').from('docs').update('a.txt', 'three')).error).toBeNull();
     expect(store.buckets.get('docs')!.objects.get('a.txt')!.buf.toString()).toBe('three');
+  });
+
+  // #320: a private bucket with no rule (made before v5.1.2): another user's file is not overwritten.
+  it("another end user cannot overwrite a user's file in a private bucket with no rule", async () => {
+    await user('alice').from('docs').upload('a.txt', 'one');
+    const { error } = await user('bob').from('docs').upload('a.txt', 'evil', { upsert: true });
+    expect(error).not.toBeNull();
+    expect(store.buckets.get('docs')!.objects.get('a.txt')!.buf.toString()).toBe('one');
+    // The service key is never restricted.
+    expect((await service().from('docs').upload('a.txt', 'two', { upsert: true })).error).toBeNull();
   });
 
   it('an unknown bucket is "Bucket not found"', async () => {

@@ -4,6 +4,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
   StorageAccessService,
   decide,
+  decideRuleless,
   initialBucketMode,
   normalisePrefix,
   resolveModeFromRows,
@@ -74,6 +75,30 @@ describe('normalisePrefix()', () => {
     expect(normalisePrefix('/private/')).toBe('private/');
     expect(normalisePrefix(' a/b ')).toBe('a/b');
     expect(() => normalisePrefix('../x')).toThrow(BadRequestException);
+  });
+});
+
+/** #320: a private bucket with no rule, as buckets created before v5.1.2 are. */
+describe('decideRuleless()', () => {
+  it('lets a signed-in end user read, as every read route does; anon reads nothing', () => {
+    expect(decideRuleless(alice, 'read', 'alice')).toBe('allow');
+    expect(decideRuleless(alice, 'read', 'bob')).toBe('allow');
+    expect(decideRuleless(anon, 'read', 'alice')).toBe('deny-anon');
+  });
+
+  it("refuses deleting, overwriting or moving another end user's upload; untagged files keep working", () => {
+    for (const verb of ['delete', 'overwrite', 'move'] as const) {
+      expect(decideRuleless(bob, verb, 'alice')).toBe('deny-owner');
+      expect(decideRuleless(alice, verb, 'alice')).toBe('allow');
+      expect(decideRuleless(alice, verb, undefined)).toBe('allow');
+    }
+  });
+
+  it('never restricts the service key or team members', () => {
+    for (const c of [service, dashboard]) {
+      expect(decideRuleless(c, 'read', 'bob')).toBe('allow');
+      expect(decideRuleless(c, 'delete', 'bob')).toBe('allow');
+    }
   });
 });
 
@@ -161,6 +186,25 @@ describe('StorageAccessService', () => {
       await access.assertCanModifyAll(service, 'p1', 'b', ['private/theirs.txt'], statFn, 'delete');
       await access.assertCanModifyAll(alice, 'p1', 'nope', ['private/theirs.txt'], statFn, 'delete');
       expect(statFn).not.toHaveBeenCalled();
+    });
+
+    it("private bucket without rules: another user's file cannot be deleted, a folder neither (#320)", async () => {
+      const { access } = build([]);
+      const ruleless: Record<string, any> = { 'a.txt': { metaData: { owner: 'alice' } }, 'n.txt': { metaData: {} } };
+      const st = jest.fn(async (k: string) => ruleless[k] ?? null);
+      const isPrivate = jest.fn(async () => true);
+      await access.assertCanModifyAll(alice, 'p1', 'files', ['a.txt', 'n.txt', 'gone.txt'], st, 'delete', isPrivate);
+      await expect(access.assertCanModifyAll(bob, 'p1', 'files', ['a.txt'], st, 'delete', isPrivate)).rejects.toThrow(
+        /Only the owner of "a.txt" can delete it/,
+      );
+      await expect(access.assertCanModifyAll(bob, 'p1', 'files', ['dir/'], st, 'delete', isPrivate)).rejects.toThrow(
+        /folder in a private bucket/,
+      );
+      // A public bucket, the service key and a call without the privacy hook keep the old behaviour.
+      await access.assertCanModifyAll(bob, 'p1', 'files', ['a.txt'], st, 'delete', jest.fn(async () => false));
+      await access.assertCanModifyAll(service, 'p1', 'files', ['a.txt'], st, 'delete', isPrivate);
+      await access.assertCanModifyAll(bob, 'p1', 'files', ['a.txt'], st, 'delete');
+      expect(isPrivate).toHaveBeenCalledTimes(3);
     });
 
     it('lets the owner delete, refuses others, ignores missing keys and refuses folders', async () => {

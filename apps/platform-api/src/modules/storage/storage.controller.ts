@@ -214,6 +214,14 @@ export class StorageController {
     };
   }
 
+  /** Whether the bucket is private, asked lazily for keys no access rule covers (#320). */
+  private privacyFn(projectId: string, userId: string | undefined, bucketName: string) {
+    return async () => {
+      const { minioBucket } = await this.storage.resolveBucket(projectId, userId, bucketName);
+      return !(await this.storage.bucketIsPublic(minioBucket));
+    };
+  }
+
   // ── Buckets ────────────────────────────────────────────
 
   @Get('buckets')
@@ -380,6 +388,7 @@ export class StorageController {
       body.sources,
       this.statFn(projectId, user?.sub, bucketName),
       'move',
+      this.privacyFn(projectId, user?.sub, bucketName),
     );
     const result = await this.storage.moveObjects(
       projectId,
@@ -460,9 +469,15 @@ export class StorageController {
     const existing = await stat(source);
     if (!existing) throw new NotFoundException(`Object "${source}" not found`);
     if (verb === 'read') {
-      this.access.assertCanRead(caller, await this.access.resolveMode(projectId, bucketName, source), existing, source);
+      const mode = await this.access.resolveMode(projectId, bucketName, source);
+      this.access.assertCanRead(caller, mode, existing, source);
+      if (!mode && !isPrivileged(caller) && (await this.privacyFn(projectId, user?.sub, bucketName)())) {
+        this.access.assertRuleless(caller, 'read', existing, source);
+      }
     } else {
-      await this.access.assertCanModifyAll(caller, projectId, bucketName, [source], stat, 'move');
+      await this.access.assertCanModifyAll(
+        caller, projectId, bucketName, [source], stat, 'move', this.privacyFn(projectId, user?.sub, bucketName),
+      );
     }
     if (source !== destination && (await stat(destination))) {
       throw new ConflictException(`An object already exists at "${destination}"`);
@@ -537,6 +552,10 @@ export class StorageController {
       if (mode === 'owner-only' && !isPrivileged(caller)) {
         const existing = await this.statFn(projectId, user?.sub, bucketName)(key);
         this.access.assertCanOverwrite(caller, mode, existing, key);
+      } else if (!mode && caller.kind === 'authenticated' && (await this.privacyFn(projectId, user?.sub, bucketName)())) {
+        // No rule on a private bucket: another end user's file is not overwritten (#320).
+        const existing = await this.statFn(projectId, user?.sub, bucketName)(key);
+        if (existing) this.access.assertRuleless(caller, 'overwrite', existing, key);
       }
 
       const uploaded = await this.storage.uploadObjectStream(
@@ -586,7 +605,7 @@ export class StorageController {
       bucketName,
       objectPath,
     );
-    this.assertReadable(req, gate.mode, objectPath, stat, stream);
+    this.assertReadable(req, gate.mode, objectPath, stat, stream, gate.ruleless);
 
     // A shared cache (CDN, proxy) may keep a copy only when anyone could have
     // fetched it: the bucket is public and no access rule narrows this key.
@@ -647,7 +666,7 @@ export class StorageController {
       objectPath,
     );
     // Before the ETag check: a refused caller must not learn whether its cached copy is current.
-    this.assertReadable(req, gate.mode, objectPath, stat, stream);
+    this.assertReadable(req, gate.mode, objectPath, stat, stream, gate.ruleless);
 
     // `public` only for what anyone may fetch; a private object a service key
     // rendered must never sit in a shared cache for the next anon caller.
@@ -722,7 +741,7 @@ export class StorageController {
     userId: string | undefined,
     bucketName: string,
     objectPath: string,
-  ): Promise<{ mode: StoragePolicyMode | null; cacheable: boolean }> {
+  ): Promise<{ mode: StoragePolicyMode | null; cacheable: boolean; ruleless?: boolean }> {
     const caller = storageCaller(req);
     const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
     if (mode) {
@@ -740,7 +759,12 @@ export class StorageController {
       if (isPrivileged(caller)) throw err;
       throw new ForbiddenException('Bucket is private');
     }
-    if (!isPublic && !isPrivileged(caller)) throw new ForbiddenException('Bucket is private');
+    if (!isPublic && !isPrivileged(caller)) {
+      // A signed-in end user reads a private bucket with no rule, as the signed URL and
+      // storage/v1 routes already let them (#320); never cacheable by a CDN.
+      if (caller.kind === 'authenticated') return { mode: null, cacheable: false, ruleless: true };
+      throw new ForbiddenException('Bucket is private');
+    }
     return { mode: null, cacheable: isPublic };
   }
 
@@ -751,10 +775,12 @@ export class StorageController {
     objectPath: string,
     stat: { metaData?: Record<string, unknown> },
     stream: { destroy: (err?: Error) => unknown },
+    ruleless = false,
   ): void {
-    if (!mode) return;
+    if (!mode && !ruleless) return;
     try {
-      this.access.assertCanRead(storageCaller(req), mode, stat, objectPath);
+      if (mode) this.access.assertCanRead(storageCaller(req), mode, stat, objectPath);
+      else this.access.assertRuleless(storageCaller(req), 'read', stat, objectPath);
     } catch (err) {
       stream.destroy();
       throw err;
@@ -793,6 +819,7 @@ export class StorageController {
     const stat = await this.statFn(projectId, user?.sub, bucketName)(objectPath);
     if (!stat) throw new NotFoundException(`Object "${objectPath}" not found`);
     if (mode && !isPrivileged(caller)) this.access.assertCanRead(caller, mode, stat, objectPath);
+
     return this.storage.getPresignedUrl(
       projectId,
       user?.sub,
@@ -822,6 +849,7 @@ export class StorageController {
       body.paths || [],
       this.statFn(projectId, user?.sub, bucketName),
       'delete',
+      this.privacyFn(projectId, user?.sub, bucketName),
     );
     const result = await this.storage.deleteObjects(projectId, user?.sub, bucketName, body.paths);
     await this.activity.append(projectId, {
