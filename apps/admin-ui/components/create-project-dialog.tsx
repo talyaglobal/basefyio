@@ -276,6 +276,23 @@ export function CreateProjectDialog({
   const [dbPassword, setDbPassword] = useState('');
   const [computeTier, setComputeTier] = useState<ComputeTierId>('shared');
   const [dataAccess, setDataAccess] = useState<ProjectDataAccess>(DEFAULT_DATA_ACCESS);
+  // The deployment's defaults for a new project (#315); the built-in ones until they arrive.
+  const [serverDataAccess, setServerDataAccess] = useState<ProjectDataAccess>(DEFAULT_DATA_ACCESS);
+  useEffect(() => {
+    let live = true;
+    api.projects
+      .dataAccessDefaults()
+      .then(({ dataApi, autoGrantNewTables, rlsOnNewTables }) => {
+        if (!live) return;
+        const d = { dataApi, autoGrantNewTables, rlsOnNewTables };
+        setServerDataAccess(d);
+        setDataAccess(d);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
   const [computeOptions, setComputeOptions] = useState<ComputeOptions | null>(null);
   const [githubStatus, setGithubStatus] = useState<TeamGitHubStatus | null>(null);
   const [githubConnecting, setGithubConnecting] = useState(false);
@@ -611,7 +628,7 @@ export function CreateProjectDialog({
     setDescription('');
     setDbPassword('');
     setComputeTier('shared');
-    setDataAccess(DEFAULT_DATA_ACCESS);
+    setDataAccess(serverDataAccess);
     setSupabaseUrl('');
     setServiceRoleKey('');
     setDatabasePassword('');

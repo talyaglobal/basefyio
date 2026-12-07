@@ -111,6 +111,23 @@ Changing the last two applies the default privileges or the event trigger to the
 first; tables that already exist keep the grants and the RLS state they have. Projects created
 before these settings existed have `dataApi` and `autoGrantNewTables` on and `rlsOnNewTables` off.
 
+`GET /api/projects/data-access-defaults` (token `projects:read`) answers
+`{ dataApi, autoGrantNewTables, rlsOnNewTables, safeDefaults }`: what a new project starts with on
+this deployment. With the deployment switch `SAFE_DATA_ACCESS_DEFAULTS` on (see
+[configuration.md](configuration.md)) that is RLS on new tables and no automatic grants; a create
+request may still choose otherwise.
+
+`POST /api/projects/:id/data-access/tighten` (session · token `settings:write`, team owners and
+admins, relational projects) is the explicit opt-in for an existing project: it revokes `TRUNCATE`,
+`REFERENCES` and `TRIGGER` from `anon` and `authenticated` on every `public` table and in the
+default privileges for new tables. `TRUNCATE` is not subject to row-level security, so a role holding
+it can empty a table whatever its policies say. `SELECT`, `INSERT`, `UPDATE` and `DELETE` are kept,
+so the data API keeps working. Idempotent; answers `{ tightened: true }`. Settings → Data access has
+a **Tighten table grants** button for it.
+
+Turning the Data API off stops the REST routes only; realtime subscriptions keep working. Whether
+it should also close realtime is an open product decision, so the behaviour is unchanged for now.
+
 ### Exposed REST schemas
 
 `GET /api/projects/:id/rest-schemas` (session only, any team member) answers

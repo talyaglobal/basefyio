@@ -563,8 +563,38 @@ function DataAccessCard({
         disabled={saving}
         onChange={(key, checked) => void change(key, checked)}
       />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
+        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+          Tighten table grants: the anon and authenticated roles lose the table privileges row-level security does not
+          govern (emptying a table, references, triggers), on existing tables and new ones. Reading and writing rows
+          through the API keys keeps working.
+        </p>
+        <Button size="sm" variant="outline" disabled={saving} onClick={() => void tighten()}>
+          Tighten table grants
+        </Button>
+      </div>
     </section>
   );
+
+  async function tighten() {
+    const ok = await confirmDialog({
+      title: 'Tighten table grants?',
+      description:
+        'anon and authenticated keep SELECT, INSERT, UPDATE and DELETE on your tables (row-level security still applies) and lose the privileges it does not govern. The change applies to existing tables and new ones; you can grant them back with SQL.',
+      confirmText: 'Tighten',
+    });
+    if (!ok) return;
+    setSaving(true);
+    try {
+      await api.projects.tightenDataAccess(projectId);
+      toast.success('Table grants tightened');
+      onSaved();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to tighten table grants');
+    } finally {
+      setSaving(false);
+    }
+  }
 }
 
 function MaxRowsCard({

@@ -19,6 +19,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { ProjectsService } from './projects.service';
+import { newProjectDataAccess, safeDataAccessDefaultsEnabled } from './project-data-access';
 import { ProjectSecretsService } from './project-secrets.service';
 import { projectCreationResponse } from './project-secrets';
 import { SupabaseImportService } from './supabase-import.service';
@@ -291,6 +292,16 @@ export class ProjectsController {
   }
 
   /**
+   * The data access settings a new project starts with on this deployment (#315), so the New
+   * project dialog shows what the server would choose. Declared before ':id'.
+   */
+  @Scopes('projects:read')
+  @Get('data-access-defaults')
+  dataAccessDefaults() {
+    return { ...newProjectDataAccess(), safeDefaults: safeDataAccessDefaultsEnabled() };
+  }
+
+  /**
    * The Overview's resources card: region, compute, database and file storage against the
    * plan. Dashboard session only; no token scope covers it.
    */
@@ -316,6 +327,13 @@ export class ProjectsController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.projectsService.updateDataAccess(id, user.sub, body);
+  }
+
+  /** Settings → Data access: explicit opt-in that removes grants RLS does not govern (#315). */
+  @Scopes('settings:write')
+  @Post(':id/data-access/tighten')
+  async tightenDataAccess(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.projectsService.tightenDataAccessGrants(id, user.sub);
   }
 
   /**

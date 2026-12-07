@@ -37,12 +37,78 @@ export function dataAccessOf(row: {
   };
 }
 
-export function withDataAccessDefaults(partial?: Partial<DataAccessFlags> | null): DataAccessFlags {
+export function withDataAccessDefaults(
+  partial?: Partial<DataAccessFlags> | null,
+  base: DataAccessFlags = DEFAULT_DATA_ACCESS,
+): DataAccessFlags {
   return {
-    dataApi: partial?.dataApi ?? DEFAULT_DATA_ACCESS.dataApi,
-    autoGrantNewTables: partial?.autoGrantNewTables ?? DEFAULT_DATA_ACCESS.autoGrantNewTables,
-    rlsOnNewTables: partial?.rlsOnNewTables ?? DEFAULT_DATA_ACCESS.rlsOnNewTables,
+    dataApi: partial?.dataApi ?? base.dataApi,
+    autoGrantNewTables: partial?.autoGrantNewTables ?? base.autoGrantNewTables,
+    rlsOnNewTables: partial?.rlsOnNewTables ?? base.rlsOnNewTables,
   };
+}
+
+/**
+ * Least-privilege defaults for NEW projects (#315): new tables get row-level security and no
+ * automatic grant to anon / authenticated. Used only while the deployment switch
+ * SAFE_DATA_ACCESS_DEFAULTS is on; a create request may still choose otherwise.
+ */
+export const SAFE_NEW_PROJECT_DATA_ACCESS: DataAccessFlags = {
+  dataApi: true,
+  autoGrantNewTables: false,
+  rlsOnNewTables: true,
+};
+
+/**
+ * The per-deployment switch for #315 (`SAFE_DATA_ACCESS_DEFAULTS=on`), off by default. While it is
+ * off nothing changes for anyone. While it is on: new projects start from
+ * SAFE_NEW_PROJECT_DATA_ACCESS, and the platform's automatic grants to `authenticated` leave out
+ * the table privileges row-level security does not govern (see AUTHENTICATED_TABLE_PRIVILEGES).
+ * Grants that already exist are never revoked by the switch.
+ */
+export function safeDataAccessDefaultsEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  const v = String(env.SAFE_DATA_ACCESS_DEFAULTS ?? '').trim().toLowerCase();
+  return v === 'on' || v === '1' || v === 'true' || v === 'yes';
+}
+
+/** Data access flags for a project being created now. */
+export function newProjectDataAccess(
+  partial?: Partial<DataAccessFlags> | null,
+  safe = safeDataAccessDefaultsEnabled(),
+): DataAccessFlags {
+  return withDataAccessDefaults(partial, safe ? SAFE_NEW_PROJECT_DATA_ACCESS : DEFAULT_DATA_ACCESS);
+}
+
+/** Options for rendering the data access statements. */
+export interface DataAccessRenderOptions {
+  /** Grant `authenticated` only SELECT, INSERT, UPDATE, DELETE on tables (the #315 switch). */
+  reducedGrants?: boolean;
+}
+
+/** Table privileges the platform grants `authenticated` automatically. */
+export function authenticatedTablePrivileges(reduced: boolean): string {
+  return reduced
+    ? 'SELECT, INSERT, UPDATE, DELETE'
+    : 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER';
+}
+
+/** The privileges the explicit "tighten" action takes away from anon and authenticated. */
+export const PRIVILEGES_OUTSIDE_RLS = 'TRUNCATE, REFERENCES, TRIGGER';
+
+/**
+ * The explicit, opt-in tightening of an existing project (#315), run only when a team owner or
+ * admin asks for it: takes TRUNCATE (which row-level security does not govern), REFERENCES and
+ * TRIGGER away from anon and authenticated on every `public` table that exists, and from the
+ * default privileges for future tables. SELECT / INSERT / UPDATE / DELETE stay as they are, so
+ * the data API keeps working. Idempotent.
+ */
+export function renderTightenGrantsSql(owner: string): string {
+  assertOwner(owner);
+  return [
+    `REVOKE ${PRIVILEGES_OUTSIDE_RLS} ON ALL TABLES IN SCHEMA public FROM anon, authenticated;`,
+    `ALTER DEFAULT PRIVILEGES FOR ROLE "${owner}" IN SCHEMA public
+  REVOKE ${PRIVILEGES_OUTSIDE_RLS} ON TABLES FROM anon, authenticated;`,
+  ].join('\n\n');
 }
 
 /** Name of the event trigger that enables RLS on new tables. */
@@ -65,8 +131,12 @@ function assertOwner(owner: string): void {
  *   already exist keep the grants they have: the setting is about new tables.
  * - `rlsOnNewTables` installs or drops the `ddl_command_end` event trigger.
  */
-export function renderDataAccessSql(owner: string, flags: DataAccessFlags): string {
-  const parts: string[] = [renderDefaultGrantsSql(owner, flags.autoGrantNewTables)];
+export function renderDataAccessSql(
+  owner: string,
+  flags: DataAccessFlags,
+  opts: DataAccessRenderOptions = {},
+): string {
+  const parts: string[] = [renderDefaultGrantsSql(owner, flags.autoGrantNewTables, opts)];
   appendRlsTriggerSql(parts, owner, flags);
   return parts.join('\n\n');
 }
@@ -76,13 +146,17 @@ export function renderDataAccessSql(owner: string, flags: DataAccessFlags): stri
  * sequences grant to `anon` / `authenticated`. The owner may run these for itself, so a
  * ZIP restore (which runs as the project role) re-applies them after the replay (#318).
  */
-export function renderDefaultGrantsSql(owner: string, autoGrantNewTables: boolean): string {
+export function renderDefaultGrantsSql(
+  owner: string,
+  autoGrantNewTables: boolean,
+  opts: DataAccessRenderOptions = {},
+): string {
   assertOwner(owner);
   const parts: string[] = [];
   if (autoGrantNewTables) {
     parts.push(
       `ALTER DEFAULT PRIVILEGES FOR ROLE "${owner}" IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLES TO authenticated;`,
+  GRANT ${authenticatedTablePrivileges(!!opts.reducedGrants)} ON TABLES TO authenticated;`,
       `ALTER DEFAULT PRIVILEGES FOR ROLE "${owner}" IN SCHEMA public
   GRANT SELECT ON TABLES TO anon;`,
       `ALTER DEFAULT PRIVILEGES FOR ROLE "${owner}" IN SCHEMA public
@@ -158,16 +232,28 @@ const DATA_ACCESS_PLACEHOLDER = /^-- %BF_DATA_ACCESS%[^\n]*$/m;
  * the owner took access away from) and the `-- %BF_DATA_ACCESS%` line, where
  * `renderDataAccessSql` goes.
  */
-export function renderRlsBootstrap(template: string, owner: string, flags: DataAccessFlags): string {
+export function renderRlsBootstrap(
+  template: string,
+  owner: string,
+  flags: DataAccessFlags,
+  opts: DataAccessRenderOptions = {},
+): string {
   assertOwner(owner);
   if (!DATA_ACCESS_PLACEHOLDER.test(template)) {
     throw new Error('rls-bootstrap.sql has no %BF_DATA_ACCESS% placeholder');
   }
   let sql = flags.autoGrantNewTables
-    ? template.replace(SECTION_MARKER, '')
+    ? template.replace(AUTO_GRANT_SECTION, (section) =>
+        opts.reducedGrants
+          ? section.replace(
+              new RegExp(`GRANT ${authenticatedTablePrivileges(false)}(\\s+ON ALL TABLES IN SCHEMA public TO authenticated;)`),
+              (_m, rest: string) => `GRANT ${authenticatedTablePrivileges(true)}${rest}`,
+            )
+          : section,
+      ).replace(SECTION_MARKER, '')
     : template.replace(AUTO_GRANT_SECTION, '');
   // A function replacement, so `$` sequences in the SQL are not read as patterns.
-  const dataAccess = renderDataAccessSql(owner, flags);
+  const dataAccess = renderDataAccessSql(owner, flags, opts);
   sql = sql.replace(DATA_ACCESS_PLACEHOLDER, () => dataAccess);
   return sql.replace(/%BF_PROJECT_OWNER%/g, owner);
 }

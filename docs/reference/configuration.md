@@ -239,6 +239,7 @@ pool global takes effect on the next API restart.
 |---|---|---|---|
 | `PROVISION_DEFAULT_EXTENSIONS` | on | no / no | Install `pg_trgm`, `pgcrypto`, `unaccent`, `btree_gist`, `uuid-ossp` and `vector` (plus `pg_stat_statements` where the server preloads it) into new, non-imported project databases. `false` = owner role only. |
 | `PROVISION_READONLY_ROLE` | on | no / no | Create the SELECT-only companion role `<dbUser>_readonly` for new projects. |
+| `SAFE_DATA_ACCESS_DEFAULTS` | off | no / no | `on`: new projects start with row-level security on new tables and no automatic grants to `anon` / `authenticated` (the New project dialog reads these from `GET /api/projects/data-access-defaults`), and automatic grants to `authenticated` are limited to `SELECT, INSERT, UPDATE, DELETE`. Existing projects keep their settings and grants; nothing is revoked. Off: the defaults every project had before. |
 
 ## Security bindings
 

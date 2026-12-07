@@ -39,8 +39,11 @@ import {
 import { ExposedSchemasError, restSchemasView, validateExposedSchemas } from './postgrest/exposed-schemas';
 import {
   dataAccessOf,
+  newProjectDataAccess,
   renderDataAccessSql,
   renderRlsBootstrap,
+  renderTightenGrantsSql,
+  safeDataAccessDefaultsEnabled,
   withDataAccessDefaults,
   type DataAccessFlags,
 } from './project-data-access';
@@ -255,7 +258,8 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     const databaseType: 'RELATIONAL' | 'NOSQL' = dto.databaseType ?? 'RELATIONAL';
     const region = dto.region ?? DEFAULT_REGION;
-    const dataAccess = withDataAccessDefaults(dto.dataAccess);
+    // #315: least-privilege defaults for new projects only while SAFE_DATA_ACCESS_DEFAULTS is on.
+    const dataAccess = newProjectDataAccess(dto.dataAccess);
 
     // A password the customer chose meets the same rules as a rotated one;
     // none chosen means one is generated, as before.
@@ -1774,7 +1778,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         database: project.dbName.replace(/[^a-z0-9_]/g, ''),
       });
       try {
-        await pool.query(renderDataAccessSql(owner, next));
+        await pool.query(renderDataAccessSql(owner, next, { reducedGrants: safeDataAccessDefaultsEnabled() }));
       } catch (err: any) {
         this.logger.error(`Data access update failed for ${project.slug}: ${err?.message ?? err}`);
         throw new InternalServerErrorException(`Failed to apply data access settings: ${err?.message ?? err}`);
@@ -1809,6 +1813,51 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     }
     return next;
+  }
+
+  /**
+   * Settings → Data access → "Tighten table grants" (#315): the explicit opt-in for an existing
+   * project. Takes the table privileges row-level security does not govern away from anon and
+   * authenticated, on existing tables and in the defaults for new ones (renderTightenGrantsSql).
+   * Reads and writes through the data API are unaffected. Owners and admins only; idempotent.
+   */
+  async tightenDataAccessGrants(projectId: string, userId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      include: { infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } } },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const role = await this.assertTeamMember(project.teamId, userId);
+    if (role !== 'OWNER' && role !== 'ADMIN') {
+      throw new ForbiddenException('Only team owners and admins can change data access settings');
+    }
+    if (project.databaseType !== 'RELATIONAL') {
+      throw new BadRequestException('Table grants exist only on relational projects');
+    }
+    const target = this.provisioning.resolveAdminTarget(project);
+    const owner = project.dbUser.replace(/[^a-z0-9_]/g, '');
+    const pool = new Pool({
+      host: target.host,
+      port: target.port,
+      user: target.user,
+      password: target.password,
+      database: project.dbName.replace(/[^a-z0-9_]/g, ''),
+    });
+    try {
+      await pool.query(renderTightenGrantsSql(owner));
+    } catch (err: any) {
+      this.logger.error(`Tightening grants failed for ${project.slug}: ${err?.message ?? err}`);
+      throw new InternalServerErrorException(`Failed to tighten table grants: ${err?.message ?? err}`);
+    } finally {
+      await pool.end();
+    }
+    await this.activity.append(project.id, {
+      userId,
+      kind: ProjectActivityKind.PROJECT_UPDATED,
+      title: 'Table grants tightened',
+      detail: 'anon and authenticated no longer hold the table privileges row-level security does not govern',
+    });
+    return { tightened: true };
   }
 
   /**
@@ -3495,7 +3544,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (!/^[a-z0-9_]+$/.test(sanitizedUser)) {
       throw new BadRequestException('Invalid project owner identifier');
     }
-    const sql = renderRlsBootstrap(template, sanitizedUser, flags);
+    const sql = renderRlsBootstrap(template, sanitizedUser, flags, { reducedGrants: safeDataAccessDefaultsEnabled() });
 
     const client = await pool.connect();
     try {

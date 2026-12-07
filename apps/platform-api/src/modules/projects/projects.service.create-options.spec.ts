@@ -320,6 +320,12 @@ describe('ProjectsService.updateDataAccess', () => {
     const { svc } = forUpdate('MEMBER');
     await expect(svc.updateDataAccess('p1', 'u1', { dataApi: false })).rejects.toBeInstanceOf(ForbiddenException);
   });
+
+  it('tightenDataAccessGrants is for owners and admins of relational projects only (#315)', async () => {
+    await expect(forUpdate('MEMBER').svc.tightenDataAccessGrants('p1', 'u1')).rejects.toBeInstanceOf(ForbiddenException);
+    // The fixture is a document (NoSQL) project: it has no table grants to tighten.
+    await expect(forUpdate('OWNER').svc.tightenDataAccessGrants('p1', 'u1')).rejects.toThrow(/relational/);
+  });
 });
 
 describe('REST data plane', () => {

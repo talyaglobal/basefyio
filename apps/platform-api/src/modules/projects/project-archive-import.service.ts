@@ -16,7 +16,12 @@ import { ProjectActivityKind, ProjectActivityService } from './project-activity.
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { StorageService } from '../storage/storage.service';
 import { PrismaService } from '../../prisma/prisma.service';
-import { renderDefaultGrantsSql, withDataAccessDefaults, type DataAccessFlags } from './project-data-access';
+import {
+  renderDefaultGrantsSql,
+  safeDataAccessDefaultsEnabled,
+  withDataAccessDefaults,
+  type DataAccessFlags,
+} from './project-data-access';
 import {
   buildExportDumpArgs,
   buildRestorePsqlArgs,
@@ -281,7 +286,7 @@ export class ProjectArchiveImportService {
     }
     if (opts.withAcl) {
       before.push(renderRestorePreamble(owner));
-      after.push(renderDefaultGrantsSql(owner, opts.autoGrantNewTables));
+      after.push(renderDefaultGrantsSql(owner, opts.autoGrantNewTables, { reducedGrants: safeDataAccessDefaultsEnabled() }));
     }
     const scriptPath = join(workDir, 'restore.sql');
     await writeRestoreScript(dumpPath, scriptPath, {

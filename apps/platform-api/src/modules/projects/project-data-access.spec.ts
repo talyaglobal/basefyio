@@ -2,11 +2,16 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
   DEFAULT_DATA_ACCESS,
+  PRIVILEGES_OUTSIDE_RLS,
   RLS_ON_NEW_TABLES_TRIGGER,
+  SAFE_NEW_PROJECT_DATA_ACCESS,
   dataAccessOf,
+  newProjectDataAccess,
   renderDataAccessSql,
   renderDefaultGrantsSql,
   renderRlsBootstrap,
+  renderTightenGrantsSql,
+  safeDataAccessDefaultsEnabled,
   withDataAccessDefaults,
 } from './project-data-access';
 
@@ -78,6 +83,41 @@ describe('renderRlsBootstrap', () => {
 
   it('refuses a template without the data access placeholder', () => {
     expect(() => renderRlsBootstrap('SELECT 1;', OWNER, DEFAULT_DATA_ACCESS)).toThrow(/placeholder/);
+  });
+
+  it('with reduced grants gives authenticated only SELECT, INSERT, UPDATE, DELETE, new and existing tables (#315)', () => {
+    const sql = norm(renderRlsBootstrap(TEMPLATE, OWNER, DEFAULT_DATA_ACCESS, { reducedGrants: true }));
+    expect(sql).toContain(`FOR ROLE "${OWNER}" IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO authenticated;`);
+    expect(sql).toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;');
+    expect(sql).not.toContain(`GRANT ${TABLE_PRIVS} ON TABLES TO authenticated;`);
+    expect(sql).not.toContain(`GRANT ${TABLE_PRIVS} ON ALL TABLES IN SCHEMA public TO authenticated;`);
+    // service_role keeps every privilege.
+    expect(sql).toContain(`GRANT ${TABLE_PRIVS} ON ALL TABLES IN SCHEMA public TO service_role;`);
+  });
+});
+
+describe('SAFE_DATA_ACCESS_DEFAULTS switch (#315)', () => {
+  it('is off unless set, so new projects keep the old defaults', () => {
+    expect(safeDataAccessDefaultsEnabled({})).toBe(false);
+    expect(safeDataAccessDefaultsEnabled({ SAFE_DATA_ACCESS_DEFAULTS: 'off' })).toBe(false);
+    expect(safeDataAccessDefaultsEnabled({ SAFE_DATA_ACCESS_DEFAULTS: 'on' })).toBe(true);
+    expect(newProjectDataAccess(undefined, false)).toEqual(DEFAULT_DATA_ACCESS);
+  });
+
+  it('when on, new projects start with RLS on new tables and no automatic grants; a request may still choose', () => {
+    expect(newProjectDataAccess(undefined, true)).toEqual(SAFE_NEW_PROJECT_DATA_ACCESS);
+    expect(SAFE_NEW_PROJECT_DATA_ACCESS).toEqual({ dataApi: true, autoGrantNewTables: false, rlsOnNewTables: true });
+    expect(newProjectDataAccess({ autoGrantNewTables: true }, true)).toEqual({ ...SAFE_NEW_PROJECT_DATA_ACCESS, autoGrantNewTables: true });
+  });
+});
+
+describe('renderTightenGrantsSql (#315)', () => {
+  it('takes only the privileges RLS does not govern from anon and authenticated, existing and future tables', () => {
+    const sql = norm(renderTightenGrantsSql(OWNER));
+    expect(sql).toContain(`REVOKE ${PRIVILEGES_OUTSIDE_RLS} ON ALL TABLES IN SCHEMA public FROM anon, authenticated;`);
+    expect(sql).toContain(`FOR ROLE "${OWNER}" IN SCHEMA public REVOKE ${PRIVILEGES_OUTSIDE_RLS} ON TABLES FROM anon, authenticated;`);
+    expect(sql).not.toMatch(/REVOKE SELECT|service_role/);
+    expect(() => renderTightenGrantsSql('Bad-Owner')).toThrow();
   });
 });
 

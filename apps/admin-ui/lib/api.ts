@@ -1272,6 +1272,14 @@ export const api = {
     resources(projectId: string) {
       return request<ProjectResources>(`/projects/${projectId}/resources`);
     },
+    /** What a new project starts with on this deployment (#315). */
+    dataAccessDefaults() {
+      return request<ProjectDataAccess & { safeDefaults: boolean }>(`/projects/data-access-defaults`);
+    },
+    /** Explicit opt-in: remove the table privileges row-level security does not govern (#315). */
+    tightenDataAccess(projectId: string) {
+      return request<{ tightened: boolean }>(`/projects/${projectId}/data-access/tighten`, { method: 'POST' });
+    },
     updateDataAccess(projectId: string, data: Partial<ProjectDataAccess>) {
       return request<ProjectDataAccess>(`/projects/${projectId}/data-access`, {
         method: 'PATCH',
