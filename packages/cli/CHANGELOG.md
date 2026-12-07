@@ -2,7 +2,17 @@
 
 All notable changes to `basefyio-cli` are documented here.
 
-## Unreleased
+## 2.4.2
+
+### Fixed
+
+- **`basefyio init` no longer reports a slow project creation as a lost connection.** Creating a
+  project provisions a database and an auth realm and can take over a minute on a busy server.
+  The CLI gave up after 30 seconds and printed "Could not connect to basefyio API" for a project
+  that had in fact been created. It now waits up to three minutes, and a request that still times
+  out is reported as a timeout, with a hint to check `basefyio projects` before retrying.
+
+## 2.4.1
 
 ### Changed
 
