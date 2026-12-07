@@ -273,6 +273,14 @@ export default function DashboardPage() {
 
   // Derived stats
   const activeCount = projects.filter((p) => p.status === 'ACTIVE').length;
+  const statusBreakdown = (() => {
+    const counts = new Map<string, number>();
+    for (const p of projects) {
+      if (p.status !== 'ACTIVE') counts.set(p.status, (counts.get(p.status) ?? 0) + 1);
+    }
+    const others = [...counts].map(([st, n]) => `${n} ${st.toLowerCase().replace(/_/g, ' ')}`);
+    return [`${activeCount} active`, ...others].join(' · ');
+  })();
   const thisMonth = projects.filter((p) => {
     const start = startOfMonth(new Date());
     return isWithinInterval(parseISO(p.createdAt), { start, end: new Date() });
@@ -478,7 +486,7 @@ export default function DashboardPage() {
           icon={Database}
           label="Total Projects"
           value={projects.length}
-          sub={`${activeCount} active`}
+          sub={statusBreakdown}
           colorIndex={0}
           href="/dashboard/projects"
         />

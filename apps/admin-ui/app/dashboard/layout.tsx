@@ -559,11 +559,11 @@ export default function DashboardLayout({
             {billingBanner && !bannerDismissed && !pathname.includes('/billing') && (
               <div className={`flex items-center justify-between gap-4 border-b px-6 py-3 ${
                 billingBanner.type === 'error'
-                  ? 'bg-red-950/40 border-red-800/50'
-                  : 'bg-amber-950/40 border-amber-800/50'
+                  ? 'bg-danger-subtle border-danger-border'
+                  : 'bg-warning-subtle border-warning-border'
               }`}>
                 <div className={`flex items-center gap-3 text-sm ${
-                  billingBanner.type === 'error' ? 'text-red-200' : 'text-amber-200'
+                  billingBanner.type === 'error' ? 'text-danger-text' : 'text-warning-text'
                 }`}>
                   <CreditCard className="h-4 w-4 shrink-0" />
                   <span>
@@ -573,20 +573,20 @@ export default function DashboardLayout({
                 <div className="flex items-center gap-3 shrink-0">
                   <Link
                     href="/dashboard/billing?addCard=1"
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-colors ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                       billingBanner.type === 'error'
-                        ? 'bg-red-600 hover:bg-red-500'
-                        : 'bg-amber-600 hover:bg-amber-500'
+                        ? 'bg-danger text-danger-foreground hover:bg-danger/90'
+                        : 'bg-warning text-warning-foreground hover:bg-warning/90'
                     }`}
                   >
                     {billingBanner.action}
                   </Link>
                   <button
                     onClick={() => setBannerDismissed(true)}
-                    className={`text-xs ${
+                    className={`text-xs font-medium underline underline-offset-2 ${
                       billingBanner.type === 'error'
-                        ? 'text-red-400 hover:text-red-200'
-                        : 'text-amber-400 hover:text-amber-200'
+                        ? 'text-danger-text hover:opacity-80'
+                        : 'text-warning-text hover:opacity-80'
                     }`}
                   >
                     Dismiss
