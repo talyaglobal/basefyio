@@ -56,9 +56,11 @@ export class TeamIntegrationsController {
   async githubCallback(
     @Query('code') code: string,
     @Query('state') state: string,
+    @Query('error') error: string | undefined,
     @Res() res: Response,
   ) {
-    const redirectUrl = await this.service.handleGitHubCallback(code, state);
+    // `error=access_denied` is the user pressing Cancel on GitHub's screen (#309).
+    const redirectUrl = await this.service.handleGitHubCallback(code, state, error);
     return res.redirect(redirectUrl);
   }
 

@@ -40,3 +40,69 @@ describe('TeamIntegrationsService.getGitHubStatus', () => {
     expect(get).not.toHaveBeenCalled();
   });
 });
+
+/** #379 / #380 / #309: the GitHub connect link and what comes back to the callback. */
+describe('TeamIntegrationsService GitHub connect flow', () => {
+  function make(cfg: Record<string, string>, post = jest.fn(), get = jest.fn()) {
+    const prisma: any = {
+      team: {
+        findUnique: jest.fn().mockResolvedValue({ id: 't1' }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const values: Record<string, string> = {
+      appUrl: 'https://app.example.com',
+      publicApiUrl: 'https://api.example.com',
+      'oauth.githubTeamsClientId': 'Ov23liExampleClient1',
+      'oauth.githubTeamsClientSecret': 'shh',
+      ...cfg,
+    };
+    const config: any = { get: (k: string) => values[k] };
+    return { svc: new TeamIntegrationsService(prisma, config, { post, get } as any), prisma };
+  }
+
+  const stateOf = (url: string) => new URL(url).searchParams.get('state')!;
+
+  it('builds the authorize link with a trimmed client id and the API callback', async () => {
+    const { svc } = make({ 'oauth.githubTeamsClientId': '  "Ov23liExampleClient1"\n' });
+    const url = new URL(await svc.getGitHubConnectUrl('t1'));
+    expect(url.origin + url.pathname).toBe('https://github.com/login/oauth/authorize');
+    expect(url.searchParams.get('client_id')).toBe('Ov23liExampleClient1');
+    expect(url.searchParams.get('redirect_uri')).toBe('https://api.example.com/api/team-integrations/github/callback');
+  });
+
+  it('treats a numeric App ID as not configured, since GitHub answers it with a 404 page', async () => {
+    const { svc } = make({ 'oauth.githubTeamsClientId': '123456' });
+    expect(svc.getGitHubOAuthConfigured()).toBe(false);
+    await expect(svc.getGitHubConnectUrl('t1')).rejects.toThrow(/App ID/);
+  });
+
+  it('sends Cancel on the GitHub screen back to the dashboard as cancelled, without a token exchange', async () => {
+    const post = jest.fn();
+    const { svc } = make({}, post);
+    const state = stateOf(await svc.getGitHubConnectUrl('t1'));
+    const target = await svc.handleGitHubCallback(undefined as any, state, 'access_denied');
+    expect(target).toBe('https://app.example.com/dashboard/team?github_error=cancelled#integrations');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('refuses a state it did not sign, so a callback cannot name another team', async () => {
+    const post = jest.fn();
+    const { svc, prisma } = make({}, post);
+    const forged = Buffer.from(JSON.stringify({ teamId: 'victim', returnUrl: 'https://evil.example', iat: String(Date.now()) })).toString('base64url');
+    const target = await svc.handleGitHubCallback('code', `${forged}.bad`);
+    expect(target).toBe('https://app.example.com/dashboard/team?github_error=invalid_state');
+    expect(post).not.toHaveBeenCalled();
+    expect(prisma.team.update).not.toHaveBeenCalled();
+  });
+
+  it('stores the token for the signed team and returns to the integrations section', async () => {
+    const post = jest.fn().mockReturnValue(of({ data: { access_token: 'gho_x' } }));
+    const get = jest.fn().mockReturnValue(of({ data: { login: 'octo', avatar_url: 'a' } }));
+    const { svc, prisma } = make({}, post, get);
+    const state = stateOf(await svc.getGitHubConnectUrl('t1'));
+    const target = await svc.handleGitHubCallback('code', state);
+    expect(target).toBe('https://app.example.com/dashboard/team?github_connected=1#integrations');
+    expect(prisma.team.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 't1' } }));
+  });
+});

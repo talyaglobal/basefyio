@@ -5,6 +5,7 @@ import { BetaBadge } from '@/components/beta-badge';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { oauthLoginErrorMessage } from '@/lib/oauth-errors';
 import { api } from '@/lib/api';
 import { setTokens, startProactiveRefresh, isAuthenticated, hasSessionMarker } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -91,7 +92,9 @@ function LoginForm() {
 
     const errorParam = searchParams.get('error');
     if (errorParam) {
-      toast.error(errorParam);
+      const { message, cancelled } = oauthLoginErrorMessage(errorParam);
+      if (cancelled) toast.info(message);
+      else toast.error(message);
       window.history.replaceState(null, '', '/login');
     }
 

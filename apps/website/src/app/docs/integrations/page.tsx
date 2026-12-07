@@ -45,7 +45,7 @@ export default function IntegrationsDocs() {
       <ul>
         <li><strong>GitHub</strong> — use the team&apos;s GitHub connection or provide a token, select a repository, then pick a branch (defaults to <code>main</code>). <strong>Disconnect</strong> removes the link.</li>
         <li><strong>Vercel</strong> — use the team&apos;s Vercel connection or provide a token, then select a Vercel project. <strong>Save Environment Variables</strong> pushes the variables below to that project; <strong>Disconnect</strong> removes the link.</li>
-        <li><strong>Team connections</strong> — a team can connect GitHub (OAuth or a personal access token) and Vercel once, and each project then picks the team connection instead of its own token.</li>
+        <li><strong>Team connections</strong> — a team can connect GitHub (OAuth or a personal access token) and Vercel once, and each project then picks the team connection instead of its own token. The connection lives in the organization&apos;s <strong>Members</strong> page, under <strong>Integrations</strong>; a project&apos;s Integrations page links there. Pressing <strong>Cancel</strong> on GitHub&apos;s screen brings you back with a &ldquo;connection was cancelled&rdquo; note and changes nothing.</li>
       </ul>
 
       <h3>Variables synced to Vercel</h3>

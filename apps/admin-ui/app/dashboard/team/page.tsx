@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { integrationErrorMessage } from '@/lib/oauth-errors';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { getDisplayName } from '@/lib/display-name';
@@ -346,18 +347,23 @@ export default function TeamSettingsPage() {
     const vercelConnected = searchParams.get('vercel_connected');
     const vercelError = searchParams.get('vercel_error');
 
+    const report = (provider: 'GitHub' | 'Vercel', code: string) => {
+      const { message, cancelled } = integrationErrorMessage(provider, code);
+      if (cancelled) toast.info(message);
+      else toast.error(message);
+    };
     if (githubConnected === '1') {
       toast.success('GitHub connected successfully!');
-      router.replace('/dashboard/team');
+      router.replace('/dashboard/team#integrations');
     } else if (githubError) {
-      toast.error(`GitHub connection failed: ${githubError.replace(/_/g, ' ')}`);
-      router.replace('/dashboard/team');
+      report('GitHub', githubError);
+      router.replace('/dashboard/team#integrations');
     } else if (vercelConnected === '1') {
       toast.success('Vercel connected successfully!');
-      router.replace('/dashboard/team');
+      router.replace('/dashboard/team#integrations');
     } else if (vercelError) {
-      toast.error(`Vercel connection failed: ${vercelError.replace(/_/g, ' ')}`);
-      router.replace('/dashboard/team');
+      report('Vercel', vercelError);
+      router.replace('/dashboard/team#integrations');
     }
   }, [searchParams]);
 
