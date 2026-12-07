@@ -606,11 +606,13 @@ function openJobEventStream(
 }
 
 /** Error from a failed proxy response, using the server's message when there is one. */
-export async function responseError(res: Response, fallback: string): Promise<Error & { status?: number }> {
-  const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+export async function responseError(res: Response, fallback: string): Promise<Error & { status?: number; code?: string }> {
+  const body = (await res.json().catch(() => ({}))) as { message?: string | string[]; code?: unknown };
   const message = Array.isArray(body.message) ? body.message.join(' ') : body.message;
-  const err = new Error(message || `${fallback}: ${res.status}`) as Error & { status?: number };
+  const err = new Error(message || `${fallback}: ${res.status}`) as Error & { status?: number; code?: string };
   err.status = res.status;
+  // The machine-readable code a handler attached (e.g. AI_PLAN_REQUIRED), as request() keeps it.
+  if (typeof body.code === 'string') err.code = body.code;
   return err;
 }
 
@@ -3122,6 +3124,11 @@ export const api = {
     /** This month's usage of the platform's AI key for the project's team, and the monthly cap. */
     getUsage(projectId: string) {
       return request<AiUsageSummary>(`/projects/${projectId}/ai-usage`);
+    },
+    /** Whether the assistant answers for this project (plan, platform key, own key); asked before the first message. */
+    availability(projectId?: string) {
+      const q = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
+      return request<{ available: boolean; code?: string; message?: string }>(`/ai/availability${q}`);
     },
     chat(
       message: string,

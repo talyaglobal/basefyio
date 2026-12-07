@@ -2,9 +2,11 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   NotFoundException,
   Optional,
   Post,
+  Query,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -32,6 +34,15 @@ export class AiController {
     private readonly validator: AiSqlValidatorService,
     @Optional() private readonly flags?: FeatureFlagsService,
   ) {}
+
+  /**
+   * Whether the assistant answers here (plan, platform key, the project's own key),
+   * asked by the panel before the first message so a restriction shows up front.
+   */
+  @Get('availability')
+  availability(@CurrentUser() user: JwtPayload, @Query('projectId') projectId?: string) {
+    return this.aiService.availability(user.sub, projectId || undefined);
+  }
 
   @Post('chat')
   chat(

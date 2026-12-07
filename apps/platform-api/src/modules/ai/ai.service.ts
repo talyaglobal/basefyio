@@ -6,7 +6,7 @@ import { AiUsageService } from './ai-usage.service';
 import { AiRuntimeConfig, ProjectAiConfigService } from './project-ai-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RagService } from './rag.service';
-import { EntitlementService } from '../entitlement/entitlement.service';
+import { AI_PLAN_MESSAGE, EntitlementService } from '../entitlement/entitlement.service';
 import { AiSchemaService, ProjectSchemaSummary } from './ai-schema.service';
 
 export interface ChatMessage {
@@ -180,6 +180,43 @@ export class AiService {
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
     });
+  }
+
+  /**
+   * Whether the assistant would answer this user here, decided by the same rules
+   * as prepareChat but without sending anything (#301, #352). The panel asks
+   * before the first message, so a Free plan sees the restriction and an
+   * upgrade hint up front instead of a message that silently gets no reply.
+   */
+  async availability(
+    userId: string,
+    projectId?: string,
+  ): Promise<{ available: boolean; code?: 'AI_PLAN_REQUIRED' | 'AI_NOT_CONFIGURED' | 'AI_KEY_UNREADABLE'; message?: string }> {
+    const runtime = (await this.byok?.runtimeFor(projectId, userId)) ?? null;
+    if (runtime && 'unreadable' in runtime) {
+      return {
+        available: false,
+        code: 'AI_KEY_UNREADABLE',
+        message: "This project's saved AI key can't be read. Open the project's AI settings, enter the key again and save it.",
+      };
+    }
+    if (runtime) return { available: true };
+    if (!this.openai && !this.platformClaude()) {
+      return { available: false, code: 'AI_NOT_CONFIGURED', message: 'The AI assistant is not configured on this platform.' };
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { activeTeamId: true } });
+    let billingTeamId = user?.activeTeamId || null;
+    if (projectId) {
+      const openProject = await this.prisma.project.findFirst({
+        where: { id: projectId, status: { not: 'DELETED' }, team: { members: { some: { userId } } } },
+        select: { teamId: true },
+      });
+      if (openProject) billingTeamId = openProject.teamId;
+    }
+    if (!(await this.entitlements.teamCanUseAi(billingTeamId))) {
+      return { available: false, code: 'AI_PLAN_REQUIRED', message: AI_PLAN_MESSAGE };
+    }
+    return { available: true };
   }
 
   async chat(

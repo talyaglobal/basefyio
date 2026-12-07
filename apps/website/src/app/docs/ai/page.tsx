@@ -55,8 +55,11 @@ export default function AiDocs() {
         In agent mode, read-only queries run on their own inside a read-only transaction; every statement that changes
         data or schema is shown to you first and runs only when you approve it, in order, stopping at the first error.
         The answer is written from the real results, and failed statements are reported as failed.
-        On the Free plan, requests answer <code>403</code> with an upgrade message. The plan that counts is the team of the project you
-        have open, otherwise your active team. Embeddings and retrieval over your own documents are not part of this limit.
+        On the Free plan, requests answer <code>403</code> with <code>code: &quot;AI_PLAN_REQUIRED&quot;</code> and an upgrade message,
+        and the panel says so as soon as it opens: the message box is switched off and an upgrade link is shown, so nothing is
+        sent that cannot be answered. Any refusal or error is shown in the conversation. The panel reads this from{" "}
+        <code>GET /api/ai/availability?projectId=&lt;id&gt;</code>, which answers <code>{"{ available, code?, message? }"}</code>.
+        The plan that counts is the team of the project you have open, otherwise your active team. Embeddings and retrieval over your own documents are not part of this limit.
       </p>
 
       <p>
