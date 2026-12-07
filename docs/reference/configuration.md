@@ -119,6 +119,7 @@ turned off on its own without a code change.
 | `API_KEY_CACHE_NEGATIVE_TTL_MS` | `2000` | no / no | Lifetime of an "unknown key" answer (0–5000), so a scan with random keys costs one query per key every 2 s instead of one per request. Creating a secret key drops these at once. |
 | `API_KEY_CACHE_MAX_ENTRIES` | `10000` | no / no | Most cached keys per replica; the oldest are dropped first. |
 | `API_KEY_CACHE_BROADCAST` | on | no / no | Publishes invalidations on the Redis channel `basefyio:apikey-cache-invalidate`. `off` leaves only the TTL to bound staleness across replicas. |
+| `DB_LOAD_STATS_INTERVAL_MS` | `60000` | no / no | Every interval each replica logs one `db-load:` line: audit rows waiting, written and dropped, INSERT statements used, the key cache's hit rate and size, and the time of one `SELECT 1` through the Prisma pool (pool wait plus a round trip). The same values are gauges on `GET /api/metrics` (`basefyio_audit_buffer_rows`, `basefyio_audit_rows_written`, `basefyio_audit_rows_dropped`, `basefyio_apikey_cache_entries`, `basefyio_apikey_cache_lookups`, `basefyio_prisma_probe_ms`). `0` turns the line and the probe off. |
 
 The production file runs the cluster image as `ghcr.io/${GHCR_OWNER}/basefyio-postgres:latest`; a digest pin is prepared next
 to that line but stays commented out until a planned maintenance window, because changing the reference recreates
