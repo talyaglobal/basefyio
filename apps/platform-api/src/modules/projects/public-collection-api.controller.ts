@@ -20,6 +20,7 @@ import { RlsContext } from './public-api.service';
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { DataApiGuard } from '../../common/guards/data-api.guard';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
+import { parseJsonQuery } from './collection.controller';
 
 // Exempt from the global IP rate limiter (high-volume anonymous data API);
 // still protected by the API-key guard.
@@ -43,9 +44,10 @@ export class PublicCollectionApiController {
     @Query('offset') offsetRaw?: string,
   ) {
     const payload = this.getPayload(req);
-    const filter = filterRaw ? JSON.parse(filterRaw) : undefined;
-    const sort = sortRaw ? JSON.parse(sortRaw) : undefined;
-    const project = projectRaw ? JSON.parse(projectRaw) : undefined;
+    // Malformed JSON in a parameter is a 400 naming it, not a 500.
+    const filter = parseJsonQuery('filter', filterRaw);
+    const sort = parseJsonQuery('sort', sortRaw);
+    const project = parseJsonQuery('project', projectRaw);
     const limit = limitRaw ? parseInt(limitRaw, 10) : undefined;
     const offset = offsetRaw ? parseInt(offsetRaw, 10) : undefined;
 
@@ -61,7 +63,7 @@ export class PublicCollectionApiController {
   @Post(':collection')
   async insertDocuments(
     @Param('collection') collection: string,
-    @Body() body: Record<string, unknown> | Record<string, unknown>[],
+    @Body() body: unknown,
     @Req() req: Request,
     @Headers('prefer') prefer?: string,
   ) {

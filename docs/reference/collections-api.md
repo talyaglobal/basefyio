@@ -59,6 +59,32 @@ Filter operators (`apps/platform-api/src/modules/projects/nosql-filter.util.ts`)
 both and `DELETE` answer the document (or 404 `Document "<id>" not found`). Writes are
 published to realtime subscribers of `collection:<name>` when the collection is enabled.
 
+### Access: row-level security
+
+Every collection is created with row-level security on and one policy, for `service_role`.
+So out of the box only the service key reads and writes; the anon key and signed-in users are
+refused until you add a policy for their role. Run the policy in the SQL editor; the
+collection is the table `nosql."<name>"` and the document is its `data` column:
+
+```sql
+-- anyone with the anon key may read
+CREATE POLICY "anon_read" ON nosql."orders" FOR SELECT TO anon USING (true);
+-- signed-in users may insert documents that carry their own id
+CREATE POLICY "own_insert" ON nosql."orders" FOR INSERT TO authenticated
+  WITH CHECK (data->>'user_id' = auth.uid()::text);
+```
+
+Errors:
+
+| Situation | Answer |
+|---|---|
+| No policy lets the role read the collection | `403`, `code` `collection_rls_denied` (instead of an empty list) |
+| A policy refuses an insert, update or delete | `403`, `code` `collection_rls_denied`, naming the role and the operation |
+| A read policy exists but matches no document | `200` with `{ "data": [], "count": 0 }` |
+| The body is not a JSON object (or an array of objects) | `400` |
+| `filter`, `sort` or `project` is not valid JSON | `400` naming the parameter |
+| The collection does not exist, or the document id is not a UUID | `404` |
+
 ## Administrative routes (`/api/projects/:projectId/collections`)
 
 Service key, or a dashboard session. The anon key is refused.
