@@ -1317,7 +1317,22 @@ export class AuthService {
         emailNorm,
       );
       if (methods.signOnMethod !== 'local') {
-        // Keep generic success response to avoid account-enumeration leaks.
+        // No password to reset. The answer stays generic (no account enumeration), but the
+        // person gets a mail saying how they sign in instead of waiting for one that never
+        // comes (#311).
+        const dbUser = await this.prisma.user.findUnique({
+          where: { email: emailNorm },
+          select: { firstName: true, lastName: true, email: true },
+        });
+        const displayName = dbUser ? getDisplayName(dbUser) : emailNorm.split('@')[0];
+        const sent = await this.email
+          .sendSocialAccountResetNotice(emailNorm, displayName, methods.signOnMethod)
+          .catch(() => null);
+        if (sent) {
+          this.logger.log(`[FORGOT_PASSWORD] ${emailNorm} signs in with ${methods.signOnMethod}: sign-in notice sent`);
+        } else {
+          this.logger.error(`[FORGOT_PASSWORD] ${emailNorm} signs in with ${methods.signOnMethod}: the notice could not be sent`);
+        }
         return { message: 'If that email exists, a reset link has been sent.' };
       }
     } catch {

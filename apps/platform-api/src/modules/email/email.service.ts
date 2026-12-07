@@ -24,6 +24,8 @@ import { projectReauthTemplate } from './templates/project-reauth.template';
 import { signupVerifyEmailTemplate } from './templates/signup-verify-email.template';
 import { planUsageTemplate } from './templates/plan-usage.template';
 import { hoursText, projectPurgeWarningTemplate } from './templates/project-trash.template';
+import { socialAccountResetTemplate } from './templates/social-account-reset.template';
+import { escapeHtml, htmlToText } from './html-to-text';
 
 @Injectable()
 export class EmailService implements OnModuleInit {
@@ -225,10 +227,11 @@ export class EmailService implements OnModuleInit {
       ? `${this.appUrl}/signup?email=${encodeURIComponent(to)}`
       : `${this.appUrl}/dashboard/team`;
 
+    // Names are chosen by users: escaped, so a name can never add markup or links to the mail.
     const html = inviteTemplate({
-      invitedUsername: invitedDisplay,
-      inviterUsername: inviterDisplay,
-      teamName,
+      invitedUsername: escapeHtml(invitedDisplay),
+      inviterUsername: escapeHtml(inviterDisplay),
+      teamName: escapeHtml(teamName),
       acceptUrl,
       dashboardUrl: `${this.appUrl}/dashboard/team`,
       isNewUser,
@@ -293,6 +296,20 @@ export class EmailService implements OnModuleInit {
       subject: 'Reset your basefyio password',
       html,
     });
+  }
+
+  /**
+   * "Forgot password" for an account that signs in with Google or GitHub (#311). It has no
+   * password to reset, and nothing was sent at all, so the person waited for a mail that never
+   * came. They now get one saying how they sign in.
+   */
+  async sendSocialAccountResetNotice(to: string, displayName: string, provider: 'google' | 'github') {
+    const html = socialAccountResetTemplate({
+      displayName: escapeHtml(displayName),
+      providerName: provider === 'github' ? 'GitHub' : 'Google',
+      loginUrl: `${this.appUrl}/login`,
+    });
+    return this.send({ to, subject: 'How you sign in to basefyio', html });
   }
 
   async sendImportedUserCredentials(
@@ -453,6 +470,8 @@ export class EmailService implements OnModuleInit {
         replyTo: this.replyTo,
         subject: params.subject,
         html: params.html,
+        // A plain-text part next to the HTML (#302): HTML-only mail scores as spam.
+        text: htmlToText(params.html),
       });
 
       // The Resend SDK resolves (does NOT throw) on API errors — it returns
@@ -497,6 +516,7 @@ export class EmailService implements OnModuleInit {
         replyTo: this.replyTo,
         subject: params.subject,
         html: params.html,
+        text: htmlToText(params.html),
       });
       if (this.deliverability.state !== 'ok') {
         this.deliverability = { state: 'ok', checkedAt: new Date().toISOString() };

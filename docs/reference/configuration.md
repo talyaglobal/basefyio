@@ -297,6 +297,15 @@ Details: [REALTIME_API.md](realtime-api.md).
 | `FEEDBACK_NOTIFY_EMAILS` | `support@talyasmart.com` | no / no | Comma-separated recipients of new-feedback notifications. |
 | `BILLING_SUMMARY_RECIPIENT` | `support@talyasmart.com` | no / no | Recipient of the scheduled billing summary mail. |
 
+Every platform mail is sent with an HTML part and a plain-text part made from it (links keep
+their address), from `RESEND_FROM_EMAIL` (or `MAIL_FROM`) with `RESEND_REPLY_TO` as Reply-To.
+Names that users choose (an inviter, an organization) are HTML-escaped in the mail. A password
+reset asked for an account that signs in with Google or GitHub sends a mail saying so (it has
+no password to reset); the page's answer stays the same for every address. Inbox placement also
+depends on things outside the code: the sending domain's SPF, DKIM and DMARC records, and
+whether the mail provider rewrites links for open and click tracking (switch tracking off for
+the sending domain: transactional mail should link straight to the product).
+
 ## Billing
 
 | Variable | Default | Compose (dev / prod) | Purpose |
