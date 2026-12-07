@@ -44,6 +44,7 @@ export class SqlController {
       params: dto.params,
       rls,
       readOnly: dto.readOnly === true,
+      separateStatements: dto.separateStatements === true,
     });
   }
 }

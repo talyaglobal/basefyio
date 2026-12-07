@@ -700,6 +700,21 @@ export interface SqlResult {
     rows?: Record<string, unknown>[];
     rowCount: number | null;
   }[];
+  /** "separate" when the statements ran one by one, continuing past errors (#325). */
+  mode?: 'separate';
+  /** One entry per statement when `mode` is "separate"; `resultSets` holds the successful ones in order. */
+  statements?: {
+    index: number;
+    statement: string;
+    ok: boolean;
+    rowCount: number | null;
+    error?: string;
+    line?: number;
+    capped?: boolean;
+    duration: number;
+  }[];
+  succeeded?: number;
+  failed?: number;
 }
 
 export interface ApiError {

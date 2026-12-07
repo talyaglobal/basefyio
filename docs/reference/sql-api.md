@@ -33,6 +33,7 @@ apikey: <key>            (or Authorization: Bearer <dashboard JWT>)
 | `limit` | integer 1–1000 | no | page size; default 100 |
 | `countTotal` | boolean | no | also count the full result (capped at 10 001 rows) |
 | `readOnly` | boolean | no | dashboard (owner) access only: run one read statement (`SELECT`, `WITH`, `VALUES`, `TABLE`, `EXPLAIN`) inside a `READ ONLY` transaction that is always rolled back; anything else answers `400`. The AI assistant's Agent mode uses it |
+| `separateStatements` | boolean | no | dashboard (owner) access only, not with `params` or `readOnly`: run each statement of the script on its own and continue past a failing one (see below) |
 
 **Always pass values as `params`, never inline.** The guard scans the whole statement —
 string literals included, because a literal is where a smuggled `COPY` would hide — so an
@@ -67,6 +68,19 @@ Each row is an object keyed by column name. When a query returns two columns wit
 name (`select count(*), count(*) filter (where done) from todos`), the repeats are renamed
 `count`, `count_1`, `count_2`, ... in both `rows` and `fields`, so no value is lost. Alias the
 columns to choose your own names.
+
+### One transaction, or statements separately
+
+By default a multi-statement script is sent as one simple-protocol query, which Postgres runs
+as **one transaction**: if any statement fails, none of the script is kept and the response is
+the first error. With `separateStatements: true` (the SQL editor's *Run statements separately*
+switch) each statement runs on its own, in order, and commits by itself; a failing statement is
+reported and the next one still runs. The script is split on top-level semicolons (dollar-quoted
+bodies and `BEGIN ATOMIC` blocks stay whole), at most 500 statements. The response is `200` with
+`mode: "separate"`, `succeeded`, `failed` and `statements: [{ index, statement, ok, rowCount,
+error?, line?, duration }]`; `resultSets` holds the outputs of the statements that succeeded, in
+order. A transaction the script opens and does not close is rolled back at the end. The guard
+still checks the whole script before anything runs.
 
 ## Limits
 

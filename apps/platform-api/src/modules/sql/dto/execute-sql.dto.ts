@@ -69,4 +69,14 @@ export class ExecuteSqlDto {
   @IsOptional()
   @IsBoolean()
   readOnly?: boolean;
+
+  /**
+   * Run each statement of a script on its own and keep going past a failing one
+   * (#325). Each statement commits by itself, and the answer lists every statement
+   * with its outcome. Off by default: a script runs as one transaction and the first
+   * error keeps none of it. Dashboard (owner) access only; not with `params`.
+   */
+  @IsOptional()
+  @IsBoolean()
+  separateStatements?: boolean;
 }
