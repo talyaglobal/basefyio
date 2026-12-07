@@ -207,6 +207,10 @@ export default function ManagementPage() {
   const [auditTotal, setAuditTotal] = useState(0);
   const [auditTotalPages, setAuditTotalPages] = useState(1);
   const [auditLoading, setAuditLoading] = useState(false);
+  // A failed load says so and offers a retry, instead of "Loading…" forever (#304).
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [auditTotalExact, setAuditTotalExact] = useState(true);
+  const auditRequestRef = useRef(0);
   // Page 1 fixes a cut-off time; later pages reuse it so new log rows do not shift them.
   const auditAsOfRef = useRef<string | undefined>(undefined);
   const AUDIT_PAGE_SIZE = 50;
@@ -272,6 +276,8 @@ export default function ManagementPage() {
       return;
     }
     setAuditLoading(true);
+    setAuditError(null);
+    const requestId = ++auditRequestRef.current;
     try {
       const result = await api.observability.listAuditLogs({
         asOf: pg === 1 ? undefined : auditAsOfRef.current,
@@ -283,15 +289,18 @@ export default function ManagementPage() {
         dateFrom: auditDateFrom || undefined,
         dateTo: auditDateTo || undefined,
       });
+      if (requestId !== auditRequestRef.current) return; // a newer request owns the table
       setAuditLogs(result.data);
       setAuditTotal(result.total);
+      setAuditTotalExact(result.totalExact !== false);
       setAuditTotalPages(result.totalPages);
       setAuditPage(result.page);
       auditAsOfRef.current = result.asOf;
-    } catch {
-      // keep current state
+    } catch (err: any) {
+      if (requestId !== auditRequestRef.current) return;
+      setAuditError(err?.message || 'The audit log service could not be reached.');
     } finally {
-      setAuditLoading(false);
+      if (requestId === auditRequestRef.current) setAuditLoading(false);
     }
   }, [auditSearch, auditSeverityFilter, auditResultFilter, auditDateFrom, auditDateTo, auditRangeInvalid]);
 
@@ -2859,7 +2868,7 @@ export default function ManagementPage() {
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">Audit Logs</h2>
           <p className="text-xs text-muted-foreground">
-            {`${auditTotal.toLocaleString('en-US')} records · Page ${auditPage} of ${auditTotalPages}`}{auditLoading ? ' · loading…' : ''}
+            {`${auditTotalExact ? '' : 'about '}${auditTotal.toLocaleString('en-US')} records · Page ${auditPage} of ${auditTotalExact ? auditTotalPages : `${auditTotalPages}+`}`}{auditLoading ? ' · loading…' : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2957,7 +2966,22 @@ export default function ManagementPage() {
               </tr>
             </thead>
             <tbody>
-              {auditLogs.length === 0 ? (
+              {auditError && !auditLoading ? (
+                <tr>
+                  <td className="px-2 py-6 text-center" colSpan={7} role="alert">
+                    <p className="text-sm text-destructive">Audit logs could not be loaded: {auditError}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => void fetchAuditLogs(auditPage)}
+                    >
+                      Retry
+                    </Button>
+                  </td>
+                </tr>
+              ) : auditLogs.length === 0 ? (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={7}>
                     {auditRangeInvalid

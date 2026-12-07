@@ -757,6 +757,19 @@ the copy runs in the background and `syncStatus` moves from `pending` to `ready`
 list answers `[{ id, name, slug, status, branchName, dataMode, syncStatus, syncError, createdAt,
 createdBy }]`. Delete answers `{ "message": "Preview branch moved to trash" }`.
 
+## Platform audit log (root console)
+
+| Method | Path | Tier | Purpose |
+|---|---|---|---|
+| GET | `/api/observability/audit-logs` | root, or the management permission `canViewAuditLogs` | `?page=&limit=` (at most 100) `&search=&severity=&success=SUCCESS\|FAILED&dateFrom=&dateTo=&asOf=` → `{ data, total, totalExact, page, limit, totalPages, asOf }` |
+| GET | `/api/observability/audit-logs/:id` | the same | one record with actor and resource labels |
+
+Page 1 fixes `asOf`; send it back on later pages so new records do not shift them. The total is
+counted within 3 seconds; past that `totalExact` is `false` and `total` is the table estimate
+(unfiltered) or what the pages read so far (filtered, with one more page offered while a page is
+full). A page that cannot be read within 10 seconds answers `503` with a message to narrow the date
+range or the search; the console shows it with a Retry button.
+
 ## Errors
 
 | Status | When |

@@ -61,3 +61,55 @@ describe('ObservabilityService.listAuditLogs search and dates (#189)', () => {
     expect((res.data[0] as any).actorRole).toBe('ROOT');
   });
 });
+
+describe('ObservabilityService.listAuditLogs time budget (#304)', () => {
+  function withTx(countImpl: () => Promise<number>, rowsImpl: () => Promise<any[]> = async () => []) {
+    const executed: string[] = [];
+    const tx = {
+      $executeRawUnsafe: jest.fn(async (sql: string) => executed.push(sql)),
+      auditLog: { count: jest.fn(countImpl), findMany: jest.fn(rowsImpl) },
+    };
+    const prisma: any = {
+      auditLog: tx.auditLog,
+      user: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn(async (fn: any) => fn(tx)),
+      $queryRawUnsafe: jest.fn(async () => [{ n: BigInt(2_500_000) }]),
+    };
+    return { svc: new ObservabilityService(prisma, {} as any), prisma, tx, executed };
+  }
+
+  it('runs the count and the page under a statement timeout', async () => {
+    const { svc, executed } = withTx(async () => 10);
+    const res = await svc.listAuditLogs({});
+    expect(executed).toEqual(['SET LOCAL statement_timeout = 3000', 'SET LOCAL statement_timeout = 10000']);
+    expect(res).toMatchObject({ total: 10, totalExact: true });
+  });
+
+  it('uses the table estimate when the exact count is over budget', async () => {
+    const { svc, tx } = withTx(async () => {
+      throw new Error('canceling statement due to statement timeout');
+    });
+    const res = await svc.listAuditLogs({ page: 3, limit: 50 });
+    expect(res).toMatchObject({ total: 2_500_000, totalExact: false, page: 3, totalPages: 50_000 });
+    // Never the oldest-end trick on an estimate.
+    expect((tx.auditLog.findMany.mock.calls as any)[0][0]).toMatchObject({ orderBy: { createdAt: 'desc' }, skip: 100, take: 50 });
+  });
+
+  it('a filtered list over budget pages forward from what it reads', async () => {
+    const { svc } = withTx(
+      async () => {
+        throw new Error('timeout');
+      },
+      async () => Array.from({ length: 50 }, (_, i) => ({ id: `r${i}`, actorUserId: 'u', resourceType: null, resourceId: null })),
+    );
+    const res = await svc.listAuditLogs({ search: 'login', page: 2, limit: 50 });
+    expect(res).toMatchObject({ total: 100, totalExact: false, page: 2, totalPages: 3 });
+  });
+
+  it('answers 503 with a way forward when even the page cannot be read', async () => {
+    const { svc } = withTx(async () => 5, async () => {
+      throw new Error('timeout');
+    });
+    await expect(svc.listAuditLogs({})).rejects.toThrow(/Narrow the date range/);
+  });
+});

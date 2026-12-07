@@ -3648,6 +3648,8 @@ export const api = {
       return request<{
         data: AuditLogEntry[];
         total: number;
+        /** False when the count ran over its time budget and `total` is an estimate (#304). */
+        totalExact?: boolean;
         page: number;
         limit: number;
         totalPages: number;
