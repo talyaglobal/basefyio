@@ -81,6 +81,7 @@ import {
   recordProjectDeletion,
 } from './project-deletion-records';
 import { isStarterKey, starterSql, starterTables, type StarterKey } from './sql/starter-templates';
+import { timeSteps, type StepTimer } from './project-create-timing';
 
 
 export interface RlsBootstrapResult {
@@ -209,6 +210,13 @@ export class ProjectsService implements OnApplicationBootstrap {
     return name || u.email || null;
   }
 
+  /** A step timer whose finished steps are logged one line each (#287). */
+  private createTimer(): StepTimer {
+    return timeSteps({
+      onStep: (s) => this.logger.log(`project-create step ${s.step} ${s.ok ? 'ok' : 'failed'} ${Math.round(s.ms)}ms`),
+    });
+  }
+
   async create(
     dto: CreateProjectDto & { teamId: string },
     userId: string,
@@ -221,6 +229,21 @@ export class ProjectsService implements OnApplicationBootstrap {
        */
       branch?: { parentProjectId: string; branchName: string; dataMode: 'schema' | 'full' };
     },
+  ) {
+    const timer = this.createTimer();
+    try {
+      return await this.createTimed(dto, userId, importSource, opts, timer);
+    } finally {
+      this.logger.log(timer.summary());
+    }
+  }
+
+  private async createTimed(
+    dto: CreateProjectDto & { teamId: string },
+    userId: string,
+    importSource: 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH',
+    opts: { branch?: { parentProjectId: string; branchName: string; dataMode: 'schema' | 'full' } } | undefined,
+    timer: StepTimer,
   ) {
     const branch = opts?.branch;
     const normalizedName = dto.name.trim();

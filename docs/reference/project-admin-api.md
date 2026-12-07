@@ -76,6 +76,9 @@ record, including its `anonKey` and — this once — the generated `dbPassword`
 Every field after `databaseType` is optional; leaving them out creates the project exactly as
 before.
 
+Each create writes one log line per provisioning step and a summary line
+(`project-create timings: … total=<ms>`) on the API, so operators can see where the time goes.
+
 | Field | Values | Default | Meaning |
 |---|---|---|---|
 | `dbPassword` | 12–128 characters, no spaces, with upper and lower case, a number and a special character | generated | the database password; empty or omitted means the server generates one |
