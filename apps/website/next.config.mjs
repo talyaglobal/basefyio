@@ -1,7 +1,36 @@
+import { readFileSync } from 'node:fs';
+
+const { version: RELEASE_VERSION } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+
+// One id per build, shared by Next.js (generateBuildId: the App Router hard-navigates
+// when the server's id differs from the page's) and by the version check
+// (src/app/api/version, src/components/version-skew-guard.tsx). CI passes the commit
+// sha as BUILD_SHA; a local build gets a one-off id, kept in process.env so every
+// worker of the same build sees the same value. See docs/ops/next-skew-protection.md.
+if (!process.env.BUILD_SHA) process.env.BUILD_SHA = `local-${Date.now().toString(36)}`;
+const BUILD_ID = process.env.BUILD_SHA.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'local';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
   transpilePackages: ['three'],
+  generateBuildId: async () => BUILD_ID,
+  env: {
+    NEXT_PUBLIC_BUILD_ID: BUILD_ID,
+    NEXT_PUBLIC_RELEASE_VERSION: RELEASE_VERSION,
+  },
+  async headers() {
+    // HTML and RSC payloads are revalidated on every load so a browser never keeps the
+    // HTML of an older release (version skew). Files with an extension (public/,
+    // llms.txt), the generated icon and social images, /_next/* and /api/* keep their
+    // own caching; hashed /_next/static files get Next's `public, max-age=31536000, immutable`.
+    return [
+      {
+        source: '/((?!_next/|api/|.*\\..*|.*opengraph-image|.*twitter-image|apple-icon|icon$).*)',
+        headers: [{ key: 'Cache-Control', value: 'private, no-cache, must-revalidate' }],
+      },
+    ];
+  },
   // Browsers and crawlers ask for these fixed addresses regardless of the <link> tags.
   async rewrites() {
     return [

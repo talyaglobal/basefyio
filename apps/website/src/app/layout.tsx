@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { DataFastAnalytics } from "@/components/datafast-analytics";
 import { SiteJsonLd } from "@/components/site-json-ld";
+import { VersionSkewGuard } from "@/components/version-skew-guard";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
@@ -110,6 +111,7 @@ export default function RootLayout({
         <ThemeProvider>
           <SiteJsonLd />
           {children}
+          <VersionSkewGuard />
         </ThemeProvider>
       </body>
     </html>

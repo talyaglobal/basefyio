@@ -1,6 +1,18 @@
+# The image this release follows (normally :latest pinned by digest, passed by
+# .github/workflows/build-app-images.yml). Its .next/static, which already holds the
+# chunks of the builds before it, is merged into this image so browsers still running
+# an older release find their chunks (docs/ops/next-skew-protection.md). A local build
+# without the argument starts an empty history.
+ARG PREVIOUS_IMAGE=no-previous-image
+
 FROM node:20-alpine AS base
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
+
+FROM base AS no-previous-image
+RUN mkdir -p /app/.next/static
+
+FROM ${PREVIOUS_IMAGE} AS previous
 
 # Build the @basefyio/geo workspace package
 FROM base AS geo
@@ -35,7 +47,16 @@ ARG NEXT_PUBLIC_RELEASE_STAGE=beta
 ENV NEXT_PUBLIC_RELEASE_STAGE=${NEXT_PUBLIC_RELEASE_STAGE}
 ENV NEXT_PUBLIC_GA_MEASUREMENT_ID=${NEXT_PUBLIC_GA_MEASUREMENT_ID}
 
+# The commit being built: becomes the Next.js build id and what /api/version reports.
+ARG BUILD_SHA=
+ENV BUILD_SHA=${BUILD_SHA}
+
 RUN npm run build
+# Keep the previous releases' hashed assets (last 5 builds or 7 days, whichever is more).
+COPY --from=previous /app/.next/static /tmp/previous-static
+RUN node scripts/merge-static-history.mjs --previous /tmp/previous-static --current .next/static \
+      --build-id "$(cat .next/BUILD_ID)" \
+  && rm -rf /tmp/previous-static
 
 FROM base AS runner
 WORKDIR /app

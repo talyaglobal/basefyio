@@ -7,6 +7,7 @@ import { ExportProgressToast } from '@/components/export-progress-toast';
 import { ThemeProvider } from '@/components/theme-provider';
 import { NotificationsProvider } from '@/lib/notifications-context';
 import { GlobalErrorCatcher } from '@/components/global-error-catcher';
+import { VersionSkewGuard } from '@/components/version-skew-guard';
 import { ConfirmDialogHost } from '@/components/ui/confirm-dialog';
 import './globals.css';
 
@@ -59,6 +60,7 @@ export default function RootLayout({
       </head>
       <body style={{ fontFamily: "'Inter', sans-serif" }}>
         <GlobalErrorCatcher />
+        <VersionSkewGuard />
         <ThemeProvider>
           <ImportProgressProvider>
             <ExportProgressProvider>

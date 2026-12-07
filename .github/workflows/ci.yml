@@ -115,6 +115,9 @@ jobs:
       # CI never runs the build, so the guided-tour guard (also in prebuild) runs here too.
       - name: Guided tours check
         run: node scripts/check-tours.js
+      # The static-history merge the ui and website Dockerfiles run (skew protection).
+      - name: Static history merge tests
+        run: node --test scripts/merge-static-history.test.mjs
 
   typecheck-website:
     name: Website — typecheck

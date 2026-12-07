@@ -49,6 +49,10 @@ on:
         description: Comma-separated subset of api,ui,website to build
         type: string
         default: api,ui,website
+      previous_tag:
+        description: Tag of the image whose static chunks the ui and website images carry forward (skew protection)
+        type: string
+        default: latest
   push:
     # production: every push builds. development: only a commit whose message
     # carries "[build-images]" or "[build-images: api,website]" (GitHub can
@@ -175,6 +179,32 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Skew protection (docs/ops/next-skew-protection.md): the ui and website images
+      # carry the hashed /_next/static files of the builds before them, so a browser
+      # still running the previous release finds its chunks after the switch. The
+      # previous image is the one :latest (or the previous_tag input) points at, pinned
+      # by digest; the Dockerfile keeps the last 5 builds or 7 days from its history.
+      # Without a previous image (first build, or the tag is gone) the history starts
+      # empty and the build goes on.
+      - name: Resolve the previous image (skew protection)
+        id: previous
+        if: (matrix.name == 'ui' || matrix.name == 'website') && contains(needs.resolve.outputs.images, matrix.name)
+        env:
+          REPO: ghcr.io/talyaglobal/basefyio-${{ matrix.name }}
+          TAG: ${{ inputs.previous_tag || 'latest' }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^[A-Za-z0-9_.-]{1,128}$'; then
+            echo "::error::previous_tag must be a plain image tag (got '$TAG')"
+            exit 1
+          fi
+          DIGEST=$(docker buildx imagetools inspect "$REPO:$TAG" --format '{{json .Manifest}}' 2>/dev/null | jq -r '.digest // empty' || true)
+          if printf '%s' "$DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+            echo "image=$REPO@$DIGEST" >> "$GITHUB_OUTPUT"
+            echo "Carrying static chunks forward from $REPO:$TAG ($DIGEST)"
+          else
+            echo "image=no-previous-image" >> "$GITHUB_OUTPUT"
+            echo "::warning::no previous $REPO:$TAG image found; this image starts an empty static history"
+          fi
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         if: contains(needs.resolve.outputs.images, matrix.name)
         with:
@@ -184,6 +214,8 @@ jobs:
           push: true
           build-args: |
             ${{ matrix.build_args }}
+            BUILD_SHA=${{ needs.resolve.outputs.built_sha }}
+            ${{ steps.previous.outputs.image && format('PREVIOUS_IMAGE={0}', steps.previous.outputs.image) || '' }}
             ${{ matrix.name == 'ui' && format('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY={0}', secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) || '' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
