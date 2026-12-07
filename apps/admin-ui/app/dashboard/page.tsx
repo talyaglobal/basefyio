@@ -336,7 +336,7 @@ export default function DashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
-            <Link prefetch={false} href="/dashboard/blueprints" data-tour="overview-sheet-to-app">
+            <Link prefetch={false} href="/dashboard/blueprints" title="Turn an Excel or CSV file into database tables for a project" data-tour="overview-sheet-to-app">
               <FileSpreadsheet className="mr-2 h-4 w-4" />
               Sheet to App
             </Link>

@@ -89,7 +89,9 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
   const [collectionName, setCollectionName] = useState('');
   const [columns, setColumns] = useState<ColumnDef[]>([makeIdColumn(), { ...makeColumn(), name: 'created_at', type: 'timestamptz', nullable: false, defaultValue: 'now()' }]);
   const [saving, setSaving] = useState(false);
+  const [nameRequired, setNameRequired] = useState(false);
   const nameIssue = tableNameIssue(tableName, existingTables);
+  const nameMissing = nameRequired && !tableName.trim();
 
   function addColumn() {
     setColumns((prev) => [...prev, makeColumn()]);
@@ -107,6 +109,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
 
   function reset() {
     setKind('sql');
+    setNameRequired(false);
     setTableName('');
     setCollectionName('');
     setColumns([makeIdColumn(), { ...makeColumn(), name: 'created_at', type: 'timestamptz', nullable: false, defaultValue: 'now()' }]);
@@ -120,7 +123,10 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
     }
 
     if (!tableName.trim()) {
+      // Show the problem next to the field and put the cursor there, besides the toast.
+      setNameRequired(true);
       toast.error('Table name is required');
+      document.getElementById('ct-name')?.focus();
       return;
     }
 
@@ -287,8 +293,9 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                 value={tableName}
                 onChange={(e) => setTableName(e.target.value)}
                 placeholder="users"
-                aria-invalid={!!nameIssue.error}
+                aria-invalid={!!nameIssue.error || nameMissing}
               />
+              {nameMissing && <p className="text-xs text-destructive" role="alert">Table name is required</p>}
               {nameIssue.error && <p className="text-xs text-destructive">{nameIssue.error}</p>}
               {!nameIssue.error && nameIssue.warning && (
                 <p className="text-xs text-amber-600">{nameIssue.warning}</p>
@@ -343,6 +350,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
                       title="Primary Key"
+                      aria-label="Primary key"
+                      aria-pressed={col.isPrimary}
                     >
                       <Key className="h-3.5 w-3.5" />
                     </button>
@@ -355,7 +364,9 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                           ? 'border-blue-300 bg-blue-50 text-blue-600'
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
-                      title="Nullable"
+                      title="Nullable: ? means the column may be empty, ! means a value is required"
+                      aria-label="Nullable"
+                      aria-pressed={col.nullable}
                     >
                       {col.nullable ? '?' : '!'}
                     </button>
@@ -370,6 +381,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
                       title={col.isPrimary ? 'A primary key is already unique' : 'Unique'}
+                      aria-label="Unique"
                       aria-pressed={col.isUnique}
                     >
                       U
@@ -399,6 +411,8 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                       className="h-8 w-8 text-destructive/70 hover:text-destructive"
                       onClick={() => removeColumn(col.id)}
                       disabled={columns.length <= 1}
+                      aria-label="Remove column"
+                      title="Remove column"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

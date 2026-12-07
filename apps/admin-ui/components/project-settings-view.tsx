@@ -100,6 +100,29 @@ export function ProjectSettingsView() {
     loadFoldersTags();
   }, [loadFoldersTags]);
 
+  // True while the form differs from the saved project: Save is off otherwise, and closing or
+  // reloading the tab asks first.
+  const dirty = project
+    ? Object.keys(
+        changedSettings(project, {
+          name: name.trim(),
+          description: description.trim() === '' ? null : description,
+          folderId,
+          tagIds,
+        }),
+      ).length > 0
+    : false;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!project) return;
@@ -289,7 +312,7 @@ export function ProjectSettingsView() {
         </section>
 
         <div className="flex items-center gap-3">
-          <Button type="submit" disabled={saving} data-tour="project-settings-save">
+          <Button type="submit" disabled={saving || !dirty} data-tour="project-settings-save">
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save changes
           </Button>
