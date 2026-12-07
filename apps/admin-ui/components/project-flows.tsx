@@ -609,6 +609,12 @@ function FlowDialog({
                 <Plus className="mr-1 h-3.5 w-3.5" /> Add
               </Button>
             </div>
+            <p className="text-xs text-muted-foreground" data-testid="flow-actions-note">
+              Actions run in order with the values written here. There are no template variables yet: text such as{' '}
+              <code className="font-mono">{'{{trigger.payload}}'}</code> is sent as written, and the run&apos;s input is
+              stored with the run but not passed to the actions. An HTTP call waits up to 10 seconds and does not follow
+              redirects; a failed run is retried once, from the first action, after about 3 seconds.
+            </p>
             {touched && actions.length === 0 && <p className="text-xs text-red-600">Add at least one action.</p>}
             {actions.map((action, i) => (
               <div key={i} className="space-y-2 rounded-md border p-3">

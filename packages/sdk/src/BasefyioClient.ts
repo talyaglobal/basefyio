@@ -1,8 +1,11 @@
 import { BasefyioFetchClient } from './lib/fetch.js';
-import type { BasefyioClientOptions, BasefyioResponse } from './lib/types.js';
+import type { BasefyioClientOptions, BasefyioError, BasefyioResponse } from './lib/types.js';
+
+/** What `rpc()` resolves to by default: the rows, also reachable as `data` (with `error: null`). */
+export type RpcRows<T> = T[] & { readonly data: T[]; readonly error: null };
 import { BASEFYIO_DEFAULT_API_URL } from './lib/types.js';
 import { resolveEnv } from './lib/env.js';
-import { AuthClient } from './modules/auth.js';
+import { AuthClient, defaultSessionStorage } from './modules/auth.js';
 import { DatabaseClient, QueryBuilder } from './modules/database.js';
 import { StorageClient } from './modules/storage.js';
 import { CollectionManager, CollectionClient } from './modules/collection.js';
@@ -42,7 +45,15 @@ export class BasefyioClient {
       () => this.auth.getAccessToken(),
     );
 
-    this.auth = new AuthClient(this.http, options.autoRefreshToken ?? true);
+    // Session persistence is opt-in (#329): `auth.persistSession` or your own `auth.storage`.
+    const persistOpts = options.auth;
+    const wantsPersist = !!persistOpts?.storage || persistOpts?.persistSession === true;
+    const store = wantsPersist ? (persistOpts?.storage ?? defaultSessionStorage()) : null;
+    this.auth = new AuthClient(
+      this.http,
+      options.autoRefreshToken ?? true,
+      store ? { storage: store, key: persistOpts?.storageKey || `basefyio.auth.${projectId}` } : null,
+    );
     this.db = new DatabaseClient(this.http, this.projectId);
     this.storage = new StorageClient(this.http, this.projectId, options.cdnUrl);
     this.collections = new CollectionManager(this.http, this.projectId);
@@ -60,11 +71,44 @@ export class BasefyioClient {
    * const { data } = await bf.from('users').select('*').eq('active', true)
    */
   /**
-   * Call a Postgres function as an API (Supabase-style RPC).
-   * @example const rows = await bf.rpc('hello', { name: 'world' })
+   * Call a Postgres function in the `public` schema by name.
+   *
+   * Two result shapes (#329):
+   *
+   * ```ts
+   * // { data, error } like every other call: never throws
+   * const { data, error } = await bf.rpc('add_to_cart', { product_id: 42 }, { throwOnError: false })
+   *
+   * // the rows, and a thrown error on failure (the original shape, kept for existing code);
+   * // the array also carries `data` and `error`, so `const { data } = await bf.rpc(...)` works
+   * const rows = await bf.rpc('add_to_cart', { product_id: 42 })
+   * ```
    */
-  async rpc<T = Record<string, unknown>>(fn: string, args: Record<string, unknown> = {}): Promise<T[]> {
-    return this.http.json<T[]>(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) });
+  rpc<T = Record<string, unknown>>(fn: string, args: Record<string, unknown> | undefined, options: { throwOnError: false }): Promise<BasefyioResponse<T[]>>;
+  rpc<T = Record<string, unknown>>(fn: string, args?: Record<string, unknown>, options?: { throwOnError?: true }): Promise<RpcRows<T>>;
+  async rpc<T = Record<string, unknown>>(
+    fn: string,
+    args: Record<string, unknown> = {},
+    options?: { throwOnError?: boolean },
+  ): Promise<RpcRows<T> | BasefyioResponse<T[]>> {
+    const call = () =>
+      this.http.json<T[]>(`/rest/v1/rpc/${encodeURIComponent(fn)}`, { method: 'POST', body: JSON.stringify(args ?? {}) });
+    if (options?.throwOnError === false) {
+      try {
+        const rows = await call();
+        return { data: Array.isArray(rows) ? rows : [], error: null };
+      } catch (err: any) {
+        const error: BasefyioError = { message: err?.message ?? 'Request failed', status: err?.status };
+        if (typeof err?.code === 'string') error.code = err.code;
+        return { data: null, error };
+      }
+    }
+    const rows = await call();
+    const list = (Array.isArray(rows) ? rows : []) as RpcRows<T>;
+    // Not enumerable: the array still prints, serialises and spreads as plain rows.
+    Object.defineProperty(list, 'data', { value: list, enumerable: false });
+    Object.defineProperty(list, 'error', { value: null, enumerable: false });
+    return list;
   }
 
   from<T = Record<string, unknown>>(table: string): QueryBuilder<T> {

@@ -13,6 +13,12 @@
 export interface FunctionMeta {
   signature: string;
   definer: boolean;
+  /**
+   * EXECUTE is granted to the `anon` role by name in the function's ACL (#326). The
+   * implicit PUBLIC grant every new function gets does not count: only an explicit
+   * `GRANT EXECUTE ON FUNCTION … TO anon` opens a SECURITY DEFINER function to the anon key.
+   */
+  anon_granted?: boolean;
   /** `proargnames` — includes OUT parameters when `argmodes` is non-empty. */
   argnames: string[];
   /** `proargmodes`: i / o / b / v / t per name; empty when every parameter is IN. */

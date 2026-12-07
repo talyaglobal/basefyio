@@ -3,9 +3,10 @@
  *
  * Model: per-table/collection OPT-IN (RealtimeBinding). Nothing broadcasts
  * unless the developer enables the entity. Events are produced at the API
- * layer (REST v1, dashboard table editor, collections) — not from the write-
- * ahead log — so writes made through the platform broadcast instantly; raw SQL
- * writes do not.
+ * layer (REST v1, dashboard table editor, collections, and `/sql/execute` for
+ * a single INSERT/UPDATE/DELETE that returns its rows — the SDK's builder) —
+ * not from the write-ahead log — so writes made through the platform broadcast
+ * instantly; SQL without RETURNING and external clients do not.
  *
  * Transport is SSE over the existing infra (Traefik flushInterval already
  * tuned). Subscribers authenticate through ApiKeyGuard: the anon key may travel

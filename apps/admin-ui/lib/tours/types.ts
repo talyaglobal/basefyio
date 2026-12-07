@@ -34,6 +34,11 @@ export interface TourRoute {
   /** Patterns (same syntax) that must not match. */
   except?: string[];
   when?: TourWhen;
+  /**
+   * Page tours only: run before the chrome tour on a first visit. For the pages where the next
+   * step matters more than the frame, such as an empty overview's "Create first project" (#347).
+   */
+  beforeChrome?: boolean;
 }
 
 export interface TourStep {

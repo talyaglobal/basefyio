@@ -26,29 +26,61 @@ function first(v: string | string[] | undefined): string {
   return Array.isArray(v) ? (v[0] ?? '') : (v ?? '');
 }
 
+/** The query parameter that names the dialect explicitly: `?compat=postgrest` or `?compat=platform`. */
+export const COMPAT_QUERY_PARAM = 'compat';
+
+/** The response header that says which dialect answered (#327). */
+export const DIALECT_HEADER = 'X-Basefyio-Dialect';
+
+export type RestDialect = 'postgrest' | 'platform';
+
+/**
+ * An explicit dialect choice, from `X-Basefyio-Compat: postgrest|platform` or
+ * `?compat=postgrest|platform` (#327). The header wins over the parameter.
+ * Anything else (absent, another value) is no choice, and detection decides.
+ */
+export function explicitDialect(
+  h: IncomingHttpHeaders,
+  query?: Record<string, unknown> | null,
+): RestDialect | null {
+  const pick = (v: string): RestDialect | null => {
+    const s = v.trim().toLowerCase();
+    return s === 'postgrest' ? 'postgrest' : s === 'platform' ? 'platform' : null;
+  };
+  const fromHeader = pick(first(h['x-basefyio-compat']));
+  if (fromHeader) return fromHeader;
+  const raw = query?.[COMPAT_QUERY_PARAM];
+  const value = Array.isArray(raw) ? raw[raw.length - 1] : raw;
+  return typeof value === 'string' ? pick(value) : null;
+}
+
 /**
  * Is this request from a PostgREST-speaking client?
  *
+ * An explicit choice decides first: `X-Basefyio-Compat: postgrest|platform`
+ * or `?compat=postgrest|platform` (for a client that cannot set headers, or
+ * a fetch wrapper that drops them). Without one the request is detected:
  * supabase-js sends `X-Client-Info: supabase-js-node/<v>` (or `-web`) and
  * always an `Accept-Profile` / `Content-Profile`; bare postgrest-js sends the
- * profile headers only. A caller that is neither can opt in explicitly with
- * `X-Basefyio-Compat: postgrest`. Nothing basefyio-js or basefyio-python sends
- * matches any of these.
+ * profile headers only; a `vnd.pgrst` media type is PostgREST too. Nothing
+ * basefyio-js or basefyio-python sends matches any of these.
  */
 export function isSupabaseCompat(
   h: IncomingHttpHeaders,
   env: NodeJS.ProcessEnv = process.env,
+  query?: Record<string, unknown> | null,
 ): boolean {
   const mode = compatMode(env);
   if (mode === 'off') return false;
   if (mode === 'always') return true;
+  const explicit = explicitDialect(h, query);
+  if (explicit) return explicit === 'postgrest';
   const ci = first(h['x-client-info']);
   return (
     CLIENT_INFO.test(ci) ||
     h['accept-profile'] !== undefined ||
     h['content-profile'] !== undefined ||
-    /^application\/vnd\.pgrst\./i.test(first(h['accept'])) ||
-    first(h['x-basefyio-compat']).toLowerCase() === 'postgrest'
+    /^application\/vnd\.pgrst\./i.test(first(h['accept']))
   );
 }
 

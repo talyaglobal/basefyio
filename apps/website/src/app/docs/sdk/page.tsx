@@ -114,6 +114,17 @@ const { data } = await bf.from('posts')
         row on purpose, write the statement yourself with <code>bf.sql()</code>.
       </p>
 
+      <h3>Related tables</h3>
+      <p>
+        Name a related table in the column list to load it through its foreign key. Such a select goes to the table
+        data API instead of SQL; filters, <code>or()</code>, <code>order()</code>, paging and <code>single()</code> work
+        the same.
+      </p>
+      <pre><code>{`const { data } = await bf.from('people')
+  .select('id, name, company:companies(name)')
+  .eq('active', true)
+// [{ id: 1, name: 'Ada', company: { name: 'Acme' } }]`}</code></pre>
+
       <h3>Filters</h3>
       <table>
         <thead>
@@ -161,7 +172,11 @@ const { data } = await bf.getColumns('posts')`}</code></pre>
         A function in the <code>public</code> schema is callable by name, with its arguments as an object. The
         result is the function&apos;s rows; a failed call throws, with the API&apos;s message.
       </p>
-      <pre><code>{`const rows = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 })
+      <pre><code>{`// { data, error }, never throws
+const { data, error } = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 }, { throwOnError: false })
+
+// the rows; throws on failure
+const rows = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 })
 
 try {
   await bf.rpc('settle_order', { order_id: id })
@@ -169,8 +184,12 @@ try {
   console.error(err.message) // e.g. the function is SECURITY DEFINER and the caller is anonymous
 }`}</code></pre>
       <p>
-        A <code>SECURITY DEFINER</code> function runs as the database owner, outside row-level security, so it cannot be
-        called with only the anon key: sign the user in, or call it from your server with the service key.
+        A <code>SECURITY DEFINER</code> function runs as its owner, outside row-level security, so it cannot be
+        called with only the anon key: sign the user in, or call it from your server with the service key. To open one
+        function to visitors who are not signed in (an invitation lookup before sign-up, say), grant EXECUTE to{' '}
+        <code>anon</code> by name over the direct database connection:{' '}
+        <code>GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;</code> The default{' '}
+        <code>PUBLIC</code> grant does not count, so nothing opens without that statement.
       </p>
 
       {/* ── Auth ────────────────────────────────────── */}
@@ -232,6 +251,24 @@ const token = bf.auth.getAccessToken()
 bf.auth.onAuthStateChange((event, session) => {
   // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED'
 })`}</code></pre>
+      <p>
+        By default the session lives in memory, so a reload signs the user out. Turn on persistence to keep it:{' '}
+        <code>{"createClient({ ..., auth: { persistSession: true } })"}</code> stores it in{' '}
+        <code>localStorage</code> in a browser. For server-side rendering pass your own store, any object with{' '}
+        <code>getItem</code>, <code>setItem</code> and <code>removeItem</code> (each may return a Promise), and{' '}
+        <code>await bf.auth.initialize()</code> before the first signed-in call:
+      </p>
+      <pre><code>{`const bf = createClient({
+  projectId, apiKey,
+  auth: {
+    storage: {
+      getItem: (k) => jar.get(k)?.value ?? null,          // jar = await cookies() in Next.js
+      setItem: (k, v) => jar.set(k, v, { httpOnly: true, secure: true, path: '/' }),
+      removeItem: (k) => jar.delete(k),
+    },
+  },
+})
+await bf.auth.initialize()`}</code></pre>
 
       <h3>Other Auth Methods</h3>
       <table>

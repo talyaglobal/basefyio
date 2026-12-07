@@ -21,7 +21,7 @@ describe('PublicApiService.rpc — SECURITY DEFINER', () => {
    * A service whose only live part is rpc: withRls is replaced with a stub
    * client that answers the catalogue lookup with the given function shape.
    */
-  function serviceReturning(fn: { definer: boolean; argnames?: string[] } | null) {
+  function serviceReturning(fn: { definer: boolean; argnames?: string[]; anon_granted?: boolean } | null) {
     const svc = new PublicApiService({} as any, { get: () => undefined } as any, {} as any, {} as any);
     clearInterval((svc as any).poolCleanupTimer);
 
@@ -29,7 +29,7 @@ describe('PublicApiService.rpc — SECURITY DEFINER', () => {
       query: jest.fn().mockImplementation((sql: string) => {
         if (/FROM pg_proc/.test(sql)) {
           return fn
-            ? { rowCount: 1, rows: [{ signature: 'f()', definer: fn.definer, argnames: fn.argnames ?? [] }] }
+            ? { rowCount: 1, rows: [{ signature: 'f()', definer: fn.definer, argnames: fn.argnames ?? [], anon_granted: fn.anon_granted }] }
             : { rowCount: 0, rows: [] };
         }
         return { rowCount: 1, rows: [{ result: 'ran' }] };
@@ -74,6 +74,26 @@ describe('PublicApiService.rpc — SECURITY DEFINER', () => {
   it('leaves an ordinary invoker-rights function open to anyone, since policy still binds it', async () => {
     const { svc } = serviceReturning({ definer: false });
     await expect(call(svc, 'anon')).resolves.toBeDefined();
+  });
+
+  // #326: the Supabase pattern (get_invitation_details before sign-up) works once the
+  // owner grants EXECUTE to anon by name; the implicit PUBLIC grant is not enough.
+  it('allows an anonymous caller when EXECUTE is granted to anon by name', async () => {
+    const { svc } = serviceReturning({ definer: true, anon_granted: true });
+    await expect(call(svc, 'anon')).resolves.toEqual([{ result: 'ran' }]);
+  });
+
+  it('reads the grant from the function ACL, not from the PUBLIC default', async () => {
+    const { svc, client } = serviceReturning({ definer: true, anon_granted: false });
+    await expect(call(svc, 'anon')).rejects.toBeInstanceOf(ForbiddenException);
+    const lookup = client.query.mock.calls.find(([sql]: [string]) => /FROM pg_proc/.test(sql))[0];
+    expect(lookup).toMatch(/aclexplode\(p\.proacl\)/);
+    expect(lookup).toMatch(/rolname = 'anon'/);
+  });
+
+  it('tells the caller how to open the function to anon', async () => {
+    const { svc } = serviceReturning({ definer: true });
+    await expect(call(svc, 'anon')).rejects.toThrow(/GRANT EXECUTE ON FUNCTION public\.secret_total TO anon/);
   });
 
   it('still reports a missing function as missing', async () => {

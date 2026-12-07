@@ -27,7 +27,41 @@ import type {
   RegisterPasskeyOptions,
   Passkey,
   ProviderCallbackError,
+  SessionStorageAdapter,
 } from '../lib/types.js';
+
+/** What is written to the session store: enough to resume, refresh and sign out. */
+interface StoredSession {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+  idToken?: string;
+  user?: Session['user'];
+}
+
+/** Where the session persists, resolved once by the client. */
+export interface SessionPersistence {
+  storage: SessionStorageAdapter;
+  key: string;
+}
+
+function isPromise<T>(v: unknown): v is Promise<T> {
+  return !!v && typeof (v as { then?: unknown }).then === 'function';
+}
+
+/**
+ * The store for `persistSession` without one of your own: `localStorage` in a browser,
+ * nothing elsewhere (a server keeps no session between requests by default).
+ */
+export function defaultSessionStorage(): SessionStorageAdapter | null {
+  try {
+    const ls = (globalThis as { localStorage?: SessionStorageAdapter }).localStorage;
+    if (ls && typeof ls.getItem === 'function') return ls;
+  } catch {
+    // Access to localStorage can throw (privacy mode, sandboxed frames).
+  }
+  return null;
+}
 
 // ── Multi-factor authentication (TOTP) ─────────────────────
 
@@ -116,10 +150,85 @@ export class AuthClient {
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private listeners: Set<AuthChangeListener> = new Set();
   private autoRefresh: boolean;
+  private persistence: SessionPersistence | null;
+  private restoring: Promise<Session | null>;
 
-  constructor(http: BasefyioFetchClient, autoRefresh = true) {
+  constructor(http: BasefyioFetchClient, autoRefresh = true, persistence: SessionPersistence | null = null) {
     this.http = http;
     this.autoRefresh = autoRefresh;
+    this.persistence = persistence;
+    this.restoring = this.restore();
+  }
+
+  /**
+   * Resolves once a persisted session has been read back (#329). With `localStorage` the
+   * session is there synchronously, right after createClient(); an async store (cookies on a
+   * server, AsyncStorage) needs `await bf.auth.initialize()` before the first signed-in call.
+   */
+  initialize(): Promise<Session | null> {
+    return this.restoring;
+  }
+
+  private restore(): Promise<Session | null> {
+    const p = this.persistence;
+    if (!p) return Promise.resolve(null);
+    let raw: ReturnType<SessionStorageAdapter['getItem']>;
+    try {
+      raw = p.storage.getItem(p.key);
+    } catch {
+      return Promise.resolve(null);
+    }
+    if (isPromise<string | null | undefined>(raw)) {
+      return raw.then((v) => this.resume(v)).catch(() => null);
+    }
+    return Promise.resolve(this.resume(raw));
+  }
+
+  /** Take a stored session back: schedule its refresh, or refresh now when it has expired. */
+  private resume(raw: string | null | undefined): Session | null {
+    if (!raw || this.session) return this.session;
+    let stored: StoredSession;
+    try {
+      stored = JSON.parse(raw);
+    } catch {
+      this.writeStore(null);
+      return null;
+    }
+    if (!stored || typeof stored.accessToken !== 'string' || typeof stored.refreshToken !== 'string') return null;
+    this.session = {
+      user: stored.user ?? { sub: '', email: '', preferred_username: '' },
+      accessToken: stored.accessToken,
+      refreshToken: stored.refreshToken,
+      expiresAt: Number(stored.expiresAt) || 0,
+      ...(stored.idToken ? { idToken: stored.idToken } : {}),
+    };
+    const left = (this.session.expiresAt - Date.now()) / 1000;
+    if (left > 30) this.scheduleRefresh(left);
+    else if (this.session.refreshToken) void this.refreshSession();
+    return this.session;
+  }
+
+  /** Write the session (or its absence) to the store; a failing store never breaks auth. */
+  private writeStore(session: Session | null): void {
+    const p = this.persistence;
+    if (!p) return;
+    try {
+      const done = session
+        ? p.storage.setItem(
+            p.key,
+            JSON.stringify({
+              accessToken: session.accessToken,
+              refreshToken: session.refreshToken,
+              expiresAt: session.expiresAt,
+              ...(session.idToken ? { idToken: session.idToken } : {}),
+              user: session.user,
+            } satisfies StoredSession),
+          )
+        : p.storage.removeItem(p.key);
+      if (isPromise(done)) done.catch(() => undefined);
+    } catch {
+      // Quota, privacy mode or a read-only cookie store: the in-memory session still works.
+    }
   }
 
   /**
@@ -656,6 +765,7 @@ export class AuthClient {
       const data = await this.http.json<User>('/rest/v1/auth/me');
       if (this.session) {
         this.session.user = data;
+        this.writeStore(this.session);
       }
       return { data, error: null };
     } catch (err: any) {
@@ -765,6 +875,7 @@ export class AuthClient {
       expiresAt,
       ...(tokens.idToken ? { idToken: tokens.idToken } : {}),
     };
+    this.writeStore(this.session);
 
     this.emit('SIGNED_IN');
     this.scheduleRefresh(tokens.expiresIn);
@@ -773,6 +884,7 @@ export class AuthClient {
 
   private clearSession(): void {
     this.session = null;
+    this.writeStore(null);
     if (this.refreshTimer) {
       clearTimeout(this.refreshTimer);
       this.refreshTimer = null;

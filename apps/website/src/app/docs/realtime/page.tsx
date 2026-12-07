@@ -125,13 +125,21 @@ es.addEventListener('data_change', (e) => {
       <h2>What triggers events</h2>
       <ul>
         <li>REST API writes (<code>POST/PATCH/DELETE /api/rest/v1/&#123;table&#125;</code>)</li>
-        <li>SDK writes (<code>bf.from(...)</code> inserts/updates/deletes)</li>
+        <li>SDK writes (<code>bf.from(...)</code> inserts, updates, upserts and deletes)</li>
         <li>Dashboard table editor and collection document edits</li>
+        <li>
+          A single <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code> sent through the SQL
+          API (<code>bf.sql()</code>, the SQL editor) that ends in <code>RETURNING</code>: one event per
+          returned row
+        </li>
       </ul>
       <p>
-        Raw SQL executed in the SQL editor or from an external client does <strong>not</strong>{" "}
-        broadcast in this version — events are produced at the API layer, not from the
-        write-ahead log.
+        Events are produced at the API layer from the rows a write returns, not from the write-ahead
+        log. SQL without <code>RETURNING</code>, a multi-statement script, a <code>WITH … INSERT</code>,
+        a table outside the <code>public</code> schema, and writes from an external Postgres client
+        (psql, an ORM over the connection string, a trigger) do <strong>not</strong> broadcast. Add{" "}
+        <code>RETURNING *</code> to a hand-written write that should reach subscribers. An upsert is
+        reported as <code>INSERT</code>.
       </p>
 
       <h2>Node.js</h2>

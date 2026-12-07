@@ -6,18 +6,8 @@ export const DEFINITIONS: TourDef[] = [
     id: 'shell',
     ready: 'shell-user-menu',
     steps: [
-      // Feedback (xl and up) and Menu (below xl) are never visible together.
-      {
-        anchor: 'shell-feedback',
-        title: 'Feedback',
-        text: 'Report a problem or share an idea with the basefyio team.',
-      },
-      {
-        anchor: 'shell-menu',
-        title: 'Menu',
-        text: 'Reach every page, the docs and feedback from this menu on smaller screens.',
-        align: 'end',
-      },
+      // The places a new user needs first, then the helpers (#347). Feedback (xl and up) and
+      // Menu (below xl) are never visible together.
       {
         anchor: 'shell-team-switcher',
         title: 'Team or organization',
@@ -31,10 +21,16 @@ export const DEFINITIONS: TourDef[] = [
         align: 'end',
       },
       {
-        anchor: 'shell-tour-button',
-        title: 'Tour',
-        text: 'Replay the guided tour for the page you are on at any time.',
-        align: 'end',
+        anchor: 'shell-sidebar',
+        title: 'Navigation',
+        text: 'Move between the overview, projects, members, billing, account, API tokens and feedback pages.',
+        side: 'right',
+      },
+      {
+        anchor: 'shell-ai',
+        title: 'basefyio AI',
+        text: 'Ask the built-in assistant about your projects and data.',
+        side: 'left',
       },
       {
         anchor: 'shell-notifications',
@@ -49,16 +45,21 @@ export const DEFINITIONS: TourDef[] = [
         align: 'end',
       },
       {
-        anchor: 'shell-sidebar',
-        title: 'Navigation',
-        text: 'Move between the overview, projects, members, billing, account, API tokens and feedback pages.',
-        side: 'right',
+        anchor: 'shell-tour-button',
+        title: 'Tour',
+        text: 'Replay the guided tour for the page you are on at any time.',
+        align: 'end',
       },
       {
-        anchor: 'shell-ai',
-        title: 'basefyio AI',
-        text: 'Ask the built-in assistant about your projects and data.',
-        side: 'left',
+        anchor: 'shell-feedback',
+        title: 'Feedback',
+        text: 'Report a problem or share an idea with the basefyio team.',
+      },
+      {
+        anchor: 'shell-menu',
+        title: 'Menu',
+        text: 'Reach every page, the docs and feedback from this menu on smaller screens.',
+        align: 'end',
       },
     ],
   },

@@ -225,7 +225,9 @@ export function TourProvider({
     }
     const seen = new Set(p.seen);
     const { chrome, page } = matchTours(TOUR_ROUTES, pathname, featuresRef.current);
-    const queue = [chrome, page].filter(
+    // The page first where it says so (an empty overview: create the first project); the frame
+    // around it is explained on a later view (#347).
+    const queue = (page?.beforeChrome ? [page, chrome] : [chrome, page]).filter(
       (r): r is TourRoute => !!r && !seen.has(r.id) && !suppressedRef.current.has(r.id),
     );
     if (queue.length === 0) {

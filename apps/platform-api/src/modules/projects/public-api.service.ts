@@ -383,11 +383,14 @@ export class PublicApiService {
    * function is therefore a hole straight through RLS, callable with the
    * public anon key, and `prokind = 'f'` does not notice it.
    *
-   * So a definer function is refused for a caller who has not signed in. The
-   * owner of the project can still write one and reach it from their server
-   * with the service key, or from an app with a signed-in user, which is the
-   * usual reason to write one. An anonymous caller gets the invoker-rights
-   * functions only, where their policies still apply.
+   * So a definer function is refused for a caller who has not signed in,
+   * unless the owner opened that one function to them on purpose (#326):
+   * EXECUTE granted to `anon` by name (`GRANT EXECUTE ON FUNCTION f(…) TO anon`).
+   * The PUBLIC grant every new function carries by default does not count, so
+   * nothing written before this rule became reachable. The owner can always
+   * reach a definer function from their server with the service key, or from an
+   * app with a signed-in user. Otherwise an anonymous caller gets the
+   * invoker-rights functions only, where their policies still apply.
    */
   async rpc(
     projectId: string,
@@ -421,6 +424,9 @@ export class PublicApiService {
       const meta = await client.query<FunctionMeta>(
         `SELECT p.oid::regprocedure AS signature,
                 p.prosecdef AS definer,
+                EXISTS (SELECT 1 FROM aclexplode(p.proacl) a
+                          JOIN pg_roles r ON r.oid = a.grantee
+                         WHERE r.rolname = 'anon' AND a.privilege_type = 'EXECUTE') AS anon_granted,
                 COALESCE(array_to_json(p.proargnames), '[]'::json) AS argnames,
                 COALESCE(array_to_json(p.proargmodes), '[]'::json) AS argmodes,
                 COALESCE((SELECT array_to_json(array_agg(format_type(u.o, NULL) ORDER BY u.n))
@@ -459,8 +465,12 @@ export class PublicApiService {
           meta.rowCount ? describeRpcMismatch(fnName, meta.rows, keys) : `Function "${fnName}" not found`,
         );
       }
-      if (chosen.meta.definer && ctx.role === 'anon') {
-        const message = `Function "${fnName}" is SECURITY DEFINER, so it runs as the database owner and row-level policies do not apply to it. It cannot be called anonymously — send a signed-in user's access token, or call it from your server with the service key.`;
+      if (chosen.meta.definer && ctx.role === 'anon' && chosen.meta.anon_granted !== true) {
+        const message =
+          `Function "${fnName}" is SECURITY DEFINER: it runs as its owner, so row-level policies do not apply inside it. ` +
+          `The anon key may call it only after EXECUTE is granted to anon by name: ` +
+          `GRANT EXECUTE ON FUNCTION ${fnSchema}.${fnName} TO anon; (run it over the direct database connection). ` +
+          `Otherwise call it with a signed-in user's access token, or from your server with the service key.`;
         if (compat) throw new PostgrestHttpError(403, postgrestBody('42501', message));
         throw new ForbiddenException(message);
       }

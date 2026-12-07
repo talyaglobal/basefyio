@@ -22,16 +22,54 @@ Options left out fall back to `BASEFYIO_API_URL`, `BASEFYIO_PROJECT_ID` and
 `BASEFYIO_ANON_KEY` from `process.env` (Node and other runtimes that provide it); `apiUrl`
 defaults to `https://api.basefyio.com`. A browser bundle has no `process.env`, so pass the
 values explicitly there (for example from `import.meta.env.VITE_…` under Vite). Further options:
-`autoRefreshToken` (default `true`) and `headers` (sent on every request).
+`autoRefreshToken` (default `true`), `headers` (sent on every request) and `auth` (session
+persistence, below).
+
+### Keeping the session across reloads
+
+By default the session lives in memory and a page reload signs the user out. Persistence is
+opt-in:
+
+```ts
+// browser: localStorage, under basefyio.auth.<projectId>
+const bf = createClient({ projectId, apiKey, auth: { persistSession: true } });
+
+// any store with getItem / setItem / removeItem (each may return a Promise),
+// e.g. cookies in a Next.js route handler or server component
+import { cookies } from 'next/headers';
+const jar = await cookies();
+const bf = createClient({
+  projectId, apiKey,
+  auth: {
+    storage: {
+      getItem: (k) => jar.get(k)?.value ?? null,
+      setItem: (k, v) => jar.set(k, v, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' }),
+      removeItem: (k) => jar.delete(k),
+    },
+  },
+});
+await bf.auth.initialize();   // resolves once the stored session has been read back
+```
+
+With a synchronous store (localStorage) the session is back right after `createClient()`; with an
+async one, `await bf.auth.initialize()` before the first signed-in call. A stored session whose
+access token has expired is refreshed at once; a refresh the server refuses (400/401) removes it
+from the store, a network error or 5xx keeps it. Sign-in, refresh, `getUser()` and sign-out
+update the store. `storageKey` changes the key. Without `persistSession` or `storage`, nothing is
+written anywhere, as before. The stored value holds the refresh token: keep a
+cookie store `httpOnly` and `secure`.
 
 This page describes `basefyio-js` as it is in `packages/sdk`. The npm release 2.4.0 has everything
 on this page except the server-side `signOut()` and `getUser()` answering 401 without a request
 when nobody is signed in, which arrive in 2.5.0, and the Data Engine vector methods, which arrive
 in 2.8.0. Second-factor and anonymous sign-in, realtime
 channels, image transforms, resumable uploads and storage access rules are in 2.3.0 and later.
+Session persistence (`auth`), `rpc(…, { throwOnError: false })` and embedded selects are in
+`packages/sdk` and reach npm with the next release after 2.10.0.
 
 Every method returns `{ data, error }` — `error` is `{ message, status?, code? }` and is never
-thrown — except `rpc()`, which returns the rows directly, and the realtime calls. `code` is set
+thrown — except `rpc()` without `{ throwOnError: false }`, which returns the rows directly (and
+throws), and the realtime calls. `code` is set
 when the API answers with a machine-readable code (for example `mfa_required`,
 `totp_required`, `invalid_code`).
 
@@ -133,14 +171,34 @@ change every row on purpose, write the statement yourself with `bf.sql()`.
 one row: zero rows or more than one comes back as `error` (`code: 'PGRST116'`). `maybeSingle()` accepts
 zero rows (`data: null`, no error) and still errors on more than one.
 
+**Embedded selects.** A column list that names a related table loads it through its foreign key:
+
+```ts
+const { data } = await bf.from('people')
+  .select('id, name, company:companies(name, country)')
+  .eq('active', true)
+  .order('name');
+// [{ id: 1, name: 'Ada', company: { name: 'Acme', country: 'DE' } }, …]
+```
+
+Such a select is sent to the table data API (`GET /rest/v1/people?select=…`) instead of SQL, with
+the filters, `or()`, `order()`, `limit()`/`range()` and `single()` rendered in its grammar (at most
+1000 rows per request). `orRaw()` cannot be combined with an embed. A select without parentheses
+runs as SQL exactly as before.
+
 ## SQL and functions
 
 ```ts
 const { data } = await bf.sql<{ n: number }>('select count(*)::int as n from todos where user_id = $1', [userId]);
-const rows = await bf.rpc<Cart>('add_to_cart', { product_id: 42, qty: 1 });   // POST /rest/v1/rpc/add_to_cart
+const { data: cart, error } = await bf.rpc<Cart>('add_to_cart', { product_id: 42, qty: 1 }, { throwOnError: false });
+const rows = await bf.rpc<Cart>('add_to_cart', { product_id: 42, qty: 1 });   // POST /rest/v1/rpc/add_to_cart; throws on error
 const { data: tables } = await bf.listTables();            // GET /projects/:id/tables (service key)
 const { data: cols } = await bf.getColumns('todos');        // GET /projects/:id/tables/todos/columns
 ```
+
+`rpc()` by default resolves to the rows and throws on failure; the array also carries `data`
+and `error: null`, so `const { data } = await bf.rpc(…)` works on success. Pass
+`{ throwOnError: false }` to get `{ data, error }` and never a thrown error.
 
 Pass values as the second argument of `sql()`, never inside the string: the API scans the
 statement text — string literals included — for forbidden operations.

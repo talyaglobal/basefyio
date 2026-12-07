@@ -401,7 +401,7 @@ describe('sqlErrorDetails', () => {
       { code: '42883', message: 'operator does not exist: uuid = text', hint: 'You might need to add explicit type casts.' },
       'select * from notes where user_id = auth.uid()',
     );
-    expect(String(d.hint)).toMatch(/auth\.uid\(\) returns text/);
+    expect(String(d.hint)).toMatch(/Switch to uuid/);
   });
 
   it('keeps the Postgres hint when there is no better one', () => {

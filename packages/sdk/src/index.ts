@@ -1,7 +1,8 @@
 export { createClient, BasefyioClient } from './BasefyioClient.js';
+export type { RpcRows } from './BasefyioClient.js';
 export { QueryBuilder, OrConditionBuilder } from './modules/database.js';
 export { StorageClient, StorageBucketApi } from './modules/storage.js';
-export { AuthClient } from './modules/auth.js';
+export { AuthClient, defaultSessionStorage } from './modules/auth.js';
 export type {
   MfaChallenge,
   SignInResponse,
@@ -18,6 +19,8 @@ export { BASEFYIO_DEFAULT_API_URL } from './lib/types.js';
 
 export type {
   BasefyioClientOptions,
+  SessionStorageAdapter,
+  AuthPersistenceOptions,
   BasefyioResponse,
   BasefyioError,
   AuthTokens,

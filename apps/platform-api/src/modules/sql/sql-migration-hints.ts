@@ -35,11 +35,11 @@ export function migrationErrorHint(err: { code?: string; message?: string }): st
   const message = String(err?.message ?? '');
   // operator does not exist: uuid = text (or text = uuid)
   if (err?.code === '42883' && /\buuid\s*=\s*text\b|\btext\s*=\s*uuid\b/i.test(message)) {
-    return 'auth.uid() returns text in this project. Switch it to uuid under Database → Policies ("Switch to uuid") while nothing uses it yet, or compare with user_id::text = auth.uid().';
+    return 'A uuid is compared with text. If one side is auth.uid(): it returns uuid in projects created since December 2026 and text in older ones (select pg_typeof(auth.uid()) tells). With a text helper, switch it to uuid under Database → Policies ("Switch to uuid") while nothing uses it yet; either way a cast works: user_id = auth.uid()::uuid, owner_id = auth.uid()::text.';
   }
   // column "x" is of type uuid but default expression is of type text
   if (err?.code === '42804' && /type uuid but default expression is of type text/i.test(message)) {
-    return 'auth.uid() returns text in this project. Switch it to uuid under Database → Policies ("Switch to uuid"), or write DEFAULT (auth.uid())::uuid.';
+    return 'The default is text but the column is uuid. If it is auth.uid(), this project\'s helper returns text (projects created before December 2026): switch it to uuid under Database → Policies ("Switch to uuid"), or write DEFAULT (auth.uid())::uuid.';
   }
   // relation "auth.users" does not exist / referenced relation "users" is not a table
   if (err?.code === '42P01' && /"auth\.users"/i.test(message)) {

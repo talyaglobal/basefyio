@@ -134,6 +134,14 @@ typically hits carries a `details.hint` with the fix instead of Postgres' generi
 `auth.uid()` to uuid, or cast), and `relation "auth.users" does not exist` (drop the foreign
 key). See the import checklist on the security docs page.
 
+`auth.uid()` returns `uuid` in projects created since December 2026 (the bootstrap creates it
+only where no `auth.uid()` exists, so older projects keep their `text` helper until they choose
+Database → Policies → *Switch to uuid*). `select pg_typeof(auth.uid())` tells which one a project
+has; `user_id = auth.uid()::uuid` and `owner_id = auth.uid()::text` work with either.
+
+The dashboard SQL Editor's **Open .sql file** loads a file of up to 2 MB into a new tab without
+running it.
+
 ## Database isolation
 
 Each project has its own database and its own roles on the shared cluster. A project database is

@@ -8,7 +8,7 @@ describe('starter templates', () => {
     for (const stmt of sql) {
       expect(stmt).toMatch(/^CREATE TABLE IF NOT EXISTS public\.[a-z_]+ \(/);
       expect(stmt).toContain('id uuid PRIMARY KEY DEFAULT gen_random_uuid()');
-      expect(stmt).toContain('owner_id text DEFAULT auth.uid()');
+      expect(stmt).toContain('owner_id uuid DEFAULT (auth.uid())::uuid');
       expect(stmt).toContain('created_at timestamptz NOT NULL DEFAULT now()');
     }
   });

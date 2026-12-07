@@ -90,6 +90,27 @@ Query params:
         <code>{'{ nullsFirst: false }'}</code> to <code>order()</code>.
       </p>
 
+      <h3>Response format</h3>
+      <p>
+        The same URL answers in one of two formats. The default (basefyio-js, basefyio-python,
+        plain <code>fetch</code>) is <code>{'{ "data": [...], "count": N }'}</code> for reads and{' '}
+        <code>{'{ "count": N }'}</code> for writes. PostgREST clients get bare arrays,{' '}
+        <code>Content-Range</code>, <code>Prefer</code> hints and PostgREST errors; supabase-js and
+        postgrest-js are recognised by their <code>X-Client-Info</code> and{' '}
+        <code>Accept-Profile</code> headers. When a fetch wrapper drops those headers, name the
+        format yourself:
+      </p>
+      <pre><code>{`# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest`}</code></pre>
+      <p>
+        Every response carries <code>X-Basefyio-Dialect: postgrest</code> or{' '}
+        <code>platform</code> so you can see which format answered. A column named{' '}
+        <code>compat</code> still filters as usual (<code>?compat=eq.1</code>).
+      </p>
+
       <h3>Insert rows</h3>
       <pre><code>{`POST /api/rest/v1/:table
 Headers:

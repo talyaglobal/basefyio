@@ -44,6 +44,11 @@ export function visibleSteps(def: TourDef, features: Partial<FeatureFlags>): Tou
     .slice(0, MAX_SHOWN_STEPS);
 }
 
+/** "3 of 8": the position of a step in the run it belongs to. */
+export function stepProgress(index: number, total: number): string {
+  return `${index + 1} of ${total}`;
+}
+
 function reducedMotion(): boolean {
   try {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -110,9 +115,17 @@ export function runTour(opts: RunOptions): TourRun {
     return 'interrupted'; // 'replaced', 'api'
   };
 
-  const driveSteps: DriveStep[] = steps.map((s) => ({
+  const driveSteps: DriveStep[] = steps.map((s, i) => ({
     element: (() => resolveAnchor(s.anchor) ?? undefined) as unknown as () => Element,
-    popover: { title: s.title, description: s.text, side: s.side ?? 'bottom', align: s.align ?? 'start' },
+    popover: {
+      title: s.title,
+      description: s.text,
+      side: s.side ?? 'bottom',
+      align: s.align ?? 'start',
+      // Fixed when the run starts (#347): the count never changes under the reader, and a step
+      // that re-renders shows its own number, not the one of the step before it.
+      progressText: stepProgress(i, steps.length),
+    },
     data: { anchor: s.anchor },
   }));
 
@@ -131,7 +144,6 @@ export function runTour(opts: RunOptions): TourRun {
     disableActiveInteraction: true,
     showButtons: ['next', 'previous', 'close'],
     showProgress: true,
-    progressText: '{{current}} of {{total}}',
     nextBtnText: 'Next',
     prevBtnText: 'Back',
     doneBtnText: 'Done',

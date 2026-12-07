@@ -2,6 +2,7 @@ import {
   acceptSupported,
   compatMode,
   contentRange,
+  explicitDialect,
   isSupabaseCompat,
   parseColumnsParam,
   parsePrefer,
@@ -41,6 +42,29 @@ describe('isSupabaseCompat — who gets the PostgREST wire format', () => {
     expect(isSupabaseCompat({ 'accept-profile': 'public' }, env('off'))).toBe(false);
     expect(isSupabaseCompat({}, env('always'))).toBe(true);
     expect(compatMode(env('nonsense'))).toBe('auto');
+  });
+
+  // #327: the dialect no longer has to be guessed from headers a fetch wrapper may drop.
+  it('takes an explicit choice from ?compat= when no header is sent', () => {
+    expect(isSupabaseCompat({}, env(), { compat: 'postgrest' })).toBe(true);
+    expect(isSupabaseCompat({}, env(), { compat: ['platform', 'PostgREST'] })).toBe(true);
+    expect(isSupabaseCompat({}, env(), { compat: 'eq.1' })).toBe(false);
+  });
+
+  it('lets an explicit platform choice override the detected PostgREST headers', () => {
+    expect(isSupabaseCompat({ 'accept-profile': 'public' }, env(), { compat: 'platform' })).toBe(false);
+    expect(isSupabaseCompat({ 'x-client-info': 'supabase-js/2', 'x-basefyio-compat': 'platform' }, env())).toBe(false);
+  });
+
+  it('prefers the header over the query parameter', () => {
+    expect(explicitDialect({ 'x-basefyio-compat': 'platform' }, { compat: 'postgrest' })).toBe('platform');
+    expect(explicitDialect({}, { compat: 'postgrest' })).toBe('postgrest');
+    expect(explicitDialect({ 'x-basefyio-compat': 'other' }, {})).toBeNull();
+  });
+
+  it('still lets the server switch win over an explicit choice', () => {
+    expect(isSupabaseCompat({ 'x-basefyio-compat': 'postgrest' }, env('off'))).toBe(false);
+    expect(isSupabaseCompat({}, env('always'), { compat: 'platform' })).toBe(true);
   });
 });
 

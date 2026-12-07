@@ -497,7 +497,7 @@ function GitHubCard({
                 onClick={() => router.push('/dashboard/team#integrations')}
               >
                 <Settings className="h-3.5 w-3.5 mr-1.5" />
-                {tokenExpired ? 'Reconnect GitHub' : 'Go to Team Settings'}
+                {tokenExpired ? 'Reconnect GitHub' : 'Connect GitHub in organization settings'}
               </Button>
             </div>
           )}
@@ -853,10 +853,10 @@ function VercelCard({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => router.push('/dashboard/team')}
+                onClick={() => router.push('/dashboard/team#integrations')}
               >
                 <Settings className="h-3.5 w-3.5 mr-1.5" />
-                Go to Team Settings
+                Connect Vercel in organization settings
               </Button>
             </div>
           )}

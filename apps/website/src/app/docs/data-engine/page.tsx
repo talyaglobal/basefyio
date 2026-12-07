@@ -154,6 +154,15 @@ export default function DataEngineDocs() {
           them; the platform never calls an embedding model for these entities.
         </li>
       </ul>
+      <p>
+        <strong>Sending vectors in client mode.</strong> A vector is not a field of the record: a key such as{" "}
+        <code>_vector</code> in an insert is stored as plain data and never searched. Create the record first, then
+        write its vector to <code>PUT /data/:entity/:id/vector</code> (or up to 100 at once to{" "}
+        <code>POST /data/:entity/vectors</code>), with exactly the width set in the vector config. In basefyio-js:{" "}
+        <code>bf.data.collection(&apos;notes&apos;).setVector(id, vector)</code> and{" "}
+        <code>.search({"{ vector, limit }"})</code>. The dashboard&apos;s Vectors dialog shows these calls for the
+        entity when <em>I send vectors</em> is chosen.
+      </p>
       <ul>
         <li><strong>Stored with the record</strong> — the vector lives in the same document as the record, beside its fields, as packed float32 values scaled to unit length.</li>
         <li><strong>Never in record reads</strong> — <code>GET</code>, list, <code>PATCH</code>, <code>PUT</code> and aggregation results do not contain it, and writing a vector does not change the record&apos;s <code>_version</code> (ETag).</li>

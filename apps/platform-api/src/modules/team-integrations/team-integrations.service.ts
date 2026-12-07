@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { createHmac, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface TeamGitHubStatus {
@@ -46,16 +47,69 @@ export class TeamIntegrationsService {
     return this.config.get<string>('publicApiUrl') || 'http://localhost:4000';
   }
 
-  private encodeState(data: Record<string, string>): string {
-    return Buffer.from(JSON.stringify(data)).toString('base64url');
+  /** How long a connect link's state is accepted: the GitHub / Vercel consent screen, not a day. */
+  private static readonly STATE_TTL_MS = 60 * 60_000;
+
+  /**
+   * The OAuth `state`: the team and return address, signed with the provider's client secret.
+   * The callback is unauthenticated, so an unsigned state let anyone who completed an OAuth
+   * flow write their token into another team by naming it, and send the browser anywhere.
+   */
+  private encodeState(data: Record<string, string>, key: string): string {
+    const payload = Buffer.from(JSON.stringify({ ...data, iat: String(Date.now()) })).toString('base64url');
+    return `${payload}.${this.sign(payload, key)}`;
   }
 
-  private decodeState(state: string): Record<string, string> {
+  private decodeState(state: string, key: string): Record<string, string> {
     try {
-      return JSON.parse(Buffer.from(state, 'base64url').toString('utf8'));
+      const [payload, mac] = String(state ?? '').split('.');
+      if (!payload || !mac || !key) return {};
+      const expected = Buffer.from(this.sign(payload, key));
+      const given = Buffer.from(mac);
+      if (expected.length !== given.length || !timingSafeEqual(expected, given)) return {};
+      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      if (!(Date.now() - Number(data.iat) <= TeamIntegrationsService.STATE_TTL_MS)) return {};
+      return data;
     } catch {
       return {};
     }
+  }
+
+  private sign(payload: string, key: string): string {
+    return createHmac('sha256', key).update(payload).digest('base64url');
+  }
+
+  /** `base?query#hash`: the query goes before a fragment, never after it. */
+  private withQuery(target: string, query: string): string {
+    const [path, hash] = target.split('#');
+    return `${path}${path.includes('?') ? '&' : '?'}${query}${hash ? `#${hash}` : ''}`;
+  }
+
+  /** A return address inside the dashboard, or the fallback: never another site. */
+  private safeReturn(returnUrl: string | undefined, fallbackUrl: string): string {
+    const base = this.appUrl.replace(/\/+$/, '');
+    return returnUrl && (returnUrl === base || returnUrl.startsWith(`${base}/`)) ? returnUrl : fallbackUrl;
+  }
+
+  /**
+   * The GitHub OAuth client id as configured, cleaned of the quotes and whitespace an env file
+   * can leave around it. A number is a GitHub App's *App ID*, not its client id: GitHub answers
+   * an authorize link carrying one with "Page not found" (#379), so it counts as not configured.
+   */
+  private githubClientId(): string {
+    const raw = String(this.config.get<string>('oauth.githubTeamsClientId') ?? '')
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .trim();
+    if (!raw || /^\d+$/.test(raw)) return '';
+    return raw;
+  }
+
+  private githubClientSecret(): string {
+    return String(this.config.get<string>('oauth.githubTeamsClientSecret') ?? '')
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .trim();
   }
 
   private async getTeamOrThrow(teamId: string) {
@@ -89,23 +143,26 @@ export class TeamIntegrationsService {
   // ── GitHub ────────────────────────────────────────────────────
 
   getGitHubOAuthConfigured(): boolean {
-    const clientId = this.config.get<string>('oauth.githubTeamsClientId');
-    return !!clientId;
+    return !!this.githubClientId() && !!this.githubClientSecret();
   }
 
   async getGitHubConnectUrl(teamId: string): Promise<string> {
-    const clientId = this.config.get<string>('oauth.githubTeamsClientId');
-    if (!clientId) {
+    const clientId = this.githubClientId();
+    const clientSecret = this.githubClientSecret();
+    if (!clientId || !clientSecret) {
+      const raw = String(this.config.get<string>('oauth.githubTeamsClientId') ?? '').trim();
       throw new BadRequestException(
-        'GitHub OAuth is not configured. Set GITHUB_TEAMS_CLIENT_ID and GITHUB_TEAMS_CLIENT_SECRET.',
+        /^\d+$/.test(raw)
+          ? 'GitHub sign-in is misconfigured: GITHUB_TEAMS_CLIENT_ID holds a GitHub App ID. Use the client ID shown on the app page instead.'
+          : 'GitHub OAuth is not configured. Set GITHUB_TEAMS_CLIENT_ID and GITHUB_TEAMS_CLIENT_SECRET.',
       );
     }
     await this.getTeamOrThrow(teamId);
 
-    const state = this.encodeState({
-      teamId,
-      returnUrl: `${this.appUrl}/dashboard/team`,
-    });
+    const state = this.encodeState(
+      { teamId, returnUrl: `${this.appUrl}/dashboard/team#integrations` },
+      clientSecret,
+    );
     const callbackUrl = `${this.publicApiUrl}/api/team-integrations/github/callback`;
     const params = new URLSearchParams({
       client_id: clientId,
@@ -116,17 +173,24 @@ export class TeamIntegrationsService {
     return `https://github.com/login/oauth/authorize?${params}`;
   }
 
-  async handleGitHubCallback(code: string, state: string): Promise<string> {
-    const { teamId, returnUrl } = this.decodeState(state);
+  async handleGitHubCallback(code: string, state: string, error?: string): Promise<string> {
     const fallbackUrl = `${this.appUrl}/dashboard/team`;
+    const clientId = this.githubClientId();
+    const clientSecret = this.githubClientSecret();
+    const decoded = this.decodeState(state, clientSecret);
+    const back = (query: string) => this.withQuery(this.safeReturn(decoded.returnUrl, fallbackUrl), query);
 
+    // Cancel on GitHub's screen comes back as error=access_denied and no code: say so, no
+    // token exchange with nothing to exchange (#309).
+    if (error) {
+      return back(`github_error=${error === 'access_denied' ? 'cancelled' : 'oauth_failed'}`);
+    }
+    const teamId = decoded.teamId;
     if (!teamId) {
-      this.logger.error('GitHub callback: missing teamId in state');
+      this.logger.error('GitHub callback: missing, expired or unsigned state');
       return `${fallbackUrl}?github_error=invalid_state`;
     }
-
-    const clientId = this.config.get<string>('oauth.githubTeamsClientId');
-    const clientSecret = this.config.get<string>('oauth.githubTeamsClientSecret');
+    if (!code) return back('github_error=no_code');
 
     try {
       // Exchange code for access token
@@ -141,8 +205,7 @@ export class TeamIntegrationsService {
       const accessToken: string = tokenRes.data.access_token;
       if (!accessToken) {
         this.logger.error('GitHub callback: no access_token in response', tokenRes.data);
-        const target = returnUrl || fallbackUrl;
-        return `${target}?github_error=no_token`;
+        return back('github_error=no_token');
       }
 
       // Fetch user info
@@ -166,15 +229,13 @@ export class TeamIntegrationsService {
       });
 
       this.logger.log(`GitHub connected for team ${teamId} as ${userRes.data.login}`);
-      const target = returnUrl || fallbackUrl;
-      return `${target}?github_connected=1`;
+      return back('github_connected=1');
     } catch (err: any) {
       const detail = err?.response?.data
         ? JSON.stringify(err.response.data)
         : err?.message;
       this.logger.error(`GitHub OAuth callback error: ${detail}`);
-      const target = returnUrl || fallbackUrl;
-      return `${target}?github_error=oauth_failed`;
+      return back('github_error=oauth_failed');
     }
   }
 
@@ -347,16 +408,21 @@ export class TeamIntegrationsService {
     }
     await this.getTeamOrThrow(teamId);
 
-    const state = this.encodeState({
-      teamId,
-      returnUrl: `${this.appUrl}/dashboard/team`,
-    });
-    return `https://vercel.com/integrations/basefyio/new?state=${state}`;
+    const state = this.encodeState(
+      { teamId, returnUrl: `${this.appUrl}/dashboard/team#integrations` },
+      this.config.get<string>('oauth.vercelClientSecret') || this.config.get<string>('oauth.vercelClientId') || '',
+    );
+    return `https://vercel.com/integrations/basefyio/new?state=${encodeURIComponent(state)}`;
   }
 
   async handleVercelCallback(code: string, state: string): Promise<string> {
-    const { teamId, returnUrl } = this.decodeState(state);
+    const decoded = this.decodeState(
+      state,
+      this.config.get<string>('oauth.vercelClientSecret') || this.config.get<string>('oauth.vercelClientId') || '',
+    );
+    const teamId = decoded.teamId;
     const fallbackUrl = `${this.appUrl}/dashboard/team`;
+    const returnUrl = this.safeReturn(decoded.returnUrl, fallbackUrl);
 
     if (!teamId) {
       this.logger.error('Vercel callback: missing teamId in state');
@@ -389,8 +455,7 @@ export class TeamIntegrationsService {
 
       if (!accessToken) {
         this.logger.error('Vercel callback: no access_token in response', tokenRes.data);
-        const target = returnUrl || fallbackUrl;
-        return `${target}?vercel_error=no_token`;
+        return this.withQuery(returnUrl, `vercel_error=no_token`);
       }
 
       let username = 'unknown';
@@ -420,15 +485,13 @@ export class TeamIntegrationsService {
       });
 
       this.logger.log(`Vercel connected for team ${teamId} as ${username}`);
-      const target = returnUrl || fallbackUrl;
-      return `${target}?vercel_connected=1`;
+      return this.withQuery(returnUrl, `vercel_connected=1`);
     } catch (err: any) {
       const detail = err?.response?.data
         ? JSON.stringify(err.response.data)
         : err?.message;
       this.logger.error(`Vercel OAuth callback error: ${detail}`);
-      const target = returnUrl || fallbackUrl;
-      return `${target}?vercel_error=oauth_failed`;
+      return this.withQuery(returnUrl, `vercel_error=oauth_failed`);
     }
   }
 

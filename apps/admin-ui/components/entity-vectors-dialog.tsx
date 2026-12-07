@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
+import { clientVectorSnippets } from '@/lib/client-vectors';
 import {
   Dialog,
   DialogContent,
@@ -74,6 +75,32 @@ export function EntityVectorsDialog({
   const [results, setResults] = useState<EntityVectorSearchResult | null>(null);
 
   const fieldPaths = useMemo(() => entityFieldPaths(fields), [fields]);
+
+  // The API address for the client-mode how-to (#361), read once when that mode is chosen.
+  const [apiUrl, setApiUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || mode !== 'client' || apiUrl) return;
+    let alive = true;
+    api.projects
+      .connect(projectId)
+      .then((c) => {
+        if (alive) setApiUrl(String(c.restUrl ?? '').replace(/\/api\/rest\/v1\/?$/, '') || null);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open, mode, apiUrl, projectId]);
+  const howTo = useMemo(
+    () =>
+      clientVectorSnippets({
+        apiUrl: apiUrl || 'https://<your API URL>',
+        projectId,
+        entity: entityName,
+        dimensions: Number(dimensions),
+      }),
+    [apiUrl, projectId, entityName, dimensions],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -355,8 +382,25 @@ export function EntityVectorsDialog({
                     value={dimensions}
                     onChange={(e) => setDimensions(e.target.value.replace(/[^0-9]/g, ''))}
                   />
-                  <span className="text-xs text-muted-foreground">1 to 2048; send vectors with the API or SDK.</span>
+                  <span className="text-xs text-muted-foreground">1 to 2048; send vectors with the API or SDK (below).</span>
                 </div>
+              )}
+              {mode === 'client' && (
+                <details className="rounded-md border bg-muted/20 p-3 text-xs" open={status.mode === 'client'} data-testid="client-vectors-howto">
+                  <summary className="cursor-pointer font-medium">How to send vectors</summary>
+                  <p className="mt-2 text-muted-foreground">
+                    A vector is not a field of the record: a <code className="font-mono">_vector</code> key in an insert is
+                    stored as plain data and never searched. Write each record&apos;s vector to its own route after the
+                    record exists, with the service key from your server. Every vector must have exactly the width set
+                    above; it is scaled to unit length when stored. Searching returns records with{' '}
+                    <code className="font-mono">_distance</code> and <code className="font-mono">_score</code>, closest
+                    first. The counts above update as vectors arrive.
+                  </p>
+                  <p className="mt-2 font-medium">JavaScript (basefyio-js)</p>
+                  <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 font-mono text-[11px] leading-snug">{howTo.sdk}</pre>
+                  <p className="mt-2 font-medium">HTTP</p>
+                  <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 font-mono text-[11px] leading-snug">{howTo.curl}</pre>
+                </details>
               )}
               <div className="flex items-center gap-2">
                 <Button size="sm" className="h-8 text-xs" onClick={save} disabled={saving || (mode === 'platform' && platformBlocked)}>
