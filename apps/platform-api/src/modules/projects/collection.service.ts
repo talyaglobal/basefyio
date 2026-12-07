@@ -12,6 +12,7 @@ import {
   buildNoSqlSort,
   buildNoSqlProjection,
 } from './nosql-filter.util';
+import { collectionNameClash, tableNameClash } from './name-clash';
 
 export interface CollectionInfo {
   name: string;
@@ -119,6 +120,9 @@ export class CollectionService {
     const client = await pool.connect();
 
     try {
+      const clash = await collectionNameClash(client, collectionName);
+      if (clash) throw new BadRequestException(clash);
+
       await this.ensureNosqlSchema(client);
 
       const qualified = this.qualifiedName(collectionName);
@@ -152,6 +156,7 @@ export class CollectionService {
 
       return { message: `Collection "${collectionName}" created` };
     } catch (err: any) {
+      if (err instanceof BadRequestException) throw err;
       if (err.code === '42P07') {
         throw new BadRequestException(
           `Collection "${collectionName}" already exists`,
@@ -183,6 +188,8 @@ export class CollectionService {
     const { pool } = await this.getProjectPool(projectId, userId);
     const client = await pool.connect();
     try {
+      const clash = await tableNameClash(client, tableName);
+      if (clash) return { created: false, reason: clash };
       const qualified = `"public"."${tableName}"`;
       const colDefs = columns
         .map((c) => `"${c.name}" ${c.type}${c.nullable ? '' : ' NOT NULL'}`)

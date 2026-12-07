@@ -79,6 +79,11 @@ Service key, or a dashboard session. The anon key is refused.
 | POST | `/api/projects/:projectId/collections/:collectionName/indexes` | service | body `{ "fieldPath": "status" }` — index a document field |
 
 Collection names must match `^[A-Za-z_][A-Za-z0-9_]*$` (400 `Invalid collection name`).
+A collection may not share its name with a table in `public` of the same project, and a table
+(created from the dashboard, the table API or Sheet to App) may not share its name with a
+collection; the check ignores case. Either answers 400 (`A table named "orders" already exists in
+this project…` / `A collection named "orders" already exists…`), because the REST API, realtime
+and notifications address tables and collections by name.
 
 ## SDK
 
@@ -94,7 +99,7 @@ await bf.collections.create('posts');      // administrative: needs the service 
 
 | Status | When |
 |---|---|
-| 400 | `Invalid collection name: "…"`; `No documents provided`; `Document exceeds maximum size of 16MB`; a malformed `filter`/`sort` JSON |
+| 400 | `Invalid collection name: "…"`; `A table named "…" already exists in this project…`; `No documents provided`; `Document exceeds maximum size of 16MB`; a malformed `filter`/`sort` JSON |
 | 401 / 403 | key problems as everywhere; anon key on an administrative route |
 | 404 | `Document "<id>" not found`; unknown collection |
 
