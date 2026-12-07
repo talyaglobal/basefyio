@@ -37,6 +37,9 @@ describe('migrationErrorHint', () => {
   it('explains uuid = text from a policy or filter on auth.uid()', () => {
     expect(migrationErrorHint({ code: '42883', message: 'operator does not exist: uuid = text' })).toMatch(/Switch to uuid/);
     expect(migrationErrorHint({ code: '42883', message: 'operator does not exist: text = uuid' })).toMatch(/Switch to uuid/);
+    // #295: a project created since December 2026 has a uuid helper, so the hint must not claim text.
+    expect(migrationErrorHint({ code: '42883', message: 'operator does not exist: uuid = text' })).not.toMatch(/returns text in this project/);
+    expect(migrationErrorHint({ code: '42883', message: 'operator does not exist: uuid = text' })).toMatch(/owner_id = auth\.uid\(\)::text/);
   });
 
   it('explains DEFAULT auth.uid() on a uuid column', () => {
