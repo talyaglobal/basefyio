@@ -424,6 +424,16 @@ describe('SqlService.execute — notices and error position', () => {
     expect(client.removeListener).toHaveBeenCalled();
   });
 
+  it('warns about a view created without security_invoker (#296)', async () => {
+    const { svc } = harness();
+    const r: any = await svc.execute('p1', 'create view public.open_todos as select 1 as id', 'u1');
+    expect(r.notices).toEqual([
+      expect.objectContaining({ severity: 'WARNING', hint: expect.stringContaining('ALTER VIEW public.open_todos SET (security_invoker = true)') }),
+    ]);
+    const ok: any = await svc.execute('p1', 'create view v with (security_invoker = true) as select 1', 'u1');
+    expect(ok.notices).toEqual([]);
+  });
+
   it('carries line and column in the error body', async () => {
     const { svc, client } = harness();
     client.query.mockRejectedValue(Object.assign(new Error('relation "x" does not exist'), { code: '42P01', position: '29' }));

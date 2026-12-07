@@ -9,6 +9,7 @@ import {
   rlsDisabledRule,
   rlsNoPolicyRule,
   securityDefinerSearchPathRule,
+  securityDefinerViewRule,
   sortFindings,
   truncateIdent,
   unindexedForeignKeyRule,
@@ -94,6 +95,45 @@ describe('rls_enabled_no_policy', () => {
     const [f] = rlsNoPolicyRule.map([{ schema: 'app', table: 'User Data' }]);
     expect(f).toMatchObject({ severity: 'info', category: 'security', entity: 'app.User Data' });
     expect(f.fixSql).toContain('CREATE POLICY "authenticated can read" ON app."User Data"');
+  });
+});
+
+describe('security_definer_view (#296)', () => {
+  it('is an error when anon can read a view over an RLS table, with the one-line fix', () => {
+    const [f] = securityDefinerViewRule.map([
+      { schema: 'public', view: 'open_todos', rls_tables: ['public.todos'], readers: ['anon', 'authenticated'], supports_invoker: true },
+    ]);
+    expect(f).toMatchObject({
+      id: 'security_definer_view:public.open_todos',
+      severity: 'error',
+      category: 'security',
+      entity: 'public.open_todos',
+      fixSql: 'ALTER VIEW public.open_todos SET (security_invoker = true);',
+    });
+    expect(f.detail).toContain('public.todos');
+    expect(f.detail).toContain('anon');
+  });
+
+  it('is a warning when only authenticated can read it, and quotes names', () => {
+    const [f] = securityDefinerViewRule.map([
+      { schema: 'app', view: 'My View', rls_tables: '{app.a,app.b}', readers: '{authenticated}', supports_invoker: 't' },
+    ]);
+    expect(f.severity).toBe('warn');
+    expect(f.fixSql).toBe('ALTER VIEW app."My View" SET (security_invoker = true);');
+    expect(f.detail).toContain('app.a, app.b');
+  });
+
+  it('suggests revoking the API grants on a server without security_invoker', () => {
+    const [f] = securityDefinerViewRule.map([
+      { schema: 'public', view: 'v', rls_tables: ['public.t'], readers: ['anon'], supports_invoker: false },
+    ]);
+    expect(f.fixSql).toContain('REVOKE SELECT ON public.v FROM anon, authenticated;');
+  });
+
+  it('reads only views without security_invoker that sit on RLS tables', () => {
+    expect(securityDefinerViewRule.sql).toContain("v.relkind = 'v'");
+    expect(securityDefinerViewRule.sql).toContain('t.relrowsecurity');
+    expect(securityDefinerViewRule.sql).toContain("'security_invoker=true'");
   });
 });
 

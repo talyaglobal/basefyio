@@ -18,7 +18,12 @@ import { EmbeddingService } from '../embedding/embedding.service';
 import { ProjectsService } from '../projects/projects.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
 import { findForbiddenSqlPattern, findNonReadStatement, SqlCallerRole } from './sql-guard';
-import { forbiddenOperationHint, migrationErrorHint } from './sql-migration-hints';
+import {
+  forbiddenOperationHint,
+  migrationErrorHint,
+  viewSecurityNotice,
+  viewsWithoutSecurityInvoker,
+} from './sql-migration-hints';
 
 /** Postgres "insufficient_privilege" — SET LOCAL ROLE raises this when the
  *  connecting db user was never granted membership in the target role. */
@@ -453,6 +458,13 @@ export class SqlService implements OnModuleDestroy {
         detail: `${qPreview}${query.length > 240 ? '…' : ''}`,
         metadata: { rowCount: result.rowCount ?? null, statements: statementCount, rowsTotal, duration },
       });
+
+      // A view created without security_invoker bypasses its tables' RLS (#296): say so.
+      if (!readOnly) {
+        for (const view of viewsWithoutSecurityInvoker(query)) {
+          if (notices.length < MAX_NOTICES) notices.push(viewSecurityNotice(view));
+        }
+      }
 
       return {
         rows: result.rows,
