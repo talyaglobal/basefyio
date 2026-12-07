@@ -579,6 +579,15 @@ the dashboard's server routes.
 | `NEXT_PUBLIC_BILLING_API_URL` | unset | fixed `http://platform-api:4000` (runtime) / no | First origin tried when the home page loads plans and rates; the code then tries `NEXT_PUBLIC_API_BASE_URL`, `http://platform-api:4000` and `http://localhost:4000` (an installation's own API), the public API origin and the dashboard's `/api/proxy`, with one 1.5 s budget for all of them, and asks the origin that answered last first. The status page uses the same order without this variable, with a 2.5 s budget. |
 | `VERCEL_URL` | unset | no / no | Used for the site URL when deployed on Vercel and `NEXT_PUBLIC_SITE_URL` is unset. |
 
+### Build arguments of both Next.js images (admin-ui and website)
+
+| Build argument | Default | Purpose |
+|---|---|---|
+| `BUILD_SHA` | a one-off `local-…` id | Becomes the Next.js build id and the `buildId` that `GET /api/version` returns. The image workflow passes the commit sha. Both apps compare it with the build an open tab runs and reload once on a mismatch. |
+| `PREVIOUS_IMAGE` | `no-previous-image` (empty history) | Image whose `/_next/static` files this image carries forward, so a tab still running an earlier release finds its chunks after a release. The workflow passes the current `:latest` pinned by digest. Retention: the last 5 builds or 7 days, whichever keeps more (`SKEW_KEEP_BUILDS`, `SKEW_KEEP_DAYS`, cap `SKEW_MAX_BUILDS`=40). See [docs/ops/next-skew-protection.md](../ops/next-skew-protection.md). |
+
+Neither app uses server actions, so `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is not needed. If an action is ever added, that key must be the same for every release (a Secret, not generated per build).
+
 ## Client libraries
 
 The JavaScript SDK falls back to `BASEFYIO_API_URL`, `BASEFYIO_PROJECT_ID` and

@@ -40,6 +40,13 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      // Version skew recovery (docs/ops/next-skew-protection.md): no account; skips itself
+      // on a build without /api/version.
+      name: 'skew',
+      testMatch: /skew\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'authenticated',
       testMatch: /(routes|critical|screenshots|responsive)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], storageState: '.auth/state.json' },
