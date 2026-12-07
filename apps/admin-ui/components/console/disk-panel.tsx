@@ -89,9 +89,14 @@ function FilesystemMeter({ fs }: { fs: ConsoleFilesystem }) {
 function Breakdown({ disk }: { disk: ConsoleDisk }) {
   const data = disk.filesystems.find((f) => f.key === 'data');
   const total = data?.available ? data.usedBytes : disk.breakdown.accountedBytes;
-  const items: Array<ConsoleDiskItem & { color: string }> = disk.breakdown.items
+  // Files in an object store that is not on this volume get their own list: their share of the
+  // volume would exceed 100% (#305).
+  const objectsApart = disk.breakdown.objectStore ? !disk.breakdown.objectStore.onVolume : false;
+  const colored = disk.breakdown.items
     .filter((i) => i.bytes !== null && i.bytes > 0)
     .map((i) => ({ ...i, color: ITEM_COLORS[i.key] ?? 'bg-muted-foreground/40' }));
+  const items: Array<ConsoleDiskItem & { color: string }> = colored.filter((i) => !objectsApart || i.store !== 'objects');
+  const objectItems = objectsApart ? colored.filter((i) => i.store === 'objects') : [];
   if (disk.breakdown.unaccountedBytes && disk.breakdown.unaccountedBytes > 0) {
     items.push({
       key: 'other',
@@ -136,9 +141,33 @@ function Breakdown({ disk }: { disk: ConsoleDisk }) {
           </li>
         ))}
       </ul>
+      {objectItems.length > 0 && (
+        <div className="mt-5">
+          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Object storage ({disk.breakdown.objectStore?.driver === 's3' ? 'S3-compatible store' : 'MinIO'}, not on this volume)
+            {' · '}
+            {formatBytes(disk.breakdown.objectStore?.bytes ?? 0)}
+          </div>
+          <ul className="space-y-2 text-sm">
+            {objectItems.map((i) => (
+              <li key={i.key} className="flex items-start justify-between gap-3">
+                <span className="flex min-w-0 items-start gap-2">
+                  <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', i.color)} />
+                  <span className="min-w-0">
+                    <span>{i.label}</span>
+                    <span className="block text-xs text-muted-foreground">{i.hint}</span>
+                  </span>
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{formatBytes(i.bytes)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {unreadable.length > 0 && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Could not read: {unreadable.map((i) => i.label).join(', ')}.
+          {disk.docker ? 'Could not read' : 'Not measured on this deployment (no Docker host)'}:{' '}
+          {unreadable.map((i) => i.label).join(', ')}.
         </p>
       )}
     </>

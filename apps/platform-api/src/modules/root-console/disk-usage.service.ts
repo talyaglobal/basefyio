@@ -45,6 +45,8 @@ export interface ConsoleDiskItem {
   bytes: number | null;
   hint: string;
   measuredAt: string | null;
+  /** `objects`: measured in the object store, which may live on another disk or service (#305). */
+  store?: 'volume' | 'objects';
 }
 
 export interface ConsoleDisk {
@@ -58,6 +60,12 @@ export interface ConsoleDisk {
     measuredAt: string | null;
     /** True while the first measurement is still running. */
     pending: boolean;
+    /**
+     * The file items (`store: 'objects'`) and whether they count against the data volume. They do
+     * only on a local MinIO whose buckets fit in what the volume uses; an S3/R2 store, or files
+     * larger than the volume's usage, are elsewhere, so their share of the volume would exceed 100%.
+     */
+    objectStore: { bytes: number; onVolume: boolean; driver: string };
   };
   docker: {
     rootDir: string | null;
@@ -203,7 +211,9 @@ export class DiskUsageService {
     const [filesystems, breakdown] = await Promise.all([this.getFilesystems(), this.getBreakdown()]);
     const data = filesystems.find((f) => f.key === 'data');
     const items = breakdown?.items ?? [];
-    const accountedBytes = items.reduce((s, i) => s + (i.bytes ?? 0), 0);
+    const placement = objectStorePlacement(items, this.storage.capabilities.driver, data?.available ? data.usedBytes : null);
+    const onVolume = items.filter((i) => i.store !== 'objects' || placement.onVolume);
+    const accountedBytes = onVolume.reduce((s, i) => s + (i.bytes ?? 0), 0);
     const unaccountedBytes =
       data?.available && breakdown ? Math.max(0, data.usedBytes - accountedBytes) : null;
 
@@ -216,6 +226,7 @@ export class DiskUsageService {
         unaccountedBytes,
         measuredAt: breakdown?.measuredAt ?? null,
         pending: !breakdown,
+        objectStore: placement,
       },
       docker: breakdown?.docker ?? null,
       guard: {
@@ -269,6 +280,7 @@ export class DiskUsageService {
       bytes: part ? part.bytes : null,
       hint: part ? `${part.buckets} bucket${part.buckets === 1 ? '' : 's'} · ${hint}` : 'Bucket inventory not measured yet',
       measuredAt: inventory?.measuredAt ?? null,
+      store: 'objects',
     });
 
     const items: ConsoleDiskItem[] = [
@@ -516,4 +528,18 @@ export class DiskUsageService {
       req.end();
     });
   }
+}
+
+/**
+ * Whether the object store's buckets sit on the data volume (#305): only a local MinIO can, and
+ * only when its buckets are not larger than everything the volume holds.
+ */
+export function objectStorePlacement(
+  items: ConsoleDiskItem[],
+  driver: string,
+  volumeUsedBytes: number | null,
+): { bytes: number; onVolume: boolean; driver: string } {
+  const bytes = items.filter((i) => i.store === 'objects').reduce((s, i) => s + (i.bytes ?? 0), 0);
+  const onVolume = driver === 'minio' && volumeUsedBytes !== null && bytes <= volumeUsedBytes;
+  return { bytes, onVolume, driver };
 }
