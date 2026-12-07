@@ -237,7 +237,7 @@ export class AuthService {
       where: { email: { equals: email, mode: 'insensitive' } },
     });
     if (existingDbUser) {
-      throw new ConflictException('Email already registered. Please sign in instead.');
+      throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
     }
     const orphan = await this.keycloak.findPlatformUserByEmail(email);
     if (orphan?.id) {
@@ -397,7 +397,7 @@ export class AuthService {
       // (e.g. an orphan from a prior failed signup) — surface it as a conflict.
       const status = err?.response?.status ?? err?.responseData?.status;
       if (status === 409) {
-        throw new ConflictException('Email already registered. Please sign in instead.');
+        throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
       }
       throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
     }
@@ -412,7 +412,7 @@ export class AuthService {
       // leave the just-created Keycloak user orphaned — roll it back.
       await this.keycloak.deletePlatformUser(keycloakId).catch(() => {});
       if (err?.code === 'P2002') {
-        throw new ConflictException('Email already registered. Please sign in instead.');
+        throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
       }
       throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
     }
