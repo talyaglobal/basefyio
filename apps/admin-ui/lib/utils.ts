@@ -1,5 +1,24 @@
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+/**
+ * tailwind-merge has to know the design system's own utilities (tailwind.config.ts: fontSize, height, width).
+ * Without that it reads `text-body-sm` as a text COLOR and silently drops the real color class next to it:
+ * every `size="sm"` filled button (Accept, Delete, ...) lost `text-primary-foreground` / `text-danger-foreground`
+ * and showed dark text on a dark background. Keep these lists in step with tailwind.config.ts.
+ */
+const FONT_SIZES = ['caption', 'body-sm', 'body', 'title-sm', 'title', 'title-lg', 'display', 'mono-xs', 'mono-sm', 'mono'];
+const CONTROL_SIZES = ['control-sm', 'control', 'control-lg'];
+
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      'font-size': [{ text: FONT_SIZES }],
+      h: [{ h: CONTROL_SIZES }],
+      w: [{ w: CONTROL_SIZES }],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

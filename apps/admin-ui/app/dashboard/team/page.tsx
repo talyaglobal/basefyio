@@ -179,9 +179,9 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">GitHub</span>
                   {githubStatus?.connected && githubStatus.expired ? (
-                    <Badge variant="default" className="text-[10px] h-4 bg-amber-600">Expired</Badge>
+                    <Badge variant="warning" className="text-[10px] h-4">Expired</Badge>
                   ) : githubStatus?.connected ? (
-                    <Badge variant="default" className="text-[10px] h-4 bg-emerald-600">Connected</Badge>
+                    <Badge variant="success" className="text-[10px] h-4">Connected</Badge>
                   ) : (
                     <Badge variant="secondary" className="text-[10px] h-4">Not connected</Badge>
                   )}
@@ -234,7 +234,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">Vercel</span>
                   {vercelStatus?.connected ? (
-                    <Badge variant="default" className="text-[10px] h-4 bg-emerald-600">Connected</Badge>
+                    <Badge variant="success" className="text-[10px] h-4">Connected</Badge>
                   ) : (
                     <Badge variant="secondary" className="text-[10px] h-4">Not connected</Badge>
                   )}
