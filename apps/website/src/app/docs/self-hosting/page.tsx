@@ -146,9 +146,10 @@ RABBITMQ_PASSWORD=<openssl rand -hex 32>       # required; see "Internal service
         <code>:latest</code> the compose file expects, or build the same Dockerfiles yourself with those names:
       </p>
       <pre><code>{`# Option A — a signed release (see docs/guides/supply-chain.md to verify it)
+VERSION=v5.1.1   # any release tag from the releases page
 for i in api ui website postgres; do
-  docker pull ghcr.io/talyaglobal/basefyio-$i:v2.9.0
-  docker tag  ghcr.io/talyaglobal/basefyio-$i:v2.9.0 ghcr.io/$GHCR_OWNER/basefyio-$i:latest
+  docker pull ghcr.io/talyaglobal/basefyio-$i:$VERSION
+  docker tag  ghcr.io/talyaglobal/basefyio-$i:$VERSION ghcr.io/$GHCR_OWNER/basefyio-$i:latest
 done
 
 # Option B — build locally

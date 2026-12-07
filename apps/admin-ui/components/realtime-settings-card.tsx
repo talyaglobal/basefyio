@@ -92,8 +92,11 @@ export function RealtimeSettingsCard({ projectId }: RealtimeSettingsCardProps) {
         Enabled tables and collections broadcast INSERT / UPDATE / DELETE events to connected
         clients via{' '}
         <code className="rounded bg-muted px-1 py-0.5 text-xs">bf.realtime.subscribe()</code>.
-        Events include full row data and are visible to anyone holding a project API key —
-        enable only what your app should broadcast. Changes made in the SQL editor or by raw SQL
+        On tables with row-level security, each subscriber only receives the changes its role
+        and SELECT policies allow (the service key receives all of them); a DELETE reaches
+        subscribers with just the primary key. Tables without row-level security broadcast full
+        row data to every subscriber holding a project API key, so enable only what your app
+        should broadcast. Changes made in the SQL editor or by raw SQL
         from outside the platform are not broadcast; use the REST API, the SDK or the table editor.
       </p>
 

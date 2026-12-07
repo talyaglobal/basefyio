@@ -27,8 +27,13 @@ export default function RealtimeDocs() {
       <p>
         Nothing broadcasts by default. Open your project&apos;s <strong>Realtime</strong> page (left menu){" "}
         and switch on the tables or collections your app should broadcast. This is an explicit
-        opt-in: change events carry full row data and are delivered to anyone holding a project
-        API key, independent of row-level security.
+        opt-in: change events carry full row data. On a table with row-level security, every
+        subscriber is checked as its own role: an <code>anon</code> or <code>authenticated</code>{" "}
+        subscriber only receives the changes its SELECT policies allow, and a DELETE reaches it
+        with the primary key only. The service key receives every change. A table without
+        row-level security broadcasts to every subscriber holding a project API key. Changes made
+        in the SQL editor or by raw SQL from outside the platform are not broadcast; use the REST
+        API, the SDK or the table editor.
       </p>
 
       <h2>2. Subscribe with the SDK</h2>
