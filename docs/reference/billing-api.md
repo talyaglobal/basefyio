@@ -64,6 +64,13 @@ renewals.
 - Choosing a paid plan (`change-plan`, `preview-plan-change`, `checkout`) needs a saved
   default card: otherwise `400` with `code: "card_required"`.
 
+## Suspended accounts
+
+An account whose payment failed past its grace period is suspended (`accountStatus:
+"FROZEN"` on `GET /billing/subscription`). The dashboard then opens only the organization's
+Billing page (to add a card or pay the open invoice), Account (profile, sign out) and
+Feedback (support); any other page goes to Billing. Paying lifts the suspension.
+
 ## Moving to Free
 
 `POST /api/billing/downgrade` runs three steps in this order and stops at the first that fails;

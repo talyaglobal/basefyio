@@ -10,6 +10,7 @@ import { parseJwt, getAccessToken, hasSession, setRootMarker, startProactiveRefr
 import { api } from '@/lib/api';
 import type { UserInfo, UserProfile, Team, FeatureFlags } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { suspendedRedirect } from '@/lib/suspended-routes';
 import { Header } from '@/components/header';
 import { AiAssistant } from '@/components/ai-assistant';
 import { AiAssistantV2 } from '@/components/ai-assistant-v2';
@@ -296,15 +297,21 @@ export default function DashboardLayout({
     const accountStatus = sub.accountStatus || 'ACTIVE';
     const subscriptionStatus = sub.status || 'ACTIVE';
 
-    const allowedPaths = ['/dashboard/billing'];
-    const isAllowedPath = allowedPaths.some(path => pathname === path || pathname.startsWith(path));
+    // The organization billing page is where /dashboard/billing forwards; allowing only
+    // the old address made the two redirect into each other forever (#345, #346).
+    const activeTeam = teams.find((t) => t.id === activeTeamId);
+    const billingPath =
+      featuresLoaded && features.organizations_ui && activeTeam?.publicId
+        ? orgPath(activeTeam, '/billing')
+        : '/dashboard/billing';
+    const redirectTo = suspendedRedirect(pathname, billingPath);
 
     if (accountStatus !== 'FROZEN') {
       frozenRedirectToastShown.current = false;
     }
 
-    if (accountStatus === 'FROZEN' && !isAllowedPath) {
-      router.replace('/dashboard/billing');
+    if (accountStatus === 'FROZEN' && redirectTo) {
+      router.replace(redirectTo);
       if (!frozenRedirectToastShown.current) {
         frozenRedirectToastShown.current = true;
         toast.error('Your account is suspended. Please update your payment method to access this page.');
@@ -337,7 +344,7 @@ export default function DashboardLayout({
     } else {
       setBillingBanner(null);
     }
-  }, [billingData, pathname, router]);
+  }, [billingData, pathname, router, teams, activeTeamId, featuresLoaded, features.organizations_ui]);
 
   const handleTeamChange = useCallback((id: string) => {
     setActiveTeamId(id);
