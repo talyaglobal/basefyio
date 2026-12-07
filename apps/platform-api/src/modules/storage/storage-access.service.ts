@@ -59,6 +59,29 @@ export function isPolicyMode(value: unknown): value is StoragePolicyMode {
   return typeof value === 'string' && (STORAGE_POLICY_MODES as readonly string[]).includes(value);
 }
 
+/** The rule a NEW private bucket starts with when the request names none (#320). */
+export const NEW_PRIVATE_BUCKET_DEFAULT_MODE: StoragePolicyMode = 'owner-only';
+
+/**
+ * Which rule a newly created bucket gets.
+ *
+ *  - `accessRule: 'default'` (or `'none'`) keeps the rule-less behaviour on purpose;
+ *  - a valid mode is used as given;
+ *  - nothing named: a public bucket gets no rule (its files are readable at their URL
+ *    anyway), a private bucket gets {@link NEW_PRIVATE_BUCKET_DEFAULT_MODE}, so one
+ *    signed-in end user can no longer list, overwrite or delete another user's files.
+ *
+ * Existing buckets are never touched by this; it runs only at creation.
+ */
+export function initialBucketMode(isPublic: boolean, requested: unknown): StoragePolicyMode | null {
+  if (requested === 'default' || requested === 'none') return null;
+  if (isPolicyMode(requested)) return requested;
+  if (requested !== undefined && requested !== null && requested !== '') {
+    throw new BadRequestException(`accessRule must be one of default, ${STORAGE_POLICY_MODES.join(', ')}`);
+  }
+  return isPublic ? null : NEW_PRIVATE_BUCKET_DEFAULT_MODE;
+}
+
 /** Longest matching prefix wins; '' matches everything. Unknown modes count as no rule. */
 export function resolveModeFromRows(
   rows: readonly Pick<StoragePolicy, 'bucket' | 'pathPrefix' | 'mode'>[],
@@ -109,6 +132,25 @@ export class StorageAccessService {
     });
     this.invalidate(projectId);
     return row;
+  }
+
+  /** {@link initialBucketMode}, reachable through the injected service; throws 400 on a bad rule. */
+  initialMode(isPublic: boolean, requested: unknown): StoragePolicyMode | null {
+    return initialBucketMode(isPublic, requested);
+  }
+
+  /** Applies {@link initialBucketMode} to a bucket that was just created. Returns the rule set, or null. */
+  async applyInitialRule(
+    projectId: string,
+    bucket: string,
+    isPublic: boolean,
+    requested: unknown,
+    createdBy?: string,
+  ): Promise<StoragePolicyMode | null> {
+    const mode = initialBucketMode(isPublic, requested);
+    if (!mode) return null;
+    await this.setPolicy(projectId, bucket, { mode, pathPrefix: '' }, createdBy);
+    return mode;
   }
 
   async removePolicy(projectId: string, bucket: string, pathPrefix: unknown = ''): Promise<number> {

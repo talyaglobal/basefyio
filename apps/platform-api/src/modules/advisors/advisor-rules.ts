@@ -414,9 +414,80 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
   },
 };
 
+/**
+ * (8) A view over a table with row-level security that runs with its owner's rights (#296).
+ *
+ * A view checks the underlying table's privileges and policies as the view's owner unless it was
+ * created WITH (security_invoker = true). The owner of a project's tables is also the owner of
+ * its views and is not subject to their policies, so such a view hands every row to whoever may
+ * select from the view: an anon read through the data API sees rows the table's policies hide.
+ * Reported only when anon or authenticated may select from the view.
+ */
+export const securityDefinerViewRule: AdvisorRule = {
+  id: 'security_definer_view',
+  category: 'security',
+  title: 'View bypasses row-level security',
+  sql: `
+SELECT vn.nspname AS schema, v.relname AS view,
+  array_agg(DISTINCT tn.nspname || '.' || t.relname ORDER BY tn.nspname || '.' || t.relname) AS rls_tables,
+  coalesce((SELECT array_agg(DISTINCT r.rolname ORDER BY r.rolname) FROM pg_roles r
+     WHERE r.rolname IN ('anon', 'authenticated') AND has_table_privilege(r.oid, v.oid, 'SELECT')), '{}') AS readers,
+  current_setting('server_version_num')::int >= 150000 AS supports_invoker
+FROM pg_class v
+JOIN pg_namespace vn ON vn.oid = v.relnamespace
+JOIN pg_rewrite rw ON rw.ev_class = v.oid
+JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
+  AND d.refclassid = 'pg_class'::regclass AND d.refobjid <> v.oid
+JOIN pg_class t ON t.oid = d.refobjid AND t.relkind IN ('r', 'p') AND t.relrowsecurity
+JOIN pg_namespace tn ON tn.oid = t.relnamespace
+WHERE v.relkind = 'v'
+  AND NOT EXISTS (SELECT 1 FROM unnest(coalesce(v.reloptions, '{}'::text[])) o
+    WHERE lower(o) IN ('security_invoker=true', 'security_invoker=on', 'security_invoker=1', 'security_invoker=yes'))
+  AND ${userSchemaPredicate('vn')} AND v.relname NOT LIKE '\\_bf\\_%'
+  AND ${notExtensionMember('pg_class', 'v.oid')}
+GROUP BY vn.nspname, v.relname, v.oid
+HAVING EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated')
+  AND has_table_privilege(r.oid, v.oid, 'SELECT'))
+ORDER BY 1, 2
+LIMIT ${ADVISOR_ROW_LIMIT}`,
+  map(rows) {
+    return rows.map((r) => {
+      const schema = str(r.schema);
+      const view = str(r.view);
+      const tables = strArray(r.rls_tables).filter(Boolean);
+      const readers = strArray(r.readers).filter(Boolean);
+      const target = qualified(schema, view);
+      const supportsInvoker = r.supports_invoker === undefined ? true : bool(r.supports_invoker);
+      const anon = readers.includes('anon');
+      return {
+        id: `security_definer_view:${schema}.${view}`,
+        ruleId: 'security_definer_view',
+        severity: anon ? 'error' : 'warn',
+        category: 'security',
+        title: 'View bypasses row-level security',
+        detail:
+          `${schema}.${view} reads ${tables.join(', ')}, which ${tables.length > 1 ? 'have' : 'has'} row-level security, ` +
+          `but the view runs with its owner's rights, so the policies are not applied to whoever reads it. ` +
+          (anon
+            ? "Anyone holding the project's public (anon) key can read every row of it through the data API."
+            : 'Any signed-in user (the authenticated role) can read every row of it through the data API.'),
+        entity: `${schema}.${view}`,
+        fixSql: supportsInvoker
+          ? `ALTER VIEW ${target} SET (security_invoker = true);`
+          : `-- This server is older than PostgreSQL 15 (no security_invoker); take the view away from the API roles:\n` +
+            `REVOKE SELECT ON ${target} FROM anon, authenticated;`,
+        docsHint:
+          'With security_invoker = true the view checks privileges and policies as the reader, so the tables\' policies apply. ' +
+          'Create new views as CREATE VIEW … WITH (security_invoker = true) AS …',
+      } satisfies AdvisorFinding;
+    });
+  },
+};
+
 export const ADVISOR_RULES: readonly AdvisorRule[] = [
   rlsDisabledRule,
   rlsNoPolicyRule,
+  securityDefinerViewRule,
   securityDefinerSearchPathRule,
   unindexedForeignKeyRule,
   unusedIndexRule,

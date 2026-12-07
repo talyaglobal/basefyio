@@ -26,7 +26,8 @@ export class ProjectWakeService {
   async wake(project: { id: string; keycloakRealm: string; status: string }): Promise<void> {
     if (project.status !== 'PAUSED') return;
     const { count } = await this.prisma.project.updateMany({
-      where: { id: project.id, status: 'PAUSED' },
+      // A held project (deactivated by a team member, #314) is never woken by a request.
+      where: { id: project.id, status: 'PAUSED', deactivatedAt: null },
       data: { status: 'ACTIVE', pausedAt: null, idleWarningSentAt: null },
     });
     if (count === 0) return; // another request got there first

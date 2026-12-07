@@ -401,6 +401,10 @@ beforeAll(async () => {
       void verb;
     }),
     filterListing: realAccess.filterListing.bind(realAccess),
+    initialMode: realAccess.initialMode.bind(realAccess),
+    applyInitialRule: jest.fn(async (_p: string, _b: string, isPublic: boolean, requested: unknown) =>
+      realAccess.initialMode(isPublic, requested),
+    ),
   };
   const transforms = {
     available: () => transformAvailable,
@@ -935,7 +939,27 @@ describe('public objects', () => {
     expect(res.status).toBe(200);
     await res.arrayBuffer();
     const prisma = app.get(PrismaService) as any;
-    expect(prisma.project.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'p1', status: 'PAUSED' } }));
+    expect(prisma.project.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'p1', status: 'PAUSED', deactivatedAt: null } }),
+    );
+  });
+
+  it('a project a team member deactivated answers 423 to a public request and is not woken (#314)', async () => {
+    await user('alice').from('public-docs').upload('held.txt', 'HELD');
+    const prisma = app.get(PrismaService) as any;
+    prisma.project.updateMany.mockClear();
+    const before = { status: PROJECT.status, deactivatedAt: (PROJECT as any).deactivatedAt };
+    PROJECT.status = 'PAUSED';
+    (PROJECT as any).deactivatedAt = new Date();
+    try {
+      const res = await fetch(`${base}/api/p/p1/storage/v1/object/public/public-docs/held.txt`);
+      expect(res.status).toBe(423);
+      expect(await res.json()).toMatchObject({ statusCode: '423', error: 'project_deactivated' });
+      expect(prisma.project.updateMany).not.toHaveBeenCalled();
+    } finally {
+      PROJECT.status = before.status;
+      (PROJECT as any).deactivatedAt = before.deactivatedAt;
+    }
   });
 
   it('the public render route transforms', async () => {
@@ -981,6 +1005,23 @@ describe('buckets', () => {
     expect(await s.deleteBucket('avatars')).toEqual({ data: { message: 'Successfully deleted' }, error: null });
     expect(store.buckets.has('avatars')).toBe(false);
     expect(((await s.getBucket('avatars')).error as StorageApiError).statusCode).toBe('404');
+  });
+
+  it('a new private bucket starts owner-only; accessRule picks another rule or none (#320)', async () => {
+    const s = service();
+    access.applyInitialRule.mockClear();
+    expect(await s.createBucket('priv-new', { public: false })).toEqual({ data: { name: 'priv-new' }, error: null });
+    expect(access.applyInitialRule).toHaveBeenCalledWith('p1', 'priv-new', false, undefined);
+    expect(await access.applyInitialRule.mock.results[0].value).toBe('owner-only');
+
+    const bad = await fetch(`${base}/api/storage/v1/bucket`, {
+      method: 'POST',
+      headers: { apikey: PROJECT.serviceKey, Authorization: `Bearer ${PROJECT.serviceKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'priv-bad', name: 'priv-bad', public: false, accessRule: 'everyone' }),
+    });
+    expect((await bad.json()).statusCode).toBe('400');
+    expect(store.buckets.has('priv-bad')).toBe(false);
+    await s.deleteBucket('priv-new');
   });
 
   it('bucket bodies with an unknown field are refused with 400 and change nothing', async () => {

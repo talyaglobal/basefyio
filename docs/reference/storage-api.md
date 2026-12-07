@@ -95,7 +95,7 @@ A **public** bucket grants anonymous `GetObject` only: each file is readable at 
 | POST | `/api/projects/:projectId/storage/buckets/:bucketName/objects/rename` | anon + user | `{ source, destination }` → `{ name }` — rename one object (the destination is the whole key); same 404 and 409 |
 | GET | `/api/projects/:projectId/storage/buckets/:bucketName/objects/download` | anon | `?path=` — the bytes, as an attachment. Carries `ETag` and `Last-Modified` and answers `304` to a matching `If-None-Match`. A public bucket with no access rule on the key is cacheable by a CDN (`Cache-Control: public, max-age=300, stale-while-revalidate=60`); anything else is `private, no-cache` |
 | GET | `/api/projects/:projectId/storage/buckets/:bucketName/objects/render` | anon | `?path=&width=&height=&format=&quality=&fit=` — a transformed image, inline |
-| GET | `/api/projects/:projectId/storage/buckets/:bucketName/objects/url` | anon + user | `?path=&expiry=` → `{ url, expiresIn }` — a signed URL (60…604800 s, default 3600; a shorter or longer `expiry` is a 400, a missing object a 404) |
+| GET | `/api/projects/:projectId/storage/buckets/:bucketName/objects/url` | anon + user | `?path=&expiry=` (or `expiresIn=`) → `{ url, expiresIn }` — a signed URL (60…604800 s, default 3600; a shorter or longer value is a 400, two different values a 400, a missing object a 404) |
 | DELETE | `/api/projects/:projectId/storage/buckets/:bucketName/objects` | anon + user | `{ paths }` → `{ message }` — the count is of objects that existed |
 
 An object: `{ name, size, contentType, lastModified, etag }` (listings also carry `prefix`).
@@ -144,6 +144,17 @@ private bucket with no rule was served to the anon key). Access rules:
 | `public-read` | any valid key may read — what a bucket does with no rule; pins a prefix open inside a stricter bucket |
 | `authenticated-read` | reads need a signed-in end user; the anon key alone is refused |
 | `owner-only` | reads, deletes and overwrites are limited to the user who uploaded the object (recorded on the object as `x-amz-meta-owner`) |
+
+**New private buckets start `owner-only`** (since #320). Creating a private bucket
+(`POST /buckets`, the dashboard, or `POST /api/storage/v1/bucket` on a `presets` project) writes a
+whole-bucket `owner-only` rule unless the body says otherwise: `accessRule` takes `owner-only`
+(the default for a private bucket), `authenticated-read`, `public-read`, or `default` (no rule, the
+behaviour every bucket had before). Any other value is a `400` and nothing is created. A public bucket
+gets no rule unless one is named. Buckets that already exist keep the rules they have; to tighten
+one, set a rule with `PUT .../policy` or pick **Owner only** in the bucket's settings. A private
+bucket with no rule lets any signed-in end user of the app list, upload, overwrite and delete its
+files while only the service key reads them, so `owner-only` is the recommended rule for
+user-uploaded files.
 
 The service key and dashboard team members are never restricted. A rule row:
 `{ id, projectId, bucket, pathPrefix, mode, createdBy, createdAt, updatedAt }`.

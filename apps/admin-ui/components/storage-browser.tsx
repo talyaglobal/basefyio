@@ -54,7 +54,7 @@ const RESUMABLE_THRESHOLD = 64 * 1024 * 1024;
 type PolicyChoice = 'default' | StoragePolicyMode;
 
 const POLICY_LABEL: Record<PolicyChoice, string> = {
-  default: 'Default — any key can read',
+  default: 'Default — no rule',
   'public-read': 'Any key can read (explicit)',
   'authenticated-read': 'Signed-in users only',
   'owner-only': 'Owner only',
@@ -62,7 +62,7 @@ const POLICY_LABEL: Record<PolicyChoice, string> = {
 
 const POLICY_HELP: Record<PolicyChoice, string> = {
   default:
-    'Any valid project key can read files; writes need a signed-in user or the service key. This is how a bucket behaves with no rule.',
+    'No rule: any signed-in user of your app can list, upload, overwrite and delete files in a private bucket, and only the service key reads them. New private buckets start Owner only instead.',
   'public-read': 'Same as the default, stated explicitly.',
   'authenticated-read': 'Reads need a signed-in user of your app. The public key on its own is refused.',
   'owner-only': 'Files are readable and deletable only by the signed-in user who uploaded them.',
@@ -141,6 +141,8 @@ function BucketList({
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newPublic, setNewPublic] = useState(false);
+  // A new private bucket starts owner-only (#320); the creator can pick another rule here.
+  const [newRule, setNewRule] = useState<PolicyChoice>('owner-only');
   const [newSize, setNewSize] = useState('');
   const [newUnit, setNewUnit] = useState<SizeUnit>('MB');
   const [newTypes, setNewTypes] = useState('');
@@ -176,10 +178,11 @@ function BucketList({
       return;
     }
     try {
-      await api.storage.createBucket(projectId, bucketName, newPublic, limits);
+      await api.storage.createBucket(projectId, bucketName, newPublic, limits, newPublic ? undefined : newRule);
       toast.success(`Bucket "${bucketName}" created`);
       setNewName('');
       setNewPublic(false);
+      setNewRule('owner-only');
       setNewSize('');
       setNewTypes('');
       setCreating(false);
@@ -252,6 +255,19 @@ function BucketList({
             />
             Public
           </label>
+          {!newPublic && (
+            <select
+              aria-label="Access rule for the new bucket"
+              value={newRule}
+              onChange={(e) => setNewRule(e.target.value as PolicyChoice)}
+              className="rounded-md border bg-background px-2 py-2 text-sm"
+              title={POLICY_HELP[newRule]}
+            >
+              <option value="owner-only">Owner only (recommended)</option>
+              <option value="authenticated-read">Signed-in users only</option>
+              <option value="default">Default — any signed-in user can list and write</option>
+            </select>
+          )}
           <Button size="sm" onClick={handleCreate} disabled={bucketName.length < 3}>
             Create
           </Button>

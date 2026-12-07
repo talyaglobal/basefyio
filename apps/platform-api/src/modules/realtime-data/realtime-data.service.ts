@@ -18,6 +18,7 @@
  * A table without RLS is delivered exactly as before to every subscriber.
  */
 
+import { HELD_PROJECT_WHERE, PROJECT_DEACTIVATED_MESSAGE } from '../../common/project-hold';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import type { Response } from 'express';
@@ -74,6 +75,9 @@ export interface SubscribeOptions {
 
 const BINDING_CACHE_TTL_MS = 30_000;
 
+/** How often open streams are checked against deliberate deactivation (#314). */
+export const HELD_SWEEP_MS = 30_000;
+
 /** Frames that carry an event id, written as the SSE `id:` field so a client can resume after them. */
 const RESUMABLE_FRAMES = new Set(['data_change', 'broadcast']);
 
@@ -126,6 +130,7 @@ export class RealtimeDataService {
       sub.replayedIds = new Set();
     }
     this.subscribers.set(id, sub);
+    this.ensureHeldSweep();
     this.fanout.onLocalSubscriberAdded(projectId);
     this.write(res, 'ready', {
       subscriptionId: id,
@@ -166,6 +171,65 @@ export class RealtimeDataService {
 
   unsubscribe(clientId: string): void {
     this.dropSubscriber(clientId);
+  }
+
+  /**
+   * Ends every stream this instance holds for a project, with a `closed` frame naming why.
+   * Used when a team member deactivates the project (#314): its realtime stops with it.
+   */
+  closeProject(projectId: string, reason = 'project_deactivated'): number {
+    let n = 0;
+    for (const [id, sub] of [...this.subscribers]) {
+      if (sub.projectId !== projectId) continue;
+      try {
+        this.write(sub.res, 'closed', { reason, message: PROJECT_DEACTIVATED_MESSAGE });
+        sub.res.end();
+      } catch {
+        /* the socket may already be gone */
+      }
+      this.dropSubscriber(id);
+      n++;
+    }
+    return n;
+  }
+
+  /**
+   * One pass of the held-project sweep: closes the streams of every project this instance
+   * serves that a team member has deactivated since they connected. Runs on each replica
+   * (the deactivation may have happened on another one), every HELD_SWEEP_MS while there
+   * are subscribers. New connections are refused by ApiKeyGuard already.
+   */
+  async sweepHeldProjects(): Promise<number> {
+    const ids = [...new Set([...this.subscribers.values()].map((s) => s.projectId))];
+    if (ids.length === 0) return 0;
+    let held: { id: string }[];
+    try {
+      held = await this.prisma.project.findMany({
+        where: { id: { in: ids }, ...HELD_PROJECT_WHERE },
+        select: { id: true },
+      });
+    } catch (err: any) {
+      this.logger.warn(`held-project sweep skipped: ${err?.message ?? err}`);
+      return 0;
+    }
+    let closed = 0;
+    for (const row of held) closed += this.closeProject(row.id);
+    return closed;
+  }
+
+  private heldSweep?: NodeJS.Timeout;
+
+  private ensureHeldSweep(): void {
+    if (this.heldSweep) return;
+    this.heldSweep = setInterval(() => void this.sweepHeldProjects(), HELD_SWEEP_MS);
+    this.heldSweep.unref?.();
+  }
+
+  private stopHeldSweepIfIdle(): void {
+    if (this.heldSweep && this.subscribers.size === 0) {
+      clearInterval(this.heldSweep);
+      this.heldSweep = undefined;
+    }
   }
 
   /**
@@ -224,6 +288,7 @@ export class RealtimeDataService {
     const sub = this.subscribers.get(clientId);
     if (!sub) return;
     this.subscribers.delete(clientId);
+    this.stopHeldSweepIfIdle();
     this.fanout.onLocalSubscriberRemoved(sub.projectId);
     // Keep recording for a while: the subscriber that just dropped may be
     // reconnecting and will ask for what it missed.

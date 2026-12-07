@@ -503,10 +503,15 @@ The answer is
 |---|---|---|---|
 | `rls_disabled` | security | `error` when `anon` or `authenticated` may insert, update or delete, else `warn` | a table with row-level security off |
 | `rls_enabled_no_policy` | security | `info` | a table with row-level security on and no policy (the data API sees no rows) |
+| `security_definer_view` | security | `error` when `anon` may select from the view, `warn` when only `authenticated` may | a view over a table with row-level security that was not created `WITH (security_invoker = true)`: it reads the table with its owner's rights, so the table's policies do not apply to its readers. Fix: `ALTER VIEW … SET (security_invoker = true);` (PostgreSQL 15+; older servers get a `REVOKE SELECT … FROM anon, authenticated` instead). The dashboard's Advisors panel can apply this fix with one click |
 | `security_definer_search_path` | security | `warn` | a `SECURITY DEFINER` function without `SET search_path` |
 | `unindexed_foreign_key` | performance | `warn` | a foreign key whose columns do not lead any index |
 | `unused_index` | performance | `info` | a non-unique, non-constraint index with no scan since statistics began; tables under 1 MB, statistics younger than 7 days and indexes that cover a foreign key are ignored |
 | `no_primary_key` | performance | `info` | a table without a primary key |
+
+The SQL editor (`POST /api/sql/execute`) adds a `WARNING` entry to `notices` for every view a
+script creates without `security_invoker` (temporary and materialized views aside), with the
+`ALTER VIEW` fix as its `hint`; the statement itself runs unchanged.
 
 `skippedRules: [{ ruleId, reason }]` lists rules that could not run (a timeout, a missing
 privilege); the other findings still hold. An unknown `category` is 400.

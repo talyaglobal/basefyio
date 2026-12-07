@@ -120,6 +120,24 @@ typically hits carries a `details.hint` with the fix instead of Postgres' generi
 `auth.uid()` to uuid, or cast), and `relation "auth.users" does not exist` (drop the foreign
 key). See the import checklist on the security docs page.
 
+## Database isolation
+
+Each project has its own database and its own roles on the shared cluster. A project database is
+created with `CONNECT` revoked from `PUBLIC` and granted only to that project's roles (the owner
+role, the read-only role and its extra roles), so another tenant's role cannot open a connection to
+it, and the project's roles hold no `CONNECT` on any other project's database.
+
+The cluster catalogs `pg_database` and `pg_roles` are shared by every database in Postgres and are
+readable by every role: a query on them lists database and role names, not their contents. Hiding
+those names is not done, because revoking read access to the catalogs breaks common drivers and
+admin tools.
+
+Operators: `apps/platform-api/scripts/harden-tenant-connect.ts` audits a cluster and, with
+`--apply`, revokes any leftover `CONNECT` (project databases still open to `PUBLIC`, tenant roles
+granted on a database that is not theirs). Platform databases are closed to `PUBLIC` only when named
+with `--close-system=` (their owner and the roles in `--keep=` keep `CONNECT`). The default is a dry
+run that changes nothing.
+
 ## Examples
 
 Read with the anon key as a signed-in user (RLS applies):

@@ -28,6 +28,19 @@ export interface AdvisorReport {
   skippedRules: { ruleId: string; reason: string }[];
 }
 
+/**
+ * Rules whose fix is one statement that only tightens access, so the panel offers to run it
+ * with one click (after a confirmation). Every other fix is copied and reviewed by hand.
+ */
+export const ONE_CLICK_FIX_RULES: ReadonlySet<string> = new Set(['security_definer_view']);
+
+/** Whether a finding's fix may be applied from the panel: an allowed rule and a single ALTER VIEW … SET statement. */
+export function canApplyFix(finding: Pick<AdvisorFinding, 'ruleId' | 'fixSql'>): boolean {
+  if (!ONE_CLICK_FIX_RULES.has(finding.ruleId)) return false;
+  const sql = finding.fixSql.trim();
+  return /^ALTER VIEW [^;]+ SET \(security_invoker = true\);$/.test(sql) && !sql.includes('\n');
+}
+
 /** Rows the API reads per rule (ADVISOR_ROW_LIMIT in platform-api); a rule at this count may have more. */
 export const ADVISOR_RULE_LIMIT = 200;
 

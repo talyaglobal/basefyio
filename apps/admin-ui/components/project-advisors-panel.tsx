@@ -6,6 +6,7 @@ import { CheckCircle2, Copy, Gauge, Lightbulb, Loader2, RefreshCw, Shield } from
 import { api } from '@/lib/api';
 import {
   ADVISOR_RULE_LIMIT,
+  canApplyFix,
   groupFindingsByRule,
   type AdvisorCategory,
   type AdvisorFinding,
@@ -15,6 +16,7 @@ import {
 } from '@/lib/advisors';
 import { useProject } from '@/contexts/project-context';
 import { Button } from '@/components/ui/button';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -38,7 +40,25 @@ function SeverityBadge({ severity }: { severity: AdvisorSeverity }) {
   );
 }
 
-function FindingCard({ finding }: { finding: AdvisorFinding }) {
+function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: (f: AdvisorFinding) => Promise<void> }) {
+  const [applying, setApplying] = useState(false);
+  const applicable = !!onApply && canApplyFix(finding);
+
+  async function apply() {
+    if (!onApply) return;
+    const ok = await confirmDialog({
+      title: 'Apply this fix?',
+      description: `Runs ${finding.fixSql} in the project database. Readers of the view then see only the rows the tables' policies allow them.`,
+    });
+    if (!ok) return;
+    setApplying(true);
+    try {
+      await onApply(finding);
+    } finally {
+      setApplying(false);
+    }
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(finding.fixSql);
@@ -61,9 +81,16 @@ function FindingCard({ finding }: { finding: AdvisorFinding }) {
       <div className="rounded-md border bg-muted/40">
         <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5">
           <span className="text-xs font-medium text-muted-foreground">Suggested fix (review before running)</span>
-          <Button variant="ghost" size="sm" className="h-7 px-2" onClick={copy}>
-            <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
-          </Button>
+          <div className="flex items-center gap-1">
+            {applicable && (
+              <Button variant="outline" size="sm" className="h-7 px-2" onClick={apply} disabled={applying}>
+                {applying ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Shield className="mr-1.5 h-3.5 w-3.5" />} Apply fix
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" className="h-7 px-2" onClick={copy}>
+              <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
+            </Button>
+          </div>
         </div>
         <pre className="overflow-x-auto whitespace-pre px-3 py-2 font-mono text-xs">{finding.fixSql}</pre>
       </div>
@@ -72,7 +99,15 @@ function FindingCard({ finding }: { finding: AdvisorFinding }) {
   );
 }
 
-function RuleGroup({ group, filter }: { group: AdvisorFindingGroup; filter: string }) {
+function RuleGroup({
+  group,
+  filter,
+  onApply,
+}: {
+  group: AdvisorFindingGroup;
+  filter: string;
+  onApply?: (f: AdvisorFinding) => Promise<void>;
+}) {
   const q = filter.trim().toLowerCase();
   const shown = q
     ? group.findings.filter((f) => `${f.entity} ${f.detail}`.toLowerCase().includes(q))
@@ -110,7 +145,7 @@ function RuleGroup({ group, filter }: { group: AdvisorFindingGroup; filter: stri
         </Button>
         <ul className="space-y-3">
           {shown.map((f) => (
-            <FindingCard key={f.id} finding={f} />
+            <FindingCard key={f.id} finding={f} onApply={onApply} />
           ))}
         </ul>
       </div>
@@ -120,7 +155,8 @@ function RuleGroup({ group, filter }: { group: AdvisorFindingGroup; filter: stri
 
 /**
  * Security and performance advisors (#218): a read-only scan of the project
- * database. Fixes are shown to copy into the SQL editor; nothing runs from here.
+ * database. Fixes are shown to copy into the SQL editor; only the fixes canApplyFix allows
+ * (a single statement that tightens access) can also be run from here, after a confirmation.
  */
 export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
   const { project } = useProject();
@@ -153,6 +189,20 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
       }
     },
     [projectId],
+  );
+
+  // One-click fixes (canApplyFix): run the single statement, then scan again so the finding goes away.
+  const applyFix = useCallback(
+    async (finding: AdvisorFinding) => {
+      try {
+        await api.sql.execute(projectId, finding.fixSql);
+        toast.success(`Fixed ${finding.entity}`);
+        await load(true);
+      } catch (err: any) {
+        toast.error(err?.message || 'The fix did not run');
+      }
+    },
+    [projectId, load],
   );
 
   useEffect(() => {
@@ -232,7 +282,7 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
                 ) : (
                   <div className="space-y-3">
                     {groupsByCategory[key].map((g) => (
-                      <RuleGroup key={g.ruleId} group={g} filter={filter} />
+                      <RuleGroup key={g.ruleId} group={g} filter={filter} onApply={applyFix} />
                     ))}
                   </div>
                 )}

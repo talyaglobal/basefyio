@@ -1,4 +1,9 @@
-import { forbiddenOperationHint, migrationErrorHint } from './sql-migration-hints';
+import {
+  forbiddenOperationHint,
+  migrationErrorHint,
+  viewSecurityNotice,
+  viewsWithoutSecurityInvoker,
+} from './sql-migration-hints';
 import { findForbiddenSqlPattern } from './sql-guard';
 
 /** #295: a next step for what a migration from another Postgres host runs into. */
@@ -47,5 +52,37 @@ describe('migrationErrorHint', () => {
     expect(migrationErrorHint({ code: '42883', message: 'operator does not exist: integer = text' })).toBeNull();
     expect(migrationErrorHint({ code: '42P01', message: 'relation "public.users" does not exist' })).toBeNull();
     expect(migrationErrorHint({})).toBeNull();
+  });
+});
+
+describe('viewsWithoutSecurityInvoker (#296)', () => {
+  it('names views created without security_invoker', () => {
+    expect(viewsWithoutSecurityInvoker('create view public.open_todos as select id from public.todos where not done')).toEqual([
+      'public.open_todos',
+    ]);
+    expect(viewsWithoutSecurityInvoker('CREATE OR REPLACE VIEW "My View" AS SELECT 1')).toEqual(['"My View"']);
+    expect(viewsWithoutSecurityInvoker('create view v with (check_option = local) as select 1')).toEqual(['v']);
+    expect(viewsWithoutSecurityInvoker('create view v with (security_invoker = false) as select 1')).toEqual(['v']);
+  });
+
+  it('leaves alone views with security_invoker, temporary and materialized views and other statements', () => {
+    expect(viewsWithoutSecurityInvoker('create view v with (security_invoker = true) as select 1')).toEqual([]);
+    expect(viewsWithoutSecurityInvoker('create view v with (security_invoker) as select 1')).toEqual([]);
+    expect(viewsWithoutSecurityInvoker('create temp view v as select 1')).toEqual([]);
+    expect(viewsWithoutSecurityInvoker('create materialized view m as select 1')).toEqual([]);
+    expect(viewsWithoutSecurityInvoker("select 'create view x as select 1'; -- create view y as select 1")).toEqual([]);
+  });
+
+  it('finds every view of a script', () => {
+    expect(
+      viewsWithoutSecurityInvoker('create table t (id int); create view a as select * from t; create view b with (security_invoker=on) as select 1; create view s.c as select 2;'),
+    ).toEqual(['a', 's.c']);
+  });
+
+  it('the notice carries the one-line fix', () => {
+    expect(viewSecurityNotice('public.open_todos')).toMatchObject({
+      severity: 'WARNING',
+      hint: expect.stringContaining('ALTER VIEW public.open_todos SET (security_invoker = true);'),
+    });
   });
 });

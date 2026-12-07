@@ -60,6 +60,8 @@ export interface FacadeProject {
   storagePrefix: string | null;
   teamId: string;
   status: string;
+  /** Set only when a team member deactivated the project (#314); see isProjectHeld. */
+  deactivatedAt?: Date | null;
   keycloakRealm: string;
   serviceKey: string;
   storageAuthz: StorageAuthzMode;
@@ -173,6 +175,7 @@ export class StorageFacadeService {
         storagePrefix: true,
         teamId: true,
         status: true,
+        deactivatedAt: true,
         keycloakRealm: true,
         serviceKey: true,
         storageAuthz: true,
@@ -657,15 +660,28 @@ export class StorageFacadeService {
   }
 
   async createBucket(project: FacadeProject, body: Record<string, unknown>): Promise<{ name: string }> {
-    const limits = this.bucketLimits(body);
+    const limits = this.bucketLimits(body, ['accessRule']);
     const name = String(body.id ?? body.name ?? '').trim();
     if (!name) throw StorageFacadeError.invalid('Bucket id is required');
     if (body.public !== undefined && body.public !== null && typeof body.public !== 'boolean') {
       throw StorageFacadeError.invalid('public must be true or false');
     }
+    // Validated before the bucket exists. Projects on `rls` authorise through their own
+    // storage.objects policies, so the preset rule only applies to `presets` projects.
+    if (!this.rls(project)) {
+      try {
+        this.access.initialMode(body.public === true, body.accessRule);
+      } catch (err: any) {
+        throw StorageFacadeError.invalid(err?.message ?? 'Invalid accessRule');
+      }
+    }
     await this.storage.createBucket(project.id, undefined, name, body.public === true);
     if (limits.fileSizeLimit !== undefined || limits.allowedMimeTypes !== undefined) {
       await this.limits.set(project.id, name, limits);
+    }
+    // #320: a new private bucket starts owner-only unless the request asks otherwise.
+    if (!this.rls(project)) {
+      await this.access.applyInitialRule(project.id, name, body.public === true, body.accessRule);
     }
     return { name };
   }
@@ -868,10 +884,10 @@ export class StorageFacadeService {
    * The limit fields of a bucket body (`file_size_limit`, `allowed_mime_types`, or their
    * camelCase spelling). Unknown fields are refused with 400 instead of being ignored.
    */
-  private bucketLimits(body: Record<string, unknown>): BucketLimitsPatch {
+  private bucketLimits(body: Record<string, unknown>, extra: readonly string[] = []): BucketLimitsPatch {
     try {
       // `type` is what newer storage-js sends for the bucket kind; only the standard kind exists here.
-      const { fields, limits } = parseBucketBody(body, ['id', 'name', 'public', 'type']);
+      const { fields, limits } = parseBucketBody(body, ['id', 'name', 'public', 'type', ...extra]);
       if (fields.type !== undefined && fields.type !== null && fields.type !== 'STANDARD') {
         throw new BucketLimitInputError(`Bucket type ${String(fields.type)} is not supported; only STANDARD buckets exist`);
       }

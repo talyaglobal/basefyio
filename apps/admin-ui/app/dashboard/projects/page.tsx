@@ -734,7 +734,7 @@ export default function ProjectsPage() {
     setDeactivating(true);
     try {
       await api.projects.sleep(deactivateConfirm.id);
-      toast.success('Project deactivated. A request with its API key activates it again.');
+      toast.success('Project deactivated. Its API answers 423 until a team member activates it.');
       setDeactivateConfirm(null);
       loadAll();
       loadDeactivatedProjects();
@@ -1917,9 +1917,10 @@ export default function ProjectsPage() {
           <p className="text-sm font-semibold mb-3">&quot;{deactivateConfirm.name}&quot;</p>
           <div className="rounded-lg bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 px-3 py-2 mb-4">
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              The project stops answering requests and its users cannot sign in, but{' '}
+              The project stops answering requests (REST, sign-in, storage and realtime answer 423) and
+              open realtime connections close, but{' '}
               <strong>nothing is deleted — ever</strong>. Activate it anytime from this list or its
-              status badge; a request carrying its API key activates it again as well.
+              status badge; requests do not activate it.
             </p>
           </div>
           <div className="flex gap-2">

@@ -242,6 +242,9 @@ describe('StorageController — handler behaviour', () => {
       resolveMode: jest.fn().mockResolvedValue(null),
       assertCanRead: jest.fn(),
       assertCanModifyAll: jest.fn().mockResolvedValue(undefined),
+      initialMode: jest.fn().mockReturnValue(null),
+      // A new private bucket starts owner-only (#320).
+      applyInitialRule: jest.fn(async (_p: string, _b: string, isPublic: boolean) => (isPublic ? null : 'owner-only')),
     };
     const controller = new StorageController(storage as any, activity as any, {} as any, access as any, limitsMock() as any);
     return { storage, activity, access, controller };
@@ -270,7 +273,7 @@ describe('StorageController — handler behaviour', () => {
     ]);
     expect(activity.append.mock.calls.map(([, a]) => [a.kind, a.title, a.detail, a.userId])).toEqual([
       ['storage.bucket_created', 'Storage bucket created: docs', 'Public bucket', 'u1'],
-      ['storage.bucket_created', 'Storage bucket created: raw', 'Private bucket', undefined],
+      ['storage.bucket_created', 'Storage bucket created: raw', 'Private bucket; access rule owner-only', undefined],
     ]);
   });
 
@@ -372,6 +375,18 @@ describe('StorageController — handler behaviour', () => {
     expect(storage.getPresignedUrl.mock.calls.map((c) => c[4])).toEqual([60, 604800]);
   });
 
+  it('getPresignedUrl takes expiresIn as well as expiry, and refuses two different values (#320)', async () => {
+    const { storage, controller } = deps();
+    await controller.getPresignedUrl('p1', 'docs', 'a.txt', undefined as unknown as string, serviceReq, undefined, '120');
+    expect(storage.getPresignedUrl.mock.calls[0][4]).toBe(120);
+    await expect(
+      controller.getPresignedUrl('p1', 'docs', 'a.txt', '60', serviceReq, undefined, '120'),
+    ).rejects.toThrow('Send expiry or expiresIn, not both');
+    await expect(
+      controller.getPresignedUrl('p1', 'docs', 'a.txt', undefined as unknown as string, serviceReq, undefined, '10'),
+    ).rejects.toThrow('Expiry must be between 60 and 604800 seconds');
+  });
+
   it('deleteObjects records how many paths, keeping at most twenty in the metadata', async () => {
     const { activity, controller } = deps();
     const paths = Array.from({ length: 25 }, (_, i) => `f${i}.txt`);
@@ -408,7 +423,7 @@ describe('StorageController — bucket request validation', () => {
       resolveBucket: jest.fn().mockResolvedValue({ minioBucket: 'bf-p-docs' }),
     };
     const activity = { append: jest.fn().mockResolvedValue(undefined) };
-    const controller = new StorageController(storage as any, activity as any, {} as any, {} as any, limitsMock() as any);
+    const controller = new StorageController(storage as any, activity as any, {} as any, { initialMode: jest.fn(), applyInitialRule: jest.fn().mockResolvedValue(null) } as any, limitsMock() as any);
     return { storage, activity, controller };
   }
   const user = { sub: 'u1' } as any;

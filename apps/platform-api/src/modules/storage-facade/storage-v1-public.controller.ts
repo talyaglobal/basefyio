@@ -17,6 +17,7 @@ import type { Request, Response } from 'express';
 import { ContentLengthGuard, Semaphore, resolveMaxConcurrentUploads, resolveMaxUploadBytes } from '../storage/upload-spool';
 import { MAX_FILE_SIZE } from '../storage/storage.controller';
 import { ProjectWakeService } from './project-wake.service';
+import { PROJECT_DEACTIVATED_MESSAGE, isProjectHeld } from '../../common/project-hold';
 import { FacadeProject, StorageFacadeService } from './storage-facade.service';
 import { StorageFacadeError, SupabaseStorageExceptionFilter } from './storage-facade.errors';
 import { normaliseBucketName, transformOptionsFromQuery, wildcardKey } from './storage-facade.util';
@@ -176,6 +177,10 @@ export class StorageV1PublicController {
   }
 
   private async awake(project: FacadeProject): Promise<FacadeProject> {
+    // Deactivated by a team member (#314): closed until activated, never woken by a URL.
+    if (isProjectHeld(project)) {
+      throw new StorageFacadeError({ statusCode: '423', error: 'project_deactivated', message: PROJECT_DEACTIVATED_MESSAGE }, 423);
+    }
     if (project.status === 'PAUSED') {
       await this.wake.wake(project);
       return { ...project, status: 'ACTIVE' };

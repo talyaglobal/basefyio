@@ -259,3 +259,40 @@ describe('RealtimeDataService', () => {
     expect(presence.leave).not.toHaveBeenCalled();
   });
 });
+
+describe('held projects (#314)', () => {
+  it('closeProject ends only that project\'s streams with a closed frame', () => {
+    const { svc, res, frames } = build();
+    const a = { ...res(), end: jest.fn() };
+    const b = { ...res(), end: jest.fn() };
+    svc.subscribe('p1', [], a as any);
+    svc.subscribe('p2', [], b as any);
+    expect(svc.closeProject('p1')).toBe(1);
+    expect(a.end).toHaveBeenCalled();
+    expect(frames(a).some((f: string) => f.startsWith('event: closed'))).toBe(true);
+    expect(b.end).not.toHaveBeenCalled();
+    expect(svc.localSubscriberCount('p1')).toBe(0);
+    expect(svc.localSubscriberCount('p2')).toBe(1);
+    svc.closeProject('p2');
+  });
+
+  it('the sweep closes streams of projects a team member deactivated, and tolerates a failed lookup', async () => {
+    const { svc, prisma, res } = build();
+    const a = { ...res(), end: jest.fn() };
+    const b = { ...res(), end: jest.fn() };
+    svc.subscribe('p1', [], a as any);
+    svc.subscribe('p2', [], b as any);
+    prisma.project = { findMany: jest.fn().mockResolvedValue([{ id: 'p2' }]) };
+    expect(await svc.sweepHeldProjects()).toBe(1);
+    const where = prisma.project.findMany.mock.calls[0][0].where;
+    expect(where.id.in.sort()).toEqual(['p1', 'p2']);
+    expect(where.OR).toEqual([{ status: 'DEACTIVATED' }, { status: 'PAUSED', deactivatedAt: { not: null } }]);
+    expect(b.end).toHaveBeenCalled();
+    expect(a.end).not.toHaveBeenCalled();
+
+    prisma.project.findMany.mockRejectedValueOnce(new Error('db down'));
+    expect(await svc.sweepHeldProjects()).toBe(0);
+    expect(a.end).not.toHaveBeenCalled();
+    svc.closeProject('p1');
+  });
+});
