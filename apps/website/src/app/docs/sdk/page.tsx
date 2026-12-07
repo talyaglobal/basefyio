@@ -169,8 +169,12 @@ try {
   console.error(err.message) // e.g. the function is SECURITY DEFINER and the caller is anonymous
 }`}</code></pre>
       <p>
-        A <code>SECURITY DEFINER</code> function runs as the database owner, outside row-level security, so it cannot be
-        called with only the anon key: sign the user in, or call it from your server with the service key.
+        A <code>SECURITY DEFINER</code> function runs as its owner, outside row-level security, so it cannot be
+        called with only the anon key: sign the user in, or call it from your server with the service key. To open one
+        function to visitors who are not signed in (an invitation lookup before sign-up, say), grant EXECUTE to{' '}
+        <code>anon</code> by name over the direct database connection:{' '}
+        <code>GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;</code> The default{' '}
+        <code>PUBLIC</code> grant does not count, so nothing opens without that statement.
       </p>
 
       {/* ── Auth ────────────────────────────────────── */}

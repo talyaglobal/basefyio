@@ -233,9 +233,25 @@ The function must live in the `public` schema. Every argument is bound as a para
 name; when the function is overloaded, the overload whose parameter names cover the keys sent
 (and whose parameters without defaults are all present) is called. In the platform dialect,
 keys the function does not name are ignored and the result rows are returned as an array. A
-`SECURITY DEFINER` function runs as the database owner, so policies do not apply inside it;
-for that reason it **cannot be called with the anon key alone** (403) — send a signed-in
-user's token or call it with the service key from your server.
+`SECURITY DEFINER` function runs as its owner, so policies do not apply inside it; for that
+reason it **cannot be called with the anon key alone** (403) — send a signed-in user's token or
+call it with the service key from your server — **unless EXECUTE is granted to `anon` by name**.
+That is how a function meant for visitors who are not signed in yet (an invitation lookup
+before sign-up, a reset-token check) is opened, one function at a time:
+
+```sql
+-- over the direct database connection (Connection page); the SQL editor refuses GRANT
+GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;
+-- and to close it again
+REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM anon;
+```
+
+The rule reads the function's ACL: the `PUBLIC` grant every new function receives by default
+does not count, so no function becomes callable by anon without that explicit statement. Write
+such a function defensively: it runs as its owner, so it must check its arguments itself,
+return only what a visitor may see, and set `search_path` (the `security_definer_search_path`
+advisor flags one that does not). A Supabase dump that carries `GRANT … TO anon` lines behaves
+as it did there once those lines are applied.
 
 `GET /api/rest/v1/rpc/<fn>?a=1&b=2` calls it with the arguments from the query string (an
 array argument as `{a,b}`); `HEAD` is served the same way. Both run in a read-only
