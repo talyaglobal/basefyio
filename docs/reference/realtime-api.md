@@ -99,7 +99,7 @@ Frames, as SSE `event:` names:
 | event | data |
 |-------|------|
 | `ready` | `{ subscriptionId, channels, role, presence?, inactive?, resumedAfter? }` — first frame; `role` is `anon`, `authenticated` or `service_role`. |
-| `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp }` — `old` is the primary key on UPDATE (the whole row on DELETE, `null` on INSERT). Carries the SSE `id:` field. |
+| `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp }` — `old` is the primary key on UPDATE (never the previous values; the whole row on DELETE, `null` on INSERT). Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
 | `warning` | `{ code, message, channels? }` — `channel_not_enabled`, or `replay_gap` when the resume id is older than the replay window (reload what you show). |
 | `presence` | `{ type: "join" \| "leave" \| "sync", channel, key?, meta?, members?, at }` |
 | `broadcast` | `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }` |
