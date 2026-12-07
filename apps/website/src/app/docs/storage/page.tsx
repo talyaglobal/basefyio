@@ -214,6 +214,10 @@ bf.storage.from('assets').getPublicUrl('logo.png')
           structure; if files already exist you&apos;re asked to overwrite or skip them.</li>
         <li><strong>Public link</strong> — copy a shareable URL for a public bucket, folder, or file.</li>
         <li>Toggle a bucket between <strong>public</strong> and <strong>private</strong>.</li>
+        <li><strong>Preview</strong> — click a file to open it in a viewer with a Download button.
+          Images, PDFs and text files have a preview; other types say they have none.</li>
+        <li><strong>List or grid</strong> — switch the file browser between the two views; the
+          choice is remembered in your browser.</li>
         <li><strong>Bucket settings</strong> — set the size limit (with a unit) and the accepted
           file types; the bucket list shows both.</li>
       </ul>
