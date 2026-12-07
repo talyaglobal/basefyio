@@ -56,7 +56,7 @@ async one, `await bf.auth.initialize()` before the first signed-in call. A store
 access token has expired is refreshed at once; a refresh the server refuses (400/401) removes it
 from the store, a network error or 5xx keeps it. Sign-in, refresh, `getUser()` and sign-out
 update the store. `storageKey` changes the key. Without `persistSession` or `storage`, nothing is
-written anywhere (the behaviour before 2.11). The stored value holds the refresh token: keep a
+written anywhere, as before. The stored value holds the refresh token: keep a
 cookie store `httpOnly` and `secure`.
 
 This page describes `basefyio-js` as it is in `packages/sdk`. The npm release 2.4.0 has everything
@@ -64,6 +64,8 @@ on this page except the server-side `signOut()` and `getUser()` answering 401 wi
 when nobody is signed in, which arrive in 2.5.0, and the Data Engine vector methods, which arrive
 in 2.8.0. Second-factor and anonymous sign-in, realtime
 channels, image transforms, resumable uploads and storage access rules are in 2.3.0 and later.
+Session persistence (`auth`), `rpc(…, { throwOnError: false })` and embedded selects are in
+`packages/sdk` and reach npm with the next release after 2.10.0.
 
 Every method returns `{ data, error }` — `error` is `{ message, status?, code? }` and is never
 thrown — except `rpc()` without `{ throwOnError: false }`, which returns the rows directly (and
