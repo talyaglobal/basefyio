@@ -229,7 +229,7 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                         {b.syncStatus === 'partial' && b.syncError && (
                           <p className="mt-1 max-w-md text-xs text-amber-800 dark:text-amber-300">{b.syncError}</p>
                         )}
-                        {b.syncStatus === 'ready' && b.syncError && (
+                        {b.syncStatus === 'ready' && b.syncError && !/^pg_restore ignored \d+ error/.test(b.syncError) && (
                           <p className="mt-1 max-w-md text-xs text-muted-foreground">{b.syncError}</p>
                         )}
                       </td>

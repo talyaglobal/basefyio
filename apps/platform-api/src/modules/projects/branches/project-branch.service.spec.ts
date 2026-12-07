@@ -230,7 +230,7 @@ describe('ProjectBranchService.createPreviewBranch — happy path', () => {
 describe('describeIgnoredRestoreErrors (#177)', () => {
   it('stays neutral when every ignored error is an already-exists collision', () => {
     const stderr = 'pg_restore: error: could not execute query: ERROR:  schema "auth" already exists\n';
-    expect(describeIgnoredRestoreErrors(stderr, 1)).toMatch(/all objects the project bootstrap had already created/);
+    expect(describeIgnoredRestoreErrors(stderr, 1)).toBe('');
   });
 
   it('stays neutral for "must be owner of extension" (the extension was installed before the restore)', () => {
@@ -238,7 +238,7 @@ describe('describeIgnoredRestoreErrors (#177)', () => {
       'pg_restore: error: could not execute query: ERROR:  must be owner of extension vector',
       'pg_restore: error: could not execute query: ERROR:  must be owner of extension pg_trgm',
     ].join('\n');
-    expect(describeIgnoredRestoreErrors(stderr, 2)).toMatch(/all objects the project bootstrap had already created/);
+    expect(describeIgnoredRestoreErrors(stderr, 2)).toBe('');
   });
 
   it('still flags an extension that could not be created at all', () => {
@@ -349,13 +349,13 @@ describe('ProjectBranchService.populateBranch', () => {
     expect(argsOf('pg_dump')).not.toContain('--schema-only');
   });
 
-  it('treats pg_restore exit 1 with ignored errors as ready-with-a-note', async () => {
+  it('treats pg_restore exit 1 with harmless ignored errors as plainly ready', async () => {
     execOk({ cmd: 'pg_restore', code: 1, stderr: 'pg_restore: warning: errors ignored on restore: 2\n' });
     const { svc, prisma } = fakes();
     await svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
     const data = prisma.project.update.mock.calls[0][0].data;
     expect(data.branchSyncStatus).toBe('ready');
-    expect(data.branchSyncError).toMatch(/ignored 2 error/);
+    expect(String(data.branchSyncError ?? '')).not.toMatch(/pg_restore/);
   });
 
   it('marks the branch failed when pg_dump or pg_restore really fail', async () => {

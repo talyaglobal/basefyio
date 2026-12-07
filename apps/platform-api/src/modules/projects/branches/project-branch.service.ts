@@ -272,7 +272,7 @@ export class ProjectBranchService {
         if (err?.code === 1 && ignored) {
           const described = describeIgnoredRestoreErrors(stderr, ignored[1]);
           if (described.startsWith('Partial copy')) partial = true;
-          warnings.push(described);
+          if (described) warnings.push(described);
         } else {
           throw new Error(`pg_restore failed: ${lastLines(stderr) || err?.message}`);
         }
@@ -512,14 +512,19 @@ export class ProjectBranchService {
  * "must be owner of extension X": the branch role cannot COMMENT ON an extension the platform admin
  * installed before the restore (copyParentExtensions); a really missing extension fails differently
  * ("permission denied to create extension").
+ * Returns '' when every error is harmless, so the branch row carries no note.
  * Anything else (a missing extension, a type that depends on one) means objects were NOT copied,
  * so name them instead of calling the branch clean.
  */
+const restoreLogger = new Logger('BranchRestore');
+
 export function describeIgnoredRestoreErrors(stderr: string, count: string | number): string {
   const messages = [...stderr.matchAll(/^pg_restore: error: .*?\bERROR:\s+(.+)$/gm)].map((m) => m[1].trim());
   const real = [...new Set(messages.filter((m) => !/already exists|must be owner of extension/i.test(m)))];
   if (real.length === 0) {
-    return `pg_restore ignored ${count} error(s), all objects the project bootstrap had already created`;
+    // Expected, not worth a note: the customer sees a clean branch, not a tool's error count.
+    restoreLogger.debug(`pg_restore ignored ${count} harmless error(s)`);
+    return '';
   }
   const shown = real.slice(0, 5).map((m) => m.slice(0, 160)).join('; ');
   return `Partial copy: some objects were not copied (${shown}${real.length > 5 ? `; and ${real.length - 5} more` : ''}). Objects that depend on an extension missing in the branch are skipped. Auth users, storage, flows and realtime settings are never copied.`;
