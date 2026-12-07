@@ -79,7 +79,7 @@ export function CreateEntityDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'Creating...' : 'Create'}</Button>
+            <Button type="submit" disabled={saving || !name.trim() || !displayName.trim()}>{saving ? 'Creating...' : 'Create'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
