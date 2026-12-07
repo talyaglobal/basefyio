@@ -185,6 +185,8 @@ export interface SetProviderResult {
   storedDimensions: number | null;
   padded: boolean;
   reembed: { queued: boolean; total: number };
+  /** The project key was for the previous vendor and was removed with the switch (#24). */
+  keyCleared: boolean;
 }
 
 type ProjectRow = {
@@ -285,7 +287,7 @@ export class TenantEmbeddingService {
       const project = await this.getProject(projectId);
       const candidate = this.resolveProvider({ ...project, embeddingApiKey: key });
       try {
-        await this.providers.probe(candidate);
+        await this.providers.probe(candidate, { fresh: true });
       } catch (err) {
         if (err instanceof EmbeddingProviderError) {
           throw new BadRequestException(
@@ -655,16 +657,30 @@ export class TenantEmbeddingService {
       throw new BadRequestException('model and baseUrl need a provider; omit them to use the platform default');
     }
 
-    const candidateFields = {
+    // The project key belongs to one vendor (#24). Switching vendor drops it (an
+    // OpenAI key is no use to Cohere) unless the caller sends the new vendor's
+    // key with the switch; it is then tried with the probe below and saved with it.
+    if (typeof dto.apiKey === 'string' && !dto.apiKey.trim()) {
+      throw new BadRequestException('apiKey must not be empty; send null to clear it');
+    }
+    const givenKey = dto.apiKey === undefined ? undefined : dto.apiKey?.trim() || null;
+    const fieldsWithoutKey = {
       ...project,
       embeddingProvider: providerId,
       embeddingModel: providerId ? model : null,
       embeddingBaseUrl: providerId ? baseUrl : null,
+      embeddingApiKey: null,
     };
+    const vendorBefore = this.providers.describeProject(project).config.provider;
+    const vendorAfter = this.providers.describeProject(fieldsWithoutKey).config.provider;
+    const keyAfter =
+      givenKey !== undefined ? givenKey : vendorBefore === vendorAfter ? project.embeddingApiKey ?? null : null;
+    const keyCleared = !!project.embeddingApiKey && keyAfter === null && givenKey === undefined;
+    const candidateFields = { ...fieldsWithoutKey, embeddingApiKey: keyAfter };
     const candidate = this.resolveProvider(candidateFields);
     let probed: { dimensions: number; model: string };
     try {
-      probed = await this.providers.probe(candidate);
+      probed = await this.providers.probe(candidate, { fresh: true });
     } catch (err) {
       if (err instanceof EmbeddingProviderError) {
         throw new BadRequestException(
@@ -723,6 +739,7 @@ export class TenantEmbeddingService {
         embeddingProvider: candidateFields.embeddingProvider,
         embeddingModel: candidateFields.embeddingModel,
         embeddingBaseUrl: candidateFields.embeddingBaseUrl,
+        embeddingApiKey: candidateFields.embeddingApiKey,
       },
     });
     this.logger.log(
@@ -741,6 +758,7 @@ export class TenantEmbeddingService {
       storedDimensions,
       padded: storedDimensions != null && probed.dimensions < storedDimensions,
       reembed,
+      keyCleared,
     };
   }
 

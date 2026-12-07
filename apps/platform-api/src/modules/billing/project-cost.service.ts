@@ -94,6 +94,21 @@ export interface TeamCostReport {
   rates: CustomerRates;
   /** True when at least one project has never had its file storage measured. */
   storagePending: boolean;
+  /**
+   * The organization's Usage card figures read in the same request, and how they
+   * split against the rows (#180, #69): the rows, projects in the trash or
+   * deactivated (their usage this period still counts toward the plan), and the
+   * rest (projects permanently deleted or moved to another organization).
+   * Null when the team usage could not be read.
+   */
+  reconciliation: UsageReconciliation | null;
+}
+
+export interface UsageReconciliation {
+  team: { apiRequests: number; bandwidthBytes: number; storageBytes: number; dbSizeBytes: number };
+  rows: { apiRequests: number; bandwidthBytes: number; storageBytes: number; dbSizeBytes: number };
+  inactive: { projects: number; apiRequests: number; bandwidthBytes: number };
+  other: { apiRequests: number; bandwidthBytes: number };
 }
 
 export interface PlatformTeamCost {
@@ -216,6 +231,7 @@ export class ProjectCostService {
       .map((i) => priceProject(cfg, period, i, now))
       .sort((a, b) => b.pricedUsd - a.pricedUsd);
     const projectViews = reports.map(toCustomerView);
+    const reconciliation = await this.reconcile(teamId, inputs);
 
     return {
       currency: 'usd',
@@ -236,7 +252,62 @@ export class ProjectCostService {
       },
       rates: customerRates(cfg),
       storagePending: rows.some((r) => !r.usage?.storageCalculatedAt),
+      reconciliation,
     };
+  }
+
+  /**
+   * The Usage card's numbers (the same `getTeamUsage` path) set against the rows.
+   * Storage and database size of the card are the sum of the rows by construction;
+   * requests and traffic also count projects that are no longer listed.
+   */
+  private async reconcile(teamId: string, inputs: ProjectUsageInput[]): Promise<UsageReconciliation | null> {
+    try {
+      const team = await this.usage.getTeamUsage(teamId);
+      if (!team) return null;
+      const inactiveRows = await this.prisma.project.findMany({
+        where: { teamId, status: { in: ['DEACTIVATED', 'DELETED'] } },
+        select: { id: true, usage: { select: { apiRequestsMonth: true, bandwidthMonth: true } } },
+      });
+      const live = await this.usage.getLiveProjectCounters(inactiveRows.map((r) => r.id));
+      const inactiveUsage = inactiveRows.map((r) => ({
+        apiRequests: (r.usage?.apiRequestsMonth ?? 0) + (live.get(r.id)?.apiRequests ?? 0),
+        bandwidthBytes: Number(r.usage?.bandwidthMonth ?? 0) + (live.get(r.id)?.bandwidthBytes ?? 0),
+      })).filter((u) => u.apiRequests > 0 || u.bandwidthBytes > 0);
+      const rowsTotal = {
+        apiRequests: inputs.reduce((s, i) => s + i.apiRequests, 0),
+        bandwidthBytes: inputs.reduce((s, i) => s + i.bandwidthBytes, 0),
+        storageBytes: inputs.reduce((s, i) => s + i.storageBytes, 0),
+        dbSizeBytes: inputs.reduce((s, i) => s + i.dbSizeBytes, 0),
+      };
+      const teamTotal = {
+        apiRequests: team.apiRequestsMonth,
+        bandwidthBytes: Number(team.bandwidthMonth),
+        storageBytes: Number(team.storageBytes),
+        dbSizeBytes: Number(team.dbSizeBytes),
+      };
+      // The team counter is the authority; the parts are capped so they never pass it.
+      const inactiveApi = Math.min(
+        inactiveUsage.reduce((s, u) => s + u.apiRequests, 0),
+        Math.max(0, teamTotal.apiRequests - rowsTotal.apiRequests),
+      );
+      const inactiveBw = Math.min(
+        inactiveUsage.reduce((s, u) => s + u.bandwidthBytes, 0),
+        Math.max(0, teamTotal.bandwidthBytes - rowsTotal.bandwidthBytes),
+      );
+      return {
+        team: teamTotal,
+        rows: rowsTotal,
+        inactive: { projects: inactiveUsage.length, apiRequests: inactiveApi, bandwidthBytes: inactiveBw },
+        other: {
+          apiRequests: Math.max(0, teamTotal.apiRequests - rowsTotal.apiRequests - inactiveApi),
+          bandwidthBytes: Math.max(0, teamTotal.bandwidthBytes - rowsTotal.bandwidthBytes - inactiveBw),
+        },
+      };
+    } catch (err: any) {
+      this.logger.warn(`Could not reconcile usage for team ${teamId}: ${err.message}`);
+      return null;
+    }
   }
 
   async getPlatformReport(): Promise<PlatformCostReport> {

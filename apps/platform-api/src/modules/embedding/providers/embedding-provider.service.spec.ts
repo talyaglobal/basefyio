@@ -176,6 +176,33 @@ describe('EmbeddingProviderService.probe', () => {
     const embed = jest.fn().mockRejectedValue(new EmbeddingProviderError('openai', undefined, 'unavailable', 'down'));
     expect(await svc.dimensionsFor(resolvedWith(fakeProvider(embed)))).toBeNull();
   });
+
+  // #24: a wrong project key passed because the platform key's probe was cached
+  // for the same endpoint and model.
+  it('does not let one key ride on another key\'s cached probe', async () => {
+    const svc = new EmbeddingProviderService(config());
+    const good = jest.fn().mockResolvedValue({ vectors: [[1, 2]], tokenCount: 1, model: 'fake-model', dimensions: 2 });
+    const platform = resolvedWith(fakeProvider(good));
+    platform.config = { ...platform.config, apiKey: 'sk-platform' };
+    await svc.probe(platform);
+
+    const bad = jest.fn().mockRejectedValue(new EmbeddingProviderError('openai', 401, 'auth' as any, 'Incorrect API key'));
+    const project = resolvedWith(fakeProvider(bad));
+    project.config = { ...project.config, apiKey: 'sk-fake-qa' };
+    await expect(svc.probe(project)).rejects.toThrow('Incorrect API key');
+    expect(bad).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the provider again with fresh, even for a cached key', async () => {
+    const svc = new EmbeddingProviderService(config());
+    const embed = jest.fn().mockResolvedValue({ vectors: [[1, 2]], tokenCount: 1, model: 'fake-model', dimensions: 2 });
+    const resolved = resolvedWith(fakeProvider(embed));
+    await svc.probe(resolved);
+    await svc.probe(resolved);
+    expect(embed).toHaveBeenCalledTimes(1);
+    await svc.probe(resolved, { fresh: true });
+    expect(embed).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('EmbeddingProviderService.describeProject / forProject', () => {

@@ -103,6 +103,8 @@ export interface SetEmbeddingProviderBody {
   provider: string | null;
   model?: string | null;
   baseUrl?: string | null;
+  /** The new provider's key, tried and saved with the switch. */
+  apiKey?: string | null;
   reembed?: boolean;
 }
 
@@ -113,4 +115,6 @@ export interface SetEmbeddingProviderResult {
   storedDimensions: number | null;
   padded: boolean;
   reembed: { queued: boolean; total: number };
+  /** The project key was for the previous provider and was removed. */
+  keyCleared?: boolean;
 }

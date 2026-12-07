@@ -78,6 +78,7 @@ function build(config: Record<string, unknown> = {}) {
     putPart: jest.fn().mockImplementation(async (_b, _k, _u, part) => `etag-${part}`),
     finishMultipart: jest.fn().mockResolvedValue(undefined),
     abortMultipart: jest.fn().mockResolvedValue(undefined),
+    recordGrowth: jest.fn().mockResolvedValue(undefined),
   };
   const access = {
     resolveMode: jest.fn().mockResolvedValue(null),
@@ -285,6 +286,8 @@ describe('complete / abort', () => {
       { part: 3, etag: 'e3' },
     ]);
     expect(prisma.storageUploadSession.update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { status: 'completed' } });
+    // #322: the assembled object counts toward the quota at once (the stat before it is the replaced size).
+    expect(storage.recordGrowth).toHaveBeenCalledWith(expect.anything(), 20 * MiB, 20 * MiB);
     expect(result).toEqual({
       name: 'big/video.mp4',
       size: 20 * MiB,

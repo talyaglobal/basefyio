@@ -1742,9 +1742,11 @@ export class ProjectsService implements OnApplicationBootstrap {
         this.logger.debug(`Storage size refresh for ${projectId} failed: ${err.message}`);
       }
     }
+    // The organization figures come from the same path as the Billing Usage card and
+    // the upload quota (#180, #322), not from the six-hourly team snapshot.
     const [plan, teamUsage] = await Promise.all([
       this.quota.getTeamPlan(project.teamId),
-      this.prisma.teamUsage.findUnique({ where: { teamId: project.teamId } }),
+      this.usageService.getTeamUsage(project.teamId),
     ]);
 
     return buildProjectResources({

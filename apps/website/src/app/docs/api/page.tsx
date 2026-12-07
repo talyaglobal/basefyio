@@ -277,6 +277,46 @@ Headers:
 
 Response: { id, email, username, emailVerified, ... }`}</code></pre>
 
+      <h3>Sign Out</h3>
+      <pre><code>{`POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204`}</code></pre>
+
+      <h3 id="anonymous-users">Anonymous Users</h3>
+      <pre><code>{`POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false`}</code></pre>
+      <p>
+        The tokens of an anonymous user carry the claim <code>is_anonymous</code>; read it in a policy with{" "}
+        <code>{`coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)`}</code>.
+      </p>
+
+      <h3>Second Factor (MFA)</h3>
+      <table>
+        <thead>
+          <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>POST</td><td><code>/api/rest/v1/auth/mfa/challenge</code></td><td>Finish a sign-in that returned <code>mfaRequired</code>: <code>{`{ challengeId, code }`}</code> or <code>{`{ challengeId, recoveryCode }`}</code></td></tr>
+          <tr><td>GET</td><td><code>/api/rest/v1/auth/mfa</code></td><td>The user&apos;s second-factor status</td></tr>
+          <tr><td>POST</td><td><code>/api/rest/v1/auth/mfa/enroll</code></td><td>Start enrolling an authenticator app (returns <code>otpauthUrl</code>)</td></tr>
+          <tr><td>POST</td><td><code>/api/rest/v1/auth/mfa/verify-enrollment</code></td><td>Confirm the first code; returns recovery codes</td></tr>
+          <tr><td>POST</td><td><code>/api/rest/v1/auth/mfa/disable</code></td><td>Turn the factor off (needs a code)</td></tr>
+          <tr><td>POST</td><td><code>/api/rest/v1/auth/mfa/recovery-codes</code></td><td>Replace the recovery codes</td></tr>
+        </tbody>
+      </table>
+
       <h3>Other Auth Endpoints</h3>
       <table>
         <thead>

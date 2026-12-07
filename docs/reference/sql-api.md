@@ -123,7 +123,7 @@ For the owner and the service key, a refusal names the way forward after the pat
 
 | Refused | Do instead |
 |---|---|
-| `CREATE EXTENSION` | Database → Extensions, then drop the line from the script |
+| `CREATE EXTENSION` | Database → Extensions. Once the extension is on, a `CREATE EXTENSION IF NOT EXISTS name [WITH] [SCHEMA s] [VERSION v] [CASCADE];` line in the dashboard SQL editor (or with the service key) is skipped with a notice and the rest of the script runs; for an extension that is not on yet it is refused with that hint. `CREATE EXTENSION` without `IF NOT EXISTS` stays refused. |
 | `GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES` | Settings → Data access grants new tables to `anon` / `authenticated` (and always to `service_role`); for your own grants, run the migration over the direct database connection, where it runs as the project owner |
 | `SET ROLE service_role` | `SET LOCAL ROLE service_role;` as the first statement of the same run (it ends with the run; bypasses RLS, so it seeds `FORCE ROW LEVEL SECURITY` tables) |
 | `COPY` | Table Editor import, or `\copy` from psql over the direct connection |

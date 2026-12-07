@@ -334,6 +334,12 @@ await bf.auth.initialize()`}</code></pre>
           <tr><th>Method</th><th>Description</th></tr>
         </thead>
         <tbody>
+          <tr><td><code>signOut({`{ scope? }`})</code></td><td>End the session on the server; <code>&apos;others&apos;</code> or <code>&apos;global&apos;</code> for other devices</td></tr>
+          <tr><td><code>signInAnonymously()</code></td><td>Session without an account (when the project allows anonymous sign-in)</td></tr>
+          <tr><td><code>upgradeAnonymous({`{ email, password }`})</code></td><td>Turn the anonymous user into an email/password account, same user id</td></tr>
+          <tr><td><code>isAnonymous()</code></td><td>Whether the current session is anonymous</td></tr>
+          <tr><td><code>enrollMfa()</code> / <code>verifyMfaEnrollment(code)</code></td><td>Add an authenticator app; returns recovery codes</td></tr>
+          <tr><td><code>verifyMfa(challengeId, code)</code></td><td>Finish a sign-in that asked for a second factor</td></tr>
           <tr><td><code>changeEmail(newEmail)</code></td><td>Request email change</td></tr>
           <tr><td><code>confirmChangeEmail(otp)</code></td><td>Confirm with OTP</td></tr>
           <tr><td><code>requestReauth()</code></td><td>Request re-authentication OTP</td></tr>

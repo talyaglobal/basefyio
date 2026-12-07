@@ -1088,11 +1088,15 @@ export default function TeamSettingsPage() {
                     <tr key={key}>
                       <td className="px-4 py-2.5 pl-6">{label}</td>
                       <td className="text-center px-4 py-2.5">
-                        <Check className="h-4 w-4 text-emerald-500 mx-auto" />
+                        <Check className="h-4 w-4 text-emerald-500 mx-auto" aria-label={`${label}: Owner (always allowed)`} role="img" />
                       </td>
                       {(['ADMIN', 'MEMBER'] as const).map((role) => (
                         <td key={role} className="text-center px-4 py-2.5">
                           <button
+                            type="button"
+                            role="switch"
+                            aria-checked={!!draftPermissions[role]?.[key]}
+                            aria-label={`${label}: ${role === 'ADMIN' ? 'Admin' : 'Member'}`}
                             className="mx-auto flex items-center justify-center"
                             onClick={() => {
                               setDraftPermissions((prev) => prev ? {

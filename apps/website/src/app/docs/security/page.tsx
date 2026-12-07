@@ -147,7 +147,8 @@ INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');`}</code></pre>
           <code> REFERENCES auth.users(id)</code> and keep <code>user_id uuid NOT NULL DEFAULT auth.uid()</code>. Keep
           names or emails you need in your own <code>profiles</code> table.
         </li>
-        <li><strong><code>CREATE EXTENSION</code></strong>: turn extensions on from Database → Extensions and remove the line.</li>
+        <li><strong><code>CREATE EXTENSION</code></strong>: turn extensions on from Database → Extensions. After that a <code>CREATE EXTENSION IF NOT EXISTS</code> line for the same
+          extension is skipped with a notice, so the script runs unchanged; any other form is still refused.</li>
         <li>
           <strong><code>GRANT</code>, <code>REVOKE</code>, <code>ALTER DEFAULT PRIVILEGES</code></strong> are refused in the SQL
           Editor. Settings → Data access grants new tables to <code>anon</code> and <code>authenticated</code>; for your own

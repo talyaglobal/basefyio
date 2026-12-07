@@ -32,6 +32,13 @@ import {
   FlowStepResult,
 } from './flow.types';
 import { assertSafeUrl } from './flow-url-guard';
+import { SqlService } from '../sql/sql.service';
+import { findForbiddenSqlPattern, findNonReadStatement } from '../sql/sql-guard';
+
+/** Longest query a sql.read action may hold. */
+const MAX_FLOW_SQL_LENGTH = 10_000;
+/** Rows a sql.read step fetches and reports. */
+const FLOW_SQL_ROW_LIMIT = 100;
 
 /**
  * Header keys that may carry secrets. Matched case-insensitively.
@@ -114,8 +121,27 @@ function parseCron(expr: string) {
   }
 }
 
+/**
+ * A sql.read action's query, checked when the flow is saved and again before it runs:
+ * one read statement that the SQL editor's guard accepts (#165).
+ */
+export function assertReadOnlyFlowQuery(query: unknown): void {
+  if (typeof query !== 'string' || !query.trim()) throw new BadRequestException('A sql.read action needs a query');
+  if (query.length > MAX_FLOW_SQL_LENGTH) {
+    throw new BadRequestException(`A sql.read query may be at most ${MAX_FLOW_SQL_LENGTH} characters`);
+  }
+  const notRead = findNonReadStatement(query);
+  if (notRead) {
+    throw new BadRequestException(
+      `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead})`,
+    );
+  }
+  const forbidden = findForbiddenSqlPattern(query, 'owner');
+  if (forbidden) throw new BadRequestException(`Forbidden SQL operation: ${forbidden}`);
+}
+
 const TRIGGER_TYPES = ['manual', 'webhook', 'schedule'];
-const ACTION_TYPES = ['log', 'http.request'];
+const ACTION_TYPES = ['log', 'http.request', 'sql.read'];
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 /**
@@ -131,6 +157,9 @@ export function normalizeFlowDefinition(dto: FlowDefinitionInput): FlowDefinitio
       : { type: t.type };
   const actions = dto.actions.map((a) => {
     if (a.type === 'log') return { type: 'log', message: String(a.message).trim() };
+    if (a.type === 'sql.read') {
+      return { type: 'sql.read', query: String(a.query).trim(), ...(a.continueOnError ? { continueOnError: true } : {}) };
+    }
     const method = typeof a.method === 'string' ? a.method.toUpperCase() : 'POST';
     return {
       type: 'http.request',
@@ -159,6 +188,7 @@ export class FlowsService {
     private readonly projects: ProjectsService,
     private readonly entitlement: EntitlementService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly sql?: SqlService,
   ) {}
 
   private async assertProject(projectId: string, userId?: string): Promise<void> {
@@ -187,6 +217,7 @@ export class FlowsService {
       if (a.type === 'log' && !(typeof a.message === 'string' && a.message.trim())) {
         throw new BadRequestException('A log action needs a message');
       }
+      if (a.type === 'sql.read') assertReadOnlyFlowQuery(a.query);
       if (a.type === 'http.request') {
         if (!a.url) throw new BadRequestException('http.request action requires a url');
         if (a.method !== undefined && !HTTP_METHODS.includes(String(a.method).toUpperCase())) {
@@ -485,7 +516,7 @@ export class FlowsService {
     const results: FlowStepResult[] = [];
     try {
       for (const action of actions) {
-        const r = await this.runAction(action);
+        const r = await this.runAction(action, run.projectId);
         results.push(r);
         if (!r.ok && !action.continueOnError) {
           throw new Error(r.detail || `action ${action.type} failed`);
@@ -513,7 +544,28 @@ export class FlowsService {
     }
   }
 
-  private async runAction(action: FlowAction): Promise<FlowStepResult> {
+  private async runAction(action: FlowAction, projectId: string): Promise<FlowStepResult> {
+    if (action.type === 'sql.read') {
+      if (!this.sql) return { type: 'sql.read', ok: false, detail: 'SQL is not available on this server' };
+      try {
+        assertReadOnlyFlowQuery(action.query);
+        // The project's own database, read only and rolled back, through the SQL editor's guard.
+        const res = await this.sql.execute(projectId, String(action.query), undefined, {
+          readOnly: true,
+          limit: FLOW_SQL_ROW_LIMIT,
+        });
+        const rows = Array.isArray(res.rows) ? res.rows : [];
+        const preview = JSON.stringify(rows.slice(0, 5));
+        return {
+          type: 'sql.read',
+          ok: true,
+          detail: `${rows.length} row(s)${rows.length ? `: ${preview.length > 800 ? `${preview.slice(0, 799)}…` : preview}` : ''}`,
+        };
+      } catch (e: any) {
+        const msg = e?.response?.message ?? e?.message ?? String(e);
+        return { type: 'sql.read', ok: false, detail: String(Array.isArray(msg) ? msg.join('; ') : msg).slice(0, 300) };
+      }
+    }
     if (action.type === 'log') {
       this.logger.log(`[flow] ${action.message ?? ''}`);
       return { type: 'log', ok: true, detail: action.message };

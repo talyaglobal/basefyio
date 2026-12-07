@@ -75,6 +75,35 @@ describe('blueprint-builder', () => {
     ]);
   });
 
+  // #112: the customers sheet keys its rows with "id" (kept as source_id), orders point at it.
+  it("links orders.customer_id to the customers sheet's own id column", () => {
+    const dm = buildDataModel({
+      teamId: 't',
+      sheets: [
+        { name: 'Customers', headers: ['id', 'name'], rows: [[1, 'Acme'], [2, 'Bolt']] },
+        { name: 'Orders', headers: ['id', 'customer_id', 'total'], rows: [[10, 1, 5], [11, 2, 7]] },
+      ],
+    });
+    expect(dm.relations).toEqual([
+      { fromTable: 'orders', fromColumn: 'customer_id', toTable: 'customers', toColumn: 'source_id' },
+    ]);
+  });
+
+  it('prefers a same-named column and never links on a type mismatch', () => {
+    const dm = buildDataModel({
+      teamId: 't',
+      sheets: [
+        { name: 'customers', headers: ['id', 'customer_id'], rows: [[1, 'c-1']] },
+        { name: 'orders', headers: ['customer_id'], rows: [['c-1']] },
+        { name: 'shops', headers: ['id'], rows: [['north']] },
+        { name: 'visits', headers: ['shop_id'], rows: [[3]] },
+      ],
+    });
+    expect(dm.relations).toEqual([
+      { fromTable: 'orders', fromColumn: 'customer_id', toTable: 'customers', toColumn: 'customer_id' },
+    ]);
+  });
+
   it('adds no link when no table matches the column prefix', () => {
     const dm = buildDataModel({
       teamId: 't',

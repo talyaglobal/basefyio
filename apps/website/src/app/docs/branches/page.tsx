@@ -93,9 +93,10 @@ curl -s -X POST ${apiUrl}/api/projects/$PROJECT_ID/branches \\
 curl -s ${apiUrl}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
 curl -s -X DELETE ${apiUrl}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"`}</code></pre>
       <p className="text-sm">
-        Creation returns right away with the new project and its <code>previewBranch</code> details;
-        the copy continues in the background, so poll the list until the sync status is{" "}
-        <code>ready</code>.
+        Creation answers once the branch&apos;s own database and auth are set up, which usually takes 20 to 60
+        seconds, with the new project and its <code>previewBranch</code> details; the copy of the schema (and
+        data) continues in the background, so poll the list until the sync status is <code>ready</code>. If the
+        request times out, the branch may still be created: list the branches before trying again.
       </p>
     </div>
   );

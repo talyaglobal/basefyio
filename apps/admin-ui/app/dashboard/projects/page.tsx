@@ -1209,13 +1209,13 @@ export default function ProjectsPage() {
             {statusFilter && (
               <span className="inline-flex items-center gap-1.5 rounded-full border bg-primary/5 px-3 py-0.5 text-xs font-medium text-primary">
                 Status: {statusFilter.charAt(0) + statusFilter.slice(1).toLowerCase()}
-                <button onClick={() => setStatusFilter(null)}><X className="h-3 w-3" /></button>
+                <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter(null)}><X className="h-3 w-3" /></button>
               </span>
             )}
             {thisMonthOnly && (
               <span className="inline-flex items-center gap-1.5 rounded-full border bg-primary/5 px-3 py-0.5 text-xs font-medium text-primary">
                 Created This Month
-                <button onClick={() => setThisMonthOnly(false)}><X className="h-3 w-3" /></button>
+                <button type="button" aria-label="Remove created this month filter" onClick={() => setThisMonthOnly(false)}><X className="h-3 w-3" /></button>
               </span>
             )}
             {selectedTags.map((tid) => {
@@ -1223,7 +1223,7 @@ export default function ProjectsPage() {
               return tag ? (
                 <span key={tid} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-medium" style={{ color: tag.color, borderColor: tag.color + '44' }}>
                   {tag.name}
-                  <button onClick={() => setSelectedTags((prev) => prev.filter((t) => t !== tid))}><X className="h-3 w-3" /></button>
+                  <button type="button" aria-label={`Remove tag filter ${tag.name}`} onClick={() => setSelectedTags((prev) => prev.filter((t) => t !== tid))}><X className="h-3 w-3" /></button>
                 </span>
               ) : null;
             })}
@@ -1358,6 +1358,8 @@ export default function ProjectsPage() {
               <div className="p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <button
+                    type="button"
+                    aria-label="Back to projects"
                     onClick={() => setShowTrash(false)}
                     className="rounded-lg p-1.5 hover:bg-accent transition-colors"
                   >
@@ -1484,6 +1486,8 @@ export default function ProjectsPage() {
               <div className="p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <button
+                    type="button"
+                    aria-label="Back to projects"
                     onClick={() => setShowDeactivated(false)}
                     className="rounded-lg p-1.5 hover:bg-accent transition-colors"
                   >
@@ -2533,10 +2537,10 @@ function DraggableTag({
         : count > 0 && <span className="text-xs tabular-nums text-muted-foreground shrink-0">{count}</span>
       }
       <span className="hidden group-hover:flex items-center gap-0.5">
-        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} className="rounded p-0.5 hover:bg-muted">
+        <button type="button" aria-label={`Edit tag ${tag.name}`} onClick={(e) => { e.stopPropagation(); onEdit(); }} className="rounded p-0.5 hover:bg-muted">
           <Pencil className="h-3 w-3 text-muted-foreground" />
         </button>
-        <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className="rounded p-0.5 hover:bg-destructive/10">
+        <button type="button" aria-label={`Delete tag ${tag.name}`} onClick={(e) => { e.stopPropagation(); onDelete(); }} className="rounded p-0.5 hover:bg-destructive/10">
           <Trash2 className="h-3 w-3 text-muted-foreground" />
         </button>
       </span>
@@ -2974,7 +2978,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (c: string)
       <p className="text-xs text-muted-foreground">Color</p>
       <div className="flex flex-nowrap items-center gap-2">
         {COLORS.map((c) => (
-          <button key={c} type="button" onClick={() => onChange(c)}
+          <button key={c} type="button" onClick={() => onChange(c)} aria-label={`Color ${c}`} aria-pressed={value === c}
             className={`h-6 w-6 shrink-0 rounded-full transition-transform hover:scale-110 ${value === c ? 'ring-2 ring-offset-2 ring-primary scale-110' : ''}`}
             style={{ background: c }}
           />

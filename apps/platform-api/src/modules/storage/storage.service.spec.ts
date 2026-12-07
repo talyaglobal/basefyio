@@ -94,7 +94,10 @@ function build(cfg: Record<string, unknown> = DEFAULT_CFG) {
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
-  const quota = { assertCanUploadStorage: jest.fn().mockResolvedValue(undefined) };
+  const quota = {
+    assertCanUploadStorage: jest.fn().mockResolvedValue(undefined),
+    recordStoredBytes: jest.fn().mockResolvedValue(undefined),
+  };
   const config = { get: (k: string) => cfg[k] };
   const svc = new StorageService(prisma as any, config as any, quota as any);
   const priv = svc as any;
@@ -751,6 +754,42 @@ describe('uploadObject', () => {
     expect(client.putObject).toHaveBeenCalledWith(BUCKET, 'a/b.txt', buf, 5, { 'Content-Type': 'text/plain' });
     expect(client.statObject).toHaveBeenCalledWith(BUCKET, 'a/b.txt');
     expect(out).toEqual({ name: 'a/b.txt', size: 5, contentType: 'text/plain', lastModified: when, etag: 'tag' });
+  });
+});
+
+describe('uploads count toward the quota at once (#322)', () => {
+  it('adds a new object\'s size to the project figure the quota reads', async () => {
+    const { svc, client, quota } = build();
+    client.statObject
+      .mockRejectedValueOnce(Object.assign(new Error('nf'), { code: 'NotFound' }))
+      .mockResolvedValueOnce({ size: 100, etag: 'e', lastModified: new Date(0), metaData: {} });
+    await svc.uploadObject('p1', undefined, 'docs', 'a.bin', Buffer.alloc(100), 'application/octet-stream');
+    expect(quota.recordStoredBytes).toHaveBeenCalledWith(PROJECT.id, 't1', 100);
+  });
+
+  it('counts only the growth when an object is replaced, and nothing when it shrinks', async () => {
+    const { svc, client, quota } = build();
+    client.statObject
+      .mockResolvedValueOnce({ size: 60, etag: 'old', lastModified: new Date(0), metaData: {} })
+      .mockResolvedValueOnce({ size: 100, etag: 'e', lastModified: new Date(0), metaData: {} });
+    await svc.uploadObject('p1', undefined, 'docs', 'a.bin', Buffer.alloc(100), 'application/octet-stream');
+    expect(quota.recordStoredBytes).toHaveBeenCalledWith(PROJECT.id, 't1', 40);
+
+    quota.recordStoredBytes.mockClear();
+    client.statObject
+      .mockResolvedValueOnce({ size: 500, etag: 'old', lastModified: new Date(0), metaData: {} })
+      .mockResolvedValueOnce({ size: 100, etag: 'e', lastModified: new Date(0), metaData: {} });
+    await svc.uploadObject('p1', undefined, 'docs', 'a.bin', Buffer.alloc(100), 'application/octet-stream');
+    expect(quota.recordStoredBytes).not.toHaveBeenCalled();
+  });
+
+  it('a streamed upload is counted too', async () => {
+    const { svc, client, quota } = build();
+    client.statObject
+      .mockRejectedValueOnce(Object.assign(new Error('nf'), { code: 'NoSuchKey' }))
+      .mockResolvedValueOnce({ size: 7, etag: 'e', lastModified: new Date(0), metaData: {} });
+    await svc.uploadObjectStream('p1', undefined, 'docs', 'b.txt', Readable.from([Buffer.from('1234567')]), 7, 'text/plain');
+    expect(quota.recordStoredBytes).toHaveBeenCalledWith(PROJECT.id, 't1', 7);
   });
 });
 

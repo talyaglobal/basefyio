@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -299,11 +300,22 @@ export class EmbeddingProviderService {
 
   /**
    * Learn a model's native width and prove the credentials with one tiny
-   * request. Cached per endpoint+model for a day so status pages cost nothing.
+   * request. Cached per endpoint+model+credential for a day so status pages
+   * cost nothing.
+   *
+   * `fresh` skips the cache: a key or provider about to be saved must be tried
+   * for real (#24). The cache used to be keyed on endpoint and model only, so a
+   * wrong project key passed on the strength of the platform key's earlier probe.
    */
-  async probe(resolved: ResolvedProvider): Promise<{ dimensions: number; model: string }> {
-    const key = this.circuitKey(resolved.provider) + `#${resolved.config.dimensions ?? ''}`;
-    const cached = this.probeCache.get(key);
+  async probe(
+    resolved: ResolvedProvider,
+    opts?: { fresh?: boolean },
+  ): Promise<{ dimensions: number; model: string }> {
+    const credential = resolved.config.apiKey
+      ? createHash('sha256').update(resolved.config.apiKey).digest('hex').slice(0, 16)
+      : 'nokey';
+    const key = `${this.circuitKey(resolved.provider)}#${resolved.config.dimensions ?? ''}#${credential}`;
+    const cached = opts?.fresh ? undefined : this.probeCache.get(key);
     if (cached && Date.now() - cached.at < PROBE_TTL_MS) {
       return { dimensions: cached.dimensions, model: resolved.provider.model };
     }

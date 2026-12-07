@@ -329,6 +329,7 @@ export class UploadSessionService {
       .slice()
       .sort((a, b) => a.part - b.part)
       .map((p) => ({ part: p.part, etag: p.etag }));
+    const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
     await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
 
     const stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
@@ -337,6 +338,7 @@ export class UploadSessionService {
       throw new InternalServerErrorException(`Assembled object is ${stat.size} bytes, expected ${total}`);
     }
 
+    await this.storage.recordGrowth(project, stat.size, replaced?.size);
     await this.prisma.storageUploadSession.update({ where: { id: row.id }, data: { status: 'completed' } });
     this.logger.log(`Upload session ${row.id} completed: "${row.objectKey}" (${stat.size} bytes)`);
     // The assembled object reaches the catalog like a single-request upload does.

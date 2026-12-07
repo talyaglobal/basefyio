@@ -23,6 +23,16 @@ export class SetEmbeddingProviderDto {
   @MaxLength(500)
   baseUrl?: string | null;
 
+  /**
+   * The project's key for this provider, tried with the probe and saved with the switch.
+   * Omitted: the saved key is kept when the vendor stays the same and removed when it changes.
+   * null: remove the project key (the platform key is used, if there is one).
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  apiKey?: string | null;
+
   /** Confirm re-embedding the vectors this project already holds when the model changes. */
   @IsOptional()
   @IsBoolean()

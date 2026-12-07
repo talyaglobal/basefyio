@@ -40,7 +40,7 @@ import {
 import { formatDateTime } from '@/lib/format';
 
 const TRIGGER_TYPES: FlowTriggerType[] = ['manual', 'webhook', 'schedule'];
-const ACTION_TYPES: FlowActionType[] = ['log', 'http.request'];
+const ACTION_TYPES: FlowActionType[] = ['log', 'http.request', 'sql.read'];
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
 const TRIGGER_LABEL: Record<FlowTriggerType, string> = {
@@ -49,7 +49,11 @@ const TRIGGER_LABEL: Record<FlowTriggerType, string> = {
   schedule: 'Schedule (cron)',
 };
 const TRIGGER_BADGE: Record<FlowTriggerType, string> = { manual: 'Manual', webhook: 'Webhook', schedule: 'Schedule' };
-const ACTION_LABEL: Record<FlowActionType, string> = { log: 'Write a log line', 'http.request': 'Send an HTTP request' };
+const ACTION_LABEL: Record<FlowActionType, string> = {
+  log: 'Write a log line',
+  'http.request': 'Send an HTTP request',
+  'sql.read': 'Run SQL (read-only)',
+};
 
 const CRON_EXAMPLES: { cron: string; label: string }[] = [
   { cron: '*/15 * * * *', label: 'every 15 minutes' },
@@ -60,7 +64,9 @@ const CRON_EXAMPLES: { cron: string; label: string }[] = [
 
 /** A fresh action of a type: switching type never carries the old fields along (#23). */
 function blankAction(type: FlowActionType): FlowAction {
-  return type === 'log' ? { type: 'log', message: '' } : { type: 'http.request', method: 'POST', url: '' };
+  if (type === 'log') return { type: 'log', message: '' };
+  if (type === 'sql.read') return { type: 'sql.read', query: '' };
+  return { type: 'http.request', method: 'POST', url: '' };
 }
 
 function statusColor(status: string) {
@@ -468,6 +474,7 @@ function problemsOf(name: string, triggerType: FlowTriggerType, cron: string, ac
   actions.forEach((a, i) => {
     if (a.type === 'log' && !a.message?.trim()) out.actions[i] = 'Enter the message to log.';
     if (a.type === 'http.request' && !/^https?:\/\/\S+$/i.test(a.url?.trim() ?? '')) out.actions[i] = 'Enter an http(s) URL.';
+    if (a.type === 'sql.read' && !a.query?.trim()) out.actions[i] = 'Enter one SELECT statement.';
   });
   return out;
 }
@@ -620,7 +627,7 @@ function FlowDialog({
               <div key={i} className="space-y-2 rounded-md border p-3">
                 <div className="flex items-center gap-2">
                   <Select value={action.type} onValueChange={(v) => changeActionType(i, v as FlowActionType)}>
-                    <SelectTrigger className="h-8 w-52">
+                    <SelectTrigger className="h-8 w-52" aria-label={`Action ${i + 1} type`}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -643,6 +650,24 @@ function FlowDialog({
                     onChange={(e) => updateAction(i, { message: e.target.value })}
                     placeholder="Message to log"
                   />
+                )}
+
+                {action.type === 'sql.read' && (
+                  <div className="space-y-1">
+                    <textarea
+                      value={action.query ?? ''}
+                      onChange={(e) => updateAction(i, { query: e.target.value })}
+                      placeholder="SELECT count(*) FROM orders WHERE created_at > now() - interval '1 day'"
+                      aria-label={`SQL query of action ${i + 1}`}
+                      rows={3}
+                      spellCheck={false}
+                      className="w-full rounded-md border bg-background px-3 py-2 font-mono text-xs"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      One SELECT, WITH, VALUES, TABLE or EXPLAIN statement on this project&apos;s database, read only and
+                      rolled back, with the SQL editor&apos;s checks. The step result shows the row count and the first rows.
+                    </p>
+                  </div>
                 )}
 
                 {action.type === 'http.request' && (

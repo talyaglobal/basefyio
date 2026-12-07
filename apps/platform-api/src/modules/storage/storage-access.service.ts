@@ -46,6 +46,25 @@ export function decide(
   return ownerSub !== undefined && ownerSub === caller.sub ? 'allow' : 'deny-owner';
 }
 
+/**
+ * A private bucket with no access rule (#320). Buckets created before v5.1.2 have no
+ * rule; there any signed-in end user could overwrite and delete every file, while the
+ * download route refused them even their own upload (the signed URL route and the
+ * storage/v1 API let them read). One rule for every route now:
+ *  - read: any signed-in end user, as the signed URL and storage/v1 routes already did
+ *    (existing apps rely on it); the anon key alone is refused;
+ *  - delete, overwrite, move: refused for an object another end user uploaded; the
+ *    caller's own files and untagged files (dashboard, service key) work as before.
+ * `owner-only` (the default for new private buckets) is the rule for private files.
+ * The service key and dashboard members are never restricted.
+ */
+export function decideRuleless(caller: StorageCaller, verb: AccessVerb, ownerSub?: string): AccessDecision {
+  if (isPrivileged(caller)) return 'allow';
+  if (caller.kind !== 'authenticated') return verb === 'read' ? 'deny-anon' : 'allow';
+  if (verb === 'read') return 'allow';
+  return ownerSub !== undefined && ownerSub !== caller.sub ? 'deny-owner' : 'allow';
+}
+
 /** Strips a leading slash and refuses path traversal. '' means the whole bucket. */
 export function normalisePrefix(raw: unknown): string {
   const value = String(raw ?? '').trim().replace(/^\/+/, '');
@@ -204,6 +223,12 @@ export class StorageAccessService {
     if (decision !== 'allow') this.refuse(decision, 'delete', key);
   }
 
+  /** {@link decideRuleless} as a refusal; for a private bucket with no rule on the key. */
+  assertRuleless(caller: StorageCaller, verb: AccessVerb, stat: ObjectStat | null, key: string): void {
+    const decision = decideRuleless(caller, verb, ownerOf(stat));
+    if (decision !== 'allow') this.refuse(decision, verb, key);
+  }
+
   /** Writing over an existing object counts as touching that object; a new key is free. */
   assertCanOverwrite(
     caller: StorageCaller,
@@ -228,14 +253,28 @@ export class StorageAccessService {
     keys: readonly string[],
     statFn: (key: string) => Promise<ObjectStat | null>,
     verb: 'delete' | 'move',
+    /** Whether the bucket is private; asked only for keys no rule covers (#320). */
+    bucketIsPrivate?: () => Promise<boolean>,
   ): Promise<void> {
     if (isPrivileged(caller)) return;
     const rows = await this.policiesFor(projectId);
-    if (!rows.some((r) => r.bucket === bucket)) return;
+    const hasRules = rows.some((r) => r.bucket === bucket);
+    if (!hasRules && !(bucketIsPrivate && caller.kind === 'authenticated')) return;
+    let isPrivate: boolean | undefined;
     for (const raw of keys) {
       const key = (raw || '').replace(/^\/+/, '');
       if (!key) continue;
-      const mode = resolveModeFromRows(rows, bucket, key);
+      const mode = hasRules ? resolveModeFromRows(rows, bucket, key) : null;
+      if (!mode && bucketIsPrivate && caller.kind === 'authenticated') {
+        isPrivate ??= await bucketIsPrivate();
+        if (!isPrivate) continue;
+        if (key.endsWith('/')) {
+          throw new ForbiddenException(`"${key}" is a folder in a private bucket; ${verb} its files individually.`);
+        }
+        const stat = await statFn(key);
+        if (stat) this.assertRuleless(caller, verb, stat, key);
+        continue;
+      }
       if (mode !== 'owner-only') continue;
       if (key.endsWith('/')) {
         throw new ForbiddenException(

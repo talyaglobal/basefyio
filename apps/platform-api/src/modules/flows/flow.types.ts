@@ -10,7 +10,7 @@ export interface FlowTrigger {
   cron?: string;
 }
 
-export type FlowActionType = 'log' | 'http.request';
+export type FlowActionType = 'log' | 'http.request' | 'sql.read';
 
 export interface FlowAction {
   type: FlowActionType;
@@ -21,6 +21,12 @@ export interface FlowAction {
   url?: string;
   headers?: Record<string, string>;
   body?: unknown;
+  /**
+   * sql.read: one SELECT / WITH / VALUES / TABLE / EXPLAIN statement, run against the
+   * project's own database in a READ ONLY transaction that is rolled back, through the
+   * same guard as the SQL editor (#165). At most 100 rows are reported.
+   */
+  query?: string;
   /** continue the flow even if this action fails. */
   continueOnError?: boolean;
 }

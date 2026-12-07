@@ -55,6 +55,12 @@ existing files readable, and a rename inside the bucket is not re-checked. The p
 per-request ceiling (`STORAGE_MAX_UPLOAD_MB`, resumable: `STORAGE_RESUMABLE_MAX_MB`) still apply, so the
 strictest limit wins. S3 access keys write to the storage host directly and are not held to bucket limits.
 
+The plan's storage quota (402 `Storage limit exceeded`) counts every upload through the API the moment it
+is stored (dashboard, REST, resumable sessions, copies; a replaced object counts only what it grew by), so
+the organization cannot pass the limit between two storage measurements. The measured total (every six
+hours, and when a project's Overview card is older than ten minutes) then replaces the running figure.
+Projects in the trash or deactivated do not count toward it.
+
 ```bash
 curl -s -X PATCH "$API/buckets/avatars" -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
   -d '{"fileSizeLimit":"5MB","allowedMimeTypes":["image/png","image/jpeg","image/webp"]}'
@@ -155,9 +161,15 @@ whole-bucket `owner-only` rule unless the body says otherwise: `accessRule` take
 behaviour every bucket had before). Any other value is a `400` and nothing is created. A public bucket
 gets no rule unless one is named. Buckets that already exist keep the rules they have; to tighten
 one, set a rule with `PUT .../policy` or pick **Owner only** in the bucket's settings. A private
-bucket with no rule lets any signed-in end user of the app list, upload, overwrite and delete its
-files while only the service key reads them, so `owner-only` is the recommended rule for
-user-uploaded files.
+bucket with no rule lets any signed-in end user of the app list, upload and read its files, so
+`owner-only` is the recommended rule for user-uploaded files. In such a bucket an end user cannot
+delete, overwrite or move a file another end user uploaded (403 `Only the owner of "…" can …`),
+nor delete a whole folder at once; their own files and files without an uploader (dashboard,
+service key) work as before. Every read route treats it the same: download, render, signed URLs
+and `storage/v1` all serve signed-in end users and refuse the anon key alone.
+
+SVG and other active types are stored with `Content-Disposition: attachment` and are served as
+downloads, never rendered on the storage origin.
 
 The service key and dashboard team members are never restricted. A rule row:
 `{ id, projectId, bucket, pathPrefix, mode, createdBy, createdAt, updatedAt }`.
