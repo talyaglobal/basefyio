@@ -1,4 +1,5 @@
 import { OAuthPrompt, parseOAuthPrompt } from './oauth-return.util';
+import { classifyKeycloakUserError } from './project-signup-validation';
 import {
   ConflictException,
   ForbiddenException,
@@ -469,8 +470,10 @@ export class SupabaseAuthCompatService {
     clientIp: string | undefined,
     redirectTo: string | undefined,
   ): Promise<GoTrueSession | (GoTrueUser & { confirmation_sent_at: string })> {
-    const email = (body.email ?? '').trim();
-    if (!email) throw new GoTrueError(400, 'validation_failed', 'Signup requires a valid email');
+    const email = typeof body.email === 'string' ? body.email.trim() : '';
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new GoTrueError(400, 'validation_failed', 'Signup requires a valid email');
+    }
     if (typeof body.password !== 'string' || !body.password) {
       throw new GoTrueError(400, 'validation_failed', 'Signup requires a valid password');
     }
@@ -485,12 +488,23 @@ export class SupabaseAuthCompatService {
     }
 
     const data = body.data && typeof body.data === 'object' ? body.data : {};
-    const userId = await this.keycloak.createProjectUser(
-      realm,
-      { email, password: body.password, ...namesFromMetadata(data) },
-      !cfg.requireEmailVerify,
-      { user_metadata: data },
-    );
+    let userId: string;
+    try {
+      userId = await this.keycloak.createProjectUser(
+        realm,
+        { email, password: body.password, ...namesFromMetadata(data) },
+        !cfg.requireEmailVerify,
+        { user_metadata: data },
+      );
+    } catch (err) {
+      // The realm's password policy is enforced by Keycloak: a refused password is 422
+      // weak_password naming the rule, not a 500 (#319).
+      const known = classifyKeycloakUserError(err);
+      if (known?.code === 'weak_password') throw new GoTrueError(422, 'weak_password', known.message, { reasons: ['policy'] });
+      if (known?.status === 409) throw new ConflictException('Email already registered');
+      if (known) throw new GoTrueError(400, 'validation_failed', 'Signup requires a valid email');
+      throw err;
+    }
 
     if (cfg.requireEmailVerify) {
       const link = await this.issueLink(project, {

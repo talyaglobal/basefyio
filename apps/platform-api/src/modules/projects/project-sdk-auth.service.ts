@@ -28,6 +28,7 @@ import { ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { decodeJwtPayload } from './gotrue-shapes';
 import { MauTracker } from '../billing/mau-tracker.service';
+import { classifyKeycloakUserError, validateSignupInput } from './project-signup-validation';
 import {
   DEFAULT_PROVIDER_PROMPT,
   OAuthPrompt,
@@ -131,6 +132,8 @@ export class ProjectSdkAuthService {
     data: { email: string; password: string; firstName?: string; lastName?: string },
     clientIp?: string,
   ) {
+    // Malformed input is a 400 naming the field, before anything reaches Keycloak (#332).
+    data = validateSignupInput(data);
     const project = await this.getProject(projectId);
     const cfg = await this.authConfig.getOrCreate(projectId);
 
@@ -144,7 +147,10 @@ export class ProjectSdkAuthService {
     }
 
     if (data.password.length < cfg.minPasswordLength) {
-      throw new BadRequestException(`Password must be at least ${cfg.minPasswordLength} characters`);
+      throw new BadRequestException({
+        message: `Password must be at least ${cfg.minPasswordLength} characters`,
+        code: 'weak_password',
+      });
     }
 
     let userId: string;
@@ -153,7 +159,13 @@ export class ProjectSdkAuthService {
         project.keycloakRealm, data, !cfg.requireEmailVerify,
       );
     } catch (err: any) {
-      throw new InternalServerErrorException(`Failed to create user: ${err.message}`);
+      // The realm's password policy (uppercase, digits, ...) is enforced by Keycloak: name the
+      // rule with a 400 instead of a 500 carrying Keycloak's text (#319).
+      const known = classifyKeycloakUserError(err);
+      if (known?.status === 409) throw new ConflictException({ message: known.message, code: known.code });
+      if (known) throw new BadRequestException({ message: known.message, code: known.code });
+      this.logger.error(`Sign-up on ${projectId}: Keycloak refused the new user: ${err?.message ?? err}`);
+      throw new InternalServerErrorException('Could not create the user right now; please try again');
     }
 
     if (cfg.requireEmailVerify) {
@@ -208,18 +220,26 @@ export class ProjectSdkAuthService {
       );
     let tokens: Awaited<ReturnType<typeof grant>>;
     try {
-      tokens = await grant();
-    } catch (err) {
-      // An account imported from another provider has no password in Keycloak
-      // until its owner first signs in with the one they always used.
-      if (
-        !(err instanceof UnauthorizedException) ||
-        !(await this.importedPasswords.adoptOnSignIn(projectId, project.keycloakRealm, email, password))
-      ) {
-        throw err;
+      try {
+        tokens = await grant();
+      } catch (err) {
+        // An account imported from another provider has no password in Keycloak
+        // until its owner first signs in with the one they always used.
+        if (
+          !(err instanceof UnauthorizedException) ||
+          !(await this.importedPasswords.adoptOnSignIn(projectId, project.keycloakRealm, email, password))
+        ) {
+          throw err;
+        }
+        tokens = await grant();
       }
-      tokens = await grant();
+    } catch (err) {
+      if (err instanceof UnauthorizedException && err.message === 'Invalid email or password') {
+        await this.throwIfLockedOut(projectId, project.keycloakRealm, email);
+      }
+      throw err;
     }
+    this.clearFailedSignins(projectId, email);
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     const sub = this.decodeJwtPayload(tokens.accessToken)?.sub;
     const userId: string | undefined = typeof sub === 'string' && sub ? sub : user?.id;
@@ -247,6 +267,58 @@ export class ProjectSdkAuthService {
       }
     }
     return { ...response, mfaEnrollmentRequired: !!mfa?.enrollmentRequiredAt };
+  }
+
+  private failedSigninKey(projectId: string, email: string): string {
+    return `sdk-auth:signin-fail:${projectId}:${String(email).trim().toLowerCase()}`;
+  }
+
+  /** Best effort: a Redis hiccup never fails a sign-in that Keycloak accepted. */
+  private clearFailedSignins(projectId: string, email: string): void {
+    try {
+      Promise.resolve(this.redis.del(this.failedSigninKey(projectId, email))).catch(() => undefined);
+    } catch {
+      /* no counter store */
+    }
+  }
+
+  /**
+   * Lockout messaging (#319). The realm's brute-force detection answers a
+   * locked account's correct password with the same "invalid credentials", so
+   * the user believes their password is wrong. After a failed password grant:
+   * a 429 with Retry-After when the realm reports the account locked. So that
+   * the 429 does not reveal which addresses have accounts, an address without
+   * an account gets the same 429 after as many failures (counted here).
+   */
+  private async throwIfLockedOut(projectId: string, realm: string, email: string): Promise<void> {
+    let locked = false;
+    let waitSeconds = 60;
+    try {
+      const policies = await this.keycloak.getRealmPolicies(realm);
+      if (!policies.bruteForceProtected) return;
+      waitSeconds = Math.max(1, policies.waitIncrementSeconds || 60);
+      const key = this.failedSigninKey(projectId, email);
+      const failures = await this.redis.incr(key);
+      await this.redis.expire(key, Math.max(waitSeconds, policies.maxFailureWaitSeconds || 900));
+
+      const user = await this.keycloak.findUserInRealm(realm, email);
+      locked = user?.id
+        ? await this.keycloak.isUserLockedOut(realm, user.id)
+        : failures >= (policies.failureFactor || 30);
+    } catch (err) {
+      // Keycloak or Redis unavailable: keep the plain 401.
+      this.logger.debug(`Lockout check skipped: ${(err as Error).message}`);
+      return;
+    }
+    if (!locked) return;
+    throw new HttpException(
+      {
+        message: `Too many failed sign-in attempts. Try again in ${waitSeconds} seconds.`,
+        code: 'too_many_attempts',
+        details: { retryAfterSeconds: waitSeconds },
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
   }
 
   /* ───────── Multi-factor authentication ───────── */
