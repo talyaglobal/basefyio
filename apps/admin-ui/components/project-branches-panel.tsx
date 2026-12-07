@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { CheckCircle2, ExternalLink, GitBranch, Info, Loader2, Plus, Trash2, XCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { PreviewBranchListItem } from '@/lib/types';
+import { branchProgressStep } from '@/lib/branch-progress';
 import { useProject } from '@/contexts/project-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,6 +79,8 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
   const [name, setName] = useState('');
   const [dataMode, setDataMode] = useState<'schema' | 'full'>('schema');
   const [creating, setCreating] = useState(false);
+  // Seconds since "Create branch" was pressed; the dialog says what is happening meanwhile (#297).
+  const [createElapsed, setCreateElapsed] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const isBranch = !!project?.previewBranch;
@@ -113,19 +116,58 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
 
   const nameValid = BRANCH_NAME_PATTERN.test(name);
 
+  function resetDialog() {
+    setDialogOpen(false);
+    setName('');
+    setDataMode('schema');
+  }
+
   async function createBranch() {
     if (!nameValid) return;
     setCreating(true);
+    setCreateElapsed(0);
+    const started = Date.now();
+    const ticker = setInterval(() => setCreateElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    const branchName = name;
     try {
-      await api.projects.createBranch(projectId, { name, dataMode });
-      toast.success(`Preview branch "${name}" created — copying ${dataMode === 'full' ? 'schema and data' : 'schema'} now`);
-      setDialogOpen(false);
-      setName('');
-      setDataMode('schema');
+      // The request returns once the branch's database and auth exist (20 to 60 seconds);
+      // only the copy itself runs in the background after that (#297).
+      await api.projects.createBranch(projectId, { name: branchName, dataMode });
+      toast.success(
+        `Preview branch "${branchName}" created — copying ${dataMode === 'full' ? 'schema and data' : 'schema'} now`,
+      );
+      resetDialog();
       await load();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not create the preview branch');
+      // A timeout or a gateway error does not mean the branch failed: the server may still be
+      // creating it. Look for it every 5 s for up to 4 minutes before saying so (as the project
+      // create dialog does).
+      const uncertain = !err?.status || err.status >= 500;
+      if (!uncertain) {
+        toast.error(err?.message || 'Could not create the preview branch');
+        return;
+      }
+      const loadingId = toast.loading(`Still creating "${branchName}", this can take a few minutes…`);
+      for (let i = 0; i < 48; i++) {
+        try {
+          const list = await api.projects.listBranches(projectId);
+          if (list.some((b) => b.branchName === branchName)) {
+            setBranches(list);
+            toast.success(`Preview branch "${branchName}" created (the server answered slowly)`, { id: loadingId });
+            resetDialog();
+            return;
+          }
+        } catch {
+          /* keep looking */
+        }
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+      toast.error(
+        `Creating "${branchName}" is taking longer than expected. Refresh the list before trying again; it may still appear.`,
+        { id: loadingId },
+      );
     } finally {
+      clearInterval(ticker);
       setCreating(false);
     }
   }
@@ -281,8 +323,10 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
           <DialogHeader>
             <DialogTitle>New preview branch</DialogTitle>
             <DialogDescription>
-              Creates a separate project from {project?.name ?? 'this project'}. The copy runs in the background; the
-              branch shows &quot;Copying&quot; until it is ready.
+              Creates a separate project from {project?.name ?? 'this project'}. Setting up its database and
+              authentication takes 20 to 60 seconds and this dialog waits for it; the copy of the
+              {dataMode === 'full' ? ' schema and data' : ' schema'} then runs in the background and the branch shows
+              &quot;Copying&quot; until it is ready.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -337,6 +381,22 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
               Not copied: auth users, storage files, flows and realtime settings. The branch starts with an empty auth
               realm and empty buckets, and gets its own API keys.
             </p>
+            {creating && (
+              <div
+                className="space-y-1 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground"
+                role="status"
+                aria-live="polite"
+                data-testid="create-branch-progress"
+              >
+                <p className="font-medium text-foreground">
+                  {branchProgressStep(createElapsed)} ({createElapsed}s)
+                </p>
+                <p>
+                  Keep this window open: the branch appears in the list as &quot;Copying&quot; when its database is
+                  ready. Do not press Create again.
+                </p>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={creating}>
