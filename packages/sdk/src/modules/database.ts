@@ -70,6 +70,48 @@ function countLiteral(value: number, what: string): string {
   return String(value);
 }
 
+// ── REST (PostgREST grammar) rendering, for embedded selects ──
+
+/**
+ * A select that names a related table — `select('*, company:companies(name)')` —
+ * cannot be written as one SQL statement by this builder, so it is sent to the
+ * table data API (`GET /rest/v1/:table`), which resolves the embed from the
+ * foreign keys. Filters, order and paging are rendered in PostgREST's grammar.
+ */
+function isEmbeddedSelect(columns: string): boolean {
+  return columns.includes('(');
+}
+
+/** One value in PostgREST's grammar. Lists and or-groups quote what would split them. */
+function restValue(value: unknown, inList = false): string {
+  if (value === null || value === undefined) return 'null';
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('Non-finite numbers are not supported');
+  const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+  if (inList && /[,()"\\:]|^\s|\s$/.test(text)) return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  return text;
+}
+
+/** `op.value` for one filter, `not.` in front when negated. */
+function restCondition(f: Filter | OrFilter, quote: boolean): string {
+  const neg = f.negate ? 'not.' : '';
+  switch (f.operator) {
+    case 'is':
+      return `${neg}is.${f.value === null ? 'null' : f.value ? 'true' : 'false'}`;
+    case 'in': {
+      const list = Array.isArray(f.value) ? f.value : [f.value];
+      return `${neg}in.(${list.map((v) => restValue(v, true)).join(',')})`;
+    }
+    case 'not':
+      return `${f.negate ? '' : 'not.'}eq.${restValue(f.value, quote)}`;
+    case 'eq':
+      if (f.value === null || f.value === undefined) return `${neg}is.null`;
+      return `${neg}eq.${restValue(f.value, quote)}`;
+    default:
+      return `${neg}${f.operator}.${restValue(f.value, quote)}`;
+  }
+}
+
 // ── Or Condition Builder ───────────────────────────────
 
 export class OrConditionBuilder {
@@ -527,6 +569,33 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
   }
 
   /**
+   * The table data API path an embedded select is sent to (#329):
+   * `/rest/v1/orders?select=*,customer:customers(name)&status=eq.paid&order=id.desc&limit=20`.
+   */
+  toRestPath(): string {
+    const q = new URLSearchParams();
+    q.set('select', this._selectCols.replace(/\s+/g, ''));
+    for (const f of this._filters) q.append(f.column, restCondition(f, false));
+    for (const group of this._or) {
+      q.append('or', `(${group.map((f) => `${f.column}.${restCondition(f, true)}`).join(',')})`);
+    }
+    if (this._orRaw.length) {
+      throw new Error('orRaw() cannot be combined with an embedded select; use or() instead.');
+    }
+    if (this._orders.length) {
+      q.set(
+        'order',
+        this._orders
+          .map((o) => `${o.column}.${o.ascending ? 'asc' : 'desc'}${o.nullsFirst === undefined ? '' : o.nullsFirst ? '.nullsfirst' : '.nullslast'}`)
+          .join(','),
+      );
+    }
+    if (this._limit !== undefined) q.set('limit', countLiteral(this._limit, 'limit'));
+    if (this._offset !== undefined) q.set('offset', countLiteral(this._offset, 'offset'));
+    return `/rest/v1/${encodeURIComponent(this._table)}?${q.toString()}`;
+  }
+
+  /**
    * The statement with its values written in — what a person reads.
    *
    * Kept as it was, and no longer what `execute()` sends. Inlined, an ordinary
@@ -547,22 +616,33 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
 
   // ── Execution ────────────────────────────────────────
 
+  private async fetchRows(): Promise<T[]> {
+    if (this._op === 'select' && isEmbeddedSelect(this._selectCols)) {
+      // The platform dialect answers `{ data, count }`; the compat switch is named
+      // so a server default never changes the shape this reads (#327).
+      const body = await this.http.json<{ data?: T[] } | T[]>(this.toRestPath(), {
+        headers: { 'X-Basefyio-Compat': 'platform', Prefer: 'count=none' },
+      });
+      return (Array.isArray(body) ? body : (body?.data ?? [])) as T[];
+    }
+    const { text, params } = this.toQuery();
+    const result = await this.http.json<SqlResult>('/sql/execute', {
+      method: 'POST',
+      // `params` rides along only when there are any, so a query carrying no
+      // values sends byte-for-byte the request it always did — and still
+      // works against an API that has never heard of parameters.
+      body: JSON.stringify({
+        projectId: this.projectId,
+        query: text,
+        ...(params.length ? { params } : {}),
+      }),
+    });
+    return (result.rows ?? []) as T[];
+  }
+
   private async execute(): Promise<BasefyioResponse<T[]>> {
     try {
-      const { text, params } = this.toQuery();
-      const result = await this.http.json<SqlResult>('/sql/execute', {
-        method: 'POST',
-        // `params` rides along only when there are any, so a query carrying no
-        // values sends byte-for-byte the request it always did — and still
-        // works against an API that has never heard of parameters.
-        body: JSON.stringify({
-          projectId: this.projectId,
-          query: text,
-          ...(params.length ? { params } : {}),
-        }),
-      });
-
-      const rows = (result.rows ?? []) as T[];
+      const rows = await this.fetchRows();
 
       if (this._single) {
         if (rows.length > 1) {

@@ -17,6 +17,31 @@ export interface BasefyioClientOptions {
   cdnUrl?: string;
   autoRefreshToken?: boolean;
   headers?: Record<string, string>;
+  /** Where the signed-in session is kept between page loads (#329). Off unless asked for. */
+  auth?: AuthPersistenceOptions;
+}
+
+/**
+ * A place to keep the session. `localStorage` fits as is; a cookie store (Next.js
+ * `cookies()`, an Express request) fits by wrapping its get / set / delete. Every
+ * method may return a Promise, so server-side and async stores work too.
+ */
+export interface SessionStorageAdapter {
+  getItem(key: string): string | null | undefined | Promise<string | null | undefined>;
+  setItem(key: string, value: string): void | Promise<void>;
+  removeItem(key: string): void | Promise<void>;
+}
+
+export interface AuthPersistenceOptions {
+  /**
+   * Keep the session across reloads. Default false: the session lives in memory, as before.
+   * True with no `storage` uses `window.localStorage` in a browser and memory elsewhere.
+   */
+  persistSession?: boolean;
+  /** Your own store (cookies for SSR, AsyncStorage, …). Giving one turns persistence on. */
+  storage?: SessionStorageAdapter;
+  /** The key the session is stored under. Default `basefyio.auth.<projectId>`. */
+  storageKey?: string;
 }
 
 // ── Generic response wrapper ────────────────────────────
