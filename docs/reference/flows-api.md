@@ -31,7 +31,7 @@ External systems (GitHub, Stripe, custom scripts) fire a webhook flow by calling
 
 ```
 POST /api/webhooks/flows/:flowId
-x-basefyio-signature: sha256=<HMAC-SHA256 hex over the raw request body>
+x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 hex over "<t>.<raw request body>">
 Content-Type: application/json
 
 { ...your payload... }
@@ -39,15 +39,36 @@ Content-Type: application/json
 
 No API key is required. Authentication is the per-flow HMAC secret.
 
+**Verification (since #316).** The server recomputes `HMAC-SHA256(secret, "<t>." + raw body)` and
+compares it in constant time with each `v1=` value (send several while rotating secrets; any match
+counts). A request is refused with `401` when:
+
+- `t` is more than **300 seconds** away from the server's clock, in either direction (the
+  tolerance window; an operator can set `FLOW_WEBHOOK_TOLERANCE_SECONDS` between 30 and 3600). A
+  captured request therefore stops working after five minutes;
+- the same signed request (same flow, same `v1`) was already accepted inside the window: the
+  replay is refused (`Webhook request already received (replay)`). Send a fresh `t` for a retry;
+- the header is malformed, or no `v1` matches.
+
+Keep your clock in sync (NTP); the window allows for small skew.
+
 **Signing example (Node.js):**
 
 ```js
 const crypto = require('crypto');
-const sig = 'sha256=' + crypto.createHmac('sha256', WEBHOOK_SECRET)
-  .update(rawBody)
+const t = Math.floor(Date.now() / 1000);
+const v1 = crypto.createHmac('sha256', WEBHOOK_SECRET)
+  .update(`${t}.`)
+  .update(rawBody) // the exact bytes you send
   .digest('hex');
-// then set header: x-basefyio-signature: sig
+// header: x-basefyio-webhook-signature: t=${t},v1=${v1}
 ```
+
+**Deprecated: `x-basefyio-signature`.** The older header,
+`x-basefyio-signature: sha256=<HMAC-SHA256 hex over the raw body>`, signs only the body, so a
+captured request can be replayed. It is still accepted during a deprecation period; answers to it
+carry `Deprecation: true` and a `Warning` header. When both headers are sent, only
+`x-basefyio-webhook-signature` is checked. Move senders to the new header.
 
 The secret is returned once when the flow is created (`webhookSecret` in the response body).
 Rotate it at any time with `POST .../rotate-webhook-secret`. The response body is forwarded
@@ -102,9 +123,10 @@ SECRET=$(echo $FLOW | jq -r .webhookSecret)
 
 # Fire from an external system
 RAW_BODY='{"ref":"refs/heads/main"}'
-SIG="sha256=$(echo -n "$RAW_BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $2}')"
+T=$(date +%s)
+SIG=$(printf '%s.%s' "$T" "$RAW_BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $2}')
 curl -s -X POST $API/webhooks/flows/$FLOW_ID \
-  -H "x-basefyio-signature: $SIG" \
+  -H "x-basefyio-webhook-signature: t=$T,v1=$SIG" \
   -H "Content-Type: application/json" \
   -d "$RAW_BODY"
 
@@ -118,7 +140,7 @@ curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW_ID/rotate-webhook-secret \
 | Status | When |
 |---|---|
 | 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request`; `http.request action requires a url`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
-| 401 | Missing or invalid `x-basefyio-signature` |
+| 401 | Missing or invalid signature; timestamp outside the tolerance window; a replay of an accepted request |
 | 403 | anon key; not a member of the project's team |
 | 404 | `Flow not found` |
 

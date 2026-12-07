@@ -190,10 +190,11 @@ export function ProjectFlows({ projectId }: { projectId: string }) {
 
 function WebhookHowTo({ url, secret }: { url: string | null; secret?: string }) {
   const sample = `BODY='{"orderId":42}'
-SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')"
+T=$(date +%s)
+SIG=$(printf '%s.%s' "$T" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
 curl -X POST "${url ?? '<webhook URL>'}" \\
   -H "Content-Type: application/json" \\
-  -H "x-basefyio-signature: $SIG" \\
+  -H "x-basefyio-webhook-signature: t=$T,v1=$SIG" \\
   -d "$BODY"`;
   return (
     <div className="space-y-2 text-xs">
@@ -214,10 +215,12 @@ curl -X POST "${url ?? '<webhook URL>'}" \\
         </div>
       )}
       <p className="text-muted-foreground">
-        Send a POST with the header <code>x-basefyio-signature: sha256=&lt;HMAC-SHA256 of the raw body, hex&gt;</code>. The
-        JSON body becomes the run&apos;s input.
+        Send a POST with the header{' '}
+        <code className="break-all">x-basefyio-webhook-signature: t=&lt;unix seconds&gt;,v1=&lt;HMAC-SHA256 of &quot;t.body&quot;, hex&gt;</code>.
+        Requests older than 5 minutes and repeats of the same signed request are refused. The JSON body becomes the
+        run&apos;s input. The older <code>x-basefyio-signature: sha256=…</code> header still works but is deprecated.
       </p>
-      <pre className="overflow-x-auto rounded bg-muted p-2 text-[11px]">{sample}</pre>
+      <pre className="whitespace-pre-wrap break-all rounded bg-muted p-2 text-[11px]">{sample}</pre>
     </div>
   );
 }

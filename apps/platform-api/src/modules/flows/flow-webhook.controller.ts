@@ -5,9 +5,10 @@ import {
   Param,
   Post,
   Req,
+  Res,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import { FlowsService } from './flows.service';
 
 /**
@@ -16,6 +17,11 @@ import { FlowsService } from './flows.service';
  * External systems (GitHub, Stripe, custom scripts) POST to
  *   POST /webhooks/flows/:flowId
  * with the body signed using the flow's per-flow HMAC-SHA256 secret:
+ *
+ *   x-basefyio-webhook-signature: t=<unix seconds>,v1=<hex of HMAC-SHA256(secret, "<t>.<raw body>")>
+ *
+ * The timestamp must be within the tolerance window (300 s by default) and each signed request
+ * is accepted once (#316). The older body-only header is still accepted, deprecated:
  *
  *   x-basefyio-signature: sha256=<hex of HMAC-SHA256(secret, raw body)>
  *
@@ -37,9 +43,21 @@ export class FlowWebhookController {
     @Param('flowId') flowId: string,
     @Headers('x-basefyio-signature') signature: string | undefined,
     @Req() req: Request & { rawBody?: Buffer },
+    @Headers('x-basefyio-webhook-signature') timestamped?: string,
+    @Res({ passthrough: true }) res?: Response,
   ): Promise<Record<string, unknown>> {
-    if (!signature) {
-      throw new UnauthorizedException('Missing x-basefyio-signature header');
+    if (!signature && !timestamped) {
+      throw new UnauthorizedException(
+        'Missing x-basefyio-webhook-signature header (t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">)',
+      );
+    }
+    if (!timestamped) {
+      // The body-only signature can be replayed; it keeps working during the deprecation period (#316).
+      res?.setHeader('Deprecation', 'true');
+      res?.setHeader(
+        'Warning',
+        '299 - "x-basefyio-signature is deprecated: sign with x-basefyio-webhook-signature (t=...,v1=...)"',
+      );
     }
 
     // NestJS wires rawBody when `rawBody: true` is set on NestFactory.create().
@@ -50,7 +68,7 @@ export class FlowWebhookController {
     // The parsed request body is forwarded as the flow run's input.
     const input: unknown = req.body ?? null;
 
-    return this.flows.triggerViaWebhook(flowId, rawBody, signature, input);
+    return this.flows.triggerViaWebhook(flowId, rawBody, { timestamped, legacy: signature }, input);
   }
 }
 

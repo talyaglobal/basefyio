@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -10,6 +11,16 @@ import { Queue } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import axios from 'axios';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { RedisService } from '../redis/redis.service';
+import { SIGNATURE_HEADER, verifyTimestampedSignature, webhookToleranceSeconds } from './flow-webhook-signature';
+
+/** The signature headers a webhook request carried (#316). */
+export interface WebhookSignatures {
+  /** `x-basefyio-webhook-signature: t=…,v1=…` */
+  timestamped?: string;
+  /** `x-basefyio-signature: sha256=…` (deprecated: no timestamp, replayable). */
+  legacy?: string;
+}
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { EntitlementService } from '../entitlement/entitlement.service';
@@ -147,6 +158,7 @@ export class FlowsService {
     @InjectQueue(FLOW_QUEUE) private readonly queue: Queue,
     private readonly projects: ProjectsService,
     private readonly entitlement: EntitlementService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   private async assertProject(projectId: string, userId?: string): Promise<void> {
@@ -338,9 +350,10 @@ export class FlowsService {
   async triggerViaWebhook(
     flowId: string,
     rawBody: Buffer,
-    signature: string,
+    signature: string | WebhookSignatures,
     input: unknown,
   ) {
+    const sigs: WebhookSignatures = typeof signature === 'string' ? { legacy: signature } : signature;
     // Look up the flow by ID alone; we don't require a projectId in the URL so the
     // caller only needs the flow ID and the secret — not the project ID.
     const flow = await this.prisma.flow.findUnique({ where: { id: flowId } });
@@ -354,11 +367,50 @@ export class FlowsService {
       // Should never happen for webhook flows, but guard defensively.
       throw new BadRequestException('Webhook secret not configured');
     }
-    if (!verifyWebhookSignature(flow.webhookSecret, rawBody, signature)) {
+    if (sigs.timestamped) {
+      // #316: the timestamp is signed, so a captured request expires after the tolerance window.
+      const verdict = verifyTimestampedSignature(
+        flow.webhookSecret,
+        rawBody,
+        sigs.timestamped,
+        Math.floor(Date.now() / 1000),
+        webhookToleranceSeconds(),
+      );
+      if (!verdict.ok) {
+        throw new UnauthorizedException(
+          verdict.reason === 'expired'
+            ? `Webhook timestamp is outside the ${webhookToleranceSeconds()} s tolerance window`
+            : verdict.reason === 'malformed'
+              ? `Malformed ${SIGNATURE_HEADER} header; expected t=<unix seconds>,v1=<hex>`
+              : 'Invalid webhook signature',
+        );
+      }
+      // Inside the window, the same signed request is accepted once.
+      if (!(await this.firstUse(flow.id, verdict.signature))) {
+        throw new UnauthorizedException('Webhook request already received (replay)');
+      }
+    } else if (!sigs.legacy || !verifyWebhookSignature(flow.webhookSecret, rawBody, sigs.legacy)) {
       throw new UnauthorizedException('Invalid webhook signature');
     }
     await this.entitlement.assertCan(flow.projectId, EntitlementKey.FLOWS);
     return this.enqueue(flow.id, flow.projectId, input);
+  }
+
+  /**
+   * Replay cache for timestamped webhook signatures: SET NX with the tolerance window as TTL,
+   * on the shared (durable) Redis so every API replica sees it. Without Redis, or if Redis
+   * fails, the request is let through: the timestamp window still bounds a replay.
+   */
+  private async firstUse(flowId: string, signature: string): Promise<boolean> {
+    if (!this.redis) return true;
+    try {
+      const ttl = webhookToleranceSeconds() * 2;
+      const res = await this.redis.getDurableClient().set(`flow:webhook:seen:${flowId}:${signature}`, '1', 'EX', ttl, 'NX');
+      return res === 'OK';
+    } catch (err: any) {
+      this.logger?.warn?.(`Webhook replay cache unavailable: ${err?.message ?? err}`);
+      return true;
+    }
   }
 
   /**
