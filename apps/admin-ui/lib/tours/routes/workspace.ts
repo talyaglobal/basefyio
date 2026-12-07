@@ -2,8 +2,8 @@ import type { TourRoute } from '../types';
 
 /** Area "workspace": dashboard pages outside a project (overview, projects, account, team, billing...). */
 export const ROUTES: TourRoute[] = [
-  { id: 'overview', kind: 'page', routes: ['/dashboard'] },
-  { id: 'projects', kind: 'page', routes: ['/dashboard/projects'] },
+  { id: 'overview', kind: 'page', routes: ['/dashboard'], beforeChrome: true },
+  { id: 'projects', kind: 'page', routes: ['/dashboard/projects'], beforeChrome: true },
   { id: 'blueprints', kind: 'page', routes: ['/dashboard/blueprints'] },
   { id: 'blueprint-detail', kind: 'page', routes: ['/dashboard/blueprints/[id]'] },
   { id: 'account', kind: 'page', routes: ['/dashboard/account'] },

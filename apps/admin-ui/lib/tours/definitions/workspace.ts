@@ -65,6 +65,14 @@ export const DEFINITIONS: TourDef[] = [
     id: 'overview',
     ready: 'overview-new-project',
     steps: [
+      // Only on an account with no projects yet: the first thing to do (#347).
+      {
+        anchor: 'overview-create-first',
+        title: 'Create your first project',
+        text: 'Start here: a project gives you a database, auth, storage and API keys.',
+        side: 'top',
+        align: 'center',
+      },
       {
         anchor: 'overview-sheet-to-app',
         title: 'Sheet to App',

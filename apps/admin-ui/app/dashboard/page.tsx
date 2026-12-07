@@ -647,7 +647,7 @@ export default function DashboardPage() {
             <div className="flex h-40 flex-col items-center justify-center gap-3 rounded-lg border border-dashed">
               <FolderOpen className="h-8 w-8 text-muted-foreground/50" />
               <p className="text-sm text-muted-foreground">No projects yet</p>
-              <Button size="sm" onClick={() => setDialogOpen(true)}>
+              <Button size="sm" onClick={() => setDialogOpen(true)} data-tour="overview-create-first">
                 <Plus className="mr-1.5 h-3.5 w-3.5" />
                 Create first project
               </Button>
