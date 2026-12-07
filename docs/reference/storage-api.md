@@ -17,7 +17,7 @@ download and render behind it — accept the **anon key**, which may also travel
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | GET | `/api/projects/:projectId/storage/buckets` | anon + user | list buckets |
-| POST | `/api/projects/:projectId/storage/buckets` | service | `{ name, public?, fileSizeLimit?, allowedMimeTypes? }` — create |
+| POST | `/api/projects/:projectId/storage/buckets` | service | `{ name, public?, accessRule?, fileSizeLimit?, allowedMimeTypes? }` — create. A private bucket starts with the `owner-only` access rule (each signed-in user sees only their own files) unless `accessRule` names another: `authenticated-read`, `public-read`, or `default` for no rule. Existing buckets are not changed |
 | PATCH | `/api/projects/:projectId/storage/buckets/:bucketName` | service | `{ public?, fileSizeLimit?, allowedMimeTypes? }` (at least one) — visibility and upload limits; a field left out keeps its value |
 | DELETE | `/api/projects/:projectId/storage/buckets/:bucketName` | service | delete; a bucket that still holds files answers `409` ("not empty") unless `?force=true`, which deletes the bucket and every file in it |
 | GET | `/api/projects/:projectId/storage/buckets/:bucketName/public-url` | anon | `?path=` → `{ public, url }` (`url` is `null` for a private bucket) |
