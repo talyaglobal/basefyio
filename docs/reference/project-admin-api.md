@@ -542,6 +542,12 @@ table got none (no matching sheet, no matching column, rows that did not fit the
 dashboard reads the header from the first well-filled row of each sheet, so a title line above the
 table is skipped, and sends up to 20,000 rows per sheet.
 
+Relations come from column names: a `<x>_id` column links to the sheet called `x` (or `xs`, `xes`,
+`…ies`) when that sheet has a column of the same name and type, or its own `id` column (kept as
+`source_id`, since `id` is the generated key). The target column gets a `UNIQUE` constraint and the
+source a `FOREIGN KEY`; a link the rows do not satisfy is skipped with a note and the tables stay as
+created.
+
 ### Supabase import
 
 ```json

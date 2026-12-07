@@ -71,20 +71,24 @@ export function buildDataModel(input: AnalyzeBlueprintInput): DataModel {
 /**
  * Find "<x>_id" columns that point at another table of the same sheet file:
  * the table is called x, xs or xes (or xies for x…y) and has a column of the same
- * name and type. Name-based only; whether the data really fits is checked when
- * the constraint is added.
+ * name and type, or (#112) the sheet's own "id" column, which is kept as
+ * `source_id` because `id` is the generated key. Name-based only; whether the data
+ * really fits is checked when the constraint is added, and a link that does not
+ * fit is skipped with a note.
  */
 export function detectRelations(tables: DataModelTable[]): DataModelRelation[] {
   const relations: DataModelRelation[] = [];
   for (const from of tables) {
     for (const col of from.columns) {
-      if (!col.name.endsWith('_id') || col.name === '_id') continue;
+      if (!col.name.endsWith('_id') || col.name === '_id' || col.name.startsWith('source_')) continue;
       const stem = col.name.slice(0, -3);
       const names = new Set([stem, `${stem}s`, `${stem}es`, stem.replace(/y$/, 'ies')]);
       const to = tables.find((t) => t !== from && names.has(t.name));
-      const target = to?.columns.find((c) => c.name === col.name && c.type === col.type);
+      const target =
+        to?.columns.find((c) => c.name === col.name && c.type === col.type) ??
+        to?.columns.find((c) => c.name === 'source_id' && c.originalName.trim().toLowerCase() === 'id' && c.type === col.type);
       if (to && target) {
-        relations.push({ fromTable: from.name, fromColumn: col.name, toTable: to.name, toColumn: col.name });
+        relations.push({ fromTable: from.name, fromColumn: col.name, toTable: to.name, toColumn: target.name });
       }
     }
   }
