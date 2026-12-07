@@ -228,21 +228,30 @@ export class StorageController {
   @Post('buckets')
   async createBucket(
     @Param('projectId') projectId: string,
-    @Body() body: { name: string; public?: boolean; fileSizeLimit?: number | string | null; allowedMimeTypes?: string[] | null },
+    @Body() body: { name: string; public?: boolean; accessRule?: string; fileSizeLimit?: number | string | null; allowedMimeTypes?: string[] | null },
     @CurrentUser() user?: JwtPayload,
   ) {
     assertBucketBody(body);
-    // Parsed before the bucket exists, so a bad limit creates nothing.
-    const patch = bucketBodyLimits(body, ['name', 'public']);
+    // Parsed before the bucket exists, so a bad limit or rule creates nothing.
+    const patch = bucketBodyLimits(body, ['name', 'public', 'accessRule']);
+    this.access.initialMode(body?.public === true, body?.accessRule);
     const result = await this.storage.createBucket(projectId, user?.sub, body.name, body.public);
     const limits = await this.limits.set(projectId, body.name, patch, user?.sub);
+    // #320: a new private bucket starts owner-only unless the request asks otherwise.
+    const accessRule = await this.access.applyInitialRule(
+      projectId,
+      body.name,
+      body.public === true,
+      body.accessRule,
+      user?.sub,
+    );
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.STORAGE_BUCKET_CREATED,
       title: `Storage bucket created: ${body.name}`,
-      detail: `${body.public ? 'Public bucket' : 'Private bucket'}${hasLimits(limits) ? `; ${describeLimits(limits)}` : ''}`,
+      detail: `${body.public ? 'Public bucket' : 'Private bucket'}${accessRule ? `; access rule ${accessRule}` : ''}${hasLimits(limits) ? `; ${describeLimits(limits)}` : ''}`,
     });
-    return { ...result, ...limits };
+    return { ...result, ...limits, accessRule: accessRule ?? 'default' };
   }
 
   @Delete('buckets/:bucketName')
@@ -758,12 +767,18 @@ export class StorageController {
     @Param('projectId') projectId: string,
     @Param('bucketName') bucketName: string,
     @Query('path') objectPath: string,
-    @Query('expiry') expiry: string,
+    @Query('expiry') expiryParam: string,
     @Req() req: Request,
     @CurrentUser() user?: JwtPayload,
+    @Query('expiresIn') expiresIn?: string,
   ) {
     const MAX_EXPIRY = 7 * 24 * 60 * 60; // 7 days
     const MIN_EXPIRY = 60; // 1 minute
+    // `expiresIn` is the spelling the SDKs use; it used to be ignored silently (#320).
+    if (expiryParam && expiresIn && expiryParam !== expiresIn) {
+      throw new BadRequestException('Send expiry or expiresIn, not both');
+    }
+    const expiry = expiryParam || expiresIn;
     let expirySeconds = expiry ? parseInt(expiry, 10) : 3600;
     if (isNaN(expirySeconds) || expirySeconds < MIN_EXPIRY || expirySeconds > MAX_EXPIRY) {
       throw new BadRequestException(

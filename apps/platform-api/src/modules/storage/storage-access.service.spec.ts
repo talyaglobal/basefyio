@@ -4,6 +4,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
   StorageAccessService,
   decide,
+  initialBucketMode,
   normalisePrefix,
   resolveModeFromRows,
 } from './storage-access.service';
@@ -222,5 +223,39 @@ describe('StorageAccessService', () => {
       const out = await access.filterListing(alice, 'owner-only', objects, flaky);
       expect(out.map((o) => o.name)).toEqual(['private/']);
     });
+  });
+});
+
+describe('initialBucketMode() (#320)', () => {
+  it('a new private bucket starts owner-only, a public one with no rule', () => {
+    expect(initialBucketMode(false, undefined)).toBe('owner-only');
+    expect(initialBucketMode(false, '')).toBe('owner-only');
+    expect(initialBucketMode(true, undefined)).toBeNull();
+  });
+
+  it('accessRule "default" or "none" opts out; a valid mode is used as given', () => {
+    expect(initialBucketMode(false, 'default')).toBeNull();
+    expect(initialBucketMode(false, 'none')).toBeNull();
+    expect(initialBucketMode(false, 'authenticated-read')).toBe('authenticated-read');
+    expect(initialBucketMode(true, 'owner-only')).toBe('owner-only');
+  });
+
+  it('refuses an unknown rule', () => {
+    expect(() => initialBucketMode(false, 'everyone')).toThrow(BadRequestException);
+  });
+
+  it('applyInitialRule writes a whole-bucket rule only when there is one', async () => {
+    const upsert = jest.fn().mockResolvedValue({});
+    const svc = new StorageAccessService({ storagePolicy: { upsert } } as any);
+    expect(await svc.applyInitialRule('p1', 'files', false, undefined, 'u1')).toBe('owner-only');
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { projectId_bucket_pathPrefix: { projectId: 'p1', bucket: 'files', pathPrefix: '' } },
+        create: expect.objectContaining({ mode: 'owner-only', createdBy: 'u1' }),
+      }),
+    );
+    upsert.mockClear();
+    expect(await svc.applyInitialRule('p1', 'pub', true, undefined)).toBeNull();
+    expect(upsert).not.toHaveBeenCalled();
   });
 });

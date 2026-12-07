@@ -401,6 +401,10 @@ beforeAll(async () => {
       void verb;
     }),
     filterListing: realAccess.filterListing.bind(realAccess),
+    initialMode: realAccess.initialMode.bind(realAccess),
+    applyInitialRule: jest.fn(async (_p: string, _b: string, isPublic: boolean, requested: unknown) =>
+      realAccess.initialMode(isPublic, requested),
+    ),
   };
   const transforms = {
     available: () => transformAvailable,
@@ -981,6 +985,23 @@ describe('buckets', () => {
     expect(await s.deleteBucket('avatars')).toEqual({ data: { message: 'Successfully deleted' }, error: null });
     expect(store.buckets.has('avatars')).toBe(false);
     expect(((await s.getBucket('avatars')).error as StorageApiError).statusCode).toBe('404');
+  });
+
+  it('a new private bucket starts owner-only; accessRule picks another rule or none (#320)', async () => {
+    const s = service();
+    access.applyInitialRule.mockClear();
+    expect(await s.createBucket('priv-new', { public: false })).toEqual({ data: { name: 'priv-new' }, error: null });
+    expect(access.applyInitialRule).toHaveBeenCalledWith('p1', 'priv-new', false, undefined);
+    expect(await access.applyInitialRule.mock.results[0].value).toBe('owner-only');
+
+    const bad = await fetch(`${base}/api/storage/v1/bucket`, {
+      method: 'POST',
+      headers: { apikey: PROJECT.serviceKey, Authorization: `Bearer ${PROJECT.serviceKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'priv-bad', name: 'priv-bad', public: false, accessRule: 'everyone' }),
+    });
+    expect((await bad.json()).statusCode).toBe('400');
+    expect(store.buckets.has('priv-bad')).toBe(false);
+    await s.deleteBucket('priv-new');
   });
 
   it('bucket bodies with an unknown field are refused with 400 and change nothing', async () => {

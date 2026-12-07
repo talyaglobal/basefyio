@@ -6,7 +6,10 @@ jest.mock('minio', () => ({ Client: jest.fn() }));
 jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('../billing/quota.service', () => ({ QuotaService: class {} }));
 jest.mock('./image-transform.service', () => ({ ImageTransformService: class {} }));
-jest.mock('./storage-access.service', () => ({ StorageAccessService: class {} }));
+jest.mock('./storage-access.service', () => ({
+  StorageAccessService: class {},
+  initialBucketMode: jest.requireActual('./storage-access.service').initialBucketMode,
+}));
 jest.mock('../redis/redis.service', () => ({ RedisService: class {} }));
 jest.mock('../projects/project-activity.service', () => ({
   ProjectActivityService: class {},
@@ -33,6 +36,7 @@ import {
 } from '@nestjs/common';
 import * as Minio from 'minio';
 import { BucketLimitsService } from './bucket-limits.service';
+import { initialBucketMode } from './storage-access.service';
 import { StorageController } from './storage.controller';
 import { StorageService } from './storage.service';
 import { UploadSessionService } from './upload-session.service';
@@ -132,9 +136,15 @@ describe('StorageController (dashboard storage browser and REST API)', () => {
       statObjectIn: jest.fn().mockResolvedValue(null),
     };
     const activity = { append: jest.fn().mockResolvedValue(undefined) };
-    const access = { resolveMode: jest.fn().mockResolvedValue(null) };
+    const access = {
+      resolveMode: jest.fn().mockResolvedValue(null),
+      initialMode: jest.fn((isPublic: boolean, requested: unknown) => initialBucketMode(isPublic, requested)),
+      applyInitialRule: jest.fn(async (_p: string, _b: string, isPublic: boolean, requested: unknown) =>
+        initialBucketMode(isPublic, requested),
+      ),
+    };
     const controller = new StorageController(storage as any, activity as any, {} as any, access as any, limits);
-    return { table, storage, activity, controller };
+    return { table, storage, activity, controller, access };
   }
   const user = { sub: 'u1' } as any;
   const dashboardReq = { user: { sub: 'u1' } } as any;
@@ -169,7 +179,24 @@ describe('StorageController (dashboard storage browser and REST API)', () => {
     const out = await controller.createBucket('p1', { name: 'avatars', fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] }, user);
     expect(out).toMatchObject({ name: 'avatars', fileSizeLimit: 5 * 1024 * 1024, allowedMimeTypes: ['image/*'] });
     expect(table.rows.get('p1/avatars')?.fileSizeLimit).toBe(BigInt(5 * 1024 * 1024));
-    expect(activity.append.mock.calls[0][1].detail).toBe('Private bucket; max 5 MB; image/*');
+    expect(activity.append.mock.calls[0][1].detail).toBe('Private bucket; access rule owner-only; max 5 MB; image/*');
+  });
+
+  it('createBucket: a new private bucket starts owner-only, a public one and accessRule "default" get no rule (#320)', async () => {
+    const { controller, access } = build([]);
+    expect(await controller.createBucket('p1', { name: 'docs' }, user)).toMatchObject({ accessRule: 'owner-only' });
+    expect(access.applyInitialRule).toHaveBeenLastCalledWith('p1', 'docs', false, undefined, 'u1');
+    expect(await controller.createBucket('p1', { name: 'pub', public: true }, user)).toMatchObject({ accessRule: 'default' });
+    expect(await controller.createBucket('p1', { name: 'legacy', accessRule: 'default' }, user)).toMatchObject({ accessRule: 'default' });
+    expect(await controller.createBucket('p1', { name: 'auth', accessRule: 'authenticated-read' }, user)).toMatchObject({
+      accessRule: 'authenticated-read',
+    });
+  });
+
+  it('createBucket refuses an unknown accessRule before the bucket exists (#320)', async () => {
+    const { storage, controller } = build([]);
+    await expect(controller.createBucket('p1', { name: 'x-y', accessRule: 'everyone' }, user)).rejects.toThrow(/accessRule must be one of/);
+    expect(storage.createBucket).not.toHaveBeenCalled();
   });
 
   it('createBucket refuses an unknown field or a bad limit before the bucket exists', async () => {

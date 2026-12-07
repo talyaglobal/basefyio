@@ -2810,10 +2810,16 @@ export const api = {
     listBuckets(projectId: string) {
       return request<StorageBucket[]>(`/projects/${projectId}/storage/buckets`);
     },
-    createBucket(projectId: string, name: string, isPublic = false, limits?: Partial<StorageBucketLimits>) {
+    createBucket(
+      projectId: string,
+      name: string,
+      isPublic = false,
+      limits?: Partial<StorageBucketLimits>,
+      accessRule?: 'default' | import('./types').StoragePolicyMode,
+    ) {
       return request<StorageBucket>(`/projects/${projectId}/storage/buckets`, {
         method: 'POST',
-        body: JSON.stringify({ name, public: isPublic, ...(limits ?? {}) }),
+        body: JSON.stringify({ name, public: isPublic, ...(limits ?? {}), ...(accessRule ? { accessRule } : {}) }),
       });
     },
     deleteBucket(projectId: string, bucketName: string) {

@@ -201,7 +201,7 @@ bf.storage.from('assets').getPublicUrl('logo.png')
         </thead>
         <tbody>
           <tr><td>GET</td><td><code>/buckets</code></td><td>List buckets</td></tr>
-          <tr><td>POST</td><td><code>/buckets</code></td><td>Create bucket <code>{`{ name, public, fileSizeLimit, allowedMimeTypes }`}</code></td></tr>
+          <tr><td>POST</td><td><code>/buckets</code></td><td>Create bucket <code>{`{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`}</code>. A private bucket starts with the <code>owner-only</code> access rule unless <code>accessRule</code> names another (<code>authenticated-read</code>, <code>public-read</code>, or <code>default</code> for no rule)</td></tr>
           <tr><td>PATCH</td><td><code>/buckets/:bucket</code></td><td>Visibility and upload limits <code>{`{ public, fileSizeLimit, allowedMimeTypes }`}</code>; send at least one, unknown fields answer 400</td></tr>
           <tr><td>DELETE</td><td><code>/buckets/:bucket</code></td><td>Delete bucket</td></tr>
           <tr><td>GET</td><td><code>/buckets/:bucket/public-url?path=</code></td><td>Public URL (public buckets)</td></tr>
@@ -210,7 +210,7 @@ bf.storage.from('assets').getPublicUrl('logo.png')
           <tr><td>POST</td><td><code>/buckets/:bucket/objects?path=</code></td><td>Upload (multipart <code>file</code>)</td></tr>
           <tr><td>POST</td><td><code>/buckets/:bucket/objects/exists</code></td><td>Which of <code>{`{ paths }`}</code> exist</td></tr>
           <tr><td>GET</td><td><code>/buckets/:bucket/objects/download?path=</code></td><td>Download a file</td></tr>
-          <tr><td>GET</td><td><code>/buckets/:bucket/objects/url?path=&amp;expiry=</code></td><td>Signed URL: <code>expiry</code> 60 to 604800 seconds (default 3600); 404 for a missing object</td></tr>
+          <tr><td>GET</td><td><code>/buckets/:bucket/objects/url?path=&amp;expiry=</code></td><td>Signed URL: <code>expiry</code> (or <code>expiresIn</code>) 60 to 604800 seconds (default 3600); 404 for a missing object</td></tr>
           <tr><td>POST</td><td><code>/buckets/:bucket/objects/move</code></td><td>Move into a folder <code>{`{ sources, destFolder }`}</code>; 409 if a destination exists, 404 if a source is missing</td></tr>
           <tr><td>POST</td><td><code>/buckets/:bucket/objects/copy</code></td><td>Copy one object <code>{`{ source, destination }`}</code> (404 missing source, 409 existing destination)</td></tr>
           <tr><td>POST</td><td><code>/buckets/:bucket/objects/rename</code></td><td>Rename one object <code>{`{ source, destination }`}</code></td></tr>
