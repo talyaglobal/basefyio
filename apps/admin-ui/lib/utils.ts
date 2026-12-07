@@ -75,6 +75,11 @@ export function projectStatusLabel(status: string | null | undefined): string {
       return 'Deactivated';
     case 'DELETED':
       return 'Deleted';
+    // Async create (#331).
+    case 'PROVISIONING':
+      return 'Provisioning';
+    case 'FAILED':
+      return 'Setup failed';
     default:
       return status ? status.charAt(0) + status.slice(1).toLowerCase() : '';
   }

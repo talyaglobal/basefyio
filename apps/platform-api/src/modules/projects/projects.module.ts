@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ProjectProvisioningGateInterceptor } from './project-provisioning-gate';
 import { HttpModule } from '@nestjs/axios';
 import { ProjectsController } from './projects.controller';
 import { ProjectsService } from './projects.service';
@@ -91,6 +93,8 @@ import { ProjectBranchesController } from './branches/project-branches.controlle
     ProjectBranchesController,
   ],
   providers: [
+    // #331: a project still being set up (or whose setup failed) answers 409 on its routes.
+    { provide: APP_INTERCEPTOR, useClass: ProjectProvisioningGateInterceptor },
     ProjectApiKeysService,
     ProjectSecretsService,
     ProjectDatabaseService,

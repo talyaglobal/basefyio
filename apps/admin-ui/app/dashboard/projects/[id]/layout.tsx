@@ -1,5 +1,7 @@
 'use client';
 
+import { ProjectProvisioningView } from '@/components/project-provisioning-view';
+import { showsSetupView } from '@/lib/project-provisioning';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -389,6 +391,17 @@ export default function ProjectLayout({
             onRetry={loadFailure === 'error' ? () => setLoadAttempt((n) => n + 1) : undefined}
           />
         </div>
+      </ProjectProvider>
+    );
+  }
+
+  // Async create (#331): until the project is ready its pages have nothing to show (their
+  // API routes answer 409), so the setup view takes the whole page and swaps itself out
+  // for the normal view the moment the project is ACTIVE.
+  if (showsSetupView(project.status)) {
+    return (
+      <ProjectProvider project={project} loading={false} refreshProject={refreshProject}>
+        <ProjectProvisioningView project={project} onReady={(ready) => setProject(ready)} />
       </ProjectProvider>
     );
   }

@@ -17,6 +17,7 @@ import { Pool } from 'pg';
 import { randomBytes, randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { hostname } from 'os';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
@@ -84,6 +85,77 @@ import {
   recordProjectDeletion,
 } from './project-deletion-records';
 import { isStarterKey, starterSql, starterTables, type StarterKey } from './sql/starter-templates';
+import { timeSteps, type StepTimer } from './project-create-timing';
+import {
+  completedState,
+  failedState,
+  initialProvisioningState,
+  isProvisioningStuck,
+  isSetupStatus,
+  parseProvisioningState,
+  provisioningErrorMessage,
+  publicProvisioning,
+  withStep,
+  PROVISIONING_DEDUPE_WINDOW_MS,
+  PROVISIONING_STUCK_MESSAGE,
+  type ProvisioningStateDoc,
+  type ProvisioningStepKey,
+  type ProvisioningStepState,
+} from './project-provisioning-state';
+
+type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH';
+
+/**
+ * Set when the new project is a preview branch of another. Branches are free (capped per
+ * parent instead of counted against the plan) and always live on the shared cluster next
+ * to their parent.
+ */
+type ProjectBranchOption = { parentProjectId: string; branchName: string; dataMode: 'schema' | 'full' };
+
+/** Everything decided before a create provisions anything. */
+interface ProjectCreatePlan {
+  projectId: string;
+  teamId: string;
+  userId: string;
+  importSource: ProjectImportSource;
+  branch?: ProjectBranchOption;
+  normalizedName: string;
+  description?: string;
+  starter?: string;
+  databaseType: 'RELATIONAL' | 'NOSQL';
+  region: string;
+  dataAccess: DataAccessFlags;
+  computeTier: ComputeTierId;
+  needsDedicatedDb: boolean;
+  slug: string;
+  storagePrefix: string | null;
+  dbName: string;
+  dbUser: string;
+  dbPassword: string;
+  realmName: string;
+  dbHost: string;
+  dbPort: number;
+}
+
+/** A dedicated Postgres container, held until the project row exists. */
+interface DedicatedPgHandle {
+  containerName: string;
+  volumeName: string;
+  adminUser: string;
+  adminPassword: string;
+  memoryMb: number;
+  cpuMillis: number;
+}
+
+interface ProvisionedResources {
+  adminTarget: AdminTarget;
+  companion: { user: string; password: string } | null;
+  anonKey: string;
+  serviceKey: string;
+  actualDbHost: string;
+  actualDbPort: number;
+  dedicatedPg?: DedicatedPgHandle;
+}
 
 
 export interface RlsBootstrapResult {
@@ -212,281 +284,52 @@ export class ProjectsService implements OnApplicationBootstrap {
     return name || u.email || null;
   }
 
+  /** A step timer whose finished steps are logged one line each (#287). */
+  private createTimer(): StepTimer {
+    return timeSteps({
+      onStep: (s) => this.logger.log(`project-create step ${s.step} ${s.ok ? 'ok' : 'failed'} ${Math.round(s.ms)}ms`),
+    });
+  }
+
   async create(
     dto: CreateProjectDto & { teamId: string },
     userId: string,
-    importSource: 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' = 'MANUAL',
-    opts?: {
-      /**
-       * Set when the new project is a preview branch of another. Branches are
-       * free (capped per parent instead of counted against the plan) and always
-       * live on the shared cluster next to their parent.
-       */
-      branch?: { parentProjectId: string; branchName: string; dataMode: 'schema' | 'full' };
-    },
+    importSource: ProjectImportSource = 'MANUAL',
+    opts?: { branch?: ProjectBranchOption },
   ) {
-    const branch = opts?.branch;
-    const normalizedName = dto.name.trim();
-    if (!normalizedName) {
-      throw new BadRequestException('Project name is required');
-    }
-    const existingByName = await this.prisma.project.findFirst({
-      where: {
-        name: {
-          equals: normalizedName,
-          mode: 'insensitive',
-        },
-        teamId: dto.teamId,
-        status: { not: 'DELETED' },
-      },
-      select: { id: true, name: true },
-    });
-    if (existingByName) {
-      throw new BadRequestException('A project with this name already exists in this team');
-    }
-
-    const creatorRole = await this.assertTeamMember(dto.teamId, userId);
-    // canCreateProjects was stored and shown but never read; it is applied as
-    // far as ORG_PERMISSIONS_ENFORCED allows (logged first, denied later).
-    await requireRolePermission(this.prisma, this.logger, {
-      teamId: dto.teamId,
-      userId,
-      role: creatorRole,
-      key: 'canCreateProjects',
-    });
-    if (!branch) await this.quota.assertCanCreateProject(dto.teamId);
-
-    const databaseType: 'RELATIONAL' | 'NOSQL' = dto.databaseType ?? 'RELATIONAL';
-    const region = dto.region ?? DEFAULT_REGION;
-    // #315: least-privilege defaults for new projects only while SAFE_DATA_ACCESS_DEFAULTS is on.
-    const dataAccess = newProjectDataAccess(dto.dataAccess);
-
-    // A password the customer chose meets the same rules as a rotated one;
-    // none chosen means one is generated, as before.
-    const chosenPassword = dto.dbPassword?.trim();
-    if (chosenPassword) this.assertStrongDbPassword(chosenPassword);
-
-    // The compute size is the server's decision, whatever the dialog showed: a
-    // dedicated size needs a plan that includes one and a region with room.
-    const computeTier: ComputeTierId = branch ? 'shared' : (dto.computeTier ?? 'shared');
-    let dedicatedPlan: Awaited<ReturnType<QuotaService['getTeamPlan']>> = null;
-    if (computeTier !== 'shared') {
-      dedicatedPlan = await this.quota.getTeamPlan(dto.teamId);
-      const refusal = computeTierRefusal(computeTier, {
-        planDedicated: dedicatedPlan?.dedicatedDb === true,
-        planDisplayName: dedicatedPlan?.displayName ?? 'Free',
-        regionHasCapacity: this.infra.isDedicatedDbEnabled(),
-      });
-      if (refusal) throw new BadRequestException(refusal);
-    }
-
-    // A dedicated database is created only for a dedicated size chosen
-    // explicitly, and that choice was checked above (plan and a host declared to
-    // have room, DEDICATED_DB_ENABLED). Choosing Shared never yields one, on any
-    // plan: the project gets exactly what the customer picked, and the row
-    // records it.
-    //
-    // Projects keep whatever placement they were created with; a plan change
-    // does not move data between the shared cluster and a dedicated container.
-    const needsDedicatedDb = !branch && computeTier !== 'shared';
-
-    const projectId = randomUUID();
-    const slug = await this.uniqueSlug(this.toSlug(normalizedName));
-    const storagePrefix = await this.newProjectStoragePrefix(slug);
-    const { dbName, dbUser } = await this.uniqueDatabaseNameAndUser();
-    const dbPassword = chosenPassword || randomBytes(24).toString('base64url');
-    const realmName = `bf-${slug}`;
-    const dbHost = this.config.get<string>('database.host')!;
-    const dbPort = this.config.get<number>('database.port')!;
-
-    // Fail fast if Keycloak is down — avoids creating orphaned DB resources
-    await this.keycloak.assertHealthy();
-
-    let actualDbHost = dbHost;
-    let actualDbPort = dbPort;
-    let actualAdminUser: string | undefined;
-    let actualAdminPassword: string | undefined;
-    // Held until the project row exists: the infrastructure record cannot be
-    // written before then, and a rollback has no other way to find the container.
-    let dedicatedPg:
-      | {
-          containerName: string;
-          volumeName: string;
-          adminUser: string;
-          adminPassword: string;
-          memoryMb: number;
-          cpuMillis: number;
-        }
-      | undefined;
-
-    // A dedicated size that cannot be set up fails the create: never a silent
-    // move to the shared server. Whatever was created for it is removed first,
-    // and the customer reads what happened and what to do; the cause goes to the
-    // log only.
-    const refuseDedicated = async (stage: string, err: any): Promise<never> => {
-      this.logger.error(
-        `Dedicated Postgres (${computeTier}) for "${normalizedName}" (${projectId}) failed at ${stage}; the project was not created: ${err?.message ?? err}`,
-        err?.stack,
-      );
-      if (dedicatedPg) {
-        await this.infra.discardPostgresContainer(dedicatedPg.containerName, dedicatedPg.volumeName);
-      }
-      throw new ServiceUnavailableException({
-        code: DEDICATED_PROVISION_FAILED_CODE,
-        message: DEDICATED_PROVISION_FAILED_MESSAGE,
-      });
-    };
-
-    if (needsDedicatedDb) {
-      try {
-        const size = dedicatedSizeFor(computeTier);
-        if (!size) throw new Error(`no size defined for compute tier "${computeTier}"`);
-        const { memoryMb, cpuMillis } = size;
-        const pgResult = await this.infra.provisionPostgres({
-          projectId,
-          projectSlug: slug,
-          memoryMb,
-          cpuMillis,
-        });
-        actualDbHost = pgResult.host;
-        actualDbPort = pgResult.port;
-        actualAdminUser = pgResult.adminUser;
-        actualAdminPassword = pgResult.adminPassword;
-        dedicatedPg = {
-          containerName: pgResult.containerName,
-          volumeName: pgResult.volumeName,
-          adminUser: pgResult.adminUser,
-          adminPassword: pgResult.adminPassword,
-          memoryMb,
-          cpuMillis,
-        };
-      } catch (err: any) {
-        // provisionPostgres removes what it created before it throws.
-        await refuseDedicated('provisioning', err);
-      }
-    }
-
-    const adminTarget: AdminTarget =
-      actualAdminUser && actualAdminPassword
-        ? { host: actualDbHost, port: actualDbPort, user: actualAdminUser, password: actualAdminPassword }
-        : this.sharedAdminTarget();
-    let companion: Awaited<ReturnType<ProjectsService['provisionReadonlyRole']>>;
+    const timer = this.createTimer();
     try {
-      if (actualAdminUser && actualAdminPassword) {
-        await this.createDatabaseOnHost(dbName, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword);
-        await this.createDatabaseUserOnHost(dbUser, dbPassword, dbName, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword);
-        await this.applyRlsBootstrapOnHost(dbName, dbUser, actualDbHost, actualDbPort, actualAdminUser, actualAdminPassword, dataAccess);
-      } else {
-        await this.createDatabase(dbName);
-        await this.createDatabaseUser(dbUser, dbPassword, dbName);
-        await this.applyRlsBootstrap(dbName, dbUser, dataAccess);
-      }
-
-      if (importSource === 'MANUAL') {
-        // Imports bring their own extension layout (the importer installs into an
-        // `extensions` schema); pre-installing here would turn its CREATE EXTENSION
-        // statements into no-ops and leave the copied schema pointing at nothing.
-        // Never throws: a missing extension is reported, not fatal.
-        await this.provisioning.installDefaultExtensions({ ...adminTarget, dbName });
-      }
-      companion = await this.provisionReadonlyRole(adminTarget, dbName, dbUser);
-    } catch (err: any) {
-      // Shared placement: unchanged, the error goes up as before. Dedicated: the
-      // database lives inside the new container, so removing it undoes all of this.
-      if (!dedicatedPg) throw err;
-      return refuseDedicated('database setup', err);
+      return await this.createTimed(dto, userId, importSource, opts, timer);
+    } finally {
+      this.logger.log(timer.summary());
     }
+  }
 
-    let anonKey: string;
-    let serviceKey: string;
+  private async createTimed(
+    dto: CreateProjectDto & { teamId: string },
+    userId: string,
+    importSource: ProjectImportSource,
+    opts: { branch?: ProjectBranchOption } | undefined,
+    timer: StepTimer,
+  ) {
+    const plan = await this.planProjectCreate(dto, userId, importSource, opts, timer);
+    const res = await this.provisionProjectResources(plan, timer);
+    const { dedicatedPg } = res;
 
-    try {
-      await this.keycloak.createRealm(realmName);
-      const clients = await this.keycloak.createClients(realmName);
-      anonKey = clients.anonKey;
-      serviceKey = clients.serviceKey;
-    } catch (err: any) {
-      // Clean up the potentially orphaned Keycloak realm before rolling back DB
-      try {
-        await this.keycloak.deleteRealm(realmName);
-      } catch {
-        this.logger.warn(`Rollback: could not delete orphaned realm "${realmName}"`);
-      }
-      if (dedicatedPg) {
-        // The database lives inside the container, so removing the container
-        // rolls the database back with it — nothing reached the shared host.
-        await this.infra.discardPostgresContainer(
-          dedicatedPg.containerName,
-          dedicatedPg.volumeName,
-        );
-      } else {
-        await this.dropDatabaseUser(dbUser);
-        await this.dropDatabase(dbName);
-        if (companion) {
-          await this.readonlyRole
-            .drop({ ...adminTarget, readonlyRole: companion.user })
-            .catch(() => undefined);
-        }
-      }
-      const reason = err?.message || 'unknown error';
-      this.logger.error(`Keycloak realm creation failed (${reason}), rolling back`, err);
-      throw new InternalServerErrorException(
-        `Failed to provision authentication realm: ${reason}`,
-      );
-    }
-
-    const createRow = () => this.prisma.project.create({
-      data: {
-        id: projectId,
-        name: normalizedName,
-        slug,
-        ...(storagePrefix ? { storagePrefix } : {}),
-        description: dto.description,
-        dbName,
-        dbHost: actualDbHost,
-        dbPort: actualDbPort,
-        dbUser,
-        dbPassword,
-        dbReadonlyUser: companion?.user ?? null,
-        dbReadonlyPassword: companion?.password ?? null,
-        keycloakRealm: realmName,
-        anonKey,
-        serviceKey,
-        teamId: dto.teamId,
-        createdBy: userId,
-        importSource,
-        databaseType,
-        region,
-        // What the project actually runs on. A dedicated tier reaches this line
-        // only with its container in hand (a failure refused the create above).
-        computeTier: dedicatedPg ? computeTier : 'shared',
-        dataApiEnabled: dataAccess.dataApi,
-        autoGrantNewTables: dataAccess.autoGrantNewTables,
-        rlsOnNewTables: dataAccess.rlsOnNewTables,
-        // Requires `prisma generate` after pulling this change.
-        ...({ rlsBootstrappedAt: new Date() } as any),
-        ...(branch
-          ? {
-              parentProjectId: branch.parentProjectId,
-              branchName: branch.branchName,
-              branchDataMode: branch.dataMode,
-              branchSyncStatus: 'pending',
-            }
-          : {}),
-      },
-    });
+    const createRow = () =>
+      this.prisma.project.create({ data: { ...this.projectRowData(plan), ...this.provisionedRowData(plan, res) } });
     let project: Awaited<ReturnType<typeof createRow>>;
     if (!dedicatedPg) {
-      project = await createRow();
+      project = await timer.step('project_row', createRow);
     } else {
       try {
-        project = await createRow();
+        project = await timer.step('project_row', createRow);
       } catch (err: any) {
         // Nothing points at the realm or the container without the row.
-        await this.keycloak.deleteRealm(realmName).catch(() =>
-          this.logger.warn(`Rollback: could not delete orphaned realm "${realmName}"`),
+        await this.keycloak.deleteRealm(plan.realmName).catch(() =>
+          this.logger.warn(`Rollback: could not delete orphaned realm "${plan.realmName}"`),
         );
-        return refuseDedicated('saving the project', err);
+        return this.refuseDedicatedCreate(plan, 'saving the project', err, dedicatedPg);
       }
     }
 
@@ -506,6 +349,361 @@ export class ProjectsService implements OnApplicationBootstrap {
       }
     }
 
+    await this.finishProjectCreate(plan, project, res.adminTarget, timer, { publishCreated: true });
+    if (!plan.branch) this.usageService.incrementProjectCount(plan.teamId).catch(() => {});
+    return project;
+  }
+
+  /**
+   * Everything cheap that decides whether a create may start: the name, membership and
+   * permission, the plan quota, the compute size, the chosen password, the generated names,
+   * and Keycloak's health. Nothing is created here.
+   */
+  private async planProjectCreate(
+    dto: CreateProjectDto & { teamId: string },
+    userId: string,
+    importSource: ProjectImportSource,
+    opts: { branch?: ProjectBranchOption } | undefined,
+    timer: StepTimer,
+  ): Promise<ProjectCreatePlan> {
+    const branch = opts?.branch;
+    const normalizedName = dto.name.trim();
+    if (!normalizedName) {
+      throw new BadRequestException('Project name is required');
+    }
+    await timer.step('checks', async () => {
+      const existingByName = await this.prisma.project.findFirst({
+        where: {
+          name: {
+            equals: normalizedName,
+            mode: 'insensitive',
+          },
+          teamId: dto.teamId,
+          status: { not: 'DELETED' },
+        },
+        select: { id: true, name: true },
+      });
+      if (existingByName) {
+        throw new BadRequestException('A project with this name already exists in this team');
+      }
+
+      const creatorRole = await this.assertTeamMember(dto.teamId, userId);
+      // canCreateProjects was stored and shown but never read; it is applied as
+      // far as ORG_PERMISSIONS_ENFORCED allows (logged first, denied later).
+      await requireRolePermission(this.prisma, this.logger, {
+        teamId: dto.teamId,
+        userId,
+        role: creatorRole,
+        key: 'canCreateProjects',
+      });
+      if (!branch) await this.quota.assertCanCreateProject(dto.teamId);
+    });
+
+    const databaseType: 'RELATIONAL' | 'NOSQL' = dto.databaseType ?? 'RELATIONAL';
+    const region = dto.region ?? DEFAULT_REGION;
+    // #315: least-privilege defaults for new projects only while SAFE_DATA_ACCESS_DEFAULTS is on.
+    const dataAccess = newProjectDataAccess(dto.dataAccess);
+
+    // A password the customer chose meets the same rules as a rotated one;
+    // none chosen means one is generated, as before.
+    const chosenPassword = dto.dbPassword?.trim();
+    if (chosenPassword) this.assertStrongDbPassword(chosenPassword);
+
+    // The compute size is the server's decision, whatever the dialog showed: a
+    // dedicated size needs a plan that includes one and a region with room.
+    const computeTier: ComputeTierId = branch ? 'shared' : (dto.computeTier ?? 'shared');
+    if (computeTier !== 'shared') {
+      const dedicatedPlan = await this.quota.getTeamPlan(dto.teamId);
+      const refusal = computeTierRefusal(computeTier, {
+        planDedicated: dedicatedPlan?.dedicatedDb === true,
+        planDisplayName: dedicatedPlan?.displayName ?? 'Free',
+        regionHasCapacity: this.infra.isDedicatedDbEnabled(),
+      });
+      if (refusal) throw new BadRequestException(refusal);
+    }
+
+    // A dedicated database is created only for a dedicated size chosen
+    // explicitly, and that choice was checked above (plan and a host declared to
+    // have room, DEDICATED_DB_ENABLED). Choosing Shared never yields one, on any
+    // plan: the project gets exactly what the customer picked, and the row
+    // records it.
+    //
+    // Projects keep whatever placement they were created with; a plan change
+    // does not move data between the shared cluster and a dedicated container.
+    const needsDedicatedDb = !branch && computeTier !== 'shared';
+
+    const projectId = randomUUID();
+    const names = await timer.step('names', async () => {
+      const slug = await this.uniqueSlug(this.toSlug(normalizedName));
+      const storagePrefix = await this.newProjectStoragePrefix(slug);
+      const { dbName, dbUser } = await this.uniqueDatabaseNameAndUser();
+      return { slug, storagePrefix, dbName, dbUser };
+    });
+    const dbPassword = chosenPassword || randomBytes(24).toString('base64url');
+
+    // Fail fast if Keycloak is down — avoids creating orphaned DB resources
+    await timer.step('keycloak_health', () => this.keycloak.assertHealthy());
+
+    return {
+      projectId,
+      teamId: dto.teamId,
+      userId,
+      importSource,
+      branch,
+      normalizedName,
+      description: dto.description,
+      starter: dto.starter,
+      databaseType,
+      region,
+      dataAccess,
+      computeTier,
+      needsDedicatedDb,
+      slug: names.slug,
+      storagePrefix: names.storagePrefix,
+      dbName: names.dbName,
+      dbUser: names.dbUser,
+      dbPassword,
+      realmName: `bf-${names.slug}`,
+      dbHost: this.config.get<string>('database.host')!,
+      dbPort: this.config.get<number>('database.port')!,
+    };
+  }
+
+  /**
+   * A dedicated size that cannot be set up fails the create: never a silent move to the
+   * shared server. Whatever was created for it is removed first, and the customer reads what
+   * happened and what to do; the cause goes to the log only.
+   */
+  private async refuseDedicatedCreate(
+    plan: ProjectCreatePlan,
+    stage: string,
+    err: any,
+    dedicatedPg: DedicatedPgHandle | undefined,
+  ): Promise<never> {
+    this.logger.error(
+      `Dedicated Postgres (${plan.computeTier}) for "${plan.normalizedName}" (${plan.projectId}) failed at ${stage}; the project was not created: ${err?.message ?? err}`,
+      err?.stack,
+    );
+    if (dedicatedPg) {
+      await this.infra.discardPostgresContainer(dedicatedPg.containerName, dedicatedPg.volumeName);
+    }
+    throw new ServiceUnavailableException({
+      code: DEDICATED_PROVISION_FAILED_CODE,
+      message: DEDICATED_PROVISION_FAILED_MESSAGE,
+    });
+  }
+
+  /**
+   * Creates the database side (database, owner role, RLS bootstrap, default extensions,
+   * read-only companion) and the authentication side (Keycloak realm and clients) side by
+   * side: neither needs the other. When either side fails, both are allowed to settle first
+   * and then everything is removed: the realm, then the database, the owner role and the
+   * companion role (the same order as a permanent delete), or, on a dedicated size, the
+   * container. Nothing is left behind and the error goes up.
+   *
+   * `onStep` hears each customer-visible step start and finish (async create records them).
+   */
+  private async provisionProjectResources(
+    plan: ProjectCreatePlan,
+    timer: StepTimer,
+    onStep?: (step: ProvisioningStepKey, state: ProvisioningStepState) => void,
+  ): Promise<ProvisionedResources> {
+    let actualDbHost = plan.dbHost;
+    let actualDbPort = plan.dbPort;
+    let dedicatedPg: DedicatedPgHandle | undefined;
+
+    if (plan.needsDedicatedDb) {
+      try {
+        const size = dedicatedSizeFor(plan.computeTier);
+        if (!size) throw new Error(`no size defined for compute tier "${plan.computeTier}"`);
+        const { memoryMb, cpuMillis } = size;
+        const pgResult = await timer.step('dedicated_postgres', () =>
+          this.infra.provisionPostgres({
+            projectId: plan.projectId,
+            projectSlug: plan.slug,
+            memoryMb,
+            cpuMillis,
+          }),
+        );
+        actualDbHost = pgResult.host;
+        actualDbPort = pgResult.port;
+        dedicatedPg = {
+          containerName: pgResult.containerName,
+          volumeName: pgResult.volumeName,
+          adminUser: pgResult.adminUser,
+          adminPassword: pgResult.adminPassword,
+          memoryMb,
+          cpuMillis,
+        };
+      } catch (err: any) {
+        // provisionPostgres removes what it created before it throws.
+        await this.refuseDedicatedCreate(plan, 'provisioning', err, undefined);
+      }
+    }
+
+    const adminTarget: AdminTarget = dedicatedPg
+      ? { host: actualDbHost, port: actualDbPort, user: dedicatedPg.adminUser, password: dedicatedPg.adminPassword }
+      : this.sharedAdminTarget();
+    const { dbName, dbUser, dbPassword, dataAccess } = plan;
+
+    const tracked = <T>(step: ProvisioningStepKey, fn: () => Promise<T>): Promise<T> => {
+      onStep?.(step, 'running');
+      return timer.step(step, fn).then(
+        (v) => {
+          onStep?.(step, 'done');
+          return v;
+        },
+        (err) => {
+          onStep?.(step, 'failed');
+          throw err;
+        },
+      );
+    };
+
+    const databaseSide = tracked('database', async () => {
+      if (dedicatedPg) {
+        const { adminUser, adminPassword } = dedicatedPg;
+        await this.createDatabaseOnHost(dbName, actualDbHost, actualDbPort, adminUser, adminPassword);
+        await this.createDatabaseUserOnHost(dbUser, dbPassword, dbName, actualDbHost, actualDbPort, adminUser, adminPassword);
+        await this.applyRlsBootstrapOnHost(dbName, dbUser, actualDbHost, actualDbPort, adminUser, adminPassword, dataAccess);
+      } else {
+        await this.createDatabase(dbName);
+        await this.createDatabaseUser(dbUser, dbPassword, dbName);
+        await this.applyRlsBootstrap(dbName, dbUser, dataAccess);
+      }
+      if (plan.importSource === 'MANUAL') {
+        // Imports bring their own extension layout (the importer installs into an
+        // `extensions` schema); pre-installing here would turn its CREATE EXTENSION
+        // statements into no-ops and leave the copied schema pointing at nothing.
+        // Never throws: a missing extension is reported, not fatal.
+        await timer.step('extensions', () => this.provisioning.installDefaultExtensions({ ...adminTarget, dbName }));
+      }
+      return timer.step('readonly_role', () => this.provisionReadonlyRole(adminTarget, dbName, dbUser));
+    });
+
+    const authenticationSide = tracked('authentication', async () => {
+      await this.keycloak.createRealm(plan.realmName);
+      return this.keycloak.createClients(plan.realmName);
+    });
+
+    const [db, auth] = await Promise.allSettled([databaseSide, authenticationSide]);
+    if (db.status === 'fulfilled' && auth.status === 'fulfilled') {
+      return {
+        adminTarget,
+        companion: db.value,
+        anonKey: auth.value.anonKey,
+        serviceKey: auth.value.serviceKey,
+        actualDbHost,
+        actualDbPort,
+        dedicatedPg,
+      };
+    }
+
+    // Roll back. The realm first: it may exist even when createRealm threw half way.
+    await timer.step('rollback', async () => {
+      try {
+        await this.keycloak.deleteRealm(plan.realmName);
+      } catch {
+        this.logger.warn(`Rollback: could not delete orphaned realm "${plan.realmName}"`);
+      }
+      if (!dedicatedPg) {
+        const companion = db.status === 'fulfilled' ? db.value : null;
+        await this.dropProvisionedDatabase(plan, companion?.user);
+      }
+      // A dedicated database lives inside its container: removing the container
+      // (below) rolls the database back with it; nothing reached the shared host.
+    });
+
+    if (db.status === 'rejected') {
+      const err = db.reason;
+      // Shared placement: the error goes up unchanged, as before. Dedicated: the honest 503.
+      if (!dedicatedPg) throw err;
+      return this.refuseDedicatedCreate(plan, 'database setup', err, dedicatedPg);
+    }
+    const err = (auth as PromiseRejectedResult).reason;
+    if (dedicatedPg) {
+      await this.infra.discardPostgresContainer(dedicatedPg.containerName, dedicatedPg.volumeName);
+    }
+    const reason = err?.message || 'unknown error';
+    this.logger.error(`Keycloak realm creation failed (${reason}), rolling back`, err);
+    throw new InternalServerErrorException(`Failed to provision authentication realm: ${reason}`);
+  }
+
+  /**
+   * Rollback of the shared database side: the database, then the owner role, then the
+   * read-only companion (by its stored or derived name). Each step tolerates "not there".
+   */
+  private async dropProvisionedDatabase(
+    plan: { dbName: string; dbUser: string },
+    companionUser?: string | null,
+  ): Promise<void> {
+    await this.dropDatabase(plan.dbName).catch((err: any) =>
+      this.logger.warn(`Rollback: could not drop database "${plan.dbName}": ${err?.message ?? err}`),
+    );
+    await this.dropDatabaseUser(plan.dbUser).catch(() => undefined);
+    await this.dropReadonlyRoleQuietly(companionUser ?? readonlyRoleNameFor(plan.dbUser));
+  }
+
+  /** The row fields known before anything is provisioned. */
+  private projectRowData(plan: ProjectCreatePlan) {
+    const { branch, dataAccess } = plan;
+    return {
+      id: plan.projectId,
+      name: plan.normalizedName,
+      slug: plan.slug,
+      ...(plan.storagePrefix ? { storagePrefix: plan.storagePrefix } : {}),
+      description: plan.description,
+      dbName: plan.dbName,
+      dbHost: plan.dbHost,
+      dbPort: plan.dbPort,
+      dbUser: plan.dbUser,
+      dbPassword: plan.dbPassword,
+      keycloakRealm: plan.realmName,
+      teamId: plan.teamId,
+      createdBy: plan.userId,
+      importSource: plan.importSource,
+      databaseType: plan.databaseType,
+      region: plan.region,
+      computeTier: 'shared',
+      dataApiEnabled: dataAccess.dataApi,
+      autoGrantNewTables: dataAccess.autoGrantNewTables,
+      rlsOnNewTables: dataAccess.rlsOnNewTables,
+      ...(branch
+        ? {
+            parentProjectId: branch.parentProjectId,
+            branchName: branch.branchName,
+            branchDataMode: branch.dataMode,
+            branchSyncStatus: 'pending',
+          }
+        : {}),
+    };
+  }
+
+  /** The row fields that exist once provisioning succeeded. */
+  private provisionedRowData(plan: ProjectCreatePlan, res: ProvisionedResources) {
+    return {
+      dbHost: res.actualDbHost,
+      dbPort: res.actualDbPort,
+      dbReadonlyUser: res.companion?.user ?? null,
+      dbReadonlyPassword: res.companion?.password ?? null,
+      anonKey: res.anonKey,
+      serviceKey: res.serviceKey,
+      // What the project actually runs on. A dedicated tier reaches this line
+      // only with its container in hand (a failure refused the create above).
+      computeTier: res.dedicatedPg ? plan.computeTier : 'shared',
+      rlsBootstrappedAt: new Date(),
+    };
+  }
+
+  /** After the row exists: starter tables, the activity entry, the team event, the pooler. */
+  private async finishProjectCreate(
+    plan: ProjectCreatePlan,
+    project: { id: string; name: string; slug: string; teamId: string },
+    adminTarget: AdminTarget,
+    timer: StepTimer,
+    opts: { publishCreated: boolean },
+  ): Promise<void> {
+    const { databaseType, userId } = plan;
     this.logger.log(`Project "${project.name}" created (${project.id}, ${databaseType})`);
 
     if (databaseType === 'NOSQL') {
@@ -514,24 +712,46 @@ export class ProjectsService implements OnApplicationBootstrap {
       this.provisionNosqlDataPlane(project.id).catch(() => {});
     }
 
-    if (databaseType === 'RELATIONAL' && importSource === 'MANUAL' && isStarterKey(dto.starter)) {
-      await this.createStarterTables(project.id, userId, adminTarget, dbName, dbUser, dto.starter);
+    if (databaseType === 'RELATIONAL' && plan.importSource === 'MANUAL' && isStarterKey(plan.starter)) {
+      const starter = plan.starter;
+      await timer.step('starter_tables', () =>
+        this.createStarterTables(project.id, userId, adminTarget, plan.dbName, plan.dbUser, starter),
+      );
     }
 
-    await this.activity.append(project.id, {
-      userId,
-      kind: ProjectActivityKind.PROJECT_CREATED,
-      title: `Project created: ${project.name} (${databaseType === 'NOSQL' ? 'NoSQL' : 'Relational'})`,
-    });
+    await timer.step('activity', () =>
+      this.activity.append(project.id, {
+        userId,
+        kind: ProjectActivityKind.PROJECT_CREATED,
+        title: `Project created: ${project.name} (${databaseType === 'NOSQL' ? 'NoSQL' : 'Relational'})`,
+      }),
+    );
 
     // Realtime: notify every team member. Normal users get the toast too —
     // not only ROOT admins — because a new project in their team is
     // relevant to them (they probably want to know which projects exist).
-    const memberIds = await this.teamMemberUserIds(dto.teamId);
+    await timer.step('realtime', () =>
+      this.publishProjectEvent(project, userId, opts.publishCreated ? 'created' : 'updated', opts.publishCreated ? {} : { status: 'ACTIVE' }),
+    );
+
+    // Off the request path: the pooler reload only reads ACTIVE rows, so it runs once the
+    // row is ACTIVE; a client's first pooled connection follows it within moments.
+    this.pgbouncer.regenerateConfig().catch((err) =>
+      this.logger.warn(`PgBouncer config update failed: ${err}`),
+    );
+  }
+
+  private async publishProjectEvent(
+    project: { id: string; name: string; slug: string; teamId: string },
+    userId: string,
+    action: 'created' | 'updated',
+    extra: Record<string, unknown> = {},
+  ): Promise<void> {
+    const memberIds = await this.teamMemberUserIds(project.teamId);
     const actorName = await this.resolveActorName(userId);
     await this.realtime.publish({
       entityType: 'project',
-      action: 'created',
+      action,
       entityId: project.id,
       actorUserId: userId,
       teamId: project.teamId,
@@ -541,16 +761,383 @@ export class ProjectsService implements OnApplicationBootstrap {
         slug: project.slug,
         teamId: project.teamId,
         actorName,
+        ...extra,
       },
     });
+  }
 
-    if (!branch) this.usageService.incrementProjectCount(dto.teamId).catch(() => {});
+  /* ─────────────────────── Async create (#287, #331) ─────────────────────── */
 
-    this.pgbouncer.regenerateConfig().catch((err) =>
-      this.logger.warn(`PgBouncer config update failed: ${err}`),
+  /**
+   * Whether `POST /projects?async=1` may answer 202. Off unless `PROJECT_ASYNC_CREATE` is
+   * `on`/`true`/`1`: a request for async mode is then served synchronously (201), exactly as
+   * before. The switch exists because the PROVISIONING and FAILED statuses are new: an older
+   * API image cannot read rows that carry them.
+   */
+  isAsyncCreateEnabled(): boolean {
+    return /^(1|true|on|yes)$/i.test(String(process.env.PROJECT_ASYNC_CREATE ?? '').trim());
+  }
+
+  /**
+   * Async create. The cheap checks run now (name, membership, permission, quota, compute
+   * size, password, Keycloak health); the row is saved as PROVISIONING and counts toward the
+   * plan; the database and the realm are set up in the background on this replica. A second
+   * request for the same name by the same user while the first is still setting up answers
+   * with that project instead of creating another.
+   *
+   * Dedicated compute and imports keep the synchronous path (`accepted: false`).
+   */
+  async createAsync(
+    dto: CreateProjectDto & { teamId: string },
+    userId: string,
+  ): Promise<{ project: any; accepted: boolean; existing?: boolean }> {
+    const computeTier = dto.computeTier ?? 'shared';
+    if (!this.isAsyncCreateEnabled() || computeTier !== 'shared') {
+      return { project: await this.create(dto, userId), accepted: false };
+    }
+
+    const name = dto.name?.trim();
+    if (name) {
+      const existing = await this.prisma.project.findFirst({
+        where: {
+          teamId: dto.teamId,
+          createdBy: userId,
+          status: 'PROVISIONING',
+          name: { equals: name, mode: 'insensitive' },
+          createdAt: { gte: new Date(Date.now() - PROVISIONING_DEDUPE_WINDOW_MS) },
+        },
+      });
+      if (existing) return { project: existing, accepted: true, existing: true };
+    }
+
+    const timer = this.createTimer();
+    let plan: ProjectCreatePlan;
+    try {
+      plan = await this.planProjectCreate(dto, userId, 'MANUAL', undefined, timer);
+    } catch (err) {
+      this.logger.log(timer.summary('project-create timings (async, refused)'));
+      throw err;
+    }
+
+    const state = initialProvisioningState(new Date(), {
+      replica: hostname(),
+      input: { starter: dto.starter ?? null },
+    });
+    const placeholder = () => `provisioning_${randomBytes(24).toString('hex')}`;
+    const project = await timer.step('project_row', () =>
+      this.prisma.project.create({
+        data: {
+          ...this.projectRowData(plan),
+          status: 'PROVISIONING',
+          // Replaced by the real keys when the realm exists; never accepted by the key guard
+          // (it serves ACTIVE and PAUSED projects only).
+          anonKey: placeholder(),
+          serviceKey: placeholder(),
+          provisioningState: state as any,
+        },
+      }),
     );
+    this.usageService.incrementProjectCount(plan.teamId).catch(() => {});
+    this.publishProjectEvent(project, userId, 'created', { status: 'PROVISIONING' }).catch(() => undefined);
+    this.logger.log(`Project "${project.name}" accepted for async setup (${project.id})`);
 
-    return project;
+    this.startBackgroundProvisioning(plan, state, timer);
+    return { project, accepted: true };
+  }
+
+  /** Projects this replica is setting up right now. */
+  private readonly provisioningInflight = new Set<string>();
+
+  /** Resolves when every background setup of this replica has settled (tests, shutdown). */
+  private provisioningRuns = new Map<string, Promise<void>>();
+
+  private startBackgroundProvisioning(plan: ProjectCreatePlan, state: ProvisioningStateDoc, timer: StepTimer): void {
+    this.provisioningInflight.add(plan.projectId);
+    const run = this.runBackgroundProvisioning(plan, state, timer)
+      .catch((err: any) =>
+        this.logger.error(`Async setup of ${plan.projectId} ended with an error: ${err?.message ?? err}`, err?.stack),
+      )
+      .finally(() => {
+        this.provisioningInflight.delete(plan.projectId);
+        this.provisioningRuns.delete(plan.projectId);
+        this.logger.log(timer.summary('project-create timings (async)'));
+      });
+    this.provisioningRuns.set(plan.projectId, run);
+  }
+
+  /** The background run for one project, if this replica has one (tests). */
+  provisioningRunFor(projectId: string): Promise<void> | undefined {
+    return this.provisioningRuns.get(projectId);
+  }
+
+  private async runBackgroundProvisioning(
+    plan: ProjectCreatePlan,
+    initial: ProvisioningStateDoc,
+    timer: StepTimer,
+  ): Promise<void> {
+    const id = plan.projectId;
+    let doc = initial;
+    // State writes are serialised so a late write never overwrites a newer one, and they
+    // only touch a row that is still PROVISIONING.
+    let writes: Promise<void> = Promise.resolve();
+    const save = (next: ProvisioningStateDoc): Promise<void> => {
+      doc = next;
+      const snapshot = doc;
+      writes = writes
+        .then(() =>
+          this.prisma.project.updateMany({
+            where: { id, status: 'PROVISIONING' },
+            data: { provisioningState: snapshot as any },
+          }),
+        )
+        .then(
+          () => undefined,
+          (err: any) => this.logger.warn(`Setup state of ${id} not recorded: ${err?.message ?? err}`),
+        );
+      return writes;
+    };
+
+    let res: ProvisionedResources;
+    try {
+      res = await this.provisionProjectResources(plan, timer, (step, to) => void save(withStep(doc, step, to, new Date())));
+    } catch (err) {
+      // provisionProjectResources removed everything it created before it threw.
+      await writes;
+      await this.markProvisioningFailed(plan, doc, err);
+      return;
+    }
+
+    await save(withStep(doc, 'api', 'running', new Date()));
+    let flipped = 0;
+    try {
+      const out = await timer.step('activate', () =>
+        this.prisma.project.updateMany({
+          where: { id, status: 'PROVISIONING' },
+          data: {
+            ...this.provisionedRowData(plan, res),
+            status: 'ACTIVE',
+            provisioningState: completedState(doc, new Date()) as any,
+            provisioningError: null,
+          },
+        }),
+      );
+      flipped = out.count;
+    } catch (err) {
+      await this.rollbackProvisioned(plan, res);
+      await this.markProvisioningFailed(plan, withStep(doc, 'api', 'failed', new Date()), err);
+      return;
+    }
+    if (flipped === 0) {
+      // The sweep failed it, or someone deleted it, while it was being set up: what this
+      // run created has no row to belong to.
+      this.logger.warn(`Project ${id} left PROVISIONING during its setup; removing what the setup created`);
+      await this.rollbackProvisioned(plan, res);
+      return;
+    }
+
+    await this.finishProjectCreate(
+      plan,
+      { id, name: plan.normalizedName, slug: plan.slug, teamId: plan.teamId },
+      res.adminTarget,
+      timer,
+      { publishCreated: false },
+    );
+  }
+
+  /** Removes a finished setup that has no row to belong to: the realm, then the database side. */
+  private async rollbackProvisioned(plan: ProjectCreatePlan, res: ProvisionedResources): Promise<void> {
+    await this.deleteProjectRealm(plan.realmName);
+    await this.dropProvisionedDatabase(plan, res.companion?.user);
+  }
+
+  private async markProvisioningFailed(
+    plan: { projectId: string; teamId: string; userId: string; normalizedName: string; slug: string },
+    doc: ProvisioningStateDoc,
+    err: unknown,
+  ): Promise<void> {
+    const message = provisioningErrorMessage(err);
+    this.logger.error(`Async setup of "${plan.normalizedName}" (${plan.projectId}) failed: ${(err as any)?.message ?? err}`);
+    const { count } = await this.prisma.project.updateMany({
+      where: { id: plan.projectId, status: 'PROVISIONING' },
+      data: {
+        status: 'FAILED',
+        provisioningError: message,
+        provisioningState: failedState(doc, message, new Date()) as any,
+      },
+    });
+    if (count === 0) return;
+    // A failed project does not hold a plan slot.
+    this.usageService.decrementProjectCount(plan.teamId).catch(() => {});
+    this.publishProjectEvent(
+      { id: plan.projectId, name: plan.normalizedName, slug: plan.slug, teamId: plan.teamId },
+      plan.userId,
+      'updated',
+      { status: 'FAILED' },
+    ).catch(() => undefined);
+  }
+
+  /**
+   * Cron leader, every minute: a project PROVISIONING for longer than ten minutes lost its
+   * replica. It is marked FAILED with a clear reason and everything that may have been
+   * created for it (realm, database, owner role, read-only role) is removed.
+   */
+  @Cron(CronExpression.EVERY_MINUTE)
+  async sweepStuckProvisioning(now: Date = new Date()): Promise<number> {
+    let rows: Array<any>;
+    try {
+      rows = await this.prisma.project.findMany({
+        where: { status: 'PROVISIONING' },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          teamId: true,
+          createdBy: true,
+          keycloakRealm: true,
+          dbName: true,
+          dbUser: true,
+          dbReadonlyUser: true,
+          status: true,
+          updatedAt: true,
+          provisioningState: true,
+        },
+        take: 100,
+      });
+    } catch (err: any) {
+      this.logger.warn(`Provisioning sweep skipped: ${err?.message ?? err}`);
+      return 0;
+    }
+    let swept = 0;
+    for (const row of rows) {
+      if (!isProvisioningStuck(row, now)) continue;
+      const doc = parseProvisioningState(row.provisioningState) ?? initialProvisioningState(row.updatedAt);
+      const { count } = await this.prisma.project.updateMany({
+        where: { id: row.id, status: 'PROVISIONING' },
+        data: {
+          status: 'FAILED',
+          provisioningError: PROVISIONING_STUCK_MESSAGE,
+          provisioningState: failedState(doc, PROVISIONING_STUCK_MESSAGE, now) as any,
+        },
+      });
+      if (count === 0) continue;
+      swept++;
+      this.logger.warn(`Provisioning sweep: "${row.name}" (${row.id}) was stuck; marked FAILED, removing its resources`);
+      await this.deleteProjectRealm(row.keycloakRealm);
+      await this.dropProvisionedDatabase(row, row.dbReadonlyUser);
+      this.usageService.decrementProjectCount(row.teamId).catch(() => {});
+      if (row.createdBy) {
+        this.publishProjectEvent(row, row.createdBy, 'updated', { status: 'FAILED' }).catch(() => undefined);
+      }
+    }
+    return swept;
+  }
+
+  /** `GET /projects/:id/provisioning`: the setup's status and steps, for any team member. */
+  async getProvisioning(id: string, userId: string) {
+    const row = await this.prisma.project.findFirst({
+      where: { id, status: { not: 'DELETED' } },
+      select: { id: true, teamId: true, status: true, provisioningState: true, provisioningError: true },
+    });
+    if (!row) throw new NotFoundException('Project not found');
+    await this.assertTeamMember(row.teamId, userId);
+    return { id: row.id, ...publicProvisioning(row) };
+  }
+
+  /**
+   * `POST /projects/:id/provisioning/retry`: set a FAILED project up again under the same
+   * names (the failure removed everything). The same checks as a create apply.
+   */
+  async retryProvisioning(id: string, userId: string) {
+    const row = await this.prisma.project.findFirst({ where: { id, status: { not: 'DELETED' } } });
+    if (!row) throw new NotFoundException('Project not found');
+    if (row.status !== 'FAILED') {
+      throw new ConflictException({
+        code: 'PROJECT_NOT_FAILED',
+        message: row.status === 'PROVISIONING' ? 'The project is still being set up.' : 'Only a project whose setup failed can be retried.',
+      });
+    }
+    const role = await this.assertTeamMember(row.teamId, userId);
+    await requireRolePermission(this.prisma, this.logger, {
+      teamId: row.teamId,
+      userId,
+      role,
+      key: 'canCreateProjects',
+    });
+    await this.quota.assertCanCreateProject(row.teamId);
+    await this.keycloak.assertHealthy();
+
+    const prev = parseProvisioningState(row.provisioningState);
+    const plan: ProjectCreatePlan = {
+      projectId: row.id,
+      teamId: row.teamId,
+      userId,
+      importSource: 'MANUAL',
+      normalizedName: row.name,
+      description: row.description ?? undefined,
+      starter: prev?.input?.starter ?? undefined,
+      databaseType: row.databaseType as 'RELATIONAL' | 'NOSQL',
+      region: row.region,
+      dataAccess: {
+        dataApi: row.dataApiEnabled,
+        autoGrantNewTables: row.autoGrantNewTables,
+        rlsOnNewTables: row.rlsOnNewTables,
+      },
+      computeTier: 'shared',
+      needsDedicatedDb: false,
+      slug: row.slug,
+      storagePrefix: row.storagePrefix ?? null,
+      dbName: row.dbName,
+      dbUser: row.dbUser,
+      dbPassword: row.dbPassword,
+      realmName: row.keycloakRealm,
+      dbHost: this.config.get<string>('database.host')!,
+      dbPort: this.config.get<number>('database.port')!,
+    };
+    const state = initialProvisioningState(new Date(), {
+      replica: hostname(),
+      attempt: (prev?.attempt ?? 1) + 1,
+      input: prev?.input,
+    });
+    const { count } = await this.prisma.project.updateMany({
+      where: { id, status: 'FAILED' },
+      data: { status: 'PROVISIONING', provisioningError: null, provisioningState: state as any },
+    });
+    if (count === 0) throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'The project changed; reload and try again.' });
+    this.usageService.incrementProjectCount(row.teamId).catch(() => {});
+    this.startBackgroundProvisioning(plan, state, this.createTimer());
+    return { id, ...publicProvisioning({ status: 'PROVISIONING', provisioningState: state }) };
+  }
+
+  /**
+   * Deleting a FAILED project removes its row outright: there is nothing to keep in the
+   * trash. Resource cleanup runs once more in case a rollback was cut short.
+   */
+  private async removeFailedProject(project: {
+    id: string;
+    name: string;
+    slug: string;
+    teamId: string;
+    keycloakRealm: string;
+    dbName: string;
+    dbUser: string;
+    dbReadonlyUser?: string | null;
+  }, userId: string) {
+    await this.deleteProjectRealm(project.keycloakRealm);
+    await this.dropProvisionedDatabase(project, project.dbReadonlyUser);
+    await this.prisma.project.delete({ where: { id: project.id } });
+    this.logger.log(`Failed project "${project.name}" (${project.id}) deleted by user ${userId}`);
+    const memberIds = await this.teamMemberUserIds(project.teamId);
+    const actorName = await this.resolveActorName(userId);
+    await this.realtime.publish({
+      entityType: 'project',
+      action: 'deleted',
+      entityId: project.id,
+      actorUserId: userId,
+      teamId: project.teamId,
+      userIds: memberIds,
+      payload: { name: project.name, actorName },
+    });
+    return { message: 'Project deleted' };
   }
 
   /**
@@ -1530,8 +2117,12 @@ export class ProjectsService implements OnApplicationBootstrap {
     // No stored credential leaves the general read (#14): the database passwords, the service
     // key and the integration tokens. The dashboard reveals the connection credentials on
     // demand through POST /projects/:id/secrets/reveal.
-    const { folder, tags, parent, ...rest } = project;
+    const { folder, tags, parent, provisioningState: _state, provisioningError: _error, ...rest } = project;
     const safe = stripProjectSecrets(rest);
+    // A project being set up has placeholder keys: none of them leaves the API, and the
+    // setup's progress comes with the read instead (#331).
+    const settingUp = isSetupStatus(project.status);
+    if (settingUp) (safe as any).anonKey = null;
 
     const externalHost = this.config.get<string>('pgbouncer.externalHost') || project.dbHost;
     const externalPort = this.config.get<number>('pgbouncer.externalPort') || project.dbPort;
@@ -1554,6 +2145,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       ...safe,
       lastImportAt: lastImport?.createdAt ?? null,
       canManage,
+      provisioning: settingUp ? publicProvisioning(project) : null,
       // Set while the project's app still connects to the pooler without TLS (dashboard notice).
       dbTlsNoticeAt: project.dbTlsNoticeAt ?? null,
       folder,
@@ -1967,6 +2559,15 @@ export class ProjectsService implements OnApplicationBootstrap {
       !(await grantedByRole(this.prisma, project.teamId, membership.role, 'canDeleteProjects'))
     ) {
       throw new ForbiddenException('You can only delete projects you created');
+    }
+
+    // Async create (#331): a failed setup is removed outright; one still running is refused.
+    if (project.status === 'FAILED') return this.removeFailedProject(project, userId);
+    if (project.status === 'PROVISIONING') {
+      throw new ConflictException({
+        code: 'PROJECT_PROVISIONING',
+        message: 'The project is still being set up. Delete it once setup has finished or failed.',
+      });
     }
 
     const deletedName = await this.uniqueDeletedName(project.name);

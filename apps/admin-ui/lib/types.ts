@@ -122,6 +122,16 @@ export interface VercelDeployment {
   createdAt: string;
 }
 
+/** Async create (#331): the setup of a project, from `GET /projects/:id/provisioning`. */
+export type ProvisioningStepState = 'pending' | 'running' | 'done' | 'failed';
+export interface ProjectProvisioning {
+  status: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: string | null;
+  steps: Array<{ key: 'database' | 'authentication' | 'api'; label: string; state: ProvisioningStepState }>;
+}
+
 export interface Project {
   /** Single-project read: whether this user may deactivate or delete it (absent on older API). */
   canManage?: boolean;
@@ -137,8 +147,11 @@ export interface Project {
   dbHost: string;
   dbPort: number;
   keycloakRealm: string;
+  /** Null while the project is being set up (async create, #331). */
   anonKey: string;
-  status: 'ACTIVE' | 'PAUSED' | 'DELETED';
+  status: 'ACTIVE' | 'PAUSED' | 'DELETED' | 'PROVISIONING' | 'FAILED';
+  /** Setup progress while PROVISIONING or FAILED; null otherwise (absent on older API). */
+  provisioning?: ProjectProvisioning | null;
   /** Database model chosen in the New Project wizard. */
   databaseType?: 'RELATIONAL' | 'NOSQL';
   /** Max rows the Data grid loads per table (plan-gated: 1000 / 10000 / 100000). */
@@ -210,7 +223,7 @@ export interface ProjectListItem {
   name: string;
   slug: string;
   description: string | null;
-  status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED' | 'DELETED';
+  status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED' | 'DELETED' | 'PROVISIONING' | 'FAILED';
   /** Database model chosen in the New Project wizard. */
   databaseType?: 'RELATIONAL' | 'NOSQL';
   folderId: string | null;

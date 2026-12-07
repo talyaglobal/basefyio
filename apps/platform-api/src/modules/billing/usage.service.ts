@@ -279,8 +279,9 @@ export class UsageService {
         projects: {
           // Deactivated projects are frozen and must not consume the plan quota,
           // so only ACTIVE/PAUSED projects count toward projectCount. Preview
-          // branches are free and capped per parent, so they do not count either.
-          where: { status: { notIn: ['DELETED', 'DEACTIVATED'] }, parentProjectId: null },
+          // branches are free and capped per parent, so they do not count either. A PROVISIONING
+          // project holds its slot; a FAILED one does not (#331).
+          where: { status: { notIn: ['DELETED', 'DEACTIVATED', 'FAILED'] }, parentProjectId: null },
           select: { id: true, slug: true },
         },
         members: { select: { id: true } },
@@ -365,7 +366,8 @@ export class UsageService {
   async measureMau(month: string = mauMonth()): Promise<number> {
     if (!this.mau) return 0;
     const projects = await this.prisma.project.findMany({
-      where: { status: { not: 'DELETED' } },
+      // A project being set up, or whose setup failed, has no realm to count (#331).
+      where: { status: { notIn: ['DELETED', 'PROVISIONING', 'FAILED'] } },
       select: { teamId: true, keycloakRealm: true },
     });
     const realmsByTeam = new Map<string, string[]>();

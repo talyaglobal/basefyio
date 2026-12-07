@@ -40,6 +40,7 @@ import type {
   OrganizationOverview,
   OrganizationProject,
   Project,
+  ProjectProvisioning,
   ProjectActivityItem,
   ProjectArchiveImportResponse,
   CloudBackupItem,
@@ -1212,11 +1213,22 @@ export const api = {
       computeTier?: ComputeTierId;
       region?: 'eu-central';
       dataAccess?: ProjectDataAccess;
-    }) {
-      return request<Project>('/projects', {
+      starter?: string;
+    }, opts: { async?: boolean } = {}) {
+      // Async (#331): the API answers 202 with the project in PROVISIONING and finishes the
+      // setup in the background; an API with the switch off answers 201 with the ready project.
+      return request<Project>(opts.async ? '/projects?async=1' : '/projects', {
         method: 'POST',
         body: JSON.stringify(data),
       });
+    },
+    /** Setup status and steps of an async create (#331). */
+    provisioning(id: string) {
+      return request<ProjectProvisioning & { id: string }>(`/projects/${id}/provisioning`);
+    },
+    /** Set a FAILED project up again (#331). */
+    retryProvisioning(id: string) {
+      return request<ProjectProvisioning & { id: string }>(`/projects/${id}/provisioning/retry`, { method: 'POST' });
     },
     update(
       id: string,
