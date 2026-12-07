@@ -53,7 +53,8 @@ describe('FlowsService sql.read step', () => {
         update: jest.fn().mockResolvedValue({}),
       },
     };
-    const svc = new FlowsService(prisma as any, {} as any, {} as any, {} as any, { execute } as any);
+    // Constructor order: prisma, queue, projects, entitlement, redis (optional), sql (optional).
+    const svc = new FlowsService(prisma as any, {} as any, {} as any, {} as any, undefined, { execute } as any);
     return { svc, prisma };
   }
 
