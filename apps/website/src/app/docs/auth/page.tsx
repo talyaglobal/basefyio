@@ -33,7 +33,7 @@ export default function AuthDocs() {
       </p>
       <p>
         You get email &amp; password, email verification, password reset, magic
-        links, and social login (Google, GitHub) out of the box — from the SDK or
+        links, social login (Google, GitHub) and passkeys out of the box — from the SDK or
         the REST API.
       </p>
 
@@ -254,6 +254,63 @@ await bf.auth.removePasskey(keys[0].id)`}</code></pre>
         <code>DELETE /api/rest/v1/auth/passkeys/:id</code>, the last three with the user&apos;s access token.
         Authenticator apps set up on the hosted page show in Auth → MFA as &ldquo;Hosted login&rdquo;.
       </p>
+
+      {/* ── Bot protection ─────────────────────────────── */}
+      <h2 id="captcha">Bot protection (CAPTCHA)</h2>
+      <p>
+        Each project can require a CAPTCHA from its own end users, using{" "}
+        <strong>Cloudflare Turnstile</strong> or <strong>hCaptcha</strong>. It is{" "}
+        <strong>off by default</strong> and uses your own provider account.
+      </p>
+      <ol>
+        <li>Create a widget at the provider and note its <strong>site key</strong> and <strong>secret key</strong>.</li>
+        <li>Open the project → <strong>Auth → Settings → Bot protection</strong>, switch on <strong>Require a CAPTCHA</strong>, pick the provider and save both keys. The secret key is stored encrypted and is never shown again; removing it turns the protection off.</li>
+        <li>Render the provider&apos;s widget in your app with the site key and send the token it returns with each request.</li>
+      </ol>
+      <pre><code>{`// token comes from the Turnstile / hCaptcha widget; it is single-use
+await bf.auth.signUp({ email, password, captchaToken: token })
+await bf.auth.signIn({ email, password, captchaToken: token })
+await bf.auth.forgotPassword(email, { captchaToken: token })
+await bf.auth.sendMagicLink(email, { captchaToken: token })
+await bf.auth.resendVerification(email, { captchaToken: token })`}</code></pre>
+      <p>
+        On the REST API the token goes in the JSON body as <code>captchaToken</code> for{" "}
+        <code>signup</code>, <code>signin</code>, <code>signin/anonymous</code>,{" "}
+        <code>magic-link</code>, <code>forgot-password</code> and <code>verify-email/resend</code>. A
+        missing, rejected or expired token answers <code>400</code> with{" "}
+        <code>code: &quot;captcha_failed&quot;</code>. If the provider cannot be reached within five
+        seconds the request is refused as well, so the check cannot be skipped by waiting for an outage.
+      </p>
+
+      {/* ── Verify tokens elsewhere ────────────────────── */}
+      <h2 id="jwks">Verify tokens in another service</h2>
+      <p>
+        Access tokens are JWTs signed by your project&apos;s own auth realm with <strong>RS256</strong>.
+        Any service can check them without calling basefyio, using the project&apos;s public signing keys:
+      </p>
+      <pre><code>{`# Signing keys (public parts only), cached for 10 minutes. Needs the anon key.
+curl "https://api.basefyio.com/api/auth/v1/.well-known/jwks.json" \\
+  -H "apikey: YOUR_ANON_KEY"
+
+# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration`}</code></pre>
+      <p>
+        The realm name is the one in the redirect URI shown under <strong>Auth → Providers</strong>. Check
+        the signature against the key whose <code>kid</code> matches the token header, require{" "}
+        <code>RS256</code>, check that <code>iss</code> equals the realm URL and that the token has not
+        expired. The key set changes when keys are rotated, so refetch it when you meet an unknown{" "}
+        <code>kid</code> instead of pinning it forever.
+      </p>
+      <pre><code>{`import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(
+  new URL('https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs'),
+)
+const { payload } = await jwtVerify(token, jwks, {
+  issuer: 'https://auth.basefyio.com/realms/<your-realm>',
+  algorithms: ['RS256'],
+})
+// payload.sub is the user id; payload.role is 'authenticated'`}</code></pre>
 
       {/* ── Managing users ─────────────────────────────── */}
       <h2>Managing users from the dashboard</h2>

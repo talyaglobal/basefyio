@@ -580,6 +580,10 @@
   font-size: 16px;
   font-weight: 700;
   line-height: 1.45;
+  /* Dark amber on the light theme (about 7:1); the bright yellow only reads on the dark one. */
+  color: #92400e;
+}
+.dark .offer-strip-landing .offer-text {
   color: #f5b50a;
 }
 

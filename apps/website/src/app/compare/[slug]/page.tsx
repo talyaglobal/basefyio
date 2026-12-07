@@ -88,9 +88,6 @@ export default async function ComparisonPage({ params }: Params) {
               <time dateTime={c.lastUpdated}>{formatDate(c.lastUpdated)}</time>
             </p>
           )}
-          {c.quickAnswer && (
-            <p className="mt-4 text-muted-foreground">{c.intro}</p>
-          )}
         </header>
 
         <section className="mb-12 rounded-xl border border-border bg-accent/30 p-6">

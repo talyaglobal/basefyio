@@ -528,7 +528,7 @@ export function HomeMarketing() {
               database platform &mdash; so one project powers your web product,
               your mobile app and your AI.
             </p>
-            <p className="mt-4 text-base font-semibold text-amber-400">
+            <p className="mt-4 text-base font-semibold text-amber-800 dark:text-amber-400">
               basefyio handles every type of data &mdash; relational, documents,
               files, even MS Excel.
             </p>

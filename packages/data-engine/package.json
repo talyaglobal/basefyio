@@ -2,6 +2,15 @@
   "name": "@basefyio/data-engine",
   "version": "0.1.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/talyaglobal/basefyio.git",
+    "directory": "packages/data-engine"
+  },
+  "homepage": "https://github.com/talyaglobal/basefyio/tree/main/packages/data-engine",
+  "bugs": {
+    "url": "https://github.com/talyaglobal/basefyio/issues"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {

@@ -1135,7 +1135,7 @@ export default function ProjectsPage() {
             </button>
           </div>
           <Button asChild size="sm" className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
-            <Link href="/dashboard/blueprints" aria-label="Sheet to App" data-tour="projects-sheet-to-app">
+            <Link href="/dashboard/blueprints" aria-label="Sheet to App" title="Turn an Excel or CSV file into database tables for a project" data-tour="projects-sheet-to-app">
               <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">Sheet to App</span>
             </Link>
           </Button>

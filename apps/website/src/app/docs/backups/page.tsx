@@ -29,7 +29,8 @@ export default function BackupsDocs() {
         <p>
           <strong>Update 28 November 2026.</strong> basefyio moved to new infrastructure. While we
           rebuild it on the new platform, restoring a project to an exact second from the dashboard
-          is paused, and the Point-in-time recovery panel refuses new restores. Nightly backups of
+          is paused, and the Point-in-time recovery panel refuses new restores; until it is switched
+          back on, a restore lands on the nearest nightly snapshot. Nightly backups of
           active projects keep running. If you need to recover data, write to{" "}
           <a href="mailto:support@basefyio.com">support@basefyio.com</a> and we will help you right
           away. Self-hosted installations are not affected.
@@ -40,7 +41,7 @@ export default function BackupsDocs() {
       <ul>
         <li><strong>Nightly backups</strong> — taken automatically for every project; nothing to configure. The backup page of a project lists them with their health, including whether the newest one has been proven restorable.</li>
         <li><strong>Base backups and change archive</strong> — base backups run nightly and cover the whole database cluster, so they cannot be started per project. Changes are archived continuously between them.</li>
-        <li><strong>Retention</strong> — the recovery window is shown in the dashboard with its start, the point exact recovery reaches back to, the latest recoverable moment and the retention in days.</li>
+        <li><strong>Retention</strong> — every kind of backup is kept 7 days, counted from the time the backup was taken, and older copies are removed on schedule. The backup page shows when each backup was taken. The recovery window is shown in the dashboard with its start, the point exact recovery reaches back to, the latest recoverable moment and the retention in days.</li>
       </ul>
 
       <h2>Restore a backup</h2>
@@ -102,6 +103,59 @@ export default function BackupsDocs() {
         Exact recovery reaches back to the start of the continuous archive. For an earlier time the
         database is restored to the nearest snapshot instead, and the panel says so. A new project
         has no base backup until the first nightly run, so recovery becomes available after that.
+      </p>
+
+      <h2>Off-site copies</h2>
+      <p>
+        An off-site copy is a second copy of your backups in an S3-compatible bucket somewhere else,
+        so losing the host does not lose the backups. It is a platform setting that stays off until
+        the operator configures a bucket and an encryption key; the project&apos;s{" "}
+        <strong>Backup</strong> page shows whether copies are enabled and encrypted, and an{" "}
+        <strong>Off-site</strong> chip on every backup that has a copy.
+      </p>
+      <ul>
+        <li><strong>What is copied:</strong> the nightly project archives, the cluster base backups and change-log segments, and document-store backups. Each is copied right after it is made, and a nightly reconcile at 05:00 UTC copies what was missed.</li>
+        <li><strong>Encryption:</strong> copies are encrypted with AES-256-GCM before they leave the server. Nothing is uploaded unencrypted unless the operator explicitly allows it. Keep the key outside the server: without it the copies cannot be read.</li>
+        <li><strong>Retention:</strong> copies are never deleted by basefyio; the bucket&apos;s lifecycle rule decides how long they stay.</li>
+      </ul>
+      <p>
+        Self-hosting: set <code>BACKUP_ENC_KEY</code>, <code>BACKUP_S3_ENDPOINT</code>,{" "}
+        <code>BACKUP_S3_BUCKET</code>, <code>BACKUP_S3_ACCESS_KEY</code> and{" "}
+        <code>BACKUP_S3_SECRET_KEY</code> on the API. The full variable list, bucket examples and
+        how to decrypt a copy are in{" "}
+        <a href="https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md">docs/ops/backup-offsite-and-verification.md</a>.
+      </p>
+
+      <h2>Restore verification</h2>
+      <p>
+        A backup nobody has restored is a hope, so the platform restores one for you. Every Sunday
+        at 05:00 UTC it picks the project that has gone longest without a check, restores its newest
+        nightly archive into a throwaway database, compares the table row counts with the ones
+        recorded when the backup was made, deletes the throwaway database and records the result.
+        It rotates through projects, one per run, so a given project is checked every few weeks, not
+        every week.
+      </p>
+      <ul>
+        <li><strong>PASSED</strong> — no restore errors and every table and count matches.</li>
+        <li><strong>FAILED</strong> — something did not match; the details list the missing tables, mismatched counts and the first errors, and the operator is alerted.</li>
+        <li><strong>SKIPPED</strong> — no archive yet, the archive is above the size cap, or there was not enough disk space.</li>
+      </ul>
+      <p>
+        The <strong>Backup</strong> page shows the latest result and the history. Choose{" "}
+        <strong>Verify now</strong> to run the check for that project immediately (the API route is{" "}
+        <code>POST /api/projects/&#123;id&#125;/backups/verify</code>, answered with <code>202</code>).
+      </p>
+
+      <h2>Self-hosting: Kubernetes restore driver</h2>
+      <p>
+        On Docker Compose, point-in-time recovery uses base backups and archived change logs as
+        described above; <code>scripts/enable-pitr.sh</code> turns it on. A second driver exists for
+        installations that run the database on Kubernetes with CloudNativePG: it restores a single
+        project to a chosen time without touching other projects and saves a rollback copy first.
+        It is off by default and is enabled with <code>PITR_CLUSTER_MODE=on</code> on the API; new
+        restores can also be refused with <code>PITR_RESTORE_ENABLED=false</code> (the API answers{" "}
+        <code>503</code>). Details:{" "}
+        <a href="https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md">docs/ops/point-in-time-recovery.md</a>.
       </p>
 
       <h2>Good practice</h2>

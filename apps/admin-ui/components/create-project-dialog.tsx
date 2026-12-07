@@ -332,6 +332,25 @@ export function CreateProjectDialog({
     return () => { cancelled = true; };
   }, [open, view, targetTeamId]);
 
+  // Step 1: tell the user that the organization is full before they fill in the form.
+  useEffect(() => {
+    if (!open || view !== 'db-type' || !targetTeamId) return;
+    let cancelled = false;
+    api.billing
+      .usage(targetTeamId)
+      .then((u) => {
+        if (!cancelled && typeof u?.projectCount === 'number') setTeamProjectCount(u.projectCount);
+      })
+      .catch(() => { /* the server still checks */ });
+    if (publicPlans.length === 0) {
+      api.billing
+        .plans()
+        .then((plans) => { if (!cancelled && Array.isArray(plans)) setPublicPlans(plans); })
+        .catch(() => {});
+    }
+    return () => { cancelled = true; };
+  }, [open, view, targetTeamId, publicPlans.length]);
+
   useEffect(() => {
     if (!open || view !== 'create' || freePlanMaxProjects !== null) return;
     api.billing
@@ -1109,12 +1128,27 @@ export function CreateProjectDialog({
         {view === 'db-type' && (
           <>
             <DialogHeader>
-              <DialogTitle>Create Project</DialogTitle>
+              <DialogTitle>Create a new project</DialogTitle>
               <DialogDescription>
                 Step 1 of 2 — Choose how your project stores data. This
                 determines which database is provisioned for it.
               </DialogDescription>
             </DialogHeader>
+
+            {atProjectLimit && planLimits && (
+              <div
+                role="alert"
+                className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive"
+                data-testid="project-limit-reached-step1"
+              >
+                {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of {planLimits.maxProjects}{' '}
+                projects on the {planLimits.displayName} plan, so a new project cannot be created.{' '}
+                <a href="/dashboard/billing" className="font-medium underline underline-offset-2">
+                  Upgrade on Billing
+                </a>{' '}
+                or delete a project to make room.
+              </div>
+            )}
 
             <div className="space-y-3" role="radiogroup" aria-label="Database type">
               <button

@@ -230,20 +230,19 @@ export default async function Home() {
             <div className="animate-fade-in mt-7 max-w-md [animation-delay:160ms] motion-reduce:animate-none">
               <p className="font-mono text-sm text-muted-foreground">
                 database &middot; REST API &middot; auth &middot; storage
-                &middot; PITR &middot; ai assistant
+                &middot; backups &middot; ai assistant
               </p>
               <p className="mt-2 text-base text-muted-foreground">
-                &mdash; create a project and get a dedicated{" "}
+                Create a project and get a dedicated{" "}
                 SQL{" "}
-                database
-                &mdash; relational tables with full SQL, plus an optional document
+                database &mdash; relational tables with full SQL, plus an optional document
                 store &mdash; with an instant{" "}
                 <a href="https://www.openapis.org/" target="_blank" rel="noopener" className="underline decoration-dotted underline-offset-2 hover:text-foreground">REST API</a>
                 , auth, and storage. Fully
                 under your control.
               </p>
             </div>
-            <p className="animate-fade-in mt-5 text-[15px] font-semibold text-amber-400 [animation-delay:200ms] motion-reduce:animate-none">
+            <p className="animate-fade-in mt-5 text-[15px] font-semibold text-amber-800 dark:text-amber-400 [animation-delay:200ms] motion-reduce:animate-none">
               Built for developers &mdash; and friendly enough for your whole team.
             </p>
             <div className="animate-fade-in mt-8 flex flex-wrap items-center gap-3 [animation-delay:240ms] motion-reduce:animate-none">

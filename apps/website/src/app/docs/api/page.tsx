@@ -364,6 +364,43 @@ Body: {
 }
 
 Response: { columns: [...], rows: [...], rowCount, duration }`}</code></pre>
+
+      <h3>When a statement is refused</h3>
+      <p>
+        The SQL guard checks the whole script before anything runs, and answers <code>400</code> with a
+        message that names the refused pattern. Nothing from the script is executed. Common cases and the
+        way forward:
+      </p>
+      <table>
+        <thead><tr><th>Refused</th><th>Do instead</th></tr></thead>
+        <tbody>
+          <tr><td><code>CREATE EXTENSION</code></td><td>Turn the extension on under <strong>Database → Extensions</strong> and remove the line.</td></tr>
+          <tr><td><code>GRANT</code>, <code>REVOKE</code>, <code>ALTER DEFAULT PRIVILEGES</code></td><td><strong>Settings → Data access</strong> grants new tables to <code>anon</code> and <code>authenticated</code>. For your own grants, run the migration over the direct database connection, where it runs as the project owner.</td></tr>
+          <tr><td><code>SET ROLE service_role</code></td><td>Use <code>SET LOCAL ROLE service_role;</code> as the first statement of the same run. It ends with the run and bypasses row-level security, so it can seed tables that force it.</td></tr>
+          <tr><td><code>COPY</code></td><td>Use the table editor&apos;s CSV import, or <code>\copy</code> from psql over the direct connection.</td></tr>
+          <tr><td><code>CREATE TABLE</code>, <code>CREATE POLICY</code>, <code>CREATE VIEW</code> and other schema statements</td><td>Allowed for the dashboard owner and the service key, refused for a request that uses only the anon key.</td></tr>
+        </tbody>
+      </table>
+      <p>
+        A script runs as one transaction: if any statement fails, none of it is kept. Send{" "}
+        <code>&quot;separateStatements&quot;: true</code> (the SQL editor&apos;s <em>Run statements
+        separately</em> switch) to run each statement on its own; a failing statement is reported and the
+        next one still runs. A statement is stopped after 30 seconds. Full list:{" "}
+        <a href="https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md">docs/reference/sql-api.md</a>.
+      </p>
+
+      <h2>Errors to handle</h2>
+      <table>
+        <thead><tr><th>Status</th><th>Meaning</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td><code>400</code></td><td>Validation, a refused SQL statement, or a Postgres error in your SQL (the message is the database&apos;s).</td><td>Fix the request.</td></tr>
+          <tr><td><code>401</code> / <code>403</code></td><td>Missing or wrong key or token, or a key that is not allowed to do this.</td><td>Check the key and the user&apos;s token.</td></tr>
+          <tr><td><code>413</code> / <code>415</code></td><td>A storage upload is over the bucket&apos;s size limit, or its type is not allowed.</td><td>See <a href="/docs/storage">Storage</a>.</td></tr>
+          <tr><td><code>423</code></td><td>The project is <strong>deactivated</strong> (<code>code: &quot;project_deactivated&quot;</code>). REST, RPC, auth, realtime and public storage URLs all refuse, and open realtime streams are closed. Requests do not wake it.</td><td>A team member reactivates it from the dashboard; the dashboard keeps working meanwhile.</td></tr>
+          <tr><td><code>429</code></td><td>The project used its plan&apos;s request rate (<code>rate_limited</code>).</td><td>Retry after <code>Retry-After</code> seconds, with jitter.</td></tr>
+          <tr><td><code>503</code></td><td>The API is at its concurrency limit or restarting (<code>overloaded</code>).</td><td>Retry idempotent requests after <code>Retry-After</code>.</td></tr>
+        </tbody>
+      </table>
     </div>
   );
 }

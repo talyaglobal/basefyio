@@ -1181,12 +1181,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     }
   }
 
-  async function handleDropTable(name: string) {
-    if (!(await confirmDialog({ title: 'Drop table', description: `Drop table "${name}"? This will delete all data permanently.`, confirmText: 'Drop table', destructive: true }))) return;
+  async function handleDropTable(name: string, rowCount: number | null = null) {
+    const rows = rowCount && rowCount > 0 ? ` It holds ${rowCount.toLocaleString()} row${rowCount === 1 ? '' : 's'}.` : '';
+    if (!(await confirmDialog({ title: 'Delete table', description: `Delete table "${name}"? This will delete all data permanently.${rows} This cannot be undone.`, confirmText: 'Delete table', destructive: true }))) return;
     try {
       await api.projects.dropTable(projectId, name);
       droppedHereRef.current = keyOf('sql', name);
-      toast.success(`Table "${name}" dropped`);
+      toast.success(`Table "${name}" deleted`);
       setOpenTabs((prev) => prev.filter((t) => t !== keyOf('sql', name)));
       if (selected === name) {
         setSelected(null);
@@ -1767,7 +1768,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 className="text-destructive focus:text-destructive"
-                                onClick={() => handleDropTable(t.name)}
+                                onClick={() => handleDropTable(t.name, typeof t.count === 'number' ? t.count : null)}
                               >
                                 <Trash2 className="mr-2 h-3.5 w-3.5" />
                                 Delete table

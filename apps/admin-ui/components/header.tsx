@@ -409,7 +409,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               {headerTeamLabel}
             </span>
             {headerOwnerTeam?.role === 'OWNER' && (
-              <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 shrink-0 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
+              <span className="text-[10px] font-semibold text-amber-800 dark:text-amber-400 shrink-0 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
                 Owner
               </span>
             )}
@@ -481,7 +481,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         <div className="flex items-center gap-1.5">
                           <p className="truncate font-medium">{team.name}</p>
                           {team.role === 'OWNER' && (
-                            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 shrink-0 bg-amber-50 dark:bg-amber-950/40 px-1 rounded">Owner</span>
+                            <span className="text-[10px] font-semibold text-amber-800 dark:text-amber-400 shrink-0 bg-amber-50 dark:bg-amber-950/40 px-1 rounded">Owner</span>
                           )}
                           {orgUi && customerPlanLabel(team.plan, profile?.role === 'ROOT') && (
                             <span className="text-[10px] font-semibold text-primary shrink-0 bg-primary/10 px-1 rounded">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</span>

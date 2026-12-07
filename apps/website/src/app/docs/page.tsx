@@ -54,6 +54,11 @@ export default function DocsOverview() {
 
       <h3>1. Install the SDK</h3>
       <pre><code>{`npm install basefyio-js`}</code></pre>
+      <p>
+        Not using JavaScript? Clients for Python, Go, Dart / Flutter and Swift are covered under{" "}
+        <Link href={docsPath("/docs/sdk#client-libraries")}>Client libraries</Link>, with the install
+        step and a first query for each.
+      </p>
 
       <h3>2. Initialize the Client</h3>
       <pre><code>{`import { createClient } from 'basefyio-js'
@@ -101,7 +106,7 @@ console.log(data?.url)`}</code></pre>
           { href: "/docs/data-engine", icon: Database, title: "Data Engine", desc: "NoSQL document storage with schema validation and nested queries" },
           { href: "/docs/connect", icon: Link2, title: "External Access", desc: "Connect with pgAdmin, DBeaver, DataGrip, psql, or any SQL client" },
           { href: "/docs/api", icon: Server, title: "API Reference", desc: "REST endpoints for data, auth, storage, and the data engine" },
-          { href: "/docs/sdk", icon: Code, title: "SDK Reference", desc: "JavaScript/TypeScript client with typed query builders" },
+          { href: "/docs/sdk", icon: Code, title: "SDK Reference", desc: "JavaScript/TypeScript client, plus Python, Go, Dart and Swift clients" },
           { href: "/docs/cli", icon: Terminal, title: "CLI Reference", desc: "Project management, migrations, type generation" },
           { href: "/docs/mcp", icon: Bot, title: "MCP Server", desc: "Give an AI agent scoped access to your projects over the Model Context Protocol" },
           { href: "/docs/security", icon: Shield, title: "Security & RLS", desc: "Row-level security, API keys, JWT authentication" },
@@ -341,7 +346,8 @@ console.log(data?.url)`}</code></pre>
       <ul>
         <li><Link href={docsPath("/docs/data-engine")}>Data Engine guide</Link> — Learn about the NoSQL document data plane</li>
         <li><Link href={docsPath("/docs/api")}>API Reference</Link> — Complete REST API documentation</li>
-        <li><Link href={docsPath("/docs/sdk")}>SDK Reference</Link> — JavaScript/TypeScript client library</li>
+        <li><Link href={docsPath("/docs/sdk")}>SDK Reference</Link> — JavaScript/TypeScript client library and the other client libraries</li>
+        <li><Link href={docsPath("/docs/advisors")}>Advisors</Link> — Security and performance checks for your database</li>
         <li><Link href={docsPath("/docs/cli")}>CLI Reference</Link> — Command-line project management</li>
         <li><Link href={docsPath("/docs/security")}>Security & RLS</Link> — Row-level security and access control</li>
         <li><Link href={docsPath("/docs/self-hosting")}>Self-Hosting</Link> — Deploy basefyio with Docker Compose</li>
