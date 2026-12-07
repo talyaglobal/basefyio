@@ -31,6 +31,7 @@ export const DOCS_NAV_ITEMS: DocsNavItem[] = [
   { href: "/docs/cli", label: "CLI", icon: "terminal", keywords: ["command line", "bf", "basefyio init", "link", "migrate", "login"] },
   { href: "/docs/api-tokens", label: "API Tokens", icon: "key", keywords: ["bf_pat", "personal access token", "scopes", "permissions", "automation", "ci", "management api", "team restriction"] },
   { href: "/docs/mcp", label: "MCP Server", icon: "bot", keywords: ["model context protocol", "ai agent", "llm", "claude", "cursor", "tools", "api token", "bf_pat"] },
+  { href: "/docs/advisors", label: "Advisors", icon: "shield", keywords: ["advisor", "lint", "security check", "performance", "slow queries", "pg_stat_statements", "index", "rls disabled", "security definer", "security invoker", "view", "primary key"] },
   { href: "/docs/security", label: "Security & RLS", icon: "shield", keywords: ["row level security", "policies", "auth", "permissions", "rls", "api keys"] },
   { href: "/docs/self-hosting", label: "Self-Hosting", icon: "cloud", keywords: ["docker", "compose", "deploy", "self host", "on premise"] },
 ];
