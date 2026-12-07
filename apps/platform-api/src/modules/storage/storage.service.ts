@@ -895,8 +895,10 @@ export class StorageService {
       contentType: source.metaData?.['content-type'] as string | undefined,
     });
     await this.quota.assertCanUploadStorage(project.teamId, source.size);
+    const replaced = await this.statObjectIn(destPhysical, dest);
     await this.copyObjectIn(srcPhysical, src, destPhysical, dest);
     const stat = (await this.statObjectIn(destPhysical, dest)) ?? source;
+    await this.recordGrowth(project, stat.size, replaced?.size);
     const id = await this.catalog?.recordUpload(
       projectId,
       destinationBucket,
@@ -960,6 +962,7 @@ export class StorageService {
     const minioBucket = await this.ownedBucket(project, bucketName);
 
     const objectName = path.replace(/^\/+/, '');
+    const replaced = await this.statObjectIn(minioBucket, objectName);
 
     await this.client.putObject(minioBucket, objectName, buffer, buffer.length, {
       'Content-Type': contentType,
@@ -969,6 +972,7 @@ export class StorageService {
     this.logger.log(`Uploaded "${objectName}" to "${minioBucket}"`);
 
     const stat = await this.client.statObject(minioBucket, objectName);
+    await this.recordGrowth(project, stat.size, replaced?.size);
     const id = await this.catalog?.recordUpload(projectId, bucketName, objectName, stat, contentType, undefined);
     return {
       name: objectName,
@@ -1023,6 +1027,7 @@ export class StorageService {
     // the streaming path cannot upload an empty stream.
     const empty = knownEmpty && size === 0;
     if (empty) body.destroy();
+    const replaced = await this.statObjectIn(minioBucket, objectName);
     await this.client.putObject(minioBucket, objectName, empty ? Buffer.alloc(0) : body, empty ? 0 : (declared as number), {
       'Content-Type': contentType,
       ...meta,
@@ -1037,6 +1042,7 @@ export class StorageService {
         `Upload of "${objectName}" stored ${stat.size} bytes, expected ${empty ? 0 : declared}`,
       );
     }
+    await this.recordGrowth(project, stat.size, replaced?.size);
     const id = await this.catalog?.recordUpload(projectId, bucketName, objectName, stat, contentType, meta);
     return {
       name: objectName,
@@ -1227,6 +1233,15 @@ export class StorageService {
   }
 
   /** `statObject` that answers null for a missing key instead of throwing. */
+  /**
+   * Add what an upload grew the project by to its stored storage figure, so the
+   * next quota check counts it (#322). Replacing an object counts only the growth.
+   */
+  async recordGrowth(project: { id: string; teamId: string }, storedBytes: number, replacedBytes?: number): Promise<void> {
+    const growth = storedBytes - (replacedBytes ?? 0);
+    if (growth > 0) await this.quota.recordStoredBytes(project.id, project.teamId, growth);
+  }
+
   async statObjectIn(minioBucket: string, key: string): Promise<Minio.BucketItemStat | null> {
     try {
       return await this.client.statObject(minioBucket, key);

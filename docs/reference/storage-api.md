@@ -55,6 +55,12 @@ existing files readable, and a rename inside the bucket is not re-checked. The p
 per-request ceiling (`STORAGE_MAX_UPLOAD_MB`, resumable: `STORAGE_RESUMABLE_MAX_MB`) still apply, so the
 strictest limit wins. S3 access keys write to the storage host directly and are not held to bucket limits.
 
+The plan's storage quota (402 `Storage limit exceeded`) counts every upload through the API the moment it
+is stored (dashboard, REST, resumable sessions, copies; a replaced object counts only what it grew by), so
+the organization cannot pass the limit between two storage measurements. The measured total (every six
+hours, and when a project's Overview card is older than ten minutes) then replaces the running figure.
+Projects in the trash or deactivated do not count toward it.
+
 ```bash
 curl -s -X PATCH "$API/buckets/avatars" -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
   -d '{"fileSizeLimit":"5MB","allowedMimeTypes":["image/png","image/jpeg","image/webp"]}'

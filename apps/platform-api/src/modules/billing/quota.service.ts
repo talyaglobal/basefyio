@@ -93,6 +93,20 @@ export class QuotaService {
     }
   }
 
+  /**
+   * Count bytes just stored in a project's buckets toward the quota right away (#322).
+   * Without this the total only moved when storage was measured, so a free
+   * organization could upload far past its limit between two measurements.
+   * Best effort: the upload has already succeeded.
+   */
+  async recordStoredBytes(projectId: string, teamId: string, bytes: number): Promise<void> {
+    try {
+      await this.usage.addStorageBytes(projectId, teamId, bytes);
+    } catch {
+      // The next measurement still counts the object.
+    }
+  }
+
   async assertCanInviteMember(teamId: string): Promise<void> {
     const { plan, usage } = await this.getTeamPlanAndUsage(teamId);
 
