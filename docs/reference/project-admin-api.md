@@ -143,7 +143,8 @@ keys are not valid until it is `ACTIVE`.
 In the dashboard, a project that is being set up opens on a "Setting up your project" page that
 lists the three steps and refreshes every 2 seconds; it switches to the normal project view when
 the project is `ACTIVE`, and shows the reason with **Retry setup** and **Delete project** when it
-is `FAILED`.
+is `FAILED`. The New project dialog asks for async mode and opens that page as soon as the
+project is accepted; the projects list marks such projects **Provisioning** or **Setup failed**.
 
 Dedicated compute sizes are always created synchronously: a request for async mode with a
 dedicated `computeTier` answers 201 with the ready project. While async mode is switched off on

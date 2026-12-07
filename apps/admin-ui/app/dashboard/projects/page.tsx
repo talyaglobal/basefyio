@@ -91,12 +91,17 @@ const STATUS_COLORS: Record<string, string> = {
   PAUSED: 'status-paused',
   DEACTIVATED: 'status-deactivated',
   DELETED: 'status-deleted',
+  // Async create (#331): being set up, or the setup failed.
+  PROVISIONING: 'status-pending',
+  FAILED: 'status-deleted',
 };
 const STATUS_DOT: Record<string, string> = {
   ACTIVE: 'bg-teal-500',
   PAUSED: 'bg-amber-500',
   DEACTIVATED: 'bg-slate-400',
   DELETED: 'bg-red-500',
+  PROVISIONING: 'bg-sky-500 animate-pulse',
+  FAILED: 'bg-red-500',
 };
 const COLORS = [
   '#1d4ed8', '#2563eb', '#0ea5e9', '#06b6d4', '#10b981',
