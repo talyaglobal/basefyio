@@ -172,6 +172,22 @@ describe('normalizeApiPath (what the usage middleware counts)', () => {
     expect(usage.trackApiRequest).toHaveBeenCalledWith('t1', 'p1');
   });
 
+  it('bills the project of the API key, not a project the caller names in x-project-id (#334)', async () => {
+    const prisma = {
+      project: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'victim', teamId: 't-victim' }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'own', teamId: 't-own' }),
+      },
+    } as any;
+    const usage = { trackApiRequest: jest.fn().mockResolvedValue(undefined), trackBandwidth: jest.fn().mockResolvedValue(undefined) } as any;
+    const mw = new UsageTrackingMiddleware(prisma, usage);
+    clearInterval((mw as any).evictionTimer);
+    const req = { originalUrl: '/api/rest/v1/t', url: '/api/rest/v1/t', headers: { apikey: 'anon-own', 'x-project-id': 'victim' } } as any;
+    await mw.use(req, { write: jest.fn(), end: jest.fn() } as any, jest.fn());
+    expect(usage.trackApiRequest).toHaveBeenCalledWith('t-own', 'own');
+    expect(prisma.project.findUnique).not.toHaveBeenCalled();
+  });
+
   function egressHarness() {
     const prisma = { project: { findUnique: jest.fn().mockResolvedValue({ id: 'p1', teamId: 't1' }) } } as any;
     const usage = { trackApiRequest: jest.fn().mockResolvedValue(undefined), trackBandwidth: jest.fn().mockResolvedValue(undefined) } as any;

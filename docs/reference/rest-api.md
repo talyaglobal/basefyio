@@ -46,6 +46,11 @@ dialect for a raw HTTP client, send `X-Basefyio-Compat: postgrest` (or set
 without it the request is `anon`. The service key runs as `service_role`, which bypasses RLS,
 and must never leave your server. This API is exempt from the per-IP rate limit.
 
+The key alone names the project; no other header is needed. An `x-project-id` header is
+optional, and when sent it must be the key's own project id: another id, or an empty value,
+answers `400` (`x-project-id does not match the API key`), so a key mixed up with another
+project's id shows up at once. Usage is always counted against the key's project.
+
 ## Routes
 
 | Method | Path | Tier | Purpose |
