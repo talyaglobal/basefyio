@@ -110,4 +110,12 @@ export class CreateProjectDto {
   @IsOptional()
   @IsIn([...STARTER_KEYS])
   starter?: StarterKey;
+
+  /**
+   * `true`: answer 202 with the project in status PROVISIONING and finish the setup in the
+   * background (#331). Same as `?async=1`. Omitted: the create answers when the project is ready.
+   */
+  @IsOptional()
+  @IsBoolean()
+  async?: boolean;
 }

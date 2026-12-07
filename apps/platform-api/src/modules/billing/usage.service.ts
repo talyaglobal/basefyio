@@ -236,8 +236,9 @@ export class UsageService {
         projects: {
           // Deactivated projects are frozen and must not consume the plan quota,
           // so only ACTIVE/PAUSED projects count toward projectCount. Preview
-          // branches are free and capped per parent, so they do not count either.
-          where: { status: { notIn: ['DELETED', 'DEACTIVATED'] }, parentProjectId: null },
+          // branches are free and capped per parent, so they do not count either. A PROVISIONING
+          // project holds its slot; a FAILED one does not (#331).
+          where: { status: { notIn: ['DELETED', 'DEACTIVATED', 'FAILED'] }, parentProjectId: null },
           select: { id: true, slug: true },
         },
         members: { select: { id: true } },

@@ -17,6 +17,7 @@ import { Pool } from 'pg';
 import { randomBytes, randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { hostname } from 'os';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
@@ -82,7 +83,22 @@ import {
 } from './project-deletion-records';
 import { isStarterKey, starterSql, starterTables, type StarterKey } from './sql/starter-templates';
 import { timeSteps, type StepTimer } from './project-create-timing';
-import type { ProvisioningStepKey, ProvisioningStepState } from './project-provisioning-state';
+import {
+  completedState,
+  failedState,
+  initialProvisioningState,
+  isProvisioningStuck,
+  isSetupStatus,
+  parseProvisioningState,
+  provisioningErrorMessage,
+  publicProvisioning,
+  withStep,
+  PROVISIONING_DEDUPE_WINDOW_MS,
+  PROVISIONING_STUCK_MESSAGE,
+  type ProvisioningStateDoc,
+  type ProvisioningStepKey,
+  type ProvisioningStepState,
+} from './project-provisioning-state';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH';
 
@@ -744,6 +760,380 @@ export class ProjectsService implements OnApplicationBootstrap {
         ...extra,
       },
     });
+  }
+
+  /* ─────────────────────── Async create (#287, #331) ─────────────────────── */
+
+  /**
+   * Whether `POST /projects?async=1` may answer 202. Off unless `PROJECT_ASYNC_CREATE` is
+   * `on`/`true`/`1`: a request for async mode is then served synchronously (201), exactly as
+   * before. The switch exists because the PROVISIONING and FAILED statuses are new: an older
+   * API image cannot read rows that carry them.
+   */
+  isAsyncCreateEnabled(): boolean {
+    return /^(1|true|on|yes)$/i.test(String(process.env.PROJECT_ASYNC_CREATE ?? '').trim());
+  }
+
+  /**
+   * Async create. The cheap checks run now (name, membership, permission, quota, compute
+   * size, password, Keycloak health); the row is saved as PROVISIONING and counts toward the
+   * plan; the database and the realm are set up in the background on this replica. A second
+   * request for the same name by the same user while the first is still setting up answers
+   * with that project instead of creating another.
+   *
+   * Dedicated compute and imports keep the synchronous path (`accepted: false`).
+   */
+  async createAsync(
+    dto: CreateProjectDto & { teamId: string },
+    userId: string,
+  ): Promise<{ project: any; accepted: boolean; existing?: boolean }> {
+    const computeTier = dto.computeTier ?? 'shared';
+    if (!this.isAsyncCreateEnabled() || computeTier !== 'shared') {
+      return { project: await this.create(dto, userId), accepted: false };
+    }
+
+    const name = dto.name?.trim();
+    if (name) {
+      const existing = await this.prisma.project.findFirst({
+        where: {
+          teamId: dto.teamId,
+          createdBy: userId,
+          status: 'PROVISIONING',
+          name: { equals: name, mode: 'insensitive' },
+          createdAt: { gte: new Date(Date.now() - PROVISIONING_DEDUPE_WINDOW_MS) },
+        },
+      });
+      if (existing) return { project: existing, accepted: true, existing: true };
+    }
+
+    const timer = this.createTimer();
+    let plan: ProjectCreatePlan;
+    try {
+      plan = await this.planProjectCreate(dto, userId, 'MANUAL', undefined, timer);
+    } catch (err) {
+      this.logger.log(timer.summary('project-create timings (async, refused)'));
+      throw err;
+    }
+
+    const state = initialProvisioningState(new Date(), {
+      replica: hostname(),
+      input: { starter: dto.starter ?? null },
+    });
+    const placeholder = () => `provisioning_${randomBytes(24).toString('hex')}`;
+    const project = await timer.step('project_row', () =>
+      this.prisma.project.create({
+        data: {
+          ...this.projectRowData(plan),
+          status: 'PROVISIONING',
+          // Replaced by the real keys when the realm exists; never accepted by the key guard
+          // (it serves ACTIVE and PAUSED projects only).
+          anonKey: placeholder(),
+          serviceKey: placeholder(),
+          provisioningState: state as any,
+        },
+      }),
+    );
+    this.usageService.incrementProjectCount(plan.teamId).catch(() => {});
+    this.publishProjectEvent(project, userId, 'created', { status: 'PROVISIONING' }).catch(() => undefined);
+    this.logger.log(`Project "${project.name}" accepted for async setup (${project.id})`);
+
+    this.startBackgroundProvisioning(plan, state, timer);
+    return { project, accepted: true };
+  }
+
+  /** Projects this replica is setting up right now. */
+  private readonly provisioningInflight = new Set<string>();
+
+  /** Resolves when every background setup of this replica has settled (tests, shutdown). */
+  private provisioningRuns = new Map<string, Promise<void>>();
+
+  private startBackgroundProvisioning(plan: ProjectCreatePlan, state: ProvisioningStateDoc, timer: StepTimer): void {
+    this.provisioningInflight.add(plan.projectId);
+    const run = this.runBackgroundProvisioning(plan, state, timer)
+      .catch((err: any) =>
+        this.logger.error(`Async setup of ${plan.projectId} ended with an error: ${err?.message ?? err}`, err?.stack),
+      )
+      .finally(() => {
+        this.provisioningInflight.delete(plan.projectId);
+        this.provisioningRuns.delete(plan.projectId);
+        this.logger.log(timer.summary('project-create timings (async)'));
+      });
+    this.provisioningRuns.set(plan.projectId, run);
+  }
+
+  /** The background run for one project, if this replica has one (tests). */
+  provisioningRunFor(projectId: string): Promise<void> | undefined {
+    return this.provisioningRuns.get(projectId);
+  }
+
+  private async runBackgroundProvisioning(
+    plan: ProjectCreatePlan,
+    initial: ProvisioningStateDoc,
+    timer: StepTimer,
+  ): Promise<void> {
+    const id = plan.projectId;
+    let doc = initial;
+    // State writes are serialised so a late write never overwrites a newer one, and they
+    // only touch a row that is still PROVISIONING.
+    let writes: Promise<void> = Promise.resolve();
+    const save = (next: ProvisioningStateDoc): Promise<void> => {
+      doc = next;
+      const snapshot = doc;
+      writes = writes
+        .then(() =>
+          this.prisma.project.updateMany({
+            where: { id, status: 'PROVISIONING' },
+            data: { provisioningState: snapshot as any },
+          }),
+        )
+        .then(
+          () => undefined,
+          (err: any) => this.logger.warn(`Setup state of ${id} not recorded: ${err?.message ?? err}`),
+        );
+      return writes;
+    };
+
+    let res: ProvisionedResources;
+    try {
+      res = await this.provisionProjectResources(plan, timer, (step, to) => void save(withStep(doc, step, to, new Date())));
+    } catch (err) {
+      // provisionProjectResources removed everything it created before it threw.
+      await writes;
+      await this.markProvisioningFailed(plan, doc, err);
+      return;
+    }
+
+    await save(withStep(doc, 'api', 'running', new Date()));
+    let flipped = 0;
+    try {
+      const out = await timer.step('activate', () =>
+        this.prisma.project.updateMany({
+          where: { id, status: 'PROVISIONING' },
+          data: {
+            ...this.provisionedRowData(plan, res),
+            status: 'ACTIVE',
+            provisioningState: completedState(doc, new Date()) as any,
+            provisioningError: null,
+          },
+        }),
+      );
+      flipped = out.count;
+    } catch (err) {
+      await this.rollbackProvisioned(plan, res);
+      await this.markProvisioningFailed(plan, withStep(doc, 'api', 'failed', new Date()), err);
+      return;
+    }
+    if (flipped === 0) {
+      // The sweep failed it, or someone deleted it, while it was being set up: what this
+      // run created has no row to belong to.
+      this.logger.warn(`Project ${id} left PROVISIONING during its setup; removing what the setup created`);
+      await this.rollbackProvisioned(plan, res);
+      return;
+    }
+
+    await this.finishProjectCreate(
+      plan,
+      { id, name: plan.normalizedName, slug: plan.slug, teamId: plan.teamId },
+      res.adminTarget,
+      timer,
+      { publishCreated: false },
+    );
+  }
+
+  /** Removes a finished setup that has no row to belong to: the realm, then the database side. */
+  private async rollbackProvisioned(plan: ProjectCreatePlan, res: ProvisionedResources): Promise<void> {
+    await this.deleteProjectRealm(plan.realmName);
+    await this.dropProvisionedDatabase(plan, res.companion?.user);
+  }
+
+  private async markProvisioningFailed(
+    plan: { projectId: string; teamId: string; userId: string; normalizedName: string; slug: string },
+    doc: ProvisioningStateDoc,
+    err: unknown,
+  ): Promise<void> {
+    const message = provisioningErrorMessage(err);
+    this.logger.error(`Async setup of "${plan.normalizedName}" (${plan.projectId}) failed: ${(err as any)?.message ?? err}`);
+    const { count } = await this.prisma.project.updateMany({
+      where: { id: plan.projectId, status: 'PROVISIONING' },
+      data: {
+        status: 'FAILED',
+        provisioningError: message,
+        provisioningState: failedState(doc, message, new Date()) as any,
+      },
+    });
+    if (count === 0) return;
+    // A failed project does not hold a plan slot.
+    this.usageService.decrementProjectCount(plan.teamId).catch(() => {});
+    this.publishProjectEvent(
+      { id: plan.projectId, name: plan.normalizedName, slug: plan.slug, teamId: plan.teamId },
+      plan.userId,
+      'updated',
+      { status: 'FAILED' },
+    ).catch(() => undefined);
+  }
+
+  /**
+   * Cron leader, every minute: a project PROVISIONING for longer than ten minutes lost its
+   * replica. It is marked FAILED with a clear reason and everything that may have been
+   * created for it (realm, database, owner role, read-only role) is removed.
+   */
+  @Cron(CronExpression.EVERY_MINUTE)
+  async sweepStuckProvisioning(now: Date = new Date()): Promise<number> {
+    let rows: Array<any>;
+    try {
+      rows = await this.prisma.project.findMany({
+        where: { status: 'PROVISIONING' },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          teamId: true,
+          createdBy: true,
+          keycloakRealm: true,
+          dbName: true,
+          dbUser: true,
+          dbReadonlyUser: true,
+          status: true,
+          updatedAt: true,
+          provisioningState: true,
+        },
+        take: 100,
+      });
+    } catch (err: any) {
+      this.logger.warn(`Provisioning sweep skipped: ${err?.message ?? err}`);
+      return 0;
+    }
+    let swept = 0;
+    for (const row of rows) {
+      if (!isProvisioningStuck(row, now)) continue;
+      const doc = parseProvisioningState(row.provisioningState) ?? initialProvisioningState(row.updatedAt);
+      const { count } = await this.prisma.project.updateMany({
+        where: { id: row.id, status: 'PROVISIONING' },
+        data: {
+          status: 'FAILED',
+          provisioningError: PROVISIONING_STUCK_MESSAGE,
+          provisioningState: failedState(doc, PROVISIONING_STUCK_MESSAGE, now) as any,
+        },
+      });
+      if (count === 0) continue;
+      swept++;
+      this.logger.warn(`Provisioning sweep: "${row.name}" (${row.id}) was stuck; marked FAILED, removing its resources`);
+      await this.deleteProjectRealm(row.keycloakRealm);
+      await this.dropProvisionedDatabase(row, row.dbReadonlyUser);
+      this.usageService.decrementProjectCount(row.teamId).catch(() => {});
+      if (row.createdBy) {
+        this.publishProjectEvent(row, row.createdBy, 'updated', { status: 'FAILED' }).catch(() => undefined);
+      }
+    }
+    return swept;
+  }
+
+  /** `GET /projects/:id/provisioning`: the setup's status and steps, for any team member. */
+  async getProvisioning(id: string, userId: string) {
+    const row = await this.prisma.project.findFirst({
+      where: { id, status: { not: 'DELETED' } },
+      select: { id: true, teamId: true, status: true, provisioningState: true, provisioningError: true },
+    });
+    if (!row) throw new NotFoundException('Project not found');
+    await this.assertTeamMember(row.teamId, userId);
+    return { id: row.id, ...publicProvisioning(row) };
+  }
+
+  /**
+   * `POST /projects/:id/provisioning/retry`: set a FAILED project up again under the same
+   * names (the failure removed everything). The same checks as a create apply.
+   */
+  async retryProvisioning(id: string, userId: string) {
+    const row = await this.prisma.project.findFirst({ where: { id, status: { not: 'DELETED' } } });
+    if (!row) throw new NotFoundException('Project not found');
+    if (row.status !== 'FAILED') {
+      throw new ConflictException({
+        code: 'PROJECT_NOT_FAILED',
+        message: row.status === 'PROVISIONING' ? 'The project is still being set up.' : 'Only a project whose setup failed can be retried.',
+      });
+    }
+    const role = await this.assertTeamMember(row.teamId, userId);
+    await requireRolePermission(this.prisma, this.logger, {
+      teamId: row.teamId,
+      userId,
+      role,
+      key: 'canCreateProjects',
+    });
+    await this.quota.assertCanCreateProject(row.teamId);
+    await this.keycloak.assertHealthy();
+
+    const prev = parseProvisioningState(row.provisioningState);
+    const plan: ProjectCreatePlan = {
+      projectId: row.id,
+      teamId: row.teamId,
+      userId,
+      importSource: 'MANUAL',
+      normalizedName: row.name,
+      description: row.description ?? undefined,
+      starter: prev?.input?.starter ?? undefined,
+      databaseType: row.databaseType as 'RELATIONAL' | 'NOSQL',
+      region: row.region,
+      dataAccess: {
+        dataApi: row.dataApiEnabled,
+        autoGrantNewTables: row.autoGrantNewTables,
+        rlsOnNewTables: row.rlsOnNewTables,
+      },
+      computeTier: 'shared',
+      needsDedicatedDb: false,
+      slug: row.slug,
+      storagePrefix: row.storagePrefix ?? null,
+      dbName: row.dbName,
+      dbUser: row.dbUser,
+      dbPassword: row.dbPassword,
+      realmName: row.keycloakRealm,
+      dbHost: this.config.get<string>('database.host')!,
+      dbPort: this.config.get<number>('database.port')!,
+    };
+    const state = initialProvisioningState(new Date(), {
+      replica: hostname(),
+      attempt: (prev?.attempt ?? 1) + 1,
+      input: prev?.input,
+    });
+    const { count } = await this.prisma.project.updateMany({
+      where: { id, status: 'FAILED' },
+      data: { status: 'PROVISIONING', provisioningError: null, provisioningState: state as any },
+    });
+    if (count === 0) throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'The project changed; reload and try again.' });
+    this.usageService.incrementProjectCount(row.teamId).catch(() => {});
+    this.startBackgroundProvisioning(plan, state, this.createTimer());
+    return { id, ...publicProvisioning({ status: 'PROVISIONING', provisioningState: state }) };
+  }
+
+  /**
+   * Deleting a FAILED project removes its row outright: there is nothing to keep in the
+   * trash. Resource cleanup runs once more in case a rollback was cut short.
+   */
+  private async removeFailedProject(project: {
+    id: string;
+    name: string;
+    slug: string;
+    teamId: string;
+    keycloakRealm: string;
+    dbName: string;
+    dbUser: string;
+    dbReadonlyUser?: string | null;
+  }, userId: string) {
+    await this.deleteProjectRealm(project.keycloakRealm);
+    await this.dropProvisionedDatabase(project, project.dbReadonlyUser);
+    await this.prisma.project.delete({ where: { id: project.id } });
+    this.logger.log(`Failed project "${project.name}" (${project.id}) deleted by user ${userId}`);
+    const memberIds = await this.teamMemberUserIds(project.teamId);
+    const actorName = await this.resolveActorName(userId);
+    await this.realtime.publish({
+      entityType: 'project',
+      action: 'deleted',
+      entityId: project.id,
+      actorUserId: userId,
+      teamId: project.teamId,
+      userIds: memberIds,
+      payload: { name: project.name, actorName },
+    });
+    return { message: 'Project deleted' };
   }
 
   /**
@@ -1723,8 +2113,12 @@ export class ProjectsService implements OnApplicationBootstrap {
     // No stored credential leaves the general read (#14): the database passwords, the service
     // key and the integration tokens. The dashboard reveals the connection credentials on
     // demand through POST /projects/:id/secrets/reveal.
-    const { folder, tags, parent, ...rest } = project;
+    const { folder, tags, parent, provisioningState: _state, provisioningError: _error, ...rest } = project;
     const safe = stripProjectSecrets(rest);
+    // A project being set up has placeholder keys: none of them leaves the API, and the
+    // setup's progress comes with the read instead (#331).
+    const settingUp = isSetupStatus(project.status);
+    if (settingUp) (safe as any).anonKey = null;
 
     const externalHost = this.config.get<string>('pgbouncer.externalHost') || project.dbHost;
     const externalPort = this.config.get<number>('pgbouncer.externalPort') || project.dbPort;
@@ -1747,6 +2141,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       ...safe,
       lastImportAt: lastImport?.createdAt ?? null,
       canManage,
+      provisioning: settingUp ? publicProvisioning(project) : null,
       // Set while the project's app still connects to the pooler without TLS (dashboard notice).
       dbTlsNoticeAt: project.dbTlsNoticeAt ?? null,
       folder,
@@ -2089,6 +2484,15 @@ export class ProjectsService implements OnApplicationBootstrap {
       !(await grantedByRole(this.prisma, project.teamId, membership.role, 'canDeleteProjects'))
     ) {
       throw new ForbiddenException('You can only delete projects you created');
+    }
+
+    // Async create (#331): a failed setup is removed outright; one still running is refused.
+    if (project.status === 'FAILED') return this.removeFailedProject(project, userId);
+    if (project.status === 'PROVISIONING') {
+      throw new ConflictException({
+        code: 'PROJECT_PROVISIONING',
+        message: 'The project is still being set up. Delete it once setup has finished or failed.',
+      });
     }
 
     const deletedName = await this.uniqueDeletedName(project.name);
