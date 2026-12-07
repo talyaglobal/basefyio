@@ -323,7 +323,8 @@ export class UsageService {
   async measureMau(month: string = mauMonth()): Promise<number> {
     if (!this.mau) return 0;
     const projects = await this.prisma.project.findMany({
-      where: { status: { not: 'DELETED' } },
+      // A project being set up, or whose setup failed, has no realm to count (#331).
+      where: { status: { notIn: ['DELETED', 'PROVISIONING', 'FAILED'] } },
       select: { teamId: true, keycloakRealm: true },
     });
     const realmsByTeam = new Map<string, string[]>();

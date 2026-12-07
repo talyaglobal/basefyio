@@ -133,7 +133,7 @@ A setup that has not finished after 10 minutes is marked `FAILED` with
 `Setup did not finish within 10 minutes. Everything created for it was removed. Retry or delete
 the project.`
 
-A `PROVISIONING` project counts toward the plan's project limit; a `FAILED` one does not.
+A `PROVISIONING` project counts toward the plan's project limit; a `FAILED` one does not. Monthly active users are not measured for either until the project is `ACTIVE`.
 Repeating the same create (same name, same user) while the first is still being set up answers
 202 with that project and `"existing": true` instead of creating a second one. While a project
 is `PROVISIONING` or `FAILED`, its other routes answer **409** with `code: "PROJECT_PROVISIONING"`
