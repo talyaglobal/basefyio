@@ -13,10 +13,28 @@ The API speaks two dialects, chosen per request:
 - **PostgREST** — what supabase-js and postgrest-js expect: bare arrays, `Content-Range`,
   `Prefer:` hints, 201/204, 406 for `.single()`, errors `{ code, message, details, hint }`.
   A request is served this way when it carries any of `X-Client-Info: supabase-*` /
-  `postgrest-*`, `Accept-Profile`, `Content-Profile`, an `Accept: application/vnd.pgrst.*`
-  media type, or the explicit opt-in `X-Basefyio-Compat: postgrest`. supabase-js and
-  postgrest-js always send the first two, so pointing one at `https://<api>/api` just
-  works. `REST_SUPABASE_COMPAT=off|always` on the server disables or forces it.
+  `postgrest-*`, `Accept-Profile`, `Content-Profile`, or an `Accept: application/vnd.pgrst.*`
+  media type. supabase-js and postgrest-js always send the first two, so pointing one at
+  `https://<api>/api` just works. `REST_SUPABASE_COMPAT=off|always` on the server disables or
+  forces it.
+
+**Choosing the dialect explicitly.** Detection depends on headers that custom fetch wrappers
+and server-side fetches may drop or rewrite, so the dialect can also be named:
+
+| How | Value | Effect |
+|---|---|---|
+| `X-Basefyio-Compat` header | `postgrest` or `platform` | wins over detection |
+| `compat` query parameter | `postgrest` or `platform` | same, for a client that cannot set headers; removed before the filters are read |
+
+The header wins over the query parameter; the server switch wins over both. Any other value is
+ignored (a real column named `compat` keeps working as a filter: `?compat=eq.1`). Every
+`/api/rest/v1` response carries `X-Basefyio-Dialect: postgrest` or `platform`, exposed to
+browsers through CORS, so a client can check which one answered.
+
+```
+GET /api/rest/v1/todos?select=*&compat=postgrest     -> [ {...}, ... ]
+GET /api/rest/v1/todos?select=*                       -> { "data": [ ... ], "count": 2 }
+```
 
 The sections below describe the platform dialect first and the PostgREST differences after.
 

@@ -19,7 +19,7 @@ import {
   API_KEY_SCOPE_KEY,
   ApiKeyScope,
 } from '../decorators/api-key-scope.decorator';
-import { isSupabaseCompat } from '../../modules/projects/postgrest/compat';
+import { COMPAT_QUERY_PARAM, DIALECT_HEADER, explicitDialect, isSupabaseCompat } from '../../modules/projects/postgrest/compat';
 import { hashSecretKey, isSecretKey } from '../utils/secret-keys';
 import { MauTracker } from '../../modules/billing/mau-tracker.service';
 import { CustomDomainsService } from '../../modules/custom-domains/custom-domains.service';
@@ -283,7 +283,13 @@ export class ApiKeyGuard implements CanActivate {
     request.apiKeyPayload = payload;
     // Decided once here, where every admitted request passes, so the data-plane
     // controller and its error filter agree on the dialect the caller speaks.
-    request.supabaseCompat = isSupabaseCompat(request.headers ?? {});
+    request.supabaseCompat = isSupabaseCompat(request.headers ?? {}, process.env, request.query);
+    // `?compat=postgrest|platform` chose the dialect; it is not a column filter, so it
+    // leaves the query here and no data route reads it as one (#327).
+    if (request.query && explicitDialect({}, request.query)) delete request.query[COMPAT_QUERY_PARAM];
+    if (typeof request.res?.setHeader === 'function' && /\/rest\/v1\//.test(String(request.originalUrl ?? request.url ?? ''))) {
+      request.res.setHeader(DIALECT_HEADER, request.supabaseCompat ? 'postgrest' : 'platform');
+    }
     this.assertScope(context, request, payload);
     return true;
   }

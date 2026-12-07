@@ -1384,6 +1384,20 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
             </li>
           </ul>
         </div>
+
+        <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm" data-testid="rest-dialect-note">
+          <p className="font-medium">Response format</p>
+          <p className="mt-1 text-muted-foreground">
+            By default a read answers <code className="text-xs">{'{ data, count }'}</code>. PostgREST
+            clients (supabase-js, postgrest-js) get bare arrays, <code className="text-xs">Content-Range</code>{' '}
+            and PostgREST errors; they are recognised by their <code className="text-xs">X-Client-Info</code> or{' '}
+            <code className="text-xs">Accept-Profile</code> header. To choose the format yourself, send{' '}
+            <code className="text-xs">X-Basefyio-Compat: postgrest</code> (or <code className="text-xs">platform</code>),
+            or add <code className="text-xs">?compat=postgrest</code> to the URL when a fetch wrapper drops
+            headers. Every response says which format answered in{' '}
+            <code className="text-xs">X-Basefyio-Dialect</code>.
+          </p>
+        </div>
       </section>
 
       {/* Authentication */}

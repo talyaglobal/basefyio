@@ -85,6 +85,8 @@ async function bootstrap() {
       'prefer',
       'x-client-info',
       'x-supabase-api-version',
+      // explicit REST dialect choice (#327); a browser could not send it before
+      'x-basefyio-compat',
       // postgrest-js: schema selection, ranges, retries
       'accept-profile',
       'content-profile',
@@ -110,6 +112,8 @@ async function bootstrap() {
       'Preference-Applied',
       'Location',
       'X-Supabase-Api-Version',
+      // which REST dialect answered (#327)
+      'X-Basefyio-Dialect',
       'Upload-Offset',
       'Upload-Length',
       'Tus-Resumable',
