@@ -153,7 +153,8 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
         links: [
           { title: "Documentation home", url: "/docs", note: "Start here" },
           { title: "REST API reference", url: "/docs/api", note: "Endpoints, auth, and query syntax" },
-          { title: "JavaScript/TypeScript SDK", url: "/docs/sdk", note: "basefyio-js client" },
+          { title: "SDK and client libraries", url: "/docs/sdk", note: "basefyio-js, plus Python, Go, Dart and Swift clients" },
+          { title: "Advisors", url: "/docs/advisors", note: "Security and performance checks and slow queries" },
           { title: "CLI reference", url: "/docs/cli", note: "The basefyio command-line tool" },
         ],
       },
