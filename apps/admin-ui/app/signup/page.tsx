@@ -89,6 +89,14 @@ function SignupForm() {
     lastName: '',
   });
   const [accepted, setAccepted] = useState(false);
+  // Re-evaluated on every render, so editing a field back to invalid disables Sign up again.
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim());
+  const passwordValid =
+    form.password.length >= 8 &&
+    /[a-z]/.test(form.password) &&
+    /[A-Z]/.test(form.password) &&
+    /[0-9]/.test(form.password) &&
+    /[^A-Za-z0-9]/.test(form.password);
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<string | null>(null);
   const [providers, setProviders] = useState<string[]>(['github']);
@@ -193,7 +201,7 @@ function SignupForm() {
   // Step 1: send OTP to email
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!accepted) return;
+    if (!accepted || !emailValid || !passwordValid) return;
     setLoading(true);
     try {
       await api.auth.signup({ ...form, planName: selectedPlan, acceptedTerms: true, turnstileToken: turnstileToken ?? undefined });
@@ -463,7 +471,11 @@ function SignupForm() {
                   placeholder="john@example.com"
                   required
                   autoFocus
+                  aria-invalid={form.email !== '' && !emailValid}
                 />
+                {form.email !== '' && !emailValid && (
+                  <p className="text-xs text-danger-text">Enter a valid email address.</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -479,14 +491,14 @@ function SignupForm() {
                   required
                   minLength={8}
                 />
-                <p id="password-rules" className="text-xs text-muted-foreground">
+                <p id="password-rules" className={form.password !== '' && !passwordValid ? 'text-xs text-danger-text' : 'text-xs text-muted-foreground'}>
                   At least 8 characters, with an uppercase letter, a lowercase letter, a number and a special character.
                 </p>
               </div>
 
               {turnstileSiteKey && <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} />}
 
-              <Button type="submit" className="w-full" disabled={loading || plansLoading || !accepted || (!!turnstileSiteKey && !turnstileToken)}>
+              <Button type="submit" className="w-full" disabled={loading || plansLoading || !accepted || !emailValid || !passwordValid || (!!turnstileSiteKey && !turnstileToken)}>
                 {loading ? 'Sending code...' : 'Sign up'}
               </Button>
             </form>
