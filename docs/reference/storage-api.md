@@ -38,6 +38,9 @@ A bucket can cap the size of one file and the media types it accepts:
 
 The snake_case spellings `file_size_limit` and `allowed_mime_types` are accepted too. Any other field in a
 create or update body is refused with `400 Unknown field: <name>` (it used to be ignored with a 200).
+The bucket list (`GET .../buckets`) returns the saved `fileSizeLimit` and `allowedMimeTypes` of every bucket.
+The dashboard form takes a size with a unit and decimals (`0.01` or `0,01` MB is sent as 10486 bytes); a value
+that rounds to less than 1 byte, or is not a number, is shown as an error under the field and nothing is sent.
 
 The limits are checked when bytes arrive, on every upload route: the multipart upload below (also used by
 the dashboard), `storage/v1` uploads, signed upload URLs, resumable upload sessions (on the declared `size`

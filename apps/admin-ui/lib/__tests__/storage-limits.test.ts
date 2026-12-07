@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bytesToSize, describeLimits, isMimePattern, limitViolation, parseMimeList, sizeToBytes } from '../storage-limits';
+import { bytesToSize, describeLimits, isMimePattern, limitViolation, parseMimeList, sizeLimitError, sizeToBytes } from '../storage-limits';
 
 describe('bucket limit form', () => {
   it('turns a size and unit into bytes; empty means no limit', () => {
@@ -8,7 +8,17 @@ describe('bucket limit form', () => {
     expect(sizeToBytes(' ', 'KB')).toBeNull();
     expect(() => sizeToBytes('-1', 'MB')).toThrow(/positive/);
     expect(() => sizeToBytes('abc', 'MB')).toThrow(/positive/);
-    expect(() => sizeToBytes('0', 'MB')).toThrow(/positive/);
+    expect(() => sizeToBytes('0', 'MB')).toThrow(/at least 1 byte/);
+  });
+
+  it('accepts decimal MB with a point or a comma and reports bad input inline (#357)', () => {
+    expect(sizeToBytes('0.01', 'MB')).toBe(Math.round(0.01 * 1024 * 1024));
+    expect(sizeToBytes('0,01', 'MB')).toBe(Math.round(0.01 * 1024 * 1024));
+    expect(sizeToBytes('.5', 'KB')).toBe(512);
+    expect(sizeLimitError('0.01', 'MB')).toBeNull();
+    expect(sizeLimitError('', 'MB')).toBeNull();
+    expect(sizeLimitError('1MB', 'MB')).toMatch(/positive number/);
+    expect(sizeLimitError('0.0000001', 'KB')).toMatch(/at least 1 byte/);
   });
 
   it('shows a stored limit in the largest unit that fits', () => {

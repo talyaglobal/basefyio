@@ -325,3 +325,47 @@ describe('StorageService copy / move into another bucket', () => {
     expect(client.copyObject).toHaveBeenCalled();
   });
 });
+
+describe('Saved limits come back on the bucket list and refuse the QA uploads (#357)', () => {
+  function build() {
+    (Minio.Client as unknown as jest.Mock).mockReset().mockImplementation(() => ({}));
+    const project = { id: 'p1', slug: 'acme', storagePrefix: null, teamId: 't1', status: 'ACTIVE' };
+    const prisma = { ...limitsTable(), project: { findFirst: jest.fn().mockResolvedValue(project) } };
+    const cfg: Record<string, unknown> = { 'minio.endpoint': 'minio', 'minio.port': 9000 };
+    const limits = new BucketLimitsService(prisma as any);
+    const svc = new StorageService(prisma as any, { get: (k: string) => cfg[k] } as any, {} as any, undefined, limits);
+    jest.spyOn(svc as any, 'assertProjectAccess').mockResolvedValue(project);
+    jest
+      .spyOn(svc as any, 'ownedPhysicalBuckets')
+      .mockResolvedValue([{ name: 'qa-img', physical: 'acme-qa-img', creationDate: new Date(0) }]);
+    jest.spyOn(svc as any, 'bucketStats').mockResolvedValue({ objectCount: 0, totalSize: 0 });
+    jest.spyOn(svc as any, 'isBucketPublic').mockResolvedValue(true);
+    return { svc, limits };
+  }
+
+  it('a PATCH of 1 MB + image/png is what the list shows when the page is opened again', async () => {
+    const { svc, limits } = build();
+    await limits.set('p1', 'qa-img', { fileSizeLimit: 1024 * 1024, allowedMimeTypes: ['image/png'] });
+    const [bucket] = await svc.listBuckets('p1', 'u1');
+    expect(bucket).toMatchObject({ name: 'qa-img', fileSizeLimit: 1048576, allowedMimeTypes: ['image/png'] });
+  });
+
+  it('a decimal MB limit (0.01 MB) is stored as whole bytes and listed', async () => {
+    const { svc, limits } = build();
+    await limits.set('p1', 'qa-img', { fileSizeLimit: Math.round(0.01 * 1024 * 1024) });
+    const [bucket] = await svc.listBuckets('p1', 'u1');
+    expect(bucket.fileSizeLimit).toBe(10486);
+  });
+
+  it('a 1.9 MB png is a 413 and a text/plain file is a 415; a small png passes', async () => {
+    const { limits } = build();
+    await limits.set('p1', 'qa-img', { fileSizeLimit: 1024 * 1024, allowedMimeTypes: ['image/png'] });
+    await expect(limits.assertUpload('p1', 'qa-img', { size: 1_992_294, contentType: 'image/png' })).rejects.toBeInstanceOf(
+      PayloadTooLargeException,
+    );
+    await expect(limits.assertUpload('p1', 'qa-img', { size: 120, contentType: 'text/plain' })).rejects.toBeInstanceOf(
+      UnsupportedMediaTypeException,
+    );
+    await expect(limits.assertUpload('p1', 'qa-img', { size: 459, contentType: 'image/png' })).resolves.toBeTruthy();
+  });
+});

@@ -9,14 +9,27 @@ export type SizeUnit = (typeof SIZE_UNITS)[number];
 
 const FACTOR: Record<SizeUnit, number> = { KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3 };
 
-/** Bytes for a form value; '' (or 0) means "no limit". Throws with a message for the form on nonsense. */
+/**
+ * Bytes for a form value; '' means "no limit". Decimals are accepted with a point or a comma
+ * (`0.01` or `0,01` MB). Throws with a message for the form on nonsense or a value under 1 byte.
+ */
 export function sizeToBytes(value: string, unit: SizeUnit): number | null {
-  const v = value.trim();
+  const v = value.trim().replace(',', '.');
   if (!v) return null;
-  if (!/^\d+(\.\d+)?$/.test(v)) throw new Error('Size limit must be a positive number');
+  if (!/^(\d+(\.\d*)?|\.\d+)$/.test(v)) throw new Error('Enter the size as a positive number, e.g. 5 or 0.5');
   const bytes = Math.round(Number(v) * FACTOR[unit]);
-  if (bytes < 1) throw new Error('Size limit must be a positive number');
+  if (bytes < 1) throw new Error(`The size must be at least 1 byte; ${value.trim()} ${unit} rounds to 0`);
   return bytes;
+}
+
+/** The inline error for a size field, or null when the value is empty or valid. */
+export function sizeLimitError(value: string, unit: SizeUnit): string | null {
+  try {
+    sizeToBytes(value, unit);
+    return null;
+  } catch (err: any) {
+    return err.message;
+  }
 }
 
 /** The form's value and unit for a stored limit: the largest unit that divides it, else the largest below it. */

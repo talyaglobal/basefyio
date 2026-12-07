@@ -42,6 +42,7 @@ import {
   describeLimits,
   isMimePattern,
   limitViolation,
+  sizeLimitError,
   parseMimeList,
   sizeToBytes,
 } from '@/lib/storage-limits';
@@ -717,7 +718,9 @@ function SizeLimitInput({
   onValue: (v: string) => void;
   onUnit: (u: SizeUnit) => void;
 }) {
+  const error = sizeLimitError(value, unit);
   return (
+    <div className="space-y-1">
     <div className="flex items-center gap-1.5">
       <Input
         id={id}
@@ -725,7 +728,9 @@ function SizeLimitInput({
         placeholder="No limit"
         value={value}
         onChange={(e) => onValue(e.target.value)}
-        className="w-28"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`w-28 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
       />
       <select
         aria-label="Size unit"
@@ -737,6 +742,10 @@ function SizeLimitInput({
           <option key={u} value={u}>{u}</option>
         ))}
       </select>
+    </div>
+    {error && (
+      <p id={`${id}-error`} role="alert" className="max-w-[16rem] text-xs text-destructive">{error}</p>
+    )}
     </div>
   );
 }
@@ -824,7 +833,7 @@ function UploadLimitsSection({
           />
         </div>
         <div className="flex justify-end">
-          <Button size="sm" onClick={save} disabled={saving}>
+          <Button size="sm" onClick={save} disabled={saving || sizeLimitError(size, unit) !== null}>
             {saving ? 'Saving…' : 'Save limits'}
           </Button>
         </div>

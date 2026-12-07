@@ -89,7 +89,9 @@ await bf.storage.deleteBucket('avatars', { force: true })`}</code></pre>
         the message names the bucket and its limit. Files already in the bucket are never
         re-checked when you tighten a limit. Your plan&apos;s storage quota and the per-upload
         ceiling still apply, so the strictest limit wins. A bucket body with a field the API does
-        not know is refused with <code>400</code>.
+        not know is refused with <code>400</code>. In the dashboard (Storage, bucket, Settings) the
+        size takes decimals such as <code>0.5</code> MB, and a value the form cannot use is shown
+        under the field. The saved limits appear in the bucket list and on the settings tab.
       </p>
       <p className="text-sm">
         A bucket belongs to the project that created it, and every route checks that before
