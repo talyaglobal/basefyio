@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, ArrowLeft, RotateCcw } from 'lucide-react';
+import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { useSkewRecovery } from '@/lib/use-skew-recovery';
 
 export default function ProjectError({
   error,
@@ -12,11 +12,20 @@ export default function ProjectError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const router = useRouter();
+  // A chunk of another release (a deploy happened while the tab was open) reloads once.
+  const { reloading, retry } = useSkewRecovery(error, reset);
 
   useEffect(() => {
     console.error('[ProjectError]', error);
   }, [error]);
+
+  if (reloading) {
+    return (
+      <div data-tour-block className="flex h-64 items-center justify-center text-sm text-muted-foreground" role="status">
+        Updating to the latest version…
+      </div>
+    );
+  }
 
   return (
     <div data-tour-block className="flex h-64 flex-col items-center justify-center gap-4">
@@ -25,7 +34,7 @@ export default function ProjectError({
         Something went wrong loading this project.
       </p>
       <div className="flex gap-2">
-        <Button size="sm" onClick={reset}>
+        <Button size="sm" onClick={retry}>
           <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
           Retry
         </Button>
