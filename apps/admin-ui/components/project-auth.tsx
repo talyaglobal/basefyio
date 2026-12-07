@@ -233,14 +233,14 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
       )}
 
       {/* Tabs */}
-      <div className="border-b">
-        <nav className="-mb-px flex gap-4" data-tour="project-auth-tabs">
+      <div className="overflow-x-auto border-b">
+        <nav className="-mb-px flex min-w-max gap-4" data-tour="project-auth-tabs">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               data-tour={tab.tourAnchor}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium transition-colors ${
                 activeTab === tab.id
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
