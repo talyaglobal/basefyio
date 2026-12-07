@@ -527,6 +527,16 @@ privilege); the other findings still hold. An unknown `category` is 400.
 | GET | `/api/projects/:id/data-imports/jobs/:jobId/status`, `/events` | session · token `data:read` | job state, or the same as an event stream; send the access token in the `Authorization` header |
 | GET | `/api/projects/:id/data-imports/jobs/:jobId/errors` | session · token `data:read` | CSV of the rejected rows: row number, reason, raw row |
 
+### Sheet to App (blueprints)
+
+`POST /api/blueprints/:id/generate` takes `{ projectId, sheets? }`. It creates the tables of the
+approved model in the target project and, when `sheets` is sent ("Import the rows too"), inserts
+their rows into the tables it created in this run. A table that already existed is never written to;
+the response's `notes` names it. `rows` maps each table to the rows inserted, and `notes` says why a
+table got none (no matching sheet, no matching column, rows that did not fit the column types). The
+dashboard reads the header from the first well-filled row of each sheet, so a title line above the
+table is skipped, and sends up to 20,000 rows per sheet.
+
 ### Supabase import
 
 ```json

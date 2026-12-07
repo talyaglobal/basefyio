@@ -1,0 +1,32 @@
+/**
+ * Which row of a sheet holds the column headers (#323).
+ *
+ * A common Excel layout puts a title line (and often a blank line) above the table:
+ * "Checks — every question both sides are scored on, 3 Dec 2026", then the real header
+ * row. Taking row 0 made the title the only column and lost every real one. The header
+ * is the first row, among the first few, that fills at least half of the widest row's
+ * cells (and at least two when the table has two or more columns).
+ */
+const LOOKAHEAD = 10;
+
+function filled(row: unknown[] | undefined): number {
+  if (!Array.isArray(row)) return 0;
+  return row.filter((c) => c !== null && c !== undefined && String(c).trim() !== '').length;
+}
+
+export function detectHeaderRow(rows: unknown[][]): number {
+  const head = rows.slice(0, LOOKAHEAD);
+  const widest = Math.max(0, ...rows.slice(0, LOOKAHEAD * 5).map(filled));
+  if (widest <= 1) return 0;
+  const need = Math.max(2, Math.ceil(widest / 2));
+  const idx = head.findIndex((r) => filled(r) >= need);
+  return idx < 0 ? 0 : idx;
+}
+
+/** Headers and data rows of a sheet read with `header: 1`; `capped` when rows were left out. */
+export function splitSheet(rows: unknown[][], maxRows: number): { headers: string[]; rows: unknown[][]; capped: boolean } {
+  const at = detectHeaderRow(rows);
+  const headers = ((rows[at] ?? []) as unknown[]).map((h) => String(h ?? '').trim());
+  const body = rows.slice(at + 1).filter((r) => filled(r) > 0);
+  return { headers, rows: body.slice(0, maxRows), capped: body.length > maxRows };
+}

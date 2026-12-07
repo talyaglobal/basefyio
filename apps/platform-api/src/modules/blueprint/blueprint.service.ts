@@ -326,6 +326,9 @@ export class BlueprintService {
       const notes: string[] = [];
       const toFill: Array<{ name: string; columns: string[]; rows: unknown[][] }> = [];
       if (Array.isArray(sheets) && sheets.length > 0) {
+        for (const t of dataModel.tables.filter((x) => !createdNames.has(x.name))) {
+          notes.push(`${t.name}: the table already existed, so its rows were not imported (an existing table is never written to)`);
+        }
         for (const t of dataModel.tables.filter((x) => createdNames.has(x.name))) {
           const sheet = sheetFor(t, sheets);
           if (!sheet) {

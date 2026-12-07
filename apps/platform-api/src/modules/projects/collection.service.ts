@@ -241,6 +241,10 @@ export class CollectionService {
       for (const t of tables) {
         inserted[t.name] = 0;
         if (t.rows.length === 0) continue;
+        if (t.columns.length === 0) {
+          notes.push(`${t.name}: none of the sheet's columns match the table, so no rows were imported`);
+          continue;
+        }
         const cols = t.columns.map((c) => `"${c}"`).join(', ');
         const perChunk = Math.max(1, Math.floor(60000 / t.columns.length));
         try {
@@ -248,7 +252,8 @@ export class CollectionService {
           for (let i = 0; i < t.rows.length; i += perChunk) {
             const chunk = t.rows.slice(i, i + perChunk);
             const values = chunk
-              .map((_, r) => `(${t.columns.map((_c, k) => `${r * t.columns.length + k + 1}`).join(', ')})`)
+              // Bind parameters `$1, $2, …`; without the `$` the values were literals and every insert failed (#323).
+              .map((_, r) => `(${t.columns.map((_c, k) => `$${r * t.columns.length + k + 1}`).join(', ')})`)
               .join(', ');
             await client.query(`INSERT INTO "public"."${t.name}" (${cols}) VALUES ${values}`, chunk.flat());
           }
