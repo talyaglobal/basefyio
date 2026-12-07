@@ -50,7 +50,6 @@ function baseDumpArgs(outputPath: string) {
     '--dbname', 'p_shop_db',
     '--format=plain',
     '--no-owner',
-    '--no-acl',
     '--no-subscriptions',
     '--clean',
     '--if-exists',
@@ -294,7 +293,9 @@ describe('ExportProcessor.exportDatabase — row security', () => {
     expect(args.join(' ')).not.toContain('admin-pass-123');
     expect(args.join(' ')).not.toContain('secret');
     expect(args).not.toContain('--enable-row-security');
-    expect(args).toEqual(expect.arrayContaining(['--no-owner', '--no-acl', '--clean', '--if-exists']));
+    expect(args).toEqual(expect.arrayContaining(['--no-owner', '--clean', '--if-exists']));
+    // Privileges are kept since #318; a restore maps them onto the target project's roles.
+    expect(args).not.toContain('--no-acl');
   });
 
   it('opens the count session with the same admin login, so counts see every row', async () => {
