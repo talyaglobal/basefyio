@@ -145,11 +145,13 @@ RABBITMQ_PASSWORD=<openssl rand -hex 32>       # required; see "Internal service
         The production file uses <code>image:</code> and never builds. Either pull a release and tag it as the
         <code>:latest</code> the compose file expects, or build the same Dockerfiles yourself with those names:
       </p>
-      <pre><code>{`# Option A — a signed release (see docs/guides/supply-chain.md to verify it)
-VERSION=v5.1.1   # any release tag from the releases page
+      <pre><code>{`# Option A — a release (images are tagged with the 12-character commit of the release)
+VERSION=vX.Y.Z   # any tag from the releases page; scripts/install.sh lists them for you
+git fetch --tags && git checkout $VERSION
+TAG=$(git rev-parse --short=12 $VERSION)
 for i in api ui website postgres; do
-  docker pull ghcr.io/talyaglobal/basefyio-$i:$VERSION
-  docker tag  ghcr.io/talyaglobal/basefyio-$i:$VERSION ghcr.io/$GHCR_OWNER/basefyio-$i:latest
+  docker pull ghcr.io/talyaglobal/basefyio-$i:$TAG
+  docker tag  ghcr.io/talyaglobal/basefyio-$i:$TAG ghcr.io/$GHCR_OWNER/basefyio-$i:latest
 done
 
 # Option B — build locally
@@ -157,6 +159,15 @@ docker build -t ghcr.io/$GHCR_OWNER/basefyio-postgres:latest docker/postgres
 docker build -t ghcr.io/$GHCR_OWNER/basefyio-api:latest      -f apps/platform-api/Dockerfile .
 docker build -t ghcr.io/$GHCR_OWNER/basefyio-ui:latest       apps/admin-ui
 docker build -t ghcr.io/$GHCR_OWNER/basefyio-website:latest  --build-arg NEXT_PUBLIC_SITE_URL=https://example.com -f apps/website/Dockerfile .`}</code></pre>
+
+      <p>
+        The API, dashboard and website images of a production release are signed and carry a software
+        bill of materials (SBOM); see <a href="#verify-images">Verify the images</a>. The{" "}
+        <code>postgres</code> image is built from <code>docker/postgres</code> and adds PostGIS 3 to
+        pgvector, so imported schemas with <code>geometry</code> columns create without extra steps.
+        The development file uses the plain <code>pgvector/pgvector:pg16</code> image, which has no
+        PostGIS.
+      </p>
 
       <h3>4. Start and verify</h3>
       <pre><code>{`docker compose -f docker-compose.prod.yml --env-file .env.production up -d
@@ -189,6 +200,32 @@ open https://app.example.com/login`}</code></pre>
         <code>-f deploy/compose/docker-socket-direct.yml</code> to every compose command.
       </p>
 
+      <h2 id="verify-images">Verify the images</h2>
+      <p>
+        Every application image (<code>basefyio-api</code>, <code>basefyio-ui</code>,{" "}
+        <code>basefyio-website</code>) of a production release is signed with{" "}
+        <a href="https://docs.sigstore.dev/cosign/overview/">cosign</a> after the deploy. The
+        signature is keyless: it proves the image was signed by this repository&apos;s{" "}
+        <code>sign-images.yml</code> workflow. Verify by the 12-character commit tag or by digest,
+        not by <code>latest</code>:
+      </p>
+      <pre><code>{`cosign verify ghcr.io/<owner>/basefyio-api:<sha> \\
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\\.github/workflows/sign-images\\.yml@' \\
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Read the SBOM (SPDX JSON) attached as a signed attestation
+cosign verify-attestation --type spdxjson ghcr.io/<owner>/basefyio-api:<sha> \\
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\\.github/workflows/sign-images\\.yml@' \\
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \\
+  | jq -r '.payload' | base64 -d | jq '.predicate' > sbom.spdx.json`}</code></pre>
+      <p>
+        A failed verification means the image was not signed by that workflow: do not deploy it. Signing
+        never blocks a deploy, so a very new image can be live a few minutes before its signature
+        exists. Third-party base images (Postgres, Keycloak, Traefik, PgBouncer, MinIO) are not
+        re-signed here. More:{" "}
+        <a href={`${REPO_DOCS}/guides/verify-images.md`}>docs/guides/verify-images.md</a>.
+      </p>
+
       <h2>Updating</h2>
       <p>
         With the installer, <code>scripts/install.sh upgrade</code> backs up every database, moves to the release you
@@ -209,8 +246,9 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d`}</co
       <h2>Backups</h2>
       <ul>
         <li><strong>Project export</strong> — Dashboard → project → Backup &amp; Export, or <code>POST /api/projects/:id/export</code>, produces a ZIP with the database dump, realm users and storage objects.</li>
-        <li><strong>Automatic daily backups</strong> — kept per project and restorable from the same page (<code>GET /api/projects/:id/backups</code>).</li>
-        <li><strong>Point-in-time recovery</strong> — continuous WAL archiving with a seven-day window; see <a href={`${REPO_DOCS}/ops/point-in-time-recovery.md`}>POINT_IN_TIME_RECOVERY.md</a> and <code>scripts/enable-pitr.sh</code>.</li>
+        <li><strong>Automatic daily backups</strong> — kept 7 days per project and restorable from the same page (<code>GET /api/projects/:id/backups</code>).</li>
+        <li><strong>Point-in-time recovery</strong> — continuous WAL archiving with a seven-day window on Docker Compose; see <a href={`${REPO_DOCS}/ops/point-in-time-recovery.md`}>point-in-time-recovery.md</a> and <code>scripts/enable-pitr.sh</code>.</li>
+        <li><strong>Off-site copies and restore checks</strong> — encrypted copies to your own S3 bucket and a weekly restore drill; see the <a href="/docs/backups">Backups page</a>.</li>
       </ul>
 
       <h2>Monitoring</h2>

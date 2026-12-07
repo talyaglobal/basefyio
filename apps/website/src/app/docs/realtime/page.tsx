@@ -30,8 +30,12 @@ export default function RealtimeDocs() {
         opt-in: change events carry full row data. On a table with row-level security, every
         subscriber is checked as its own role: an <code>anon</code> or <code>authenticated</code>{" "}
         subscriber only receives the changes its SELECT policies allow, and a DELETE reaches it
-        with the primary key only. The service key receives every change. A table without
-        row-level security broadcasts to every subscriber holding a project API key. Changes made
+        with the primary key only. The service key receives every change. A table with row-level
+        security but no primary key cannot be checked, so its changes reach the service key only. A
+        table without row-level security broadcasts to every subscriber holding a project API key.
+        Self-hosting: the <code>REALTIME_RLS_FILTER</code> setting on the API decides who is checked
+        (<code>all</code>, the default, checks every subscriber including the anon key;{" "}
+        <code>jwt</code> checks only subscribers that send an access token; <code>off</code> turns the check off). Changes made
         in the SQL editor or by raw SQL from outside the platform are not broadcast; use the REST
         API, the SDK or the table editor.
       </p>
