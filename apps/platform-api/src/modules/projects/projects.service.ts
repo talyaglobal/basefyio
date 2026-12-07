@@ -64,6 +64,7 @@ import { assertRolePrefix, foreignPrefixRoles, prefixedRoleName, usesPrefix } fr
 import { previewBranchOf } from './branches/preview-branch';
 import { stripProjectSecrets } from './project-secrets';
 import { prefixIsAmbiguous } from '../storage/bucket-names';
+import { StorageService } from '../storage/storage.service';
 import { BootTaskService } from '../cluster/boot-task.service';
 import {
   grantedByRole,
@@ -132,6 +133,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     private readonly readonlyRole: ProjectReadonlyRoleService,
     private readonly extraRole: ProjectExtraRoleService,
     @Optional() private readonly bootTasks?: BootTaskService,
+    @Optional() private readonly storage?: StorageService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
@@ -1691,6 +1693,21 @@ export class ProjectsService implements OnApplicationBootstrap {
         usage = await this.prisma.projectUsage.findUnique({ where: { projectId } });
       } catch (err: any) {
         this.logger.debug(`Database size refresh for ${projectId} failed: ${err.message}`);
+      }
+    }
+    // Object storage is otherwise measured every six hours; re-measure the organization's
+    // buckets when this project's figure is older than ten minutes, so the card follows uploads.
+    const storageStale =
+      !usage?.storageCalculatedAt || Date.now() - usage.storageCalculatedAt.getTime() > 10 * 60 * 1000;
+    if (storageStale && this.storage) {
+      try {
+        await Promise.race([
+          this.storage.recalculateStorageUsage(project.teamId),
+          new Promise<void>((resolve) => setTimeout(resolve, 8000).unref?.()),
+        ]);
+        usage = await this.prisma.projectUsage.findUnique({ where: { projectId } });
+      } catch (err: any) {
+        this.logger.debug(`Storage size refresh for ${projectId} failed: ${err.message}`);
       }
     }
     const [plan, teamUsage] = await Promise.all([
