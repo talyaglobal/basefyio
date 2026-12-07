@@ -28,7 +28,9 @@ not apply to them. That is why the anon key can never reach them.
 
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
-| POST | `/api/projects` | session · token `projects:write` | create a project — `{ name, teamId, description?, databaseType?, dbPassword?, computeTier?, region?, dataAccess?, starter? }` |
+| POST | `/api/projects` | session · token `projects:write` | create a project — `{ name, teamId, description?, databaseType?, dbPassword?, computeTier?, region?, dataAccess?, starter?, async? }`; `?async=1` or `async: true` answers 202 while the setup runs, see [Async create](#async-create) |
+| GET | `/api/projects/:id/provisioning` | session · token `projects:read` | the setup's `status`, `steps` and `error` (async create) |
+| POST | `/api/projects/:id/provisioning/retry` | session · token `projects:write` | set a `FAILED` project up again (202) |
 | GET | `/api/projects/compute-options` | session · token `projects:read` | `?teamId=` — the compute sizes the team may choose, each with `available` and the `reason` it is not |
 | GET | `/api/projects/:id/resources` | session only | region, compute, and database and file storage against the plan's limits; see [Pricing and limits](pricing-and-limits.md) |
 | GET | `/api/projects` | session · token `projects:read` | `?teamId=` — the team's active projects |
@@ -76,6 +78,14 @@ record, including its `anonKey` and — this once — the generated `dbPassword`
 Every field after `databaseType` is optional; leaving them out creates the project exactly as
 before.
 
+The database side (database, owner role, row-level-security roles, extensions, read-only role)
+and the identity realm are created side by side. If either fails, the create waits for the
+other, removes the realm, the database, the owner role and the read-only role, and answers with
+the same error as before; nothing is left behind.
+
+Each create writes one log line per provisioning step and a summary line
+(`project-create timings: … total=<ms>`) on the API, so operators can see where the time goes.
+
 | Field | Values | Default | Meaning |
 |---|---|---|---|
 | `dbPassword` | 12–128 characters, no spaces, with upper and lower case, a number and a special character | generated | the database password; empty or omitted means the server generates one |
@@ -85,6 +95,61 @@ before.
 | `dataAccess.autoGrantNewTables` | boolean | `true` | `false`: new `public` tables and sequences are not granted to `anon` and `authenticated`; grant access table by table. `service_role` is always granted |
 | `dataAccess.rlsOnNewTables` | boolean | `false` | `true`: an event trigger enables row-level security on every new `public` table |
 | `starter` | `CRM`, `Inventory`, `ERP`, `Marketplace`, `SaaS`, `CMS`, `AI`, `Analytics`, `Files`, `General` | none | relational projects only: create that starter's tables in `public` as the project owner, so the data access settings above apply to them. Each table has `id uuid`, `owner_id text` (defaults to `auth.uid()`) and `created_at`, plus its own columns and foreign keys. A failure does not stop the project; the activity feed says so |
+
+### Async create
+
+Creating a project takes from a few seconds to over a minute on a busy platform. A client that
+would rather not hold the request open asks for async mode with `POST /api/projects?async=1` or
+`"async": true` in the body. Without it the create behaves exactly as before: it answers 201 with
+the ready project, the generated `dbPassword` and the `serviceKey`.
+
+In async mode the name, team membership, permission, plan quota, compute size, password and the
+identity service are checked first (the same 4xx answers as above), the project row is saved
+with `status: "PROVISIONING"` and the call answers **202**:
+
+```
+{
+  "id": "…", "name": "orders", "slug": "orders_x1", "teamId": "…",
+  "status": "PROVISIONING", "existing": false,
+  "provisioning": { "status": "PROVISIONING", "startedAt": "…", "finishedAt": null, "error": null,
+    "steps": [ { "key": "database", "label": "Database", "state": "running" },
+               { "key": "authentication", "label": "Authentication", "state": "pending" },
+               { "key": "api", "label": "API", "state": "pending" } ] },
+  "statusUrl": "/api/projects/<id>/provisioning"
+}
+```
+
+Poll `GET /api/projects/:id/provisioning` (or `GET /api/projects/:id`, which carries the same
+`provisioning` object while the project is being set up) every few seconds. Step states are
+`pending`, `running`, `done` and `failed`. The project ends:
+
+- `ACTIVE`: ready. The 202 carries no key or password; read them from
+  `POST /api/projects/:id/secrets/reveal`.
+- `FAILED`: `provisioning.error` says why. Everything created for the project (database, roles,
+  identity realm) was removed. `POST /api/projects/:id/provisioning/retry` sets it up again under
+  the same name; `DELETE /api/projects/:id` removes it at once (no trash).
+
+A setup that has not finished after 10 minutes is marked `FAILED` with
+`Setup did not finish within 10 minutes. Everything created for it was removed. Retry or delete
+the project.`
+
+A `PROVISIONING` project counts toward the plan's project limit; a `FAILED` one does not. Monthly active users are not measured for either until the project is `ACTIVE`.
+Repeating the same create (same name, same user) while the first is still being set up answers
+202 with that project and `"existing": true` instead of creating a second one. While a project
+is `PROVISIONING` or `FAILED`, its other routes answer **409** with `code: "PROJECT_PROVISIONING"`
+or `"PROJECT_PROVISIONING_FAILED"`; `DELETE` of a `PROVISIONING` project answers 409 too. Its API
+keys are not valid until it is `ACTIVE`.
+
+In the dashboard, a project that is being set up opens on a "Setting up your project" page that
+lists the three steps and refreshes every 2 seconds; it switches to the normal project view when
+the project is `ACTIVE`, and shows the reason with **Retry setup** and **Delete project** when it
+is `FAILED`. The New project dialog asks for async mode and opens that page as soon as the
+project is accepted; the projects list marks such projects **Provisioning** or **Setup failed**.
+
+Dedicated compute sizes are always created synchronously: a request for async mode with a
+dedicated `computeTier` answers 201 with the ready project. While async mode is switched off on
+the server (`PROJECT_ASYNC_CREATE`), every async request is also answered that way, so a client
+must accept both 201 and 202.
 
 `dataAccess`, when sent, carries all three fields. `GET /api/projects/compute-options?teamId=`
 answers `{ region, planAllowsDedicated, dedicatedAvailable, tiers: [{ id, label, vcpu, memoryGb,
@@ -97,6 +162,9 @@ host can run a dedicated database (every plan), else `Pro and above` on a plan w
 `status`, `teamId`, `databaseType`, `dbName`, `dbHost`, `dbPort` (the pooler endpoint),
 `dbUser`, `keycloakRealm`, `anonKey` (public), the data access and region settings, `folder`,
 `tags`, `previewBranch`, `github`, `vercel`, `lastImportAt`, `createdAt` and `updatedAt`.
+`status` is `ACTIVE`, `PAUSED`, `DEACTIVATED`, `PROVISIONING` or `FAILED` (async create, see
+[Async create](#async-create)); for the last two `provisioning` carries the setup's steps and
+`anonKey` is null, otherwise `provisioning` is null.
 It never carries a credential: `dbPassword`, `serviceKey`, `dbReadonlyPassword` and the
 integration tokens are left out for every caller, the team owner included. `GET /api/projects`,
 `PATCH /api/projects/:id`, the realtime events and the MCP `get_project` tool leave them out too.

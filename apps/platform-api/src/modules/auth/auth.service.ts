@@ -1975,8 +1975,9 @@ export class AuthService {
     const counts = new Map<string, { awake: number; deactivated: number }>();
     for (const g of grouped) {
       const c = counts.get(g.teamId) ?? { awake: 0, deactivated: 0 };
-      if (g.status === 'ACTIVE') c.awake += g._count._all;
-      else c.deactivated += g._count._all;
+      // A project being set up counts as awake; a failed setup counts as neither (#331).
+      if (g.status === 'ACTIVE' || g.status === 'PROVISIONING') c.awake += g._count._all;
+      else if (g.status !== 'FAILED') c.deactivated += g._count._all;
       counts.set(g.teamId, c);
     }
 

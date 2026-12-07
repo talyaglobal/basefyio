@@ -768,8 +768,14 @@ export function CreateProjectDialog({
         region: 'eu-central',
         ...(relational ? { dataAccess } : {}),
         ...(relational && advisorTemplate && createStarter ? { starter: advisorTemplate.templateKey } : {}),
-      });
-      toast.success(`Project "${project.name}" created`);
+      }, { async: true });
+      // Async create (#331): a 202 brings the project back in PROVISIONING within a second or
+      // two; its page shows the setup steps live. An API with async off answers when ready.
+      if (project.status === 'PROVISIONING') {
+        toast.success(`Setting up "${project.name}"…`);
+      } else {
+        toast.success(`Project "${project.name}" created`);
+      }
       resetState();
       onCreated();
       onOpenChange(false);
@@ -787,7 +793,13 @@ export function CreateProjectDialog({
             try {
               const existing = (await api.projects.list(targetTeamId)).find((p) => p.name === name);
               if (existing) {
-                toast.success(`Project "${existing.name}" was created (the server answered slowly)`, { id: loadingId });
+                // A PROVISIONING project is opened at once: its page polls the setup status.
+                toast.success(
+                  existing.status === 'PROVISIONING'
+                    ? `Setting up "${existing.name}"…`
+                    : `Project "${existing.name}" was created (the server answered slowly)`,
+                  { id: loadingId },
+                );
                 resetState();
                 onCreated();
                 onOpenChange(false);

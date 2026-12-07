@@ -22,6 +22,7 @@ import { ProjectsService } from './projects.service';
 import { newProjectDataAccess, safeDataAccessDefaultsEnabled } from './project-data-access';
 import { ProjectSecretsService } from './project-secrets.service';
 import { projectCreationResponse } from './project-secrets';
+import { provisioningAcceptedResponse, wantsAsyncCreate } from './project-async-create';
 import { SupabaseImportService } from './supabase-import.service';
 import { ProjectExportService } from './project-export.service';
 import { ProjectPitrService } from './project-pitr.service';
@@ -58,9 +59,23 @@ export class ProjectsController {
   // the body was ever checked.
   @Scopes('projects:write')
   @Post()
-  async create(@Body() body: CreateProjectDto, @CurrentUser() user: JwtPayload) {
+  async create(
+    @Body() body: CreateProjectDto,
+    @CurrentUser() user: JwtPayload,
+    @Query('async') asyncQuery?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const { async: asyncBody, ...dto } = body;
+    if (wantsAsyncCreate(asyncQuery, asyncBody)) {
+      // #331: 202 with the project in PROVISIONING; poll GET /projects/:id/provisioning.
+      // Dedicated compute, or the switch off, still answers 201 with the ready project.
+      const out = await this.projectsService.createAsync(dto as CreateProjectDto, user.sub);
+      if (!out.accepted) return projectCreationResponse(out.project);
+      res?.status(202);
+      return provisioningAcceptedResponse(out.project, out.existing === true);
+    }
     // The generated password and the service key come back once, here; no later read has them.
-    return projectCreationResponse(await this.projectsService.create(body, user.sub));
+    return projectCreationResponse(await this.projectsService.create(dto as CreateProjectDto, user.sub));
   }
 
   @Scopes('projects:write')
@@ -407,6 +422,21 @@ export class ProjectsController {
       from: date(fromRaw),
       to,
     });
+  }
+
+  /** #331: the setup's status and steps while an async create runs (and after). */
+  @Scopes('projects:read')
+  @Get(':id/provisioning')
+  async provisioning(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.projectsService.getProvisioning(id, user.sub);
+  }
+
+  /** #331: set a FAILED project up again under the same names. */
+  @Scopes('projects:write')
+  @Post(':id/provisioning/retry')
+  @HttpCode(202)
+  async retryProvisioning(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.projectsService.retryProvisioning(id, user.sub);
   }
 
   @Scopes('projects:read')

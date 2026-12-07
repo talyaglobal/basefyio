@@ -19,6 +19,10 @@ enum ProjectStatus {
   PAUSED
   DEACTIVATED
   DELETED
+  /// Async create (#287): the row exists, its database and realm are being set up.
+  PROVISIONING
+  /// Async create whose setup failed; everything created for it was removed.
+  FAILED
 }
 
 /// How the project stores application data: relational tables in the
@@ -393,6 +397,10 @@ model Project {
   /// the dashboard shows a notice while it is set. Cleared by DbTlsNoticeService once a
   /// TLS client of the project's dbUser is seen on the pooler.
   dbTlsNoticeAt       DateTime?               @map("db_tls_notice_at") @db.Timestamptz(6)
+  /// Async create (#287): steps and timestamps of the setup while PROVISIONING, kept after.
+  provisioningState   Json?                   @map("provisioning_state")
+  /// Why the setup failed (status FAILED); customer-facing, never a credential.
+  provisioningError   String?                 @map("provisioning_error")
 
   realtimeBindings RealtimeBinding[]
   usage            ProjectUsage?
