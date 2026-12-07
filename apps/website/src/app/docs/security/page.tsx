@@ -45,8 +45,9 @@ Server → Service Key (apikey header)
       <h2>JWT Tokens</h2>
       <p>
         When a user signs in, basefyio issues a JWT containing their user ID, email, and roles.
-        The JWT is verified against the project&apos;s auth realm JWKS endpoint. Claims are
-        exposed to RLS policies via helper functions.
+        The JWT is signed with RS256 and verified against the project&apos;s auth realm JWKS endpoint; to
+        check these tokens in another service, see <Link href={docsPath("/docs/auth#jwks")}>verify tokens in another service</Link>.
+        Claims are exposed to RLS policies via helper functions.
       </p>
       <table>
         <thead><tr><th>Function</th><th>Returns</th><th>Example Usage</th></tr></thead>
@@ -152,6 +153,49 @@ INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');`}</code></pre>
         </li>
         <li><strong><code>SET ROLE service_role</code></strong>: use <code>SET LOCAL ROLE service_role;</code> (see above).</li>
       </ul>
+
+      <h2 id="network-access">Network access for direct database connections</h2>
+      <p>
+        A project can limit which addresses may open a direct database connection (the host on the
+        Connect page, used by <code>psql</code>, pgAdmin and similar tools) and can require TLS. The
+        dashboard, the REST API and the platform&apos;s own access are never blocked by these rules.
+      </p>
+      <p>
+        Open the project&apos;s <strong>Settings → Network access</strong>, switch on{" "}
+        <strong>Restrict direct connections</strong>, enter up to 50 IPv4 or IPv6 addresses or ranges
+        (CIDR, one per line) and save. An empty list allows every address. Saving a list that does not
+        contain your own address asks for confirmation first. The same settings are available over the
+        project&apos;s <code>network-restrictions</code> API route. <strong>Require TLS</strong> refuses
+        plaintext connections to the pooler.
+      </p>
+      <ul>
+        <li><strong>Off by default.</strong> A project with no list and no TLS requirement accepts connections from anywhere with the right password.</li>
+        <li><strong>Saved is not always enforced.</strong> The address list only takes effect on an installation where the platform operator has switched on the database gate, which reads the real client address in front of the connection pooler. Until then the Settings card says the rules are saved but not applied, or that the TLS requirement is enforced and the address list cannot yet tell clients apart.</li>
+        <li><strong>Self-hosting:</strong> the operator settings are <code>PGBOUNCER_NETWORK_RESTRICTIONS</code> (the pooler&apos;s own rules, for clients that reach it directly) and <code>PGBOUNCER_GATE_RULES</code> (the gate). Details: <a href="https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md">docs/ops/network-restrictions.md</a>.</li>
+      </ul>
+      <p>
+        A refused client gets a normal PostgreSQL error (<code>28000</code>) that names the address
+        that was refused.
+      </p>
+
+      <h2 id="custom-domains">Custom domains</h2>
+      <p>
+        Where a deployment turns the feature on, a project can serve its API on a hostname of its own,
+        for example <code>api.example.com</code>, with its own TLS certificate. It is{" "}
+        <strong>off until the platform operator enables it</strong>: when it is off, the{" "}
+        <strong>Custom domains</strong> card does not appear in project Settings, so it may not be available
+        on the hosted service or on your installation. Paid plans only.
+      </p>
+      <ol>
+        <li>Add the hostname in <strong>Settings → Custom domains</strong>. The dashboard shows two DNS records: a <code>CNAME</code> to the target it names and a <code>TXT</code> record that proves you control the hostname.</li>
+        <li>Set the records and choose <strong>Verify</strong>. No certificate is requested before both records are found.</li>
+        <li>Once the certificate is issued the domain becomes <strong>Active</strong>. Status moves from verifying to issuing to active, or to failed when the records are not found within seven days (Verify again restarts the wait).</li>
+      </ol>
+      <p>
+        A project API key only works on its own project&apos;s custom domain: a key of another project is
+        refused with <code>403</code>. Names under the platform&apos;s own domains cannot be claimed.
+        Operator settings and cluster steps: <a href="https://github.com/talyaglobal/basefyio/blob/main/docs/ops/custom-domains.md">docs/ops/custom-domains.md</a>.
+      </p>
 
       <h2>Best Practices</h2>
       <ul>
