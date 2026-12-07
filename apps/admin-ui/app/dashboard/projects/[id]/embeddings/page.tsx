@@ -166,6 +166,11 @@ export default function EmbeddingsPage() {
 
   const handleSaveApiKey = async () => {
     if (!project) return;
+    // A key for a provider that is picked but not saved yet goes with the switch (#24).
+    if (providerSel !== PLATFORM_DEFAULT && providerSel !== status?.provider && apiKey.trim()) {
+      await handleSaveProvider();
+      return;
+    }
     setSavingKey(true);
     try {
       await api.embeddings.setApiKey(project.id, apiKey.trim() || null);
@@ -189,16 +194,26 @@ export default function EmbeddingsPage() {
         ? `Provider set to ${res.model}; re-embedding ${res.reembed.total.toLocaleString('en-US')} vectors`
         : `Provider set to ${res.model}`,
     );
+    if (res.keyCleared) toast.info('The project API key belonged to the previous provider and was removed.');
+    if (body.apiKey) setApiKey('');
     setFormSeeded(false);
     await fetchStatus();
   };
 
   const handleSaveProvider = async () => {
     if (!project) return;
+    // A key typed below for a newly picked provider travels with the switch and is
+    // tried with it; without one the old vendor's key is removed by the server (#24).
+    const pendingKey = providerSel !== PLATFORM_DEFAULT && providerSel !== status?.provider ? apiKey.trim() : '';
     const body: SetEmbeddingProviderBody =
       providerSel === PLATFORM_DEFAULT
         ? { provider: null }
-        : { provider: providerSel, model: model.trim() || null, baseUrl: baseUrl.trim() || null };
+        : {
+            provider: providerSel,
+            model: model.trim() || null,
+            baseUrl: baseUrl.trim() || null,
+            ...(pendingKey ? { apiKey: pendingKey } : {}),
+          };
     setSavingProvider(true);
     try {
       await applyProvider(body);
@@ -511,8 +526,9 @@ export default function EmbeddingsPage() {
             </p>
             {providerSel !== PLATFORM_DEFAULT && selectedOption && selectedOption.id !== status?.provider && (
               <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                You picked {selectedOption.name} above. Save the provider first: this key is checked against, and used
-                with, the saved provider ({providerName}).
+                You picked {selectedOption.name} above. Type its key here, then press Save provider: the key is tried
+                with {selectedOption.name} and saved with the switch. The current key belongs to {providerName} and is
+                removed when the provider changes.
               </p>
             )}
           </div>
@@ -543,6 +559,7 @@ export default function EmbeddingsPage() {
               <button
                 type="button"
                 onClick={() => setShowKey(!showKey)}
+                aria-label={showKey ? 'Hide API key' : 'Show API key'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
                 {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

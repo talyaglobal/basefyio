@@ -106,9 +106,9 @@ object the dashboard shows, so an application can display it to its own users.
 | GET | `/api/projects/:projectId/embeddings/status` | session | same as the public status |
 | POST | `/api/projects/:projectId/embeddings/enable` | session | create the pgvector extension and the embedding tables in the project database |
 | DELETE | `/api/projects/:projectId/embeddings/enable` | session | disable (tables are kept) |
-| POST | `/api/projects/:projectId/embeddings/api-key` | session | `{ "apiKey": "sk-…" }` or `{ "apiKey": null }` — a per-project key for the selected provider |
+| POST | `/api/projects/:projectId/embeddings/api-key` | session | `{ "apiKey": "sk-…" }` or `{ "apiKey": null }` — a per-project key for the selected provider; tried with one small embedding request before it is stored (400 and nothing saved when the provider refuses it) |
 | GET | `/api/projects/:projectId/embeddings/providers` | session | the providers a project may choose from, their default models, and which platform keys exist |
-| PUT | `/api/projects/:projectId/embeddings/provider` | session | `{ provider?, model?, baseUrl?, reembed? }` — switch the project's provider/model/endpoint |
+| PUT | `/api/projects/:projectId/embeddings/provider` | session | `{ provider?, model?, baseUrl?, apiKey?, reembed? }` — switch the project's provider/model/endpoint. The project key belongs to one vendor: switching vendor removes it (`keyCleared: true` in the answer) unless the new vendor's `apiKey` is sent with the switch, in which case it is tried and saved with it |
 | POST | `/api/projects/:projectId/embeddings/reembed` | session | re-embed every stored vector with the current provider; returns the job `{ status, done, total, model, updatedAt, finishedAt, error }` |
 | GET | `/api/projects/:projectId/ai/disclosure` | session | the disclosure object |
 

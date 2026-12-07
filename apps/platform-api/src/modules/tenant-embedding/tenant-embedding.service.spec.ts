@@ -39,6 +39,7 @@ import { TenantEmbeddingService } from './tenant-embedding.service';
 import { EmbeddingProviderService } from '../embedding/providers/embedding-provider.service';
 import { ProjectEmbeddingService } from '../embedding/project-embedding.service';
 import { embeddingPlanRequiredError } from '../entitlement/entitlement.service';
+import { EmbeddingProviderError } from '../embedding/providers/embedding-provider';
 
 const fetchMock = jest.fn();
 
@@ -306,6 +307,60 @@ describe('provider errors', () => {
 });
 
 describe('TenantEmbeddingService.setProvider', () => {
+  describe('the project key follows the vendor (#24)', () => {
+    const probed = (svc: ReturnType<typeof service>) =>
+      jest.spyOn(svc.providersMock, 'probe').mockResolvedValue({ dimensions: 1536, model: 'm' });
+
+    beforeEach(() => poolQuery.mockImplementation(storeWith({ vectors: 0 })));
+
+    it('drops the old vendor key on a vendor switch and says so', async () => {
+      const svc = service({ embeddingApiKey: 'sk-old' }, { config: { 'embedding.cohere.apiKey': 'co-platform' } });
+      const probe = probed(svc);
+      const res = await svc.setProvider('p1', { provider: 'cohere' });
+      expect(probe.mock.calls[0][0].config.apiKey).toBe('co-platform');
+      expect(probe.mock.calls[0][1]).toEqual({ fresh: true });
+      expect(svc.prismaMock.project.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ embeddingProvider: 'cohere', embeddingApiKey: null }) }),
+      );
+      expect(res.keyCleared).toBe(true);
+    });
+
+    it('tries and saves the new vendor key sent with the switch', async () => {
+      const svc = service({ embeddingApiKey: 'sk-old' });
+      const probe = probed(svc);
+      const res = await svc.setProvider('p1', { provider: 'cohere', apiKey: '  co-new  ' });
+      expect(probe.mock.calls[0][0].config.apiKey).toBe('co-new');
+      expect(svc.prismaMock.project.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ embeddingProvider: 'cohere', embeddingApiKey: 'co-new' }) }),
+      );
+      expect(res.keyCleared).toBe(false);
+    });
+
+    it('keeps the key when only the model changes', async () => {
+      const svc = service({ embeddingApiKey: 'sk-old' });
+      const probe = probed(svc);
+      await svc.setProvider('p1', { provider: 'openai', model: 'text-embedding-3-large' });
+      expect(probe.mock.calls[0][0].config.apiKey).toBe('sk-old');
+      expect(svc.prismaMock.project.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ embeddingApiKey: 'sk-old' }) }),
+      );
+    });
+
+    it('stores nothing when the provider refuses the key sent with the switch', async () => {
+      const svc = service({ embeddingApiKey: 'sk-old' });
+      jest.spyOn(svc.providersMock, 'probe').mockRejectedValue(
+        new EmbeddingProviderError('cohere', 401, 'auth' as any, 'invalid api token'),
+      );
+      await expect(svc.setProvider('p1', { provider: 'cohere', apiKey: 'fake' })).rejects.toBeInstanceOf(BadRequestException);
+      expect(svc.prismaMock.project.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses an empty key string', async () => {
+      const svc = service();
+      await expect(svc.setProvider('p1', { provider: 'openai', apiKey: '  ' })).rejects.toThrow(/must not be empty/);
+    });
+  });
+
   it('refuses a model wider than the store', async () => {
     poolQuery.mockImplementation(storeWith({ vectors: 5 }));
     embeddingsCreate.mockResolvedValue(embedResponse(1, 2048));
@@ -344,7 +399,7 @@ describe('TenantEmbeddingService.setProvider', () => {
 
     expect(svc.prismaMock.project.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: { embeddingProvider: 'openai', embeddingModel: 'text-embedding-3-large', embeddingBaseUrl: null },
+        data: { embeddingProvider: 'openai', embeddingModel: 'text-embedding-3-large', embeddingBaseUrl: null, embeddingApiKey: null },
       }),
     );
     expect(svc.queueMock.add).toHaveBeenCalledWith(
@@ -368,7 +423,7 @@ describe('TenantEmbeddingService.setProvider', () => {
     const back = service({ embeddingProvider: 'openai', embeddingModel: 'text-embedding-3-large' });
     await back.setProvider('p1', { provider: null });
     expect(back.prismaMock.project.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { embeddingProvider: null, embeddingModel: null, embeddingBaseUrl: null } }),
+      expect.objectContaining({ data: { embeddingProvider: null, embeddingModel: null, embeddingBaseUrl: null, embeddingApiKey: null } }),
     );
   });
 
@@ -409,7 +464,7 @@ describe('TenantEmbeddingService.setProvider', () => {
     expect(res).toMatchObject({ provider: 'ollama', model: 'nomic-embed-text', dimensions: 768, storedDimensions: 1536, padded: true });
     expect(allowed.prismaMock.project.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: { embeddingProvider: 'ollama', embeddingModel: null, embeddingBaseUrl: 'http://10.0.0.5:11434' },
+        data: { embeddingProvider: 'ollama', embeddingModel: null, embeddingBaseUrl: 'http://10.0.0.5:11434', embeddingApiKey: null },
       }),
     );
   });
