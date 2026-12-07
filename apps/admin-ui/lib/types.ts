@@ -1266,6 +1266,8 @@ export interface ProjectArchiveImportResponse {
   importedName: string;
   appliedName: string;
   warnings: string[];
+  /** Overwrite only: the Cloud Backups key of the copy saved before the restore (#299). */
+  rollbackCopy?: string | null;
 }
 
 export interface CloudBackupItem {

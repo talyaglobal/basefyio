@@ -24,6 +24,7 @@ import { BackupOffsiteService } from '../projects/backups/backup-offsite.service
 import { TABLE_COUNTS_ENTRY, collectTableCounts } from '../projects/backups/table-counts';
 import { ENCRYPTED_SUFFIX, createEncryptStream, getBackupKey } from '../projects/backups/backup-crypto';
 import { envFlag, envInt } from '../projects/backups/backup-env';
+import { buildExportDumpArgs } from '../projects/backups/archive-restore-sql';
 import {
   AdminLogin,
   adminLoginFromEnv,
@@ -357,26 +358,9 @@ export class ExportProcessor extends WorkerHost {
     // LEVEL SECURITY refuses pg_dump as its owner (see dump-login.ts). Never
     // `--enable-row-security` — that drops rows instead of failing.
     const login = resolveDumpLogin(project, this.adminLogin());
-    const args = [
-      '--host',
-      login.host,
-      '--port',
-      String(login.port),
-      '--username',
-      login.user,
-      '--dbname',
-      project.dbName,
-      '--format=plain',
-      '--no-owner',
-      '--no-acl',
-      // A superuser would also dump subscriptions, which the project role can
-      // neither read nor recreate on restore; the project-role dump never had them.
-      '--no-subscriptions',
-      '--clean',
-      '--if-exists',
-      '-f',
-      outputPath,
-    ];
+    // Privileges are kept (#318): a restore replays them, mapped onto the
+    // restoring project's roles (archive-restore-sql.ts).
+    const args = buildExportDumpArgs(login, project.dbName, outputPath);
     // Credentials only through the environment, never on the command line.
     const env = {
       ...process.env,
@@ -549,17 +533,20 @@ export class ExportProcessor extends WorkerHost {
         folder: true,
         tags: { include: { tag: true } },
         authConfig: true,
+        // Which tables and collections broadcast realtime events (#318); a restore re-enables them.
+        realtimeBindings: { select: { kind: true, entity: true } },
       },
     });
     if (!project) return;
 
     const {
       dbPassword,
+      dbReadonlyPassword,
       githubToken,
       vercelToken,
       serviceKey,
       ...safeProject
-    } = project;
+    } = project as typeof project & { dbReadonlyPassword?: string | null };
 
     await writeFile(
       join(metadataDir, 'project.json'),
@@ -575,7 +562,9 @@ export class ExportProcessor extends WorkerHost {
           exportedAt: new Date().toISOString(),
           projectId: project.id,
           projectSlug: project.slug,
-          redacted: ['dbPassword', 'githubToken', 'vercelToken', 'serviceKey'],
+          // The dump keeps table privileges (#318); older archives were dumped with --no-acl.
+          databaseAcl: true,
+          redacted: ['dbPassword', 'dbReadonlyPassword', 'githubToken', 'vercelToken', 'serviceKey'],
         },
         null,
         2,

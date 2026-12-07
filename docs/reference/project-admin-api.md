@@ -588,6 +588,27 @@ It restores the database dump, the auth users and the storage objects found in t
 answers `{ project: { id, name, slug }, importedName, appliedName, warnings }`. The upload is held in
 memory; for large projects prefer restoring a stored backup (below).
 
+**What a restore brings back.** The database dump keeps table and column privileges (exports made
+before 2026-12-07 were taken without them). The grants are replayed onto the restoring project's own
+roles: the source project's owner and read-only roles become the target's, `anon`, `authenticated`,
+`service_role` and `PUBLIC` are kept, and a grant naming any other role is skipped. While the dump
+replays, new tables get no automatic API grants, so a table that was closed to the API stays closed;
+afterwards the project's Settings → Data access default grants are put back. Row-level security
+flags and policies come with the dump. A restore **as a new project** also takes the source project's
+Data access settings and its realtime switches from `project.json`. An archive without privileges
+restores as before (the project's default grants apply) and says so in `warnings`.
+
+**Overwrite.** Restoring into an existing project first saves the current database as a plain
+archive in Cloud Backups (`<projectId>/pre-restore-<slug>-<time>.zip`, kept 24 hours like any
+export; if that copy cannot be made, nothing is written). It then drops the tables, views and
+sequences the project role owns that the backup does not have (platform schemas such as `storage`
+and `auth` are never touched), and replays the dump. The response carries `rollbackCopy` with the
+copy's key.
+
+**Not in a backup.** Auth users are recreated without their passwords (password hashes are not
+exported); they sign in after a password reset. Flows, webhooks and secrets are not exported. Both
+are listed in `warnings`.
+
 ### Data import (CSV, XLSX, JSON)
 
 The job answers `{ rowsRead, rowsInserted, rowsUpdated, rowsSkippedConflict, rowsBad, errorKey }`; a row that cannot be

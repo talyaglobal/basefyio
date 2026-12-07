@@ -5,6 +5,7 @@ import {
   RLS_ON_NEW_TABLES_TRIGGER,
   dataAccessOf,
   renderDataAccessSql,
+  renderDefaultGrantsSql,
   renderRlsBootstrap,
   withDataAccessDefaults,
 } from './project-data-access';
@@ -77,5 +78,17 @@ describe('renderRlsBootstrap', () => {
 
   it('refuses a template without the data access placeholder', () => {
     expect(() => renderRlsBootstrap('SELECT 1;', OWNER, DEFAULT_DATA_ACCESS)).toThrow(/placeholder/);
+  });
+});
+
+describe('renderDefaultGrantsSql (#318)', () => {
+  it('is the default privileges part of renderDataAccessSql, without the event trigger', () => {
+    const on = renderDefaultGrantsSql('kb_abc', true);
+    expect(on).toMatch(/GRANT SELECT ON TABLES TO anon;/);
+    expect(on).not.toMatch(/EVENT TRIGGER/);
+    expect(renderDataAccessSql('kb_abc', { dataApi: true, autoGrantNewTables: true, rlsOnNewTables: false })).toContain(on);
+    const off = renderDefaultGrantsSql('kb_abc', false);
+    expect(off).toMatch(/REVOKE .* ON TABLES FROM anon, authenticated;/);
+    expect(off).not.toMatch(/\bGRANT SELECT ON TABLES TO anon/);
   });
 });

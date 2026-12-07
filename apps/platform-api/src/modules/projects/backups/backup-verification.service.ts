@@ -35,6 +35,8 @@ import {
 const execFileAsync = promisify(execFile);
 
 const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
+import { writeRestoreScript } from './archive-restore-sql';
+
 const DUMP_ENTRY = 'database/dump.sql';
 /** Throwaway databases are named `bfverify_<unix seconds>_<hex>` so a leftover can be aged. */
 const VERIFY_DB_PREFIX = 'bfverify_';
@@ -371,7 +373,11 @@ export class BackupVerificationService {
     // The restored copy holds a project's data: no other role on the cluster may connect to it.
     await pool.query(`REVOKE CONNECT ON DATABASE ${quoteIdent(verifyDb)} FROM PUBLIC`);
 
-    const psql = await this.runPsql(verifyDb, dumpPath, signal);
+    // The drill checks data. Grants in the dump (#318) name the source project's roles,
+    // which a dedicated host's dump may not share with this cluster: leave them out.
+    const drillPath = join(tmp, 'drill.sql');
+    await writeRestoreScript(dumpPath, drillPath, { targetOwner: '', stripAll: true });
+    const psql = await this.runPsql(verifyDb, drillPath, signal);
     const actual = await this.countRestored(verifyDb);
     const comparison = expected ? compareTableCounts(expected.tables, actual.tables) : null;
 

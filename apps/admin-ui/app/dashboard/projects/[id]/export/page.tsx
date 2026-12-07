@@ -194,6 +194,12 @@ export default function ProjectExportPage() {
     kind?: 'manual' | 'auto',
   ) {
     setRestoringKey(objectKey);
+    // A restore takes from seconds to minutes: say so the whole time (#299, #318).
+    const progress = toast.loading(
+      mode === 'existing'
+        ? 'Restoring the backup into this project: saving a copy of the current database first…'
+        : 'Restoring the backup as a new project…',
+    );
     try {
       const { teamId } = await api.teams.getActive();
       const result = await api.projects.restoreCloudBackup(id, {
@@ -204,10 +210,20 @@ export default function ProjectExportPage() {
         existingProjectId: mode === 'existing' ? id : undefined,
         kind,
       });
-      toast.success(`Backup restored: ${result.project.name}`);
+      toast.success(`Backup restored: ${result.project.name}`, {
+        id: progress,
+        description: [
+          result.rollbackCopy ? 'The previous database is saved in Cloud Backups for 24 hours.' : null,
+          ...(result.warnings ?? []),
+        ]
+          .filter(Boolean)
+          .join(' '),
+        duration: 15000,
+      });
+      if (mode === 'existing') void loadCloudBackups();
       router.push(`/dashboard/projects/${result.project.id}`);
     } catch (err: any) {
-      toast.error(err.message || 'Cloud restore failed');
+      toast.error(err.message || 'Cloud restore failed', { id: progress });
     } finally {
       setRestoringKey(null);
     }
@@ -652,7 +668,9 @@ export default function ProjectExportPage() {
               <div>
                 <p className="text-sm font-medium">Overwrite current project</p>
                 <p className="text-xs text-muted-foreground">
-                  Restores into this project and replaces existing data.
+                  Returns this project&apos;s database to the backup: tables, views and sequences that are not in
+                  the backup are removed, and table privileges come back as they were. A copy of the current
+                  database is saved to Cloud Backups first.
                 </p>
               </div>
             </label>
@@ -668,7 +686,9 @@ export default function ProjectExportPage() {
               <div className="w-full">
                 <p className="text-sm font-medium">Restore as new project</p>
                 <p className="text-xs text-muted-foreground">
-                  Creates a new project with a custom name (counts against your plan project limit).
+                  Creates a new project with a custom name (counts against your plan project limit). Table
+                  privileges, row-level security, Data access settings and realtime switches come along; user
+                  passwords and flows do not.
                 </p>
                 {restoreMode === 'new' && (
                   <input
