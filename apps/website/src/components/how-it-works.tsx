@@ -42,7 +42,7 @@ const STEPS = [
         </div>
         <div className="mock-row">
           <span className="mk">backups</span>
-          <span className="mt">PITR &#10003;</span>
+          <span className="mt">nightly &#10003;</span>
         </div>
         <div className="mock-row">
           <span className="mk">encryption</span>
