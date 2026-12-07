@@ -52,9 +52,11 @@ creates it) and runs a backfill first.
 
 The **catalog** — `storage.buckets` / `storage.objects`, Supabase's layout — is kept in step
 with the store by every write in either mode; `POST /api/projects/:projectId/storage/catalog/backfill`
-rebuilds it from the store. Fresh projects' `auth.uid()` returns `text`, so policies there
-compare `owner_id = auth.uid()`; imported projects keep Supabase's `uuid` signature and
-`owner = auth.uid()`.
+rebuilds it from the store. `owner_id` is text and `owner` uuid, as on Supabase. A project
+created since December 2026 has a `uuid` `auth.uid()`, an older one a `text` one until it
+switches (Database → Policies); write `owner_id = auth.uid()::text`, which works with both, or
+`owner = auth.uid()` where the helper returns uuid (imported projects keep Supabase's uuid
+signature).
 
 ## Objects
 

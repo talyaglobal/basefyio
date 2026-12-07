@@ -22,8 +22,9 @@ interface TableDef {
 const base = (extra: Column[]): Column[] => [
   'id uuid PRIMARY KEY DEFAULT gen_random_uuid()',
   ...extra,
-  // auth.uid() is text here (the user's id as a string).
-  'owner_id text DEFAULT auth.uid()',
+  // A new project's auth.uid() returns uuid; the cast keeps the default valid on a project whose
+  // helper still returns text (#295).
+  'owner_id uuid DEFAULT (auth.uid())::uuid',
   'created_at timestamptz NOT NULL DEFAULT now()',
 ];
 const t = (name: string, extra: Column[]): TableDef => ({ name, columns: base(extra) });

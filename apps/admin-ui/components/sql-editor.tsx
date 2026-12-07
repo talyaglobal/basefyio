@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 import { api } from '@/lib/api';
@@ -8,7 +8,8 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { countOf } from '@/lib/utils';
 import type { SqlResult } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Play, Loader2, Trash2, Copy, Check, Plus, X, FileDown } from 'lucide-react';
+import { Play, Loader2, Trash2, Copy, Check, Plus, X, FileDown, FileUp } from 'lucide-react';
+import { checkSqlFile, normalizeSqlText } from '@/lib/sql-file';
 
 interface SqlEditorProps {
   projectId: string;
@@ -183,6 +184,27 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
     const next = createTab(tabs.length + 1);
     setTabs((prev) => [...prev, next]);
     setActiveTabId(next.id);
+  }
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /** Open a .sql file (up to 2 MB) in a new tab. It is only loaded, never run (#295). */
+  async function openSqlFile(file: File | undefined) {
+    if (!file) return;
+    const check = checkSqlFile(file);
+    if (!check.ok) {
+      toast.error(check.message);
+      return;
+    }
+    try {
+      const text = normalizeSqlText(await file.text());
+      const next = { ...createTab(tabs.length + 1), title: check.title, query: text };
+      setTabs((prev) => [...prev, next]);
+      setActiveTabId(next.id);
+      toast.success(`Opened ${file.name} in a new tab. Review it, then run it.`);
+    } catch {
+      toast.error(`Could not read ${file.name}.`);
+    }
   }
 
   async function closeTab(tabId: string) {
@@ -388,9 +410,31 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             </button>
           </div>
         ))}
-        <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={addTab} data-tour="project-sql-new-tab">
+        <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={addTab} data-tour="project-sql-new-tab" aria-label="New tab" title="New tab">
           <Plus className="h-3.5 w-3.5" />
         </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 shrink-0 gap-1 px-2 text-xs"
+          onClick={() => fileInputRef.current?.click()}
+          title="Load a .sql file (up to 2 MB) into a new tab. It is not run until you press Run."
+          data-testid="sql-open-file"
+        >
+          <FileUp className="h-3.5 w-3.5" />
+          Open .sql file
+        </Button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".sql,.psql,.pgsql,.txt,text/plain,application/sql"
+          className="hidden"
+          onChange={(e) => {
+            void openSqlFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">

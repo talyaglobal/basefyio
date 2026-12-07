@@ -132,11 +132,13 @@ INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');`}</code></pre>
       <h2 id="importing-schemas">Checklist: importing a schema from Supabase</h2>
       <ul>
         <li>
-          <strong><code>auth.uid()</code> returns text</strong> in a new project, so <code>user_id = auth.uid()</code> on a
-          uuid column fails with <code>operator does not exist: uuid = text</code>. While nothing uses it yet, open
-          Database → Policies and choose <em>Switch to uuid</em>; then <code>DEFAULT auth.uid()</code> and
-          <code> user_id = auth.uid()</code> work unchanged. Otherwise compare with <code>user_id::text = auth.uid()</code>.
-          Projects imported from Supabase already have the uuid version.
+          <strong><code>auth.uid()</code> returns uuid</strong> in projects created since December 2026, so{' '}
+          <code>DEFAULT auth.uid()</code> and <code>user_id = auth.uid()</code> on uuid columns work unchanged. An
+          older project returns text: <code>user_id = auth.uid()</code> on a uuid column then fails with{' '}
+          <code>operator does not exist: uuid = text</code>. While nothing uses it yet, open Database → Policies and
+          choose <em>Switch to uuid</em>; otherwise compare with <code>user_id::text = auth.uid()</code>. Check with{' '}
+          <code>select pg_typeof(auth.uid())</code>. Projects imported from Supabase already have the uuid version.
+          A text column compares with <code>owner_id = auth.uid()::text</code> in either case.
         </li>
         <li><strong><code>auth.email()</code></strong>, <code>auth.jwt()</code> and <code>auth.role()</code> exist and read the signed-in user&apos;s token.</li>
         <li>
@@ -151,6 +153,11 @@ INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');`}</code></pre>
           grants, run the migration with psql over the direct database connection, as the project owner.
         </li>
         <li><strong><code>SET ROLE service_role</code></strong>: use <code>SET LOCAL ROLE service_role;</code> (see above).</li>
+        <li>
+          <strong>Migration files</strong>: <em>Open .sql file</em> in the SQL Editor loads a file of up to 2 MB into a new
+          tab. It is not run until you press Run, so you can apply the fixes above first. Larger dumps go over the direct
+          database connection with psql.
+        </li>
       </ul>
 
       <h2>Best Practices</h2>

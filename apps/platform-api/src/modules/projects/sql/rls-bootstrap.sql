@@ -119,10 +119,18 @@ BEGIN
     SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'auth' AND p.proname = 'uid'
   ) THEN
-    CREATE FUNCTION auth.uid() RETURNS text
+    -- uuid since 2026-12 (#295, #328, owner decision 2026-12-03): new projects compare
+    -- uuid columns with auth.uid() without a cast, as Supabase schemas expect. Created
+    -- only when the function is missing, so an existing project keeps its text helper
+    -- (and the policies written against it) until it switches under Database → Policies.
+    -- A sub that is not a uuid reads as NULL (matches nothing) instead of failing.
+    CREATE FUNCTION auth.uid() RETURNS uuid
     LANGUAGE sql STABLE
     AS $body$
-      SELECT (auth.jwt() ->> 'sub');
+      SELECT CASE
+        WHEN (auth.jwt() ->> 'sub') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        THEN (auth.jwt() ->> 'sub')::uuid
+      END;
     $body$;
   END IF;
 END$auth_uid$;
@@ -223,9 +231,11 @@ END$sentinel$;
 --    Idempotent. The helper functions are guarded with DO blocks, never
 --    CREATE OR REPLACE: a project imported from Supabase may already carry
 --    them (with policies depending on their exact signature), and must keep
---    them. Types match Supabase's: `owner` uuid, `owner_id` text — fresh
---    projects, whose auth.uid() returns text, write policies as
---    `owner_id = auth.uid()`; imported projects keep `owner = auth.uid()`.
+--    them. Types match Supabase's: `owner` uuid, `owner_id` text. Policies
+--    written as `owner_id = auth.uid()::text` work whichever type the
+--    project's auth.uid() returns (uuid for projects created since 2026-12,
+--    text for older ones until they switch); imported projects keep
+--    `owner = auth.uid()`.
 -- ─────────────────────────────────────────────────────────────
 CREATE SCHEMA IF NOT EXISTS storage AUTHORIZATION "%BF_PROJECT_OWNER%";
 

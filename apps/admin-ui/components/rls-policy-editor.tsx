@@ -23,6 +23,7 @@ import {
   pickColumn,
   pickOwnerColumn,
   ownerColumnWarning,
+  ownerExpression,
   RLS_POLICY_COMMANDS,
   RLS_POLICY_TEMPLATES,
   type RlsHelpers,
@@ -217,9 +218,10 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
         <div className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="max-w-2xl">
-              <code>auth.uid()</code> returns the user id as <strong>text</strong> in this project, so a uuid column
-              needs a cast (<code>owner_id::text = auth.uid()</code> or <code>DEFAULT auth.uid()::uuid</code>). You can
-              make it return uuid instead, as on Supabase, while nothing uses it yet.
+              <code>auth.uid()</code> returns the user id as <strong>text</strong> in this project (it was created
+              before new projects got the uuid version), so a uuid column needs a cast
+              (<code>owner_id::text = auth.uid()</code> or <code>DEFAULT auth.uid()::uuid</code>). You can make it
+              return uuid instead, as on Supabase, while nothing uses it yet.
             </p>
             <Button size="sm" variant="outline" disabled={switchingUid} onClick={() => void switchUidToUuid()}>
               {switchingUid ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
@@ -394,6 +396,12 @@ interface PolicyForm {
   using: string;
   withCheck: string;
 }
+
+/**
+ * The placeholder owner check, written for the type this project's auth.uid() returns: uuid in
+ * projects created since December 2026 (and those that switched), text in older ones (#295).
+ */
+const ownerExample = (helpers: RlsHelpers) => ownerExpression(helpers, { name: 'user_id', type: 'uuid' });
 
 function toInput(table: string, form: PolicyForm): RlsPolicyInput {
   const input: RlsPolicyInput = {
@@ -639,7 +647,7 @@ function PolicyDialog({
             <Label>USING — which existing rows are visible or may be changed</Label>
             <Textarea value={form.using} disabled={!usingEnabled} spellCheck={false}
               onChange={(e) => setForm((f) => ({ ...f, using: e.target.value }))}
-              placeholder={usingEnabled ? 'auth.uid() = "user_id"::text' : 'Not used by INSERT policies'}
+              placeholder={usingEnabled ? ownerExample(helpers) : 'Not used by INSERT policies'}
               className="min-h-[64px] font-mono text-xs" />
           </div>
 
@@ -651,7 +659,7 @@ function PolicyDialog({
                 !withCheckEnabled
                   ? `Not used by ${form.command} policies`
                   : form.command === 'INSERT'
-                    ? 'auth.uid() = "user_id"::text'
+                    ? ownerExample(helpers)
                     : 'Optional — defaults to the USING expression'
               }
               className="min-h-[64px] font-mono text-xs" />
