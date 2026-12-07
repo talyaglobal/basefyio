@@ -278,13 +278,31 @@ Response: { id, email, username, emailVerified, ... }`}</code></pre>
           <tr><th>Method</th><th>Path</th><th>Description</th></tr>
         </thead>
         <tbody>
-          <tr><td>POST</td><td><code>/projects</code></td><td>Create project</td></tr>
+          <tr><td>POST</td><td><code>/projects</code></td><td>Create project (201 when ready; with <code>?async=1</code> or <code>{`"async": true`}</code>, 202 while it is set up)</td></tr>
           <tr><td>GET</td><td><code>/projects?teamId=...</code></td><td>List projects</td></tr>
           <tr><td>GET</td><td><code>/projects/:id</code></td><td>Get project details (never the database password or service key)</td></tr>
+          <tr><td>GET</td><td><code>/projects/:id/provisioning</code></td><td>Setup status and steps of an async create</td></tr>
+          <tr><td>POST</td><td><code>/projects/:id/provisioning/retry</code></td><td>Set up a <code>FAILED</code> project again</td></tr>
           <tr><td>POST</td><td><code>/projects/:id/secrets/reveal</code></td><td>Reveal the connection credentials (dashboard session; owners, admins, database password permission; logged)</td></tr>
           <tr><td>DELETE</td><td><code>/projects/:id</code></td><td>Delete project</td></tr>
         </tbody>
       </table>
+
+      <h3>Async create</h3>
+      <p>
+        Without the flag, <code>POST /api/projects</code> answers when the project is ready, as it always has.
+        With <code>?async=1</code> (or <code>{`"async": true`}</code> in the body) the name, permission, plan limit and
+        identity service are checked first, the project is saved with <code>status: &quot;PROVISIONING&quot;</code> and the
+        call answers <code>202</code> with the project id and a <code>provisioning</code> object
+        (<code>steps</code>: database, authentication, API; each <code>pending</code>, <code>running</code>,
+        <code>done</code> or <code>failed</code>). Poll <code>GET /api/projects/:id/provisioning</code> every few seconds
+        until <code>status</code> is <code>ACTIVE</code>, or <code>FAILED</code> with an <code>error</code>. A failed setup
+        removes everything created for it; retry it or delete the project. A setup still running after 10 minutes is
+        marked <code>FAILED</code>. A <code>PROVISIONING</code> project counts toward the plan&apos;s project limit, a
+        <code>FAILED</code> one does not. While a project is being set up its other routes answer <code>409</code>
+        (<code>PROJECT_PROVISIONING</code> or <code>PROJECT_PROVISIONING_FAILED</code>). Dedicated compute sizes are always
+        created synchronously, so accept both <code>201</code> and <code>202</code>.
+      </p>
 
       {/* ── Table Management ────────────────────────── */}
       <h2>Table Management</h2>
