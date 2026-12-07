@@ -1718,7 +1718,7 @@ export interface DataImportJobStatus {
 
 // ── Flows (project automation) ───────────────────────────────────────────────
 export type FlowTriggerType = 'manual' | 'webhook' | 'schedule';
-export type FlowActionType = 'log' | 'http.request';
+export type FlowActionType = 'log' | 'http.request' | 'sql.read';
 
 export interface FlowTrigger {
   type: FlowTriggerType;
@@ -1733,6 +1733,8 @@ export interface FlowAction {
   url?: string;
   headers?: Record<string, string>;
   body?: unknown;
+  /** sql.read: one read statement on the project's database (#165). */
+  query?: string;
   continueOnError?: boolean;
 }
 

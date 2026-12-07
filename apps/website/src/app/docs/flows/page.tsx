@@ -37,7 +37,7 @@ export default function FlowsDocs() {
         </thead>
         <tbody>
           <tr><td><strong>Trigger</strong></td><td><code>manual</code>, <code>webhook</code> or <code>schedule</code>. A <code>manual</code> flow runs from the dashboard&apos;s Run button or the <code>trigger</code> route. A <code>webhook</code> flow gets its own URL, <code>POST /api/webhooks/flows/:flowId</code>, and a secret shown once when it is saved; each call must carry <code>x-basefyio-signature: sha256=&lt;HMAC-SHA256 of the raw body, hex&gt;</code>, and the JSON body becomes the run&apos;s input. A <code>schedule</code> flow needs a 5-field cron expression in UTC (<code>trigger.cron</code>) and is checked every minute.</td></tr>
-          <tr><td><strong>Action</strong></td><td>A step. <code>log</code> writes a message; <code>http.request</code> calls a URL (<code>method</code>, <code>url</code>, optional <code>headers</code> and <code>body</code>).</td></tr>
+          <tr><td><strong>Action</strong></td><td>A step. <code>log</code> writes a message; <code>http.request</code> calls a URL (<code>method</code>, <code>url</code>, optional <code>headers</code> and <code>body</code>); <code>sql.read</code> runs one read-only <code>SELECT</code> on the project&apos;s database (<code>query</code>) and reports the row count and first rows.</td></tr>
           <tr><td><strong>Run</strong></td><td>One execution. It stores its status, the input it was given and one <code>{`{ type, ok, status?, detail? }`}</code> result per action.</td></tr>
         </tbody>
       </table>

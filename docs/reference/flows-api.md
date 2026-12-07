@@ -74,7 +74,7 @@ as `input` to the flow run.
 | `name` | required |
 | `trigger.type` | `manual`, `webhook` or `schedule` |
 | `trigger.cron` | required when `type` is `schedule`; standard 5-field cron |
-| `actions` | at least one; each `type` is `log` (`message`) or `http.request` (`method`, `url`, `headers?`, `body?`) |
+| `actions` | at least one; each `type` is `log` (`message`), `http.request` (`method`, `url`, `headers?`, `body?`) or `sql.read` (`query`) |
 | `continueOnError` | per action; otherwise a failing action stops the run |
 
 A webhook flow is assigned a random 32-byte HMAC secret on creation.
@@ -82,6 +82,12 @@ The secret is returned once in the create response (`webhookSecret`); subsequent
 `webhookSecretConfigured: true` without exposing the value.
 Header values whose key matches `Authorization`, `X-Api-Key` or similar sensitive patterns
 are masked as `***` in read responses.
+
+A `sql.read` action ("Run SQL (read-only)" in the dashboard) runs one `SELECT`, `WITH`, `VALUES`,
+`TABLE` or `EXPLAIN` statement on the project's own database, through the SQL editor's guard, inside a
+`READ ONLY` transaction that is rolled back; the query is checked when the flow is saved and again
+when it runs. The step result is the row count and the first rows (at most 100 are fetched). It
+never writes: there is no write action.
 
 An `http.request` URL is checked when it runs: loopback, private and link-local addresses and
 the platform's own container names are refused, so a flow cannot be used to reach internal
@@ -117,7 +123,7 @@ curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW_ID/rotate-webhook-secret \
 
 | Status | When |
 |---|---|
-| 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request`; `http.request action requires a url`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
+| 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request, sql.read`; `A sql.read action needs a query`; `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found …)`; `Forbidden SQL operation: …`; `http.request action requires a url`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
 | 401 | Missing or invalid `x-basefyio-signature` |
 | 403 | anon key; not a member of the project's team |
 | 404 | `Flow not found` |
