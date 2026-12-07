@@ -721,6 +721,8 @@ export interface ColumnInfo {
   udtName?: string;
   /** Generated-always or identity-always: the database computes it and refuses a written value. */
   isGenerated?: boolean;
+  /** Identity column (BY DEFAULT or ALWAYS): the database fills it when no value is given. */
+  isIdentity?: boolean;
   nullable: boolean;
   defaultValue: string | null;
   isPrimary: boolean;
