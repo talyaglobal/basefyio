@@ -167,6 +167,32 @@ const { data } = await bf.storage.from('reports').createSignedUrl(
         base URL alone won&apos;t list contents.
       </blockquote>
 
+      <h2>Image transformations</h2>
+      <p>
+        The public link above serves the file exactly as stored: the object store behind it ignores
+        query parameters, so <code>?width=</code> or <code>?format=webp</code> on that URL returns
+        the original image. Resizing and re-encoding happen on the API&apos;s render route instead:
+      </p>
+      <pre><code>{`# Public bucket (no key needed)
+GET https://api.basefyio.com/api/storage/v1/render/image/public/<bucket>/<path>?width=320&height=320&format=webp&quality=70
+
+# Private bucket (anon or service key, or a user's access token)
+GET https://api.basefyio.com/api/projects/<projectId>/storage/buckets/<bucket>/objects/render?path=<path>&width=320
+
+// SDK: a public URL that goes through the render route
+bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })`}</code></pre>
+      <ul>
+        <li><code>width</code>, <code>height</code>: pixels, at most 4096 each.</li>
+        <li><code>fit</code> (or <code>resize</code> on the storage v1 route): <code>cover</code> (default), <code>contain</code>, <code>fill</code>, <code>inside</code>, <code>outside</code>.</li>
+        <li><code>format</code>: <code>jpeg</code>, <code>png</code>, <code>webp</code>, <code>avif</code>; without it the source format is kept.</li>
+        <li><code>quality</code>: 1–100 for lossy formats.</li>
+      </ul>
+      <p>
+        The source must be an image (415 otherwise) of at most 25 MB (413). A render is cached for an
+        hour and answers <code>304</code> to a matching <code>If-None-Match</code>. An invalid
+        parameter is a <code>400</code> naming it, never a silent original.
+      </p>
+
       {/* ── Dashboard ───────────────────────────────── */}
       <h2>Caching public files</h2>
       <p>
