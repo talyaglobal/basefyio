@@ -1597,6 +1597,25 @@ export class ProjectsService implements OnApplicationBootstrap {
       throw new ForbiddenException('Project is already in this team');
     }
 
+    // A project that holds a plan slot takes one in the target organization, so
+    // the target's plan limit applies exactly as it does on create (#298). A
+    // deactivated project holds no slot; its reactivation is checked then.
+    const { status, parentProjectId } = project as { status?: string; parentProjectId?: string | null };
+    if (status !== 'DEACTIVATED' && status !== 'DELETED' && !parentProjectId) {
+      try {
+        await this.quota.assertCanCreateProject(targetTeamId);
+      } catch (err) {
+        if (err instanceof QuotaExceededException) {
+          throw new QuotaExceededException(
+            `Moving "${project.name}" would exceed the target organization's project limit. ` +
+              `Upgrade that organization's plan, or delete or deactivate one of its projects first.`,
+            'projects',
+          );
+        }
+        throw err;
+      }
+    }
+
     await this.prisma.project.update({
       where: { id: projectId },
       data: {
@@ -1617,6 +1636,11 @@ export class ProjectsService implements OnApplicationBootstrap {
       detail: `From team ${project.teamId} to ${targetTeamId}`,
       metadata: { fromTeamId: project.teamId, toTeamId: targetTeamId },
     });
+
+    // Both organizations' cached usage follows the move.
+    for (const teamId of [project.teamId, targetTeamId]) {
+      this.usageService.recalculateTeamUsage(teamId).catch(() => undefined);
+    }
 
     return { message: 'Project moved successfully' };
   }
@@ -2399,6 +2423,22 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     await this.assertCanManageDeleted(project, userId, 'canRestoreProjects');
 
+    // A restored project comes back ACTIVE and takes a plan slot again (#298).
+    if (!project.parentProjectId) {
+      try {
+        await this.quota.assertCanCreateProject(project.teamId);
+      } catch (err) {
+        if (err instanceof QuotaExceededException) {
+          throw new QuotaExceededException(
+            `Restoring this project would exceed your plan's project limit. ` +
+              `Upgrade your plan, or delete or deactivate another project first.`,
+            'projects',
+          );
+        }
+        throw err;
+      }
+    }
+
     const originalName = this.stripDeletedSuffix(project.name);
     const originalSlug = this.stripDeletedSuffix(project.slug);
 
@@ -2497,6 +2537,10 @@ export class ProjectsService implements OnApplicationBootstrap {
     this.pgbouncer.regenerateConfig().catch((err) =>
       this.logger.warn(`PgBouncer config update failed: ${err}`),
     );
+
+    if (!project.parentProjectId) {
+      this.usageService.recalculateTeamUsage(project.teamId).catch(() => undefined);
+    }
 
     this.logger.log(`Project "${originalName}" restored by user ${userId}`);
 

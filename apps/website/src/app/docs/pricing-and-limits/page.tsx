@@ -140,7 +140,7 @@ export default function PricingAndLimitsDocs() {
           <tr><th>Resource</th><th>At the limit</th></tr>
         </thead>
         <tbody>
-          <tr><td>Projects</td><td>Creating another project is refused until you delete or deactivate one, or upgrade.</td></tr>
+          <tr><td>Projects</td><td>Creating, importing, reactivating, restoring from the trash or moving another project into the organization is refused with <code>402</code> until you delete or deactivate one, or upgrade. Active and sleeping projects hold a slot; deactivated projects and preview branches do not.</td></tr>
           <tr><td>Team members</td><td>Inviting another member is refused.</td></tr>
           <tr>
             <td>File storage</td>
