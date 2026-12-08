@@ -98,7 +98,7 @@ export function ProjectProvisioningView({
   const failed = setupFailed(current.status);
 
   return (
-    <div className="flex h-full min-h-[60vh] w-full flex-1 items-center justify-center overflow-y-auto p-4">
+    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
       <div className="w-full max-w-lg rounded-lg border bg-card p-6 shadow-sm" role="status" aria-live="polite">
         <div className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">{current.name}</div>
         <h2 className="text-xl font-semibold">

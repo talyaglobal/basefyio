@@ -66,7 +66,7 @@ export function MoveToTrashDialog({
   const matches = typed.trim() === project.name;
 
   const submit = async () => {
-    if (!matches) return;
+    if (!matches || busy) return;
     setBusy(true);
     try {
       const picked = DELETE_REASONS.find((r) => r.code === reason);
@@ -75,7 +75,7 @@ export function MoveToTrashDialog({
         reasonLabel: picked ? picked.label : undefined,
         details: details.trim() || undefined,
       });
-      toast.success(`"${project.name}" moved to trash`);
+      toast.success(`"${project.name}" moved to trash`, { id: `moved-to-trash-${project.id}` });
       onOpenChange(false);
       onMoved(project.id);
     } catch (err: any) {

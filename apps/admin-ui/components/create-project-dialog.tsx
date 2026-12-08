@@ -228,6 +228,7 @@ function FormRow({
 }
 
 const REGION_OPTIONS = [{ id: 'eu-central', label: 'EU (Germany)' }] as const;
+const COMING_SOON_REGIONS = ['US East', 'US West', 'Asia Pacific'] as const;
 
 export function CreateProjectDialog({
   open,
@@ -1443,12 +1444,16 @@ export function CreateProjectDialog({
                   </SelectTrigger>
                   <SelectContent>
                     {computeTierOptions.map((t) => (
-                      <SelectItem key={t.id} value={t.id} disabled={!t.available}>
+                      <SelectItem key={t.id} value={t.id} disabled={!t.available || t.vcpu !== null}>
                         <span className="flex flex-wrap items-center gap-x-2">
                           <span>
                             {t.vcpu === null ? 'Shared compute' : `${t.label} · ${t.vcpu} vCPU · ${t.memoryGb} GB`}
                           </span>
-                          {t.reason && <span className="text-xs text-muted-foreground">{t.reason}</span>}
+                          {t.vcpu !== null ? (
+                            <span className="text-xs text-muted-foreground">Coming soon</span>
+                          ) : (
+                            t.reason && <span className="text-xs text-muted-foreground">{t.reason}</span>
+                          )}
                         </span>
                       </SelectItem>
                     ))}
@@ -1504,6 +1509,14 @@ export function CreateProjectDialog({
                   <SelectContent>
                     {REGION_OPTIONS.map((r) => (
                       <SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>
+                    ))}
+                    {COMING_SOON_REGIONS.map((r) => (
+                      <SelectItem key={r} value={`soon-${r}`} disabled>
+                        <span className="flex items-center gap-2">
+                          <span>{r}</span>
+                          <span className="text-xs text-muted-foreground">Coming soon</span>
+                        </span>
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
