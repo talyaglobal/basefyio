@@ -482,6 +482,13 @@ export default () => {
    * the dashboard session, as before. `CLI_OFFLINE_SESSIONS=false` turns it off.
    */
   cliOfflineSessions: process.env.CLI_OFFLINE_SESSIONS !== 'false',
+  /**
+   * When the silent round trip finds no Keycloak browser session (password
+   * sign-in on the dashboard), /cli-authorize offers an optional password
+   * confirmation for the CLI's own session. `CLI_OFFLINE_PASSWORD_CONFIRM=false`
+   * skips it (the CLI then shares the dashboard session, as before).
+   */
+  cliOfflinePasswordConfirm: process.env.CLI_OFFLINE_PASSWORD_CONFIRM !== 'false',
 
   dataEngine: {
     provider: process.env.DATA_ENGINE_PROVIDER || 'disabled',

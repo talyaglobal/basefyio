@@ -583,6 +583,46 @@ export class AuthController {
   }
 
   /**
+   * CLI login without a Keycloak browser session (dashboard password sign-in):
+   * whether this user can confirm the password for a separate CLI session.
+   */
+  @Get('cli/password-session')
+  @UseGuards(JwtAuthGuard)
+  async cliPasswordSession(@Query('id') id: string, @CurrentUser() user: JwtPayload) {
+    if (!id) throw new BadRequestException('id is required');
+    return this.authService.getCliPasswordConfirm(id, user.sub);
+  }
+
+  /**
+   * The password confirmation itself: a separate (offline) CLI session, or the
+   * shared session when that is not possible. Rate limited per IP here and per
+   * user in the service; the password is never logged.
+   */
+  @Post('cli/password-session')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(5, 60)
+  async cliPasswordSessionConfirm(
+    @Body('id') id: string,
+    @Body('password') password: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    if (!id || typeof password !== 'string' || !password) {
+      throw new BadRequestException('id and password are required');
+    }
+    return this.authService.confirmCliPassword(id, user.sub, password);
+  }
+
+  /** "Skip: use shared session" — the CLI gets the dashboard session, as before. */
+  @Post('cli/password-session/skip')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  async cliPasswordSessionSkip(@Body('id') id: string, @CurrentUser() user: JwtPayload) {
+    if (!id) throw new BadRequestException('id is required');
+    return this.authService.skipCliPasswordConfirm(id, user.sub);
+  }
+
+  /**
    * CLI browser-based login — step 3.
    * Exchanges the one-time code (received at the loopback server) for real tokens.
    * Returns 404 for any failure to avoid leaking state.
@@ -621,8 +661,9 @@ export class AuthController {
       // If this was a CLI flow, redirect the error to the loopback so the CLI doesn't hang
       if (state) {
         // The CLI's prompt=none offline round trip found no Keycloak browser
-        // session (login_required): hand the CLI the dashboard session instead.
-        const offlineFallback = await this.authService.resolveCliOfflineFallback(state);
+        // session (login_required): offer the optional password confirmation,
+        // or hand the CLI the dashboard session.
+        const offlineFallback = await this.authService.resolveCliOfflineFallback(state, error);
         if (offlineFallback) return res.redirect(offlineFallback);
         const cliState = await this.authService.resolveCliState(state);
         if (cliState) {

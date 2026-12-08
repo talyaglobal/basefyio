@@ -11,7 +11,11 @@ All notable changes to `basefyio-cli` are documented here.
   signed the CLI out too and `bf` commands asked for a new login. With an API that supports it,
   the login now gets an offline session of its own: it survives a dashboard sign-out and stays
   valid while the CLI is used at least once every 30 days. When the server cannot give one, the
-  login works exactly as before. The login says which kind you got.
+  login works exactly as before. The login says which kind you got. If you signed in to the
+  dashboard with a password, the browser asks once (optionally) for that password to create the
+  separate session; "Skip: use shared session" keeps the previous behaviour. Accounts with an
+  authenticator app keep the shared session unless the dashboard was signed in with Google or
+  GitHub.
 - **`basefyio logout` ends only the CLI's own session** on the server, and never the dashboard's.
 
 ## 2.4.2

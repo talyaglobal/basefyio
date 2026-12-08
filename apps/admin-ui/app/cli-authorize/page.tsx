@@ -6,6 +6,7 @@ import { Terminal, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { getAccessToken, getRefreshToken, clearTokens } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
+import { CliPasswordConfirm } from './cli-password-confirm';
 
 /** An https (or local http) OpenID Connect authorization URL, nothing else. */
 function isKeycloakAuthUrl(raw: string): boolean {
@@ -165,10 +166,16 @@ function CliAuthorizeContent() {
   );
 }
 
+/** /cli-authorize?cli_password=… is the optional password step; anything else is the grant screen. */
+function CliAuthorizeRouter() {
+  const confirmId = useSearchParams().get('cli_password');
+  return confirmId ? <CliPasswordConfirm confirmId={confirmId} /> : <CliAuthorizeContent />;
+}
+
 export default function CliAuthorizePage() {
   return (
     <Suspense>
-      <CliAuthorizeContent />
+      <CliAuthorizeRouter />
     </Suspense>
   );
 }

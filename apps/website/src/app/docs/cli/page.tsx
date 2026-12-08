@@ -51,9 +51,12 @@ basefyio login --api-url https://api.your-domain.com`}</code></pre>
       <p>
         The CLI normally gets a session of its own: signing out of the dashboard
         does not sign it out, and it stays signed in while you use it at least
-        once every 30 days. When that is not possible (for example after a
-        password sign-in on the dashboard), it shares the dashboard session, and
-        the login tells you which one you got.
+        once every 30 days. If you signed in to the dashboard with a password,
+        the browser may ask you to confirm it once to create this separate
+        session; you can skip that step and share the dashboard session instead.
+        When a separate session is not possible (for example with an
+        authenticator app after a password sign-in), the CLI shares the
+        dashboard session, and the login tells you which one you got.
       </p>
 
       <h3>basefyio logout</h3>

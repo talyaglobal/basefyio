@@ -1,6 +1,7 @@
 import {
   ForbiddenException,
   HttpException,
+  HttpStatus,
   Injectable,
   Optional,
   UnauthorizedException,
@@ -27,6 +28,7 @@ import { getDisplayName, nameFromOAuthClaims } from '../../common/utils/display-
 import { escapeLike } from '../../common/utils/escape-like';
 import { OrganizationsCoreService } from '../organizations/organizations-core.service';
 import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
+import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
@@ -121,6 +123,12 @@ export class AuthService {
   private readonly CLI_LOGIN_EXCHANGE_PREFIX = 'platform_cli_login_exchange';
   // A pending prompt=none round trip that gives the CLI its own offline session
   private readonly CLI_OFFLINE_ATTEMPT_PREFIX = 'platform_cli_offline_attempt';
+  // An optional password confirmation for the CLI's own session (no Keycloak browser session)
+  private readonly CLI_OFFLINE_PASSWORD_PREFIX = 'platform_cli_offline_password';
+  private readonly CLI_OFFLINE_PASSWORD_TTL = 300; // 5 minutes to type the password
+  private static readonly CLI_PASSWORD_MAX_TRIES = 3;
+  private static readonly CLI_PASSWORD_USER_MAX = 5;
+  private static readonly CLI_PASSWORD_USER_WINDOW_S = 300;
   private readonly CLI_LOGIN_STATE_TTL = 300;    // 5 minutes for user to authenticate
   private readonly CLI_LOGIN_EXCHANGE_TTL = 60;  // 60 seconds one-time code window
 
@@ -1023,15 +1031,40 @@ export class AuthService {
 
   /**
    * Keycloak came back to the OAuth callback without a code for an offline
-   * attempt (login_required, consent_required, ...): consume the attempt and
-   * send the browser to the CLI with the dashboard-session code, as before.
+   * attempt (login_required, consent_required, ...): consume the attempt.
+   * After login_required (a dashboard password sign-in leaves no Keycloak
+   * browser session) the browser goes back to /cli-authorize, which offers an
+   * optional password confirmation for a separate CLI session; every other
+   * case sends the browser to the CLI with the dashboard-session code.
    */
-  async resolveCliOfflineFallback(attemptId: string): Promise<string | null> {
+  async resolveCliOfflineFallback(attemptId: string, error?: string): Promise<string | null> {
     if (!attemptId) return null;
     const raw = await this.redis.getdel(`${this.CLI_OFFLINE_ATTEMPT_PREFIX}:${attemptId}`);
     if (!raw) return null;
-    const attempt = JSON.parse(raw) as { exchangeCode: string; port: number };
-    return this.cliLoopbackUrl(attempt.port, attempt.exchangeCode);
+    const attempt = JSON.parse(raw) as { exchangeCode: string; port: number; sub: string };
+    const loopback = this.cliLoopbackUrl(attempt.port, attempt.exchangeCode);
+    if (error !== 'login_required' || this.config.get<boolean>('cliOfflinePasswordConfirm') === false) {
+      return loopback;
+    }
+    try {
+      // The password step takes longer than the 60-second code window: the
+      // dashboard-session code is kept (same nonce) for the length of the step.
+      const exchangeKey = `${this.CLI_LOGIN_EXCHANGE_PREFIX}:${attempt.exchangeCode}`;
+      const stored = await this.redis.get(exchangeKey);
+      if (!stored) return loopback;
+      await this.redis.set(exchangeKey, stored, this.CLI_OFFLINE_PASSWORD_TTL);
+      const confirmId = randomBytes(16).toString('hex');
+      await this.redis.set(
+        `${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`,
+        JSON.stringify({ exchangeCode: attempt.exchangeCode, port: attempt.port, sub: attempt.sub, tries: 0 }),
+        this.CLI_OFFLINE_PASSWORD_TTL,
+      );
+      const appUrl = this.config.get<string>('appUrl') || 'http://localhost:3000';
+      return `${appUrl.replace(/\/+$/, '')}/cli-authorize?cli_password=${confirmId}`;
+    } catch (err: any) {
+      this.logger.warn(`CLI password confirmation not offered (${err?.message ?? err})`);
+      return loopback;
+    }
   }
 
   /**
@@ -1083,12 +1116,25 @@ export class AuthService {
       return fallback;
     }
 
-    const exchangeKey = `${this.CLI_LOGIN_EXCHANGE_PREFIX}:${attempt.exchangeCode}`;
+    return this.storeCliOfflineTokens(attempt.exchangeCode, attempt.port, data, this.keycloak.getPlatformOAuthClientId());
+  }
+
+  /**
+   * Puts an accepted offline session under the CLI's one-time code (keeping
+   * the CLI's nonce) and returns where the browser goes next.
+   */
+  private async storeCliOfflineTokens(
+    exchangeCode: string,
+    port: number,
+    data: { access_token: string; refresh_token: string; id_token?: string; expires_in: number; token_type?: string },
+    clientId: string,
+  ): Promise<string> {
+    const exchangeKey = `${this.CLI_LOGIN_EXCHANGE_PREFIX}:${exchangeCode}`;
     const storedRaw = await this.redis.getdel(exchangeKey);
     if (!storedRaw) {
       // The one-time code expired meanwhile; the CLI cannot use either session.
-      await this.revokeKeycloakRefreshToken(data.refresh_token);
-      return `http://127.0.0.1:${attempt.port}/callback?error=${encodeURIComponent('The login request expired')}`;
+      await this.revokeKeycloakRefreshToken(data.refresh_token, clientId);
+      return `http://127.0.0.1:${port}/callback?error=${encodeURIComponent('The login request expired')}`;
     }
     const stored = JSON.parse(storedRaw) as { nonce: string };
     await this.redis.set(
@@ -1103,18 +1149,177 @@ export class AuthService {
       }),
       this.CLI_LOGIN_EXCHANGE_TTL,
     );
-    return fallback;
+    return this.cliLoopbackUrl(port, exchangeCode);
+  }
+
+  /** A pending password confirmation of this user, or 404 (no difference between missing and foreign). */
+  private async readCliPasswordConfirm(confirmId: string, sub: string) {
+    const raw = confirmId ? await this.redis.get(`${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`) : null;
+    if (!raw) throw new NotFoundException('CLI session not found or expired');
+    const rec = JSON.parse(raw) as { exchangeCode: string; port: number; sub: string; tries: number };
+    if (!sub || rec.sub !== sub) throw new NotFoundException('CLI session not found or expired');
+    return rec;
+  }
+
+  /** Ends a password confirmation: the CLI gets the dashboard session, as before. */
+  private async finishCliPasswordWithShared(confirmId: string, rec: { exchangeCode: string; port: number }) {
+    await this.redis.del(`${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`);
+    return { redirectUrl: this.cliLoopbackUrl(rec.port, rec.exchangeCode), session: 'shared' as const };
+  }
+
+  /**
+   * Whether a password can make the CLI's own session: an account with a
+   * password, no authenticator app (those keep the shared session; Keycloak's
+   * direct grant would need the code), and not locked or at the captcha
+   * threshold of the dashboard sign-in. Returns the sign-in e-mail when it can.
+   */
+  private async cliPasswordEligibleEmail(sub: string): Promise<string | null> {
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: sub },
+        select: { id: true, email: true, mfaEnrolledAt: true },
+      });
+      if (!user?.email) return null;
+      const methods = await this.keycloak.getPlatformUserSignInMethodsById(sub);
+      if (!methods?.hasPasswordAuth) return null;
+      if (this.mfa) {
+        const mfa = await this.mfa.resolveLoginMfa({
+          id: user.id,
+          mfaEnrolledAt: user.mfaEnrolledAt ?? null,
+          teamMembers: [],
+        });
+        if (mfa.hasOtp || mfa.required) return null;
+      } else if (user.mfaEnrolledAt) {
+        return null;
+      }
+      const email = this.normalizeEmail(user.email);
+      const security = await this.prisma.loginSecurityState.findUnique({
+        where: { email },
+        select: { lockedUntil: true, consecutiveFailed: true },
+      });
+      if (security?.lockedUntil && security.lockedUntil > new Date()) return null;
+      if ((security?.consecutiveFailed ?? 0) >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) return null;
+      return email;
+    } catch {
+      return null;
+    }
+  }
+
+  /** /cli-authorize?cli_password=…: may this user confirm a password here? */
+  async getCliPasswordConfirm(confirmId: string, sub: string): Promise<{ eligible: boolean }> {
+    await this.readCliPasswordConfirm(confirmId, sub);
+    return { eligible: !!(await this.cliPasswordEligibleEmail(sub)) };
+  }
+
+  /** "Skip: use the shared session". */
+  async skipCliPasswordConfirm(confirmId: string, sub: string) {
+    const rec = await this.readCliPasswordConfirm(confirmId, sub);
+    return this.finishCliPasswordWithShared(confirmId, rec);
+  }
+
+  /**
+   * The user typed the dashboard password to give the CLI a session of its
+   * own: a password grant on the dashboard sign-in's client (admin-cli) with
+   * scope offline_access. Accepted only as an offline session of the same
+   * user. A wrong password counts as a failed sign-in and may be retried up to
+   * three tries in all; anything else gives the CLI the shared session. Never
+   * logs the password or a token.
+   */
+  async confirmCliPassword(
+    confirmId: string,
+    sub: string,
+    password: string,
+  ): Promise<{ redirectUrl: string; session: 'offline' | 'shared' }> {
+    const rec = await this.readCliPasswordConfirm(confirmId, sub);
+
+    // Per user, on top of the per-IP limit on the route.
+    const hits = Number(
+      await this.redis
+        .getClient()
+        .eval(COUNT_HIT, 1, `rl:cli-password:${sub}`, String(AuthService.CLI_PASSWORD_USER_WINDOW_S)),
+    );
+    if (hits > AuthService.CLI_PASSWORD_USER_MAX) {
+      throw new HttpException('Too many attempts. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    const email = await this.cliPasswordEligibleEmail(sub);
+    if (!email || !password) return this.finishCliPasswordWithShared(confirmId, rec);
+
+    const keycloakUrl = this.config.get<string>('keycloak.url');
+    const clientId = this.config.get<string>('keycloak.adminClientId')!;
+    let data: { access_token: string; refresh_token: string; id_token?: string; expires_in: number; token_type?: string };
+    try {
+      const res = await firstValueFrom(
+        this.http.post(
+          `${keycloakUrl}/realms/master/protocol/openid-connect/token`,
+          new URLSearchParams({
+            grant_type: 'password',
+            client_id: clientId,
+            username: email,
+            password,
+            scope: 'openid email profile offline_access',
+          }).toString(),
+          { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+        ),
+      );
+      data = res.data;
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const kcError = err?.response?.data?.error;
+      const description = String(err?.response?.data?.error_description ?? '');
+      if (status === 401 && kcError === 'invalid_grant' && /invalid user credentials/i.test(description)) {
+        await this.registerFailedLogin(email).catch(() => undefined);
+        const tries = (rec.tries ?? 0) + 1;
+        if (tries >= AuthService.CLI_PASSWORD_MAX_TRIES) return this.finishCliPasswordWithShared(confirmId, rec);
+        await this.redis.set(
+          `${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`,
+          JSON.stringify({ ...rec, tries }),
+          this.CLI_OFFLINE_PASSWORD_TTL,
+        );
+        // 400, not 401: the dashboard answers a 401 by refreshing its session
+        // and sending the request again, which would spend a second try.
+        throw new BadRequestException({
+          code: 'CLI_PASSWORD_INVALID',
+          message: 'Wrong password.',
+          details: { triesLeft: AuthService.CLI_PASSWORD_MAX_TRIES - tries },
+        });
+      }
+      // Required actions, a second factor Keycloak asks for, offline access
+      // not allowed, Keycloak down: the shared session, as before.
+      this.logger.warn(
+        `CLI password session: grant refused (${kcError || status || err?.message}); using the dashboard session`,
+      );
+      return this.finishCliPasswordWithShared(confirmId, rec);
+    }
+
+    const isOffline = this.decodeJwtClaim(data?.refresh_token, 'typ') === 'Offline';
+    const sameUser = this.decodeJwtSubject(data?.access_token ?? '') === sub;
+    if (!isOffline || !sameUser) {
+      this.logger.warn(
+        `CLI password session: ${!sameUser ? 'token of another user' : 'Keycloak issued no offline token'}; using the dashboard session`,
+      );
+      // This grant made a session of its own (not the dashboard's): end it either way.
+      await this.revokeKeycloakRefreshToken(data.refresh_token, clientId);
+      return this.finishCliPasswordWithShared(confirmId, rec);
+    }
+
+    await this.redis.del(`${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`);
+    await this.prisma.loginSecurityState
+      .update({ where: { email }, data: { failedAttempts: 0, consecutiveFailed: 0, lockedUntil: null } })
+      .catch(() => undefined);
+    const redirectUrl = await this.storeCliOfflineTokens(rec.exchangeCode, rec.port, data, clientId);
+    return { redirectUrl, session: redirectUrl.includes('?code=') ? 'offline' : 'shared' };
   }
 
   /** Ends the Keycloak session a refresh token belongs to (best effort). */
-  private async revokeKeycloakRefreshToken(refreshToken: string): Promise<void> {
+  private async revokeKeycloakRefreshToken(refreshToken: string, clientId?: string): Promise<void> {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     try {
       await firstValueFrom(
         this.http.post(
           `${keycloakUrl}/realms/master/protocol/openid-connect/logout`,
           new URLSearchParams({
-            client_id: this.keycloak.getPlatformOAuthClientId(),
+            client_id: clientId || this.keycloak.getPlatformOAuthClientId(),
             refresh_token: refreshToken,
           }).toString(),
           { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },

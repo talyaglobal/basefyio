@@ -810,6 +810,22 @@ export const api = {
         body: JSON.stringify({ state, refreshToken }),
       });
     },
+    /** Optional password confirmation for a separate CLI session (no Keycloak browser session). */
+    getCliPasswordSession(id: string) {
+      return request<{ eligible: boolean }>(`/auth/cli/password-session?id=${encodeURIComponent(id)}`);
+    },
+    confirmCliPasswordSession(id: string, password: string) {
+      return request<{ redirectUrl: string; session: 'offline' | 'shared' }>('/auth/cli/password-session', {
+        method: 'POST',
+        body: JSON.stringify({ id, password }),
+      });
+    },
+    skipCliPasswordSession(id: string) {
+      return request<{ redirectUrl: string; session: 'shared' }>('/auth/cli/password-session/skip', {
+        method: 'POST',
+        body: JSON.stringify({ id }),
+      });
+    },
     managementUsers(params?: { page?: number; pageSize?: number; q?: string }) {
       const sp = new URLSearchParams();
       if (params?.page != null && params.page > 0) {
