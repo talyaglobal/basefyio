@@ -24,6 +24,7 @@ import { parseBulkDocuments, parseFilterParam, parsePagingParams, parseSortParam
 import { validateDocument } from './document-validation';
 import { DataEngineService } from './data-engine.service';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
+import { ProjectMemberGuard } from '../../common/guards/project-member.guard';
 import { AnonKeyAllowed, ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
@@ -68,7 +69,8 @@ function setEtag(res: Response, doc: unknown): void {
 }
 
 @Controller('v1/projects/:projectId')
-@UseGuards(JwtOrApiKeyGuard)
+// A dashboard session must belong to the project's team; a key is bound to its project.
+@UseGuards(JwtOrApiKeyGuard, ProjectMemberGuard)
 @ServiceKeyOnly()
 export class DataEngineController {
   constructor(

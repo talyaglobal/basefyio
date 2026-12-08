@@ -10,6 +10,7 @@ import {
 } from '@basefyio/data-engine';
 import { DataVectorController } from './data-vector.controller';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
+import { ProjectMemberGuard } from '../../common/guards/project-member.guard';
 import { API_KEY_SCOPE_KEY } from '../../common/decorators/api-key-scope.decorator';
 import { PLAN_GATE_KEY } from '../../common/decorators/plan-gate.decorator';
 import { SetVectorConfigDto, SetVectorDto, SetVectorsDto, VectorSearchDto } from './dto/vector.dto';
@@ -111,7 +112,7 @@ const code = (err: any) => (err instanceof HttpException ? (err.getResponse() as
 
 describe('DataVectorController access', () => {
   it('uses the record routes guard and the service key for every route', () => {
-    expect(Reflect.getMetadata(GUARDS_METADATA, DataVectorController)).toEqual([JwtOrApiKeyGuard]);
+    expect(Reflect.getMetadata(GUARDS_METADATA, DataVectorController)).toEqual([JwtOrApiKeyGuard, ProjectMemberGuard]);
     expect(Reflect.getMetadata(API_KEY_SCOPE_KEY, DataVectorController)).toBe('service');
     const proto = DataVectorController.prototype as any;
     for (const name of Object.getOwnPropertyNames(proto)) {

@@ -18,6 +18,7 @@ import {
 } from '@nestjs/common';
 import { VectorNotSupportedError, type EntityCollection } from '@basefyio/data-engine';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
+import { ProjectMemberGuard } from '../../common/guards/project-member.guard';
 import { ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import {
@@ -60,7 +61,8 @@ function platformModeWrite(entity: string): ConflictException {
  * vector-config is set; until then nothing about it changes.
  */
 @Controller('v1/projects/:projectId')
-@UseGuards(JwtOrApiKeyGuard)
+// A dashboard session must belong to the project's team; a key is bound to its project.
+@UseGuards(JwtOrApiKeyGuard, ProjectMemberGuard)
 @ServiceKeyOnly()
 export class DataVectorController {
   constructor(
