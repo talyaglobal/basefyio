@@ -138,6 +138,7 @@ describe('StorageController (dashboard storage browser and REST API)', () => {
     const activity = { append: jest.fn().mockResolvedValue(undefined) };
     const access = {
       resolveMode: jest.fn().mockResolvedValue(null),
+      assertCanWriteOver: jest.fn().mockResolvedValue(undefined),
       initialMode: jest.fn((isPublic: boolean, requested: unknown) => initialBucketMode(isPublic, requested)),
       applyInitialRule: jest.fn(async (_p: string, _b: string, isPublic: boolean, requested: unknown) =>
         initialBucketMode(isPublic, requested),
@@ -251,7 +252,7 @@ describe('UploadSessionService (resumable uploads)', () => {
       beginMultipart: jest.fn().mockResolvedValue('mp-1'),
     };
     const quota = { assertCanUploadStorage: jest.fn().mockResolvedValue(undefined) };
-    const access = { resolveMode: jest.fn().mockResolvedValue(null) };
+    const access = { resolveMode: jest.fn().mockResolvedValue(null), assertCanWriteOver: jest.fn().mockResolvedValue(undefined) };
     const sessions = new UploadSessionService(
       prisma as any,
       { get: () => undefined } as any,

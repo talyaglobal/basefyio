@@ -86,6 +86,10 @@ function deps() {
     resolveMode: jest.fn().mockResolvedValue(null),
     assertCanRead: jest.fn(),
     assertCanOverwrite: jest.fn(),
+    assertCanWriteOver: jest.fn(function (this: any, ...args: any[]) {
+      // The real rule, run against this double's resolveMode / assertCanOverwrite / assertRuleless.
+      return jest.requireActual('./storage-access.service').StorageAccessService.prototype.assertCanWriteOver.apply(this, args);
+    }),
     assertCanModifyAll: jest.fn().mockResolvedValue(undefined),
     assertRuleless: jest.fn((caller: any, verb: any, st: any, key: string) => {
       if (decideRuleless(caller, verb, ownerOf(st)) !== 'allow') throw new ForbiddenException(`refused ${verb} ${key}`);

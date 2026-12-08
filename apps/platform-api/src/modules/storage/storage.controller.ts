@@ -547,16 +547,18 @@ export class StorageController {
       // The bucket's own limits, on the length multer counted and the declared type.
       await this.limits.assertUpload(projectId, bucketName, { size: file.size, contentType: file.mimetype });
       // Writing over someone else's object counts as touching it.
+      // Owner-only locations, and private buckets with no rule (#320): the same rule as the
+      // resumable upload, in StorageAccessService.assertCanWriteOver.
       const key = objectPath.replace(/^\/+/, '');
-      const mode = await this.access.resolveMode(projectId, bucketName, key);
-      if (mode === 'owner-only' && !isPrivileged(caller)) {
-        const existing = await this.statFn(projectId, user?.sub, bucketName)(key);
-        this.access.assertCanOverwrite(caller, mode, existing, key);
-      } else if (!mode && caller.kind === 'authenticated' && (await this.privacyFn(projectId, user?.sub, bucketName)())) {
-        // No rule on a private bucket: another end user's file is not overwritten (#320).
-        const existing = await this.statFn(projectId, user?.sub, bucketName)(key);
-        if (existing) this.access.assertRuleless(caller, 'overwrite', existing, key);
-      }
+      const stat = this.statFn(projectId, user?.sub, bucketName);
+      await this.access.assertCanWriteOver(
+        caller,
+        projectId,
+        bucketName,
+        key,
+        () => stat(key),
+        this.privacyFn(projectId, user?.sub, bucketName),
+      );
 
       const uploaded = await this.storage.uploadObjectStream(
         projectId,

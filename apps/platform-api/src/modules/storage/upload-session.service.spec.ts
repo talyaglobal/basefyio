@@ -78,11 +78,17 @@ function build(config: Record<string, unknown> = {}) {
     putPart: jest.fn().mockImplementation(async (_b, _k, _u, part) => `etag-${part}`),
     finishMultipart: jest.fn().mockResolvedValue(undefined),
     abortMultipart: jest.fn().mockResolvedValue(undefined),
+    bucketIsPublic: jest.fn().mockResolvedValue(false),
     recordGrowth: jest.fn().mockResolvedValue(undefined),
   };
   const access = {
     resolveMode: jest.fn().mockResolvedValue(null),
     assertCanOverwrite: jest.fn(),
+    assertRuleless: jest.fn(),
+    assertCanWriteOver: jest.fn(function (this: any, ...args: any[]) {
+      // The real rule, run against this double's resolveMode / assertCanOverwrite / assertRuleless.
+      return jest.requireActual('./storage-access.service').StorageAccessService.prototype.assertCanWriteOver.apply(this, args);
+    }),
   };
   const sessions = new UploadSessionService(
     prisma as any,

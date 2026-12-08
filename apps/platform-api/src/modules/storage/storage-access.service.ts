@@ -242,6 +242,33 @@ export class StorageAccessService {
   }
 
   /**
+   * The overwrite rule of every write route (single-request upload, resumable session open and
+   * complete): in an owner-only location only the owner may replace an object, and in a private
+   * bucket with no rule a signed-in end user may not replace another end user's file (#320).
+   * A new key is free; the service key and dashboard members are never restricted. `stat` and
+   * `bucketIsPrivate` are only called when the answer depends on them.
+   */
+  async assertCanWriteOver(
+    caller: StorageCaller,
+    projectId: string,
+    bucket: string,
+    key: string,
+    stat: () => Promise<ObjectStat | null>,
+    bucketIsPrivate: () => Promise<boolean>,
+  ): Promise<void> {
+    if (isPrivileged(caller)) return;
+    const mode = await this.resolveMode(projectId, bucket, key);
+    if (mode === 'owner-only') {
+      this.assertCanOverwrite(caller, mode, await stat(), key);
+      return;
+    }
+    if (!mode && caller.kind === 'authenticated' && (await bucketIsPrivate())) {
+      const existing = await stat();
+      if (existing) this.assertRuleless(caller, 'overwrite', existing, key);
+    }
+  }
+
+  /**
    * Batch check for delete/move: every key under an owner-only rule must be
    * the caller's own. A whole folder cannot be checked cheaply, so folders are
    * refused for restricted callers in owner-only locations.

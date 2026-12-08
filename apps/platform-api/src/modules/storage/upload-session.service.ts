@@ -178,11 +178,9 @@ export class UploadSessionService {
     await this.limits?.assertUpload(projectId, bucket, { size, contentType });
     await this.quota.assertCanUploadStorage(project.teamId, size);
 
-    const mode = await this.access.resolveMode(projectId, bucket, path);
-    if (mode === 'owner-only' && !isPrivileged(caller)) {
-      const existing = await this.storage.statObjectIn(minioBucket, path);
-      this.access.assertCanOverwrite(caller, mode, existing, path);
-    }
+    // The single-request upload's overwrite rule; checked again on complete against the object
+    // present then, since another user may write the key while the session is open.
+    await this.assertCanWriteOver(projectId, caller, bucket, minioBucket, path);
 
     const uploadId = await this.storage.beginMultipart(minioBucket, path, {
       'Content-Type': contentType,
@@ -329,6 +327,15 @@ export class UploadSessionService {
       .slice()
       .sort((a, b) => a.part - b.part)
       .map((p) => ({ part: p.part, etag: p.etag }));
+    try {
+      await this.assertCanWriteOver(projectId, caller, bucket, minioBucket, row.objectKey);
+    } catch (err) {
+      if (err instanceof ForbiddenException) {
+        await this.storage.abortMultipart(minioBucket, row.objectKey, row.uploadId).catch(() => undefined);
+        await this.prisma.storageUploadSession.update({ where: { id: row.id }, data: { status: 'aborted' } });
+      }
+      throw err;
+    }
     const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
     await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
 
@@ -461,6 +468,23 @@ export class UploadSessionService {
   }
 
   /** The session, provided it belongs to this project and bucket and the caller may touch it. */
+  private assertCanWriteOver(
+    projectId: string,
+    caller: StorageCaller,
+    bucket: string,
+    minioBucket: string,
+    key: string,
+  ): Promise<void> {
+    return this.access.assertCanWriteOver(
+      caller,
+      projectId,
+      bucket,
+      key,
+      () => this.storage.statObjectIn(minioBucket, key),
+      async () => !(await this.storage.bucketIsPublic(minioBucket)),
+    );
+  }
+
   private async loadOwned(
     projectId: string,
     bucket: string,
