@@ -35,6 +35,13 @@ export function mapDdlError(e: any): unknown {
 
 const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
+/** Schemas the project made, not the ones Postgres keeps for itself. */
+const USER_SCHEMA_FILTER = `n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+          AND n.nspname NOT LIKE 'pg\\_temp\\_%' AND n.nspname NOT LIKE 'pg\\_toast\\_temp\\_%'`;
+
+/** The Columns tab lists at most this many columns; past it the answer says the list is partial. */
+export const COLUMNS_LIMIT = 5000;
+
 /** Safe, commonly-useful extensions (mirrors Supabase's curated list). */
 export const ALLOWED_EXTENSIONS = new Set([
   'uuid-ossp', 'pgcrypto', 'pg_trgm', 'citext', 'hstore', 'unaccent',
@@ -243,6 +250,121 @@ export class ProjectDatabaseService {
     return this.withProjectDb(projectId, userId, async (c) => {
       await c.query(`DROP FUNCTION ${ident}(${safeArgs})`);
       return { message: 'Function dropped' };
+    });
+  }
+
+  // ── Schemas / enums / columns / roles (read-only, #41) ──
+
+  async listSchemas(projectId: string, userId?: string) {
+    return this.withProjectDb(projectId, userId, async (c) => {
+      const r = await c.query(`
+        SELECT n.nspname AS name,
+               pg_get_userbyid(n.nspowner) AS owner,
+               (SELECT count(*)::int FROM pg_class t
+                 WHERE t.relnamespace = n.oid AND t.relkind IN ('r', 'p')) AS tables,
+               (SELECT count(*)::int FROM pg_class v
+                 WHERE v.relnamespace = n.oid AND v.relkind IN ('v', 'm')) AS views,
+               (SELECT count(*)::int FROM pg_proc f WHERE f.pronamespace = n.oid) AS functions,
+               has_schema_privilege(n.oid, 'USAGE') AS "canUse",
+               obj_description(n.oid, 'pg_namespace') AS comment
+        FROM pg_namespace n
+        WHERE ${USER_SCHEMA_FILTER}
+        ORDER BY n.nspname = 'public' DESC, n.nspname`);
+      return r.rows;
+    });
+  }
+
+  async listEnums(projectId: string, userId?: string) {
+    return this.withProjectDb(projectId, userId, async (c) => {
+      const r = await c.query(`
+        SELECT n.nspname AS schema, t.typname AS name,
+               array_agg(e.enumlabel::text ORDER BY e.enumsortorder) AS "values",
+               obj_description(t.oid, 'pg_type') AS comment
+        FROM pg_type t
+        JOIN pg_namespace n ON n.oid = t.typnamespace
+        JOIN pg_enum e ON e.enumtypid = t.oid
+        WHERE t.typtype = 'e' AND ${USER_SCHEMA_FILTER}
+        GROUP BY n.nspname, t.typname, t.oid
+        ORDER BY n.nspname, t.typname`);
+      return r.rows;
+    });
+  }
+
+  /** Every column of every table and view in the user schemas, at most COLUMNS_LIMIT of them. */
+  async listColumns(projectId: string, userId?: string) {
+    return this.withProjectDb(projectId, userId, async (c) => {
+      const r = await c.query(
+        `
+        SELECT n.nspname AS schema, cls.relname AS table,
+               CASE cls.relkind WHEN 'v' THEN 'view' WHEN 'm' THEN 'materialized view'
+                                WHEN 'f' THEN 'foreign table' ELSE 'table' END AS "tableType",
+               a.attname AS name, a.attnum AS position,
+               format_type(a.atttypid, a.atttypmod) AS type,
+               NOT a.attnotnull AS nullable,
+               pg_get_expr(d.adbin, d.adrelid) AS "default",
+               EXISTS (SELECT 1 FROM pg_constraint pk
+                        WHERE pk.conrelid = cls.oid AND pk.contype = 'p'
+                          AND a.attnum = ANY(pk.conkey)) AS "isPrimaryKey",
+               col_description(cls.oid, a.attnum) AS comment
+        FROM pg_attribute a
+        JOIN pg_class cls ON cls.oid = a.attrelid
+        JOIN pg_namespace n ON n.oid = cls.relnamespace
+        LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+        WHERE a.attnum > 0 AND NOT a.attisdropped
+          AND cls.relkind IN ('r', 'p', 'v', 'm', 'f')
+          AND ${USER_SCHEMA_FILTER}
+        ORDER BY n.nspname = 'public' DESC, n.nspname, cls.relname, a.attnum
+        LIMIT $1`,
+        [COLUMNS_LIMIT + 1],
+      );
+      const partial = r.rows.length > COLUMNS_LIMIT;
+      return { columns: partial ? r.rows.slice(0, COLUMNS_LIMIT) : r.rows, partial };
+    });
+  }
+
+  /**
+   * The Postgres roles this project works with. The roles catalog is shared by
+   * every database on the server, so the list is a closed set, never the whole
+   * catalog: the project's own login, the API roles, roles that login is a
+   * member of (its group roles), and this project's extra roles. Attributes
+   * and memberships only; no password or secret is read.
+   */
+  async listRoles(projectId: string, userId?: string) {
+    const extra = await this.prisma.projectExtraRole.findMany({
+      where: { projectId },
+      select: { roleName: true },
+    });
+    const extraNames = extra.map((x) => x.roleName);
+    return this.withProjectDb(projectId, userId, async (c) => {
+      const r = await c.query(
+        `
+        WITH visible AS (
+          SELECT r.oid, r.rolname, r.rolcanlogin, r.rolsuper, r.rolcreaterole, r.rolcreatedb,
+                 r.rolbypassrls, r.rolinherit, r.rolconnlimit
+          FROM pg_roles r
+          WHERE r.rolname = current_user
+             OR r.rolname IN ('anon', 'authenticated', 'service_role')
+             OR r.rolname = ANY($1::text[])
+             OR (pg_has_role(current_user, r.oid, 'MEMBER') AND r.rolname NOT LIKE 'pg\\_%')
+        )
+        SELECT v.rolname AS name,
+               v.rolname = current_user AS "isProjectOwner",
+               v.rolname = ANY($1::text[]) AS "isExtraRole",
+               v.rolcanlogin AS "canLogin",
+               v.rolsuper AS "isSuperuser",
+               v.rolcreaterole AS "canCreateRole",
+               v.rolcreatedb AS "canCreateDb",
+               v.rolbypassrls AS "bypassRls",
+               v.rolinherit AS inherit,
+               v.rolconnlimit AS "connectionLimit",
+               ARRAY(SELECT g.rolname::text FROM pg_auth_members m
+                       JOIN visible g ON g.oid = m.roleid
+                      WHERE m.member = v.oid ORDER BY g.rolname) AS "memberOf"
+        FROM visible v
+        ORDER BY v.rolname = current_user DESC, v.rolcanlogin, v.rolname`,
+        [extraNames],
+      );
+      return r.rows;
     });
   }
 

@@ -152,6 +152,31 @@ export class ProjectDatabaseController {
     return r;
   }
 
+  // Schemas / enums / columns / roles — read-only listings (#41)
+  @Scopes('schema:read')
+  @Get('schemas')
+  listSchemas(@Param('projectId') id: string, @CurrentUser() u: JwtPayload) {
+    return this.db.listSchemas(id, u.sub);
+  }
+
+  @Scopes('schema:read')
+  @Get('enums')
+  listEnums(@Param('projectId') id: string, @CurrentUser() u: JwtPayload) {
+    return this.db.listEnums(id, u.sub);
+  }
+
+  @Scopes('schema:read')
+  @Get('columns')
+  listColumns(@Param('projectId') id: string, @CurrentUser() u: JwtPayload) {
+    return this.db.listColumns(id, u.sub);
+  }
+
+  @Scopes('schema:read')
+  @Get('roles')
+  listRoles(@Param('projectId') id: string, @CurrentUser() u: JwtPayload) {
+    return this.db.listRoles(id, u.sub);
+  }
+
   // Extensions
   @Scopes('schema:read')
   @Get('extensions')
