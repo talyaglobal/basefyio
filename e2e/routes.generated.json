@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01",
+  "generatedAt": "2026-12-08",
   "dashboard": [
     "/",
     "/auth/handoff",
@@ -56,7 +56,8 @@
     "/login",
     "/reset-password",
     "/set-new-password",
-    "/signup"
+    "/signup",
+    "/unsubscribe"
   ],
   "console": [
     "/console",
