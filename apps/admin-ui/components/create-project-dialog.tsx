@@ -270,7 +270,6 @@ export function CreateProjectDialog({
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   // Seconds since "Create project" was pressed; the dialog says what is happening meanwhile (#348, #331).
-  const [createElapsed, setCreateElapsed] = useState(0);
   const orgNoun = useOrgNoun();
   // The `create` view's options. An empty password means the server generates one.
   const [dbPassword, setDbPassword] = useState('');
@@ -753,9 +752,6 @@ export function CreateProjectDialog({
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setCreateElapsed(0);
-    const started = Date.now();
-    const ticker = setInterval(() => setCreateElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
     try {
       const relational = (databaseType ?? 'RELATIONAL') === 'RELATIONAL';
       const project = await api.projects.create({
@@ -819,7 +815,6 @@ export function CreateProjectDialog({
           'Creating the project is taking longer than expected. Check the project list before trying again; it may still appear.',
       );
     } finally {
-      clearInterval(ticker);
       setLoading(false);
     }
   }
@@ -1584,19 +1579,12 @@ export function CreateProjectDialog({
                   aria-live="polite"
                   data-testid="create-project-progress"
                 >
-                  <p className="font-medium text-foreground">
-                    {createElapsed < 10
-                      ? 'Creating the database…'
-                      : createElapsed < 25
-                        ? 'Setting up authentication and API keys…'
-                        : createElapsed < 60
-                          ? 'Applying the starting schema and access settings…'
-                          : 'Still working: a busy server can take a few minutes.'}{' '}
-                    ({createElapsed}s)
-                  </p>
+                  <p className="font-medium text-foreground">Creating your project…</p>
                   <p>
-                    This usually takes 20 to 60 seconds. Keep this window open: you are taken to the project when it is
-                    ready, and it appears in your project list. Do not press Create again.
+                    Your project gets its own PostgreSQL database, its own sign-in realm and API keys, and the starting
+                    schema, all created on the server for you. That is why it can take a
+                    while, and longer when the server is busy. Keep this window open: you are taken to the project when
+                    it is ready, and it appears in your project list. Do not press Create again.
                   </p>
                 </div>
               )}

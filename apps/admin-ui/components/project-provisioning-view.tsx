@@ -11,7 +11,6 @@ import type { Project } from '@/lib/types';
 import {
   PROVISIONING_POLL_MS,
   isSettingUp,
-  setupElapsedSeconds,
   setupFailed,
   setupProgressLabel,
   setupSteps,
@@ -32,7 +31,6 @@ export function ProjectProvisioningView({
 }) {
   const router = useRouter();
   const [current, setCurrent] = useState<Project>(project);
-  const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<'retry' | 'delete' | null>(null);
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
@@ -44,7 +42,6 @@ export function ProjectProvisioningView({
   useEffect(() => {
     if (!settingUp) return;
     let cancelled = false;
-    const tick = setInterval(() => setNow(Date.now()), 1000);
     const poll = setInterval(async () => {
       try {
         const next = await api.projects.get(current.id);
@@ -61,7 +58,6 @@ export function ProjectProvisioningView({
     }, PROVISIONING_POLL_MS);
     return () => {
       cancelled = true;
-      clearInterval(tick);
       clearInterval(poll);
     };
   }, [settingUp, current.id]);
@@ -99,11 +95,10 @@ export function ProjectProvisioningView({
 
   const p = current.provisioning ?? null;
   const steps = setupSteps(p);
-  const elapsed = setupElapsedSeconds(p, now);
   const failed = setupFailed(current.status);
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center p-4">
+    <div className="flex h-full min-h-[60vh] w-full flex-1 items-center justify-center overflow-y-auto p-4">
       <div className="w-full max-w-lg rounded-lg border bg-card p-6 shadow-sm" role="status" aria-live="polite">
         <div className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">{current.name}</div>
         <h2 className="text-xl font-semibold">
@@ -112,7 +107,7 @@ export function ProjectProvisioningView({
         <p className="mt-1 text-sm text-muted-foreground">
           {failed
             ? 'Nothing was left behind: everything created for this project was removed.'
-            : `This usually takes under a minute. You can leave this page; the project keeps being set up. ${setupProgressLabel(p)}${elapsed !== null ? ` · ${elapsed}s` : ''}.`}
+            : `This usually takes under a minute. You can leave this page; the project keeps being set up. ${setupProgressLabel(p)}.`}
         </p>
 
         <ol className="mt-5 space-y-3">
