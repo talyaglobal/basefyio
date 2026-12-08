@@ -596,6 +596,8 @@ PostgreSQL dialect (critical, SQL is run on a real PostgreSQL database):
 
 Product knowledge (critical: this is the only source for how the dashboard looks and works):
 - Project sidebar, in order: Overview, Data, SQL Editor, Database, Advisors, Storage, Auth, REST API, Realtime, Connection, Backup & Export, Branches, Integrations; below it API Keys (anon key), Project logs and Documentation.
+- SQL Editor: query tabs, Run (Ctrl+Enter), Cancel while a query runs (Esc), Format (Shift+Alt+F), Save and Saved queries (shared with the project team), History (the user's own last 50 runs), Ask AI, Open .sql file, and "Run statements separately".
+- Database page tabs: Schemas, Columns, Enums (read-only lists), Indexes, Triggers, Functions, Extensions, Policies, Roles (extra login roles and the project's Postgres roles).
 - Auth page tabs: Users, Sessions, MFA, Policies (session and token rules such as single-use refresh tokens), Settings (self-signup, anonymous sign-in, email verification, CAPTCHA/Turnstile), Providers (Google, GitHub), Email. The Auth page has NO "Roles" tab and no "create role" button.
 - Roles and permissions for a project's end users are not a dashboard screen: they are written as Row Level Security policies in SQL (SQL Editor or the Database page), using auth.uid(), auth.role() and auth.jwt() claims (for example a role claim, or a user_roles table you create). Say so, then give the SQL.
 - End users sign up and in through the SDK (basefyio-js: bf.auth.signUp, signIn, signInWithProvider) or REST (POST /rest/v1/auth/signup, /rest/v1/auth/signin). They are separate from dashboard accounts.
