@@ -65,6 +65,9 @@ export default function AccountPage() {
     'default' | 'granted' | 'denied' | 'unsupported'
   >('unsupported');
   const [savingNotifs, setSavingNotifs] = useState(false);
+  // Product news mail: saved on its own endpoint the moment it is switched. Null until loaded.
+  const [productNews, setProductNews] = useState<boolean | null>(null);
+  const [savingProductNews, setSavingProductNews] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -99,7 +102,26 @@ export default function AccountPage() {
       })
       .catch(() => toast.error('Failed to load account'))
       .finally(() => setLoading(false));
+    api.auth
+      .getProductNews()
+      .then((r) => setProductNews(r.productNews))
+      .catch(() => setProductNews(null));
   }, []);
+
+  const handleToggleProductNews = async () => {
+    if (productNews === null || savingProductNews) return;
+    const next = !productNews;
+    setSavingProductNews(true);
+    try {
+      const r = await api.auth.setProductNews(next);
+      setProductNews(r.productNews);
+      toast.success(r.productNews ? 'You will get product news emails' : 'Product news emails turned off');
+    } catch {
+      toast.error('Could not save your email preference');
+    } finally {
+      setSavingProductNews(false);
+    }
+  };
 
   const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -583,6 +605,32 @@ export default function AccountPage() {
               <span
                 className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
                   notifyTeamInvite ? 'translate-x-[22px]' : 'translate-x-[2px]'
+                } mt-[2px]`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between rounded-md border px-4 py-3">
+            <div>
+              <p className="text-sm font-medium">Product news and feature announcements</p>
+              <p className="text-xs text-muted-foreground">
+                At most one email a week about new features. Saved as soon as you switch it.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={productNews === true}
+              aria-label="Product news and feature announcements"
+              onClick={() => void handleToggleProductNews()}
+              disabled={productNews === null || savingProductNews}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out disabled:cursor-not-allowed disabled:opacity-60 ${
+                productNews ? 'bg-primary' : 'bg-muted'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                  productNews ? 'translate-x-[22px]' : 'translate-x-[2px]'
                 } mt-[2px]`}
               />
             </button>

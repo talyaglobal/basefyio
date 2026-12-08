@@ -454,7 +454,29 @@ export class EmailService implements OnModuleInit {
     return this.send({ to, subject, html });
   }
 
-  private async send(params: { to: string; subject: string; html: string }) {
+  /**
+   * Product news mail: its own sender and extra headers (List-Unsubscribe).
+   * Returns the provider message id, or null when the send did not happen.
+   */
+  async sendAnnouncement(params: {
+    to: string;
+    subject: string;
+    html: string;
+    from: string;
+    headers: Record<string, string>;
+  }): Promise<{ id: string | null } | null> {
+    const result: any = await this.send(params);
+    if (!result) return null;
+    return { id: result?.data?.id ?? result?.messageId ?? null };
+  }
+
+  private async send(params: {
+    to: string;
+    subject: string;
+    html: string;
+    from?: string;
+    headers?: Record<string, string>;
+  }) {
     if (this.smtp) return this.sendSmtp(params);
     if (!this.resend) {
       this.logger.warn(`[EMAIL] Skipped (no API key): "${params.subject}" → ${params.to}`);
@@ -462,16 +484,17 @@ export class EmailService implements OnModuleInit {
     }
 
     try {
-      this.logger.debug(`[EMAIL] Attempting to send: "${params.subject}" → ${params.to} from ${this.fromEmail}`);
+      this.logger.debug(`[EMAIL] Attempting to send: "${params.subject}" → ${params.to} from ${params.from || this.fromEmail}`);
 
       const result = await this.resend.emails.send({
-        from: this.fromEmail,
+        from: params.from || this.fromEmail,
         to: params.to,
         replyTo: this.replyTo,
         subject: params.subject,
         html: params.html,
         // A plain-text part next to the HTML (#302): HTML-only mail scores as spam.
         text: htmlToText(params.html),
+        ...(params.headers ? { headers: params.headers } : {}),
       });
 
       // The Resend SDK resolves (does NOT throw) on API errors — it returns
@@ -481,7 +504,7 @@ export class EmailService implements OnModuleInit {
       if (result.error) {
         this.logger.error(
           `[EMAIL] ✗ Rejected by the mail provider: "${params.subject}" → ${params.to}\n` +
-            `From: ${this.fromEmail}\n` +
+            `From: ${params.from || this.fromEmail}\n` +
             `Error: ${result.error.name || ''} — ${result.error.message || JSON.stringify(result.error)}`,
         );
         this.markFailing(`${result.error.name || ''} — ${result.error.message || 'rejected'}`);
@@ -499,7 +522,7 @@ export class EmailService implements OnModuleInit {
       this.logger.error(
         `[EMAIL] ✗ Failed to send: "${params.subject}" → ${params.to}\n` +
         `Error: ${error.message}\n` +
-        `From: ${this.fromEmail}\n` +
+        `From: ${params.from || this.fromEmail}\n` +
         `Status: ${error.statusCode || 'unknown'}`,
         error.stack
       );
@@ -508,15 +531,22 @@ export class EmailService implements OnModuleInit {
     }
   }
 
-  private async sendSmtp(params: { to: string; subject: string; html: string }) {
+  private async sendSmtp(params: {
+    to: string;
+    subject: string;
+    html: string;
+    from?: string;
+    headers?: Record<string, string>;
+  }) {
     try {
       const info = await this.smtp!.sendMail({
-        from: this.fromEmail,
+        from: params.from || this.fromEmail,
         to: params.to,
         replyTo: this.replyTo,
         subject: params.subject,
         html: params.html,
         text: htmlToText(params.html),
+        ...(params.headers ? { headers: params.headers } : {}),
       });
       if (this.deliverability.state !== 'ok') {
         this.deliverability = { state: 'ok', checkedAt: new Date().toISOString() };
@@ -528,7 +558,7 @@ export class EmailService implements OnModuleInit {
     } catch (error: any) {
       this.logger.error(
         `[EMAIL] ✗ SMTP refused: "${params.subject}" → ${params.to}\n` +
-          `From: ${this.fromEmail}\n` +
+          `From: ${params.from || this.fromEmail}\n` +
           `Error: ${error?.code || ''} ${error?.message || error}`,
       );
       this.metrics?.increment('email_send_failed');

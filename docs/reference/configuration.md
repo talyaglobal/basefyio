@@ -334,6 +334,45 @@ depends on things outside the code: the sending domain's SPF, DKIM and DMARC rec
 whether the mail provider rewrites links for open and click tracking (switch tracking off for
 the sending domain: transactional mail should link straight to the product).
 
+### Product news mail
+
+A weekly digest (Tuesday 10:00 Europe/Istanbul) of the changelog's `feature` and `improvement`
+entries, sent through the same mail path. **Off by default**: nothing is sent unless
+`ANNOUNCEMENT_MAIL_ENABLED=true` and `ANNOUNCEMENT_MAIL_MODE` is `preview` or `live`. None of
+these variables is passed by the compose files; set them on the API deployment.
+
+| Variable | Default | Compose (dev / prod) | Purpose |
+|---|---|---|---|
+| `ANNOUNCEMENT_MAIL_ENABLED` | `false` | no / no | `true` lets the weekly job run. |
+| `ANNOUNCEMENT_MAIL_MODE` | `off` | no / no | `off`, `preview` (the digest goes only to `ANNOUNCEMENT_MAIL_PREVIEW_TO`, nothing is logged) or `live` (customers). |
+| `ANNOUNCEMENT_MAIL_PREVIEW_TO` | unset | no / no | The single address that receives the digest in `preview` mode. |
+| `ANNOUNCEMENT_MAIL_FROM` | `basefyio <noreply@basefyio.com>` | no / no | Sender of the digest; independent of `RESEND_FROM_EMAIL` / `MAIL_FROM`. |
+| `ANNOUNCEMENT_MAIL_MAX_PER_RUN` | `200` | no / no | Most digests one run sends; the rest go out on the next run. |
+| `ANNOUNCEMENT_MAIL_PACE_MS` | `700` | no / no | Pause between two sends. |
+| `ANNOUNCEMENT_MAIL_LOOKBACK_DAYS` | `14` | no / no | Only changelog entries dated within this many days are announced. |
+| `ANNOUNCEMENT_MAIL_EXCLUDE` | unset | no / no | Comma-separated addresses or `@domain` suffixes never mailed. Built in: `@asd.com`, `@fxc.oij`, `@basefyio.local` and addresses starting `e2e`. |
+| `ANNOUNCEMENT_CHANGELOG_URL` | `${APP_URL}/api/changelog` | no / no | Where the API reads the changelog list (the dashboard serves it). |
+| `ANNOUNCEMENT_UNSUBSCRIBE_SECRET` | unset (derived from `DB_CRED_ENC_KEY`) | no / no | HMAC key of the unsubscribe links. Changing it (or `DB_CRED_ENC_KEY` while this is unset) invalidates every link already sent. With neither set, no digest is sent. |
+
+Recipients are platform users (a row exists only after the sign-up code was verified or an
+OAuth sign-in) whose `users.marketing_opt_out_at` is NULL, minus the exclusions. An entry is
+not announced to a user whose account is newer than the entry. Every (user, entry) pair that
+was mailed is stored in `announcement_mail_log`, so a re-run, a second replica or a manual
+trigger never repeats it; a Redis lock keeps two runs from overlapping.
+
+Every digest carries `List-Unsubscribe: <${PUBLIC_API_URL}/api/mail/unsubscribe?token=…>` and
+`List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058), and a footer link to the
+dashboard's `/unsubscribe?token=…` page, which works signed out. The token is
+`v1.<user id>.<HMAC-SHA256>` and does not expire. `GET /api/mail/unsubscribe` only shows a
+confirmation button (mail scanners open every link); `POST` sets the opt-out;
+`POST /api/mail/resubscribe?token=` undoes it. Signed-in users switch it under Account >
+Email notifications (`GET`/`PATCH /api/auth/profile/product-news`, body `{ "productNews": bool }`).
+
+Before the first live send, the owner (root role) can call `POST /api/admin/announcement-mail/dry-run`:
+it returns the entries, recipient counts and the rendered HTML of the first recipient's mail and
+sends nothing, in any mode. `POST /api/admin/announcement-mail/run` runs the job now, exactly as
+the schedule would (it respects `ANNOUNCEMENT_MAIL_ENABLED` and `ANNOUNCEMENT_MAIL_MODE`).
+
 ## Billing
 
 | Variable | Default | Compose (dev / prod) | Purpose |

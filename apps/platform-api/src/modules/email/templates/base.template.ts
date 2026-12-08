@@ -6,7 +6,8 @@ function betaBadge(): string {
   return `<span class="beta" style="display: inline-block; vertical-align: middle; margin-left: 8px; background: rgba(59, 130, 246, 0.15); color: #1e40af; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px; letter-spacing: 0.4px;">${RELEASE_LABEL}</span>`;
 }
 
-export function baseLayout(content: string): string {
+/** `footerExtra`: trusted HTML added under the copyright line (e.g. an unsubscribe link). */
+export function baseLayout(content: string, footerExtra = ''): string {
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -190,7 +191,7 @@ export function baseLayout(content: string): string {
         <p class="footer-text">
           &copy; ${new Date().getFullYear()} basefyio. All rights reserved.<br />
           <a href="https://basefyio.com" class="footer-link">basefyio.com</a>
-        </p>
+        </p>${footerExtra}
       </div>
     </div>
   </div>

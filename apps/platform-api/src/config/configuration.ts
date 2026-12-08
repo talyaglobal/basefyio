@@ -291,6 +291,30 @@ export default () => {
   },
 
   /**
+   * Product news / feature announcement mail (weekly digest of the changelog).
+   * OFF unless ANNOUNCEMENT_MAIL_ENABLED=true AND ANNOUNCEMENT_MAIL_MODE is
+   * `preview` (one address) or `live` (customers).
+   */
+  announcementMail: {
+    enabled: process.env.ANNOUNCEMENT_MAIL_ENABLED === 'true',
+    mode: (['off', 'preview', 'live'].includes((process.env.ANNOUNCEMENT_MAIL_MODE || '').trim().toLowerCase())
+      ? (process.env.ANNOUNCEMENT_MAIL_MODE || '').trim().toLowerCase()
+      : 'off') as 'off' | 'preview' | 'live',
+    previewTo: (process.env.ANNOUNCEMENT_MAIL_PREVIEW_TO || '').trim(),
+    /** Its own sender, never the transactional one. */
+    from: (process.env.ANNOUNCEMENT_MAIL_FROM || '').trim() || 'basefyio <noreply@basefyio.com>',
+    maxPerRun: Math.max(1, parseInt(process.env.ANNOUNCEMENT_MAIL_MAX_PER_RUN || '200', 10) || 200),
+    paceMs: Math.max(0, parseInt(process.env.ANNOUNCEMENT_MAIL_PACE_MS || '700', 10) || 0),
+    lookbackDays: Math.max(1, parseInt(process.env.ANNOUNCEMENT_MAIL_LOOKBACK_DAYS || '14', 10) || 14),
+    /** Comma-separated addresses or `@domain` suffixes never mailed. */
+    exclude: process.env.ANNOUNCEMENT_MAIL_EXCLUDE || '',
+    /** Where the changelog list is read from; empty = `${APP_URL}/api/changelog`. */
+    changelogUrl: (process.env.ANNOUNCEMENT_CHANGELOG_URL || '').trim(),
+    /** HMAC key of the unsubscribe links; empty = derived from DB_CRED_ENC_KEY. */
+    unsubscribeSecret: process.env.ANNOUNCEMENT_UNSUBSCRIBE_SECRET || '',
+  },
+
+  /**
    * How platform mail leaves: `resend` (default — the Resend-compatible HTTP API
    * configured above) or `smtp` (any SMTP server; the only option on a host
    * without internet access).

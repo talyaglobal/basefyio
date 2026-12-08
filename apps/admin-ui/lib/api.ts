@@ -737,6 +737,29 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
+    /** The signed link in a product news mail; works signed out. */
+    unsubscribeProductNews(token: string) {
+      return request<{ unsubscribed: boolean }>(`/mail/unsubscribe?token=${encodeURIComponent(token)}`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+    },
+    resubscribeProductNews(token: string) {
+      return request<{ subscribed: boolean }>(`/mail/resubscribe?token=${encodeURIComponent(token)}`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+    },
+    /** Product news / feature announcement mail (opt-out per user). */
+    getProductNews() {
+      return request<{ productNews: boolean }>('/auth/profile/product-news');
+    },
+    setProductNews(productNews: boolean) {
+      return request<{ productNews: boolean }>('/auth/profile/product-news', {
+        method: 'PATCH',
+        body: JSON.stringify({ productNews }),
+      });
+    },
     /** Guided-tour preferences: a small write that never touches the identity provider. */
     updateTourPrefs(data: { autoEnabled?: boolean; markSeen?: string[]; resetSeen?: boolean }) {
       return request<TourPreferences>('/auth/profile/tours', {

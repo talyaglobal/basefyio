@@ -16,6 +16,7 @@ import { CodefyioModule } from './codefyio/codefyio.module';
 import { ApiTokensModule } from './modules/api-tokens/api-tokens.module';
 import { MigrationModule } from './modules/migrations/migration.module';
 import { EmailModule } from './modules/email/email.module';
+import { AnnouncementMailModule } from './modules/announcement-mail/announcement-mail.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { TeamsModule } from './modules/teams/teams.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
@@ -123,6 +124,8 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     MigrationModule,
     EmailModule,
     AuthModule,
+    // Product news digest mail; off unless ANNOUNCEMENT_MAIL_ENABLED and ANNOUNCEMENT_MAIL_MODE say otherwise.
+    AnnouncementMailModule,
     TeamsModule,
     OrganizationsModule,
     FeaturesModule,

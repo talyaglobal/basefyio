@@ -340,6 +340,15 @@ console.log(data?.url)`}</code></pre>
         </tbody>
       </table>
 
+      <h3 id="product-news-emails">Product news emails</h3>
+      <p>
+        basefyio may send a short email, at most once a week, about new features and improvements. To stop
+        them, use the <strong>Unsubscribe from product news</strong> link at the bottom of any of these emails
+        (it works without signing in), or switch off <strong>Product news and feature announcements</strong> in
+        the dashboard under <strong>Account</strong> &gt; Email notifications. The same switch turns them back on.
+        Account, billing and security emails are not affected.
+      </p>
+
       {/* ── What's Next ──────────────────────────────────── */}
 
       <h2>What&apos;s Next</h2>

@@ -87,4 +87,23 @@ describe('EmailService transports', () => {
     await svc.onModuleInit();
     await expect(svc.sendRawHtml('d@example.test', 'x', 'y')).resolves.toBeNull();
   });
+
+  it('sends product news with its own sender and the List-Unsubscribe headers (HTTP API and SMTP)', async () => {
+    resendSend.mockResolvedValue({ data: { id: 'm9' }, error: null });
+    resendDomains.mockResolvedValue({ data: [], error: null });
+    const headers = { 'List-Unsubscribe': '<https://x/u>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
+    const http = makeService({ ...BASE, 'resend.apiKey': 're_x' });
+    await expect(
+      http.sendAnnouncement({ to: 'a@example.test', subject: 's', html: '<p>h</p>', from: 'basefyio <noreply@basefyio.com>', headers }),
+    ).resolves.toEqual({ id: 'm9' });
+    expect(resendSend).toHaveBeenCalledWith(expect.objectContaining({ from: 'basefyio <noreply@basefyio.com>', headers }));
+
+    sendMail.mockResolvedValue({ messageId: '<s1@x>' });
+    verify.mockResolvedValue(true);
+    const smtp = makeService({ ...BASE, 'mail.transport': 'smtp', 'mail.smtp.host': 'smtp.example.test' });
+    await expect(
+      smtp.sendAnnouncement({ to: 'b@example.test', subject: 's', html: '<p>h</p>', from: 'basefyio <noreply@basefyio.com>', headers }),
+    ).resolves.toEqual({ id: '<s1@x>' });
+    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ from: 'basefyio <noreply@basefyio.com>', headers }));
+  });
 });

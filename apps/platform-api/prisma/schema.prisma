@@ -84,6 +84,8 @@ model User {
   toursAutoEnabled      Boolean   @default(true) @map("tours_auto_enabled")
   /// Ids of the page tours this user has already been shown.
   toursSeen             String[]  @default([]) @map("tours_seen")
+  /// Set when the user stopped product news / feature announcement mail (unsubscribe link or the account toggle). NULL = subscribed.
+  marketingOptOutAt     DateTime? @map("marketing_opt_out_at") @db.Timestamptz(6)
   createdAt             DateTime  @default(now()) @map("created_at")
 
   activeTeam       Team?             @relation("ActiveTeam", fields: [activeTeamId], references: [id])
@@ -97,6 +99,22 @@ model User {
   notifications    Notification[]
 
   @@map("users")
+}
+
+/// One row per user and changelog entry announced to them by mail, so a re-run never sends the same entry twice.
+model AnnouncementMailLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  email     String
+  /// Changelog entry slug (e.g. release-5-2-2).
+  entrySlug String   @map("entry_slug")
+  version   String?
+  messageId String?  @map("message_id")
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
+
+  @@unique([userId, entrySlug])
+  @@index([sentAt])
+  @@map("announcement_mail_log")
 }
 
 model RolePermission {
