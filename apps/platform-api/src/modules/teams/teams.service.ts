@@ -541,15 +541,34 @@ export class TeamsService {
   }
 
   async removeMember(teamId: string, ownerUserId: string, targetUserId: string) {
-    await this.assertPermission(teamId, ownerUserId, 'canRemoveMembers');
+    const actor = await this.assertPermission(teamId, ownerUserId, 'canRemoveMembers');
 
     if (targetUserId === ownerUserId) {
       throw new ForbiddenException('Cannot remove yourself as owner');
     }
 
-    await this.prisma.teamMember.deleteMany({
-      where: { teamId, userId: targetUserId },
+    // Rank rule: nobody removes an OWNER here (ownership is transferred, not taken), and only
+    // an OWNER removes an ADMIN. The canRemoveMembers flag alone let an ADMIN remove the owner.
+    const target = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId: targetUserId } },
     });
+    if (!target) throw new NotFoundException('Member not found');
+    if (target.role === 'OWNER') {
+      throw new ForbiddenException('An owner cannot be removed from the team');
+    }
+    if (target.role === 'ADMIN' && actor.role !== 'OWNER') {
+      throw new ForbiddenException('Only the team owner can remove an admin');
+    }
+
+    // The role condition is repeated in the delete, so a promotion between the check and the
+    // delete cannot slip through.
+    const removable: Array<'ADMIN' | 'MEMBER'> = actor.role === 'OWNER' ? ['ADMIN', 'MEMBER'] : ['MEMBER'];
+    const { count } = await this.prisma.teamMember.deleteMany({
+      where: { teamId, userId: targetUserId, role: { in: removable } },
+    });
+    if (count === 0) {
+      throw new ForbiddenException('This member can no longer be removed by you');
+    }
 
     this.usageService.decrementMemberCount(teamId).catch(() => {});
     const recipients = await this.teamUserIds(teamId);
