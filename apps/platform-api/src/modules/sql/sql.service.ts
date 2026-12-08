@@ -33,6 +33,18 @@ import { splitStatements } from './sql-lexer';
 import { writeTargetOf } from './sql-write-target';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 
+/**
+ * The application_name a dashboard run carries while it runs (#41), so
+ * POST /sql/cancel can find its backend in pg_stat_activity on any API replica.
+ * 7 + 36 characters, inside Postgres' 63-character limit.
+ */
+export function sqlRunTag(runId: string): string {
+  return `bf-sql:${runId}`;
+}
+
+/** Postgres "query_canceled" — what a cancelled statement fails with. */
+const PG_QUERY_CANCELED = '57014';
+
 /** Postgres "insufficient_privilege" — SET LOCAL ROLE raises this when the
  *  connecting db user was never granted membership in the target role. */
 const PG_INSUFFICIENT_PRIVILEGE = '42501';
@@ -262,6 +274,8 @@ export class SqlService implements OnModuleDestroy {
       readOnly?: boolean;
       /** Each statement on its own, continuing past errors (#325); see ExecuteSqlDto. */
       separateStatements?: boolean;
+      /** Client-made id that lets the dashboard cancel this run (#41); owner access only. */
+      runId?: string;
     },
   ) {
     const project = await this.prisma.project.findFirst({
@@ -290,6 +304,8 @@ export class SqlService implements OnModuleDestroy {
     // that is not on yet is refused with the way to turn it on. Every other
     // CREATE EXTENSION still meets the guard below unchanged.
     const callerRole: SqlCallerRole = opts?.rls ? opts.rls.role : 'owner';
+    // Only a dashboard run can be cancelled by id; an API-key call never tags its connection.
+    const runId = opts?.rls ? undefined : opts?.runId;
     const leadNotices: SqlNotice[] = [];
     if ((callerRole === 'owner' || callerRole === 'service_role') && opts?.readOnly !== true) {
       const found = createExtensionIfNotExistsStatements(query);
@@ -347,7 +363,7 @@ export class SqlService implements OnModuleDestroy {
           'Running statements separately is only for the dashboard SQL editor, without parameters or read-only mode.',
         );
       }
-      return this.executeSeparately(project, projectId, query, userId, leadNotices);
+      return this.executeSeparately(project, projectId, query, userId, leadNotices, runId);
     }
 
     const trimmed = query.replace(/--[^\r\n]*/g, '').trim();
@@ -433,7 +449,7 @@ export class SqlService implements OnModuleDestroy {
           client.on('notice', onNotice);
           let main: QueryResult | QueryResult[];
           try {
-            main = await send(client, runQuery, true);
+            main = await this.tagged(client, runId, () => send(client, runQuery, true));
           } finally {
             client.removeListener('notice', onNotice);
           }
@@ -598,6 +614,12 @@ export class SqlService implements OnModuleDestroy {
         detail: `${qPreview}${query.length > 240 ? '…' : ''} — ${err.message}`,
       });
 
+      if (runId && err?.code === PG_QUERY_CANCELED) {
+        throw new BadRequestException({
+          message: 'Query cancelled.',
+          details: { cancelled: true },
+        });
+      }
       throw new BadRequestException({
         message: `SQL error: ${err.message}`,
         details: sqlErrorDetails(err, query, canPaginate ? PAGED_PREFIX.length : 0),
@@ -618,6 +640,7 @@ export class SqlService implements OnModuleDestroy {
     query: string,
     userId?: string,
     leadNotices: SqlNotice[] = [],
+    runId?: string,
   ) {
     const statements = splitStatements(query).filter((st) => st.text.trim());
     if (statements.length === 0) throw new BadRequestException('The script has no statements to run.');
@@ -641,8 +664,22 @@ export class SqlService implements OnModuleDestroy {
       };
       client.on('notice', onNotice);
       const out: SeparateStatementResult[] = [];
+      let cancelled = false;
       try {
+        if (runId) await client.query(`SELECT set_config('application_name', $1, false)`, [sqlRunTag(runId)]);
         for (let i = 0; i < statements.length; i++) {
+          if (cancelled) {
+            out.push({
+              index: i + 1,
+              statement: previewStatement(statements[i].text),
+              ok: false,
+              rowCount: null,
+              error: 'Not run: the script was cancelled.',
+              line: lineOf(query, statements[i].start),
+              duration: 0,
+            });
+            continue;
+          }
           const st = statements[i];
           const started = Date.now();
           try {
@@ -661,6 +698,8 @@ export class SqlService implements OnModuleDestroy {
               duration: Date.now() - started,
             });
           } catch (err: any) {
+            // A cancel stops the script: the statements after it are reported, not run.
+            if (runId && err?.code === PG_QUERY_CANCELED) cancelled = true;
             const hint = migrationErrorHint(err);
             out.push({
               index: i + 1,
@@ -677,6 +716,7 @@ export class SqlService implements OnModuleDestroy {
         client.removeListener('notice', onNotice);
         // An open transaction (a BEGIN with no COMMIT, or one a failed statement aborted).
         await client.query('ROLLBACK').catch(() => undefined);
+        if (runId) await client.query('RESET application_name').catch(() => undefined);
       }
       return out;
     });
@@ -723,6 +763,54 @@ export class SqlService implements OnModuleDestroy {
       succeeded: results.length - failed,
       failed,
     };
+  }
+
+  /**
+   * Run `fn` with the connection tagged as this dashboard run (#41), and put the
+   * name back afterwards so the pooled connection carries no stale tag. With no
+   * runId nothing is sent: the statement goes out exactly as before.
+   */
+  private async tagged<T>(
+    client: import('pg').PoolClient,
+    runId: string | undefined,
+    fn: () => Promise<T>,
+  ): Promise<T> {
+    if (!runId) return fn();
+    await client.query(`SELECT set_config('application_name', $1, false)`, [sqlRunTag(runId)]);
+    try {
+      return await fn();
+    } finally {
+      // Fails only inside an aborted transaction, whose ROLLBACK undoes the tag anyway.
+      await client.query('RESET application_name').catch(() => undefined);
+    }
+  }
+
+  /**
+   * Cancel a dashboard run that is still going (#41). The run's connection is
+   * tagged with its runId, so its backend is found in pg_stat_activity, on this
+   * database and under this project's own login only, whichever API replica
+   * started it. Postgres itself lets a role cancel only its own backends.
+   * `cancelled: false` means nothing was running under that id (it had finished).
+   */
+  async cancelRun(projectId: string, runId: string, userId: string): Promise<{ cancelled: boolean }> {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { in: ['ACTIVE', 'PAUSED'] } },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const membership = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: project.teamId, userId } },
+    });
+    if (!membership) throw new NotFoundException('Project not found');
+    const res = await this.getPool(project).query<{ cancelled: boolean }>(
+      `SELECT pg_cancel_backend(pid) AS cancelled
+         FROM pg_stat_activity
+        WHERE datname = current_database()
+          AND usename = current_user
+          AND application_name = $1
+          AND pid <> pg_backend_pid()`,
+      [sqlRunTag(runId)],
+    );
+    return { cancelled: res.rows.some((r) => r.cancelled === true) };
   }
 
   /**

@@ -79,4 +79,13 @@ export class ExecuteSqlDto {
   @IsOptional()
   @IsBoolean()
   separateStatements?: boolean;
+
+  /**
+   * A client-made id for this run (#41), so the dashboard can cancel it with
+   * POST /sql/cancel while it is still running. The connection is tagged with it
+   * for the length of the run. Dashboard (owner) access only; ignored for API keys.
+   */
+  @IsOptional()
+  @IsUUID()
+  runId?: string;
 }
