@@ -688,10 +688,17 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  async getJobStatus(jobId: string) {
+  /**
+   * The job's status for `userId`, or null when the job is unknown or not theirs: the user who
+   * started it, or a member of its project's team. The project row is read whatever its status,
+   * so a failed import whose project was removed still reports why to its team. A stranger gets
+   * the same null as for an unknown id, so a guessed id is not confirmed.
+   */
+  async getJobStatus(jobId: string, userId: string) {
     await this.ensureImportQueueRunning();
     const job = await this.importQueue.getJob(jobId);
     if (!job) return null;
+    if (!(await this.mayReadJob(job.data as ImportJobData, userId))) return null;
 
     const state = await job.getState();
     return {
@@ -701,6 +708,20 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       result: state === 'completed' ? job.returnvalue : undefined,
       failedReason: state === 'failed' ? job.failedReason : undefined,
     };
+  }
+
+  private async mayReadJob(data: ImportJobData | undefined, userId: string): Promise<boolean> {
+    if (!userId || !data?.projectId) return false;
+    if (data.userId && data.userId === userId) return true;
+    const project = await this.prisma.project.findUnique({
+      where: { id: data.projectId },
+      select: { teamId: true },
+    });
+    if (!project) return false;
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: project.teamId, userId } },
+    });
+    return !!member;
   }
 
   async cancelImport(jobId: string, userId: string) {

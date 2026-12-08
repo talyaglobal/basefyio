@@ -152,8 +152,8 @@ export class ProjectsController {
 
   @Scopes('projects:read')
   @Get('import-supabase/jobs/:jobId/status')
-  async getJobStatus(@Param('jobId') jobId: string) {
-    const status = await this.supabaseImport.getJobStatus(jobId);
+  async getJobStatus(@Param('jobId') jobId: string, @CurrentUser() user: JwtPayload) {
+    const status = await this.supabaseImport.getJobStatus(jobId, user.sub);
     if (!status) {
       return { error: 'Job not found' };
     }
@@ -165,6 +165,7 @@ export class ProjectsController {
   async streamJobEvents(
     @Param('jobId') jobId: string,
     @Res() res: Response,
+    @CurrentUser() user: JwtPayload,
   ) {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
@@ -187,7 +188,7 @@ export class ProjectsController {
       if (finished) return;
 
       try {
-        const status = await this.supabaseImport.getJobStatus(jobId);
+        const status = await this.supabaseImport.getJobStatus(jobId, user.sub);
 
         if (!status) {
           sendEvent('failed', { error: 'Job not found' });
@@ -210,7 +211,7 @@ export class ProjectsController {
         if (status.state === 'completed') {
           let resultData = status.result;
           if (!resultData || (typeof resultData === 'object' && !resultData.database)) {
-            const freshStatus = await this.supabaseImport.getJobStatus(jobId);
+            const freshStatus = await this.supabaseImport.getJobStatus(jobId, user.sub);
             if (freshStatus?.result) {
               resultData = freshStatus.result;
             }
