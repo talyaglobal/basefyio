@@ -1,6 +1,8 @@
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
 import { createSseParser } from './sse-parser';
+import { isUnknownRunIdError } from './sql-workbench';
+import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
 import type { RealtimeProjectStatus } from './realtime-types';
 import { getAccessToken, clearTokens, hasSession, refreshSession } from './auth';
 import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, ConsoleStorage, ConsoleDisk } from './console-types';
@@ -1398,6 +1400,19 @@ export const api = {
       const qs = args ? `?args=${encodeURIComponent(args)}` : '';
       return request<{ message: string }>(`/projects/${projectId}/database/functions/${encodeURIComponent(name)}${qs}`, { method: 'DELETE' });
     },
+    // Read-only listings for the Schemas, Enums, Columns and Roles tabs (#41).
+    dbSchemas(projectId: string) {
+      return request<DbSchemaInfo[]>(`/projects/${projectId}/database/schemas`);
+    },
+    dbEnums(projectId: string) {
+      return request<DbEnumInfo[]>(`/projects/${projectId}/database/enums`);
+    },
+    dbColumns(projectId: string) {
+      return request<{ columns: DbColumnInfo[]; partial: boolean }>(`/projects/${projectId}/database/columns`);
+    },
+    dbRoles(projectId: string) {
+      return request<DbRoleInfo[]>(`/projects/${projectId}/database/roles`);
+    },
     dbExtensions(projectId: string) {
       return request<any[]>(`/projects/${projectId}/database/extensions`);
     },
@@ -2690,24 +2705,64 @@ export const api = {
   },
 
   sql: {
-    execute(
+    async execute(
       projectId: string,
       query: string,
-      opts?: { page?: number; limit?: number; countTotal?: boolean; readOnly?: boolean; separateStatements?: boolean },
+      opts?: { page?: number; limit?: number; countTotal?: boolean; readOnly?: boolean; separateStatements?: boolean; runId?: string },
     ) {
-      return request<SqlResult>('/sql/execute', {
+      const send = (withRunId: boolean) =>
+        request<SqlResult>('/sql/execute', {
+          method: 'POST',
+          body: JSON.stringify({
+            projectId,
+            query,
+            page: opts?.page,
+            limit: opts?.limit,
+            countTotal: opts?.countTotal,
+            // Only sent when set, so older servers never see an unknown field.
+            ...(opts?.readOnly ? { readOnly: true } : {}),
+            ...(opts?.separateStatements ? { separateStatements: true } : {}),
+            ...(withRunId && opts?.runId ? { runId: opts.runId } : {}),
+          }),
+        });
+      if (!opts?.runId) return send(false);
+      try {
+        return await send(true);
+      } catch (err) {
+        // An API from before cancel (#41) refuses the unknown field: run again without it.
+        if (isUnknownRunIdError(err)) return send(false);
+        throw err;
+      }
+    },
+    /** Stop a run started with this runId (#41). `cancelled: false`: it had already finished. */
+    cancel(projectId: string, runId: string) {
+      return request<{ cancelled: boolean }>('/sql/cancel', {
         method: 'POST',
-        body: JSON.stringify({
-          projectId,
-          query,
-          page: opts?.page,
-          limit: opts?.limit,
-          countTotal: opts?.countTotal,
-          // Only sent when set, so older servers never see an unknown field.
-          ...(opts?.readOnly ? { readOnly: true } : {}),
-          ...(opts?.separateStatements ? { separateStatements: true } : {}),
-        }),
+        body: JSON.stringify({ projectId, runId }),
       });
+    },
+    /** The signed-in user's own last runs on the project, newest first (#41). */
+    history(projectId: string) {
+      return request<SqlHistoryEntry[]>(`/sql/history?projectId=${encodeURIComponent(projectId)}`);
+    },
+    /** Saved queries, shared with the project's team (#41). */
+    listSaved(projectId: string) {
+      return request<SqlSavedQuery[]>(`/sql/saved?projectId=${encodeURIComponent(projectId)}`);
+    },
+    createSaved(projectId: string, name: string, query: string) {
+      return request<SqlSavedQuery>('/sql/saved', { method: 'POST', body: JSON.stringify({ projectId, name, query }) });
+    },
+    updateSaved(projectId: string, id: string, name: string, query: string) {
+      return request<SqlSavedQuery>(`/sql/saved/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ projectId, name, query }),
+      });
+    },
+    deleteSaved(projectId: string, id: string) {
+      return request<{ deleted: boolean }>(
+        `/sql/saved/${encodeURIComponent(id)}?projectId=${encodeURIComponent(projectId)}`,
+        { method: 'DELETE' },
+      );
     },
   },
 

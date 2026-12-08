@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Database management — Indexes / Triggers / Functions / Extensions / Policies
- * for the project database. Postgres functions created here are
+ * Database management — Schemas / Columns / Enums (read-only), Indexes / Triggers /
+ * Functions / Extensions / Policies / Roles for the project database. Postgres functions created here are
  * instantly callable as APIs via POST /rest/v1/rpc/{name}.
  */
 
@@ -20,13 +20,21 @@ import {
 import { Loader2, Plus, Trash2, RefreshCw } from 'lucide-react';
 import { RlsPolicyEditor } from '@/components/rls-policy-editor';
 import { DatabaseRolesPanel } from '@/components/database-roles-panel';
+import { ReadOnlyListing } from '@/components/database-read-only-listing';
+import { filterDbRows } from '@/lib/db-listing';
 import { friendlyError } from '@/lib/network-error';
 
-type Tab = 'indexes' | 'triggers' | 'functions' | 'extensions' | 'policies' | 'roles';
+type Tab = 'schemas' | 'columns' | 'enums' | 'indexes' | 'triggers' | 'functions' | 'extensions' | 'policies' | 'roles';
+
+/** Tabs that only list what is there (#41): no create button. */
+const READ_ONLY_TABS: Tab[] = ['schemas', 'columns', 'enums'];
 
 // Singular labels — plural forms are irregular, so a naive slice() mangles them
 // ("triggers" → "trigge", "indexes" → "indexx").
 const TAB_SINGULAR: Record<Tab, string> = {
+  schemas: 'schema',
+  columns: 'column',
+  enums: 'enum',
   indexes: 'index',
   triggers: 'trigger',
   functions: 'function',
@@ -68,6 +76,9 @@ export default function DatabasePage() {
   // Create-function form
   const [fnSql, setFnSql] = useState(FN_TEMPLATE);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Columns tab: the server stops at 5000 columns and says so; the filter narrows the list.
+  const [columnsPartial, setColumnsPartial] = useState(false);
+  const [filter, setFilter] = useState('');
 
   const load = useCallback(async (t: Tab) => {
     if (t === 'policies' || t === 'roles') {
@@ -79,8 +90,16 @@ export default function DatabasePage() {
     setLoading(true);
     setLoadError(null);
     try {
+      if (t === 'columns') {
+        const r = await api.projects.dbColumns(id);
+        setRows(r.columns);
+        setColumnsPartial(r.partial);
+        return;
+      }
       const data =
-        t === 'indexes' ? await api.projects.dbIndexes(id)
+        t === 'schemas' ? await api.projects.dbSchemas(id)
+        : t === 'enums' ? await api.projects.dbEnums(id)
+        : t === 'indexes' ? await api.projects.dbIndexes(id)
         : t === 'triggers' ? await api.projects.dbTriggers(id)
         : t === 'functions' ? await api.projects.dbFunctions(id)
         : await api.projects.dbExtensions(id);
@@ -94,7 +113,7 @@ export default function DatabasePage() {
     }
   }, [id]);
 
-  useEffect(() => { void load(tab); }, [tab, load]);
+  useEffect(() => { setFilter(''); void load(tab); }, [tab, load]);
   // Retry by itself when the connection comes back.
   useEffect(() => {
     if (!loadError) return;
@@ -179,7 +198,7 @@ export default function DatabasePage() {
               Install recommended extensions
             </Button>
           )}
-          {tab !== 'extensions' && tab !== 'policies' && tab !== 'roles' && (
+          {tab !== 'extensions' && tab !== 'policies' && tab !== 'roles' && !READ_ONLY_TABS.includes(tab) && (
             <Button size="sm" className="whitespace-nowrap" onClick={() => setDialogOpen(true)} data-tour="project-database-new">
               <Plus className="mr-1.5 h-4 w-4 shrink-0" />
               New {TAB_SINGULAR[tab]}
@@ -189,6 +208,9 @@ export default function DatabasePage() {
       </div>
 
       <div className="inline-flex max-w-full overflow-x-auto rounded-lg border bg-muted/40 p-1">
+        {tabBtn({ t: 'schemas', label: 'Schemas', tourAnchor: 'project-database-tab-schemas' })}
+        {tabBtn({ t: 'columns', label: 'Columns', tourAnchor: 'project-database-tab-columns' })}
+        {tabBtn({ t: 'enums', label: 'Enums', tourAnchor: 'project-database-tab-enums' })}
         {tabBtn({ t: 'indexes', label: 'Indexes', tourAnchor: 'project-database-tab-indexes' })}
         {tabBtn({ t: 'triggers', label: 'Triggers', tourAnchor: 'project-database-tab-triggers' })}
         {tabBtn({ t: 'functions', label: 'Functions', tourAnchor: 'project-database-tab-functions' })}
@@ -205,6 +227,16 @@ export default function DatabasePage() {
         </p>
       )}
 
+      {(tab === 'columns' || tab === 'enums' || tab === 'schemas') && !loading && !loadError && rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Input value={filter} onChange={(e) => setFilter(e.target.value)} className="h-8 max-w-xs"
+            placeholder={tab === 'columns' ? 'Filter by schema, table, column or type' : 'Filter by name'} aria-label={`Filter ${tab}`} />
+          {tab === 'columns' && columnsPartial && (
+            <span className="text-xs text-muted-foreground">Showing the first 5,000 columns. Use the Table editor or SQL for the rest.</span>
+          )}
+        </div>
+      )}
+
       {tab === 'policies' ? (
         <RlsPolicyEditor projectId={id} />
       ) : tab === 'roles' ? (
@@ -218,6 +250,8 @@ export default function DatabasePage() {
           <p className="text-destructive">Could not load {tab}. {loadError}</p>
           <Button size="sm" variant="outline" onClick={() => void load(tab)}>Try again</Button>
         </div>
+      ) : READ_ONLY_TABS.includes(tab) && rows.length > 0 ? (
+        <ReadOnlyListing tab={tab as 'schemas' | 'columns' | 'enums'} rows={filterDbRows(tab as 'schemas' | 'columns' | 'enums', rows, filter)} />
       ) : rows.length === 0 ? (
         <div className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
           No {tab} yet.
