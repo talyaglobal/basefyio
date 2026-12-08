@@ -2217,7 +2217,8 @@ export class AuthService {
    * Clear a failed-login lockout so the user can sign in immediately, instead
    * of waiting out the 30-minute window. ROOT/management action.
    */
-  async unlockManagementUserAccount(targetUserId: string) {
+  async unlockManagementUserAccount(targetUserId: string, currentUserId: string) {
+    await this.assertManagementRank(currentUserId, targetUserId);
     const target = await this.prisma.user.findUnique({
       where: { id: targetUserId },
       select: { email: true },
@@ -2239,11 +2240,45 @@ export class AuthService {
     return { unlocked: true };
   }
 
+  /**
+   * Rank rule for the management user actions. The routes are gated by the single
+   * canManageUsers flag, which ROOT may delegate; the flag alone must not let a delegated
+   * manager reach ROOT. Only ROOT may grant ROOT or act on a ROOT account, a non-ROOT manager
+   * may not act on anyone who outranks it, and nobody below ROOT changes their own role.
+   * A missing target is left to the caller's own not-found answer.
+   */
+  private async assertManagementRank(
+    currentUserId: string,
+    targetUserId: string,
+    requestedRole?: 'USER' | 'ADMIN' | 'ROOT',
+  ): Promise<void> {
+    const rank = { USER: 0, ADMIN: 1, ROOT: 2 } as const;
+    const [actor, target] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: currentUserId }, select: { id: true, role: true } }),
+      this.prisma.user.findUnique({ where: { id: targetUserId }, select: { id: true, role: true } }),
+    ]);
+    if (!actor) throw new ForbiddenException('Not allowed');
+    if (actor.role === 'ROOT') return;
+    if (requestedRole === 'ROOT') {
+      throw new ForbiddenException('Only a ROOT user can grant the ROOT role');
+    }
+    if (requestedRole !== undefined && currentUserId === targetUserId) {
+      throw new ForbiddenException('You cannot change your own role');
+    }
+    if (!target) return;
+    const actorRank = rank[actor.role as keyof typeof rank] ?? 0;
+    const targetRank = rank[target.role as keyof typeof rank] ?? 0;
+    if (target.role === 'ROOT' || targetRank > actorRank) {
+      throw new ForbiddenException('Only a ROOT user can manage this account');
+    }
+  }
+
   async updateUserRoleByRoot(currentUserId: string, targetUserId: string, role: string) {
     const allowedRoles = new Set(['USER', 'ADMIN', 'ROOT']);
     if (!allowedRoles.has(role)) {
       throw new BadRequestException('Invalid role');
     }
+    await this.assertManagementRank(currentUserId, targetUserId, role as 'USER' | 'ADMIN' | 'ROOT');
     if (currentUserId === targetUserId && role !== 'ROOT') {
       throw new BadRequestException('Root user cannot remove own ROOT role');
     }
@@ -2261,7 +2296,9 @@ export class AuthService {
   async setManagementUserSignInMethodByRoot(
     targetUserId: string,
     method: 'local' | 'google' | 'github',
+    currentUserId: string,
   ) {
+    await this.assertManagementRank(currentUserId, targetUserId);
     const target = await this.prisma.user.findUnique({
       where: { id: targetUserId },
       select: { id: true, email: true },
@@ -2291,6 +2328,7 @@ export class AuthService {
       throw new BadRequestException('Password is required');
     }
     this.ensureStrongPassword(newPassword);
+    await this.assertManagementRank(currentUserId, targetUserId);
     const target = await this.prisma.user.findUnique({
       where: { id: targetUserId },
       select: { id: true, email: true },
@@ -2438,6 +2476,7 @@ export class AuthService {
     if (currentUserId === targetUserId && !isActive) {
       throw new BadRequestException('Root user cannot deactivate own account');
     }
+    await this.assertManagementRank(currentUserId, targetUserId);
     const target = await this.prisma.user.findUnique({
       where: { id: targetUserId },
       select: { id: true, email: true },

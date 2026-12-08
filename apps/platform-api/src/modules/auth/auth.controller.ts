@@ -306,7 +306,7 @@ export class AuthController {
   ) {
     const startedAt = Date.now();
     try {
-      const result = await this.authService.unlockManagementUserAccount(id);
+      const result = await this.authService.unlockManagementUserAccount(id, user.sub);
       await this.observability.captureRootAction({
         traceId: req.traceId || 'unknown',
         actorUserId: user.sub,
@@ -391,7 +391,7 @@ export class AuthController {
     }
     const startedAt = Date.now();
     try {
-      const result = await this.authService.setManagementUserSignInMethodByRoot(id, method);
+      const result = await this.authService.setManagementUserSignInMethodByRoot(id, method, user.sub);
       await this.observability.captureRootAction({
         traceId: req.traceId || 'unknown',
         actorUserId: user.sub,
