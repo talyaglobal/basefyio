@@ -35,7 +35,7 @@ import {
 const execFileAsync = promisify(execFile);
 
 const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
-import { writeRestoreScript } from './archive-restore-sql';
+import { buildRestorePsqlArgs, minimalPgEnv, writeRestoreScript } from './archive-restore-sql';
 
 const DUMP_ENTRY = 'database/dump.sql';
 /** Throwaway databases are named `bfverify_<unix seconds>_<hex>` so a leftover can be aged. */
@@ -448,22 +448,15 @@ export class BackupVerificationService {
       const res = await execFileAsync(
         'psql',
         [
-          '--host', admin.host,
-          '--port', String(admin.port),
-          '--username', admin.user,
-          '--dbname', verifyDb,
-          '--no-password',
           '--quiet',
-          '-v', 'ON_ERROR_STOP=0',
-          '--file', dumpPath,
+          ...buildRestorePsqlArgs(
+            { host: admin.host, port: Number(admin.port), user: admin.user, dbName: verifyDb },
+            dumpPath,
+          ),
         ],
         {
-          env: {
-            ...process.env,
-            PGPASSWORD: admin.password,
-            PGCONNECT_TIMEOUT: '10',
-            PGOPTIONS: '-c client_min_messages=warning',
-          },
+          // No inherited environment: psql gets libpq's settings and nothing else.
+          env: minimalPgEnv(admin.password, { PGOPTIONS: '-c client_min_messages=warning' }),
           maxBuffer: 16 * 1024 * 1024,
           signal,
         },

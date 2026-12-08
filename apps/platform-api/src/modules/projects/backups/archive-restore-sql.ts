@@ -2,6 +2,7 @@ import { createReadStream, createWriteStream } from 'fs';
 import { createInterface } from 'readline';
 import { once } from 'events';
 import { readonlyRoleNameFor } from '../project-readonly-role.service';
+import { DumpStatementSplitter, readDumpLines } from './dump-replay';
 
 /**
  * How a project archive's `database/dump.sql` is replayed into a project (#318, #299).
@@ -231,12 +232,15 @@ export function renderRestorePreamble(owner: string): string {
 }
 
 /**
- * The psql argument list for a restore. Credentials only through the environment.
- * `ON_ERROR_STOP=0`: statements the project role may not run (an extension owned by
- * the platform, say) are reported and skipped, as before.
+ * The psql argument list of the backup drill (`backup-verification.service.ts`), which
+ * replays the platform's own nightly dumps into a throwaway database. Credentials only
+ * through the environment ({@link minimalPgEnv}). `-X`: no psqlrc. `ON_ERROR_STOP=0`:
+ * the drill counts errors instead of stopping. An uploaded archive is never given to
+ * psql: see `dump-replay.ts`.
  */
 export function buildRestorePsqlArgs(conn: { host: string; port: number; user: string; dbName: string }, file: string): string[] {
   return [
+    '-X',
     '--host', conn.host,
     '--port', String(conn.port),
     '--username', conn.user,
@@ -245,6 +249,23 @@ export function buildRestorePsqlArgs(conn: { host: string; port: number; user: s
     '-v', 'ON_ERROR_STOP=0',
     '--file', file,
   ];
+}
+
+/**
+ * The environment of a psql child: only what libpq needs. Never `...process.env`,
+ * which holds the platform's secrets (Keycloak admin, payment keys, the platform database).
+ */
+export function minimalPgEnv(password: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH || '/usr/local/bin:/usr/bin:/bin',
+    PGPASSWORD: password,
+    PGCONNECT_TIMEOUT: '10',
+  };
+  for (const k of ['PGSSLMODE', 'PGSSLROOTCERT', 'LANG', 'LC_ALL', 'TZ']) {
+    const v = process.env[k];
+    if (v) env[k] = v;
+  }
+  return { ...env, ...extra };
 }
 
 /**
@@ -270,29 +291,46 @@ export function buildExportDumpArgs(login: { host: string; port: number; user: s
 
 /**
  * Stream `dumpPath` through the ACL rewriter into `outPath`, with `before` written
- * first and `after` last. Returns what the rewriter did and the relations created.
+ * first and `after` last, for psql (the backup drill only). psql meta-command lines
+ * between statements are dropped, COPY data is passed on unchanged, and a dump with
+ * a backslash anywhere else outside quotes is refused: pg_dump never writes one.
+ * Returns what the rewriter did and the relations created.
  */
 export async function writeRestoreScript(
   dumpPath: string,
   outPath: string,
   opts: AclRewriteOptions & { before?: string[]; after?: string[] },
-): Promise<{ stats: AclRewriteStats; relations: string[] }> {
+): Promise<{ stats: AclRewriteStats; relations: string[]; metaCommandsDropped: number }> {
   const rewriter = new DumpAclRewriter(opts);
+  const splitter = new DumpStatementSplitter();
   const relations = new Set<string>();
+  let metaCommandsDropped = 0;
   const out = createWriteStream(outPath, { encoding: 'utf8' });
   const write = async (s: string) => {
     if (!out.write(s)) await once(out, 'drain');
   };
-  for (const b of opts.before ?? []) await write(`${b}\n`);
-  const rl = createInterface({ input: createReadStream(dumpPath, { encoding: 'utf8' }), crlfDelay: Infinity });
-  for await (const line of rl) {
-    for (const r of relationsInDump(line)) relations.add(r);
-    await write(`${rewriter.line(line)}\n`);
+  try {
+    for (const b of opts.before ?? []) await write(`${b}\n`);
+    for await (const raw of readDumpLines(dumpPath)) {
+      const data = splitter.inCopyData;
+      const line = data ? raw : rewriter.line(raw);
+      const events = splitter.push(line);
+      if (!data && events.length === 1 && events[0].kind === 'meta') {
+        metaCommandsDropped++;
+        continue;
+      }
+      if (splitter.strayBackslashes > 0) {
+        throw new Error('the dump has a psql command inside a statement and was not replayed');
+      }
+      if (!data) for (const r of relationsInDump(line)) relations.add(r);
+      await write(`${line}\n`);
+    }
+    for (const a of opts.after ?? []) await write(`${a}\n`);
+  } finally {
+    out.end();
+    await once(out, 'close').catch(() => undefined);
   }
-  for (const a of opts.after ?? []) await write(`${a}\n`);
-  out.end();
-  await once(out, 'finish');
-  return { stats: rewriter.stats, relations: [...relations] };
+  return { stats: rewriter.stats, relations: [...relations], metaCommandsDropped };
 }
 
 /** One pass over a dump file: the relations it creates and whether it carries privileges. */

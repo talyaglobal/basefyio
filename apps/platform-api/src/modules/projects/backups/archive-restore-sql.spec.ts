@@ -61,7 +61,7 @@ describe('archive restore SQL (#318, #299)', () => {
   it('the restore runs psql without a password on the command line and keeps going past refused statements', () => {
     const args = buildRestorePsqlArgs({ host: 'h', port: 6543, user: 'kb_tgt', dbName: 'db_t' }, '/x/restore.sql');
     expect(args).toEqual([
-      '--host', 'h', '--port', '6543', '--username', 'kb_tgt', '--dbname', 'db_t',
+      '-X', '--host', 'h', '--port', '6543', '--username', 'kb_tgt', '--dbname', 'db_t',
       '--no-password', '-v', 'ON_ERROR_STOP=0', '--file', '/x/restore.sql',
     ]);
   });

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { existsSync } from 'fs';
@@ -11,6 +12,7 @@ import { join, relative, resolve, sep } from 'path';
 import { promisify } from 'util';
 import { execFile } from 'child_process';
 import AdmZip = require('adm-zip');
+import { Client } from 'pg';
 import { ProjectsService } from './projects.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
@@ -23,14 +25,14 @@ import {
   type DataAccessFlags,
 } from './project-data-access';
 import {
+  DumpAclRewriter,
   buildExportDumpArgs,
-  buildRestorePsqlArgs,
   dumpCarriesAcl,
   renderDropExtraRelationsSql,
   renderRestorePreamble,
   scanDumpFile,
-  writeRestoreScript,
 } from './backups/archive-restore-sql';
+import { replayDump } from './backups/dump-replay';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
 
 const execFileAsync = promisify(execFile);
@@ -68,6 +70,8 @@ const NOT_AN_EXPORT =
 
 @Injectable()
 export class ProjectArchiveImportService {
+  private readonly logger = new Logger(ProjectArchiveImportService.name);
+
   constructor(
     private readonly projectsService: ProjectsService,
     private readonly keycloak: KeycloakAdminService,
@@ -195,13 +199,18 @@ export class ProjectArchiveImportService {
         );
         const scan = await scanDumpFile(dumpPath);
         const withAcl = dumpCarriesAcl(manifest, scan.hasAcl);
-        await this.restoreDatabaseDump(project, dumpPath, tmpRoot, {
+        const replay = await this.restoreDatabaseDump(project, dumpPath, {
           sourceOwner: typeof meta?.dbUser === 'string' ? meta.dbUser : null,
           withAcl,
           overwrite: useExistingProject,
           relations: scan.relations,
           autoGrantNewTables: flags.autoGrantNewTables,
         });
+        if (replay.metaCommandsSkipped > 0) {
+          warnings.push(
+            `${replay.metaCommandsSkipped} psql command line(s) in database/dump.sql were not run: a restore replays SQL statements only.`,
+          );
+        }
         if (!withAcl) {
           warnings.push(
             'This backup was taken before table privileges were included in backups: restored tables received the project\'s default API grants. Check Settings → Data access and your table grants.',
@@ -269,7 +278,6 @@ export class ProjectArchiveImportService {
       dbName: string;
     },
     dumpPath: string,
-    workDir: string,
     opts: {
       sourceOwner: string | null;
       withAcl: boolean;
@@ -288,28 +296,42 @@ export class ProjectArchiveImportService {
       before.push(renderRestorePreamble(owner));
       after.push(renderDefaultGrantsSql(owner, opts.autoGrantNewTables, { reducedGrants: safeDataAccessDefaultsEnabled() }));
     }
-    const scriptPath = join(workDir, 'restore.sql');
-    await writeRestoreScript(dumpPath, scriptPath, {
-      sourceOwner: opts.sourceOwner,
-      targetOwner: owner,
-      before,
-      after,
+    // The dump is untrusted: it never reaches psql (meta-commands would run on this
+    // host). Statements go to the server over the driver, as the project's role.
+    const rewriter = new DumpAclRewriter({ sourceOwner: opts.sourceOwner, targetOwner: owner });
+    const client = new Client({
+      host: project.dbHost,
+      port: project.dbPort,
+      user: project.dbUser,
+      password: project.dbPassword,
+      database: project.dbName,
+      connectionTimeoutMillis: 10_000,
+      application_name: 'basefyio-archive-restore',
     });
-    await execFileAsync(
-      'psql',
-      buildRestorePsqlArgs(
-        { host: project.dbHost, port: project.dbPort, user: project.dbUser, dbName: project.dbName },
-        scriptPath,
-      ),
-      {
-        env: {
-          ...process.env,
-          PGPASSWORD: project.dbPassword,
-          PGCONNECT_TIMEOUT: '10',
-        },
-        maxBuffer: 16 * 1024 * 1024,
-      },
-    );
+    let alive = true;
+    client.on('error', () => {
+      alive = false;
+    });
+    client.on('end', () => {
+      alive = false;
+    });
+    await client.connect();
+    try {
+      const result = await replayDump(client, dumpPath, {
+        before,
+        after,
+        rewrite: (line) => rewriter.line(line),
+        isAlive: () => alive,
+      });
+      if (result.errorCount) {
+        this.logger.warn(
+          `Archive restore into ${project.dbName}: ${result.errorCount} of ${result.statements} statement(s) failed; first: ${result.errors.slice(0, 3).join(' | ')}`,
+        );
+      }
+      return result;
+    } finally {
+      await client.end().catch(() => undefined);
+    }
   }
 
   /**

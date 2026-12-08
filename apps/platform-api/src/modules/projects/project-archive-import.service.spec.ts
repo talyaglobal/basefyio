@@ -47,9 +47,48 @@ jest.mock('child_process', () => ({
   execFile: jest.fn((_cmd: string, _args: string[], _opts: any, cb: any) => cb(null, { stdout: '', stderr: '' })),
 }));
 
+// The restore talks to the project database over the driver, never through psql.
+jest.mock('pg', () => {
+  const instances: any[] = [];
+  class Client {
+    sent: string[] = [];
+    copied: string[] = [];
+    constructor(public cfg: any) {
+      instances.push(this);
+    }
+    on() {
+      return this;
+    }
+    async connect() {}
+    async end() {}
+    query(q: any) {
+      if (typeof q === 'string') {
+        this.sent.push(q);
+        return Promise.resolve({ rows: [] });
+      }
+      const conn = {
+        query: (t: string) => this.sent.push(t),
+        sendCopyFromChunk: (b: Buffer) => this.copied.push(b.toString('utf8')),
+        endCopyFrom: () => {
+          q.handleCommandComplete();
+          q.handleReadyForQuery();
+        },
+        stream: { writable: true },
+      };
+      q.submit(conn);
+      q.handleCopyInResponse(conn);
+      return q;
+    }
+  }
+  return { Client, __instances: instances };
+});
+
 describe('ProjectArchiveImportService restore (#318, #299)', () => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { execFile } = require('child_process');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const pgInstances: any[] = require('pg').__instances;
+  const lastClient = () => pgInstances[pgInstances.length - 1];
   const { writeFileSync, existsSync } = require('fs');
   const dump = [
     'CREATE TABLE public.orders (id int);',
@@ -72,7 +111,7 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
     dbUser: 'kb_tgt', dbPassword: 'pw', dbName: 'db_t', keycloakRealm: 'r1',
     dataApiEnabled: true, autoGrantNewTables: false, rlsOnNewTables: true,
   };
-  let scripts: string[];
+  const script = () => (lastClient()?.sent ?? []).join('\n');
   const storage = { uploadPlatformFileFromPath: jest.fn(async () => ({ size: 1 })) };
   const prisma = { realtimeBinding: { createMany: jest.fn(async () => ({ count: 1 })) } };
   const projects = {
@@ -85,9 +124,8 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    scripts = [];
+    pgInstances.length = 0;
     (execFile as jest.Mock).mockImplementation((cmd: string, args: string[], _o: any, cb: any) => {
-      if (cmd === 'psql') scripts.push(require('fs').readFileSync(args[args.indexOf('--file') + 1], 'utf8'));
       if (cmd === 'pg_dump') writeFileSync(args[args.indexOf('-f') + 1], '-- current db\n');
       cb(null, { stdout: '', stderr: '' });
     });
@@ -98,13 +136,14 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
       archive({ databaseAcl: true }, { name: 'Live App', dbUser: 'kb_src' }), 'u1', { existingProjectId: 'p1' },
     );
     const order = (execFile as jest.Mock).mock.calls.map((c) => c[0]);
-    expect(order).toEqual(['pg_dump', 'psql']);
+    expect(order).toEqual(['pg_dump']);
+    expect(lastClient().cfg).toEqual(expect.objectContaining({ host: 'pg', user: 'kb_tgt', password: 'pw', database: 'db_t' }));
     expect((execFile as jest.Mock).mock.calls[0][1]).not.toContain('--no-acl');
     expect(storage.uploadPlatformFileFromPath).toHaveBeenCalledWith(
       'bf-platform-exports', expect.stringMatching(/^p1\/pre-restore-live-app-.*\.zip$/), expect.any(String), 'application/zip',
     );
     expect(res.rollbackCopy).toMatch(/^p1\/pre-restore-/);
-    const sql = scripts[0];
+    const sql = script();
     expect(sql.indexOf('DO $bf_overwrite$')).toBeLessThan(sql.indexOf('CREATE TABLE public.orders'));
     expect(sql).toContain("ARRAY['public.orders']::text[]");
     expect(sql).toContain('GRANT ALL ON TABLE public.orders TO "kb_tgt";');
@@ -136,8 +175,8 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
     expect(projects.create).toHaveBeenCalledWith(
       expect.objectContaining({ dataAccess: { dataApi: true, autoGrantNewTables: false, rlsOnNewTables: true } }), 'u1', 'ZIP',
     );
-    expect(scripts[0]).not.toContain('$bf_overwrite$');
-    expect(scripts[0]).toContain('TO "kb_new";');
+    expect(script()).not.toContain('$bf_overwrite$');
+    expect(script()).toContain('TO "kb_new";');
     expect(prisma.realtimeBinding.createMany).toHaveBeenCalledWith({
       data: [{ projectId: 'p2', kind: 'table', entity: 'pub' }], skipDuplicates: true,
     });
@@ -150,7 +189,31 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
     zip.addFile('database/dump.sql', Buffer.from('CREATE TABLE public.a (x int);\n'));
     zip.addFile('project.json', Buffer.from(JSON.stringify({ name: 'old' })));
     const res = await svc.importArchiveBuffer(zip.toBuffer(), 'u1', { teamId: 't1', nameMode: 'new', newProjectName: 'Copy' });
-    expect(scripts[0]).not.toContain('REVOKE SELECT, INSERT');
+    expect(script()).not.toContain('REVOKE SELECT, INSERT');
     expect(res.warnings.join(' ')).toMatch(/before table privileges were included/);
+  });
+  it('an uploaded dump never reaches psql: meta-commands are not run, COPY data is streamed, the user is told', async () => {
+    const zip = new AdmZip();
+    zip.addFile(
+      'database/dump.sql',
+      Buffer.from(
+        [
+          'CREATE TABLE public.a (x text);',
+          '\\! id > /tmp/pwned',
+          '\\set leak `env`',
+          '\\i /etc/hosts',
+          'COPY public.a (x) FROM stdin;',
+          '\\N',
+          '\\.',
+          '',
+        ].join('\n'),
+      ),
+    );
+    zip.addFile('project.json', Buffer.from(JSON.stringify({ name: 'evil' })));
+    const res = await svc.importArchiveBuffer(zip.toBuffer(), 'u1', { teamId: 't1', nameMode: 'new', newProjectName: 'Copy' });
+    expect((execFile as jest.Mock).mock.calls.map((c) => c[0])).not.toContain('psql');
+    expect(lastClient().sent).toEqual(['CREATE TABLE public.a (x text);', 'COPY public.a (x) FROM stdin;']);
+    expect(lastClient().copied.join('')).toBe('\\N\n');
+    expect(res.warnings.join(' ')).toMatch(/3 psql command line\(s\) in database\/dump.sql were not run/);
   });
 });
