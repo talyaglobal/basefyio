@@ -20,6 +20,8 @@ import {
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
 
+// Every route that reads a team's integration (and so uses its stored provider token) requires
+// membership of that team; the routes that change it require canManageIntegrations.
 @Controller('team-integrations')
 export class TeamIntegrationsController {
   constructor(
@@ -34,7 +36,8 @@ export class TeamIntegrationsController {
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 
   @Scopes('integrations:read')
-  getGitHubStatus(@Param('teamId') teamId: string) {
+  async getGitHubStatus(@Param('teamId') teamId: string, @CurrentUser() user: JwtPayload) {
+    await this.teams.assertMember(teamId, user.sub);
     return this.service.getGitHubStatus(teamId);
   }
 
@@ -97,7 +100,8 @@ export class TeamIntegrationsController {
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 
   @Scopes('integrations:read')
-  listGitHubRepos(@Param('teamId') teamId: string) {
+  async listGitHubRepos(@Param('teamId') teamId: string, @CurrentUser() user: JwtPayload) {
+    await this.teams.assertMember(teamId, user.sub);
     return this.service.listGitHubRepos(teamId);
   }
 
@@ -106,11 +110,13 @@ export class TeamIntegrationsController {
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 
   @Scopes('integrations:read')
-  listGitHubBranches(
+  async listGitHubBranches(
     @Param('teamId') teamId: string,
     @Query('owner') owner: string,
     @Query('repo') repo: string,
+    @CurrentUser() user: JwtPayload,
   ) {
+    await this.teams.assertMember(teamId, user.sub);
     return this.service.listGitHubBranches(teamId, owner, repo);
   }
 
@@ -121,7 +127,8 @@ export class TeamIntegrationsController {
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 
   @Scopes('integrations:read')
-  getVercelStatus(@Param('teamId') teamId: string) {
+  async getVercelStatus(@Param('teamId') teamId: string, @CurrentUser() user: JwtPayload) {
+    await this.teams.assertMember(teamId, user.sub);
     return this.service.getVercelStatus(teamId);
   }
 
@@ -181,7 +188,8 @@ export class TeamIntegrationsController {
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 
   @Scopes('integrations:read')
-  listVercelProjects(@Param('teamId') teamId: string) {
+  async listVercelProjects(@Param('teamId') teamId: string, @CurrentUser() user: JwtPayload) {
+    await this.teams.assertMember(teamId, user.sub);
     return this.service.listVercelProjects(teamId);
   }
 }
