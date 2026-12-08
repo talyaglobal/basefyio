@@ -45,6 +45,21 @@ export class IntegrationsService {
     return project;
   }
 
+  /**
+   * The team whose stored OAuth token a project may borrow: only the project's own team.
+   * The body names the team, so without this a caller could copy any team's GitHub or
+   * Vercel token onto a project they belong to. Membership of the project's team is
+   * already checked by getProjectWithAccess.
+   */
+  private async getOwnTeamForToken(projectTeamId: string, requestedTeamId?: string) {
+    if (requestedTeamId && requestedTeamId !== projectTeamId) {
+      throw new ForbiddenException("Only the project's own team connection can be used");
+    }
+    const team = await this.prisma.team.findUnique({ where: { id: projectTeamId } });
+    if (!team) throw new NotFoundException('Team not found');
+    return team;
+  }
+
   // ── GitHub ──────────────────────────────────────────
 
   async connectGitHub(
@@ -56,11 +71,12 @@ export class IntegrationsService {
 
     let resolvedToken = data.token || '';
 
-    if (data.useTeamToken && data.teamId) {
-      const team = await this.prisma.team.findUnique({ where: { id: data.teamId } });
-      if (team?.githubOAuthToken) {
-        resolvedToken = team.githubOAuthToken;
+    if (data.useTeamToken) {
+      const team = await this.getOwnTeamForToken(project.teamId, data.teamId);
+      if (!team.githubOAuthToken) {
+        throw new BadRequestException('This team has no GitHub connection. Connect GitHub in the team settings first.');
       }
+      resolvedToken = team.githubOAuthToken;
     }
 
     if (resolvedToken) {
@@ -186,12 +202,13 @@ export class IntegrationsService {
     let resolvedToken = data.token || '';
     let resolvedTeamId = data.teamId;
 
-    if (data.useTeamToken && data.sourceTeamId) {
-      const team = await this.prisma.team.findUnique({ where: { id: data.sourceTeamId } });
-      if (team?.vercelOAuthToken) {
-        resolvedToken = team.vercelOAuthToken;
-        resolvedTeamId = team.vercelOAuthTeamId || undefined;
+    if (data.useTeamToken) {
+      const team = await this.getOwnTeamForToken(project.teamId, data.sourceTeamId);
+      if (!team.vercelOAuthToken) {
+        throw new BadRequestException('This team has no Vercel connection. Connect Vercel in the team settings first.');
       }
+      resolvedToken = team.vercelOAuthToken;
+      resolvedTeamId = team.vercelOAuthTeamId || undefined;
     }
 
     if (resolvedToken) {
