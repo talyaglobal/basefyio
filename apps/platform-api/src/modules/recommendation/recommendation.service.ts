@@ -198,7 +198,7 @@ export class RecommendationService {
   private normalizeQuery(query: string): string {
     return query
       .replace(/\/\*[\s\S]*?\*\//g, ' ')
-      .replace(/--[^\n]*/g, ' ')
+      .replace(/--[^\r\n]*/g, ' ')
       .replace(/'[^']*'/g, '?') // string literals
       .replace(/\b\d+\b/g, '?') // numeric literals
       .replace(/\s+/g, ' ')

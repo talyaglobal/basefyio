@@ -20,7 +20,7 @@ export interface AgentStepLike {
 function stripCommentsAndLiterals(sql: string): string {
   return sql
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/--[^\n]*/g, ' ')
+    .replace(/--[^\r\n]*/g, ' ')
     .replace(/\$([A-Za-z_]*)\$[\s\S]*?\$\1\$/g, "''")
     .replace(/'(?:[^']|'')*'/g, "''")
     .replace(/"(?:[^"]|"")*"/g, '""');

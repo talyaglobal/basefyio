@@ -168,8 +168,13 @@ function readQuoted(
 /** Index after the comment that starts at `i`, or -1 when none starts there. */
 function skipComment(sql: string, i: number): number {
   if (sql[i] === '-' && sql[i + 1] === '-') {
-    const nl = sql.indexOf('\n', i);
-    return nl === -1 ? sql.length : nl + 1;
+    // Postgres (scan.l) ends a `--` comment at LF or CR: comment is
+    // "--"{non_newline}* with non_newline [^\n\r]. Ending it only at LF would
+    // let a lone CR hide the next statement from the guard while the
+    // database still runs it.
+    let j = i + 2;
+    while (j < sql.length && sql[j] !== '\n' && sql[j] !== '\r') j++;
+    return j < sql.length ? j + 1 : sql.length;
   }
   if (sql[i] === '/' && sql[i + 1] === '*') {
     // Postgres block comments nest.

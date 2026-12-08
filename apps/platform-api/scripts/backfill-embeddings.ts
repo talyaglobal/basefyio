@@ -80,7 +80,7 @@ async function main() {
     const items = batch.map((log) => {
       const normalized = log.query
         .replace(/\/\*[\s\S]*?\*\//g, ' ')
-        .replace(/--[^\n]*/g, ' ')
+        .replace(/--[^\r\n]*/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 1000);

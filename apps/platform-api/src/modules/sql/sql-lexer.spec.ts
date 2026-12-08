@@ -84,3 +84,33 @@ describe('classifyStatement', () => {
     expect(info('with u as (select * from t limit 5) select * from u').hasTopLevelLimit).toBe(false);
   });
 });
+
+describe('line comments end where Postgres ends them (LF or CR)', () => {
+  const words = (sql: string) => tokenize(sql).filter((x) => x.type === 'word').map((x) => x.upper);
+
+  it.each([
+    ['LF', 'values (1) -- c\nselect 2'],
+    ['CRLF', 'values (1) -- c\r\nselect 2'],
+    ['lone CR', 'values (1) -- c\rselect 2'],
+    ['CR at the very start', '-- c\rselect 2'],
+  ])('a %s ends the comment', (_label, sql) => {
+    expect(words(sql)).toContain('SELECT');
+    expect(words(sql)).not.toContain('C');
+  });
+
+  it('a lone CR exposes a second statement to the splitter', () => {
+    expect(texts('values (1) -- x\r; select set_config(1)')).toHaveLength(2);
+    expect(kinds('values (1) --\r;set role service_role')).toEqual([kinds('values (1)')[0], kinds('set role service_role')[0]]);
+  });
+
+  it('keeps a comment that runs to the end of the text', () => {
+    expect(words('select 1 -- trailing')).toEqual(['SELECT']);
+  });
+
+  it('does not treat -- or a CR inside a string, dollar quote or block comment as a comment', () => {
+    const values = (sql: string) => tokenize(sql).filter((x) => x.type === 'string').map((x) => x.value);
+    expect(values("select '-- not\r a comment'")).toEqual(['-- not\r a comment']);
+    expect(values('select $$ -- x\r y $$')).toEqual([' -- x\r y ']);
+    expect(words('select /* -- \r still block */ 1 from t')).toEqual(['SELECT', 'FROM', 'T']);
+  });
+});

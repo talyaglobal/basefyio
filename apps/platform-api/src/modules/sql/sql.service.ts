@@ -350,7 +350,7 @@ export class SqlService implements OnModuleDestroy {
       return this.executeSeparately(project, projectId, query, userId, leadNotices);
     }
 
-    const trimmed = query.replace(/--[^\n]*/g, '').trim();
+    const trimmed = query.replace(/--[^\r\n]*/g, '').trim();
     const leading = trimmed.toUpperCase();
     // A WITH that writes (INSERT/UPDATE/DELETE/MERGE in a CTE) must run once: the
     // pager re-runs the statement for every page, which would repeat the write.
@@ -508,7 +508,7 @@ export class SqlService implements OnModuleDestroy {
       if (SQL_QUERY_EMBEDDING && query.trim().length > 20) {
         const normalizedQuery = query
           .replace(/\/\*[\s\S]*?\*\//g, ' ')
-          .replace(/--[^\n]*/g, ' ')
+          .replace(/--[^\r\n]*/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, 1000);
@@ -906,12 +906,14 @@ export class SqlService implements OnModuleDestroy {
   private isMultiStatement(query: string): boolean {
     let s = query
       .replace(/\/\*[\s\S]*?\*\//g, ' ') // block comments
-      .replace(/--[^\n]*/g, ' '); // line comments
+      .replace(/--[^\r\n]*/g, ' '); // line comments
     s = s.replace(/\$([A-Za-z0-9_]*)\$[\s\S]*?\$\1\$/g, ' '); // dollar-quoted
     s = s.replace(/'(?:[^']|'')*'/g, ' '); // single-quoted strings
     s = s.replace(/"(?:[^"]|"")*"/g, ' '); // quoted identifiers
     s = s.replace(/;\s*$/g, '').trim(); // drop trailing semicolon(s)
-    return s.includes(';');
+    // The regex pass is a heuristic; the lexer is what the guard reads, so a
+    // script it splits into several statements is multi-statement here too.
+    return s.includes(';') || splitStatements(query).length > 1;
   }
 
   private validateQuery(query: string, role: SqlCallerRole) {

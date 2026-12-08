@@ -484,3 +484,24 @@ describe('public keys cannot run SQL through ts_stat / ts_rewrite or write pg_se
     }
   });
 });
+
+describe('findForbiddenSqlPattern — a CR ends a -- comment, as in Postgres', () => {
+  it.each([
+    "VALUES (1) --\r;SELECT set_config('request.jwt.claims', '{}', true)",
+    'VALUES (1) --\r;SET ROLE service_role',
+    'VALUES (1) -- x\r\n;SET ROLE service_role',
+    'VALUES (1) -- x\n;SET ROLE service_role',
+    "INSERT INTO notes (body) VALUES ('a') --\r;RESET ROLE",
+    'TABLE notes --\r;RESET ROLE',
+    'EXPLAIN SELECT 1 -- a\r-- b\r;SET ROLE service_role',
+  ])('refuses %j for a browser-key caller', (sql) => {
+    for (const role of ['anon', 'authenticated'] as const) {
+      expect(findForbiddenSqlPattern(sql, role)).not.toBeNull();
+    }
+  });
+
+  it('still lets a public key run a statement followed by a CR comment', () => {
+    expect(findForbiddenSqlPattern('SELECT * FROM notes -- note\r', 'anon')).toBeNull();
+    expect(findForbiddenSqlPattern("SELECT '--\r SET ROLE x' FROM notes", 'anon')).toBeNull();
+  });
+});

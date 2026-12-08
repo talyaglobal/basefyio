@@ -50,7 +50,7 @@ const PLATFORM_RE = [
 ];
 
 export function isPlatformQuery(query: string): boolean {
-  const q = query.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ').trim();
+  const q = query.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\r\n]*/g, ' ').trim();
   if (!q) return true;
   if (UTILITY_RE.test(q)) return true;
   return PLATFORM_RE.some((re) => re.test(q));
