@@ -404,6 +404,11 @@ export class StorageFacadeService {
   ): Promise<FileObject[]> {
     const mode = await this.access.resolveMode(project.id, bucket, opts.prefix);
     if (mode && mode !== 'owner-only') this.access.assertCanRead(who.caller, mode, null, opts.prefix || '/');
+    // No rule is not "open" to the bare public key: as authorizeRead answers a download, a
+    // private bucket's index is not listed for anon.
+    if (!mode && who.caller.kind === 'anon' && !(await this.storage.bucketIsPublic(minioBucket))) {
+      throw StorageFacadeError.forbidden('Bucket is private');
+    }
     const objects = await this.storage.listObjectsIn(minioBucket, opts.prefix, false);
     const visible = await this.access.filterListing(who.caller, mode, objects, (k) => this.storage.statObjectIn(minioBucket, k));
     const entries: FileObject[] = [];
