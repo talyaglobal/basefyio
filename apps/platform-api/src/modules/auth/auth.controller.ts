@@ -620,6 +620,10 @@ export class AuthController {
 
       // If this was a CLI flow, redirect the error to the loopback so the CLI doesn't hang
       if (state) {
+        // The CLI's prompt=none offline round trip found no Keycloak browser
+        // session (login_required): hand the CLI the dashboard session instead.
+        const offlineFallback = await this.authService.resolveCliOfflineFallback(state);
+        if (offlineFallback) return res.redirect(offlineFallback);
         const cliState = await this.authService.resolveCliState(state);
         if (cliState) {
           return res.redirect(`http://127.0.0.1:${cliState.port}/callback?error=${encodeURIComponent(msg)}`);

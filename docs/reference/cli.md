@@ -47,7 +47,12 @@ basefyio login --api-url https://api.example.com  # your own installation
 3. The browser opens that page. You sign in to the dashboard if you are not already, and click
    **Allow access**. The dashboard calls `POST /api/auth/cli-authorize`; the API wraps your
    session in a one-time code, and the dashboard sends the browser on to
-   `http://127.0.0.1:<port>/callback?code=…`.
+   `http://127.0.0.1:<port>/callback?code=…`. Since CLI 2.4.3 (with an API that supports it) the browser first makes
+   one silent trip through the sign-in server (`prompt=none`, scope `offline_access`, PKCE, the
+   verifier kept by the API) and the CLI gets **a session of its own** (an offline session)
+   under the same one-time code. When that is not possible — for example after a password
+   sign-in on the dashboard, which leaves no sign-in-server session in the browser — the CLI
+   gets the dashboard session, as before. You see no extra page either way.
 4. The CLI receives the code and exchanges it, together with its nonce, at
    `POST /api/auth/cli/exchange` for an access token and a refresh token. Any failure there
    answers 404, so a stolen code cannot be probed.
@@ -68,7 +73,17 @@ gets `401` triggers one refresh and a retry. Only when the API rejects the refre
 (a 4xx answer) are the saved tokens cleared; the CLI then starts the browser sign-in again and
 asks you to re-run the command. A network failure during refresh never signs you out.
 
-`basefyio logout` deletes the saved tokens and profile.
+**Own session vs. shared session.** With its own session (the login prints "This CLI session is
+separate from the dashboard"), signing out of the dashboard does not sign the CLI out, and the
+session has no fixed end: it stays valid while the CLI is used at least once every 30 days (each
+use refreshes it). A shared session is the dashboard's: it ends when you sign out of the
+dashboard or when the dashboard session reaches its 30-day limit. Run `basefyio login` again
+after a dashboard sign-in with Google or GitHub to move to an own session. Signing out everywhere
+(password change, an administrator ending your sessions) ends both kinds.
+
+`basefyio logout` deletes the saved tokens and profile. With its own session it first ends that
+session on the server (`POST /api/auth/logout`); your dashboard stays signed in. A shared session
+is only forgotten locally, so the logout never signs you out of the dashboard.
 
 ## Where configuration lives
 

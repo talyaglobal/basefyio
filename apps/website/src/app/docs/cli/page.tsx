@@ -48,9 +48,19 @@ basefyio login --api-url https://api.your-domain.com`}</code></pre>
         Credentials are stored in <code>~/.basefyio/config.json</code>. Run{" "}
         <code>basefyio login</code> again at any time to switch accounts.
       </p>
+      <p>
+        The CLI normally gets a session of its own: signing out of the dashboard
+        does not sign it out, and it stays signed in while you use it at least
+        once every 30 days. When that is not possible (for example after a
+        password sign-in on the dashboard), it shares the dashboard session, and
+        the login tells you which one you got.
+      </p>
 
       <h3>basefyio logout</h3>
-      <p>Sign out and clear saved credentials.</p>
+      <p>
+        Sign out and clear saved credentials. The CLI&apos;s own session is ended
+        on the server; your dashboard stays signed in.
+      </p>
       <pre><code>{`basefyio logout`}</code></pre>
 
       <h2>Project Setup</h2>

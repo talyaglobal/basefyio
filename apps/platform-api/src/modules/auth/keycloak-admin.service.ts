@@ -317,6 +317,7 @@ export class KeycloakAdminService implements OnModuleInit {
     await this.ensureRealmTokenLifespan();
     await this.ensureAutoLinkFlow('master');
     await this.ensurePlatformOAuthClient();
+    await this.ensurePlatformClientOfflineAccess();
     await this.ensurePlatformIdentityProviders();
     await this.ensureRealmSmtp();
   }
@@ -595,6 +596,55 @@ export class KeycloakAdminService implements OnModuleInit {
       }
     } catch (err: any) {
       this.logger.warn(`Could not ensure platform OAuth client: ${err.message}`);
+    }
+  }
+
+  /**
+   * `basefyio login` asks the platform client for scope offline_access, so the
+   * CLI gets a session of its own. Keycloak issues one only when the client
+   * carries the offline_access client scope and the user holds the
+   * offline_access role (through the realm's default roles). Both are
+   * Keycloak's defaults; this puts back whichever is missing and writes nothing
+   * otherwise. Without them the CLI falls back to the dashboard session.
+   * Never fails the boot.
+   */
+  async ensurePlatformClientOfflineAccess(): Promise<void> {
+    const realm = 'master';
+    const clientId = this.getPlatformOAuthClientId();
+    try {
+      const [client] = await this.client.clients.find({ realm, clientId });
+      if (client?.id) {
+        const [defaults, optionals] = await Promise.all([
+          this.client.clients.listDefaultClientScopes({ realm, id: client.id }),
+          this.client.clients.listOptionalClientScopes({ realm, id: client.id }),
+        ]);
+        const hasScope = [...(defaults ?? []), ...(optionals ?? [])].some((s) => s.name === 'offline_access');
+        if (!hasScope) {
+          const scopes = await this.client.clientScopes.find({ realm });
+          const offline = (scopes ?? []).find((s) => s.name === 'offline_access');
+          if (offline?.id) {
+            await this.client.clients.addOptionalClientScope({ realm, id: client.id, clientScopeId: offline.id });
+            this.logger.log(`Optional client scope offline_access added to "${clientId}" (CLI sessions)`);
+          } else {
+            this.logger.warn('Master realm has no offline_access client scope; CLI logins share the dashboard session');
+          }
+        }
+      }
+
+      const realmRep = await this.client.realms.findOne({ realm });
+      const defaultRoleId = realmRep?.defaultRole?.id;
+      if (defaultRoleId) {
+        const composites = await this.client.roles.getCompositeRolesForRealm({ realm, id: defaultRoleId });
+        if (!(composites ?? []).some((r) => r.name === 'offline_access')) {
+          const role = await this.client.roles.findOneByName({ realm, name: 'offline_access' });
+          if (role?.id) {
+            await this.client.roles.createComposite({ realm, roleId: defaultRoleId }, [role]);
+            this.logger.log('Role offline_access added to the master realm default roles (CLI sessions)');
+          }
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(`Could not check offline access for CLI sessions: ${err?.message ?? err}`);
     }
   }
 

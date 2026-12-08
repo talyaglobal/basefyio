@@ -2,6 +2,18 @@
 
 All notable changes to `basefyio-cli` are documented here.
 
+## 2.4.3
+
+### Changed
+
+- **The CLI keeps its own session.** `basefyio login` used to hold the dashboard session's
+  tokens, so signing out of the dashboard, or the dashboard session reaching its 30-day limit,
+  signed the CLI out too and `bf` commands asked for a new login. With an API that supports it,
+  the login now gets an offline session of its own: it survives a dashboard sign-out and stays
+  valid while the CLI is used at least once every 30 days. When the server cannot give one, the
+  login works exactly as before. The login says which kind you got.
+- **`basefyio logout` ends only the CLI's own session** on the server, and never the dashboard's.
+
 ## 2.4.2
 
 ### Fixed

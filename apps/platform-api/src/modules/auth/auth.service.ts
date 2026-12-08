@@ -119,6 +119,8 @@ export class AuthService {
   // Redis key prefixes for CLI browser-based login flow
   private readonly CLI_LOGIN_STATE_PREFIX = 'platform_cli_login_state';
   private readonly CLI_LOGIN_EXCHANGE_PREFIX = 'platform_cli_login_exchange';
+  // A pending prompt=none round trip that gives the CLI its own offline session
+  private readonly CLI_OFFLINE_ATTEMPT_PREFIX = 'platform_cli_offline_attempt';
   private readonly CLI_LOGIN_STATE_TTL = 300;    // 5 minutes for user to authenticate
   private readonly CLI_LOGIN_EXCHANGE_TTL = 60;  // 60 seconds one-time code window
 
@@ -939,11 +941,13 @@ export class AuthService {
     stateId: string,
     accessToken: string,
     refreshToken: string,
-  ): Promise<{ exchangeCode: string; port: number }> {
+  ): Promise<{ exchangeCode: string; port: number; offlineUrl?: string }> {
     const raw = await this.redis.getdel(`${this.CLI_LOGIN_STATE_PREFIX}:${stateId}`);
     if (!raw) throw new NotFoundException('CLI session not found or expired');
     const state = JSON.parse(raw) as { port: number; nonce: string };
 
+    // The dashboard session's own tokens stay the fallback: the CLI gets them
+    // when the offline round trip below is unavailable or fails.
     const exchangeCode = randomBytes(32).toString('hex');
     await this.redis.set(
       `${this.CLI_LOGIN_EXCHANGE_PREFIX}:${exchangeCode}`,
@@ -957,7 +961,178 @@ export class AuthService {
       this.CLI_LOGIN_EXCHANGE_TTL,
     );
 
-    return { exchangeCode, port: state.port };
+    const offlineUrl = await this.startCliOfflineSession(exchangeCode, state.port, accessToken).catch((err: any) => {
+      this.logger.warn(`CLI offline session not offered: ${err?.message ?? err}`);
+      return null;
+    });
+
+    return offlineUrl ? { exchangeCode, port: state.port, offlineUrl } : { exchangeCode, port: state.port };
+  }
+
+  /**
+   * The CLI's own session (#cli-offline-session). Sharing the dashboard
+   * session meant a dashboard sign-out, or the dashboard session reaching its
+   * 30-day cap, signed the CLI out too. Instead, the /cli-authorize page sends
+   * the browser once through Keycloak with prompt=none and scope offline_access:
+   * with the user's Keycloak browser session it returns at once with a code
+   * (PKCE, verifier kept here), and the code becomes an offline session that
+   * lives on its own (30 days idle, refreshed on every use). Without a Keycloak
+   * browser session (password sign-in on the dashboard) Keycloak answers
+   * login_required and the CLI gets the dashboard tokens exactly as before.
+   *
+   * Returns the Keycloak URL for the browser, or null when switched off.
+   */
+  private async startCliOfflineSession(
+    exchangeCode: string,
+    port: number,
+    dashboardAccessToken: string,
+  ): Promise<string | null> {
+    if (this.config.get<boolean>('cliOfflineSessions') === false) return null;
+    const sub = this.decodeJwtSubject(dashboardAccessToken);
+    if (!sub) return null;
+
+    const attemptId = randomBytes(16).toString('hex');
+    const pkceVerifier = randomBytes(32).toString('base64url');
+    const challenge = createHash('sha256').update(pkceVerifier).digest('base64url');
+    await this.redis.set(
+      `${this.CLI_OFFLINE_ATTEMPT_PREFIX}:${attemptId}`,
+      JSON.stringify({ exchangeCode, port, sub, pkceVerifier }),
+      this.CLI_LOGIN_EXCHANGE_TTL,
+    );
+
+    const keycloakPublicUrl =
+      this.config.get<string>('keycloak.publicUrl') || this.config.get<string>('keycloak.url');
+    const publicApiUrl = this.config.get<string>('publicApiUrl');
+    const params = new URLSearchParams({
+      client_id: this.keycloak.getPlatformOAuthClientId(),
+      response_type: 'code',
+      scope: 'openid email profile offline_access',
+      redirect_uri: `${publicApiUrl}/api/auth/oauth/callback`,
+      state: attemptId,
+      prompt: 'none',
+      code_challenge: challenge,
+      code_challenge_method: 'S256',
+    });
+    return `${keycloakPublicUrl}/realms/master/protocol/openid-connect/auth?${params.toString()}`;
+  }
+
+  /** The loopback URL that hands the CLI its one-time code. */
+  private cliLoopbackUrl(port: number, exchangeCode: string): string {
+    return `http://127.0.0.1:${port}/callback?code=${encodeURIComponent(exchangeCode)}`;
+  }
+
+  /**
+   * Keycloak came back to the OAuth callback without a code for an offline
+   * attempt (login_required, consent_required, ...): consume the attempt and
+   * send the browser to the CLI with the dashboard-session code, as before.
+   */
+  async resolveCliOfflineFallback(attemptId: string): Promise<string | null> {
+    if (!attemptId) return null;
+    const raw = await this.redis.getdel(`${this.CLI_OFFLINE_ATTEMPT_PREFIX}:${attemptId}`);
+    if (!raw) return null;
+    const attempt = JSON.parse(raw) as { exchangeCode: string; port: number };
+    return this.cliLoopbackUrl(attempt.port, attempt.exchangeCode);
+  }
+
+  /**
+   * Keycloak came back with a code for an offline attempt: turn it into
+   * tokens and, when they are an offline session of the same user, put them
+   * under the CLI's one-time code in place of the dashboard tokens. Anything
+   * else leaves the dashboard tokens in place. Never logs a token.
+   */
+  private async completeCliOfflineSession(
+    code: string,
+    attempt: { exchangeCode: string; port: number; sub: string; pkceVerifier: string },
+  ): Promise<string> {
+    const fallback = this.cliLoopbackUrl(attempt.port, attempt.exchangeCode);
+    const keycloakUrl = this.config.get<string>('keycloak.url');
+    const publicApiUrl = this.config.get<string>('publicApiUrl');
+    const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
+
+    let data: { access_token: string; refresh_token: string; id_token?: string; expires_in: number; token_type?: string };
+    try {
+      const res = await firstValueFrom(
+        this.http.post(
+          tokenUrl,
+          new URLSearchParams({
+            grant_type: 'authorization_code',
+            client_id: this.keycloak.getPlatformOAuthClientId(),
+            code,
+            redirect_uri: `${publicApiUrl}/api/auth/oauth/callback`,
+            code_verifier: attempt.pkceVerifier,
+          }).toString(),
+          { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+        ),
+      );
+      data = res.data;
+    } catch (err: any) {
+      const reason = err?.response?.data?.error || err?.response?.status || err?.message || 'unknown';
+      this.logger.warn(`CLI offline session: code exchange failed (${reason}); using the dashboard session`);
+      return fallback;
+    }
+
+    const isOffline = this.decodeJwtClaim(data?.refresh_token, 'typ') === 'Offline';
+    const sameUser = this.decodeJwtSubject(data?.access_token ?? '') === attempt.sub;
+    if (!isOffline || !sameUser) {
+      this.logger.warn(
+        `CLI offline session: ${!sameUser ? 'Keycloak browser session belongs to another user' : 'Keycloak issued no offline token'}; using the dashboard session`,
+      );
+      // Only an offline session is ours to end; an online one is the
+      // browser's Keycloak session, which a logout here would end too.
+      if (isOffline) await this.revokeKeycloakRefreshToken(data.refresh_token);
+      return fallback;
+    }
+
+    const exchangeKey = `${this.CLI_LOGIN_EXCHANGE_PREFIX}:${attempt.exchangeCode}`;
+    const storedRaw = await this.redis.getdel(exchangeKey);
+    if (!storedRaw) {
+      // The one-time code expired meanwhile; the CLI cannot use either session.
+      await this.revokeKeycloakRefreshToken(data.refresh_token);
+      return `http://127.0.0.1:${attempt.port}/callback?error=${encodeURIComponent('The login request expired')}`;
+    }
+    const stored = JSON.parse(storedRaw) as { nonce: string };
+    await this.redis.set(
+      exchangeKey,
+      JSON.stringify({
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        idToken: data.id_token,
+        expiresIn: data.expires_in,
+        tokenType: data.token_type || 'Bearer',
+        nonce: stored.nonce,
+      }),
+      this.CLI_LOGIN_EXCHANGE_TTL,
+    );
+    return fallback;
+  }
+
+  /** Ends the Keycloak session a refresh token belongs to (best effort). */
+  private async revokeKeycloakRefreshToken(refreshToken: string): Promise<void> {
+    const keycloakUrl = this.config.get<string>('keycloak.url');
+    try {
+      await firstValueFrom(
+        this.http.post(
+          `${keycloakUrl}/realms/master/protocol/openid-connect/logout`,
+          new URLSearchParams({
+            client_id: this.keycloak.getPlatformOAuthClientId(),
+            refresh_token: refreshToken,
+          }).toString(),
+          { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+        ),
+      );
+    } catch {
+      // Best effort: an unused offline session expires after its idle timeout.
+    }
+  }
+
+  private decodeJwtClaim(token: string | undefined, claim: string): unknown {
+    try {
+      const [, payload] = (token ?? '').split('.');
+      if (!payload) return undefined;
+      return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))?.[claim];
+    } catch {
+      return undefined;
+    }
   }
 
   /**
@@ -1046,6 +1221,25 @@ export class AuthService {
     const callbackUrl = `${publicApiUrl}/api/auth/oauth/callback`;
 
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
+
+    // The CLI's own offline session: the prompt=none round trip from /cli-authorize
+    const offlineAttemptRaw = state
+      ? await this.redis.getdel(`${this.CLI_OFFLINE_ATTEMPT_PREFIX}:${state}`)
+      : null;
+    if (offlineAttemptRaw) {
+      const attempt = JSON.parse(offlineAttemptRaw) as {
+        exchangeCode: string;
+        port: number;
+        sub: string;
+        pkceVerifier: string;
+      };
+      try {
+        return { cliRedirectUrl: await this.completeCliOfflineSession(code, attempt) };
+      } catch (err: any) {
+        this.logger.warn(`CLI offline session failed (${err?.message ?? err}); using the dashboard session`);
+        return { cliRedirectUrl: this.cliLoopbackUrl(attempt.port, attempt.exchangeCode) };
+      }
+    }
 
     // Detect CLI flow: stateId is an opaque hex string stored in Redis
     const cliStateRaw = await this.redis.getdel(`${this.CLI_LOGIN_STATE_PREFIX}:${state}`);

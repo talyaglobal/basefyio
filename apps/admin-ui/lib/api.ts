@@ -804,7 +804,8 @@ export const api = {
     },
     /** The proxy adds the refresh token from its HttpOnly cookie when none is passed. */
     cliAuthorize(state: string, refreshToken?: string) {
-      return request<{ exchangeCode: string; port: number }>('/auth/cli-authorize', {
+      // offlineUrl: the Keycloak round trip that gives the CLI its own session.
+      return request<{ exchangeCode: string; port: number; offlineUrl?: string }>('/auth/cli-authorize', {
         method: 'POST',
         body: JSON.stringify({ state, refreshToken }),
       });

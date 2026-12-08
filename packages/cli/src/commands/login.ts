@@ -1,6 +1,7 @@
 import chalk from 'chalk';
 import { setUserConfig, setAccessToken, setRefreshToken, setApiUrl, getApiUrl } from '../lib/config.js';
 import { startBrowserLogin } from '../lib/browser-login.js';
+import { sessionKind } from '../lib/session.js';
 
 interface LoginOptions {
   apiUrl?: string;
@@ -118,6 +119,10 @@ export async function loginCommand(options: LoginOptions) {
       success(`Welcome, ${chalk.cyan(me.email)}`);
     }
 
+    if (sessionKind(tokens.refreshToken) === 'offline') {
+      console.log(chalk.gray('  This CLI session is separate from the dashboard: signing out there does not end it.'));
+      console.log(chalk.gray('  It stays signed in while you use the CLI at least once every 30 days.'));
+    }
     console.log(chalk.gray('  Run  basefyio init  to create a project or  basefyio link  to connect to one'));
   } catch (err: any) {
     clearTimeout(hint20);

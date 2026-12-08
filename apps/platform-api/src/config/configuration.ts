@@ -475,6 +475,13 @@ export default () => {
    * deployment so production keeps working unchanged.
    */
   platformKeycloakClientId: process.env.PLATFORM_KEYCLOAK_CLIENT_ID || 'kolaybase-platform',
+  /**
+   * `basefyio login` asks Keycloak for an offline session of its own (silent
+   * prompt=none round trip) instead of reusing the dashboard session, so a
+   * dashboard sign-out no longer signs the CLI out. Any failure falls back to
+   * the dashboard session, as before. `CLI_OFFLINE_SESSIONS=false` turns it off.
+   */
+  cliOfflineSessions: process.env.CLI_OFFLINE_SESSIONS !== 'false',
 
   dataEngine: {
     provider: process.env.DATA_ENGINE_PROVIDER || 'disabled',

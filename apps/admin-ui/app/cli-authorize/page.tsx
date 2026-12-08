@@ -7,6 +7,17 @@ import { api } from '@/lib/api';
 import { getAccessToken, getRefreshToken, clearTokens } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 
+/** An https (or local http) OpenID Connect authorization URL, nothing else. */
+function isKeycloakAuthUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+    return (u.protocol === 'https:' || (local && u.protocol === 'http:')) && u.pathname.endsWith('/protocol/openid-connect/auth');
+  } catch {
+    return false;
+  }
+}
+
 function CliAuthorizeContent() {
   const searchParams = useSearchParams();
   const cliState = searchParams.get('cli_state');
@@ -56,7 +67,15 @@ function CliAuthorizeContent() {
     try {
       // The proxy adds the refresh token from its HttpOnly cookie when this
       // tab holds no script-readable copy.
-      const { exchangeCode, port: loopbackPort } = await api.auth.cliAuthorize(cliState, getRefreshToken());
+      const { exchangeCode, port: loopbackPort, offlineUrl } = await api.auth.cliAuthorize(cliState, getRefreshToken());
+      // The CLI gets a session of its own through one silent Keycloak round
+      // trip, which ends at the CLI either way (the dashboard session is the
+      // fallback). Only a Keycloak URL is followed; anything else goes straight
+      // to the CLI as before.
+      if (offlineUrl && isKeycloakAuthUrl(offlineUrl)) {
+        window.location.href = offlineUrl;
+        return;
+      }
       window.location.href = `http://127.0.0.1:${loopbackPort}/callback?code=${encodeURIComponent(exchangeCode)}`;
     } catch {
       setActionLoading(false);
