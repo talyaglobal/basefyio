@@ -48,6 +48,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   // ── Dashboard session only ───────────────────────────────────────────────
   'modules/api-tokens/api-tokens.controller.ts': ['jwt-only', 'a token must never mint, list, roll or revoke tokens'],
   'modules/auth/auth.controller.ts': ['jwt-only', 'identity: profile, MFA, sessions, password, account deletion'],
+  'modules/announcement-mail/announcement-mail.controller.ts': ['jwt-only', 'product news opt-out: the unsubscribe links are public and signed, the preference is a dashboard session, the dry run and run are root-only'],
   'modules/organizations/organizations.controller.ts': ['jwt-only', 'organization structure, switching and ownership'],
   'modules/root-console/root-console.controller.ts': ['jwt-only', 'platform operator console'],
   'modules/health/health-details.controller.ts': ['jwt-only', 'full health report for the operator console'],
