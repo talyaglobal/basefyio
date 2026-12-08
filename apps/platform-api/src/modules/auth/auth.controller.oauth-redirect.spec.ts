@@ -1,0 +1,97 @@
+jest.mock('../projects/projects.service', () => ({ ProjectsService: class {} }));
+
+import { AuthController } from './auth.controller';
+
+// The OAuth callback hands the access and refresh tokens to the browser in the
+// URL fragment. Wherever it redirects is where the tokens go, so the target
+// must always be on the platform's own app (or admin) origin.
+describe('AuthController.oauthCallback — tokens never leave the app origin', () => {
+  const APP = 'https://app.basefyio.com';
+  const ADMIN = 'https://admin.basefyio.com';
+  const env = { ...process.env };
+
+  beforeEach(() => {
+    process.env.APP_URL = APP;
+    process.env.ADMIN_URL = ADMIN;
+  });
+  afterAll(() => {
+    process.env = env;
+  });
+
+  async function locationFor(redirectTo: unknown): Promise<URL> {
+    const authService = {
+      handleOAuthCallback: jest.fn(async () => ({
+        accessToken: 'ACCESS',
+        refreshToken: 'REFRESH',
+        expiresIn: 300,
+        tokenType: 'Bearer',
+        redirectTo,
+      })),
+    };
+    const controller = new AuthController(authService as any, {} as any, {} as any, {} as any, {} as any);
+    const res = { redirect: jest.fn() };
+    await controller.oauthCallback(res as any, 'code', 'state', undefined as any, undefined as any);
+    expect(res.redirect).toHaveBeenCalledTimes(1);
+    return new URL(res.redirect.mock.calls[0][0]);
+  }
+
+  it.each([
+    '@evil.com',
+    ':@evil.com',
+    'user:pass@evil.com',
+    '.evil.com',
+    '//evil.com',
+    '///evil.com',
+    '/\\evil.com',
+    '\\\\evil.com',
+    '\\/evil.com',
+    'https:evil.com',
+    'https:/evil.com',
+    'https://evil.com/login',
+    'http://app.basefyio.com.evil.com/',
+    'https://app.basefyio.com@evil.com/',
+    'https://app.basefyio.com:443@evil.com/',
+    'https://user@app.basefyio.com/login',
+    'javascript:alert(1)',
+    'data:text/html,x',
+    '%2f%2fevil.com',
+    '/%2f%2fevil.com',
+    '/%2F%2Fevil.com',
+    '/%5cevil.com',
+    '/%5Cevil.com',
+    '%40evil.com',
+    '/\t/evil.com',
+    '/\n/evil.com',
+    '/\r/evil.com',
+    '\t//evil.com',
+    ' //evil.com',
+    '/\u0000/evil.com',
+    'evil.com',
+    '',
+    null,
+    undefined,
+    42,
+    { toString: () => '@evil.com' },
+  ])('keeps the tokens on the app origin for %j', async (redirectTo) => {
+    const loc = await locationFor(redirectTo);
+    expect(loc.origin).toBe(APP);
+    expect(loc.username).toBe('');
+    expect(loc.password).toBe('');
+    expect(loc.pathname).not.toMatch(/^\/\//);
+    expect(loc.hash).toContain('access_token=ACCESS');
+  });
+
+  it.each([
+    ['/login', `${APP}/login`],
+    ['/dashboard', `${APP}/dashboard`],
+    ['/login?next=%2Fdashboard%2Faccount%3Fmfa%3Denrolled', `${APP}/login?next=%2Fdashboard%2Faccount%3Fmfa%3Denrolled`],
+    [`${APP}/login`, `${APP}/login`],
+    [`${APP}/signup`, `${APP}/signup`],
+    [`${ADMIN}/login`, `${ADMIN}/login`],
+  ])('keeps the legitimate target %j', async (redirectTo, expected) => {
+    const loc = await locationFor(redirectTo);
+    expect(`${loc.origin}${loc.pathname}${loc.search}`).toBe(expected);
+    expect(loc.hash).toContain('access_token=ACCESS');
+    expect(loc.hash).toContain('refresh_token=REFRESH');
+  });
+});

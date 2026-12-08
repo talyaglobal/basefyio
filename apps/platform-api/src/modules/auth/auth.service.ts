@@ -29,6 +29,7 @@ import { escapeLike } from '../../common/utils/escape-like';
 import { OrganizationsCoreService } from '../organizations/organizations-core.service';
 import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
+import { decodeOAuthState, encodeOAuthState, platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
 
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
@@ -1388,9 +1389,11 @@ export class AuthService {
     const platformClientId = this.keycloak.getPlatformOAuthClientId();
     const callbackUrl = `${publicApiUrl}/api/auth/oauth/callback`;
 
-    const state = Buffer.from(
-      JSON.stringify({ redirectTo: redirectTo || '/' }),
-    ).toString('base64url');
+    // The return address is checked here and again in the callback, and is
+    // signed into the state, so Keycloak (which echoes state unchanged) cannot
+    // be handed one that sends the tokens elsewhere.
+    const safe = safeReturnUrl(redirectTo, platformReturnOrigins(this.config.get<string>('appUrl')));
+    const state = encodeOAuthState({ redirectTo: safe ? safe.toString() : '/' });
 
     const authUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/auth`;
     /** Brokered IdPs: force account picker + fresh auth to avoid Keycloak "different user" SSO conflicts */
@@ -1505,9 +1508,11 @@ export class AuthService {
       }
     }
 
-    // Standard web OAuth flow: state is base64url-encoded JSON
-    const stateData = JSON.parse(Buffer.from(state, 'base64url').toString());
-    const { redirectTo } = stateData;
+    // Standard web OAuth flow: a signed state carries the return address. An
+    // unsigned, forged or expired state does not fail the sign-in; nothing in
+    // it is trusted and the callback returns to the default page.
+    const stateData = decodeOAuthState(state);
+    const redirectTo = stateData?.redirectTo;
     const enrolmentReturn = stateData?.mfaEnroll === true;
 
     const params = new URLSearchParams({

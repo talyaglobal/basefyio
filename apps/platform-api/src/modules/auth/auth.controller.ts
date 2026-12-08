@@ -2,6 +2,7 @@ import { Controller, Post, Body, Get, Param, Query, Res, UseGuards, Req, Put, Pa
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
+import { platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
 import { TurnstileService } from './turnstile.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { LoginDto } from './dto/login.dto';
@@ -689,26 +690,17 @@ export class AuthController {
       }
 
       // Standard web flow: embed tokens in the fragment so the frontend can read them.
-      // SECURITY: Only allow relative paths or our own app/admin-console origins to prevent open redirect token theft.
-      let redirectPath = result.redirectTo || '/login';
-      if (redirectPath.startsWith('http')) {
-        try {
-          const redirectUrl = new URL(redirectPath);
-          const allowedOrigins = [baseAppUrl, process.env.ADMIN_URL]
-            .filter((u): u is string => !!u)
-            .map((u) => new URL(u).origin);
-          if (!allowedOrigins.includes(redirectUrl.origin)) {
-            redirectPath = '/login'; // Block external redirect
-          }
-        } catch {
-          redirectPath = '/login';
-        }
-      } else if (redirectPath.startsWith('//')) {
-        redirectPath = '/login'; // Block protocol-relative URLs
+      // SECURITY: the fragment carries the tokens, so the target must be on our
+      // own app/admin origin. safeReturnUrl accepts only a single-slash path or
+      // an absolute URL on an allowed origin, builds it with `new URL` and checks
+      // the origin; anything else (`@host`, `.host`, `//host`, `/\\host`,
+      // encoded or control-character variants) falls back to /login.
+      const allowedOrigins = platformReturnOrigins(baseAppUrl);
+      const target =
+        safeReturnUrl(result.redirectTo, allowedOrigins) ?? new URL('/login', allowedOrigins[0] ?? baseAppUrl);
+      if (!allowedOrigins.includes(target.origin)) {
+        throw new Error('OAuth return address is not on an allowed origin');
       }
-      const appUrl = redirectPath.startsWith('http')
-        ? redirectPath
-        : `${baseAppUrl}${redirectPath}`;
 
       const params = new URLSearchParams({
         access_token: result.accessToken,
@@ -717,7 +709,8 @@ export class AuthController {
         token_type: result.tokenType || 'Bearer',
       });
 
-      res.redirect(`${appUrl}#${params.toString()}`);
+      target.hash = params.toString();
+      res.redirect(target.toString());
     } catch (err: any) {
       const loginUrl = `${baseAppUrl}/login?error=${encodeURIComponent('OAuth authentication failed')}`;
       res.redirect(loginUrl);

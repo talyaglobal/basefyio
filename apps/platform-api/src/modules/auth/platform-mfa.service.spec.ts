@@ -1,3 +1,4 @@
+import { decodeOAuthState } from './oauth-redirect';
 jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('../email/email.service', () => ({ EmailService: class {} }));
 jest.mock('./keycloak-admin.service', () => ({ KeycloakAdminService: class {} }));
@@ -178,7 +179,7 @@ describe('PlatformMfaService self-service', () => {
     expect(url.searchParams.get('prompt')).toBe('login');
     expect(url.searchParams.get('login_hint')).toBe('a@b.c');
     expect(url.searchParams.get('redirect_uri')).toBe('https://api.example/api/auth/oauth/callback');
-    const state = JSON.parse(Buffer.from(url.searchParams.get('state')!, 'base64url').toString());
+    const state = decodeOAuthState(url.searchParams.get('state'))!;
     expect(state.redirectTo).toBe('/login?next=%2Fdashboard%2Faccount%3Fmfa%3Denrolled');
     expect(state.mfaEnroll).toBe(true);
   });
@@ -186,7 +187,7 @@ describe('PlatformMfaService self-service', () => {
   it('refuses an unsafe next path', () => {
     const { svc } = build();
     const url = new URL(svc.buildEnrollUrl('a@b.c', '//evil.example'));
-    const state = JSON.parse(Buffer.from(url.searchParams.get('state')!, 'base64url').toString());
+    const state = decodeOAuthState(url.searchParams.get('state'))!;
     expect(state.redirectTo).toBe('/login?next=%2Fdashboard%2Faccount%3Fmfa%3Denrolled');
   });
 

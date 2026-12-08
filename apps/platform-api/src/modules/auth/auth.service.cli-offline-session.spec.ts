@@ -1,3 +1,4 @@
+import { encodeOAuthState } from './oauth-redirect';
 /**
  * `basefyio login` gets a session of its own: an offline session from a silent
  * prompt=none round trip, never weaker than the old behaviour (the dashboard
@@ -196,8 +197,17 @@ describe('CLI login: an offline session of its own', () => {
   it('a web OAuth callback is not taken for a CLI attempt', async () => {
     const { svc, redis } = build();
     await startLogin(svc, redis);
-    const webState = Buffer.from(JSON.stringify({ redirectTo: '/projects' })).toString('base64url');
+    const webState = encodeOAuthState({ redirectTo: '/projects' });
     const result = (await svc.handleOAuthCallback('kc-code', webState)) as { redirectTo?: string };
     expect(result.redirectTo).toBe('/projects');
+  });
+
+  it('trusts nothing in an unsigned web state, but still completes the sign-in', async () => {
+    const { svc, redis } = build();
+    await startLogin(svc, redis);
+    const forged = Buffer.from(JSON.stringify({ redirectTo: '@evil.example', mfaEnroll: true })).toString('base64url');
+    const result = (await svc.handleOAuthCallback('kc-code', forged)) as { redirectTo?: string; accessToken?: string };
+    expect(result.redirectTo).toBeUndefined();
+    expect(result.accessToken).toBeDefined();
   });
 });

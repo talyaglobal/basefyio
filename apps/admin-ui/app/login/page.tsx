@@ -49,7 +49,9 @@ function LoginForm() {
   // the feedback composer once signed in. The admin host lands on the console.
   const safeNext = () => {
     const n = searchParams.get('next');
-    if (n && n.startsWith('/') && !n.startsWith('//')) return n;
+    // A backslash or control character lets a browser read `/\host` as `//host`.
+    // eslint-disable-next-line no-control-regex
+    if (n && n.startsWith('/') && !n.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(n)) return n;
     return window.location.hostname.startsWith('admin.') ? '/console' : '/dashboard';
   };
   const [email, setEmail] = useState('');

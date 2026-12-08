@@ -12,6 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
+import { encodeOAuthState } from './oauth-redirect';
 
 /** The Keycloak required action that walks a user through authenticator setup. */
 export const CONFIGURE_TOTP = 'CONFIGURE_TOTP';
@@ -361,9 +362,7 @@ export class PlatformMfaService {
     // `mfaEnroll` tells the OAuth callback that this round trip ends an
     // enrolment, so it records the new factor even if the dashboard page that
     // would otherwise notice it is never opened.
-    const state = Buffer.from(
-      JSON.stringify({ redirectTo: `/login?next=${encodeURIComponent(safeNext)}`, mfaEnroll: true }),
-    ).toString('base64url');
+    const state = encodeOAuthState({ redirectTo: `/login?next=${encodeURIComponent(safeNext)}`, mfaEnroll: true });
     const params = new URLSearchParams({
       client_id: this.keycloak.getPlatformOAuthClientId(),
       response_type: 'code',
