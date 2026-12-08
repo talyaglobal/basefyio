@@ -142,8 +142,8 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
       {!overview.planAllows && (
         <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
           {overview.planMessage}{' '}
-          <Link href="/dashboard/billing" className="underline underline-offset-2">
-            Open Billing
+          <Link href="/dashboard/feedbacks" className="underline underline-offset-2">
+            Send a request
           </Link>
         </p>
       )}

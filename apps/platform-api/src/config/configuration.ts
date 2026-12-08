@@ -229,6 +229,19 @@ export default () => {
       .filter(Boolean),
     maxPerProject: parseInt(process.env.CUSTOM_DOMAINS_MAX_PER_PROJECT || '5', 10),
     /**
+     * Pilot grant: team ids (comma separated) that may add custom domains whatever their plan. Otherwise only a
+     * plan whose `features` says `customDomains: true` may (default deny while the add-on has no price).
+     */
+    allowedTeams: (process.env.CUSTOM_DOMAINS_ALLOWED_TEAMS || '')
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean),
+    /**
+     * Domains one project may add in 24 hours (removed ones count too), so add/remove churn cannot burn the
+     * shared Let's Encrypt limits. One user may add twice this many across all projects.
+     */
+    addsPerDay: parseInt(process.env.CUSTOM_DOMAINS_ADDS_PER_DAY || '10', 10),
+    /**
      * How the Ingress and certificate are created once a domain is verified: "manual" (an operator applies the
      * manifest; the domain waits in "verified") or "kubernetes" (the API creates them through its service account).
      */

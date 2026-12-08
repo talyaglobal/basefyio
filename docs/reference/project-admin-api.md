@@ -817,15 +817,17 @@ pooler with `PGBOUNCER_GATE_RULES` (`enforced` is true for either). Until client
 ## Custom domains
 
 A hostname of the project's own (for example `api.example.com`) that serves the project's API with its own
-certificate. A paid add-on: paid plans and Enterprise. All routes need a signed-in session; an API token cannot
+certificate. A team may add domains only when its plan includes them (`features.customDomains: true`) or an
+operator has granted the team (`CUSTOM_DOMAINS_ALLOWED_TEAMS`); no plan includes them by default while the add-on
+has no price. All routes need a signed-in session; an API token cannot
 read or change them. While the deployment has not turned the feature on (`CUSTOM_DOMAINS_ENABLED`), `GET` answers
 `{ "enabled": false, "domains": [] }` and the other routes answer 404.
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | `/api/projects/:id/custom-domains` | session | `enabled`, `planAllows`, `planMessage`, `canManage`, `cnameTarget`, `platformSuffix`, `maxPerProject`, `provisioner` (`manual` or `kubernetes`), `priceMonthlyCents` (null while not charged) and `domains`. Any team member may read it |
-| POST | `/api/projects/:id/custom-domains` | session | Body `{ "hostname": "api.example.com" }`. Needs the credentials permission and a plan with custom domains (403 `CUSTOM_DOMAIN_PLAN_REQUIRED`). 400 for a hostname that is not accepted, 409 when it is in use |
-| POST | `/api/projects/:id/custom-domains/:domainId/verify` | session | Checks the DNS records now and moves the domain as far as it can go. A failed domain starts again |
+| POST | `/api/projects/:id/custom-domains` | session | Body `{ "hostname": "api.example.com" }`. Needs the credentials permission and a plan with custom domains (403 `CUSTOM_DOMAIN_PLAN_REQUIRED`). 400 for a hostname that is not accepted, 409 when it is in use, 429 `CUSTOM_DOMAIN_RATE_LIMITED` after `CUSTOM_DOMAINS_ADDS_PER_DAY` adds (default 10) for the project, or twice that for the user, in 24 hours. At most 10 calls a minute per client |
+| POST | `/api/projects/:id/custom-domains/:domainId/verify` | session | Checks the DNS records now and moves the domain as far as it can go. A failed domain starts again. A press within 10 seconds of the last check returns the last answer without asking DNS again |
 | GET | `/api/projects/:id/custom-domains/:domainId/manifest` | session | The Certificate and Ingress for the domain as a document stream (`{ "yaml": "..." }`), for operators who apply them by hand |
 | DELETE | `/api/projects/:id/custom-domains/:domainId` | session | Removes the domain; its Ingress, certificate and key are deleted first when the platform created them |
 
@@ -839,8 +841,13 @@ hostname to `cnameTarget`, and a TXT record `_basefyio-challenge.<hostname>` wit
 `basefyio-domain-verification=<token>`, which proves ownership before any certificate is requested.
 
 Accepted hostnames are plain ASCII names of at least three labels. Wildcards, IP addresses, internationalised
-names (including `xn--` labels), the platform's own domains and anything below them are refused. On an active
-custom domain the data API only accepts that project's keys: a key of another project answers 403.
+names (including `xn--` labels), the platform's own domains and anything below them are refused. Once a domain is
+verified, the data API on that hostname only accepts that project's keys: a key of another project answers 403.
+
+A hostname is held by one project at a time. A claim that never proved ownership (still waiting for DNS after
+24 hours, or failed before verification) does not block another project: when someone else adds the hostname,
+the old claim's records are checked once more, and if they still do not verify the claim is released (audit
+action `custom_domain.released`).
 
 ## Preview branches
 

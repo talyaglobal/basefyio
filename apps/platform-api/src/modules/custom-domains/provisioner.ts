@@ -11,6 +11,19 @@ export interface DomainProvisioner {
   certificate(d: DomainForManifest): Promise<{ ready: boolean; failed: boolean; message?: string } | null>;
   /** Delete both objects; a missing object is not an error. */
   remove(d: DomainForManifest): Promise<void>;
+  /**
+   * Objects this API created (by label), for the orphan sweep: a domain row that vanished with its project
+   * (hard delete cascades) must not leave an Ingress serving the hostname. Absent in manual mode.
+   */
+  listManaged?(): Promise<ManagedObject[]>;
+  /** Delete one managed object by kind and name; a missing object is not an error. */
+  removeManaged?(o: ManagedObject): Promise<void>;
+}
+
+export interface ManagedObject {
+  kind: 'Ingress' | 'Certificate';
+  name: string;
+  createdAt: Date | null;
 }
 
 export class ManualProvisioner implements DomainProvisioner {
@@ -118,6 +131,51 @@ export class KubernetesProvisioner implements DomainProvisioner {
     const ns = encodeURIComponent(this.opts.namespace);
     await this.call('DELETE', `/api/v1/namespaces/${ns}/secrets/${objectName(d.id)}-tls`).catch(() => undefined);
   }
+
+  async listManaged(): Promise<ManagedObject[]> {
+    const ns = encodeURIComponent(this.opts.namespace);
+    const selector = `?labelSelector=${encodeURIComponent(MANAGED_SELECTOR)}`;
+    const out: ManagedObject[] = [];
+    for (const [kind, path] of [
+      ['Ingress', `/apis/networking.k8s.io/v1/namespaces/${ns}/ingresses`],
+      ['Certificate', `/apis/cert-manager.io/v1/namespaces/${ns}/certificates`],
+    ] as const) {
+      const r = await this.call('GET', path + selector);
+      // A failed list must stop the sweep: an empty answer would otherwise look like "nothing to keep".
+      if (r.status >= 300) throw new Error(`Kubernetes: ${r.status} ${r.json?.message ?? ''}`.trim());
+      out.push(...managedObjectsFrom(kind, r.json));
+    }
+    return out;
+  }
+
+  async removeManaged(o: ManagedObject): Promise<void> {
+    if (!isManagedName(o.name)) throw new Error(`refusing to delete ${o.kind} ${o.name}: not a custom domain object`);
+    const p = this.paths(o.name);
+    const r = await this.call('DELETE', o.kind === 'Ingress' ? p.ingress : p.certificate);
+    if (r.status >= 300 && r.status !== 404) throw new Error(`Kubernetes: ${r.status} ${r.json?.message ?? ''}`.trim());
+    if (o.kind === 'Certificate') {
+      const ns = encodeURIComponent(this.opts.namespace);
+      await this.call('DELETE', `/api/v1/namespaces/${ns}/secrets/${o.name}-tls`).catch(() => undefined);
+    }
+  }
+}
+
+/** Label selector of every object the API creates for a custom domain. */
+export const MANAGED_SELECTOR = 'app.kubernetes.io/managed-by=basefyio-platform-api,basefyio.com/custom-domain=true';
+
+export function isManagedName(name: string): boolean {
+  return /^custom-domain-[a-z0-9]{1,20}$/.test(name);
+}
+
+/** Names and ages from a Kubernetes list answer; anything not named like ours is ignored. */
+export function managedObjectsFrom(kind: ManagedObject['kind'], list: any): ManagedObject[] {
+  const items: any[] = Array.isArray(list?.items) ? list.items : [];
+  return items
+    .map((i) => {
+      const ts = i?.metadata?.creationTimestamp ? new Date(i.metadata.creationTimestamp) : null;
+      return { kind, name: String(i?.metadata?.name ?? ''), createdAt: ts && !isNaN(ts.getTime()) ? ts : null };
+    })
+    .filter((o) => isManagedName(o.name));
 }
 
 /**

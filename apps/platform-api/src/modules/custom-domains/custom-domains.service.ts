@@ -3,6 +3,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -15,8 +17,8 @@ import { roleAllows } from '../teams/role-permissions';
 import { checkDns, DnsLookups, publicResolver } from './dns-check';
 import { DomainStatus, isDomainStatus, nextStatus } from './domain-state';
 import { DomainKind, validateHostname, verificationRecordName, verificationRecordValue } from './hostname';
-import { ManifestOptions, renderManifestText } from './manifests';
-import { CUSTOM_DOMAIN_PLAN_MESSAGE, planAllowsCustomDomains } from './plan-gate';
+import { ManifestOptions, objectName, renderManifestText } from './manifests';
+import { CUSTOM_DOMAIN_PLAN_MESSAGE, customDomainEntitlement } from './plan-gate';
 import { DomainProvisioner, KubernetesProvisioner, ManualProvisioner } from './provisioner';
 
 export interface CustomDomainConfig {
@@ -25,6 +27,10 @@ export interface CustomDomainConfig {
   platformSuffix: string;
   reservedZones: string[];
   maxPerProject: number;
+  /** Pilot grant: team ids that may add domains whatever their plan. */
+  allowedTeams?: string[];
+  /** Adds per project per 24 h (a user may add twice this many across projects). */
+  addsPerDay?: number;
   provisioner: 'manual' | 'kubernetes';
   namespace: string;
   issuerKind: 'Issuer' | 'ClusterIssuer';
@@ -93,6 +99,13 @@ type Row = {
 
 /** Who may change a project's domains: the same permission as its connection credentials. */
 const MANAGE_PERMISSION = 'canResetDbPassword';
+
+/** An unverified claim older than this no longer blocks another project from adding the hostname. */
+export const STALE_CLAIM_HOURS = 24;
+/** Verify presses closer together than this reuse the last DNS answer instead of asking again. */
+export const VERIFY_COOLDOWN_MS = 10_000;
+/** A cluster object younger than this is never swept: its row may be committing right now. */
+export const ORPHAN_MIN_AGE_MS = 10 * 60_000;
 
 @Injectable()
 export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
@@ -204,8 +217,9 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
     if (count >= this.cfg.maxPerProject) {
       throw new BadRequestException(`A project can have at most ${this.cfg.maxPerProject} custom domains.`);
     }
-    const taken = await this.prisma.projectCustomDomain.findUnique({ where: { hostname: parsed.hostname } });
-    if (taken) {
+    await this.assertAddRate(projectId, userId);
+    const taken = (await this.prisma.projectCustomDomain.findUnique({ where: { hostname: parsed.hostname } })) as Row | null;
+    if (taken && !(await this.releaseStaleClaim(taken, projectId))) {
       // Same answer whether the other owner is this project or another one's, so names cannot be probed.
       throw new ConflictException(`${parsed.hostname} is already in use.`);
     }
@@ -243,6 +257,14 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
         where: { id: row.id },
         data: { status: t.status, lastError: null, pendingSince: new Date() },
       })) as Row;
+    }
+    if (
+      row.status === 'pending_dns' &&
+      row.lastCheckedAt &&
+      Date.now() - row.lastCheckedAt.getTime() < VERIFY_COOLDOWN_MS
+    ) {
+      // Pressed again within seconds: the DNS answer cannot have changed, so do not query again.
+      return this.view(row);
     }
     const before = row.status;
     row = await this.advance(row, await this.teamPlanAllows(teamId));
@@ -364,16 +386,49 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
         this.logger.warn(`custom domain ${r.hostname} not advanced: ${err?.message ?? err}`);
       }
     }
+    try {
+      await this.sweepOrphans();
+    } catch (err: any) {
+      this.logger.warn(`custom domain orphan sweep skipped: ${err?.message ?? err}`);
+    }
   }
 
-  /** The project that a hostname serves, or null; only active domains count. Used by the API-key guard. */
+  /**
+   * Delete cluster objects whose domain row no longer exists (a hard-deleted project cascades its rows away
+   * without passing through remove()). The cluster is listed before the database is read, and young objects
+   * are left alone, so an object whose row is being written at this moment is never taken.
+   */
+  async sweepOrphans(now = new Date()): Promise<string[]> {
+    const p = this.provisioner;
+    if (p.mode !== 'kubernetes' || !p.listManaged || !p.removeManaged) return [];
+    const objects = await p.listManaged();
+    if (!objects.length) return [];
+    const ids = await this.prisma.projectCustomDomain.findMany({ select: { id: true } });
+    const keep = new Set(ids.map((r: { id: string }) => objectName(r.id)));
+    const removed: string[] = [];
+    for (const o of objects) {
+      if (keep.has(o.name)) continue;
+      if (!o.createdAt || now.getTime() - o.createdAt.getTime() < ORPHAN_MIN_AGE_MS) continue;
+      await p.removeManaged(o);
+      removed.push(`${o.kind}/${o.name}`);
+    }
+    if (removed.length) this.logger.log(`custom domain orphan sweep removed ${removed.join(', ')}`);
+    return removed;
+  }
+
+  /** The project a hostname is bound to, or null; only verified domains count. Used by the API-key guard. */
   async projectForHost(host: string): Promise<string | null> {
     if (!this.cfg.enabled || !host) return null;
     const h = host.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
     const cached = this.hostCache.get(h);
     if (cached && Date.now() - cached.at < 60_000) return cached.projectId;
-    const row = await this.prisma.projectCustomDomain.findUnique({ where: { hostname: h }, select: { projectId: true, status: true } });
-    const projectId = row && row.status === 'active' ? row.projectId : null;
+    const row = await this.prisma.projectCustomDomain.findUnique({
+      where: { hostname: h },
+      select: { projectId: true, status: true, verifiedAt: true },
+    });
+    // Bound from the moment ownership was proven: an Ingress can exist from then on (issuing, a manual apply,
+    // a failed renewal), and on it only the owning project's keys may work. An unverified claim never routes.
+    const projectId = row && (row.verifiedAt || row.status === 'active') ? row.projectId : null;
     if (this.hostCache.size > 5000) this.hostCache.clear();
     this.hostCache.set(h, { projectId, at: Date.now() });
     return projectId;
@@ -382,6 +437,54 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
   private readonly hostCache = new Map<string, { projectId: string | null; at: number }>();
 
   // ---------------------------------------------------------------- helpers
+
+  /**
+   * At most `addsPerDay` adds per project and twice that per user in 24 hours. Counted from the audit log,
+   * so every replica sees the same count and removing a domain does not give the add back.
+   */
+  private async assertAddRate(projectId: string, userId: string): Promise<void> {
+    const perProject = Math.max(1, Number(this.cfg.addsPerDay) || 10);
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    const base = { action: 'custom_domain.add', resourceType: 'custom_domain', createdAt: { gte: since } };
+    const [forProject, forUser] = await Promise.all([
+      this.prisma.auditLog.count({ where: { ...base, metadataJson: { path: ['projectId'], equals: projectId } } }),
+      this.prisma.auditLog.count({ where: { ...base, actorUserId: userId } }),
+    ]);
+    if (forProject >= perProject || forUser >= perProject * 2) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          code: 'CUSTOM_DOMAIN_RATE_LIMITED',
+          message: 'Too many custom domains were added in the last 24 hours. Try again tomorrow.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  /**
+   * A hostname held by another project's claim that never proved ownership (still waiting for DNS after
+   * STALE_CLAIM_HOURS, or failed before verification) must not block the real owner forever. The claim is
+   * checked once more; only if its records still do not verify is it released. Returns whether it was.
+   */
+  private async releaseStaleClaim(taken: Row, projectId: string): Promise<boolean> {
+    if (taken.projectId === projectId || taken.verifiedAt) return false;
+    if (taken.status !== 'pending_dns' && taken.status !== 'failed') return false;
+    const since = (taken.pendingSince ?? taken.createdAt).getTime();
+    if (taken.status === 'pending_dns' && Date.now() - since < STALE_CLAIM_HOURS * 3600 * 1000) return false;
+    const check = await checkDns(this.dns, {
+      hostname: taken.hostname,
+      token: taken.verificationToken,
+      target: this.cfg.cnameTarget,
+      skipTxt: taken.kind === 'platform',
+    });
+    if (check.txt && check.route) return false;
+    // Never verified means no cluster object was ever created for it (apply only runs after verification).
+    const gone = await this.prisma.projectCustomDomain.deleteMany({ where: { id: taken.id, verifiedAt: null } });
+    if (!gone.count) return false;
+    await this.audit(taken.projectId, null, 'custom_domain.released', taken, `Custom domain ${taken.hostname} released: it was never verified`);
+    return true;
+  }
 
   private reservedZones(): string[] {
     const zones = new Set(this.cfg.reservedZones ?? []);
@@ -443,7 +546,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       where: { teamId },
       select: { plan: { select: { name: true, priceMonthly: true, features: true } } },
     });
-    return planAllowsCustomDomains(sub?.plan ?? null);
+    return customDomainEntitlement({ teamId, plan: sub?.plan ?? null, allowedTeams: this.cfg.allowedTeams ?? [] }).allowed;
   }
 
   private async access(projectId: string, userId: string, manage: boolean): Promise<{ teamId: string | null; canManage: boolean }> {

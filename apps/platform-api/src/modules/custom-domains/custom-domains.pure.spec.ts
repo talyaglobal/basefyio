@@ -2,8 +2,8 @@ import { checkDns, DnsLookups } from './dns-check';
 import { MAX_PENDING_DAYS, nextStatus } from './domain-state';
 import { validateHostname, verificationRecordName, verificationRecordValue } from './hostname';
 import { objectName, renderManifests } from './manifests';
-import { planAllowsCustomDomains } from './plan-gate';
-import { certificateState } from './provisioner';
+import { customDomainEntitlement, planAllowsCustomDomains } from './plan-gate';
+import { certificateState, isManagedName, managedObjectsFrom, MANAGED_SELECTOR } from './provisioner';
 
 const RULES = { reservedZones: ['basefyio.com', 'nfyio.com'], platformSuffix: 'basefyio.com' };
 
@@ -104,20 +104,38 @@ describe('domain state machine', () => {
   });
 });
 
-describe('planAllowsCustomDomains', () => {
+describe('planAllowsCustomDomains (default deny while the add-on has no price)', () => {
   it.each([
     [null, false],
     [{ name: 'free', priceMonthly: 0 }, false],
     [{ name: 'legacy', priceMonthly: 0 }, false],
-    [{ name: 'pro', priceMonthly: 2500 }, true],
-    [{ name: 'business', priceMonthly: 0 }, true],
-    [{ name: 'Enterprise' }, true],
-    [{ name: 'acme-contract', features: { enterprise: true } }, true],
-    [{ name: 'custom-paid', priceMonthly: 900 }, true],
+    // Paid plans do not include it by name or price: the price is not decided.
+    [{ name: 'pro', priceMonthly: 2500 }, false],
+    [{ name: 'business', priceMonthly: 0 }, false],
+    [{ name: 'Enterprise' }, false],
+    [{ name: 'acme-contract', features: { enterprise: true } }, false],
+    [{ name: 'custom-paid', priceMonthly: 900 }, false],
+    [{ name: 'pro', features: { customDomains: 'true' } }, false],
+    [{ name: 'pro', features: ['customDomains'] }, false],
     [{ name: 'free', features: { customDomains: true } }, true],
     [{ name: 'pro', priceMonthly: 2500, features: { customDomains: false } }, false],
   ])('%j -> %s', (plan, allowed) => {
     expect(planAllowsCustomDomains(plan as any)).toBe(allowed);
+  });
+});
+
+describe('customDomainEntitlement', () => {
+  it('denies without a team, without a plan and on an ordinary paid plan', () => {
+    expect(customDomainEntitlement({ teamId: null, plan: { name: 'x', features: { customDomains: true } }, allowedTeams: ['t1'] })).toEqual({ allowed: false, source: null });
+    expect(customDomainEntitlement({ teamId: 't1', plan: null })).toEqual({ allowed: false, source: null });
+    expect(customDomainEntitlement({ teamId: 't1', plan: { name: 'business', priceMonthly: 9900 } })).toEqual({ allowed: false, source: null });
+  });
+
+  it('allows a plan that sets the flag, and a team on the operator list', () => {
+    expect(customDomainEntitlement({ teamId: 't1', plan: { name: 'pro', features: { customDomains: true } } })).toEqual({ allowed: true, source: 'plan_feature' });
+    expect(customDomainEntitlement({ teamId: 't1', plan: null, allowedTeams: ['t0', 't1'] })).toEqual({ allowed: true, source: 'team_allowlist' });
+    expect(customDomainEntitlement({ teamId: 't1', plan: { name: 'pro', features: { customDomains: false } }, allowedTeams: ['t1'] }).allowed).toBe(true);
+    expect(customDomainEntitlement({ teamId: 't2', plan: null, allowedTeams: ['t1'] }).allowed).toBe(false);
   });
 });
 
@@ -213,5 +231,44 @@ describe('certificateState', () => {
     });
     expect(certificateState({ status: { failedIssuanceAttempts: 3, conditions: [] } }).failed).toBe(true);
     expect(certificateState(null)).toEqual({ ready: false, failed: false, message: undefined });
+  });
+});
+
+describe('managed cluster objects (orphan sweep)', () => {
+  it('lists only objects named like a custom domain, with their age', () => {
+    const list = {
+      items: [
+        { metadata: { name: 'custom-domain-abc123', creationTimestamp: '2026-12-01T00:00:00Z' } },
+        { metadata: { name: 'api', creationTimestamp: '2026-12-01T00:00:00Z' } },
+        { metadata: { name: 'custom-domain-x', creationTimestamp: 'not a date' } },
+        { metadata: {} },
+      ],
+    };
+    expect(managedObjectsFrom('Ingress', list)).toEqual([
+      { kind: 'Ingress', name: 'custom-domain-abc123', createdAt: new Date('2026-12-01T00:00:00Z') },
+      { kind: 'Ingress', name: 'custom-domain-x', createdAt: null },
+    ]);
+    expect(managedObjectsFrom('Certificate', null)).toEqual([]);
+  });
+
+  it('refuses names that are not ours', () => {
+    expect(isManagedName('custom-domain-3f2a1b4c111122223333')).toBe(true);
+    expect(isManagedName('api')).toBe(false);
+    expect(isManagedName('custom-domain-')).toBe(false);
+    expect(isManagedName('custom-domain-abc/../api')).toBe(false);
+  });
+
+  it('selects by the labels every rendered object carries, and the Ingress has no app label', () => {
+    const { certificate, ingress } = renderManifests(
+      { id: 'abc', hostname: 'api.example.com', kind: 'custom', projectId: 'p1' },
+      { namespace: 'basefyio-app', serviceName: 'api', servicePort: 4000, issuerKind: 'Issuer', issuerName: 'i', platformIssuer: 'p' },
+    );
+    for (const obj of [certificate, ingress]) {
+      for (const pair of MANAGED_SELECTOR.split(',')) {
+        const [k, v] = pair.split('=');
+        expect(obj.metadata.labels[k]).toBe(v);
+      }
+    }
+    expect(ingress.metadata.labels.app).toBeUndefined();
   });
 });

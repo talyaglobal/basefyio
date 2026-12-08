@@ -1,12 +1,16 @@
 /**
- * Custom domains are a paid add-on: paid plans and Enterprise only. A plan's `features` JSON can say
- * `customDomains: true|false` to override the rule either way; `enterprise: true` counts as Enterprise.
- * A team without a subscription is on Free.
+ * Who may add custom domains. Default deny: the add-on has no price yet (owner decision open), so no plan
+ * includes it by its name or by its price. A team gets it only through one of two explicit grants:
+ *
+ * - the team's plan `features` JSON says `customDomains: true`. This is where a priced add-on or plan is
+ *   wired later: set the flag on the plan that carries the price, or extend `customDomainEntitlement` to
+ *   read an add-on row. Nothing here creates a billing object.
+ * - the team id is listed in CUSTOM_DOMAINS_ALLOWED_TEAMS (an operator's pilot grant).
+ *
+ * A team without a subscription has no plan and therefore no plan grant.
  */
-export const CUSTOM_DOMAIN_PLAN_NAMES = ['pro', 'business', 'enterprise'];
-
 export const CUSTOM_DOMAIN_PLAN_MESSAGE =
-  'Custom domains are available on paid plans. Upgrade your team plan under Billing to add one.';
+  'Custom domains are not included in your plan yet. Contact support to have them enabled for your team.';
 
 export interface GatePlan {
   name: string;
@@ -14,15 +18,32 @@ export interface GatePlan {
   features?: unknown;
 }
 
+export type CustomDomainGrant = 'team_allowlist' | 'plan_feature';
+
+export interface CustomDomainEntitlement {
+  allowed: boolean;
+  /** Which grant allowed it; null when denied. */
+  source: CustomDomainGrant | null;
+}
+
+function featuresOf(plan: GatePlan | null | undefined): Record<string, unknown> {
+  const f = plan?.features;
+  return f && typeof f === 'object' && !Array.isArray(f) ? (f as Record<string, unknown>) : {};
+}
+
+/** True only when the plan explicitly includes the add-on (`features.customDomains === true`). */
 export function planAllowsCustomDomains(plan: GatePlan | null | undefined): boolean {
-  if (!plan) return false;
-  const features =
-    plan.features && typeof plan.features === 'object' && !Array.isArray(plan.features)
-      ? (plan.features as Record<string, unknown>)
-      : {};
-  if (features.customDomains === true) return true;
-  if (features.customDomains === false) return false;
-  if (features.enterprise === true) return true;
-  if (CUSTOM_DOMAIN_PLAN_NAMES.includes(String(plan.name).toLowerCase())) return true;
-  return (plan.priceMonthly ?? 0) > 0;
+  return featuresOf(plan).customDomains === true;
+}
+
+/** The one entitlement decision for a team. Pure: the caller loads the plan. */
+export function customDomainEntitlement(input: {
+  teamId: string | null | undefined;
+  plan: GatePlan | null | undefined;
+  allowedTeams?: readonly string[];
+}): CustomDomainEntitlement {
+  if (!input.teamId) return { allowed: false, source: null };
+  if ((input.allowedTeams ?? []).includes(input.teamId)) return { allowed: true, source: 'team_allowlist' };
+  if (planAllowsCustomDomains(input.plan)) return { allowed: true, source: 'plan_feature' };
+  return { allowed: false, source: null };
 }

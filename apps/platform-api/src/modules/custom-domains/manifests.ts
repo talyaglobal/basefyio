@@ -60,7 +60,8 @@ export function renderManifests(d: DomainForManifest, o: ManifestOptions): { cer
     metadata: {
       name,
       namespace: o.namespace,
-      labels: { ...labels, app: o.serviceName },
+      // No `app: api` label: a selector aimed at the api's own objects (kubectl -l app=api) must not catch these.
+      labels,
       annotations: {
         'basefyio.com/hostname': d.hostname,
         'basefyio.com/project-id': d.projectId,

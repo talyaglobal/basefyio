@@ -192,7 +192,8 @@ INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');`}</code></pre>
         for example <code>api.example.com</code>, with its own TLS certificate. It is{" "}
         <strong>off until the platform operator enables it</strong>: when it is off, the{" "}
         <strong>Custom domains</strong> card does not appear in project Settings, so it may not be available
-        on the hosted service or on your installation. Paid plans only.
+        on the hosted service or on your installation. It is an add-on that has to be enabled for your team;
+        until then the card explains how to ask for it.
       </p>
       <ol>
         <li>Add the hostname in <strong>Settings → Custom domains</strong>. The dashboard shows two DNS records: a <code>CNAME</code> to the target it names and a <code>TXT</code> record that proves you control the hostname.</li>
