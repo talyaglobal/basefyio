@@ -26,4 +26,12 @@ describe('sheet header detection (#323)', () => {
     expect(splitSheet(rows, 3).rows).toHaveLength(3);
     expect(splitSheet(rows, 10)).toMatchObject({ capped: false });
   });
+
+  it('turns a blank header cell (a hole in the XLSX row) into an empty string, not a hole', () => {
+    // eslint-disable-next-line no-sparse-arrays
+    const header = ['Category', , 'Score'] as unknown[];
+    const s = splitSheet([header, ['Auth', 'x', 9]], 10);
+    expect(s.headers).toEqual(['Category', '', 'Score']);
+    expect(JSON.parse(JSON.stringify(s.headers))).toEqual(['Category', '', 'Score']);
+  });
 });

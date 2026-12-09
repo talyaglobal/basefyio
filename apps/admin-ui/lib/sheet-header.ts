@@ -26,7 +26,9 @@ export function detectHeaderRow(rows: unknown[][]): number {
 /** Headers and data rows of a sheet read with `header: 1`; `capped` when rows were left out. */
 export function splitSheet(rows: unknown[][], maxRows: number): { headers: string[]; rows: unknown[][]; capped: boolean } {
   const at = detectHeaderRow(rows);
-  const headers = ((rows[at] ?? []) as unknown[]).map((h) => String(h ?? '').trim());
+  // Array.from, not map: a blank header cell is a hole in the row XLSX returns, and map
+  // keeps holes, which JSON then sends as null and the import could not match (#112).
+  const headers = Array.from((rows[at] ?? []) as unknown[], (h) => String(h ?? '').trim());
   const body = rows.slice(at + 1).filter((r) => filled(r) > 0);
   return { headers, rows: body.slice(0, maxRows), capped: body.length > maxRows };
 }

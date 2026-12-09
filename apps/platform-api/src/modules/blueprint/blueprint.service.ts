@@ -107,8 +107,24 @@ function sheetFor(table: DataModelTable, sheets: BlueprintSheet[]): BlueprintShe
 /** Cast the sheet's rows to the table's columns; rows that do not fit are counted, not inserted. */
 export function rowsForTable(table: DataModelTable, sheet: BlueprintSheet) {
   const format = detectValueFormat(sheet.rows ?? []);
+  // Each sheet column feeds at most one table column (#112). With `indexOf`, a second
+  // column under the same header (two "Score" columns, or two blank headers) read the
+  // first one's cells: a number column then got text, every row failed the cast and
+  // the table stayed empty. Columns are matched in order to the next unused header.
+  const headers = (sheet.headers ?? []).map((h) => String(h ?? ''));
+  const used = new Set<number>();
+  const take = (name: string, same: (h: string) => boolean): number => {
+    const idx = headers.findIndex((h, i) => !used.has(i) && same(h));
+    if (idx >= 0) used.add(idx);
+    return idx;
+  };
   const cols = table.columns
-    .map((c) => ({ c, idx: (sheet.headers ?? []).indexOf(c.originalName) }))
+    .map((c) => {
+      const original = String(c.originalName ?? '');
+      let idx = take(original, (h) => h === original);
+      if (idx < 0) idx = take(original, (h) => h.trim() === original.trim());
+      return { c, idx };
+    })
     .filter((x) => x.idx >= 0);
   const rows: unknown[][] = [];
   let skipped = 0;

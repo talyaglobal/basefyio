@@ -59,6 +59,44 @@ describe('rowsForTable', () => {
     expect(r.rows).toEqual([[1, '2026-01-02'], [3, null]]);
     expect(r.skipped).toBe(1);
   });
+
+  // #112 reopened: a scoreboard sheet with two "Score" columns and blank headers
+  // imported 0 rows, because every column under a repeated header read the first one.
+  it('reads each repeated or blank header from its own column', () => {
+    const table = {
+      name: 'scores',
+      label: 'Scores',
+      columns: [
+        { name: 'column_0', originalName: '', type: 'text', nullable: true, sampleValues: [] },
+        { name: 'score', originalName: 'Score', type: 'text', nullable: true, sampleValues: [] },
+        { name: 'score_2', originalName: 'Score', type: 'integer', nullable: false, sampleValues: [] },
+        { name: 'column_3', originalName: '', type: 'integer', nullable: true, sampleValues: [] },
+      ],
+    } as never;
+    const sheet = {
+      name: 'Scores',
+      headers: ['', 'Score', 'Score', ''],
+      rows: [['Auth', 'good', '9', '1'], ['Storage', 'fair', '7', '2']],
+    };
+    const r = rowsForTable(table, sheet);
+    expect(r.columns).toEqual(['column_0', 'score', 'score_2', 'column_3']);
+    expect(r.skipped).toBe(0);
+    expect(r.rows).toEqual([['Auth', 'good', 9, 1], ['Storage', 'fair', 7, 2]]);
+  });
+
+  it('matches a header that differs only by surrounding spaces, and leaves unknown columns out', () => {
+    const table = {
+      name: 't',
+      label: 'T',
+      columns: [
+        { name: 'name', originalName: 'Name ', type: 'text', nullable: true, sampleValues: [] },
+        { name: 'gone', originalName: 'Gone', type: 'text', nullable: true, sampleValues: [] },
+      ],
+    } as never;
+    const r = rowsForTable(table, { name: 'T', headers: ['Name'], rows: [['a'], ['b']] });
+    expect(r.columns).toEqual(['name']);
+    expect(r.rows).toEqual([['a'], ['b']]);
+  });
 });
 
 describe('generate keeps the migration snapshot', () => {
