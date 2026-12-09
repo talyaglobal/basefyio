@@ -7,6 +7,7 @@ import { formatBytes } from '@/lib/format';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import type { CustomerProjectCost, TeamCostReport } from '@/lib/types';
+import { reconciliationRows } from '@/lib/usage-reconciliation';
 
 /** Dollars with two decimals; tiny non-zero amounts read "< $0.01" instead of "$0.00". */
 export function formatUsd(n: number): string {
@@ -134,22 +135,7 @@ export function ProjectCostsPanel({
 
   const { period, projects, totals, rates } = report;
   const progress = Math.round(period.elapsedFraction * 100);
-  // The server splits the Usage card against the rows in one read (#180); the
-  // client-side difference is only the fallback for an older API.
-  const rec = report.reconciliation ?? null;
-  const inactive = rec?.inactive ?? { projects: 0, apiRequests: 0, bandwidthBytes: 0 };
-  const otherRequests = rec
-    ? rec.other.apiRequests
-    : teamUsage
-      ? Math.max(0, teamUsage.apiRequests - report.metered.apiRequests)
-      : 0;
-  const otherBytes = rec
-    ? rec.other.bandwidthBytes
-    : teamUsage
-      ? Math.max(0, teamUsage.bandwidthBytes - report.metered.bandwidthBytes)
-      : 0;
-  const hasInactive = inactive.apiRequests > 0 || inactive.bandwidthBytes > 0;
-  const hasOther = otherRequests > 0 || otherBytes > 0;
+  const { inactive, otherRequests, otherBytes, hasInactive, hasOther, showTable } = reconciliationRows(report, teamUsage);
 
   return (
     <div data-tour="billing-project-costs" className="rounded-xl border bg-card p-6">
@@ -240,7 +226,7 @@ export function ProjectCostsPanel({
 
         {/* Breakdown */}
         <div className="min-w-0 lg:col-span-2">
-          {projects.length === 0 ? (
+          {!showTable ? (
             <p className="text-sm text-muted-foreground">No active projects in this billing period.</p>
           ) : (
             <div className="overflow-x-auto">
@@ -266,6 +252,13 @@ export function ProjectCostsPanel({
                   </tr>
                 </thead>
                 <tbody>
+                  {projects.length === 0 && (
+                    <tr className="border-b">
+                      <td colSpan={3} className="py-3 pr-3 text-sm text-muted-foreground">
+                        No active projects in this billing period.
+                      </td>
+                    </tr>
+                  )}
                   {sortProjects(projects, sortBy).map((p) => (
                     <ProjectRow
                       key={p.projectId}
