@@ -195,7 +195,7 @@ function BucketList({
 
   async function handleDelete(e: React.MouseEvent, name: string) {
     e.stopPropagation();
-    if (!(await confirmDialog({ title: 'Delete bucket', description: `Delete bucket "${name}" and all its contents?`, destructive: true }))) return;
+    if (!(await confirmDialog({ title: 'Delete bucket', description: `Delete bucket "${name}" and all its contents? This cannot be undone.`, confirmText: 'Delete bucket', destructive: true, requireText: name }))) return;
     try {
       await api.storage.deleteBucket(projectId, name);
       toast.success(`Bucket "${name}" deleted`);
@@ -684,7 +684,7 @@ function BucketSettings({
             variant="destructive"
             size="sm"
             onClick={async () => {
-              if (!(await confirmDialog({ title: 'Delete bucket', description: `Delete bucket "${bucketName}" and all its contents? This cannot be undone.`, destructive: true }))) return;
+              if (!(await confirmDialog({ title: 'Delete bucket', description: `Delete bucket "${bucketName}" and all its contents? This cannot be undone.`, confirmText: 'Delete bucket', destructive: true, requireText: bucketName }))) return;
               try {
                 await api.storage.deleteBucket(projectId, bucketName);
                 toast.success(`Bucket "${bucketName}" deleted`);

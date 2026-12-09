@@ -1183,7 +1183,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   async function handleDropTable(name: string, rowCount: number | null = null) {
     const rows = rowCount && rowCount > 0 ? ` It holds ${rowCount.toLocaleString()} row${rowCount === 1 ? '' : 's'}.` : '';
-    if (!(await confirmDialog({ title: 'Delete table', description: `Delete table "${name}"? This will delete all data permanently.${rows} This cannot be undone.`, confirmText: 'Delete table', destructive: true }))) return;
+    if (!(await confirmDialog({ title: 'Delete table', description: `Delete table "${name}"? This will delete all data permanently.${rows} This cannot be undone.`, confirmText: 'Delete table', destructive: true, requireText: rowCount != null && rowCount >= 100 ? name : undefined }))) return;
     try {
       await api.projects.dropTable(projectId, name);
       droppedHereRef.current = keyOf('sql', name);
@@ -1378,11 +1378,15 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       .filter(([k]) => k !== '_bf_ctid')
       .map(([k, v]) => `${k} = ${v === null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
       .join(', ');
+    const readableKey = ['title', 'name', 'label', 'email', 'username', 'slug'].find(
+      (k) => typeof row[k] === 'string' && (row[k] as string).trim() !== '',
+    );
+    const readable = readableKey ? ` ("${String(row[readableKey]).slice(0, 60)}")` : '';
     if (
       !(await confirmDialog({
         title: 'Delete row',
         description: rowLabel
-          ? `Delete the row where ${rowLabel} from "${nameOf(selected)}"?`
+          ? `Delete the row where ${rowLabel}${readable} from "${nameOf(selected)}"?`
           : `Delete this row from "${nameOf(selected)}"?`,
         confirmText: 'Delete',
         destructive: true,
@@ -2225,6 +2229,10 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       <p className="font-medium">This table is empty</p>
                                       <p className="text-sm text-muted-foreground">Import data from a CSV file or add rows manually</p>
                                       <div className="flex items-center gap-2 mt-2">
+                                        <Button size="sm" onClick={startAddRow}>
+                                          <Plus className="mr-1.5 h-3.5 w-3.5" />
+                                          Add row
+                                        </Button>
                                         <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
                                           <ImportIcon className="mr-1.5 h-3.5 w-3.5" />
                                           Import data from CSV
