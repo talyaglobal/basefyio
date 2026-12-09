@@ -149,6 +149,21 @@ describe('ProjectCostService.getTeamReport reconciliation', () => {
     expect(r.other).toEqual({ apiRequests: 0, bandwidthBytes: 0 });
   });
 
+  // Regression scan 2026-12-04: every project of the organization in the trash. The
+  // dashboard drew "No active projects" and hid the rows that explain the Usage card.
+  it('accounts for the whole Usage card when no project is listed', async () => {
+    const team = { apiRequestsMonth: 679, bandwidthMonth: BigInt(4096), storageBytes: BigInt(0), dbSizeBytes: BigInt(0) };
+    const report = await build(team, [], [
+      { id: 'x', usage: { apiRequestsMonth: 600, bandwidthMonth: BigInt(4096) } },
+    ]).getTeamReport('t1');
+    expect(report.projects).toEqual([]);
+    expect(report.totals).toEqual({ amountUsd: 0, projectedUsd: 0 });
+    const r = report.reconciliation!;
+    expect(r.rows).toEqual({ apiRequests: 0, bandwidthBytes: 0, storageBytes: 0, dbSizeBytes: 0 });
+    expect(r.inactive).toEqual({ projects: 1, apiRequests: 600, bandwidthBytes: 4096 });
+    expect(r.other).toEqual({ apiRequests: 79, bandwidthBytes: 0 });
+  });
+
   it('is null when the team usage cannot be read, and the report still renders', async () => {
     const report = await build(null, [row('a', 1, 1, 0)], []).getTeamReport('t1');
     expect(report.reconciliation).toBeNull();
