@@ -22,7 +22,7 @@ export default function DataEngineDocs() {
       </p>
       <p>
         The operator chooses the document store: <strong>MongoDB</strong>, <strong>Couchbase</strong>,{" "}
-        <strong>CouchDB</strong>, or JSONB tables in <strong>PostgreSQL</strong>. All of them implement the same
+        <strong>CouchDB</strong>, or JSONB tables in the platform SQL database. All of them implement the same
         interface, so your application code works the same whichever one is active. A few capabilities depend
         on the store (aggregation pipelines and vectors need MongoDB); <code>GET /v1/projects/:projectId/data-query/capabilities</code>{" "}
         tells your application what the active one supports.
@@ -31,7 +31,7 @@ export default function DataEngineDocs() {
       <h2>Collections or entities?</h2>
       <p>
         A project has two document stores, and they do not share data. <strong>NoSQL collections</strong>{" "}
-        (<code>/api/rest/v1/collections</code>) are JSONB tables in the project&apos;s own Postgres
+        (<code>/api/rest/v1/collections</code>) are JSONB tables in the project&apos;s own SQL
         database: the dashboard&apos;s <em>New → NoSQL Collection</em> creates them, and they work with
         the anon key under row-level security. <strong>Data Engine entities</strong> (this page) live in
         the document store, carry a declared field list, versions, soft delete and vector search, and
@@ -346,7 +346,7 @@ const { data: health } = await bf.data.health()
           <tr><td><strong>MongoDB</strong></td><td>Document workloads; the only provider with aggregation pipelines and vectors</td><td><code>DATA_ENGINE_PROVIDER=mongodb</code></td></tr>
           <tr><td><strong>Couchbase</strong></td><td>Document workloads on an existing Couchbase cluster</td><td><code>DATA_ENGINE_PROVIDER=nosql</code></td></tr>
           <tr><td><strong>CouchDB</strong></td><td>Document workloads on CouchDB (plain HTTP, no driver)</td><td><code>DATA_ENGINE_PROVIDER=couchdb</code></td></tr>
-          <tr><td><strong>PostgreSQL</strong></td><td>No extra infrastructure: JSONB tables in the platform database</td><td><code>DATA_ENGINE_PROVIDER=postgres</code></td></tr>
+          <tr><td><strong>SQL database</strong></td><td>No extra infrastructure: JSONB tables in the platform database</td><td><code>DATA_ENGINE_PROVIDER=postgres</code></td></tr>
           <tr><td><strong>Disabled</strong></td><td>Skip Data Engine entirely (existing features unaffected); every route answers 503</td><td><code>DATA_ENGINE_PROVIDER=disabled</code></td></tr>
         </tbody>
       </table>

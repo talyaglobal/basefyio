@@ -40,7 +40,7 @@ export default function QuickstartDocs() {
         <li><strong>GitHub</strong> (optional) — connect the organization&apos;s GitHub account to link a repository later.</li>
         <li><strong>Project name</strong> — 2–64 characters.</li>
         <li>
-          <strong>Compute size</strong> — <em>Shared</em> runs your database on a shared PostgreSQL server; dedicated sizes
+          <strong>Compute size</strong> — <em>Shared</em> runs your database on a shared database server; dedicated sizes
           reserve CPU and memory for the project where your plan and the region allow it.
         </li>
         <li><strong>Database password</strong> — type one or press <em>Generate</em>; left empty, one is generated for you.</li>

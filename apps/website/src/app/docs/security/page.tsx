@@ -182,7 +182,7 @@ INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');`}</code></pre>
         <li><strong>Self-hosting:</strong> the operator settings are <code>PGBOUNCER_NETWORK_RESTRICTIONS</code> (the pooler&apos;s own rules, for clients that reach it directly) and <code>PGBOUNCER_GATE_RULES</code> (the gate). Details: <a href="https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md">docs/ops/network-restrictions.md</a>.</li>
       </ul>
       <p>
-        A refused client gets a normal PostgreSQL error (<code>28000</code>) that names the address
+        A refused client gets a standard SQL connection error (<code>28000</code>) that names the address
         that was refused.
       </p>
 

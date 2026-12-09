@@ -103,7 +103,7 @@ export default function PricingAndLimitsDocs() {
           data stays in the EU.
         </li>
         <li>
-          <strong>Compute</strong> — every project runs on the platform&apos;s shared PostgreSQL server,
+          <strong>Compute</strong> — every project runs on the platform&apos;s shared database server,
           together with other projects. It gets a share of the server&apos;s CPU and memory; no CPU or RAM is
           reserved for it, so there is no per-project RAM figure to quote. Dedicated sizes (Micro to XL,
           with a stated vCPU and RAM) are part of the Pro and Business plans&apos; design but are{" "}
@@ -229,7 +229,7 @@ export default function PricingAndLimitsDocs() {
         never enforced.
       </p>
       <p>
-        What the database-size limit cannot stop: connections straight to PostgreSQL through the connection
+        What the database-size limit cannot stop: connections straight to the database through the connection
         pooler (<code>db.basefyio.com:6432</code>) do not pass through the API, so writes made that way are
         not refused; they still count toward the size, which is measured every hour. Database functions
         called over <code>/rest/v1/rpc</code> and a <code>SELECT</code> that calls a function which writes
@@ -246,7 +246,7 @@ export default function PricingAndLimitsDocs() {
           <tr>
             <td>Database size</td>
             <td>
-              From PostgreSQL&apos;s own size of the database, every hour for every project. The Overview also
+              From the database engine&apos;s own size of the database, every hour for every project. The Overview also
               re-measures when the stored value is older than one hour.
             </td>
           </tr>

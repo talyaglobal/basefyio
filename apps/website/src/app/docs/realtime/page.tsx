@@ -140,7 +140,7 @@ es.addEventListener('data_change', (e) => {
       <p>
         Events are produced at the API layer from the rows a write returns, not from the write-ahead
         log. SQL without <code>RETURNING</code>, a multi-statement script, a <code>WITH … INSERT</code>,
-        a table outside the <code>public</code> schema, and writes from an external Postgres client
+        a table outside the <code>public</code> schema, and writes from an external SQL client
         (psql, an ORM over the connection string, a trigger) do <strong>not</strong> broadcast. Add{" "}
         <code>RETURNING *</code> to a hand-written write that should reach subscribers. An upsert is
         reported as <code>INSERT</code>.

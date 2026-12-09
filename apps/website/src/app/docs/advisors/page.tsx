@@ -27,7 +27,7 @@ export default function AdvisorsDocs() {
 
       <h2>How a scan works</h2>
       <ul>
-        <li>Each rule is one read-only catalog query. Only your own schemas are looked at; schemas owned by the platform or by Postgres are skipped, and so are tables that belong to an extension.</li>
+        <li>Each rule is one read-only catalog query. Only your own schemas are looked at; schemas owned by the platform or by the database engine are skipped, and so are tables that belong to an extension.</li>
         <li>A rule reports up to 200 findings. When a rule hits that cap the page says so (&quot;200+&quot;): fix what is listed and scan again.</li>
         <li>Findings are grouped by rule, sorted by severity and can be filtered. A group can copy all of its fix SQL at once.</li>
         <li>Results are cached for 60 seconds per project; choose <strong>Refresh</strong> to scan again.</li>
@@ -96,7 +96,7 @@ export default function AdvisorsDocs() {
       </p>
       <ul>
         <li>If the extension is not on yet, the page turns it on for you. You can also enable it under <strong>Database → Extensions</strong>.</li>
-        <li>If the database server does not load the library at start (<code>shared_preload_libraries</code>), the extension cannot collect anything and the page says so. On a self-hosted server add it there and restart Postgres.</li>
+        <li>If the database server does not load the library at start (<code>shared_preload_libraries</code>), the extension cannot collect anything and the page says so. On a self-hosted server add it there and restart the database server.</li>
         <li>The platform&apos;s own statements (session setup, catalog reads, the table editor and storage lookups) are hidden so your queries are not buried; a switch shows them.</li>
         <li>Statistics are per database and start when the extension is enabled, so a freshly enabled list is short until traffic arrives.</li>
       </ul>
