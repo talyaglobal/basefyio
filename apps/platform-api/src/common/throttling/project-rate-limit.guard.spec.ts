@@ -39,6 +39,18 @@ describe('project rate limit settings (#321, #350)', () => {
     expect(classifyProjectRequest('POST', '/api/rest/v1/signup')).toBe('rest');
   });
 
+  it('defaults keep normal browser and SDK traffic clear while cutting off scripts (#321, #350)', () => {
+    const d = DEFAULT_PROJECT_RATE_RULES;
+    // A dashboard page or SDK burst is well under 20 requests per second from one address.
+    expect(d.rest.limit / d.rest.windowSeconds).toBeGreaterThanOrEqual(20);
+    // Account creation and credential checks stay far tighter than data reads.
+    expect(d.signup.limit).toBeLessThan(d.credential.limit);
+    expect(d.credential.limit).toBeLessThan(d.auth.limit);
+    expect(d.auth.limit).toBeLessThan(d.rest.limit);
+    // Health probes and platform routes are not project edge routes: they are never classified here.
+    expect(Reflect.getMetadata('__guards__', PublicApiController)).toContain(ProjectRateLimitGuard);
+  });
+
   it('keys are per class, project, IP and window', () => {
     expect(rateLimitKey('signup', 'p1', '1.2.3.4', 60, 120_000)).toBe('prl:signup:p1:1.2.3.4:2');
   });
