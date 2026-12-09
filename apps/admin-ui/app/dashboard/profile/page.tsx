@@ -247,7 +247,7 @@ export default function ProfilePage() {
     <div className="mx-auto max-w-2xl space-y-8">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => router.push('/dashboard')}>
+        <Button aria-label="Back to dashboard" variant="ghost" size="icon" onClick={() => router.push('/dashboard')}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
@@ -276,7 +276,7 @@ export default function ProfilePage() {
                 <User className="h-8 w-8 text-primary" />
               )}
             </div>
-            <button
+            <button aria-label="Change profile photo"
               onClick={() => fileInputRef.current?.click()}
               className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
             >
@@ -446,7 +446,7 @@ export default function ProfilePage() {
                     Get notified when someone signs in to your account
                   </p>
                 </div>
-                <button
+                <button role="switch" aria-checked={notifySignIn} aria-label="Sign-in notification emails"
                   onClick={() => setNotifySignIn(!notifySignIn)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                     notifySignIn ? 'bg-primary' : 'bg-muted'
@@ -467,7 +467,7 @@ export default function ProfilePage() {
                     Get notified when you are invited to a team
                   </p>
                 </div>
-                <button
+                <button role="switch" aria-checked={notifyTeamInvite} aria-label="Team invitation emails"
                   onClick={() => setNotifyTeamInvite(!notifyTeamInvite)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                     notifyTeamInvite ? 'bg-primary' : 'bg-muted'
@@ -504,7 +504,7 @@ export default function ProfilePage() {
                     Enable
                   </Button>
                 )}
-                <button
+                <button role="switch" aria-checked={browserNotificationsEnabled} aria-label="Browser notifications"
                   onClick={() => setBrowserNotificationsEnabled(!browserNotificationsEnabled)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                     browserNotificationsEnabled ? 'bg-primary' : 'bg-muted'
@@ -526,7 +526,7 @@ export default function ProfilePage() {
                   Notify me when another user comments or changes my feedback.
                 </p>
               </div>
-              <button
+              <button role="switch" aria-checked={feedbackNotificationsEnabled} aria-label="Feedback notifications"
                 onClick={() => setFeedbackNotificationsEnabled(!feedbackNotificationsEnabled)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out ${
                   feedbackNotificationsEnabled ? 'bg-primary' : 'bg-muted'
@@ -565,7 +565,7 @@ export default function ProfilePage() {
                 placeholder="Enter current password"
                 className="pr-10"
               />
-              <button
+              <button aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
                 type="button"
                 onClick={() => setShowCurrentPw(!showCurrentPw)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -589,7 +589,7 @@ export default function ProfilePage() {
                   placeholder="Min 8 chars + uppercase/lowercase/number/special"
                   className="pr-10"
                 />
-                <button
+                <button aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
                   type="button"
                   onClick={() => setShowNewPw(!showNewPw)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -609,7 +609,7 @@ export default function ProfilePage() {
                   placeholder="Repeat new password"
                   className="pr-10"
                 />
-                <button
+                <button aria-label={showConfirmPw ? 'Hide password confirmation' : 'Show password confirmation'}
                   type="button"
                   onClick={() => setShowConfirmPw(!showConfirmPw)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"

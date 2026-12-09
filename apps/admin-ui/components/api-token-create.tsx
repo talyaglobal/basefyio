@@ -152,7 +152,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
       <div className="flex items-center gap-3">
-        <button
+        <button aria-label="Back to API tokens"
           onClick={() => router.push('/dashboard/account/api-tokens')}
           className="rounded-lg p-1.5 hover:bg-accent transition-colors"
         >
@@ -352,7 +352,7 @@ function SecretReveal({ token, onDone }: { token: CreatedApiToken; onDone: () =>
         <Label className="mb-1.5 block">Token “{token.name}”</Label>
         <div className="flex items-center gap-2 rounded-md border bg-muted/50 p-2">
           <code className="min-w-0 flex-1 break-all text-xs">{token.token}</code>
-          <Button size="sm" variant="outline" onClick={copy}>
+          <Button aria-label="Copy token" size="sm" variant="outline" onClick={copy}>
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           </Button>
         </div>

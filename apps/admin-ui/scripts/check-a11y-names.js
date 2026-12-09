@@ -23,17 +23,7 @@ const SOURCE_DIRS = ['app', 'components'];
 const SOURCE_EXT = new Set(['.tsx', '.jsx']);
 
 /** Areas the QA sweep checks; a nameless control here fails the build. */
-const ENFORCED = [
-  'app/dashboard/projects/page.tsx',
-  'app/dashboard/projects/[id]/settings',
-  'app/dashboard/projects/[id]/auth',
-  'app/dashboard/projects/[id]/embeddings',
-  'app/dashboard/team',
-  'components/project-auth.tsx',
-  'components/project-settings-view.tsx',
-  'components/ai-assistant.tsx',
-  'components/ai-assistant-v2.tsx',
-];
+const ENFORCED = ['app', 'components']; // every area is clean since the #152 regression sweep; keep it that way
 
 const BUTTONS = new Set(['button', 'Button']);
 const LABELLED_CONTROLS = new Set(['Switch', 'Checkbox', 'SelectTrigger']);

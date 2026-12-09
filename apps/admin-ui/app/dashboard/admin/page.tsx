@@ -2622,7 +2622,7 @@ export default function ManagementPage() {
                 className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs"
                 title="Switches the organization pages, the creation wizard and the header switcher on for every dashboard user within 30 seconds. The API routes are always on."
               >
-                <Switch
+                <Switch aria-label="Organizations UI"
                   checked={!!featureFlags?.organizations_ui}
                   disabled={featureFlags === null || savingFlag}
                   onCheckedChange={async (next) => {
@@ -2646,7 +2646,7 @@ export default function ManagementPage() {
                 className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs"
                 title="Phase 1 of the simplification: one sidebar, grouped project menu, Connect button, ⌘K. On for everyone within 30 seconds; off brings the current navigation back."
               >
-                <Switch
+                <Switch aria-label="New navigation"
                   checked={!!featureFlags?.nav_v2}
                   disabled={featureFlags === null || savingFlag}
                   onCheckedChange={async (next) => {
@@ -2696,7 +2696,7 @@ export default function ManagementPage() {
                 className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs"
                 title="Automatic page tours, the header Tour button and the Account card. On for everyone within 30 seconds; off hides them again."
               >
-                <Switch
+                <Switch aria-label="Guided tours"
                   checked={!!featureFlags?.guided_tours}
                   disabled={featureFlags === null || savingFlag}
                   onCheckedChange={async (next) => {

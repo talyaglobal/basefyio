@@ -520,7 +520,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             </button>
           </div>
         ))}
-        <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={addTab}>
+        <Button aria-label="New query tab" type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={addTab}>
           <Plus className="h-3.5 w-3.5" />
         </Button>
       </div>
@@ -563,7 +563,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
               onValueChange={(name) => updateActiveTab((t) => ({ ...t, entity: name }))}
               disabled={entityNames.length === 0}
             >
-              <SelectTrigger className="h-8 w-[180px] text-xs">
+              <SelectTrigger aria-label="Target entity" className="h-8 w-[180px] text-xs">
                 <SelectValue placeholder={entityNames.length === 0 ? 'No entities' : 'Target entity'} />
               </SelectTrigger>
               <SelectContent>
@@ -637,7 +637,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             }}
             disabled={savedQueries.length === 0}
           >
-            <SelectTrigger className="h-8 w-[200px] text-xs" data-tour="project-sql-js-saved">
+            <SelectTrigger aria-label="Saved queries" className="h-8 w-[200px] text-xs" data-tour="project-sql-js-saved">
               <SelectValue placeholder={savedQueries.length === 0 ? 'No saved queries' : 'Saved queries'} />
             </SelectTrigger>
             <SelectContent>

@@ -412,7 +412,7 @@ export function CollectionDocumentsPanel({
           <span>
             Page {currentPage} of {totalPages}
           </span>
-          <Button
+          <Button aria-label="Previous page"
             variant="ghost"
             size="icon"
             className="h-6 w-6"
@@ -421,7 +421,7 @@ export function CollectionDocumentsPanel({
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
-          <Button
+          <Button aria-label="Next page"
             variant="ghost"
             size="icon"
             className="h-6 w-6"

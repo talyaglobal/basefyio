@@ -395,10 +395,10 @@ export function EntityDocumentsPanel({
         <span className="text-xs text-muted-foreground">{docs?.total ?? 0} document(s)</span>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>Page {currentPage} of {totalPages}</span>
-          <Button variant="ghost" size="icon" className="h-6 w-6" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+          <Button aria-label="Previous page" variant="ghost" size="icon" className="h-6 w-6" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-6 w-6" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
+          <Button aria-label="Next page" variant="ghost" size="icon" className="h-6 w-6" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
             <ChevronRight className="h-3.5 w-3.5" />
           </Button>
         </div>

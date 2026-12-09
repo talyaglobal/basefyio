@@ -2123,7 +2123,7 @@ export function CreateProjectDialog({
                   : 'Please wait while your project is being imported. You can minimize this and continue working.'}
               </DialogDescription>
             </DialogHeader>
-            <Button
+            <Button aria-label="Close"
               type="button"
               variant="ghost"
               size="sm"

@@ -317,7 +317,7 @@ function SecretModal({ token, onClose }: { token: CreatedApiToken | null; onClos
         </DialogHeader>
         <div className="flex items-center gap-2 rounded-md border bg-muted/50 p-2">
           <code className="min-w-0 flex-1 truncate text-xs">{token?.token}</code>
-          <Button size="sm" variant="outline" onClick={copy}>
+          <Button aria-label="Copy token" size="sm" variant="outline" onClick={copy}>
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           </Button>
         </div>

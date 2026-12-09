@@ -148,7 +148,7 @@ export function QuickbooksTab() {
           <p className="text-sm font-medium text-foreground">Create a Sales Receipt on every sale</p>
           <p className="text-xs text-muted-foreground">When off, no documents are pushed to QuickBooks. Last sync: {fmtDate(s.lastSyncAt)}</p>
         </div>
-        <button type="button" role="switch" aria-checked={data.autoCreate} disabled={busy} onClick={toggleAuto}
+        <button aria-label="Create QuickBooks records automatically" type="button" role="switch" aria-checked={data.autoCreate} disabled={busy} onClick={toggleAuto}
           className={`relative h-6 w-11 rounded-full transition-colors ${data.autoCreate ? 'bg-primary' : 'bg-muted'}`}>
           <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${data.autoCreate ? 'translate-x-5' : 'translate-x-0.5'}`} />
         </button>

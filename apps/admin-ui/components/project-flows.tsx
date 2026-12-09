@@ -566,7 +566,7 @@ function FlowDialog({
           <div className="space-y-1.5">
             <Label>Trigger</Label>
             <Select value={triggerType} onValueChange={(v) => setTriggerType(v as FlowTriggerType)}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Trigger type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -676,7 +676,7 @@ function FlowDialog({
                       value={action.method ?? 'POST'}
                       onValueChange={(v) => updateAction(i, { method: v as FlowAction['method'] })}
                     >
-                      <SelectTrigger className="h-9 w-28">
+                      <SelectTrigger aria-label="HTTP method" className="h-9 w-28">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

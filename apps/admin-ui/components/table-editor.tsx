@@ -367,7 +367,7 @@ function ColumnSidePanel({
           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onAddColumn} title="Add column">
             <Plus className="h-3.5 w-3.5" />
           </Button>
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onClose}>
+          <Button aria-label="Close" size="icon" variant="ghost" className="h-7 w-7" onClick={onClose}>
             <X className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -1955,7 +1955,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       <Plus className="mr-1.5 h-3.5 w-3.5" />
                       Row
                     </Button>
-                    <Button
+                    <Button aria-label="Reload table data"
                       size="icon"
                       variant="ghost"
                       className="h-8 w-8"
@@ -2095,7 +2095,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                 })}
                                 <td className="sticky right-0 bg-green-50/50 dark:bg-green-950/20 px-1 py-1">
                                   <div className="flex gap-0.5">
-                                    <Button
+                                    <Button aria-label="Save new row"
                                       variant="ghost"
                                       size="icon"
                                       className="h-7 w-7 text-green-600"
@@ -2103,7 +2103,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     >
                                       <Check className="h-3.5 w-3.5" />
                                     </Button>
-                                    <Button
+                                    <Button aria-label="Cancel new row"
                                       variant="ghost"
                                       size="icon"
                                       className="h-7 w-7"
@@ -2254,7 +2254,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           {formatCount(data.page)}/{formatCount(data.totalPages)}
                         </span>
                         <div className="flex gap-1">
-                          <Button
+                          <Button aria-label="Previous page"
                             variant="outline"
                             size="icon"
                             className="h-8 w-8"
@@ -2263,7 +2263,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </Button>
-                          <Button
+                          <Button aria-label="Next page"
                             variant="outline"
                             size="icon"
                             className="h-8 w-8"

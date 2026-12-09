@@ -119,7 +119,7 @@ function EndpointCard({
                 <div key={h.key} className="flex items-center gap-2 font-mono text-xs">
                   <span className="text-muted-foreground">{h.key}:</span>
                   <span className="truncate">{h.secret ? `${h.value.slice(0, 12)}...` : h.value}</span>
-                  <Button
+                  <Button aria-label={`Copy ${h.key}`}
                     variant="ghost"
                     size="icon"
                     className="h-5 w-5 shrink-0"
@@ -328,7 +328,7 @@ export default function ApiExplorerPage() {
         <div className="flex items-center gap-2 min-w-0" data-tour="project-api-explorer-base-url">
           <span className="text-xs text-muted-foreground shrink-0">Base URL:</span>
           <code className="truncate text-xs bg-muted px-2 py-1 rounded">{restUrl}</code>
-          <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyText(restUrl, 'REST URL')}>
+          <Button aria-label="Copy REST URL" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyText(restUrl, 'REST URL')}>
             <Copy className="h-3 w-3" />
           </Button>
         </div>

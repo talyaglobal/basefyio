@@ -511,7 +511,7 @@ export function BlueprintDetailView({
           <Button variant="outline" size="sm" onClick={() => resyncRef.current?.click()} disabled={busy} data-tour="blueprint-detail-sync">
             <Upload className="mr-1 h-3.5 w-3.5" /> Sync from Excel
           </Button>
-          <Button variant="ghost" size="sm" onClick={remove}>
+          <Button aria-label="Delete blueprint" variant="ghost" size="sm" onClick={remove}>
             <Trash2 className="h-4 w-4 text-red-500" />
           </Button>
         </div>

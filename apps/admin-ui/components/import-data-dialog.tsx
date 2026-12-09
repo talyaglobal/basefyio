@@ -920,7 +920,7 @@ function ConfigureStep(props: {
                 onValueChange={(v) => props.onEncodingChange(v as DataImportEncoding | 'auto')}
                 disabled={props.reinspecting}
               >
-                <SelectTrigger className="h-8">
+                <SelectTrigger aria-label="File encoding" className="h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -943,7 +943,7 @@ function ConfigureStep(props: {
                 props.setValueFormat({ ...props.valueFormat, decimalSeparator: v as '.' | ',' })
               }
             >
-              <SelectTrigger className="h-8">
+              <SelectTrigger aria-label="Number format" className="h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -960,7 +960,7 @@ function ConfigureStep(props: {
                 props.setValueFormat({ ...props.valueFormat, dateOrder: v as 'DMY' | 'MDY' })
               }
             >
-              <SelectTrigger className="h-8">
+              <SelectTrigger aria-label="Date order" className="h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -977,7 +977,7 @@ function ConfigureStep(props: {
                 props.setValueFormat({ ...props.valueFormat, emptyAsNull: v === 'null' })
               }
             >
-              <SelectTrigger className="h-8">
+              <SelectTrigger aria-label="Empty values" className="h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1029,7 +1029,7 @@ function ConfigureStep(props: {
         </div>
         {props.targetMode === 'existing' ? (
           <Select value={props.targetTable} onValueChange={props.setTargetTable}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Target table">
               <SelectValue placeholder="Pick a table…" />
             </SelectTrigger>
             <SelectContent>
@@ -1066,7 +1066,7 @@ function ConfigureStep(props: {
         <div className="space-y-2">
           <Label>On duplicate row</Label>
           <Select value={props.conflictMode} onValueChange={(v) => props.setConflictMode(v as 'skip' | 'update' | 'fail')}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="When a row already exists">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1093,7 +1093,7 @@ function ConfigureStep(props: {
                   const pk = props.existingColumns.find((e) => e.name === c)?.isPrimary;
                   return (
                     <label key={c} className="flex items-center gap-2 py-0.5">
-                      <Checkbox
+                      <Checkbox aria-label={`Match on ${c}`}
                         checked={props.conflictColumns.includes(c)}
                         onCheckedChange={(v: boolean) => toggleConflictColumn(c, v)}
                       />
@@ -1166,7 +1166,7 @@ function ConfigureStep(props: {
             {props.mappings.map((m, i) => (
               <div key={`${m.source}-${i}`} className="grid grid-cols-12 items-center gap-2 border-b px-3 py-2 text-sm">
                 <div className="col-span-1">
-                  <Checkbox
+                  <Checkbox aria-label={`Import column ${m.source}`}
                     checked={m.include}
                     onCheckedChange={(v: boolean) => updateMapping(i, { include: v })}
                   />
@@ -1185,7 +1185,7 @@ function ConfigureStep(props: {
                         });
                       }}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label={`Target column for ${m.source}`}>
                         <SelectValue placeholder="Skip" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1218,7 +1218,7 @@ function ConfigureStep(props: {
                     onValueChange={(v) => updateMapping(i, { type: v as DataImportColumnType })}
                     disabled={!m.include}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label={`Type of ${m.source}`}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1229,7 +1229,7 @@ function ConfigureStep(props: {
                   </Select>
                 </div>
                 <div className="col-span-1 flex justify-center">
-                  <Checkbox
+                  <Checkbox aria-label={`${m.source} allows null`}
                     checked={m.nullable}
                     onCheckedChange={(v: boolean) => updateMapping(i, { nullable: v })}
                     disabled={!m.include}

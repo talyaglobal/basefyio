@@ -189,7 +189,7 @@ export default function DatabasePage() {
         <h1 className="text-2xl font-bold tracking-tight">Database</h1>
         <div className="flex items-center gap-2">
           {tab !== 'policies' && tab !== 'roles' && (
-            <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => load(tab)}>
+            <Button aria-label="Refresh" variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => load(tab)}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
           )}
@@ -278,7 +278,7 @@ export default function DatabasePage() {
                       <td className="max-w-[320px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={r.definition}>{r.definition}</td>
                       <td className="sticky right-0 bg-card px-2 py-2">
                         {!r.isPrimary && (
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          <Button aria-label={`Drop index ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                             onClick={async () => {
                               if (!(await confirmDialog({ title: 'Drop index', description: `Drop index "${r.name}"?`, destructive: true }))) return;
                               void run(() => api.projects.dbDropIndex(id, r.name), 'Index dropped');
@@ -294,7 +294,7 @@ export default function DatabasePage() {
                       <td className="px-3 py-2 font-mono text-xs">{r.name}</td>
                       <td className="px-3 py-2 font-mono text-xs">{r.table}</td>
                       <td className="px-3 py-2">
-                        <button type="button" role="switch" aria-checked={r.enabled}
+                        <button aria-label={`Trigger ${r.name} enabled`} type="button" role="switch" aria-checked={r.enabled}
                           onClick={() => void run(() => api.projects.dbToggleTrigger(id, { name: r.name, table: r.table, enabled: !r.enabled }), `Trigger ${r.enabled ? 'disabled' : 'enabled'}`)}
                           className={`relative h-5 w-9 rounded-full transition-colors ${r.enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
                           <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
@@ -302,7 +302,7 @@ export default function DatabasePage() {
                       </td>
                       <td className="max-w-[420px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={r.definition}>{r.definition}</td>
                       <td className="px-2 py-2">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        <Button aria-label={`Drop trigger ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={async () => {
                             if (!(await confirmDialog({ title: 'Drop trigger', description: `Drop trigger "${r.name}" on "${r.table}"?`, destructive: true }))) return;
                             void run(() => api.projects.dbDropTrigger(id, r.table, r.name), 'Trigger dropped');
@@ -331,7 +331,7 @@ export default function DatabasePage() {
                         )}
                       </td>
                       <td className="px-2 py-2">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        <Button aria-label={`Drop function ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={async () => {
                             if (!(await confirmDialog({ title: 'Drop function', description: `Drop function "${r.name}(${r.args})"?`, destructive: true }))) return;
                             void run(() => api.projects.dbDropFunction(id, r.name, r.args), 'Function dropped');
@@ -347,7 +347,7 @@ export default function DatabasePage() {
                       <td className="px-3 py-2 text-xs">{r.installedVersion || r.defaultVersion}</td>
                       <td className="max-w-[420px] px-3 py-2 text-xs text-muted-foreground">{r.comment}</td>
                       <td className="px-3 py-2">
-                        <button type="button" role="switch" aria-checked={r.enabled} disabled={busy}
+                        <button aria-label={`Extension ${r.name} enabled`} type="button" role="switch" aria-checked={r.enabled} disabled={busy}
                           onClick={async () => {
                             if (r.enabled && !(await confirmDialog({ title: 'Disable extension', description: `Disable "${r.name}"? Objects depending on it may break.`, confirmText: 'Disable', destructive: true }))) return;
                             void run(() => api.projects.dbSetExtension(id, { name: r.name, enabled: !r.enabled }), `Extension ${r.enabled ? 'disabled' : 'enabled'}`);

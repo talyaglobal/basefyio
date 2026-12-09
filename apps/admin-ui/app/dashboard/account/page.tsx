@@ -830,7 +830,7 @@ export default function AccountPage() {
                   className="pr-10"
                   autoComplete="new-password"
                 />
-                <button
+                <button aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
                   type="button"
                   onClick={() => setShowNewPw(!showNewPw)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -851,7 +851,7 @@ export default function AccountPage() {
                   className="pr-10"
                   autoComplete="new-password"
                 />
-                <button
+                <button aria-label={showConfirmPw ? 'Hide password confirmation' : 'Show password confirmation'}
                   type="button"
                   onClick={() => setShowConfirmPw(!showConfirmPw)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"

@@ -457,7 +457,7 @@ export default function MarketingAgencyPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusChip status={selected.status} />
-                  <Button
+                  <Button aria-label="Delete campaign"
                     variant="ghost"
                     size="sm"
                     className="text-red-600 hover:text-red-700"
