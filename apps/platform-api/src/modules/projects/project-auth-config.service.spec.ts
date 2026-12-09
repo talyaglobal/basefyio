@@ -123,3 +123,31 @@ describe('ProjectAuthConfigService.update tsmartsend', () => {
     expect(prisma.projectAuthConfig.update.mock.calls.pop()[0].data.tsmartsendApiKey).toBeNull();
   });
 });
+
+describe('ProjectAuthConfigService.update redirect URLs', () => {
+  const row = { redirectUrls: [] };
+  const prisma: any = {
+    projectAuthConfig: {
+      findUnique: jest.fn().mockResolvedValue(row),
+      update: jest.fn().mockImplementation(({ data }) => Promise.resolve({ ...row, ...data })),
+    },
+  };
+  const svc = new ProjectAuthConfigService(prisma, { append: jest.fn() } as any);
+
+  it.each([['http://evil.example.com'], ['javascript:alert(1)'], ['evil.example.com']])(
+    'rejects %p',
+    async (url) => {
+      await expect(svc.update('p', { redirectUrls: [url] })).rejects.toBeInstanceOf(BadRequestException);
+    },
+  );
+
+  it('rejects a non-list', async () => {
+    await expect(svc.update('p', { redirectUrls: 'https://a.b' })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('accepts https and loopback http', async () => {
+    const urls = ['https://good.example.com/cb', 'http://localhost:3000/cb', 'http://127.0.0.1:5173'];
+    await svc.update('p', { redirectUrls: urls });
+    expect(prisma.projectAuthConfig.update.mock.calls.pop()[0].data.redirectUrls).toEqual(urls);
+  });
+});

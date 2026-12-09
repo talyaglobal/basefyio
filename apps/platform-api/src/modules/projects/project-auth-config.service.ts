@@ -68,6 +68,10 @@ export class ProjectAuthConfigService {
       data = { ...data, minPasswordLength: assertPasswordMinLength(data.minPasswordLength) };
     }
 
+    if (data.redirectUrls !== undefined) {
+      data = { ...data, redirectUrls: assertRedirectUrls(data.redirectUrls) };
+    }
+
     if (data.tokenExpirySeconds !== undefined) {
       // null, '' or 0: users stay signed in until they sign out (stored as 0).
       const raw = data.tokenExpirySeconds;
@@ -257,4 +261,29 @@ export class ProjectAuthConfigService {
 
     return result;
   }
+}
+
+/**
+ * Redirect URLs receive the tokens in the URL fragment, so a plain-http address
+ * would send them over the wire unencrypted: only https, or http on a loopback
+ * host for local development.
+ */
+export function assertRedirectUrls(value: unknown): string[] {
+  if (!Array.isArray(value)) throw new BadRequestException('redirectUrls must be a list of URLs');
+  return value.map((entry) => {
+    const raw = typeof entry === 'string' ? entry.trim() : '';
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      throw new BadRequestException(`Redirect URL "${raw}" is not a full http(s) URL`);
+    }
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) {
+      throw new BadRequestException(
+        `Redirect URL "${raw}" must use https (http is only allowed for localhost)`,
+      );
+    }
+    return raw;
+  });
 }

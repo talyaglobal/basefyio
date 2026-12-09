@@ -1252,6 +1252,10 @@ function RedirectUrlsCard({
     try {
       const url = new URL(value);
       if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('scheme');
+      if (url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+        toast.error('Use https. Plain http is only allowed for localhost, because the tokens travel in the URL.');
+        return;
+      }
     } catch {
       toast.error('Enter a full http(s) URL, e.g. https://app.example.com/auth/callback');
       return;
