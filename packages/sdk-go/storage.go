@@ -97,7 +97,7 @@ func (b *BucketAPI) List(prefix string) ([]StorageObject, error) {
 }
 
 // Upload stores data as objectPath. contentType is guessed from the file name
-// when empty, else application/octet-stream. The platform caps one upload at 50 MB.
+// when empty, else application/octet-stream. One upload is capped by the platform (500 MB by default) and by the bucket's file size limit.
 func (b *BucketAPI) Upload(objectPath string, data io.Reader, contentType string) (StorageObject, error) {
 	filename := path.Base(objectPath)
 	if filename == "." || filename == "/" || filename == "" {

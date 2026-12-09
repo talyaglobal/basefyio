@@ -46,8 +46,8 @@ class StorageBucketApi:
         """Upload ``data`` (bytes, an open binary file, or a filesystem path) as ``path``.
 
         The content type is taken from the argument, else guessed from the file
-        name, else ``application/octet-stream``. The platform caps a single
-        upload at 50 MB.
+        name, else ``application/octet-stream``. A single upload is capped by
+        the platform (500 MB by default) and by the bucket's file size limit.
         """
         filename = path.rsplit("/", 1)[-1] or "file"
         content = _as_file(data)

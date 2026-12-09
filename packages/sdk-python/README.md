@@ -139,7 +139,7 @@ What a key may do depends on the authority it carries:
 | anon key + signed-in user | `list`, `upload`, `download`, `remove`, `create_signed_url`, `get_public_url`, `list_buckets` |
 | service key | everything, including `create_bucket`, `update_bucket`, `delete_bucket` |
 
-A single upload is capped at 50 MB by the platform.
+A single upload is capped by the platform's single-request ceiling (500 MB by default); a bucket's file size limit lowers it for that bucket.
 
 ## Database functions and SQL
 

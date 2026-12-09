@@ -47,7 +47,7 @@ class BucketApi {
       _list(await _http.json('GET', '$_base/objects',
           query: prefix.isEmpty ? null : {'prefix': prefix}));
 
-  /// Upload [data] as [path]. The platform caps a single upload at 50 MB.
+  /// Upload [data] as [path]. A single upload is capped by the platform (500 MB by default) and by the bucket's file size limit.
   Future<Map<String, dynamic>> upload(String path, List<int> data,
       {String contentType = 'application/octet-stream'}) async {
     final filename =

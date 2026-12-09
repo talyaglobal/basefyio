@@ -53,7 +53,7 @@ public final class BucketAPI: @unchecked Sendable {
         return (try await http.json("GET", "\(base)/objects", query: q) as? [Any])?.compactMap { $0 as? JSON } ?? []
     }
 
-    /// Upload `data` as `path`. The platform caps a single upload at 50 MB.
+    /// Upload `data` as `path`. A single upload is capped by the platform (500 MB by default) and by the bucket's file size limit.
     @discardableResult
     public func upload(path: String, data: Data, contentType: String = "application/octet-stream") async throws -> JSON {
         var filename = path.split(separator: "/").last.map(String.init) ?? "file"

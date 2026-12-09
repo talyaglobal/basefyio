@@ -20,7 +20,7 @@ The Go, Dart and Swift clients are new and do not cover realtime or passkeys yet
 - **Errors.** A failed request becomes the language's error type with the HTTP `status` (absent for a network failure), the API's `message`, `code` and `details`. A list of validation messages is joined with `"; "`.
 - **Mistakes in a query** (an unknown filter operator, a negative limit) are reported before any request is sent.
 - **SQL values** go in the parameters (`$1`, `$2` …), never inside the query text.
-- **Limits.** A read returns at most 1000 rows per request; page with a range or offset. One storage upload is capped at 50 MB.
+- **Limits.** A read returns at most 1000 rows per request; page with a range or offset. One storage upload is capped by the platform's single-request ceiling (500 MB by default, `STORAGE_MAX_UPLOAD_MB`); a bucket's own file size limit lowers it for that bucket.
 
 ## Quick start
 
