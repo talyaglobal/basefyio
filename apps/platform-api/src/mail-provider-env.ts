@@ -26,6 +26,32 @@ export function resolveMailBaseUrl(env: NodeJS.ProcessEnv = process.env): string
   return undefined;
 }
 
+export type MailTransport = 'tsmartsend' | 'resend' | 'smtp';
+
+/**
+ * Which transport platform mail uses.
+ *
+ * `tsmartsend` is the first-class HTTP transport. `resend` is kept as an
+ * accepted value (production has run MAIL_TRANSPORT=resend with
+ * RESEND_BASE_URL=https://send.tsmart.ai since the provider move), so it is
+ * read as tsmartsend whenever the key or the base URL point at tsmartsend, and
+ * as the genuine Resend API only for a Resend key on Resend's own base.
+ */
+export function resolveMailTransport(env: NodeJS.ProcessEnv = process.env): MailTransport {
+  const raw = (env.MAIL_TRANSPORT || '').trim().toLowerCase();
+  if (raw === 'smtp') return 'smtp';
+  if (raw === 'tsmartsend') return 'tsmartsend';
+  const base = resolveMailBaseUrl(env);
+  if (base) {
+    try {
+      if (new URL(base).hostname === new URL(TSMART_SEND_BASE_URL).hostname) return 'tsmartsend';
+    } catch {
+      /* a malformed base URL stays on the Resend-compatible path, as before */
+    }
+  }
+  return 'resend';
+}
+
 const resolved = resolveMailBaseUrl();
 if (resolved && !process.env.RESEND_BASE_URL) {
   process.env.RESEND_BASE_URL = resolved;

@@ -3,6 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 import * as nodemailer from 'nodemailer';
 import { smtpTransportOptions } from './smtp-options';
+import {
+  getTsmartsendDomain,
+  sendViaTsmartsend,
+  setTsmartsendDomainTracking,
+  TSMARTSEND_KEY_IS_BAD,
+  TsmartsendError,
+  TsmartsendTarget,
+} from './tsmartsend.client';
 import { MetricsService } from '../health/metrics.service';
 import { welcomeTemplate } from './templates/welcome.template';
 import { signInTemplate } from './templates/signin.template';
@@ -36,6 +44,9 @@ export class EmailService implements OnModuleInit {
   private resend: Resend | null = null;
   /** Set when MAIL_TRANSPORT=smtp: platform mail goes to this server instead of the HTTP API. */
   private smtp: nodemailer.Transporter | null = null;
+  /** Set when the transport is tsmartsend: platform mail goes to its HTTP API with this key. */
+  private tsmartsend: TsmartsendTarget | null = null;
+  private readonly trackingPolicy: 'off' | 'keep';
   private readonly fromEmail: string;
   private readonly replyTo: string;
   private readonly appUrl: string;
@@ -69,7 +80,9 @@ export class EmailService implements OnModuleInit {
       }
     } else {
       const apiKey = this.config.get<string>('resend.apiKey');
-      if (apiKey) {
+      if (apiKey && transport === 'tsmartsend') {
+        this.tsmartsend = { apiKey, baseUrl: this.config.get<string>('resend.baseUrl') || null };
+      } else if (apiKey) {
         this.resend = new Resend(apiKey);
       } else {
         this.deliverability = { state: 'not-configured' };
@@ -79,6 +92,7 @@ export class EmailService implements OnModuleInit {
     this.fromEmail = this.config.get<string>('mail.from') || this.config.get<string>('resend.fromEmail')!;
     this.replyTo = this.config.get<string>('resend.replyTo')!;
     this.appUrl = this.config.get<string>('appUrl')!;
+    this.trackingPolicy = this.config.get<string>('mail.tracking') === 'keep' ? 'keep' : 'off';
   }
 
   /**
@@ -91,6 +105,10 @@ export class EmailService implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     if (this.smtp) {
       await this.probeSmtp();
+      return;
+    }
+    if (this.tsmartsend) {
+      await this.probeTsmartsend();
       return;
     }
     if (!this.resend) return;
@@ -148,6 +166,76 @@ export class EmailService implements OnModuleInit {
       };
       this.logger.warn(`[EMAIL] Could not verify the SMTP server at startup: ${err?.message ?? err}`);
     }
+  }
+
+  /**
+   * tsmartsend: read the sender domain once at startup. It tells whether the
+   * key works, whether the domain may send (SPF and DKIM found), and whether
+   * open/click tracking is on. Tracking is a per-domain switch in tsmartsend
+   * (there is no per-mail flag), and with it on every link of a password
+   * reset or an invitation was rewritten through send.tsmart.ai/t/c/ and a
+   * pixel was added: both count against the mail at Gmail (#302). So unless
+   * MAIL_TRACKING=keep, the API switches both off here.
+   */
+  private async probeTsmartsend(): Promise<void> {
+    const target = this.tsmartsend!;
+    const domainName = EmailService.senderDomain(this.fromEmail);
+    try {
+      const domain = domainName ? await getTsmartsendDomain(target, domainName) : null;
+      if (!domain) {
+        this.markFailing(`sender domain ${domainName || '(none)'} is not a domain of the tsmartsend account`);
+        return;
+      }
+      if (domain.status !== 'verified') {
+        this.markFailing(`sender domain ${domain.name} is ${domain.status}: tsmartsend did not find its SPF and DKIM records`);
+        return;
+      }
+      let trackingNote = 'tracking off';
+      if (domain.open_tracking || domain.click_tracking) {
+        if (this.trackingPolicy === 'keep') {
+          trackingNote = `tracking kept (open ${!!domain.open_tracking}, click ${!!domain.click_tracking})`;
+        } else {
+          try {
+            await setTsmartsendDomainTracking(target, domain.id, { open_tracking: false, click_tracking: false });
+            this.logger.log(`[EMAIL] Switched open and click tracking off for ${domain.name}`);
+          } catch (err: any) {
+            trackingNote = `tracking still on: ${err?.message ?? err}`;
+            this.logger.warn(
+              `[EMAIL] Could not switch tracking off for ${domain.name} (${err?.message ?? err}). ` +
+                'Links in platform mail are still rewritten through send.tsmart.ai; switch it off in tsmartSend → Domains.',
+            );
+          }
+        }
+      }
+      this.deliverability = { state: 'ok', detail: `tsmartsend: ${domain.name} verified, ${trackingNote}`, checkedAt: new Date().toISOString() };
+      this.logger.log(`[EMAIL] tsmartsend key accepted, ${domain.name} verified, ${trackingNote} — mail can be sent`);
+    } catch (err: any) {
+      if (err instanceof TsmartsendError && err.status > 0) {
+        if (TSMARTSEND_KEY_IS_BAD.has(err.code)) {
+          this.markFailing(err.message);
+          return;
+        }
+        // A sending-only key cannot read /domains (restricted_api_key), or its
+        // creator lacks a console right: the key still sends.
+        if (err.status === 401 || err.status === 403) {
+          this.deliverability = { state: 'ok', detail: `tsmartsend key limited (${err.code || err.status})`, checkedAt: new Date().toISOString() };
+          this.logger.log(`[EMAIL] tsmartsend key accepted (limited: ${err.code || err.status}) — mail can be sent`);
+          return;
+        }
+      }
+      this.deliverability = {
+        state: 'unchecked',
+        detail: `startup probe did not complete: ${err?.message ?? err}`,
+        checkedAt: new Date().toISOString(),
+      };
+      this.logger.warn(`[EMAIL] Could not verify the tsmartsend key at startup: ${err?.message ?? err}`);
+    }
+  }
+
+  /** `basefyio <noreply@basefyio.com>` → `basefyio.com`. */
+  private static senderDomain(from: string): string {
+    const addr = /<([^>]+)>/.exec(from)?.[1] ?? from;
+    return (addr.split('@')[1] ?? '').trim().toLowerCase();
   }
 
   private markFailing(detail: string): void {
@@ -478,6 +566,7 @@ export class EmailService implements OnModuleInit {
     headers?: Record<string, string>;
   }) {
     if (this.smtp) return this.sendSmtp(params);
+    if (this.tsmartsend) return this.sendTsmartsend(params);
     if (!this.resend) {
       this.logger.warn(`[EMAIL] Skipped (no API key): "${params.subject}" → ${params.to}`);
       return null;
@@ -527,6 +616,53 @@ export class EmailService implements OnModuleInit {
         error.stack
       );
       this.metrics?.increment('email_send_failed');
+      return null;
+    }
+  }
+
+  private async sendTsmartsend(params: {
+    to: string;
+    subject: string;
+    html: string;
+    from?: string;
+    headers?: Record<string, string>;
+  }) {
+    const from = params.from || this.fromEmail;
+    try {
+      const { id } = await sendViaTsmartsend({
+        ...this.tsmartsend!,
+        from,
+        to: params.to,
+        replyTo: this.replyTo,
+        subject: params.subject,
+        html: params.html,
+        // A plain-text part next to the HTML (#302): HTML-only mail scores as spam.
+        text: htmlToText(params.html),
+        headers: params.headers ?? null,
+      });
+      if (this.deliverability.state !== 'ok') {
+        this.deliverability = { state: 'ok', checkedAt: new Date().toISOString() };
+        this.logger.log('[EMAIL] Delivery recovered');
+      }
+      this.metrics?.increment('email_sent');
+      this.logger.log(`[EMAIL] ✓ Sent via tsmartsend: "${params.subject}" → ${params.to} (ID: ${id || 'unknown'})`);
+      // Same shape as the Resend SDK's answer, which callers read.
+      return { data: { id: id ?? null }, error: null };
+    } catch (error: any) {
+      this.logger.error(
+        `[EMAIL] ✗ tsmartsend refused: "${params.subject}" → ${params.to}\n` +
+          `From: ${from}\n` +
+          `Error: ${error?.message || error}`,
+      );
+      this.metrics?.increment('email_send_failed');
+      // Only refusals that stop every mail condemn the path; a 422 for one
+      // malformed recipient says nothing about the next send.
+      if (
+        error instanceof TsmartsendError &&
+        (TSMARTSEND_KEY_IS_BAD.has(error.code) || error.code === 'invalid_from_address' || error.code === 'domain_not_verified')
+      ) {
+        this.markFailing(error.message);
+      }
       return null;
     }
   }

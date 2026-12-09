@@ -1,4 +1,4 @@
-import { resolveMailBaseUrl } from '../mail-provider-env';
+import { resolveMailBaseUrl, resolveMailTransport } from '../mail-provider-env';
 import { aiEnabled } from '../common/utils/ai-switch';
 import { resolveMessageBusUrl, resolveRedisUrls } from './connection-urls';
 
@@ -315,12 +315,21 @@ export default () => {
   },
 
   /**
-   * How platform mail leaves: `resend` (default — the Resend-compatible HTTP API
-   * configured above) or `smtp` (any SMTP server; the only option on a host
-   * without internet access).
+   * How platform mail leaves: `tsmartsend` (the tsmartsend HTTP API, selected
+   * by MAIL_TRANSPORT=tsmartsend, by a TSMART_SEND_API_KEY / `ts_` key, or by
+   * MAIL_TRANSPORT=resend with RESEND_BASE_URL on send.tsmart.ai), `resend`
+   * (the genuine Resend API) or `smtp` (any SMTP server; the only option on a
+   * host without internet access).
    */
   mail: {
-    transport: (process.env.MAIL_TRANSPORT || 'resend').trim().toLowerCase(),
+    transport: resolveMailTransport(process.env),
+    /**
+     * tsmartsend open/click tracking of the sender domain. `off` (default):
+     * the API switches both off at startup, because a tracking pixel and links
+     * rewritten through send.tsmart.ai/t/c/ push transactional mail to spam
+     * (#302). `keep`: leave the domain's setting alone.
+     */
+    tracking: (process.env.MAIL_TRACKING || 'off').trim().toLowerCase() === 'keep' ? 'keep' : 'off',
     /** Sender for SMTP; empty = RESEND_FROM_EMAIL. Same format: `Name <address>`. */
     from: process.env.MAIL_FROM || '',
     smtp: {
