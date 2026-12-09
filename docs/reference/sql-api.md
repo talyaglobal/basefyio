@@ -187,6 +187,18 @@ const { data } = await bf.from('todos').select('id,title').eq('done', false).ord
 const { data: rows } = await bf.sql('select count(*)::int as n from todos where user_id = $1', [userId]);
 ```
 
+## Dashboard workbench endpoints
+
+These routes back the dashboard SQL editor and are available to signed-in dashboard sessions only (not to API keys).
+
+| Route | What it does |
+|---|---|
+| `POST /sql/cancel` | cancels a running statement started with the same `runId` |
+| `GET /sql/history` | your last 50 executed statements for the project |
+| `GET /sql/saved`, `POST /sql/saved`, `PATCH /sql/saved/:id`, `DELETE /sql/saved/:id` | saved queries shared with the project team |
+
+The Database page also reads `GET /projects/:id/database/schemas`, `enums`, `columns` and `roles` (read-only listings).
+
 ## Errors
 
 | Status | When |
