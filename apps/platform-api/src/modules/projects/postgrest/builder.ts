@@ -194,7 +194,8 @@ export class SelectBuilder {
         // PostgREST names a JSON-path column after its last key: meta->>color is "color".
         const path = item.field.jsonPath;
         const label = item.alias ?? (path.length ? path[path.length - 1].key : item.field.column);
-        out.push(`${expr} AS "${label}"`);
+        // The label can be a client-supplied JSON key: always escape it as an identifier.
+        out.push(`${expr} AS "${label.replace(/"/g, '""')}"`);
       } else {
         out.push(this.buildEmbed(table, alias, info, item, query, pathPrefix, innerPredicates));
       }

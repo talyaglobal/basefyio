@@ -366,3 +366,11 @@ describe('unknown filter operator (#268)', () => {
     expect(() => parseQuery({ id: 'zz.1' })).toThrow(/Unknown operator "zz"/);
   });
 });
+
+describe('PostgREST builder — select label escaping', () => {
+  it('escapes a double quote in a JSON-path key so it cannot leave the AS "label"', () => {
+    const { sql } = build('users', { select: 'id,profile->>x"y' });
+    expect(sql).toContain('AS "x""y"');
+    expect(sql).not.toMatch(/AS "x"y"/);
+  });
+});
