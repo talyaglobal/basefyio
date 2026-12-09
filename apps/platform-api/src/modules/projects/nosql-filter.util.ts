@@ -139,6 +139,25 @@ function buildClauses(
     // Operator object: { field: { $gt: 5, $lt: 10 } }
     const ops = value as Record<string, unknown>;
 
+    // A nested object without operators ({ addr: { city: "Istanbul" } }) is the
+    // same filter as its dotted paths ({ "addr.city": "Istanbul" }). It used to
+    // reach the operator switch and fail on "city", and the editor kept showing
+    // every document (#317). Mixing operators and fields in one object is
+    // ambiguous and refused.
+    const opKeys = Object.keys(ops);
+    const fieldKeys = opKeys.filter((k) => !k.startsWith('$'));
+    if (key !== SELF && fieldKeys.length > 0) {
+      if (fieldKeys.length !== opKeys.length) {
+        throw new BadRequestException(
+          `Filter on "${key}" mixes operators and fields; use either { "${key}": { "$gt": 1 } } or { "${key}.field": value }`,
+        );
+      }
+      const flat: Record<string, unknown> = {};
+      for (const sub of fieldKeys) flat[`${key}.${sub}`] = ops[sub];
+      clauses.push(...buildClauses(flat, params, root, depth));
+      continue;
+    }
+
     for (const [op, opVal] of Object.entries(ops)) {
       switch (op) {
         case '$eq': {

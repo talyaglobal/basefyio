@@ -288,6 +288,7 @@ export function CollectionDocumentsPanel({
           // simple containment search not possible without knowing fields
           // Just try as raw JSON filter
           toast.error('Filter must be valid JSON, e.g. {"status": "active"}');
+          setDocs(null);
           setDataLoading(false);
           return;
         }
@@ -301,6 +302,9 @@ export function CollectionDocumentsPanel({
       if (!appliedFilter) onTotalChange?.(result.total);
       setSelectedDocs(new Set());
     } catch (err: any) {
+      // A refused filter must not leave the previous (unfiltered) list on screen,
+      // which reads as "the filter matched everything" (#317).
+      if (appliedFilter) setDocs(null);
       toast.error(err.message);
     } finally {
       setDataLoading(false);

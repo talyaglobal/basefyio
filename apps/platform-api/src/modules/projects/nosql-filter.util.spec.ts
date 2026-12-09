@@ -104,6 +104,19 @@ describe('buildNoSqlFilter — $like, $ilike, $all, $elemMatch (#176)', () => {
     expect(params).toEqual([8]);
   });
 
+  it('a nested object without operators filters like its dotted paths (#317)', () => {
+    expect(buildNoSqlFilter({ addr: { city: 'Istanbul' } })).toEqual(buildNoSqlFilter({ 'addr.city': 'Istanbul' }));
+    expect(buildNoSqlFilter({ addr: { geo: { zip: { $gt: 5 } } } })).toEqual({
+      where: "(data #>> '{addr,geo,zip}')::numeric > $1",
+      params: [5],
+    });
+  });
+
+  it('refuses an object that mixes operators and fields, and bad nested names', () => {
+    expect(() => buildNoSqlFilter({ addr: { city: 'x', $exists: true } })).toThrow(/mixes operators and fields/);
+    expect(() => buildNoSqlFilter({ addr: { "c'ity": 'x' } })).toThrow(/Invalid field name/);
+  });
+
   it('rejects malformed operands', () => {
     expect(() => buildNoSqlFilter({ tags: { $all: [] } })).toThrow('$all requires a non-empty array');
     expect(() => buildNoSqlFilter({ tags: { $elemMatch: {} } })).toThrow('$elemMatch requires a non-empty object');
