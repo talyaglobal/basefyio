@@ -21,6 +21,10 @@ export type StoragePolicyMode = (typeof STORAGE_POLICY_MODES)[number];
 export type AccessDecision = 'allow' | 'deny-anon' | 'deny-owner';
 export type AccessVerb = 'read' | 'delete' | 'overwrite' | 'move';
 
+/** Answer of the projects/:id/storage routes to an end user in an 'rls' project. */
+export const RLS_MODE_REFUSAL =
+  "This project authorises storage with database policies (storageAuthz 'rls'); use the storage/v1 API, which applies them.";
+
 /** How long one instance trusts its copy of a project's rules. */
 const CACHE_TTL_MS = 30_000;
 /** `statObject` fan-out width when a listing has to be filtered by owner. */
@@ -124,6 +128,33 @@ export class StorageAccessService {
   private readonly cache = new Map<string, { at: number; rows: StoragePolicy[] }>();
 
   constructor(private readonly prisma: PrismaService) {}
+
+  // ── Authorisation mode ──────────────────────────────────
+
+  /**
+   * Whether the project authorises storage with its own `storage.objects` policies
+   * (`storageAuthz = 'rls'`). Read fresh on every call: a switch to 'rls' must take
+   * effect at once. An unknown project counts as 'presets'; the routes 404 it later.
+   */
+  async isRlsProject(projectId: string): Promise<boolean> {
+    const row = await this.prisma.project.findUnique({
+      where: { id: projectId },
+      select: { storageAuthz: true },
+    });
+    return row?.storageAuthz === 'rls';
+  }
+
+  /**
+   * The projects/:id/storage routes only know the preset rules above. In an 'rls'
+   * project those rules are not the project's authorisation, so a caller they would
+   * have to judge (anon key, end-user token) is refused and pointed to storage/v1,
+   * which evaluates the project's policies. The service key and dashboard members
+   * are not judged by either engine and pass.
+   */
+  async assertPresetAuthz(caller: StorageCaller, projectId: string): Promise<void> {
+    if (isPrivileged(caller)) return;
+    if (await this.isRlsProject(projectId)) throw new ForbiddenException(RLS_MODE_REFUSAL);
+  }
 
   // ── Rules ───────────────────────────────────────────────
 

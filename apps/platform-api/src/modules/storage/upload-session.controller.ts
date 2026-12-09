@@ -25,7 +25,8 @@ import {
   UploadSessionView,
   readRawBody,
 } from './upload-session.service';
-import { storageCaller } from './storage-caller';
+import { StorageCaller, storageCaller } from './storage-caller';
+import { StorageAccessService } from './storage-access.service';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
 import { AuthenticatedKeyOnly, ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
@@ -54,7 +55,15 @@ export class UploadSessionController {
   constructor(
     private readonly sessions: UploadSessionService,
     private readonly activity: ProjectActivityService,
+    private readonly access: StorageAccessService,
   ) {}
+
+  /** The caller, once the project's storage authorisation mode admits it here (see StorageController). */
+  private async caller(req: Request, projectId: string): Promise<StorageCaller> {
+    const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
+    return caller;
+  }
 
   private sessionHeaders(res: Response, view: UploadSessionView): void {
     res.set({
@@ -75,7 +84,8 @@ export class UploadSessionController {
     @Res({ passthrough: true }) res: Response,
     @CurrentUser() user?: JwtPayload,
   ): Promise<UploadSessionView> {
-    const view = await this.sessions.createUploadSession(projectId, storageCaller(req), user?.sub, bucketName, body);
+    const caller = await this.caller(req, projectId);
+    const view = await this.sessions.createUploadSession(projectId, caller, user?.sub, bucketName, body);
     this.sessionHeaders(res, view);
     return view;
   }
@@ -89,7 +99,8 @@ export class UploadSessionController {
     @Req() req: Request,
     @CurrentUser() user?: JwtPayload,
   ): Promise<UploadSessionView[]> {
-    return this.sessions.listSessions(projectId, storageCaller(req), user?.sub, bucketName);
+    const caller = await this.caller(req, projectId);
+    return this.sessions.listSessions(projectId, caller, user?.sub, bucketName);
   }
 
   @Get(':sessionId')
@@ -102,7 +113,8 @@ export class UploadSessionController {
     @Res({ passthrough: true }) res: Response,
     @CurrentUser() user?: JwtPayload,
   ): Promise<UploadSessionView> {
-    const view = await this.sessions.getSession(projectId, storageCaller(req), user?.sub, bucketName, sessionId);
+    const caller = await this.caller(req, projectId);
+    const view = await this.sessions.getSession(projectId, caller, user?.sub, bucketName, sessionId);
     this.sessionHeaders(res, view);
     return view;
   }
@@ -117,7 +129,8 @@ export class UploadSessionController {
     @Res() res: Response,
     @CurrentUser() user?: JwtPayload,
   ): Promise<void> {
-    const view = await this.sessions.getSession(projectId, storageCaller(req), user?.sub, bucketName, sessionId);
+    const caller = await this.caller(req, projectId);
+    const view = await this.sessions.getSession(projectId, caller, user?.sub, bucketName, sessionId);
     this.sessionHeaders(res, view);
     res.status(200).end();
   }
@@ -134,6 +147,7 @@ export class UploadSessionController {
     @Res({ passthrough: true }) res: Response,
     @CurrentUser() user?: JwtPayload,
   ): Promise<UploadSessionView> {
+    const caller = await this.caller(req, projectId);
     const type = (contentType || '').split(';')[0].trim().toLowerCase();
     if (type !== CHUNK_CONTENT_TYPE && type !== 'application/octet-stream') {
       throw new UnsupportedMediaTypeException(`Send chunks as ${CHUNK_CONTENT_TYPE}`);
@@ -147,7 +161,7 @@ export class UploadSessionController {
     try {
       const view = await this.sessions.appendChunk(
         projectId,
-        storageCaller(req),
+        caller,
         user?.sub,
         bucketName,
         sessionId,
@@ -172,7 +186,8 @@ export class UploadSessionController {
     @Req() req: Request,
     @CurrentUser() user?: JwtPayload,
   ) {
-    const result = await this.sessions.complete(projectId, storageCaller(req), user?.sub, bucketName, sessionId);
+    const caller = await this.caller(req, projectId);
+    const result = await this.sessions.complete(projectId, caller, user?.sub, bucketName, sessionId);
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.STORAGE_OBJECT_UPLOADED,
@@ -192,7 +207,8 @@ export class UploadSessionController {
     @Req() req: Request,
     @CurrentUser() user?: JwtPayload,
   ): Promise<{ id: string; status: 'aborted' }> {
-    await this.sessions.abort(projectId, storageCaller(req), user?.sub, bucketName, sessionId);
+    const caller = await this.caller(req, projectId);
+    await this.sessions.abort(projectId, caller, user?.sub, bucketName, sessionId);
     return { id: sessionId, status: 'aborted' };
   }
 }

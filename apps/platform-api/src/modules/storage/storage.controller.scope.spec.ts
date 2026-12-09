@@ -240,6 +240,8 @@ describe('StorageController — handler behaviour', () => {
     const activity = { append: jest.fn().mockResolvedValue(undefined) };
     const access = {
       resolveMode: jest.fn().mockResolvedValue(null),
+      isRlsProject: jest.fn().mockResolvedValue(false),
+      assertPresetAuthz: jest.fn().mockResolvedValue(undefined),
       assertCanRead: jest.fn(),
       assertCanModifyAll: jest.fn().mockResolvedValue(undefined),
       initialMode: jest.fn().mockReturnValue(null),

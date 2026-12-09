@@ -192,6 +192,11 @@ const isPathList = (v: unknown): v is string[] =>
  * with an access rule (StoragePolicy, administered by StoragePolicyController)
  * which this controller enforces on download, render, list, delete and
  * overwrite. With no rule, nothing here changes.
+ *
+ * A project with storageAuthz 'rls' is authorised by its own storage.objects
+ * policies, which only storage/v1 evaluates: here an anon or end-user caller is
+ * refused (public buckets stay readable through download and render), and the
+ * service key and dashboard members work as before.
  */
 @Controller('projects/:projectId/storage')
 @UseGuards(JwtOrApiKeyGuard)
@@ -229,7 +234,9 @@ export class StorageController {
   async listBuckets(
     @Param('projectId') projectId: string,
     @CurrentUser() user?: JwtPayload,
+    @Req() req?: Request,
   ) {
+    await this.access.assertPresetAuthz(storageCaller(req), projectId);
     return this.storage.listBuckets(projectId, user?.sub);
   }
 
@@ -341,7 +348,9 @@ export class StorageController {
     @Param('bucketName') bucketName: string,
     @Body() body: { path: string },
     @CurrentUser() user?: JwtPayload,
+    @Req() req?: Request,
   ) {
+    await this.access.assertPresetAuthz(storageCaller(req), projectId);
     const result = await this.storage.createFolder(projectId, user?.sub, bucketName, body.path);
     await this.activity.append(projectId, {
       userId: user?.sub,
@@ -359,7 +368,9 @@ export class StorageController {
     @Param('bucketName') bucketName: string,
     @Body() body: { paths: string[] },
     @CurrentUser() user?: JwtPayload,
+    @Req() req?: Request,
   ) {
+    await this.access.assertPresetAuthz(storageCaller(req), projectId);
     const existing = await this.storage.findExistingObjects(
       projectId,
       user?.sub,
@@ -381,6 +392,7 @@ export class StorageController {
     if (!isPathList(body?.sources) || (body.destFolder !== undefined && typeof body.destFolder !== 'string')) {
       throw new BadRequestException('Send {"sources": [paths], "destFolder": "folder/"}; sources is a non-empty list of paths');
     }
+    await this.access.assertPresetAuthz(storageCaller(req), projectId);
     await this.access.assertCanModifyAll(
       storageCaller(req),
       projectId,
@@ -465,6 +477,7 @@ export class StorageController {
     const source = body.source.replace(/^\/+/, '');
     const destination = body.destination.replace(/^\/+/, '');
     const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
     const stat = this.statFn(projectId, user?.sub, bucketName);
     const existing = await stat(source);
     if (!existing) throw new NotFoundException(`Object "${source}" not found`);
@@ -498,6 +511,7 @@ export class StorageController {
     @Query('sortBy') sortBy?: string,
     @Query('order') order?: string,
   ) {
+    await this.access.assertPresetAuthz(storageCaller(req), projectId);
     const objects = await this.storage.listObjects(projectId, user?.sub, bucketName, prefix || '');
     const mode = await this.access.resolveMode(projectId, bucketName, prefix || '');
     const visible = await this.access.filterListing(
@@ -537,6 +551,12 @@ export class StorageController {
       throw new BadRequestException('Invalid object path: it must not be empty or contain ".." segments');
     }
     const caller = storageCaller(req);
+    try {
+      await this.access.assertPresetAuthz(caller, projectId);
+    } catch (err) {
+      await removeSpooled(file.path);
+      throw err;
+    }
 
     const release = uploadSlots.tryAcquire();
     if (!release) {
@@ -745,6 +765,18 @@ export class StorageController {
     objectPath: string,
   ): Promise<{ mode: StoragePolicyMode | null; cacheable: boolean; ruleless?: boolean }> {
     const caller = storageCaller(req);
+    if (!isPrivileged(caller) && (await this.access.isRlsProject(projectId))) {
+      // The project's storage.objects policies decide here, and only storage/v1 runs
+      // them; what stays open is what storage/v1 serves without them: a public bucket.
+      let isPublic = false;
+      try {
+        const { minioBucket } = await this.storage.resolveBucket(projectId, userId, bucketName);
+        isPublic = await this.storage.bucketIsPublic(minioBucket);
+      } catch {
+        isPublic = false;
+      }
+      if (!isPublic) throw new ForbiddenException('Bucket is private');
+    }
     const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
     if (mode) {
       // Anon is refused by both authenticated-read and owner-only; only an end user's owner tag needs the stat.
@@ -815,6 +847,7 @@ export class StorageController {
     }
     // A signed URL bypasses every later check, so the rule is applied when it is minted.
     const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
     const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
     if (!objectPath) throw new BadRequestException('path is required');
     // A URL for a missing object would only fail later, on the first use.
@@ -844,6 +877,7 @@ export class StorageController {
     if (!Array.isArray(paths) || paths.length === 0 || !paths.every((p) => typeof p === 'string' && isSafeObjectPath(p))) {
       throw new BadRequestException('Send {"paths": [...]}: a non-empty list of object paths without ".." segments');
     }
+    await this.access.assertPresetAuthz(storageCaller(req), projectId);
     await this.access.assertCanModifyAll(
       storageCaller(req),
       projectId,

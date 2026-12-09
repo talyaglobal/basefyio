@@ -84,6 +84,9 @@ function deps() {
   };
   const access = {
     resolveMode: jest.fn().mockResolvedValue(null),
+    // presets mode unless a case says otherwise; the rls cases live in storage.controller.rls-mode.spec.ts.
+    isRlsProject: jest.fn().mockResolvedValue(false),
+    assertPresetAuthz: jest.fn().mockResolvedValue(undefined),
     assertCanRead: jest.fn(),
     assertCanOverwrite: jest.fn(),
     assertCanWriteOver: jest.fn(function (this: any, ...args: any[]) {

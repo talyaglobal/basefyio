@@ -139,6 +139,7 @@ describe('StorageController (dashboard storage browser and REST API)', () => {
     const access = {
       resolveMode: jest.fn().mockResolvedValue(null),
       assertCanWriteOver: jest.fn().mockResolvedValue(undefined),
+      assertPresetAuthz: jest.fn().mockResolvedValue(undefined),
       initialMode: jest.fn((isPublic: boolean, requested: unknown) => initialBucketMode(isPublic, requested)),
       applyInitialRule: jest.fn(async (_p: string, _b: string, isPublic: boolean, requested: unknown) =>
         initialBucketMode(isPublic, requested),
