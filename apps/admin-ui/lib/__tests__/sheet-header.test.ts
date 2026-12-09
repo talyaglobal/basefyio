@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { detectHeaderRow, splitSheet } from '../sheet-header';
+import { detectHeaderRow, isSheetFileName, splitSheet } from '../sheet-header';
+
+describe('sheet file type (#301)', () => {
+  it('accepts spreadsheets and refuses everything else', () => {
+    expect(isSheetFileName('a.xlsx')).toBe(true);
+    expect(isSheetFileName('A.CSV')).toBe(true);
+    expect(isSheetFileName('old.xls')).toBe(true);
+    expect(isSheetFileName('photo.png')).toBe(false);
+    expect(isSheetFileName('xlsx')).toBe(false);
+  });
+});
 
 describe('sheet header detection (#323)', () => {
   it('skips a title line and a blank line above the table', () => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { splitSheet } from '@/lib/sheet-header';
+import { isSheetFileName, SHEET_FILE_ERROR, splitSheet } from '@/lib/sheet-header';
 import * as XLSX from 'xlsx';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -164,7 +164,12 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (file) setPending({ file, name: file.name.replace(/.(xlsx|xls|csv)$/i, '') });
+    if (!file) return;
+    if (!isSheetFileName(file.name)) {
+      toast.error(SHEET_FILE_ERROR);
+      return;
+    }
+    setPending({ file, name: file.name.replace(/\.(xlsx|xls|csv)$/i, '') });
   };
 
   const analyze = async () => {
@@ -312,6 +317,10 @@ export function BlueprintDetailView({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (!isSheetFileName(file.name)) {
+      toast.error(SHEET_FILE_ERROR);
+      return;
+    }
     setBusy(true);
     try {
       const sheets = await parseSheets(file);
@@ -334,6 +343,10 @@ export function BlueprintDetailView({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (!isSheetFileName(file.name)) {
+      toast.error(SHEET_FILE_ERROR);
+      return;
+    }
     try {
       // Every row (up to MAX_IMPORT_ROWS), not the sample the analysis used (#323).
       const sheets = await parseSheets(file, MAX_IMPORT_ROWS);

@@ -32,3 +32,10 @@ export function splitSheet(rows: unknown[][], maxRows: number): { headers: strin
   const body = rows.slice(at + 1).filter((r) => filled(r) > 0);
   return { headers, rows: body.slice(0, maxRows), capped: body.length > maxRows };
 }
+
+/** Sheet to App reads only .xlsx, .xls and .csv; anything else must be refused out loud (#301). */
+export function isSheetFileName(name: string): boolean {
+  return /\.(xlsx|xls|csv)$/i.test(name.trim());
+}
+
+export const SHEET_FILE_ERROR = 'Only .xlsx, .xls and .csv files can be imported.';
