@@ -471,7 +471,7 @@ export default function ProjectExportPage() {
                   <span title={b.takenAt && b.takenAt !== b.lastModified ? `Stored ${formatDateTime(b.lastModified)}` : undefined}>
                     taken {formatDateTime(b.takenAt ?? b.lastModified)}
                   </span>
-                  {b.kind === 'auto' && ' • daily backup, kept 7 days'}
+                  {b.kind === 'auto' && ' • daily backup, kept 14 days'}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">

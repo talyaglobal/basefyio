@@ -41,7 +41,7 @@ export default function BackupsDocs() {
       <ul>
         <li><strong>Nightly backups</strong> — taken automatically for every project; nothing to configure. The backup page of a project lists them with their health, including whether the newest one has been proven restorable.</li>
         <li><strong>Base backups and change archive</strong> — base backups run nightly and cover the whole database cluster, so they cannot be started per project. Changes are archived continuously between them.</li>
-        <li><strong>Retention</strong> — every kind of backup is kept 7 days, counted from the time the backup was taken, and older copies are removed on schedule. The backup page shows when each backup was taken. The recovery window is shown in the dashboard with its start, the point exact recovery reaches back to, the latest recoverable moment and the retention in days.</li>
+        <li><strong>Retention</strong> — nightly project backups and document-store backups are kept 14 days, counted from the time the backup was taken, and older copies are removed on schedule. The point-in-time recovery window is 7 days. The backup page shows when each backup was taken. The recovery window is shown in the dashboard with its start, the point exact recovery reaches back to, the latest recoverable moment and the retention in days.</li>
       </ul>
 
       <h2>Restore a backup</h2>

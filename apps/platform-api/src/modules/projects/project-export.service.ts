@@ -36,7 +36,7 @@ const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** Daily auto-backups live in their own bucket with a longer retention. */
 const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
-const AUTO_BACKUP_RETENTION_DAYS = 7;
+export const AUTO_BACKUP_RETENTION_DAYS = 14;
 
 @Injectable()
 export class ProjectExportService {

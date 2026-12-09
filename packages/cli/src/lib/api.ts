@@ -520,7 +520,7 @@ export class ApiClient {
     return data as { revoked: true };
   }
 
-  /** Manual exports (kept 24 h) and daily automatic backups (kept 7 days), newest first. */
+  /** Manual exports (kept 24 h) and daily automatic backups (kept 14 days), newest first. */
   async listBackups(projectId: string) {
     const { data } = await this.client.get(`/api/projects/${projectId}/backups`);
     return data as CloudBackupEntry[];

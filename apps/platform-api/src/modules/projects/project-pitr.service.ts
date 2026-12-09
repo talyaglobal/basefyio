@@ -440,7 +440,7 @@ export class ProjectPitrService {
   @Cron('0 2 * * *')
   async runDailyBaseBackups() {
     if (this.legacyLoopsOff('nightly pg_basebackup and per-project dumps')) {
-      // Old per-project dumps still age out under the same 7-day policy.
+      // Old per-project dumps still age out under the same retention policy.
       await this.pruneExpired();
       return;
     }

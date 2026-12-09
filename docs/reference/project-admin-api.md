@@ -747,7 +747,7 @@ then. The [CLI](./cli.md) wraps these routes as `basefyio backup create|status|d
 
 **Stored backups.** `GET …/backups` lists `{ objectKey, filename, size, lastModified, kind:
 "manual"|"auto", encrypted }`, newest first. Nightly backups (`auto`, 03:00 UTC, database, auth and
-configuration — not storage objects) are kept 7 days. Restore with
+configuration — not storage objects) are kept 14 days. Restore with
 
 ```json
 POST /api/projects/:id/backups/restore

@@ -87,13 +87,13 @@ describe('DocstoreBackupService', () => {
     process.env = { ...env };
   });
 
-  it('reads its settings: on by default, 7 days, at least one day', () => {
-    expect(readDocstoreBackupSettings({})).toEqual({ enabled: true, retentionDays: 7 });
+  it('reads its settings: on by default, 14 days, at least one day', () => {
+    expect(readDocstoreBackupSettings({})).toEqual({ enabled: true, retentionDays: 14 });
     expect(readDocstoreBackupSettings({ DOCSTORE_BACKUP_ENABLED: 'false', DOCSTORE_BACKUP_RETENTION_DAYS: '0' })).toEqual({
       enabled: false,
       retentionDays: 1,
     });
-    expect(readDocstoreBackupSettings({ DOCSTORE_BACKUP_RETENTION_DAYS: 'x' }).retentionDays).toBe(7);
+    expect(readDocstoreBackupSettings({ DOCSTORE_BACKUP_RETENTION_DAYS: 'x' }).retentionDays).toBe(14);
   });
 
   it('writes every collection in mongodump format and the manifest last', async () => {

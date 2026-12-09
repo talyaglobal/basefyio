@@ -246,7 +246,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d`}</co
       <h2>Backups</h2>
       <ul>
         <li><strong>Project export</strong> — Dashboard → project → Backup &amp; Export, or <code>POST /api/projects/:id/export</code>, produces a ZIP with the database dump, realm users and storage objects.</li>
-        <li><strong>Automatic daily backups</strong> — kept 7 days per project and restorable from the same page (<code>GET /api/projects/:id/backups</code>).</li>
+        <li><strong>Automatic daily backups</strong> — kept 14 days per project and restorable from the same page (<code>GET /api/projects/:id/backups</code>).</li>
         <li><strong>Point-in-time recovery</strong> — continuous WAL archiving with a seven-day window on Docker Compose; see <a href={`${REPO_DOCS}/ops/point-in-time-recovery.md`}>point-in-time-recovery.md</a> and <code>scripts/enable-pitr.sh</code>.</li>
         <li><strong>Off-site copies and restore checks</strong> — encrypted copies to your own S3 bucket and a weekly restore drill; see the <a href="/docs/backups">Backups page</a>.</li>
       </ul>

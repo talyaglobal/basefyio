@@ -6,7 +6,7 @@ every night into the platform object store, as files a stock `mongorestore --gzi
 
 What this covers, and what it does not:
 
-- One backup per night (02:30 UTC), kept 7 days (`DOCSTORE_BACKUP_RETENTION_DAYS`).
+- One backup per night (02:30 UTC), kept 14 days (`DOCSTORE_BACKUP_RETENTION_DAYS`).
 - Recovery is **operator-assisted**: an operator restores a run on request, with the steps below.
 - There is no self-service restore, no per-project restore tool and no point-in-time recovery;
   a restore brings back the state of one nightly run.

@@ -1306,7 +1306,7 @@ export interface CloudBackupItem {
   lastModified: string;
   /** When the backup itself was made. Absent from an older API. */
   takenAt?: string;
-  /** auto = scheduled daily backup (7-day retention); manual = user export (24h). */
+  /** auto = scheduled daily backup (14-day retention); manual = user export (24h). */
   kind?: 'manual' | 'auto';
   /** Stored encrypted at rest (BACKUP_ENCRYPT_LOCAL); restore decrypts transparently. */
   encrypted?: boolean;

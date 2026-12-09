@@ -232,7 +232,7 @@ export async function backupList(options: BackupListOptions) {
     console.log();
     console.log(
       chalk.gray(
-        `  ${entries.length} backup(s) — ${autoCount} automatic (kept 7 days), ${entries.length - autoCount} manual (kept 24 hours)`,
+        `  ${entries.length} backup(s) — ${autoCount} automatic (kept 14 days), ${entries.length - autoCount} manual (kept 24 hours)`,
       ),
     );
     console.log(chalk.gray('  Restore one:   basefyio restore <#n | filename | object key | latest[:auto|:manual]>'));

@@ -41,7 +41,7 @@ export interface ExportJobData {
   includeAuth: boolean;
   includeStorage: boolean;
   includeConfig: boolean;
-  /** Scheduled daily backup: artifact goes to the auto-backup bucket (7-day retention)
+  /** Scheduled daily backup: artifact goes to the auto-backup bucket (14-day retention)
    *  instead of the manual-export bucket (24h TTL). */
   autoBackup?: boolean;
 }

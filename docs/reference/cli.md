@@ -332,7 +332,7 @@ project's auth users, its storage objects and its configuration (each can be lef
 | `backup create` | Starts an export job, polls it every 2 seconds with its progress, then downloads the archive to `--out` or `<slug>-backup-<UTC yyyymmdd-hhmmss>.zip`. A generated name never overwrites an existing file; an explicit `--out` may. The download is written to `<file>.part` and renamed when complete. `--timeout` (minutes, default 60) bounds the wait. `--no-wait` prints the job id and returns. | `POST /api/projects/:id/export`, `GET /api/projects/:id/export/jobs/:jobId/status`, `GET /api/projects/:id/export/jobs/:jobId/download` |
 | `backup status <jobId>` | The job's state, progress, and archive name and size once completed. | `GET /api/projects/:id/export/jobs/:jobId/status` |
 | `backup download <jobId>` | Downloads a completed job's archive. The server keeps it for **24 hours**. | `GET /api/projects/:id/export/jobs/:jobId/download` |
-| `backup list` | The project's cloud backups, newest first, numbered `#1`, `#2`, …: the daily automatic backups (kept 7 days) and manual exports (kept 24 hours). `--kind` filters. | `GET /api/projects/:id/backups` |
+| `backup list` | The project's cloud backups, newest first, numbered `#1`, `#2`, …: the daily automatic backups (kept 14 days) and manual exports (kept 24 hours). `--kind` filters. | `GET /api/projects/:id/backups` |
 | `restore <target>` | Restores a backup into the project, or into a new project with `--new-project <name>` (in `--team`, default the project's team). | local archive: `POST /api/projects/import-export-zip` · cloud backup: `POST /api/projects/:id/backups/restore` |
 
 `<target>` is either a path to an existing local `.zip` file, or a cloud backup named by its

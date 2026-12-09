@@ -3,7 +3,7 @@ jest.mock('./project-archive-import.service', () => ({ ProjectArchiveImportServi
 jest.mock('../storage/storage.service', () => ({ StorageService: class {} }));
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Readable } from 'stream';
-import { ProjectExportService } from './project-export.service';
+import { AUTO_BACKUP_RETENTION_DAYS, ProjectExportService } from './project-export.service';
 
 /** #34: cloud backups can be downloaded, and manual exports deleted by members who may delete projects. */
 function build(role: string, objects: string[] = ['p1/export-1.zip']) {
@@ -69,13 +69,15 @@ describe('ProjectExportService cloud backups', () => {
   it('retention ages a copied backup from when it was taken (#289)', async () => {
     const now = Date.now();
     const iso = (ms: number) => new Date(ms).toISOString().replace(/[:.]/g, '-');
-    const old = `p1/1-auto-backup-a-${iso(now - 9 * 86_400_000)}.zip`;
+    const old = `p1/1-auto-backup-a-${iso(now - (AUTO_BACKUP_RETENTION_DAYS + 2) * 86_400_000)}.zip`;
     const fresh = `p1/2-auto-backup-a-${iso(now - 2 * 86_400_000)}.zip`;
+    // Older than the former 7-day window, inside the 14-day one: must be kept.
+    const middle = `p1/3-auto-backup-a-${iso(now - 10 * 86_400_000)}.zip`;
     const { svc, storage } = build('MEMBER');
     (storage as any).ensurePlatformBucket = jest.fn(async () => undefined);
     // Both copied an hour ago: lastModified alone would keep the old one.
     storage.listPlatformObjects.mockImplementation((async () =>
-      [old, fresh].map((name) => ({ name, size: 1, lastModified: new Date(now - 3_600_000) }))) as any);
+      [old, middle, fresh].map((name) => ({ name, size: 1, lastModified: new Date(now - 3_600_000) }))) as any);
     await svc.cleanupOldAutoBackups();
     expect(storage.removePlatformObject).toHaveBeenCalledTimes(1);
     expect(storage.removePlatformObject).toHaveBeenCalledWith('bf-platform-auto-backups', old);
