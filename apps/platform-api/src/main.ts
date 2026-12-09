@@ -98,6 +98,7 @@ async function bootstrap() {
     exposedHeaders: [
       'Content-Range',
       'X-Total-Count',
+      'X-Max-Rows',
       'Link',
       'Preference-Applied',
       'Location',
