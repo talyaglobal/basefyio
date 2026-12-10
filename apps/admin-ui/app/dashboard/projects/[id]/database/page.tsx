@@ -6,8 +6,8 @@
  * instantly callable as APIs via POST /rest/v1/rpc/{name}.
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
@@ -50,9 +50,11 @@ AS $$
   SELECT 'Hello, ' || name;
 $$;`;
 
-export default function DatabasePage() {
+function DatabasePageInner() {
   const { id } = useParams<{ id: string }>();
-  const [tab, setTab] = useState<Tab>('indexes');
+  // The table editor links straight to the project's policies.
+  const wanted = useSearchParams().get('tab');
+  const [tab, setTab] = useState<Tab>(wanted === 'policies' ? 'policies' : 'indexes');
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<any[]>([]);
   const [tables, setTables] = useState<string[]>([]);
@@ -480,5 +482,13 @@ export default function DatabasePage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function DatabasePage() {
+  return (
+    <Suspense fallback={null}>
+      <DatabasePageInner />
+    </Suspense>
   );
 }

@@ -1,11 +1,15 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { friendlyError } from '@/lib/network-error';
 import { friendlyDbError } from '@/lib/db-error';
+import { columnWidth } from '@/lib/column-widths';
+import { clampCell, nextCell, type CellPos } from '@/lib/grid-keys';
+import type { RlsPolicyTable } from '@/lib/rls-policies';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type {
   TableInfo,
@@ -48,6 +52,7 @@ import {
   RefreshCw,
   ScrollText,
   Search,
+  Shield,
   Table2,
   Trash2,
   X,
@@ -753,6 +758,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [addingRow, setAddingRow] = useState(false);
   const [newRow, setNewRow] = useState<Record<string, string>>({});
   const editRef = useRef<HTMLInputElement>(null);
+  // Keyboard navigation: one cell of the grid is in the tab order, arrows move it.
+  const [activeCell, setActiveCell] = useState<CellPos>({ row: 0, col: 0 });
+  const gridRef = useRef<HTMLTableElement>(null);
+  /** The cell to give focus back to once an editor closed by keyboard is gone. */
+  const focusCellRef = useRef<CellPos | null>(null);
 
   // ── Sidebar resize ────────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
@@ -1087,8 +1097,25 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     }
   }
 
+  // Row-level security state of the open table. Left out when it cannot be read.
+  const [rlsTables, setRlsTables] = useState<RlsPolicyTable[]>([]);
+  const [rlsReload, setRlsReload] = useState(0);
+  useEffect(() => {
+    if (!selected) return;
+    let cancelled = false;
+    api.projects
+      .dbPolicies(projectId)
+      .then((o) => { if (!cancelled) setRlsTables(o.tables); })
+      .catch(() => { if (!cancelled) setRlsTables([]); });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, selected, rlsReload]);
+  const policiesHref = `/dashboard/projects/${projectId}/database?tab=policies`;
+
   async function reloadTableData() {
     if (!selected) return;
+    setRlsReload((n) => n + 1);
     setDataLoading(true);
     try {
       const [cols, rows] = await Promise.all([
@@ -1152,6 +1179,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingCell]);
+
+  useEffect(() => {
+    const target = focusCellRef.current;
+    if (!target || editingCell || dataLoading) return;
+    focusCellRef.current = null;
+    gridRef.current?.querySelector<HTMLElement>(`[data-cell="${target.row}:${target.col}"]`)?.focus();
+  }, [editingCell, dataLoading, data]);
 
   async function reloadRows() {
     if (!selected) return;
@@ -1325,8 +1359,26 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   }
 
   function handleEditKeyDown(e: React.KeyboardEvent) {
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    e.preventDefault();
+    if (editingCell && data) {
+      focusCellRef.current = { row: editingCell.rowIdx, col: data.fields.findIndex((f) => f.name === editingCell.field) };
+    }
     if (e.key === 'Enter') commitEdit();
-    if (e.key === 'Escape') cancelEdit();
+    else cancelEdit();
+  }
+
+  function handleCellKeyDown(e: React.KeyboardEvent, pos: CellPos, field: string) {
+    if (e.altKey || e.shiftKey || !data) return;
+    if (e.key === 'Enter' || e.key === 'F2') {
+      e.preventDefault();
+      startEdit(pos.row, field);
+      return;
+    }
+    const next = nextCell(e.key, pos, data.rows.length, data.fields.length, e.ctrlKey || e.metaKey);
+    if (!next) return;
+    e.preventDefault();
+    gridRef.current?.querySelector<HTMLElement>(`[data-cell="${next.row}:${next.col}"]`)?.focus();
   }
 
   function startAddRow() {
@@ -1477,6 +1529,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   // The variable is kept named `filteredRows` because lots of JSX below
   // references it; renaming would touch many lines for no gain.
   const filteredRows = data?.rows;
+
+  const tabCell = clampCell(activeCell, data?.rows.length ?? 0, data?.fields?.length ?? 0);
+  const typeOf = (name: string) => {
+    const col = columns.find((c) => c.name === name);
+    return (col?.type === 'USER-DEFINED' && col.udtName ? col.udtName : col?.type) ?? '';
+  };
+  const columnWidths = (data?.fields ?? []).map((f) => columnWidth(f.name, typeOf(f.name)));
+  // Checkbox, row number and actions columns plus the data columns.
+  const gridWidth = columnWidths.reduce((sum, w) => sum + w, 40 + 56 + 44);
+  const selectedRls = selected && isPublicKey(selected) ? rlsTables.find((t) => t.name === nameOf(selected)) : undefined;
 
   if (loading) {
     return (
@@ -1748,13 +1810,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         <DropdownMenuTrigger asChild>
                           <button
                             onClick={(e) => e.stopPropagation()}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded opacity-0 transition-opacity group-hover:opacity-100 hover:bg-accent"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-accent"
                             title={t.kind === 'sql' ? 'Table options' : 'Collection options'}
+                            aria-label={`Options for ${t.label}`}
                           >
                             <MoreVertical className="h-3.5 w-3.5" />
                           </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuContent align="end" className="w-52">
                           {t.kind === 'sql' && !isPublicKey(t.name) ? (
                             // Rename, column edits and drop act on public tables only.
                             <DropdownMenuItem disabled>
@@ -1779,6 +1842,12 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               >
                                 <Pencil className="mr-2 h-3.5 w-3.5" />
                                 Rename table
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link href={policiesHref} prefetch={false}>
+                                  <Shield className="mr-2 h-3.5 w-3.5" />
+                                  Security policies
+                                </Link>
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 className="text-destructive focus:text-destructive"
@@ -1932,6 +2001,22 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       {data?.totalIsApprox ? '+' : ''} {data?.total === 1 ? 'row' : 'rows'}
                       {appliedFilter ? (data?.total === 1 ? ' matches' : ' match') : ''}
                     </Badge>
+                    {selectedRls && (
+                      <Link
+                        href={policiesHref}
+                        prefetch={false}
+                        title="Open row-level security policies"
+                        className={cn(
+                          'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium hover:bg-accent',
+                          selectedRls.rlsEnabled ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-400',
+                        )}
+                      >
+                        <Shield className="h-3 w-3" aria-hidden />
+                        {selectedRls.rlsEnabled
+                          ? `RLS on · ${selectedRls.policies.length} ${selectedRls.policies.length === 1 ? 'policy' : 'policies'}`
+                          : 'RLS off'}
+                      </Link>
+                    )}
                   </div>
                   <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0" data-tour="project-tables-grid-toolbar">
                     <Input
@@ -1989,7 +2074,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                       </div>
                     ) : (
-                      <div className="flex-1 overflow-auto relative">
+                      <div className="flex-1 overflow-auto relative [container-type:inline-size]">
                         {/* Bulk action bar */}
                         {selectedRows.size > 0 && (
                           <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-primary/10 px-4 py-2">
@@ -2003,7 +2088,19 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                             </Button>
                           </div>
                         )}
-                        <table className="w-full text-sm">
+                        <table
+                          ref={gridRef}
+                          role="grid"
+                          aria-label={`Rows of ${selected}`}
+                          className="table-fixed text-sm"
+                          style={{ width: gridWidth, minWidth: '100%' }}
+                        >
+                          <colgroup>
+                            <col style={{ width: 40 }} />
+                            <col style={{ width: 56 }} />
+                            {data?.fields?.map((f, i) => <col key={f.name} style={{ width: columnWidths[i] }} />)}
+                            <col style={{ width: 44 }} />
+                          </colgroup>
                           <thead className="sticky top-0 z-10" style={selectedRows.size > 0 ? { top: 41 } : undefined}>
                             <tr className="border-b bg-muted/50">
                               <th className="sticky left-0 z-[11] w-10 bg-muted/50 px-2 py-2 text-center">
@@ -2023,7 +2120,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                 return (
                                   <th
                                     key={f.name}
-                                    className="group/th whitespace-nowrap px-3 py-2 text-left text-xs font-medium"
+                                    className="group/th overflow-hidden whitespace-nowrap px-3 py-2 text-left text-xs font-medium"
                                   >
                                     <span className="flex items-center gap-1">
                                       {pkColumns.includes(f.name) && (
@@ -2033,7 +2130,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         type="button"
                                         onClick={() => toggleSort(f.name)}
                                         className={cn(
-                                          'inline-flex items-center gap-0.5 rounded px-0.5 hover:bg-accent transition-colors',
+                                          'inline-flex min-w-0 items-center gap-0.5 overflow-hidden rounded px-0.5 hover:bg-accent transition-colors',
                                           sortBy === f.name && 'text-primary',
                                         )}
                                         title={
@@ -2056,7 +2153,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       </span>
                                       <button
                                         onClick={() => setColumnPanelOpen(true)}
-                                        className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded opacity-0 group-hover/th:opacity-100 transition-opacity hover:bg-accent"
+                                        className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded opacity-0 group-hover/th:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-accent"
                                         title={`Edit columns`}
                                       >
                                         <Pencil className="h-3 w-3 text-muted-foreground" />
@@ -2161,7 +2258,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     <td className="px-2 py-1.5 text-center text-xs text-muted-foreground tabular-nums">
                                       {((data?.page ?? page) - 1) * (data?.limit ?? 50) + actualIdx + 1}
                                     </td>
-                                    {data?.fields?.map((f) => {
+                                    {data?.fields?.map((f, colIdx) => {
                                       const isEditing =
                                         editingCell?.rowIdx === actualIdx &&
                                         editingCell?.field === f.name;
@@ -2179,7 +2276,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                                 setEditError(null);
                                               }}
                                               onKeyDown={handleEditKeyDown}
-                                              onBlur={commitEdit}
+                                              onBlur={() => {
+                                                // Focus went elsewhere on purpose: do not pull it back.
+                                                focusCellRef.current = null;
+                                                void commitEdit();
+                                              }}
                                               aria-label={`Edit ${f.name}`}
                                               aria-invalid={!!editError}
                                               aria-describedby={editError ? 'cell-edit-error' : undefined}
@@ -2198,12 +2299,17 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         <td
                                           key={f.name}
                                           className={cn(
-                                            'max-w-[250px] truncate whitespace-nowrap px-3 py-1.5 font-mono text-xs',
+                                            'truncate whitespace-nowrap px-3 py-1.5 font-mono text-xs scroll-mx-12 scroll-my-12 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                                             !isPk && !isGen && 'cursor-pointer hover:bg-primary/5',
                                             (isPk || isGen) && 'text-muted-foreground',
                                           )}
                                           onDoubleClick={() => startEdit(actualIdx, f.name)}
-                                          title={isPk ? 'Primary key (read-only)' : isGen ? 'Generated by the database (read-only)' : 'Double-click to edit'}
+                                          data-cell={`${actualIdx}:${colIdx}`}
+                                          tabIndex={tabCell.row === actualIdx && tabCell.col === colIdx ? 0 : -1}
+                                          onFocus={() => setActiveCell({ row: actualIdx, col: colIdx })}
+                                          onKeyDown={(e) => handleCellKeyDown(e, { row: actualIdx, col: colIdx }, f.name)}
+                                          aria-readonly={isPk || isGen}
+                                          title={isPk ? 'Primary key (read-only)' : isGen ? 'Generated by the database (read-only)' : 'Double-click or press Enter to edit'}
                                         >
                                           {row[f.name] === null ? (
                                             <span className="text-muted-foreground italic">NULL</span>
@@ -2221,7 +2327,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       'sticky right-0 z-[1] px-1 py-0.5 text-right',
                                       isRowSelected ? 'bg-primary/5' : 'bg-card group-hover:bg-muted/30',
                                     )}>
-                                      <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                      <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                                         <Button
                                           variant="ghost"
                                           size="icon"
@@ -2242,6 +2348,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                   colSpan={(data?.fields?.length ?? 0) + 3}
                                   className="py-16 text-center"
                                 >
+                                  {/* Stays in view when the columns are wider than the screen. */}
+                                  <div className="sticky left-0 w-[100cqw]">
                                   {filterText ? (
                                     <p className="text-sm text-muted-foreground">No rows match your filter</p>
                                   ) : (
@@ -2265,6 +2373,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       <p className="text-xs text-muted-foreground mt-1">or drag and drop a CSV file here</p>
                                     </div>
                                   )}
+                                  </div>
                                 </td>
                               </tr>
                             ) : null}
