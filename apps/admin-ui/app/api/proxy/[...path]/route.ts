@@ -182,7 +182,10 @@ async function proxy(
       }
     }
 
-    const response = new NextResponse(responseBody, {
+    // These statuses may not carry a body: even an empty string makes the Response
+    // constructor throw, which turned a successful delete into "Backend unreachable".
+    const noBody = [204, 205, 304].includes(upstream.status);
+    const response = new NextResponse(noBody ? null : responseBody, {
       status: upstream.status,
       headers: {
         'content-type': upstreamCt || 'application/json',
