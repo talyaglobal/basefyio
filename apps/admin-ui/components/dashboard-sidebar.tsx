@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isBillingPath, isOrganizationPath } from '@/lib/dashboard-nav';
+import { showsAllOrganizations } from '@/lib/billing-summary';
 import { api } from '@/lib/api';
 import type { Team } from '@/lib/types';
 import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
@@ -162,7 +163,7 @@ export function DashboardSidebar({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? '';
-  const { teams } = useDashboard();
+  const { teams, viewTeamId } = useDashboard();
   const { on: orgUi, noun } = useOrgNoun();
   const team = teams.find((t) => t.id === activeTeamId) ?? null;
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>('open');
@@ -244,7 +245,11 @@ export function DashboardSidebar({
               isActive: isOrganizationPath,
             }
           : item.href === '/dashboard/billing'
-            ? { ...item, id: item.href, href: team ? orgPath(team, '/billing') : item.href }
+            ? {
+                ...item,
+                id: item.href,
+                href: team && !showsAllOrganizations(viewTeamId, teams.length) ? orgPath(team, '/billing') : item.href,
+              }
             : { ...item, id: item.href },
       )
     : ALL_NAV_ITEMS;

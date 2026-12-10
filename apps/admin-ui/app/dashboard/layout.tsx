@@ -333,6 +333,9 @@ export default function DashboardLayout({
     }
 
     if (accountStatus === 'FROZEN' && redirectTo) {
+      // The old address would show the all-organizations summary; the payment forms are on
+      // the active organization's own view.
+      if (redirectTo === '/dashboard/billing' && activeTeamId) setViewTeamId(activeTeamId);
       router.replace(redirectTo);
       if (!frozenRedirectToastShown.current) {
         frozenRedirectToastShown.current = true;
@@ -366,7 +369,7 @@ export default function DashboardLayout({
     } else {
       setBillingBanner(null);
     }
-  }, [billingData, pathname, router, teams, activeTeamId, featuresLoaded, features.organizations_ui]);
+  }, [billingData, pathname, router, teams, activeTeamId, featuresLoaded, features.organizations_ui, setViewTeamId]);
 
   const handleTeamChange = useCallback((id: string) => {
     setActiveTeamId(id);

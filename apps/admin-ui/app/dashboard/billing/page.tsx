@@ -10,6 +10,9 @@ import { Elements, CardElement, useStripe, useElements } from '@stripe/react-str
 import { toast } from 'sonner';
 import { api, type DowngradePreview, type SavedCards } from '@/lib/api';
 import { useDashboard, orgPath } from '../layout';
+import { AllOrganizationsBilling } from '@/components/all-organizations-billing';
+import { billingEntry, formatMoney, invoiceStatusLabel, isBillingActionQuery } from '@/lib/billing-summary';
+import { PageSkeleton } from '@/components/ui/skeleton';
 import {
   Dialog,
   DialogContent,
@@ -146,13 +149,6 @@ function formatNumber(n: number | null): string {
   return n.toLocaleString('en-US');
 }
 
-function formatMoney(cents: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: (currency || 'usd').toUpperCase(),
-  }).format((cents || 0) / 100);
-}
-
 function invoiceStatusBadge(status: string) {
   const normalized = (status || '').toLowerCase();
   if (normalized === 'paid') return 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400';
@@ -160,18 +156,6 @@ function invoiceStatusBadge(status: string) {
     return 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400';
   if (normalized === 'open' || normalized === 'draft') return 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400';
   return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
-}
-
-function invoiceStatusLabel(status: string) {
-  const normalized = (status || '').toLowerCase();
-  if (normalized === 'paid') return 'Paid';
-  if (normalized === 'payment_failed') return 'Payment Failed';
-  if (normalized === 'uncollectible') return 'Uncollectible';
-  if (normalized === 'unpaid') return 'Unpaid';
-  if (normalized === 'open') return 'Open';
-  if (normalized === 'draft') return 'Draft';
-  if (normalized === 'void') return 'Void';
-  return status || 'Unknown';
 }
 
 function UsageMeter({
@@ -413,7 +397,49 @@ function countryOptions(current: string): [string, string][] {
   return list;
 }
 
+/**
+ * /dashboard/billing follows the top bar: All organizations gets the summary. An organization
+ * address always shows that organization.
+ */
 export default function BillingPage() {
+  const { activeTeamId, viewTeamId, setViewTeamId, teams, features, featuresLoaded, refreshTeams } = useDashboard();
+  const searchParams = useSearchParams();
+  const pathname = usePathname() ?? '';
+  const onOwnAddress = pathname === '/dashboard/billing';
+  const action = isBillingActionQuery(searchParams);
+
+  // Without the organization pages the card and payment links stay on this address, and lose
+  // their query once handled: move the top bar to the organization they belong to.
+  const activeTeam = teams.find((t) => t.id === activeTeamId);
+  const hasOwnPage = features.organizations_ui && !!activeTeam?.publicId;
+  useEffect(() => {
+    if (onOwnAddress && action && viewTeamId === 'all' && featuresLoaded && !hasOwnPage) setViewTeamId(activeTeamId);
+  }, [onOwnAddress, action, viewTeamId, featuresLoaded, hasOwnPage, activeTeamId, setViewTeamId]);
+
+  const entry = onOwnAddress
+    ? billingEntry({ viewTeamId, activeTeamId, organizationCount: teams.length, action })
+    : 'organization';
+  if (entry === 'summary') return <AllOrganizationsBilling />;
+  if (entry === 'wait') {
+    return (
+      <div className="space-y-4">
+        <PageSkeleton rows={4} />
+        <div className="text-center">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => (viewTeamId === 'all' ? refreshTeams() : setViewTeamId(activeTeamId))}
+          >
+            Reload billing
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return <OrganizationBillingPage />;
+}
+
+function OrganizationBillingPage() {
   const { activeTeamId, refreshKey, teams, features, featuresLoaded } = useDashboard();
   const searchParams = useSearchParams();
   const router = useRouter();

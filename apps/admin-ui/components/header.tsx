@@ -11,6 +11,8 @@ import { clearTokens, stopProactiveRefresh, getRefreshToken, getIdToken } from '
 import { api } from '@/lib/api';
 import type { Project, ProjectListItem, Team, UserInfo } from '@/lib/types';
 import { useViewTeam } from '@/app/dashboard/layout';
+import { isBillingPath } from '@/lib/dashboard-nav';
+import { showsAllOrganizations } from '@/lib/billing-summary';
 import { Button } from '@/components/ui/button';
 import {
   Bell,
@@ -277,6 +279,12 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
     }
   }
 
+  function viewAllOrganizations() {
+    setViewTeamId('all');
+    // One organization's billing address keeps showing that organization, so leave it.
+    if (isBillingPath(pathname) && showsAllOrganizations('all', teams.length)) router.push('/dashboard/billing');
+  }
+
   async function handleCreateTeam() {
     if (!newTeamName.trim()) return;
     setCreatingTeam(true);
@@ -438,7 +446,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                   {/* All Teams option */}
                   <button
                     onClick={() => {
-                      setViewTeamId('all');
+                      viewAllOrganizations();
                       setDropdownOpen(false);
                     }}
                     className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
@@ -763,7 +771,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               Changelog
             </button>
             {[
-              { href: orgUi && activeTeam ? orgPath(activeTeam, '/billing') : '/dashboard/billing', label: 'Billing', Icon: CreditCard },
+              { href: orgUi && activeTeam && !showsAllOrganizations(viewTeamId, teams.length) ? orgPath(activeTeam, '/billing') : '/dashboard/billing', label: 'Billing', Icon: CreditCard },
               { href: '/dashboard/account/api-tokens', label: 'API Tokens', Icon: KeyRound },
               { href: '/dashboard/blueprints', label: 'Sheet to App', Icon: FileSpreadsheet },
               { href: '/dashboard/feedbacks', label: 'Feedbacks', Icon: MessageSquareText },
@@ -808,7 +816,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                   key={t.id}
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    if (t.id === 'all') setViewTeamId('all');
+                    if (t.id === 'all') viewAllOrganizations();
                     else { setViewTeamId(t.id); switchTeam(t.id); }
                   }}
                   className={cn(
