@@ -36,7 +36,9 @@ export default function DataEngineDocs() {
         the anon key under row-level security. <strong>Data Engine entities</strong> (this page) live in
         the document store, carry a declared field list, versions, soft delete and vector search, and
         need the service key: <em>New → Entity</em> creates them. A collection&apos;s name is not an
-        entity, so this API answers <code>503 Entity is not registered</code> for it.
+        entity, so this API answers <code>404 Entity &quot;…&quot; is not registered</code> for it. See{" "}
+        <Link href="/docs/document-stores">Collections vs Entities</Link> for a side-by-side comparison and
+        which one to pick.
       </p>
 
       <h2>Key Features</h2>

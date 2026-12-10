@@ -28,6 +28,7 @@ documented route stops existing.
 | [reference/supabase-auth-v1.md](./reference/supabase-auth-v1.md) | `/api/auth/v1/*` — the same identity system in GoTrue's shapes, for `@supabase/supabase-js` |
 | [reference/rest-api.md](./reference/rest-api.md) | `/api/rest/v1/:table`, `/api/rest/v1/rpc/:fn` — tables through the PostgREST query grammar |
 | [reference/collections-api.md](./reference/collections-api.md) | `/api/rest/v1/collections/*` — document collections |
+| [reference/document-stores.md](./reference/document-stores.md) | collections vs Data Engine entities — comparison and which to pick |
 | [reference/sql-api.md](./reference/sql-api.md) | `POST /api/sql/execute` — SQL with bound parameters |
 | [reference/realtime-api.md](./reference/realtime-api.md) | `/api/realtime/v1/stream`, realtime bindings |
 | [reference/storage-api.md](./reference/storage-api.md) | `/api/projects/:projectId/storage/*` — buckets and objects |

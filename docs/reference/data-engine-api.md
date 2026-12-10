@@ -17,9 +17,10 @@ A project has two document stores, and they do not share data:
   list, versions (`If-Match`), soft delete and vectors, and need the service key. The dashboard's
   *New → Entity* creates one.
 
-A collection is not an entity: calling this API with a collection's name answers `503 Entity is not
-registered`. Pick collections for client-side access with policies; pick entities for server-side
-records with a schema, versioning and vector search.
+A collection is not an entity: calling this API with a collection's name answers `404 Entity "<name>" is
+not registered`. Pick collections for client-side access with policies; pick entities for server-side
+records with a schema, versioning and vector search. The full comparison is in
+[document-stores.md](./document-stores.md).
 
 ## Authentication
 

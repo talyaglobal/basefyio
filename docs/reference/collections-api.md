@@ -5,6 +5,9 @@ database (one table per collection with a JSONB `data` column), queried with a
 MongoDB-flavoured filter language. Two route families serve them: a public, key-authenticated
 one for applications and an administrative one for creating and dropping collections.
 
+Collections are not Data Engine entities ([data-engine-api.md](./data-engine-api.md)): the two stores
+do not share data. [document-stores.md](./document-stores.md) compares them and says which to pick.
+
 ## Public routes (`/api/rest/v1/collections`)
 
 `apikey` header; anon key alone is the `anon` role, anon key + `Authorization: Bearer <user
