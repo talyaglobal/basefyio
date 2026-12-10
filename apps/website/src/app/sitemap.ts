@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getSiteUrlFromRequest } from "@/lib/site-url";
+import { getRequestOrigin, getSiteUrlFromRequest } from "@/lib/site-url";
 import { getAllPosts } from "@/lib/content/blog";
 import { COMPARISONS } from "@/lib/content/comparisons";
 import { USE_CASES } from "@/lib/content/use-cases";
@@ -19,6 +19,10 @@ import { docsUrl, statusUrl } from "@/lib/public-hosts";
  * docs, blog, comparison, use-case, glossary, and integration URLs are pulled
  * from their registries, so adding content never requires touching this file.
  * /cli-connect is deliberately absent — robots.txt disallows it.
+ *
+ * A sitemap may only list URLs of the host that serves it, and this app answers
+ * on three: the apex lists the marketing pages, docs.<apex> the docs and
+ * status.<apex> the status page. On localhost there is one host and one list.
  */
 /** Newest "Last updated" among the hand-reviewed comparisons, if any. */
 function latestComparisonDate(): Date | undefined {
@@ -100,6 +104,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  const host = new URL(await getRequestOrigin()).host;
+
   return [
     ...staticRoutes,
     ...docs,
@@ -109,5 +115,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...useCases,
     ...glossary,
     ...integrations,
-  ];
+  ].filter((entry) => new URL(entry.url).host === host);
 }

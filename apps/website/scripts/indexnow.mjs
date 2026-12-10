@@ -30,7 +30,7 @@ if (!sitemap.ok) {
   process.exit(1);
 }
 const xml = await sitemap.text();
-// Only URLs on this host; the sitemap also lists docs/status subdomains.
+// Only URLs on this host (docs and status have sitemaps of their own).
 const urlList = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
   .map((m) => m[1].trim().replace(/&amp;/g, "&"))
   .filter((u) => new URL(u).host === host);

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { aiCrawlerRules } from "@basefyio/geo";
-import { getSiteUrlFromRequest } from "@/lib/site-url";
+import { getRequestOrigin } from "@/lib/site-url";
 
 /**
  * robots.txt with an explicit Generative Engine Optimization (GEO) policy.
@@ -11,7 +11,8 @@ import { getSiteUrlFromRequest } from "@/lib/site-url";
  * wildcard rule is ever tightened. Generated from @basefyio/geo.
  */
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const base = await getSiteUrlFromRequest();
+  // Each public host names its own sitemap (see sitemap.ts).
+  const origin = await getRequestOrigin();
 
   const aiRules = aiCrawlerRules({ disallow: ["/cli-connect"] }).map((rule) => ({
     userAgent: rule.userAgent,
@@ -28,6 +29,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       },
       ...aiRules,
     ],
-    sitemap: `${base}/sitemap.xml`,
+    sitemap: `${origin}/sitemap.xml`,
   };
 }
