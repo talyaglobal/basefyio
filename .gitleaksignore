@@ -7,3 +7,6 @@ ddbba076acb6fcd1193f05becb22bb69155dd5ed:apps/website/src/lib/seo/json-ld.ts:gen
 2b7655104535dc62df537d5b0190c3bd3bfcaf2b:docs/reference/project-admin-api.md:generic-api-key:281
 # Made-up Stripe-shaped value in the audit redaction spec (it checks that such values are redacted), checked 2026-12-10.
 12c00a9fcc4ce00f73319440e6e4f3093ae035e0:apps/platform-api/src/common/audit/audit-changes.spec.ts:stripe-access-token:46
+# Made-up token and key in the flows secret-masking spec (it checks that such values are masked), checked 2026-12-11.
+3e783e88d4ec257d9280acdc9570b6baf1d2b026:apps/platform-api/src/modules/flows/flow-http-pinning.spec.ts:generic-api-key:126
+3e783e88d4ec257d9280acdc9570b6baf1d2b026:apps/platform-api/src/modules/flows/flow-http-pinning.spec.ts:generic-api-key:152
