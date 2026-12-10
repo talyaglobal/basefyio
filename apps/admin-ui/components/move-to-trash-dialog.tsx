@@ -53,6 +53,8 @@ export function MoveToTrashDialog({
   const [details, setDetails] = useState('');
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
+  // A parent's live preview branches go to the trash with it (#178); name them before the click.
+  const [branches, setBranches] = useState<{ id: string; branchName: string }[]>([]);
 
   useEffect(() => {
     if (open) {
@@ -60,6 +62,22 @@ export function MoveToTrashDialog({
       setDetails('');
       setTyped('');
     }
+  }, [open, project?.id]);
+
+  useEffect(() => {
+    setBranches([]);
+    if (!open || !project?.id) return;
+    let cancelled = false;
+    api.projects
+      .listBranches(project.id)
+      .then((rows) => {
+        if (!cancelled) setBranches(rows.map((b) => ({ id: b.id, branchName: b.branchName })));
+      })
+      // A branch itself, or a project the list cannot be read for: no warning to add.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [open, project?.id]);
 
   if (!project) return null;
@@ -101,6 +119,27 @@ export function MoveToTrashDialog({
             After {TRASH_RETENTION_HOURS} hours in trash, the database, files, users and settings of {project.name} cannot be
             recovered.
           </div>
+
+          {branches.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <p className="font-medium">
+                {branches.length === 1
+                  ? '1 preview branch is moved to trash with it:'
+                  : `${branches.length} preview branches are moved to trash with it:`}
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {branches.map((b) => (
+                  <li key={b.id} className="font-mono text-xs">
+                    {b.branchName}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs">Restoring the project later does not bring them back; each branch is restored on its own.</p>
+            </div>
+          )}
 
           <div className="space-y-2">
             <p className="text-sm font-semibold">Why are you deleting it? (optional)</p>

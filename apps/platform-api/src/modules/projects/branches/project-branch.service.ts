@@ -20,7 +20,8 @@ import { EntitlementKey } from '../../entitlement/entitlement-key';
 import { RealtimeEventsService } from '../../../common/realtime/realtime-events.service';
 import { envInt } from '../backups/backup-env';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from '../backups/dump-login';
-import { ALLOWED_EXTENSIONS } from '../project-database.service';
+import { ALLOWED_EXTENSIONS, ProjectDatabaseService } from '../project-database.service';
+import { SchemaDiff, diffSchemas, readSchemaSnapshot } from './branch-schema-diff';
 import { BRANCH_NAME_PATTERN, CreatePreviewBranchDto } from './dto/create-preview-branch.dto';
 import { BranchDataMode, BranchSyncStatus, previewBranchOf } from './preview-branch';
 
@@ -69,6 +70,7 @@ export class ProjectBranchService {
     private readonly entitlement: EntitlementService,
     private readonly activity: ProjectActivityService,
     private readonly realtime: RealtimeEventsService,
+    private readonly projectDb?: ProjectDatabaseService,
   ) {}
 
   get limitPerProject(): number {
@@ -396,6 +398,94 @@ export class ProjectBranchService {
     });
 
     return { message: 'Preview branch moved to trash' };
+  }
+
+  // ── Diff / reset (#178) ───────────────────────────────────────────────────
+
+  /**
+   * What the branch's schema adds, lacks or changes compared with its parent. Both sides are
+   * read in a READ ONLY transaction through each project's own login; nothing is written.
+   */
+  async schemaDiff(parentId: string, branchId: string, userId: string): Promise<SchemaDiff & { comparedAt: string }> {
+    if (!this.projectDb) throw new Error('ProjectDatabaseService is not wired');
+    await this.projectsService.findOne(parentId, userId);
+    const child = await this.prisma.project.findFirst({
+      where: { id: branchId, parentProjectId: parentId, status: { not: 'DELETED' } },
+      select: { id: true, status: true, branchSyncStatus: true },
+    });
+    if (!child) throw new NotFoundException('Preview branch not found');
+    if (child.status !== 'ACTIVE') {
+      throw new BadRequestException('The branch is not active; resume it to compare its schema');
+    }
+    if (child.branchSyncStatus === 'pending') {
+      throw new ConflictException('The branch is still being copied from its parent; compare it once the copy has finished');
+    }
+    const readOnly = (id: string) =>
+      this.projectDb!.withProjectDb(id, userId, async (c) => {
+        await c.query('BEGIN READ ONLY');
+        try {
+          return await readSchemaSnapshot(c);
+        } finally {
+          await c.query('ROLLBACK').catch(() => undefined);
+        }
+      });
+    const [parentSnap, branchSnap] = await Promise.all([readOnly(parentId), readOnly(branchId)]);
+    return { ...diffSchemas(parentSnap, branchSnap), comparedAt: new Date().toISOString() };
+  }
+
+  /**
+   * Reset a branch to its parent's current schema (and rows, for a full-data branch). Built only
+   * from the existing steps: the branch goes to the trash (restorable for the trash window) and a
+   * new branch with the same name and data mode is created from the parent. The parent is only
+   * read. The new branch has its own id, URL and keys. `confirm` must repeat the branch name.
+   */
+  async resetPreviewBranch(parentId: string, branchId: string, userId: string, confirm: string) {
+    await this.projectsService.findOne(parentId, userId);
+    const child = await this.prisma.project.findFirst({
+      where: { id: branchId, parentProjectId: parentId, status: { not: 'DELETED' } },
+      select: { id: true, branchName: true, branchDataMode: true, branchSyncStatus: true, status: true },
+    });
+    if (!child || !child.branchName) throw new NotFoundException('Preview branch not found');
+    if ((confirm ?? '').trim() !== child.branchName) {
+      throw new BadRequestException(`Type the branch name "${child.branchName}" to confirm the reset`);
+    }
+    if (child.status === 'PROVISIONING' || child.branchSyncStatus === 'pending') {
+      throw new ConflictException('The branch is still being created; reset it once the copy has finished');
+    }
+
+    // Everything createPreviewBranch would refuse is checked before the old branch is touched,
+    // so a reset never leaves the parent without the branch for a reason known up front.
+    const parent = await this.prisma.project.findUnique({ where: { id: parentId } });
+    if (!parent || parent.status === 'DELETED') throw new NotFoundException('Project not found');
+    if (parent.status !== 'ACTIVE') throw new BadRequestException('Only an active project can be branched');
+    if (parent.databaseType !== 'RELATIONAL') {
+      throw new BadRequestException('Preview branches are available for PostgreSQL projects only');
+    }
+    if (await this.prisma.projectInfrastructure.findUnique({ where: { projectId: parentId } })) {
+      throw new BadRequestException('Branching is not yet available for projects on a dedicated database');
+    }
+    await this.entitlement.assertCan(parentId, EntitlementKey.PROJECT_BRANCHES);
+    const dataMode: BranchDataMode = child.branchDataMode === 'full' ? 'full' : 'schema';
+    if (dataMode === 'full') {
+      const bytes = await this.databaseSize(parent);
+      if (bytes > this.maxDbBytesForFullCopy) {
+        throw new BadRequestException(
+          `The database is ${Math.round(bytes / 1024 / 1024)} MB; full-data branches are limited to ` +
+            `${Math.round(this.maxDbBytesForFullCopy / 1024 / 1024)} MB. Delete this branch and create a schema-only one instead.`,
+        );
+      }
+    }
+
+    await this.deletePreviewBranch(parentId, branchId, userId);
+    const created = await this.createPreviewBranch(parentId, userId, { name: child.branchName, dataMode });
+    await this.activity.append(parentId, {
+      userId,
+      kind: ProjectActivityKind.PROJECT_BRANCH_CREATED,
+      title: `Preview branch "${child.branchName}" reset from this project`,
+      detail: 'The previous branch is in the trash; the new one is being copied',
+      metadata: { previousBranchId: branchId, branchId: created.project.id, dataMode },
+    });
+    return { ...created, previousBranchId: branchId };
   }
 
   /** A branch stuck in "pending" was interrupted by a restart; say so instead of spinning forever. */

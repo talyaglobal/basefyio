@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { CheckCircle2, ExternalLink, GitBranch, Info, Loader2, Plus, Trash2, XCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, GitBranch, GitCompare, Info, Loader2, Plus, RotateCcw, Trash2, XCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { PreviewBranchListItem } from '@/lib/types';
 import { branchProgressStep } from '@/lib/branch-progress';
@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { formatDateTime } from '@/lib/format';
+import { BranchSchemaDiffDialog } from '@/components/branch-schema-diff-dialog';
 
 /** Same rule the API enforces (CreatePreviewBranchDto). */
 const BRANCH_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
@@ -82,6 +83,11 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
   // Seconds since "Create branch" was pressed; the dialog says what is happening meanwhile (#297).
   const [createElapsed, setCreateElapsed] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // #178: read-only schema comparison and reset-from-parent.
+  const [diffBranch, setDiffBranch] = useState<PreviewBranchListItem | null>(null);
+  const [resetBranch, setResetBranch] = useState<PreviewBranchListItem | null>(null);
+  const [resetTyped, setResetTyped] = useState('');
+  const [resetting, setResetting] = useState(false);
 
   const isBranch = !!project?.previewBranch;
   const isNoSql = project?.databaseType === 'NOSQL';
@@ -193,6 +199,23 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
     }
   }
 
+  async function confirmReset() {
+    if (!resetBranch || resetTyped.trim() !== resetBranch.branchName) return;
+    setResetting(true);
+    try {
+      await api.projects.resetBranch(projectId, resetBranch.id, resetTyped.trim());
+      toast.success(`Preview branch "${resetBranch.branchName}" reset — copying from this project now`);
+      setResetBranch(null);
+      setResetTyped('');
+      await load();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not reset the preview branch');
+      await load();
+    } finally {
+      setResetting(false);
+    }
+  }
+
   return (
     <section className="rounded-xl border bg-card p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -293,6 +316,29 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                           <Button
                             variant="outline"
                             size="sm"
+                            onClick={() => setDiffBranch(b)}
+                            disabled={b.syncStatus === 'pending' || b.status !== 'ACTIVE'}
+                            title="Compare this branch's schema with this project"
+                          >
+                            <GitCompare className="mr-2 h-3.5 w-3.5" />
+                            Diff
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setResetTyped('');
+                              setResetBranch(b);
+                            }}
+                            disabled={b.syncStatus === 'pending' || deletingId === b.id}
+                            title="Recreate this branch from this project's current schema"
+                            aria-label={`Reset ${b.branchName} from this project`}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
                             onClick={() => void deleteBranch(b)}
                             disabled={deletingId === b.id}
                             title="Move this branch to the trash"
@@ -317,6 +363,62 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
           </p>
         </>
       )}
+
+      <BranchSchemaDiffDialog
+        projectId={projectId}
+        branch={diffBranch}
+        onOpenChange={(open) => !open && setDiffBranch(null)}
+      />
+
+      <Dialog open={!!resetBranch} onOpenChange={(open) => !resetting && !open && setResetBranch(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset &quot;{resetBranch?.branchName}&quot; from this project?</DialogTitle>
+            <DialogDescription>
+              The branch is recreated from {project?.name ?? 'this project'}&apos;s current
+              {resetBranch?.dataMode === 'full' ? ' schema and data' : ' schema'}. Everything changed in the branch is
+              lost. The current branch moves to the trash (restorable for 24 hours) and the new one gets its own URL and
+              API keys. This project is only read.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="branch-reset-confirm">
+              Type <span className="font-semibold">{resetBranch?.branchName}</span> to confirm.
+            </Label>
+            <Input
+              id="branch-reset-confirm"
+              value={resetTyped}
+              onChange={(e) => setResetTyped(e.target.value)}
+              autoComplete="off"
+              autoFocus
+            />
+            {resetting && (
+              <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
+                Setting up the new branch takes 20 to 60 seconds; keep this window open.
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResetBranch(null)} disabled={resetting}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void confirmReset()}
+              disabled={resetting || resetTyped.trim() !== resetBranch?.branchName}
+            >
+              {resetting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Resetting…
+                </>
+              ) : (
+                'Reset branch'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => !creating && setDialogOpen(open)}>
         <DialogContent>

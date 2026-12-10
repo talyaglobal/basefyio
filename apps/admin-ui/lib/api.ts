@@ -637,6 +637,33 @@ export type ApiNotification = {
   createdAt: string;
 };
 
+export type BranchSchemaDiffCategory =
+  | 'tables'
+  | 'columns'
+  | 'constraints'
+  | 'indexes'
+  | 'views'
+  | 'functions'
+  | 'triggers'
+  | 'policies'
+  | 'enums'
+  | 'extensions';
+
+export type BranchSchemaDiff = {
+  identical: boolean;
+  summary: { added: number; removed: number; changed: number };
+  categories: Record<
+    BranchSchemaDiffCategory,
+    {
+      added: { key: string; definition: string }[];
+      removed: { key: string; definition: string }[];
+      changed: { key: string; parent: string; branch: string }[];
+      truncated: boolean;
+    }
+  >;
+  comparedAt: string;
+};
+
 export type FeedbackListItem = {
   id: string;
   userId: string;
@@ -1723,6 +1750,17 @@ export const api = {
     },
     deleteBranch(projectId: string, branchId: string) {
       return request<{ message: string }>(`/projects/${projectId}/branches/${branchId}`, { method: 'DELETE' });
+    },
+    /** Read-only schema comparison of a branch with its parent (#178). */
+    branchSchemaDiff(projectId: string, branchId: string) {
+      return request<BranchSchemaDiff>(`/projects/${projectId}/branches/${branchId}/schema-diff`);
+    },
+    /** Recreate a branch from its parent; the old branch goes to the trash. `confirm` repeats the branch name. */
+    resetBranch(projectId: string, branchId: string, confirm: string) {
+      return request<PreviewBranchCreateResponse & { previousBranchId: string }>(
+        `/projects/${projectId}/branches/${branchId}/reset`,
+        { method: 'POST', body: JSON.stringify({ confirm }) },
+      );
     },
 
     streamImportProgress(
