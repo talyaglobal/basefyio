@@ -45,7 +45,7 @@ export class RecommendationService {
     referenceQuery: string,
     limit = 5,
   ): Promise<RecommendedQuery[]> {
-    await this.ensureProjectAccess(userId, projectId);
+    if (!(await this.hasProjectAccess(userId, projectId))) return [];
 
     const embedding = await this.embeddingService.generateEmbedding(referenceQuery);
     if (!embedding) return [];
@@ -106,7 +106,7 @@ export class RecommendationService {
     referenceQuery: string,
     limit = 3,
   ): Promise<RecommendedPattern[]> {
-    await this.ensureTeamAccess(userId, teamId);
+    if (!(await this.hasTeamAccess(userId, teamId))) return [];
 
     const embedding = await this.embeddingService.generateEmbedding(referenceQuery);
     if (!embedding) return [];
@@ -160,6 +160,8 @@ export class RecommendationService {
    */
   async indexUserSession(userId: string, projectId: string): Promise<void> {
     try {
+      if (!(await this.hasProjectAccess(userId, projectId))) return;
+
       const bucket = Math.floor(Date.now() / SESSION_BUCKET_MS);
       const sessionKey = `emb:session:${userId}:${projectId}:${bucket}`;
 
@@ -207,19 +209,27 @@ export class RecommendationService {
       .slice(0, 300);
   }
 
-  private async ensureProjectAccess(userId: string, projectId: string): Promise<void> {
+  /**
+   * True when the project exists, is active and belongs to a team the caller
+   * is a member of. Non-throwing: callers return no results when false.
+   */
+  private async hasProjectAccess(userId: string, projectId: string): Promise<boolean> {
+    if (!userId || !projectId) return false;
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: 'ACTIVE' },
       select: { teamId: true },
     });
-    if (!project) return;
-    // Non-throwing: if no membership found, getSimilarQueries still returns []
+    if (!project) return false;
+    return this.hasTeamAccess(userId, project.teamId);
   }
 
-  private async ensureTeamAccess(userId: string, teamId: string): Promise<void> {
-    // Non-throwing: caller decides whether to surface results
-    await this.prisma.teamMember.findUnique({
+  /** True when the caller is a member of the team. Non-throwing. */
+  private async hasTeamAccess(userId: string, teamId: string): Promise<boolean> {
+    if (!userId || !teamId) return false;
+    const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
+      select: { userId: true },
     });
+    return !!membership;
   }
 }

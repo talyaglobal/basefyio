@@ -40,6 +40,7 @@ export interface SimilarityResult {
 
 export interface FindSimilarOptions {
   entityTypes?: EntityType[];
+  /** At least one of projectId / teamId is required; without either the search returns []. */
   projectId?: string;
   teamId?: string;
   /** Maximum cosine distance to include (default 0.5). Lower = stricter. */

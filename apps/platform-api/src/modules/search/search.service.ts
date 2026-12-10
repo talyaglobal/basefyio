@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmbeddingService } from '../embedding/embedding.service';
 import { VectorStoreService } from '../embedding/vector-store.service';
@@ -33,10 +33,11 @@ export class SearchService {
     entityTypes?: EntityType[];
     limit?: number;
   }): Promise<SearchResult[]> {
-    const { userId, query, projectId, entityTypes, limit = 20 } = opts;
+    const { userId, query, entityTypes, limit = 20 } = opts;
 
-    // Resolve teamId from user's active team if not provided
-    const teamId = opts.teamId ?? (await this.resolveTeamId(userId, projectId));
+    const scope = await this.resolveScope(userId, opts.projectId, opts.teamId);
+    if (!scope) return [];
+    const { projectId, teamId } = scope;
 
     // Run semantic search and keyword search in parallel
     const [semanticResults, keywordResults] = await Promise.all([
@@ -81,6 +82,8 @@ export class SearchService {
     },
   ): Promise<SimilarityResult[]> {
     if (!query || query.trim().length < 2) return [];
+    // Never search without a project or team scope.
+    if (!opts.projectId && !opts.teamId) return [];
 
     try {
       // Scope filter: join with embedding_records to get entity metadata
@@ -188,22 +191,54 @@ export class SearchService {
       }));
   }
 
-  private async resolveTeamId(
+  /**
+   * Resolve the search scope to a team the caller belongs to (and, when a
+   * project is named, a project of that team). Returns null when no scope
+   * can be resolved; throws when an explicitly named project or team is not
+   * accessible to the caller.
+   */
+  private async resolveScope(
     userId: string,
     projectId?: string,
-  ): Promise<string | undefined> {
+    teamId?: string,
+  ): Promise<{ projectId?: string; teamId: string } | null> {
+    if (!userId) return null;
+
     if (projectId) {
       const project = await this.prisma.project.findFirst({
-        where: { id: projectId },
-        select: { teamId: true },
+        where: { id: projectId, status: { not: 'DELETED' } },
+        select: { id: true, teamId: true },
       });
-      return project?.teamId;
+      if (!project || !(await this.isTeamMember(project.teamId, userId))) {
+        throw new NotFoundException('Project not found');
+      }
+      // A teamId that does not match the project's team narrows to nothing.
+      if (teamId && teamId !== project.teamId) return null;
+      return { projectId: project.id, teamId: project.teamId };
+    }
+
+    if (teamId) {
+      if (!(await this.isTeamMember(teamId, userId))) {
+        throw new ForbiddenException('Not a member of this team');
+      }
+      return { teamId };
     }
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { activeTeamId: true },
     });
-    return user?.activeTeamId ?? undefined;
+    const activeTeamId = user?.activeTeamId;
+    if (!activeTeamId) return null;
+    if (!(await this.isTeamMember(activeTeamId, userId))) return null;
+    return { teamId: activeTeamId };
+  }
+
+  private async isTeamMember(teamId: string, userId: string): Promise<boolean> {
+    const membership = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId } },
+      select: { userId: true },
+    });
+    return !!membership;
   }
 }

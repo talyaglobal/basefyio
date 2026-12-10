@@ -41,6 +41,10 @@ export class RagService {
     userQuery: string,
     context: AiContext,
   ): Promise<string> {
+    // Retrieval is project-scoped; without a (caller-verified) project there
+    // is nothing to retrieve.
+    if (!context.projectId) return '';
+
     try {
       const embedding = await this.embeddingService.generateEmbedding(userQuery);
       if (!embedding) return '';

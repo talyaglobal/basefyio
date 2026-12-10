@@ -83,6 +83,13 @@ export class VectorStoreService implements OnModuleInit {
       limit = 10,
     } = opts;
 
+    // Every search is scoped to a project or a team. A call without either
+    // returns nothing rather than searching all records.
+    if (!projectId && !teamId) {
+      this.logger.warn('findSimilar called without projectId or teamId; returning no results');
+      return [];
+    }
+
     const literal = toVectorLiteral(queryEmbedding);
 
     // Build the WHERE clause dynamically. We use numbered placeholders
