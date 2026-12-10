@@ -499,7 +499,10 @@ export class SupabaseAuthCompatService {
     } catch (err) {
       // The realm's password policy is enforced by Keycloak: a refused password is 422
       // weak_password naming the rule, not a 500 (#319).
-      const known = classifyKeycloakUserError(err);
+      const policies = await Promise.resolve()
+        .then(() => this.keycloak.getRealmPolicies(realm))
+        .catch(() => null);
+      const known = classifyKeycloakUserError(err, { password: body.password, passwordPolicy: policies?.passwordPolicy });
       if (known?.code === 'weak_password') throw new GoTrueError(422, 'weak_password', known.message, { reasons: ['policy'] });
       if (known?.status === 409) throw new ConflictException('Email already registered');
       if (known) throw new GoTrueError(400, 'validation_failed', 'Signup requires a valid email');

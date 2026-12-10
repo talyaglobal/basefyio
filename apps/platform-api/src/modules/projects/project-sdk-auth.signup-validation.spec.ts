@@ -97,6 +97,32 @@ describe('classifyKeycloakUserError (#319)', () => {
   });
 });
 
+describe('classifyKeycloakUserError: refusal that names no rule (#319)', () => {
+  const refused = { response: { status: 400 }, responseData: { errorMessage: 'Password policy not met' } };
+  const passwordPolicy = 'length(12) and upperCase(1) and digits(1) and specialChars(1)';
+
+  it.each([
+    ['Abcdefgh!jkl', 'Password must contain at least 1 digit'],
+    ['Abcdefgh1jkl', 'Password must contain at least 1 special character'],
+    ['abcdefgh1!kl', 'Password must contain at least 1 uppercase letter'],
+  ])('names the rule %s misses', (password, message) => {
+    expect(classifyKeycloakUserError(refused, { password, passwordPolicy })).toEqual({
+      status: 400,
+      code: 'weak_password',
+      message,
+    });
+  });
+
+  it('stays a weak_password when the rule cannot be told', () => {
+    expect(classifyKeycloakUserError(refused)?.code).toBe('weak_password');
+  });
+
+  it('does not blame the password for an unrelated 400', () => {
+    const other = { response: { status: 400 }, responseData: { errorMessage: 'Could not create user' } };
+    expect(classifyKeycloakUserError(other, { password: 'Abcdefgh1!kl', passwordPolicy })).toBeNull();
+  });
+});
+
 describe('ProjectSdkAuthService.signup', () => {
   it('never searches the realm for a missing email (that answered 409)', async () => {
     const { svc, keycloak } = build();

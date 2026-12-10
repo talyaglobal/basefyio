@@ -79,11 +79,33 @@ export interface KeycloakUserError {
   message: string;
 }
 
+/** The first rule of a realm password policy (`digits(1) and upperCase(1)`) that `password` misses. */
+function unmetPasswordRule(policy: string, password: string): string | null {
+  const rules: [string, RegExp | null, string][] = [
+    ['length', null, 'invalidPasswordMinLengthMessage'],
+    ['upperCase', /\p{Lu}/gu, 'invalidPasswordMinUpperCaseCharsMessage'],
+    ['lowerCase', /\p{Ll}/gu, 'invalidPasswordMinLowerCaseCharsMessage'],
+    ['digits', /\p{Nd}/gu, 'invalidPasswordMinDigitsMessage'],
+    ['specialChars', /[^\p{L}\p{Nd}]/gu, 'invalidPasswordMinSpecialCharsMessage'],
+  ];
+  for (const [name, chars, messageKey] of rules) {
+    const needed = new RegExp(`\\b${name}\\((\\d+)\\)`).exec(policy)?.[1];
+    if (!needed) continue;
+    const have = chars ? (password.match(chars) ?? []).length : password.length;
+    if (have < Number(needed)) return POLICY_MESSAGES[messageKey](needed);
+  }
+  return null;
+}
+
 /**
  * What a Keycloak user-create (or password-set) failure means for the caller,
  * or null when it is not the caller's input (Keycloak down, our credentials).
  */
-export function classifyKeycloakUserError(err: any): KeycloakUserError | null {
+export function classifyKeycloakUserError(
+  err: any,
+  /** What was sent, so a refusal that names no rule can still be explained. */
+  attempt?: { password?: string; passwordPolicy?: string },
+): KeycloakUserError | null {
   const status: number | undefined = err?.response?.status ?? err?.responseData?.status ?? err?.status;
   const data = err?.responseData ?? err?.response?.data ?? {};
   const key: string =
@@ -104,6 +126,14 @@ export function classifyKeycloakUserError(err: any): KeycloakUserError | null {
   if (status === 409) return { status: 409, code: 'user_already_exists', message: 'Email already registered' };
   if (status === 400 && /email/i.test(key)) {
     return { status: 400, code: 'validation_failed', message: 'email is not a valid address' };
+  }
+  // Creating a user with a refused password answers only "Password policy not met" (#319).
+  if (status === 400 || /password policy not met/i.test(key)) {
+    const rule = attempt?.password ? unmetPasswordRule(attempt.passwordPolicy ?? '', attempt.password) : null;
+    if (rule) return { status: 400, code: 'weak_password', message: rule };
+    if (/password policy not met/i.test(key)) {
+      return { status: 400, code: 'weak_password', message: "Password does not meet this project's password policy" };
+    }
   }
   return null;
 }

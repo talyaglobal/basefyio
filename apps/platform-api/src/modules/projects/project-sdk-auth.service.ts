@@ -161,7 +161,10 @@ export class ProjectSdkAuthService {
     } catch (err: any) {
       // The realm's password policy (uppercase, digits, ...) is enforced by Keycloak: name the
       // rule with a 400 instead of a 500 carrying Keycloak's text (#319).
-      const known = classifyKeycloakUserError(err);
+      const policies = await Promise.resolve()
+        .then(() => this.keycloak.getRealmPolicies(project.keycloakRealm))
+        .catch(() => null);
+      const known = classifyKeycloakUserError(err, { password: data.password, passwordPolicy: policies?.passwordPolicy });
       if (known?.status === 409) throw new ConflictException({ message: known.message, code: known.code });
       if (known) throw new BadRequestException({ message: known.message, code: known.code });
       this.logger.error(`Sign-up on ${projectId}: Keycloak refused the new user: ${err?.message ?? err}`);
