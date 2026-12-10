@@ -1,0 +1,142 @@
+---
+title: "What You Can Do With basefyio Now: From v1.2.1 to v5.3.0"
+description: "A tour of what has shipped since v1.2.1: realtime, Flows, an MCP server for AI agents, document data and vector search, deeper database and auth tools, and more."
+date: "2026-12-10"
+author: "basefyio Team"
+tags: ["release notes", "product update", "SQL", "realtime", "AI"]
+---
+
+Our last release post covered [v1.2.1](/blog/basefyio-v1-2-1-release-notes).
+basefyio is now at v5.3.0. Rather than walk through every version, this post
+groups the changes by what you can do today. The full history is in the
+changelog inside the dashboard.
+
+## Work with your database directly
+
+You can connect pgAdmin, DBeaver, DataGrip, TablePlus or `psql` to your project
+through the connection pooler, with the details on the Connection page.
+
+Inside the dashboard, the Database section manages indexes, triggers, functions
+and extensions, including `vector` and PostGIS. A function you write is callable
+over HTTP and through `rpc()` in the SDK. The SQL editor has cancel, format,
+query history and saved queries.
+
+When an application needs more than one login, you can create extra database
+roles with their own passwords and timeouts. **Advisors** scans a database for
+tables without row-level security, foreign keys without an index, unused indexes
+and similar problems, and shows a fix you can copy. It also lists slow
+statements once `pg_stat_statements` is enabled.
+
+Preview branches now offer a read-only schema diff against the parent and a
+reset from the parent. If you keep migrations in a connected GitHub repository,
+you can list them, do a dry run that is rolled back, and apply the files you
+select. Nothing runs on its own.
+
+## Build on a fuller data API
+
+The REST API supports upserts, `return=minimal` responses, large bulk inserts
+and an option to skip the exact row count. Owners and admins can expose schemas
+beyond `public` through the API.
+
+For document-shaped data there are collections and the Data Engine, both with
+filters, bulk operations and JSON export and import. The Data Engine also lets
+you restore soft-deleted documents and use optimistic concurrency with
+`If-Match`.
+
+Data Engine records can also carry vectors. Send your own, or have basefyio
+compute them from the text fields you choose and then search in plain language.
+Computing them with the platform key is included from the Pro plan; you can use
+your own embedding provider key instead. Search is exact, and a query that would
+scan more than 10,000 vectors is refused, so narrow it with a filter.
+
+## React to changes and automate work
+
+Realtime sends insert, update and delete events for the tables and collections
+you switch on:
+
+```ts
+const sub = bf.realtime.subscribe(
+  { table: "orders", event: "INSERT" },
+  (change) => console.log("new order:", change.new),
+);
+```
+
+Subscribers are checked against row-level security, a dropped stream can resume
+and replay recent events, and the Realtime page has a live event inspector.
+Writes made in the SQL editor are not broadcast.
+
+**Flows** run actions in the background, such as outbound HTTP requests. Start
+one by hand, on a cron schedule or from a signed webhook. Actions can use values
+like `{{input.x}}` and earlier step statuses, each HTTP action can set its own
+timeout, and every run shows what each step did.
+
+## Manage your users
+
+The Authentication section is now a full console: user details, active sessions
+you can revoke, multi-factor enrollment, lockout rules and password policy.
+Google and GitHub sign-in can return people straight to your app. If you prefer
+to send auth e-mails yourself, you can turn the platform's mail off for a
+project.
+
+Some features are opt-in and off until you turn them on: passkeys, bot
+protection with Cloudflare Turnstile or hCaptcha, single-use refresh tokens, and
+an `auth.users` table kept in sync with your users for foreign keys and sign-up
+triggers.
+
+## Handle files
+
+Storage has file previews, a grid view, upload progress with cancel, and
+per-bucket limits on file size and type. The API adds copy and rename, and
+`basefyio-js` can create signed upload URLs so someone without a key can upload
+one specific object. Downloads from public buckets send cache headers that a CDN
+or browser can use.
+
+## Connect AI agents and scripts
+
+basefyio runs an [MCP server](/docs/mcp) at
+`https://api.basefyio.com/api/mcp`. Claude Code, Cursor and other MCP clients
+connect with a scoped API token, and the token's permissions decide which tools
+the agent gets. A read-only SQL permission is enforced by the database itself.
+
+The same scoped tokens work for scripts, and you can create named secret keys
+per server or CI job and revoke them one at a time. The anon and service keys can
+be rotated.
+
+The assistant in the dashboard reads your real schema, checks the SQL it
+suggests before you run it, and asks before changing anything in Agent mode. It
+is included from the Pro plan, or you can add your own OpenAI, Google Gemini or
+Anthropic Claude key to a project on any plan.
+
+## Use your language
+
+Alongside the TypeScript and Python clients there are now Go, Dart (including
+Flutter) and Swift libraries in the repository. The three new ones cover auth,
+queries and storage; realtime and passkeys are not in them yet. `bf login` can
+give the CLI its own long-lived session, so signing out of the dashboard leaves
+the CLI signed in (accounts with an authenticator app keep a shared session). A
+Next.js starter app in `examples/nextjs-starter` shows sign-in, row-level
+security, file uploads and live refresh together.
+
+## Run your team and your projects
+
+Teams are now organizations with per-role permissions. Project logs can be
+searched, filtered and exported as CSV, audit logs record what changed, and
+Billing breaks usage down by project. Databases are backed up daily, backups are
+kept for 14 days, and you can download them. There is a
+[status page](https://status.basefyio.com) and a documentation site at
+[docs.basefyio.com](https://docs.basefyio.com).
+
+Moving from Supabase? The import brings over your schema and users, who keep
+their ids. Provide the source database password and they keep their passwords
+too.
+
+Running basefyio yourself? One installer lets you pick the release and
+components, upgrade with a backup first, roll back, and turn hosted AI off
+entirely. See the [self-hosting docs](/docs/self-hosting).
+
+## Start here
+
+New to basefyio? Follow the
+[getting started guide](/blog/getting-started-with-basefyio). Already building
+with it? Open Advisors on your busiest project, then try the MCP server with a
+read-only token.
