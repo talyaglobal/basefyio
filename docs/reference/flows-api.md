@@ -148,7 +148,7 @@ What a flow does not do (today, checked against `flows.service.ts`):
   and ignores proxy settings from the environment.
 - **Triggers / actions.** Only `manual`, `webhook`, `schedule`; only `log`, `http.request`, `sql.read`
   (read only: no write action). No database-change trigger, per-flow timeout (only per action, `timeoutMs`) or redirect setting.
-  The dashboard's Run button sends no input; `POST …/flows/:id/trigger` with `{ "input": … }` does.
+  The dashboard's Run button sends no input; its **Run with input** button takes an optional JSON value, as does `POST …/flows/:id/trigger` with `{ "input": … }`.
 
 ## Example
 

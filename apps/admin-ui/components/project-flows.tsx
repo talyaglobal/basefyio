@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
@@ -36,6 +37,7 @@ import {
   Pencil,
   Copy,
   KeyRound,
+  Braces,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
 import {
@@ -47,6 +49,7 @@ import {
   withoutHeader,
 } from '@/lib/flow-headers';
 import { bodyProblem, bodyText, withParsedBody } from '@/lib/flow-body';
+import { parseRunInput } from '@/lib/flow-input';
 
 const TRIGGER_TYPES: FlowTriggerType[] = ['manual', 'webhook', 'schedule'];
 const ACTION_TYPES: FlowActionType[] = ['log', 'http.request', 'sql.read'];
@@ -265,6 +268,9 @@ function FlowCard({
   const [runs, setRuns] = useState<FlowRun[] | null>(null);
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [inputOpen, setInputOpen] = useState(false);
+  const [inputText, setInputText] = useState('');
+  const runInput = parseRunInput(inputText);
   const triggerType = (flow.trigger?.type ?? 'manual') as FlowTriggerType;
   const nextRunAt = (flow as Flow & { nextRunAt?: string | null }).nextRunAt ?? null;
 
@@ -308,10 +314,10 @@ function FlowCard({
   };
 
   /** Queue a run, then report how it ended instead of "triggered" (#23). */
-  const run = async () => {
+  const run = async (input?: unknown) => {
     setBusy(true);
     try {
-      const queued = await api.flows.trigger(projectId, flow.id);
+      const queued = await api.flows.trigger(projectId, flow.id, input);
       setExpanded(true);
       const runId = queued?.runId;
       let finished: FlowRun | undefined;
@@ -366,6 +372,13 @@ function FlowCard({
     }
   };
 
+  const submitInput = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (runInput.error !== null) return;
+    setInputOpen(false);
+    void run(runInput.input);
+  };
+
   const toggleExpand = () => {
     const next = !expanded;
     setExpanded(next);
@@ -408,8 +421,18 @@ function FlowCard({
             <Switch checked={flow.enabled} onCheckedChange={toggleEnabled} disabled={busy} aria-label="Flow enabled" />
             <span className="text-xs text-muted-foreground">{flow.enabled ? 'Enabled' : 'Disabled'}</span>
           </div>
-          <Button size="sm" variant="outline" onClick={run} disabled={busy || !flow.enabled} data-tour={tourAnchors ? 'project-flows-run' : undefined}>
+          <Button size="sm" variant="outline" onClick={() => void run()} disabled={busy || !flow.enabled} data-tour={tourAnchors ? 'project-flows-run' : undefined}>
             {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1 h-3.5 w-3.5" />} Run
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setInputOpen(true)}
+            disabled={busy || !flow.enabled}
+            aria-label={`Run ${flow.name} with input`}
+            title="Run with input"
+          >
+            <Braces className="h-3.5 w-3.5" />
           </Button>
           <Button size="sm" variant="ghost" onClick={onEdit} disabled={busy} aria-label={`Edit ${flow.name}`}>
             <Pencil className="h-3.5 w-3.5" />
@@ -454,6 +477,45 @@ function FlowCard({
           </div>
         </div>
       )}
+
+      <Dialog open={inputOpen} onOpenChange={setInputOpen}>
+        <DialogContent className="max-w-lg">
+          <form onSubmit={submitInput} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Run {flow.name} with input</DialogTitle>
+              <DialogDescription>
+                Actions read the input as <code>{'{{input.name}}'}</code>. It is stored with the run, so do not put secrets in it.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-1.5">
+              <Label htmlFor={`flow-input-${flow.id}`}>Input (JSON, optional)</Label>
+              <Textarea
+                id={`flow-input-${flow.id}`}
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder={'{ "who": "world" }'}
+                rows={6}
+                spellCheck={false}
+                className="font-mono text-xs"
+                aria-invalid={runInput.error !== null}
+              />
+              {runInput.error !== null && (
+                <p role="alert" className="text-xs text-red-600">
+                  {runInput.error}
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setInputOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={runInput.error !== null}>
+                <Play className="mr-1 h-3.5 w-3.5" /> Run
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

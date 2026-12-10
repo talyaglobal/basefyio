@@ -96,8 +96,9 @@ export default function FlowsDocs() {
           The end of every run is also written to the project log (<code>flow.run_finished</code>).
         </li>
         <li>
-          <strong>Run now with an input.</strong> The dashboard&apos;s Run button sends no input. To record one, call the
-          trigger route with the service key:{' '}
+          <strong>Run now with an input.</strong> The dashboard&apos;s Run button sends no input. The{' '}
+          <strong>Run with input</strong> button (<code>{'{ }'}</code>) next to it takes an optional JSON value. From code,
+          call the trigger route with the service key:{' '}
           <code>{'POST /api/projects/:projectId/flows/:id/trigger'}</code> with <code>{'{ "input": { … } }'}</code>.
         </li>
         <li>
