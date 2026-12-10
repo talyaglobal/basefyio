@@ -26,6 +26,7 @@ import { BillingService } from './billing.service';
 import { UsageService } from './usage.service';
 import { ProjectCostService } from './project-cost.service';
 import { PayPalService } from './paypal.service';
+import { PayfyioService } from './payfyio.service';
 import { StripeService } from '../stripe/stripe.service';
 import { ObservabilityService } from '../observability/observability.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -36,6 +37,9 @@ const EMAIL_REPORTS_KEY = 'email_reports_config';
 
 /** How long a handled Stripe event id is remembered; Stripe retries for up to 3 days. */
 const WEBHOOK_SEEN_TTL_SECONDS = 3 * 24 * 60 * 60;
+
+/** Payfyio retries for about 70 hours; a handled event id is remembered for a week. */
+const PAYFYIO_SEEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 @Controller('billing')
 export class BillingController {
@@ -50,6 +54,7 @@ export class BillingController {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly paypal: PayPalService,
+    private readonly payfyio?: PayfyioService,
   ) {}
 
   @Get('plans')
@@ -353,6 +358,84 @@ export class BillingController {
   @Post('paypal/capture')
   async capturePayPal(@Req() req: any, @Body() body: { teamId: string; orderId: string }) {
     return this.billing.capturePayPalOrder(body.teamId, req.user.sub, body.orderId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('payfyio/config')
+  payfyioConfig() {
+    return { enabled: !!this.payfyio?.isEnabled() };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('invoices/:invoiceId/payfyio-session')
+  async createPayfyioInvoiceSession(@Req() req: any, @Param('invoiceId') invoiceId: string, @Body() body: { teamId: string }) {
+    return this.billing.createPayfyioInvoiceSession(body.teamId, req.user.sub, invoiceId);
+  }
+
+  /** A failed renewal or upgrade (no invoice row): whether Payfyio can pay it, and how much. */
+  @UseGuards(JwtAuthGuard)
+  @Get('payfyio/debt')
+  async payfyioDebt(@Req() req: any, @Query('teamId') teamId?: string) {
+    const userId = req.user.sub;
+    if (!teamId) teamId = await this.billing.getUserActiveTeamId(userId);
+    return this.billing.getPayfyioDebt(teamId!, userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('payfyio/debt-session')
+  async createPayfyioDebtSession(@Req() req: any, @Body() body: { teamId: string }) {
+    return this.billing.createPayfyioDebtSession(body.teamId, req.user.sub);
+  }
+
+  /**
+   * Payfyio webhook: signed over the raw body, no JWT. The event id is remembered
+   * only after it was handled, so a failed attempt is retried; concurrent or
+   * repeated deliveries are safe because settlement itself is idempotent.
+   */
+  @Post('payfyio/webhook')
+  @HttpCode(200)
+  async handlePayfyioWebhook(
+    @Req() req: RawBodyRequest<Request>,
+    @Headers('payfyio-signature') signature: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Record<string, unknown>> {
+    if (!this.payfyio?.isEnabled()) {
+      res.status(404);
+      return { error: 'Not available' };
+    }
+    if (!req.rawBody) {
+      res.status(400);
+      return { error: 'Missing raw body' };
+    }
+    const verified = this.payfyio.verifyWebhook(req.rawBody, signature);
+    if ('error' in verified) {
+      if (verified.error === 'stale') this.logger.warn('Payfyio webhook refused: signature older than 300 s (replay or clock skew)');
+      else this.logger.warn('Payfyio webhook refused: invalid signature');
+      res.status(400);
+      return { error: 'Webhook signature verification failed' };
+    }
+    const event = verified.event;
+    const seenKey = `payfyio:evt:${event.id}`;
+    try {
+      if (await this.redis.getClient().get(seenKey)) return { received: true, duplicate: true };
+    } catch (err: any) {
+      this.logger.warn(`Payfyio webhook de-duplication unavailable: ${err.message}`);
+    }
+
+    try {
+      const outcome = await this.billing.handlePayfyioEvent(event);
+      this.logger.log(`Payfyio webhook ${event.id} (${event.type}): ${outcome}`);
+    } catch (err: any) {
+      this.logger.error(`Payfyio webhook handler error for ${event.type} ${event.id}: ${err.message}`);
+      res.status(500);
+      return { error: 'Webhook handler failed; the delivery will be retried' };
+    }
+    try {
+      await this.redis.getClient().set(seenKey, '1', 'EX', PAYFYIO_SEEN_TTL_SECONDS);
+    } catch {
+      // Not remembered: a redelivery is handled again, and settlement is idempotent.
+    }
+    return { received: true };
   }
 
   @UseGuards(JwtAuthGuard, ManagementPermissionGuard)

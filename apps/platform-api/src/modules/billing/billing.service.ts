@@ -1,4 +1,4 @@
-import { randomInt } from 'crypto';
+import { createHash, randomInt } from 'crypto';
 import { isBeta, RELEASE_LABEL } from '../../common/utils/release-stage';
 import {
   Injectable,
@@ -16,6 +16,8 @@ import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
 import { QuickbooksService } from '../quickbooks/quickbooks.service';
 import { PayPalService } from './paypal.service';
+import { PAYFYIO_BLOCKING_STATUSES, PayfyioService, PayfyioWebhookEvent } from './payfyio.service';
+import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 import { ACADEMIC_DOMAINS } from './academic-domains';
 import { DEFAULT_PLANS, ENTERPRISE_CONTACT_EMAIL, ENTERPRISE_PLAN } from './default-plans';
 import { UsageService } from './usage.service';
@@ -60,6 +62,8 @@ export class BillingService implements OnModuleInit {
     private readonly quickbooks: QuickbooksService,
     private readonly paypal: PayPalService,
     private readonly usage?: UsageService,
+    private readonly payfyio?: PayfyioService,
+    private readonly alerts?: PlatformAlertsService,
   ) {}
 
   /** Fire-and-forget: push a paid sale to QuickBooks as a Sales Receipt. */
@@ -1430,6 +1434,7 @@ export class BillingService implements OnModuleInit {
         message: 'Add a card to pay your outstanding balance before moving to the Free plan.',
       });
     }
+    await this.refuseCardWhilePayfyioPays(teamId);
     const failed = (reason: string) =>
       new BadRequestException({
         statusCode: 400,
@@ -1804,6 +1809,8 @@ export class BillingService implements OnModuleInit {
     nextBillingDate.setDate(billingDayOfMonth);
     nextBillingDate.setHours(now.getHours(), 0, 0, 0);
 
+    if (amountDue > 0) await this.refuseCardWhilePayfyioPays(teamId);
+
     // Invoice exists as soon as the plan change is initiated (open → paid or unpaid).
     const upgradeInvoice = await this.prisma.invoice.create({
       data: {
@@ -2031,6 +2038,13 @@ export class BillingService implements OnModuleInit {
 
     for (const sub of byId.values()) {
       if (sub.lastRetryDate && sub.lastRetryDate >= startOfLocalDay) {
+        skipped++;
+        continue;
+      }
+      // A Payfyio checkout for this team is open or its payment is in flight: no card
+      // charge today, and no failure is recorded for it (null when Payfyio is off).
+      if (await this.payfyioHold(sub.teamId)) {
+        this.logger.log(`Recurring charge for team ${sub.teamId} skipped today: a Payfyio payment is open`);
         skipped++;
         continue;
       }
@@ -2360,6 +2374,7 @@ export class BillingService implements OnModuleInit {
     if (!pm) {
       throw new BadRequestException('No payment method on file. Please add a card first.');
     }
+    await this.refuseCardWhilePayfyioPays(teamId);
 
     const hasPendingUpgrade =
       sub.pendingPlanId != null &&
@@ -2488,8 +2503,36 @@ export class BillingService implements OnModuleInit {
     if (!BillingService.UNPAID.includes((inv.status || '').toLowerCase())) return 'Invoice is not payable';
     if (inv.amountDue - inv.amountPaid <= 0) return 'Invoice has nothing outstanding';
     // shortcut: a Stripe invoice (in_...) is re-synced from Stripe and would undo a PayPal payment; allow when Stripe invoices stop being synced.
-    if (inv.stripeInvoiceId?.startsWith('in_')) return 'This invoice is collected through Stripe and cannot be paid with PayPal';
+    if (inv.stripeInvoiceId?.startsWith('in_')) return 'This invoice is collected through Stripe and cannot be paid with another method';
     return null;
+  }
+
+  /**
+   * Marks an invoice paid outside the card flow (PayPal, Payfyio) and, as a
+   * successful card retry does, lifts the freeze and clears the failure
+   * counters. All writes share one transaction, so a retry after a partial
+   * failure completes the whole job. Returns false when the invoice was no
+   * longer unpaid (another request settled it); nothing is written then.
+   */
+  private async settleInvoicePaidExternally(
+    inv: { id: string; teamId: string; amountDue: number },
+    extra: { stripeInvoiceId?: string } = {},
+  ): Promise<boolean> {
+    const settled = await this.prisma.$transaction(async (tx) => {
+      const r = await tx.invoice.updateMany({
+        where: { id: inv.id, status: { in: BillingService.UNPAID } },
+        data: { status: 'paid', amountPaid: inv.amountDue, ...extra },
+      });
+      if (r.count === 0) return false;
+      await tx.team.updateMany({ where: { id: inv.teamId, accountStatus: 'FROZEN' }, data: { accountStatus: 'ACTIVE' } });
+      await tx.subscription.updateMany({
+        where: { teamId: inv.teamId, OR: [{ status: 'PAST_DUE' }, { firstFailureAt: { not: null } }] },
+        data: { status: 'ACTIVE', retryCount: 0, lastRetryDate: null, firstFailureAt: null },
+      });
+      return true;
+    });
+    if (settled) this.recordQbSale(inv.id);
+    return settled;
   }
 
   async createPayPalOrder(teamId: string, userId: string, invoiceId: string) {
@@ -2550,21 +2593,339 @@ export class BillingService implements OnModuleInit {
     // COMPLETED before our capture = an earlier attempt captured it and then failed to settle; settle now.
     if (status !== 'COMPLETED') throw new BadRequestException(`PayPal payment not completed (${status})`);
 
-    const settled = await this.prisma.invoice.updateMany({
-      where: { id: inv.id, status: { in: BillingService.UNPAID } },
-      data: { status: 'paid', amountPaid: inv.amountDue },
-    });
-    if (settled.count === 0) return { message: 'Invoice already paid', success: true };
-    this.recordQbSale(inv.id);
-
-    // As a successful Stripe retry does: lift the freeze and clear the failure counters.
-    await this.prisma.team.updateMany({ where: { id: teamId, accountStatus: 'FROZEN' }, data: { accountStatus: 'ACTIVE' } });
-    await this.prisma.subscription.updateMany({
-      where: { teamId, OR: [{ status: 'PAST_DUE' }, { firstFailureAt: { not: null } }] },
-      data: { status: 'ACTIVE', retryCount: 0, lastRetryDate: null, firstFailureAt: null },
-    });
+    if (!(await this.settleInvoicePaidExternally(inv))) return { message: 'Invoice already paid', success: true };
     this.logger.log(`Invoice ${inv.id} paid with PayPal for team ${teamId}`);
     return { message: 'Payment successful', success: true };
+  }
+
+  // ── Payfyio (hosted checkout, settled by webhook only) ─────────────────────
+
+  /** Redis marker: the team opened a Payfyio checkout; card paths look at it before charging. */
+  private static payfyioMarkerKey(teamId: string) {
+    return `payfyio:open:${teamId}`;
+  }
+  private static readonly PAYFYIO_MARKER_TTL_SECONDS = 2 * 24 * 60 * 60;
+  /** A checkout session lives 15 minutes; the cron leaves the team alone while it may still be paid. */
+  private static readonly PAYFYIO_SESSION_MS = 15 * 60 * 1000;
+  private static readonly PAYFYIO_GUARD_REDIS_MS = 500;
+  private static readonly PAYFYIO_GUARD_API_MS = 3000;
+
+  private get payfyioReturnUrl(): string {
+    const base = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    return `${base}/dashboard/billing?payfyio=return`;
+  }
+
+  private requirePayfyio(): PayfyioService {
+    if (!this.payfyio?.isEnabled()) throw new BadRequestException('Payfyio is not available');
+    return this.payfyio;
+  }
+
+  /**
+   * Called by the card paths before they charge. Returns:
+   * - 'paid_or_pending': a Payfyio payment for the team's open checkout is taken or in flight;
+   * - 'session_open': the checkout is younger than 15 minutes and not paid yet;
+   * - null: nothing known; the card path goes on exactly as without Payfyio.
+   * Payfyio disabled, no marker, Redis or Payfyio unreachable: null, with no further calls.
+   */
+  private async payfyioHold(teamId: string): Promise<'paid_or_pending' | 'session_open' | null> {
+    if (!this.payfyio?.isEnabled()) return null;
+    try {
+      const raw = await Promise.race([
+        this.redis.getClient().get(BillingService.payfyioMarkerKey(teamId)),
+        new Promise<null>((_, reject) => setTimeout(() => reject(new Error('timeout')), BillingService.PAYFYIO_GUARD_REDIS_MS).unref?.()),
+      ]);
+      if (!raw) return null;
+      const marker = JSON.parse(raw) as { orderId?: string; at?: number };
+      if (!marker?.orderId) return null;
+      const payments = await this.payfyio.listPayments(marker.orderId, BillingService.PAYFYIO_GUARD_API_MS);
+      if (payments.some((p) => PAYFYIO_BLOCKING_STATUSES.includes((p.status || '').toLowerCase()))) return 'paid_or_pending';
+      const young = typeof marker.at === 'number' && Date.now() - marker.at < BillingService.PAYFYIO_SESSION_MS;
+      if (young && payments.every((p) => (p.status || '').toLowerCase() === 'initiated')) return 'session_open';
+      return null;
+    } catch (e: any) {
+      this.logger.warn(`Payfyio check skipped for team ${teamId}: ${e.message}`);
+      return null;
+    }
+  }
+
+  /** User-initiated card charges are refused while a Payfyio payment for the same team is taken or in flight. */
+  private async refuseCardWhilePayfyioPays(teamId: string) {
+    if ((await this.payfyioHold(teamId)) === 'paid_or_pending') {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        code: 'payfyio_payment_pending',
+        message:
+          'A Payfyio payment for your balance is complete or still being processed. Wait a few minutes and refresh the page before paying again.',
+      });
+    }
+  }
+
+  /** Refuse a second checkout while a payment for the same order is taken or in flight. */
+  private async startPayfyioSession(teamId: string, orderId: string, amountCents: number, currency: string) {
+    const payfyio = this.requirePayfyio();
+    let payments;
+    try {
+      payments = await payfyio.listPayments(orderId);
+    } catch (e: any) {
+      this.logger.error(`Payfyio payment lookup failed for order ${orderId}: ${e.message}`);
+      throw new BadRequestException('Could not start the Payfyio payment. Please try again.');
+    }
+    if (payments.some((p) => PAYFYIO_BLOCKING_STATUSES.includes((p.status || '').toLowerCase()))) {
+      throw new BadRequestException(
+        'A Payfyio payment for this balance is already complete or in progress. Wait a few minutes and refresh the page.',
+      );
+    }
+    let sessionToken: string;
+    try {
+      ({ sessionToken } = await payfyio.createSessionToken({ amountCents, currency, orderId, returnUrl: this.payfyioReturnUrl }));
+    } catch (e: any) {
+      this.logger.error(`Payfyio session failed for order ${orderId}: ${e.message}`);
+      throw new BadRequestException('Could not start the Payfyio payment. Please try again.');
+    }
+    try {
+      await this.redis
+        .getClient()
+        .set(
+          BillingService.payfyioMarkerKey(teamId),
+          JSON.stringify({ orderId, at: Date.now() }),
+          'EX',
+          BillingService.PAYFYIO_MARKER_TTL_SECONDS,
+        );
+    } catch (e: any) {
+      // Without the marker the card paths cannot see this checkout; the webhook still alerts on a double payment.
+      this.logger.warn(`Payfyio marker not stored for team ${teamId}: ${e.message}`);
+    }
+    return { sessionToken, publicId: payfyio.publicId };
+  }
+
+  async createPayfyioInvoiceSession(teamId: string, userId: string, invoiceId: string) {
+    await this.assertTeamOwner(teamId, userId);
+    this.requirePayfyio();
+    const inv = await this.prisma.invoice.findUnique({ where: { id: invoiceId } });
+    const err = this.payableInvoiceError(inv, teamId);
+    if (err) throw new BadRequestException(err);
+    return this.startPayfyioSession(teamId, inv!.id, inv!.amountDue - inv!.amountPaid, inv!.currency);
+  }
+
+  /**
+   * The debt a failed renewal or failed upgrade leaves on the subscription (no invoice row
+   * exists for it), computed as outstandingBalance does. One order id per failure episode:
+   * renewal `r:<sub>:<yyyymmdd>`, upgrade `u:<sub>:<hash of plan and amount>:<yyyymmdd>`.
+   * Processor subscriptions are excluded, and an episode without firstFailureAt has no id.
+   */
+  private payfyioDebtOf(
+    sub: any,
+  ): { kind: 'renewal' | 'upgrade'; amountCents: number; currency: string; orderId: string } | null {
+    if (!sub || sub.stripeSubscriptionId || !sub.firstFailureAt) return null;
+    const day = new Date(sub.firstFailureAt).toISOString().slice(0, 10).replace(/-/g, '');
+    const pendingUpgrade: number = sub.pendingPlanId && (sub.pendingAmountDue ?? 0) > 0 ? sub.pendingAmountDue : 0;
+    if (pendingUpgrade) {
+      const h = createHash('sha256').update(`${sub.pendingPlanId}:${sub.pendingAmountDue}`).digest('hex').slice(0, 8);
+      return { kind: 'upgrade', amountCents: pendingUpgrade, currency: 'usd', orderId: `u:${sub.id}:${h}:${day}` };
+    }
+    const renewal =
+      sub.status === 'PAST_DUE' && (sub.plan?.priceMonthly ?? 0) > 0
+        ? this.withStudentDiscount(sub.plan.priceMonthly, sub.studentDiscountPercent)
+        : 0;
+    if (renewal > 0) return { kind: 'renewal', amountCents: renewal, currency: 'usd', orderId: `r:${sub.id}:${day}` };
+    return null;
+  }
+
+  async getPayfyioDebt(
+    teamId: string,
+    userId: string,
+  ): Promise<{ payable: boolean; kind?: 'renewal' | 'upgrade'; amountCents?: number; currency?: string }> {
+    await this.assertTeamOwner(teamId, userId);
+    if (!this.payfyio?.isEnabled()) return { payable: false };
+    const sub = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
+    const debt = this.payfyioDebtOf(sub);
+    return debt ? { payable: true, kind: debt.kind, amountCents: debt.amountCents, currency: debt.currency } : { payable: false };
+  }
+
+  async createPayfyioDebtSession(teamId: string, userId: string) {
+    await this.assertTeamOwner(teamId, userId);
+    this.requirePayfyio();
+    const sub = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
+    const debt = this.payfyioDebtOf(sub);
+    if (!debt) throw new BadRequestException('There is no failed renewal or upgrade payment to pay with Payfyio');
+    return this.startPayfyioSession(teamId, debt.orderId, debt.amountCents, debt.currency);
+  }
+
+  /** "25.00" (major units) -> 2500; null when it is not a plain amount. */
+  private static payfyioCents(amount: unknown): number | null {
+    if (typeof amount !== 'string' || !/^\d+(\.\d{1,2})?$/.test(amount.trim())) return null;
+    return Math.round(Number(amount.trim()) * 100);
+  }
+
+  /** Money was (or may have been) taken that this system did not apply, or was refunded: tell the operators. */
+  private async alertPayfyio(paymentId: string | undefined, title: string, data: PayfyioWebhookEvent['data']) {
+    // raise() swallows its own errors, so the facts are logged as well.
+    this.logger.error(
+      `Payfyio alert: ${title} (payment ${paymentId ?? 'unknown'}, order ${data?.orderId ?? 'unknown'}, amount ${data?.amount ?? '?'} ${data?.currency ?? ''})`,
+    );
+    // kind is VarChar(60) and deduped per hour: one kind per payment.
+    const digest = createHash('sha256').update(paymentId ?? JSON.stringify(data ?? {})).digest('hex').slice(0, 16);
+    await this.alerts?.raise({
+      kind: `payfyio:${digest}`,
+      severity: 'critical',
+      title,
+      detail: 'Check this payment in the Payfyio dashboard; it may need a refund or a manual settlement.',
+      metadata: { provider: 'payfyio', paymentId, orderId: data?.orderId, amount: data?.amount, currency: data?.currency },
+    });
+  }
+
+  /**
+   * Applies a verified Payfyio webhook event. Throws only for failures worth a
+   * redelivery (database errors); every other outcome is final.
+   */
+  async handlePayfyioEvent(event: PayfyioWebhookEvent): Promise<string> {
+    const data = event.data ?? {};
+    switch (event.type) {
+      case 'payment.succeeded':
+        return this.handlePayfyioPaymentSucceeded(data);
+      case 'payment.failed':
+        this.logger.warn(`Payfyio payment ${data.paymentId} failed for order ${data.orderId}`);
+        return 'logged';
+      case 'refund.completed':
+        await this.alertPayfyio(data.paymentId, `Payfyio refund completed for order ${data.orderId}`, data);
+        return 'alerted';
+      case 'payment.canceled':
+        await this.alertPayfyio(data.paymentId, `Payfyio payment canceled for order ${data.orderId}`, data);
+        return 'alerted';
+      default:
+        this.logger.debug(`Unhandled Payfyio event: ${event.type}`);
+        return 'ignored';
+    }
+  }
+
+  private async payfyioApplied(marker: string): Promise<boolean> {
+    return !!(await this.prisma.invoice.findUnique({ where: { stripeInvoiceId: marker }, select: { id: true } }));
+  }
+
+  private async forgetPayfyioMarker(teamId: string) {
+    await this.redis.del(BillingService.payfyioMarkerKey(teamId)).catch(() => undefined);
+  }
+
+  private async handlePayfyioPaymentSucceeded(data: NonNullable<PayfyioWebhookEvent['data']>): Promise<string> {
+    const { paymentId, orderId } = data;
+    if (!paymentId || !orderId) {
+      await this.alertPayfyio(paymentId, 'Payfyio payment without a payment or order id', data);
+      return 'alerted';
+    }
+    const marker = `payfyio_${paymentId}`;
+    const cents = BillingService.payfyioCents(data.amount);
+    const currency = (data.currency || '').toUpperCase();
+
+    if (/^[ru]:/.test(orderId)) return this.settlePayfyioDebt(orderId, marker, cents, currency, data);
+
+    const inv = await this.prisma.invoice.findUnique({ where: { id: orderId } });
+    if (!inv) {
+      await this.alertPayfyio(paymentId, `Payfyio payment for unknown order ${orderId}`, data);
+      return 'alerted';
+    }
+    // The same payment delivered again after it settled this invoice.
+    if (inv.stripeInvoiceId === marker) return 'duplicate';
+    const err = this.payableInvoiceError(inv, inv.teamId);
+    if (err) {
+      await this.alertPayfyio(paymentId, `Payfyio payment for invoice ${inv.id} not applied: ${err}`, data);
+      return 'alerted';
+    }
+    if (cents !== inv.amountDue - inv.amountPaid || currency !== inv.currency.toUpperCase()) {
+      await this.alertPayfyio(paymentId, `Payfyio payment for invoice ${inv.id} does not match the amount due`, data);
+      return 'alerted';
+    }
+    // The marker only fills an empty column; an existing reference is kept.
+    const settled = await this.settleInvoicePaidExternally(inv, inv.stripeInvoiceId ? {} : { stripeInvoiceId: marker });
+    if (!settled) {
+      if (await this.payfyioApplied(marker)) return 'duplicate';
+      await this.alertPayfyio(paymentId, `Invoice ${inv.id} was paid by another route before the Payfyio payment`, data);
+      return 'alerted';
+    }
+    await this.forgetPayfyioMarker(inv.teamId);
+    this.logger.log(`Invoice ${inv.id} paid with Payfyio for team ${inv.teamId}`);
+    return 'settled';
+  }
+
+  /** A failed renewal or upgrade paid with Payfyio: applied only if the debt is still the one the checkout was opened for. */
+  private async settlePayfyioDebt(
+    orderId: string,
+    marker: string,
+    cents: number | null,
+    currency: string,
+    data: NonNullable<PayfyioWebhookEvent['data']>,
+  ): Promise<string> {
+    const subId = orderId.split(':')[1] || '';
+    const sub: any = subId
+      ? await this.prisma.subscription.findUnique({ where: { id: subId }, include: { plan: true } })
+      : null;
+    const debt = this.payfyioDebtOf(sub);
+    if (!debt || debt.orderId !== orderId || cents !== debt.amountCents || currency !== debt.currency.toUpperCase()) {
+      if (await this.payfyioApplied(marker)) return 'duplicate';
+      await this.alertPayfyio(data.paymentId, `Payfyio payment for ${orderId} does not match what is owed now`, data);
+      return 'alerted';
+    }
+
+    const now = new Date();
+    const nextBillingDate = new Date(now);
+    nextBillingDate.setMonth(nextBillingDate.getMonth() + 1);
+    nextBillingDate.setDate(sub.billingDayOfMonth || now.getDate());
+    // As retryPayment's success paths, except lastRetryDate: set to now so the
+    // renewal job cannot also charge the card on the same day.
+    const common = {
+      status: 'ACTIVE' as const,
+      currentPeriodStart: now,
+      currentPeriodEnd: nextBillingDate,
+      nextBillingDate,
+      retryCount: 0,
+      lastRetryDate: now,
+      firstFailureAt: null,
+    };
+    const guard =
+      debt.kind === 'upgrade'
+        ? { id: sub.id, firstFailureAt: sub.firstFailureAt, pendingPlanId: sub.pendingPlanId, pendingAmountDue: sub.pendingAmountDue }
+        : { id: sub.id, firstFailureAt: sub.firstFailureAt, pendingPlanId: null };
+    const update =
+      debt.kind === 'upgrade'
+        ? {
+            ...common,
+            planId: sub.pendingPlanId,
+            pendingPlanId: null,
+            pendingAmountDue: null,
+            billingDayOfMonth: sub.billingDayOfMonth || now.getDate(),
+          }
+        : common;
+
+    const invoiceId = await this.prisma.$transaction(async (tx) => {
+      // Guarded on the exact failure episode: a card payment or a second delivery
+      // in between finds it changed and writes nothing.
+      const r = await tx.subscription.updateMany({ where: guard, data: update });
+      if (r.count === 0) return null;
+      const inv = await tx.invoice.create({
+        data: {
+          teamId: sub.teamId,
+          stripeInvoiceId: marker,
+          amountDue: debt.amountCents,
+          amountPaid: debt.amountCents,
+          currency: debt.currency,
+          status: 'paid',
+          periodStart: now,
+          periodEnd: nextBillingDate,
+          retryCount: 0,
+        },
+      });
+      await tx.team.updateMany({ where: { id: sub.teamId, accountStatus: 'FROZEN' }, data: { accountStatus: 'ACTIVE' } });
+      return inv.id;
+    });
+    if (!invoiceId) {
+      if (await this.payfyioApplied(marker)) return 'duplicate';
+      await this.alertPayfyio(data.paymentId, `${orderId} was settled by another route before the Payfyio payment`, data);
+      return 'alerted';
+    }
+    this.recordQbSale(invoiceId);
+    await this.forgetPayfyioMarker(sub.teamId);
+    this.logger.log(`Failed ${debt.kind} paid with Payfyio for team ${sub.teamId}`);
+    return 'settled';
   }
 
   /**

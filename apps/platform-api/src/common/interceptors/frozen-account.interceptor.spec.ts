@@ -34,6 +34,24 @@ describe('FrozenAccountInterceptor', () => {
     expect(isFrozenAllowedPath('/api/teamsx')).toBe(false);
   });
 
+  it('keeps every PayPal and Payfyio payment path reachable for a frozen account', async () => {
+    const { interceptor, findUnique } = makeInterceptor('FROZEN');
+    for (const path of [
+      '/api/billing/paypal/config',
+      '/api/billing/invoices/inv1/paypal-order',
+      '/api/billing/paypal/capture',
+      '/api/billing/payfyio/config',
+      '/api/billing/invoices/inv1/payfyio-session',
+      '/api/billing/payfyio/debt',
+      '/api/billing/payfyio/debt-session',
+      '/api/billing/payfyio/webhook',
+    ]) {
+      expect(isFrozenAllowedPath(path)).toBe(true);
+      await interceptor.intercept(makeContext({ path, user: { sub: 'u1' } }), next);
+    }
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
   it('refuses everything else for a frozen account, with the code the dashboard knows', async () => {
     const { interceptor } = makeInterceptor('FROZEN');
     await expect(interceptor.intercept(makeContext({ path: '/api/projects', user: { sub: 'u1' } }), next)).rejects.toMatchObject({

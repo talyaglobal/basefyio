@@ -4,6 +4,8 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { BillingController } from './billing.controller';
 import { BillingService } from './billing.service';
 import { PayPalService } from './paypal.service';
+import { PayfyioService } from './payfyio.service';
+import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 import { UsageService } from './usage.service';
 import { QuotaService } from './quota.service';
 import { ProjectCostService } from './project-cost.service';
@@ -30,6 +32,9 @@ import { PlanLimitsController } from './plan-limits.controller';
   providers: [
     BillingService,
     PayPalService,
+    PayfyioService,
+    // Provided here, not imported: PlatformAlertsModule imports AuthModule, which imports this module.
+    PlatformAlertsService,
     UsageService,
     QuotaService,
     ProjectCostService,

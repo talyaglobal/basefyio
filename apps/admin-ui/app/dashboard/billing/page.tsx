@@ -22,6 +22,7 @@ import { ProjectCostsPanel } from '@/components/project-costs-panel';
 import { PlanChangeDialog } from '@/components/billing-plan-change-dialog';
 import type { TeamCostReport } from '@/lib/types';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '@/lib/payfyio-checkout';
 import { ENTERPRISE_CONTACT_HREF, blockedSentence, enforcementSentence } from '@/lib/plan-resources';
 
 let stripeLoading: ReturnType<typeof loadStripe> | null = null;
@@ -464,6 +465,14 @@ export default function BillingPage() {
   const [payingInvoice, setPayingInvoice] = useState(false);
   const [paypalEnabled, setPaypalEnabled] = useState(false);
   const paypalHandled = useRef(false);
+  // Payfyio: an additional way to pay; the webhook settles, the page only verifies.
+  const [payfyioEnabled, setPayfyioEnabled] = useState(false);
+  const [payfyioDebt, setPayfyioDebt] = useState<{ payable: boolean; kind?: 'renewal' | 'upgrade'; amountCents?: number; currency?: string } | null>(null);
+  const [payfyioBusy, setPayfyioBusy] = useState(false);
+  const [payfyioVerifying, setPayfyioVerifying] = useState(false);
+  const payfyioClose = useRef<(() => void) | null>(null);
+  const payfyioPoll = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const payfyioHandled = useRef(false);
   const [resuming, setResuming] = useState(false);
   const [pendingUpgradePlan, setPendingUpgradePlan] = useState<Plan | null>(null);
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
@@ -530,6 +539,109 @@ export default function BillingPage() {
   useEffect(() => {
     api.billing.paypalConfig().then((c) => setPaypalEnabled(c.enabled)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    api.billing.payfyioConfig().then((c) => setPayfyioEnabled(c.enabled)).catch(() => {});
+    // Unmount: close an open checkout and stop verifying.
+    return () => {
+      payfyioClose.current?.();
+      if (payfyioPoll.current) clearTimeout(payfyioPoll.current);
+    };
+  }, []);
+
+  // A failed renewal or upgrade has no invoice row; the server says whether Payfyio can pay it.
+  useEffect(() => {
+    if (!payfyioEnabled || !activeTeamId) return;
+    api.billing.payfyioDebt(activeTeamId).then(setPayfyioDebt).catch(() => setPayfyioDebt(null));
+  }, [payfyioEnabled, activeTeamId, refreshKey]);
+
+  // Poll until the webhook has settled the payment; the browser events never mark anything paid.
+  const verifyPayfyio = useCallback(
+    (target: { invoiceId: string } | 'debt') => {
+      if (!activeTeamId) return;
+      if (payfyioPoll.current) clearTimeout(payfyioPoll.current);
+      setPayfyioVerifying(true);
+      let tries = 0;
+      const tick = async () => {
+        tries++;
+        let done = false;
+        try {
+          if (target === 'debt') {
+            const d = await api.billing.payfyioDebt(activeTeamId);
+            setPayfyioDebt(d);
+            done = !d.payable;
+          } else {
+            const list = await api.billing.invoices(activeTeamId);
+            done = (list || []).some((i: any) => i.id === target.invoiceId && (i.status || '').toLowerCase() === 'paid');
+          }
+        } catch {
+          // A transient error is simply the next try.
+        }
+        if (done) {
+          setPayfyioVerifying(false);
+          toast.success('Payment received');
+          loadData();
+          return;
+        }
+        if (tries >= 15) {
+          setPayfyioVerifying(false);
+          toast.info('Your payment is still being verified. Refresh this page in a few minutes.');
+          loadData();
+          return;
+        }
+        payfyioPoll.current = setTimeout(tick, 4000);
+      };
+      payfyioPoll.current = setTimeout(tick, 2000);
+    },
+    [activeTeamId, loadData],
+  );
+
+  async function payWithPayfyio(target: { invoiceId: string } | 'debt') {
+    if (!activeTeamId) return;
+    setPayfyioBusy(true);
+    try {
+      const { sessionToken, publicId } =
+        target === 'debt'
+          ? await api.billing.createPayfyioDebtSession(activeTeamId)
+          : await api.billing.createPayfyioInvoiceSession(activeTeamId, target.invoiceId);
+      payfyioClose.current?.();
+      let attempted = false;
+      payfyioClose.current = openPayfyioCheckout(publicId, sessionToken, {
+        onAttempt: (name, detail) => {
+          if (name === 'payfyio:error') {
+            toast.error(payfyioStatusMessage(detail?.status || 'failed').text);
+            return;
+          }
+          if (payfyioStatusMessage(detail?.status).tone === 'error') return;
+          attempted = true;
+        },
+        onClose: () => {
+          payfyioClose.current = null;
+          setPayfyioBusy(false);
+          if (attempted) verifyPayfyio(target);
+        },
+      });
+    } catch (err: any) {
+      toast.error(err.message || 'Could not start the Payfyio payment');
+      setPayfyioBusy(false);
+    }
+  }
+
+  // Back from a Payfyio redirect: show the status (display only), reload, clean the URL.
+  useEffect(() => {
+    if (!activeTeamId || !featuresLoaded || payfyioHandled.current) return;
+    const back = readPayfyioReturn(searchParams);
+    if (!back) return;
+    const team = teams.find((t) => t.id === activeTeamId);
+    // As for PayPal: the old address forwards to the organization page with this query string.
+    if (features.organizations_ui && team?.publicId && pathname === '/dashboard/billing') return;
+    payfyioHandled.current = true;
+    const msg = payfyioStatusMessage(back.status);
+    if (msg.tone === 'error') toast.error(msg.text);
+    else toast.info(msg.text);
+    loadData();
+    router.replace(pathname);
+  }, [searchParams, activeTeamId, featuresLoaded, features.organizations_ui, teams, pathname, router, loadData]);
 
   // PayPal sends the customer back with ?paypal=return&token=<order id>: capture, report, clean the URL.
   useEffect(() => {
@@ -905,6 +1017,24 @@ export default function BillingPage() {
           </Button>
         </div>
       )}
+
+      {payfyioVerifying && (
+        <div className="p-4 bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 rounded-lg text-sky-700 dark:text-sky-300">
+          Verifying your Payfyio payment. This page updates once the payment is confirmed.
+        </div>
+      )}
+
+      {payfyioEnabled && payfyioDebt?.payable && payfyioDebt.amountCents ? (
+        <div className="p-4 border rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            {payfyioDebt.kind === 'upgrade' ? 'Your plan upgrade payment' : 'Your renewal payment'} of{' '}
+            {formatMoney(payfyioDebt.amountCents, payfyioDebt.currency || 'usd')} is due. You can also pay it with Payfyio.
+          </p>
+          <Button variant="outline" onClick={() => payWithPayfyio('debt')} disabled={payfyioBusy || payfyioVerifying || !canManage}>
+            Pay with Payfyio
+          </Button>
+        </div>
+      ) : null}
 
       {subscription?.status === 'PAST_DUE' && subscription?.accountStatus !== 'FROZEN' && (
         <div className="p-6 bg-amber-950/40 border border-amber-800/50 rounded-xl space-y-4">
@@ -1539,6 +1669,11 @@ export default function BillingPage() {
                           {paypalEnabled && outstanding > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()) && (
                             <Button size="sm" variant="outline" disabled={payingInvoice} onClick={() => payInvoiceWithPayPal(inv.id)}>
                               Pay with PayPal
+                            </Button>
+                          )}
+                          {payfyioEnabled && outstanding > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()) && (
+                            <Button size="sm" variant="outline" disabled={payingInvoice || payfyioBusy || payfyioVerifying} onClick={() => payWithPayfyio({ invoiceId: inv.id })}>
+                              Pay with Payfyio
                             </Button>
                           )}
                           <button

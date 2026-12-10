@@ -98,6 +98,8 @@ describe('BillingService.capturePayPalOrder verification', () => {
       team: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       subscription: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
+    // Settlement runs in one interactive transaction; the client is handed to the callback.
+    prisma.$transaction = jest.fn((fn: (tx: any) => unknown) => fn(prisma));
     const paypal: any = {
       isEnabled: () => true,
       getOrder: jest.fn().mockResolvedValue(ord),

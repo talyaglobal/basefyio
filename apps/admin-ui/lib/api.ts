@@ -3731,6 +3731,26 @@ export const api = {
         body: JSON.stringify({ teamId, orderId }),
       });
     },
+    payfyioConfig() {
+      return request<{ enabled: boolean }>('/billing/payfyio/config');
+    },
+    createPayfyioInvoiceSession(teamId: string, invoiceId: string) {
+      return request<{ sessionToken: string; publicId: string }>(`/billing/invoices/${invoiceId}/payfyio-session`, {
+        method: 'POST',
+        body: JSON.stringify({ teamId }),
+      });
+    },
+    payfyioDebt(teamId: string) {
+      return request<{ payable: boolean; kind?: 'renewal' | 'upgrade'; amountCents?: number; currency?: string }>(
+        `/billing/payfyio/debt?teamId=${encodeURIComponent(teamId)}`,
+      );
+    },
+    createPayfyioDebtSession(teamId: string) {
+      return request<{ sessionToken: string; publicId: string }>('/billing/payfyio/debt-session', {
+        method: 'POST',
+        body: JSON.stringify({ teamId }),
+      });
+    },
     quickbooksStatus() {
       return request<{
         configured: boolean; connected: boolean; companyName: string | null;
