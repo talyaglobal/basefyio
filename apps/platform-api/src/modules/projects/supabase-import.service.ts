@@ -67,6 +67,7 @@ import {
 } from './supabase-schema-dump.util';
 import { sourceSelectList, withTransientRetry } from './supabase-copy.util';
 import { describeKeycloakError, isTransientUserError } from './supabase-user-error.util';
+import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 
 /** Known built-in PostgreSQL base type identifiers (without [] suffix).
  *  Anything NOT in this set is treated as a custom/enum type and falls back
@@ -2096,6 +2097,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     for (const ext of ['pgcrypto', 'uuid-ossp', 'moddatetime', 'pg_stat_statements', 'pg_trgm', 'btree_gin', 'btree_gist', 'citext', 'unaccent']) {
       await attempt(`create extension if not exists "${ext}" with schema extensions`);
     }
+    await attempt(LOCK_STATEMENT_STATS_SQL);
 
     // Foreign keys reference this table, so it has to exist before them. It is
     // filled from the source further on, keeping those keys truthful.

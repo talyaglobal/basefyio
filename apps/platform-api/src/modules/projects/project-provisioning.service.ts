@@ -9,6 +9,7 @@ import { Pool } from 'pg';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 
 /** Where and as whom to run administrative SQL against a project database. */
 export interface AdminTarget {
@@ -123,6 +124,11 @@ export class ProjectProvisioningService {
           } catch (err: any) {
             result.skipped.push({ statement, error: err?.message || String(err) });
           }
+        }
+        try {
+          await client.query(LOCK_STATEMENT_STATS_SQL);
+        } catch (err: any) {
+          result.skipped.push({ statement: 'lock pg_stat_statements', error: err?.message || String(err) });
         }
         const { rows } = await client.query<{ extname: string }>(
           'SELECT extname FROM pg_extension',
