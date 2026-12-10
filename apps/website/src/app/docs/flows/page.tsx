@@ -103,7 +103,7 @@ export default function FlowsDocs() {
         <li>
           <strong>Retries and timeouts.</strong> A run that fails (an action fails without <code>continueOnError</code>)
           is retried once, from the first action, after about 3 seconds; the run shows its attempt number. Each{' '}
-          <code>http.request</code> waits up to 10 seconds and does not follow redirects; neither is configurable.
+          <code>http.request</code> waits up to 10 seconds, or the <code>timeoutMs</code> you set (1000 to 30000). Redirects are not followed and a 3xx answer fails the step. The run detail shows the first 2000 characters of each response, with secret header values masked.
         </li>
         <li>
           <strong>Triggers and actions.</strong> Triggers are <code>manual</code>, <code>webhook</code> and{' '}

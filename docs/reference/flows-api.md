@@ -137,8 +137,9 @@ What a flow does not do (today, checked against `flows.service.ts`):
   on the run says which try it is. Not configurable per flow or per action.
 - **HTTP.** Without `timeoutMs` a call is abandoned after 10 s without data (a response that keeps
   streaming can take longer); with it the whole call is bounded and the step fails with
-  `timed out after <n> ms`. Redirects are not followed (a 3xx counts as success, below 400). No retry or
-  backoff setting per action.
+  `timed out after <n> ms`. Redirects are not followed and a 3xx answer fails the step (`ok: false`, with the status). No retry or
+  backoff setting per action. The run keeps the first 2000 characters of each response
+  (`result[].responseBody`), with the values of secret request headers masked.
 - **Triggers / actions.** Only `manual`, `webhook`, `schedule`; only `log`, `http.request`, `sql.read`
   (read only: no write action). No database-change trigger, per-flow timeout or redirect setting.
   The dashboard's Run button sends no input; `POST …/flows/:id/trigger` with `{ "input": … }` does.

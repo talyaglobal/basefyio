@@ -52,6 +52,19 @@ describe('flows: per-action timeout (#165)', () => {
     expect(request.mock.calls[0][0].signal).toBeDefined();
   });
 
+  it('fails a step that was answered with a redirect, which is not followed', async () => {
+    request.mockResolvedValue({ status: 302 });
+    const r = await (build() as any).runAction(http(), 'p1');
+    expect(r).toMatchObject({ ok: false, status: 302, detail: 'redirect not followed; use the final URL' });
+  });
+
+  it('keeps the start of the response, without the secret header values it echoes', async () => {
+    request.mockResolvedValue({ status: 200, data: `token abcdef123456 ${'x'.repeat(3000)}` });
+    const r = await (build() as any).runAction(http({ headers: { Authorization: 'Bearer abcdef123456' } }), 'p1');
+    expect(r.responseBody.startsWith('token *** x')).toBe(true);
+    expect(r.responseBody).toHaveLength(2000);
+  });
+
   it('says that a step timed out', async () => {
     request.mockImplementation(
       ({ signal }: { signal: AbortSignal }) =>

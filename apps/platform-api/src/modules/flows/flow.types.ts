@@ -48,6 +48,8 @@ export interface FlowStepResult {
   ok: boolean;
   status?: number;
   detail?: string;
+  /** http.request: the first 2000 characters of the response, secret header values masked. */
+  responseBody?: string;
   /** How long the step took. */
   durationMs?: number;
 }

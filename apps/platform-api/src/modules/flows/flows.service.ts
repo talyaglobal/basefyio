@@ -86,6 +86,25 @@ function maskFlowActions(actions: FlowAction[]): FlowAction[] {
   }));
 }
 
+const RESPONSE_PREVIEW_CHARS = 2000;
+
+/**
+ * The start of a response body, kept on the run. A service that echoes the request must not put a
+ * secret header value into the run history, so those values are masked before the text is cut.
+ */
+function responsePreview(data: unknown, sent?: Record<string, string>): string | undefined {
+  if (data === undefined || data === null || data === '') return undefined;
+  let text = typeof data === 'string' ? data : JSON.stringify(data);
+  for (const [name, value] of Object.entries(sent ?? {})) {
+    if (!SENSITIVE_HEADER_PATTERNS.some((re) => re.test(name))) continue;
+    // The whole value, and each long part of it: "Bearer <token>" may be echoed as the token alone.
+    for (const part of [String(value), ...String(value).split(/[\s;=]+/).filter((p) => p.length >= 8)]) {
+      if (part.length >= 4) text = text.split(part).join('***');
+    }
+  }
+  return text.length > RESPONSE_PREVIEW_CHARS ? `${text.slice(0, RESPONSE_PREVIEW_CHARS - 1)}…` : text;
+}
+
 /**
  * An update sends back what a read returned, where sensitive header values are "***". Put the stored
  * value back instead of saving the mask, but only for a request to exactly the same URL: with any
@@ -707,20 +726,33 @@ export class FlowsService {
       // A step's own timeout bounds the whole call; the default only bounds inactivity.
       const ownTimeout = isHttpTimeout(action.timeoutMs) ? action.timeoutMs : undefined;
       const deadline = ownTimeout ? AbortSignal.timeout(ownTimeout) : undefined;
+      const headers = ctx ? renderHeaders(action.headers, ctx) : action.headers;
       try {
         const res = await axios.request({
           method: action.method || 'POST',
           url,
-          headers: ctx ? renderHeaders(action.headers, ctx) : action.headers,
+          headers,
           data: ctx ? renderBody(action.body, ctx) : action.body,
           timeout: ownTimeout ?? DEFAULT_HTTP_TIMEOUT_MS,
           ...(deadline ? { signal: deadline } : {}),
           // Do NOT follow redirects: a 3xx to a private/loopback host would
           // bypass the SSRF guard that only validated the original URL.
           maxRedirects: 0,
+          // The body is only shown, never parsed.
+          responseType: 'text',
+          transformResponse: [(d: unknown) => d],
           validateStatus: () => true,
         });
-        return { type: 'http.request', ok: res.status < 400, status: res.status };
+        // A redirect is not followed, so the request did not reach its destination: the step fails.
+        const redirected = res.status >= 300 && res.status < 400;
+        const responseBody = responsePreview(res.data, headers);
+        return {
+          type: 'http.request',
+          ...(responseBody ? { responseBody } : {}),
+          ok: res.status < 300,
+          status: res.status,
+          ...(redirected ? { detail: 'redirect not followed; use the final URL' } : {}),
+        };
       } catch (e) {
         return {
           type: 'http.request',

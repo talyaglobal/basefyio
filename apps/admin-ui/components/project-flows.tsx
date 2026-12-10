@@ -40,11 +40,13 @@ import {
 import { formatDateTime } from '@/lib/format';
 import {
   MASKED_HEADER_VALUE,
+  headerNameProblem,
+  isSecretHeader,
   needsSecretAgain,
-  secretHeaderNames,
   withSecretHeader,
   withoutHeader,
 } from '@/lib/flow-headers';
+import { bodyProblem, bodyText, withParsedBody } from '@/lib/flow-body';
 
 const TRIGGER_TYPES: FlowTriggerType[] = ['manual', 'webhook', 'schedule'];
 const ACTION_TYPES: FlowActionType[] = ['log', 'http.request', 'sql.read'];
@@ -464,7 +466,7 @@ function formatMs(ms: number): string {
 function RunRow({ run }: { run: FlowRun }) {
   const [open, setOpen] = useState(false);
   const steps = Array.isArray(run.result)
-    ? (run.result as Array<{ type?: string; ok?: boolean; status?: number; detail?: string; durationMs?: number }>)
+    ? (run.result as Array<{ type?: string; ok?: boolean; status?: number; detail?: string; responseBody?: string; durationMs?: number }>)
     : [];
   const totalMs = run.startedAt && run.finishedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : null;
   return (
@@ -502,6 +504,14 @@ function RunRow({ run }: { run: FlowRun }) {
               {typeof s.status === 'number' && <code className="rounded bg-muted px-1">HTTP {s.status}</code>}
               {typeof s.durationMs === 'number' && <span className="text-muted-foreground">{formatMs(s.durationMs)}</span>}
               {s.detail && <span className="text-muted-foreground">{s.detail}</span>}
+              {s.responseBody && (
+                <pre
+                  className="max-h-32 w-full overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-1.5 text-[11px]"
+                  aria-label={`Response of step ${i + 1}`}
+                >
+                  {s.responseBody}
+                </pre>
+              )}
             </div>
           ))}
           {run.error && <p className="text-red-500">{run.error}</p>}
@@ -530,8 +540,106 @@ function problemsOf(name: string, triggerType: FlowTriggerType, cron: string, ac
         out.actions[i] = 'The timeout is 1 to 30 seconds.';
       }
     }
+    if (a.type === 'http.request') {
+      const empty = Object.entries(a.headers ?? {}).find(([, v]) => v === '');
+      if (empty) out.actions[i] = `Enter a value for the ${empty[0]} header or remove it.`;
+      const body = bodyProblem(a.body);
+      if (body) out.actions[i] = body;
+    }
   });
   return out;
+}
+
+/** The request headers of an HTTP action: every stored one, and a field to add another (#165). */
+function HeaderFields({
+  action,
+  stored,
+  index,
+  onChange,
+}: {
+  action: FlowAction;
+  stored: FlowAction[];
+  index: number;
+  onChange: (headers: Record<string, string>) => void;
+}) {
+  const [name, setName] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const add = () => {
+    const next = name.trim();
+    if (!next) return;
+    const why = headerNameProblem(action, next);
+    setProblem(why);
+    if (why) return;
+    onChange({ ...action.headers, [next]: '' });
+    setName('');
+  };
+
+  return (
+    <div className="space-y-1">
+      {Object.entries(action.headers ?? {}).map(([header, value]) => {
+        const secret = isSecretHeader(header);
+        const hidden = secret && value === MASKED_HEADER_VALUE;
+        return (
+          <div key={header} className="space-y-1">
+            <div className="flex items-center gap-2">
+              <code className="shrink-0 text-xs text-muted-foreground">{header}</code>
+              <Input
+                type={secret ? 'password' : 'text'}
+                autoComplete={secret ? 'new-password' : 'off'}
+                className="h-8"
+                aria-label={`${header} header of action ${index + 1}`}
+                value={hidden ? '' : String(value)}
+                placeholder={hidden ? 'Stored value (hidden); type to replace it' : 'Value'}
+                onChange={(e) =>
+                  onChange(
+                    secret
+                      ? withSecretHeader(action, header, e.target.value)
+                      : { ...action.headers, [header]: e.target.value },
+                  )
+                }
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => onChange(withoutHeader(action, header))}
+                aria-label={`Remove ${header} header of action ${index + 1}`}
+              >
+                <Trash2 className="h-3.5 w-3.5 text-red-500" />
+              </Button>
+            </div>
+            {secret && needsSecretAgain(action, header, stored) && (
+              <p className="text-xs text-muted-foreground">
+                No stored value for this URL: a stored value is never sent to a new URL. Enter the value or remove
+                the header.
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <div className="flex items-center gap-2">
+        <Input
+          className="h-8"
+          value={name}
+          placeholder="Header name, e.g. Authorization"
+          aria-label={`New header name of action ${index + 1}`}
+          onChange={(e) => {
+            setName(e.target.value);
+            setProblem(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            add();
+          }}
+        />
+        <Button size="sm" variant="outline" onClick={add} disabled={!name.trim()}>
+          Add header
+        </Button>
+      </div>
+      {problem && <p className="text-xs text-red-600">{problem}</p>}
+    </div>
+  );
 }
 
 function FlowDialog({
@@ -577,7 +685,7 @@ function FlowDialog({
       const body = {
         name: name.trim(),
         trigger: triggerType === 'schedule' ? { type: triggerType, cron: cron.trim() } : { type: triggerType },
-        actions,
+        actions: actions.map((a) => withParsedBody(a, flow?.actions ?? [])),
         enabled: flow?.enabled ?? true,
       };
       const saved = flow ? await api.flows.update(projectId, flow.id, body) : await api.flows.create(projectId, body);
@@ -678,8 +786,8 @@ function FlowDialog({
               <code>status</code> or <code>detail</code>, counting from 0), <code className="font-mono">{'{{run.id}}'}</code>{' '}
               and <code className="font-mono">{'{{flow.name}}'}</code>; a missing value is empty. SQL queries take no
               template values. An HTTP call gives up after 10 seconds without a response, or after the timeout you set
-              (1 to 30 seconds, for the whole call), and does not follow redirects; a failed run is retried
-              once, from the first action, after about 3 seconds.
+              (1 to 30 seconds, for the whole call). Redirects are not followed and a 3xx answer fails the
+              step; a failed run is retried once, from the first action, after about 3 seconds.
             </p>
             {touched && actions.length === 0 && <p className="text-xs text-red-600">Add at least one action.</p>}
             {actions.map((action, i) => (
@@ -753,40 +861,25 @@ function FlowDialog({
                     />
                   </div>
                 )}
-                {action.type === 'http.request' &&
-                  secretHeaderNames(action).map((header) => {
-                    const value = action.headers?.[header] ?? '';
-                    return (
-                      <div key={header} className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <code className="shrink-0 text-xs text-muted-foreground">{header}</code>
-                          <Input
-                            type="password"
-                            autoComplete="new-password"
-                            className="h-8"
-                            aria-label={`${header} header of action ${i + 1}`}
-                            value={value === MASKED_HEADER_VALUE ? '' : value}
-                            placeholder="Stored value (hidden); type to replace it"
-                            onChange={(e) => updateAction(i, { headers: withSecretHeader(action, header, e.target.value) })}
-                          />
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => updateAction(i, { headers: withoutHeader(action, header) })}
-                            aria-label={`Remove ${header} header of action ${i + 1}`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                          </Button>
-                        </div>
-                        {needsSecretAgain(action, header, flow?.actions ?? []) && (
-                          <p className="text-xs text-muted-foreground">
-                            The URL changed, and a stored value is never sent to a new URL. Enter the value again or
-                            remove the header.
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
+                {action.type === 'http.request' && (
+                  <>
+                    <HeaderFields
+                      action={action}
+                      stored={flow?.actions ?? []}
+                      index={i}
+                      onChange={(headers) => updateAction(i, { headers })}
+                    />
+                    <textarea
+                      value={bodyText(action.body)}
+                      onChange={(e) => updateAction(i, { body: e.target.value === '' ? undefined : e.target.value })}
+                      placeholder={'Request body (optional), e.g. {"order": "{{input.id}}"}'}
+                      aria-label={`Request body of action ${i + 1}`}
+                      rows={3}
+                      spellCheck={false}
+                      className="w-full rounded-md border bg-background px-3 py-2 font-mono text-xs"
+                    />
+                  </>
+                )}
                 {action.type === 'http.request' && (
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     Timeout (seconds)

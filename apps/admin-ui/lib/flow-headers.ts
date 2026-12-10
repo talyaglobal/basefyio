@@ -16,8 +16,19 @@ const SECRET_HEADERS = [
   'proxy-authorization',
 ];
 
+export function isSecretHeader(name: string): boolean {
+  return SECRET_HEADERS.includes(name.toLowerCase());
+}
+
 export function secretHeaderNames(action: FlowAction): string[] {
-  return Object.keys(action.headers ?? {}).filter((n) => SECRET_HEADERS.includes(n.toLowerCase()));
+  return Object.keys(action.headers ?? {}).filter(isSecretHeader);
+}
+
+/** Why a header of this name cannot be added, or null when it can. */
+export function headerNameProblem(action: FlowAction, name: string): string | null {
+  if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) return 'A header name has no spaces or colons.';
+  const taken = Object.keys(action.headers ?? {}).some((k) => k.toLowerCase() === name.toLowerCase());
+  return taken ? 'This header is already listed.' : null;
 }
 
 /** What the form sends for a typed value: an empty field means "keep the stored one" (the mask). */
