@@ -101,6 +101,12 @@ already exists is a `409`. Existing fields cannot be changed or removed. Stored 
 from now on a write that sends the new field is checked against its type, including a `PUT` that sends back a
 value of another type stored earlier.
 
+In the dashboard, an entity's *Export* button downloads the records matching the filter (all without one) as a
+JSON array of their data, and *Import* adds the records of such a file as new records through the bulk insert
+(at most 50 000 either way). Ids, versions and vectors are not carried over, records written during an export
+may be missed, and an import that stops midway keeps what it already wrote and says how many. Collections have
+the same two buttons.
+
 Delete an entity: `DELETE entities/:entity` answers `204` for an empty entity and `409` while it still
 holds documents (soft-deleted ones included). Remove them for good first with
 `DELETE data/:entity/:id?purge=true`, then delete the entity.

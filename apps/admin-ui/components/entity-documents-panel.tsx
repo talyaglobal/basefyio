@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
 import { EntityVectorsDialog } from '@/components/entity-vectors-dialog';
+import { DocumentsTransfer } from '@/components/documents-transfer';
+import { withoutEnvelope } from '@/lib/data-transfer';
 
 // ── Insert Document Dialog ──────────────────────────────────
 
@@ -382,6 +384,16 @@ export function EntityDocumentsPanel({
         <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setInsertOpen(true)}>
           <Plus className="mr-1 h-3.5 w-3.5" /> Insert
         </Button>
+        <DocumentsTransfer
+          name={entityName}
+          fetchPage={async (offset, limit) => {
+            const filter = appliedFilter ? JSON.parse(appliedFilter) : undefined;
+            const result = await api.projects.dataEngineDocuments(projectId, entityName, { filter, limit, offset });
+            return { rows: result.data.map(withoutEnvelope), total: result.total };
+          }}
+          insertMany={(documents) => api.projects.bulkInsertDataEngineDocuments(projectId, entityName, documents)}
+          onImported={loadDocuments}
+        />
         <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setVectorsOpen(true)} title="Vector embeddings and similarity search">
           <Sparkles className="mr-1 h-3.5 w-3.5" /> Vectors
         </Button>

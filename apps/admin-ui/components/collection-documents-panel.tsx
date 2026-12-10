@@ -30,6 +30,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import { DocumentsTransfer } from '@/components/documents-transfer';
 
 // ── Insert Document Dialog ──────────────────────────────────
 
@@ -405,6 +406,18 @@ export function CollectionDocumentsPanel({
         <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setInsertOpen(true)}>
           <Plus className="mr-1 h-3.5 w-3.5" /> Insert
         </Button>
+        <DocumentsTransfer
+          name={collectionName}
+          fetchPage={async (offset, limit) => {
+            const filter = appliedFilter ? JSON.parse(appliedFilter) : undefined;
+            const result = await api.projects.collectionDocuments(projectId, collectionName, { filter, limit, offset });
+            return { rows: result.data.map((d) => d.data), total: result.total };
+          }}
+          insertMany={async (documents) => ({
+            inserted: (await api.projects.insertDocument(projectId, collectionName, documents)).length,
+          })}
+          onImported={loadDocuments}
+        />
       </div>
 
       {/* Header */}

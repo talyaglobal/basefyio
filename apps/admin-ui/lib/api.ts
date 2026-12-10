@@ -2054,6 +2054,13 @@ export const api = {
         { method: 'POST', body: JSON.stringify(doc) },
       );
     },
+    /** Up to 500 records; a write that fails midway answers 207 with how many are in. */
+    bulkInsertDataEngineDocuments(projectId: string, entityName: string, documents: Record<string, unknown>[]) {
+      return request<{ inserted: number; failedIndex?: number; error?: string }>(
+        `/v1/projects/${projectId}/data/${encodeURIComponent(entityName)}/bulk`,
+        { method: 'POST', body: JSON.stringify({ documents }) },
+      );
+    },
     getDataEngineDocument(projectId: string, entityName: string, docId: string) {
       return request<import('./types').DataEngineDoc>(
         `/v1/projects/${projectId}/data/${encodeURIComponent(entityName)}/${docId}`,
