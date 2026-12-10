@@ -142,7 +142,7 @@ services:
     profiles: ["couchdb"]
     restart: unless-stopped
     ports:
-      - "${COUCHDB_PORT:-5984}:5984"
+      - "127.0.0.1:${COUCHDB_PORT:-5984}:5984"
     volumes:
       - couchdb_data:/opt/couchdb/data
     environment:
@@ -159,9 +159,9 @@ services:
     image: ${COUCHBASE_IMAGE:-couchbase/server:community-7.6.2}
     restart: unless-stopped
     ports:
-      - "${NOSQL_MGMT_PORT:-8091}:8091"
-      - "${NOSQL_N1QL_PORT:-8093}:8093"
-      - "${NOSQL_KV_PORT:-11210}:11210"
+      - "127.0.0.1:${NOSQL_MGMT_PORT:-8091}:8091"
+      - "127.0.0.1:${NOSQL_N1QL_PORT:-8093}:8093"
+      - "127.0.0.1:${NOSQL_KV_PORT:-11210}:11210"
     volumes:
       - nosql_data:/opt/couchbase/var
     environment:
@@ -259,7 +259,7 @@ services:
       S3_KEYS_MAX_PER_PROJECT: ${S3_KEYS_MAX_PER_PROJECT:-5}
       # The release this stack runs (scripts/install.sh writes it); reported by /api/health.
       IMAGE_TAG: ${IMAGE_TAG:-}
-      APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      APP_URL: ${NEXT_PUBLIC_APP_URL:-${APP_URL:-http://localhost:3000}}
       REDIS_URL: redis://redis:6379
       # Durable state (job queues, the scheduled-job lease, usage counters)
       # goes to the noeviction instance; unset it to keep everything on one.

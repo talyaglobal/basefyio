@@ -222,7 +222,7 @@ basefyio gen types      # Generate TypeScript types from the live schema
 basefyio secrets list   # Manage the project's local .env variables
 ```
 
-- `basefyio backup create|list|status|download` and `basefyio restore <file.zip | backup ref>` — take, list, fetch and restore full project backups (database, auth users, storage objects, configuration). These commands ship with CLI 2.1.0, the version in this repository; the published npm package is 2.0.3 at the time of writing.
+- `basefyio backup create|list|status|download` and `basefyio restore <file.zip | backup ref>` — take, list, fetch and restore full project backups (database, auth users, storage objects, configuration). These commands need CLI 2.1.0 or later.
 
 See [docs/reference/cli.md](./docs/reference/cli.md) for the full reference.
 
@@ -295,8 +295,7 @@ await client.auth.upgradeAnonymous({ email, password }); // same user id, now a 
 
 In row-level policies: `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)` tells anonymous sessions apart, e.g. to deny them writes.
 
-MFA and anonymous sign-in need `basefyio-js` 2.3.0, the version in this repository; the
-published npm package is 2.2.0 at the time of writing.
+MFA and anonymous sign-in need `basefyio-js` 2.3.0 or later.
 
 ### Importing from Supabase
 
