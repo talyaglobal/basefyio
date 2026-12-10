@@ -55,6 +55,7 @@ export const ProjectActivityKind = {
   FLOW_UPDATED: 'flow.updated',
   FLOW_DELETED: 'flow.deleted',
   FLOW_TRIGGERED: 'flow.triggered',
+  FLOW_RUN_FINISHED: 'flow.run_finished',
   FLOW_ENABLED: 'flow.enabled',
   FLOW_DISABLED: 'flow.disabled',
   EMBEDDINGS_ENABLED: 'embeddings.enabled',

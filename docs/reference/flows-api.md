@@ -115,18 +115,28 @@ the platform's own container names are refused, so a flow cannot be used to reac
 services. A flow that is disabled cannot be triggered (400 `Flow is disabled`).
 
 A flow row: `{ id, projectId, name, enabled, trigger, actions, webhookSecretConfigured, createdAt, updatedAt }`.
-A run records its status, the input it was given and one `{ type, ok, status?, detail? }` per action.
+A run records its status, the input it was given and one `{ type, ok, status?, detail?, durationMs }` per
+action. The end of every run (each attempt) is written to the project log as `flow.run_finished`, with
+`metadata: { runId, status, durationMs }` and the error as `detail` on failure.
+
+Template values (`flow-template.ts`): a log `message`, an `http.request` `url` (path, query and fragment
+only: a placeholder in the scheme or host is a 400 when the flow is saved), its header values and its
+`body` may use `{{input.<path>}}` (the run's input), `{{steps.<n>.ok|status|detail|type}}` (an earlier
+step, 0-based), `{{run.id}}`, `{{flow.id}}` and `{{flow.name}}`. A missing value is the empty string, an
+object or array is its JSON, values in a URL are URL-encoded (the rendered URL is checked by the SSRF
+guard again), a header value that would contain a line break is dropped, and a body string that is exactly
+one placeholder keeps the value's JSON type. `{{…}}` with any other root is sent as written. `sql.read`
+queries take no template values.
 
 What a flow does not do (today, checked against `flows.service.ts`):
 
-- **No templating.** Action fields (`message`, `url`, `headers`, `body`) are sent as written;
-  `{{…}}` is not replaced. The run's `input` is stored and shown, never passed to the actions.
 - **Retry.** A failing run (an action fails without `continueOnError`) is retried once from the
   first action, after about 3 s (BullMQ `attempts: 2`, exponential backoff 3000 ms); `attempt`
   on the run says which try it is. Not configurable per flow or per action.
 - **HTTP.** `http.request` has a fixed 10 s timeout and follows no redirects (a 3xx counts as
   success, below 400). No retry or backoff setting per action.
-- **Triggers / actions.** Only `manual`, `webhook`, `schedule`; only `log`, `http.request`.
+- **Triggers / actions.** Only `manual`, `webhook`, `schedule`; only `log`, `http.request`, `sql.read`
+  (read only: no write action). No per-flow timeout or redirect setting; run history is the last 50 runs.
   The dashboard's Run button sends no input; `POST …/flows/:id/trigger` with `{ "input": … }` does.
 
 ## Example
@@ -157,7 +167,7 @@ curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW_ID/rotate-webhook-secret \
 
 | Status | When |
 |---|---|
-| 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request, sql.read`; `A sql.read action needs a query`; `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found …)`; `Forbidden SQL operation: …`; `http.request action requires a url`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
+| 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request, sql.read`; `A sql.read action needs a query`; `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found …)`; `Forbidden SQL operation: …`; `http.request action requires a url`; `Template values ({{…}}) may be used in the URL path or query, not in its host`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
 | 401 | Missing or invalid signature; timestamp outside the tolerance window; a replay of an accepted request |
 | 403 | anon key; not a member of the project's team |
 | 404 | `Flow not found` |

@@ -43,4 +43,6 @@ export interface FlowStepResult {
   ok: boolean;
   status?: number;
   detail?: string;
+  /** How long the step took. */
+  durationMs?: number;
 }

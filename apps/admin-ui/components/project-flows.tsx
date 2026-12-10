@@ -423,23 +423,39 @@ function FlowCard({
   );
 }
 
+function formatMs(ms: number): string {
+  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+}
+
 /** One run, with each action's outcome (HTTP status included) when opened. */
 function RunRow({ run }: { run: FlowRun }) {
   const [open, setOpen] = useState(false);
   const steps = Array.isArray(run.result)
-    ? (run.result as Array<{ type?: string; ok?: boolean; status?: number; detail?: string }>)
+    ? (run.result as Array<{ type?: string; ok?: boolean; status?: number; detail?: string; durationMs?: number }>)
     : [];
+  const totalMs = run.startedAt && run.finishedAt ? Date.parse(run.finishedAt) - Date.parse(run.startedAt) : null;
   return (
     <div className="rounded border text-xs">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
+        aria-label={open ? 'Hide run details' : 'Show run details'}
         className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-muted/50"
       >
-        <span className={`rounded px-1.5 py-0.5 font-medium ${statusColor(run.status)}`}>{run.status}</span>
-        <span className="text-muted-foreground">{formatDateTime(run.createdAt)}</span>
-        {run.error ? <span className="max-w-[45%] truncate text-red-500">{run.error}</span> : <span />}
+        <span className="flex items-center gap-1.5">
+          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          <span className={`rounded px-1.5 py-0.5 font-medium ${statusColor(run.status)}`}>{run.status}</span>
+        </span>
+        <span className="text-muted-foreground">
+          {formatDateTime(run.createdAt)}
+          {totalMs !== null && totalMs >= 0 ? ` · ${formatMs(totalMs)}` : ''}
+        </span>
+        {run.error ? (
+          <span className="max-w-[45%] truncate text-red-500">{run.error}</span>
+        ) : (
+          <span className="text-muted-foreground">Details</span>
+        )}
       </button>
       {open && (
         <div className="space-y-1 border-t px-3 py-2">
@@ -451,6 +467,7 @@ function RunRow({ run }: { run: FlowRun }) {
               </span>
               <span>{s.type ? ACTION_LABEL[s.type as FlowActionType] ?? s.type : `Step ${i + 1}`}</span>
               {typeof s.status === 'number' && <code className="rounded bg-muted px-1">HTTP {s.status}</code>}
+              {typeof s.durationMs === 'number' && <span className="text-muted-foreground">{formatMs(s.durationMs)}</span>}
               {s.detail && <span className="text-muted-foreground">{s.detail}</span>}
             </div>
           ))}
@@ -496,7 +513,7 @@ function FlowDialog({
   const [triggerType, setTriggerType] = useState<FlowTriggerType>((flow?.trigger?.type as FlowTriggerType) ?? 'manual');
   const [cron, setCron] = useState(flow?.trigger?.cron ?? '');
   const [actions, setActions] = useState<FlowAction[]>(
-    flow?.actions?.length ? flow.actions.map((a) => ({ ...a })) : [{ type: 'log', message: 'Hello from flow' }],
+    flow?.actions?.length ? flow.actions.map((a) => ({ ...a })) : [{ type: 'log', message: '' }],
   );
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -617,10 +634,13 @@ function FlowDialog({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground" data-testid="flow-actions-note">
-              Actions run in order with the values written here. There are no template variables yet: text such as{' '}
-              <code className="font-mono">{'{{trigger.payload}}'}</code> is sent as written, and the run&apos;s input is
-              stored with the run but not passed to the actions. An HTTP call waits up to 10 seconds and does not follow
-              redirects; a failed run is retried once, from the first action, after about 3 seconds.
+              Actions run in order. In a log message, an HTTP URL (path and query), its headers and body you can use{' '}
+              <code className="font-mono">{'{{input.name}}'}</code> (the run&apos;s input),{' '}
+              <code className="font-mono">{'{{steps.0.status}}'}</code> (an earlier step&apos;s <code>ok</code>,{' '}
+              <code>status</code> or <code>detail</code>, counting from 0), <code className="font-mono">{'{{run.id}}'}</code>{' '}
+              and <code className="font-mono">{'{{flow.name}}'}</code>; a missing value is empty. SQL queries take no
+              template values. An HTTP call waits up to 10 seconds and does not follow redirects; a failed run is retried
+              once, from the first action, after about 3 seconds.
             </p>
             {touched && actions.length === 0 && <p className="text-xs text-red-600">Add at least one action.</p>}
             {actions.map((action, i) => (
@@ -648,7 +668,7 @@ function FlowDialog({
                   <Input
                     value={action.message ?? ''}
                     onChange={(e) => updateAction(i, { message: e.target.value })}
-                    placeholder="Message to log"
+                    placeholder="Message to log, e.g. New order {{input.id}}"
                   />
                 )}
 

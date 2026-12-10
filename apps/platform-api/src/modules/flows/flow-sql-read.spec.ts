@@ -65,7 +65,8 @@ describe('FlowsService sql.read step', () => {
     expect(execute).toHaveBeenCalledWith('p1', 'SELECT id FROM orders', undefined, { readOnly: true, limit: 100 });
     const last = prisma.flowRun.update.mock.calls.at(-1)[0].data;
     expect(last.status).toBe('success');
-    expect(last.result[0]).toEqual({ type: 'sql.read', ok: true, detail: '2 row(s): [{"id":1},{"id":2}]' });
+    expect(last.result[0]).toMatchObject({ type: 'sql.read', ok: true, detail: '2 row(s): [{"id":1},{"id":2}]' });
+    expect(typeof last.result[0].durationMs).toBe('number');
   });
 
   it('fails the step with the database message', async () => {

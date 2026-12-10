@@ -80,10 +80,20 @@ export default function FlowsDocs() {
       <h2 id="what-flows-do-not-do">What runs, and what does not (yet)</h2>
       <ul>
         <li>
-          <strong>No template variables.</strong> Action fields are sent exactly as written; text such as{' '}
-          <code>{'{{trigger.payload.who}}'}</code> is not replaced. The run&apos;s input (the webhook body, or the{' '}
-          <code>input</code> of the trigger route) is stored with the run and shown in its details, but actions do not
-          read it.
+          <strong>Template values.</strong> A log <code>message</code>, an <code>http.request</code> URL (path and
+          query only, never the host), its header values and its body may use <code>{'{{input.who}}'}</code> (the
+          run&apos;s input: the webhook body, or the <code>input</code> of the trigger route),{' '}
+          <code>{'{{steps.0.status}}'}</code> (an earlier step&apos;s <code>ok</code>, <code>status</code>,{' '}
+          <code>detail</code> or <code>type</code>, counting from 0), <code>{'{{run.id}}'}</code>,{' '}
+          <code>{'{{flow.id}}'}</code> and <code>{'{{flow.name}}'}</code>. A missing value is empty, an object becomes
+          its JSON, and values are URL-encoded inside a URL. A body string that is exactly one placeholder (
+          <code>{'"{{input.order}}"'}</code>) keeps the value&apos;s type. Other <code>{'{{…}}'}</code> text is sent as
+          written, and SQL queries take no template values.
+        </li>
+        <li>
+          <strong>Run details.</strong> Open a flow, then a row under <em>Recent runs</em>: every step shows whether it
+          passed, its HTTP status, its detail (the logged message, or the rows a SQL step read) and how long it took.
+          The end of every run is also written to the project log (<code>flow.run_finished</code>).
         </li>
         <li>
           <strong>Run now with an input.</strong> The dashboard&apos;s Run button sends no input. To record one, call the
@@ -97,8 +107,8 @@ export default function FlowsDocs() {
         </li>
         <li>
           <strong>Triggers and actions.</strong> Triggers are <code>manual</code>, <code>webhook</code> and{' '}
-          <code>schedule</code>; there is no database-change or auth-event trigger. Actions are <code>log</code> and{' '}
-          <code>http.request</code>; there is no SQL or e-mail action. To react to row changes, subscribe with{' '}
+          <code>schedule</code>; there is no database-change or auth-event trigger. Actions are <code>log</code>,{' '}
+          <code>http.request</code> and <code>sql.read</code> (read only); there is no write or e-mail action. To react to row changes, subscribe with{' '}
           <a href="/docs/realtime">Realtime</a> from a server and call the flow&apos;s webhook.
         </li>
       </ul>

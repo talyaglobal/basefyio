@@ -32,7 +32,9 @@ import {
   FlowStepResult,
 } from './flow.types';
 import { assertSafeUrl } from './flow-url-guard';
+import { FlowTemplateContext, renderBody, renderHeaders, renderTemplate } from './flow-template';
 import { SqlService } from '../sql/sql.service';
+import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
 import { findForbiddenSqlPattern, findNonReadStatement } from '../sql/sql-guard';
 
 /** Longest query a sql.read action may hold. */
@@ -140,6 +142,18 @@ export function assertReadOnlyFlowQuery(query: unknown): void {
   if (forbidden) throw new BadRequestException(`Forbidden SQL operation: ${forbidden}`);
 }
 
+/**
+ * Placeholders may sit in a URL's path, query or fragment, never in its scheme or host (#165): the
+ * host a flow calls is fixed when it is saved.
+ */
+export function assertNoTemplateInOrigin(url: string): void {
+  const m = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url.trim());
+  const origin = m ? m[0] : url.trim();
+  if (origin.includes('{{')) {
+    throw new BadRequestException('Template values ({{…}}) may be used in the URL path or query, not in its host');
+  }
+}
+
 const TRIGGER_TYPES = ['manual', 'webhook', 'schedule'];
 const ACTION_TYPES = ['log', 'http.request', 'sql.read'];
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -189,6 +203,7 @@ export class FlowsService {
     private readonly entitlement: EntitlementService,
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly sql?: SqlService,
+    @Optional() private readonly activity?: ProjectActivityService,
   ) {}
 
   private async assertProject(projectId: string, userId?: string): Promise<void> {
@@ -220,6 +235,7 @@ export class FlowsService {
       if (a.type === 'sql.read') assertReadOnlyFlowQuery(a.query);
       if (a.type === 'http.request') {
         if (!a.url) throw new BadRequestException('http.request action requires a url');
+        assertNoTemplateInOrigin(String(a.url));
         if (a.method !== undefined && !HTTP_METHODS.includes(String(a.method).toUpperCase())) {
           throw new BadRequestException(`http.request method must be one of ${HTTP_METHODS.join(', ')}`);
         }
@@ -514,9 +530,16 @@ export class FlowsService {
 
     const actions = (run.flow.actions as unknown as FlowAction[]) ?? [];
     const results: FlowStepResult[] = [];
+    const ctx: FlowTemplateContext = {
+      input: run.input ?? null,
+      steps: results,
+      run: { id: run.id },
+      flow: { id: run.flow.id, name: run.flow.name },
+    };
+    const startedAt = Date.now();
     try {
       for (const action of actions) {
-        const r = await this.runAction(action, run.projectId);
+        const r = await this.runAction(action, run.projectId, ctx);
         results.push(r);
         if (!r.ok && !action.continueOnError) {
           throw new Error(r.detail || `action ${action.type} failed`);
@@ -530,6 +553,7 @@ export class FlowsService {
           finishedAt: new Date(),
         },
       });
+      this.logRunFinished(run.projectId, run.id, run.flow.name, 'success', Date.now() - startedAt);
     } catch (e) {
       await this.prisma.flowRun.update({
         where: { id: run.id },
@@ -540,11 +564,45 @@ export class FlowsService {
           finishedAt: new Date(),
         },
       });
+      this.logRunFinished(
+        run.projectId,
+        run.id,
+        run.flow.name,
+        'failed',
+        Date.now() - startedAt,
+        (e instanceof Error ? e.message : String(e)).slice(0, 300),
+      );
       throw e; // surface to BullMQ so retry policy applies
     }
   }
 
-  private async runAction(action: FlowAction, projectId: string): Promise<FlowStepResult> {
+  /** The end of a run in the project log (#165); the log never fails the run. */
+  private logRunFinished(
+    projectId: string,
+    runId: string,
+    flowName: string,
+    status: 'success' | 'failed',
+    ms: number,
+    error?: string,
+  ): void {
+    if (!this.activity) return;
+    void this.activity
+      .append(projectId, {
+        kind: ProjectActivityKind.FLOW_RUN_FINISHED,
+        title: `Flow run ${status === 'success' ? 'succeeded' : 'failed'}: ${flowName} (${runId})`,
+        detail: error ?? null,
+        metadata: { runId, status, durationMs: ms },
+      })
+      .catch(() => undefined);
+  }
+
+  private async runAction(action: FlowAction, projectId: string, ctx?: FlowTemplateContext): Promise<FlowStepResult> {
+    const started = Date.now();
+    const r = await this.runActionInner(action, projectId, ctx);
+    return { ...r, durationMs: Date.now() - started };
+  }
+
+  private async runActionInner(action: FlowAction, projectId: string, ctx?: FlowTemplateContext): Promise<FlowStepResult> {
     if (action.type === 'sql.read') {
       if (!this.sql) return { type: 'sql.read', ok: false, detail: 'SQL is not available on this server' };
       try {
@@ -567,18 +625,25 @@ export class FlowsService {
       }
     }
     if (action.type === 'log') {
-      this.logger.log(`[flow] ${action.message ?? ''}`);
-      return { type: 'log', ok: true, detail: action.message };
+      const message = ctx ? renderTemplate(action.message ?? '', ctx) : action.message ?? '';
+      this.logger.log(`[flow] ${message}`);
+      return { type: 'log', ok: true, detail: message.length > 2000 ? `${message.slice(0, 1999)}…` : message };
     }
     if (action.type === 'http.request') {
       if (!action.url) return { type: 'http.request', ok: false, detail: 'missing url' };
-      await assertSafeUrl(action.url);
+      // Template values are URL-encoded in the URL, so they cannot change its host or add segments.
+      const url = ctx ? renderTemplate(action.url, ctx, { encode: true }) : action.url;
+      try {
+        await assertSafeUrl(url);
+      } catch (e: any) {
+        return { type: 'http.request', ok: false, detail: String(e?.message ?? e).slice(0, 200) };
+      }
       try {
         const res = await axios.request({
           method: action.method || 'POST',
-          url: action.url,
-          headers: action.headers,
-          data: action.body,
+          url,
+          headers: ctx ? renderHeaders(action.headers, ctx) : action.headers,
+          data: ctx ? renderBody(action.body, ctx) : action.body,
           timeout: 10_000,
           // Do NOT follow redirects: a 3xx to a private/loopback host would
           // bypass the SSRF guard that only validated the original URL.
