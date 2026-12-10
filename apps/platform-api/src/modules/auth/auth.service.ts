@@ -1449,61 +1449,23 @@ export class AuthService {
       }
     }
 
-    // Detect CLI flow: stateId is an opaque hex string stored in Redis
-    const cliStateRaw = await this.redis.getdel(`${this.CLI_LOGIN_STATE_PREFIX}:${state}`);
+    // A /cli-authorize state that comes back through the OAuth callback. No flow
+    // sends one here any more: the CLI login hands over the dashboard session in
+    // authorizeCliAccess, and its offline round trip has its own state (above).
+    // Such a state holds no PKCE verifier, so there is no code to exchange; the
+    // state is consumed and the CLI's loopback gets an error at once instead of
+    // waiting for its timeout.
+    const cliStateRaw = state ? await this.redis.getdel(`${this.CLI_LOGIN_STATE_PREFIX}:${state}`) : null;
     if (cliStateRaw) {
-      const cliState = JSON.parse(cliStateRaw) as { port: number; nonce: string; pkceVerifier: string };
-
-      const cliParams = new URLSearchParams({
-        grant_type: 'authorization_code',
-        client_id: platformClientId,
-        code,
-        redirect_uri: callbackUrl,
-        code_verifier: cliState.pkceVerifier, // PKCE S256 verification against Keycloak
-      });
-
+      let port: unknown;
       try {
-        const { data } = await firstValueFrom(
-          this.http.post(tokenUrl, cliParams.toString(), {
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          }),
-        );
-
-        // A member whose team requires two-factor and who has none yet gets no
-        // CLI token either; the setup happens in the browser (#196).
-        const cliUserId = this.decodeJwtSubject(data.access_token);
-        if (this.mfa && cliUserId && (await this.mfa.checkBrowserSignIn(cliUserId, false).catch(() => null))) {
-          return {
-            cliRedirectUrl: `http://127.0.0.1:${cliState.port}/callback?error=${encodeURIComponent(
-              'Your organization requires two-factor authentication. Sign in on the dashboard to set it up, then run the login again.',
-            )}`,
-          };
-        }
-
-        // Store tokens under a one-time exchange code (60s TTL)
-        const exchangeCode = randomBytes(32).toString('hex');
-        await this.redis.set(
-          `${this.CLI_LOGIN_EXCHANGE_PREFIX}:${exchangeCode}`,
-          JSON.stringify({
-            accessToken: data.access_token,
-            refreshToken: data.refresh_token,
-            idToken: data.id_token,
-            expiresIn: data.expires_in,
-            tokenType: data.token_type,
-            nonce: cliState.nonce,
-          }),
-          this.CLI_LOGIN_EXCHANGE_TTL,
-        );
-
-        // Redirect to the website confirmation page; user grants or denies from there
-        const websiteUrl = this.config.get<string>('websiteUrl');
+        port = (JSON.parse(cliStateRaw) as { port?: unknown }).port;
+      } catch {
+        port = undefined;
+      }
+      if (Number.isInteger(port) && (port as number) >= 1024 && (port as number) <= 65535) {
         return {
-          cliRedirectUrl: `${websiteUrl}/cli-connect?token=${exchangeCode}&port=${cliState.port}`,
-        };
-      } catch (err: any) {
-        // On failure, redirect CLI loopback with error so the CLI doesn't hang until timeout
-        return {
-          cliRedirectUrl: `http://127.0.0.1:${cliState.port}/callback?error=${encodeURIComponent('Authentication failed')}`,
+          cliRedirectUrl: `http://127.0.0.1:${port}/callback?error=${encodeURIComponent('Authentication failed')}`,
         };
       }
     }

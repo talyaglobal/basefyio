@@ -210,4 +210,15 @@ describe('CLI login: an offline session of its own', () => {
     expect(result.redirectTo).toBeUndefined();
     expect(result.accessToken).toBeDefined();
   });
+
+  it('a /cli-authorize state sent through the OAuth callback tells the loopback, with no token request', async () => {
+    const { svc, redis, http } = build();
+    redis.store.set('platform_cli_login_state:st9', JSON.stringify({ port: 51235, nonce: 'n9' }));
+    const result = (await svc.handleOAuthCallback('kc-code', 'st9')) as { cliRedirectUrl: string };
+    expect(result.cliRedirectUrl).toBe(`http://127.0.0.1:51235/callback?error=${encodeURIComponent('Authentication failed')}`);
+    // The old branch posted code_verifier=undefined to Keycloak; nothing is sent now.
+    expect(http.post).not.toHaveBeenCalled();
+    // One-time: the state is gone.
+    expect(redis.store.has('platform_cli_login_state:st9')).toBe(false);
+  });
 });
