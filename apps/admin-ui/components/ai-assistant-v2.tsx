@@ -25,6 +25,7 @@ import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availabi
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { MarkdownView, MarkdownTable } from '@/components/ai-markdown';
 import { parseMarkdown, resultTableMarkdown, type Block } from '@/lib/ai-markdown';
+import { canHandOffPlan, planSqlStatements, prepareHandoff } from '@/lib/ai-plan-handoff';
 import {
   grantsPublicWrite,
   isReadStatement,
@@ -708,18 +709,22 @@ export function AiAssistantV2() {
     return reply;
   }, []);
 
-  const runAgentLoop = useCallback(async (
+  /**
+   * Runs given statements the agent way: reads on their own over the read-only
+   * path; from the first change onwards everything waits for approval. Used by
+   * the agent loop and by a Plan → Agent handoff (the plan's own SQL, as shown).
+   */
+  const runAgentSteps = useCallback(async (
     userMessage: string,
+    planReply: string,
+    sqlBlocks: string[],
     ctx: AiContext,
     history: { role: 'user' | 'assistant'; content: string }[],
+    /** Shown instead of the plan while changes wait (a handoff: the plan is already on screen). */
+    awaitingText?: string,
   ): Promise<{ content: string; agentSteps?: AgentStep[]; awaiting: boolean; planReply: string }> => {
-    setAgentStatus('🔍 Generating queries…');
     const signal = abortRef.current?.signal;
-    const { reply: planReply, aborted } = await api.ai.chatStream(userMessage, history, { ...ctx, mode: 'agent' }, { signal });
-    if (aborted) throw new StoppedError();
-    const sqlBlocks = extractSQLBlocks(planReply).slice(0, 5);
-    if (sqlBlocks.length === 0 || !ctx.projectId) return { content: planReply, awaiting: false, planReply };
-
+    if (!ctx.projectId) return { content: 'Open a project to run this plan.', awaiting: false, planReply };
     const agentSteps: AgentStep[] = [];
     let blocked = false;
     for (let i = 0; i < sqlBlocks.length; i++) {
@@ -751,12 +756,26 @@ export function AiAssistantV2() {
 
     if (agentSteps.some((st) => st.status === 'pending')) {
       // Nothing that changes the database has run. Show the plan and wait.
-      return { content: planReply, agentSteps, awaiting: true, planReply };
+      return { content: awaitingText ?? planReply, agentSteps, awaiting: true, planReply };
     }
     setAgentStatus('📊 Analyzing results…');
     const final = await summarizeAgentRun(userMessage, planReply, agentSteps, ctx, history);
     return { content: final, agentSteps, awaiting: false, planReply };
   }, [summarizeAgentRun]);
+
+  const runAgentLoop = useCallback(async (
+    userMessage: string,
+    ctx: AiContext,
+    history: { role: 'user' | 'assistant'; content: string }[],
+  ): Promise<{ content: string; agentSteps?: AgentStep[]; awaiting: boolean; planReply: string }> => {
+    setAgentStatus('🔍 Generating queries…');
+    const signal = abortRef.current?.signal;
+    const { reply: planReply, aborted } = await api.ai.chatStream(userMessage, history, { ...ctx, mode: 'agent' }, { signal });
+    if (aborted) throw new StoppedError();
+    const sqlBlocks = extractSQLBlocks(planReply).slice(0, 5);
+    if (sqlBlocks.length === 0 || !ctx.projectId) return { content: planReply, awaiting: false, planReply };
+    return runAgentSteps(userMessage, planReply, sqlBlocks, ctx, history);
+  }, [runAgentSteps]);
 
   /** Runs the approved statements in order; the first failure stops the rest. */
   const approveAgentSteps = useCallback(async (messageId: string) => {
@@ -821,9 +840,20 @@ export function AiAssistantV2() {
   }, [setMessages]);
 
   // Send
-  const sendMessage = useCallback(async (text: string) => {
+  const selectedMode = mode;
+  const sendMessage = useCallback(async (
+    text: string,
+    opts?: {
+      /** This turn's mode when it differs from the selector (a handoff switches it in the same click). */
+      mode?: AiMode;
+      /** Plan → Agent: run the plan's own SQL instead of asking the model for new statements. */
+      handoff?: { plan: string; sql: string[]; request: string };
+    },
+  ) => {
     const trimmed = text.trim();
     if (!trimmed || loading || aiLocked) return;
+    const mode = opts?.mode ?? selectedMode;
+    const handoff = opts?.handoff;
     const historyBefore = messagesRef.current
       .filter((m) => !m.streaming)
       .slice(-12)
@@ -852,10 +882,13 @@ export function AiAssistantV2() {
       const [ctx] = await Promise.all([loadProjectContext(trimmed), serverSession]);
       const history = historyBefore;
       if (mode === 'agent') {
-        const { content, agentSteps, awaiting, planReply } = await runAgentLoop(trimmed, ctx, history);
+        const { content, agentSteps, awaiting, planReply } = handoff?.sql.length
+          ? await runAgentSteps(handoff.request, handoff.plan, handoff.sql, ctx, history,
+            'These are the SQL blocks of the plan above. Reads ran on their own; the changes below wait for your approval.')
+          : await runAgentLoop(trimmed, ctx, history);
         setMessages((p) => [...p, {
           id: genId(), role: 'assistant', content, mode, agentSteps,
-          ...(awaiting ? { agentRequest: trimmed, agentPlan: planReply } : {}),
+          ...(awaiting ? { agentRequest: handoff?.sql.length ? handoff.request : trimmed, agentPlan: planReply } : {}),
         }]);
         notify();
       } else {
@@ -893,10 +926,31 @@ export function AiAssistantV2() {
       setLoading(false);
       setAgentStatus(null);
     }
-  }, [activeSessionId, aiLocked, ensureServerSession, loading, loadProjectContext, mode, runAgentLoop, setAiAvailability, updateSession]);
+  }, [activeSessionId, aiLocked, ensureServerSession, loading, loadProjectContext, selectedMode, runAgentLoop, runAgentSteps, setAiAvailability, updateSession]);
 
   const sendMessageRef = useRef(sendMessage);
   sendMessageRef.current = sendMessage;
+
+  /**
+   * Plan → Agent (#161 stage 4): switch to Agent mode and run this plan's own
+   * SQL in order. Reads run on their own; changes wait for approval. A plan with
+   * no SQL is handed over as a request, with the plan in the history the model sees.
+   */
+  const handOffPlan = useCallback((messageId: string) => {
+    if (loading || aiLocked) return;
+    const turns = messagesRef.current;
+    const prepared = prepareHandoff(turns, turns.findIndex((m) => m.id === messageId));
+    if (!prepared.ok) {
+      toast.error(prepared.reason);
+      return;
+    }
+    const plan = turns.find((m) => m.id === messageId)!;
+    changeMode('agent');
+    void sendMessageRef.current(prepared.text, {
+      mode: 'agent',
+      handoff: prepared.sql.length ? { plan: plan.content, sql: prepared.sql, request: prepared.request } : undefined,
+    });
+  }, [aiLocked, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKbAiSend = (e: Event) => {
@@ -1114,6 +1168,7 @@ export function AiAssistantV2() {
                 agentBusy={loading}
                 onApproveAgent={() => void approveAgentSteps(msg.id)}
                 onCancelAgent={() => cancelAgentSteps(msg.id)}
+                onHandOff={hasProject && !aiLocked && canHandOffPlan(msg) ? () => handOffPlan(msg.id) : undefined}
                 projectId={context.projectId}
                 autoCheckSql={idx === messages.length - 1 && msg.role === 'assistant'}
                 onAskFix={(sql, error) => void sendMessage(buildSqlValidationFixPrompt(sql, error))}
@@ -1366,6 +1421,7 @@ function MessageBubble({
   agentBusy = false,
   onApproveAgent,
   onCancelAgent,
+  onHandOff,
   projectId,
   autoCheckSql = false,
   onAskFix,
@@ -1378,6 +1434,8 @@ function MessageBubble({
   agentBusy?: boolean;
   onApproveAgent?: () => void;
   onCancelAgent?: () => void;
+  /** A finished plan: hand it to Agent mode. */
+  onHandOff?: () => void;
   /** Open project: its SQL blocks can be checked against its database. */
   projectId?: string;
   /** Check this message's SQL blocks as soon as they show (the latest answer only). */
@@ -1502,8 +1560,28 @@ function MessageBubble({
             onAskFix={onAskFix}
           />
         )}
+        {onHandOff && <HandOffButton content={message.content} busy={agentBusy} onClick={onHandOff} />}
       </div>
     </div>
+  );
+}
+
+/** Under a finished plan: run it in Agent mode (its own SQL, reads at once, changes after approval). */
+function HandOffButton({ content, busy, onClick }: { content: string; busy: boolean; onClick: () => void }) {
+  const count = React.useMemo(() => planSqlStatements(content).length, [content]);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={onClick}
+      title={count
+        ? 'Switch to Agent mode and run this plan’s SQL in order. Reads run at once; changes wait for your approval.'
+        : 'Switch to Agent mode and let it carry out this plan. Changes wait for your approval.'}
+      className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400"
+    >
+      <Zap className="h-3 w-3" />
+      {count ? `Run in Agent mode (${count} SQL)` : 'Hand off to Agent'}
+    </button>
   );
 }
 
