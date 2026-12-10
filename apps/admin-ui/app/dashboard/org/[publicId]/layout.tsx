@@ -3,8 +3,10 @@
 import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import Cookies from 'js-cookie';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { orgSyncStep } from '@/lib/organization-route-sync';
 import type { OrganizationOverview } from '@/lib/types';
 import { useDashboard, orgPath } from '@/app/dashboard/layout';
 import { OrganizationContext } from '@/contexts/organization-context';
@@ -59,27 +61,25 @@ export default function OrganizationLayout({ children }: { children: React.React
     if (featuresLoaded && !features.organizations_ui) router.replace('/dashboard/projects');
   }, [featuresLoaded, features.organizations_ui, router]);
 
-  useEffect(() => {
-    if (!organization || organization.id === activeTeamId) return;
-    setActiveTeamId(organization.id);
-    void api.teams.setActive(organization.id).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [organization?.id]);
-
-  // Picking another organization in the header switcher while on an organization page: follow it, so
-  // the header, the address and the content all name the same organization. Only after the page's own
-  // organization has been made active once (confirmed), so the initial sync is never mistaken for a pick.
+  // The address and the active organization stay in step (lib/organization-route-sync): opening an
+  // address makes its organization active, picking another one in the header moves to its address.
   const confirmedRef = useRef(false);
   useEffect(() => {
     confirmedRef.current = false;
   }, [publicId]);
   useEffect(() => {
-    if (!organization || !activeTeamId) return;
-    if (activeTeamId === organization.id) {
+    const step = orgSyncStep({ routeId: publicId, organization, activeTeamId, confirmed: confirmedRef.current });
+    if (!organization || step === 'wait') return;
+    if (step === 'in-step') {
       confirmedRef.current = true;
       return;
     }
-    if (!confirmedRef.current) return;
+    if (step === 'adopt-route') {
+      setActiveTeamId(organization.id);
+      Cookies.set('basefyio_active_team', organization.id, { expires: 365, path: '/' });
+      void api.teams.setActive(organization.id).catch(() => {});
+      return;
+    }
     const picked = teams.find((t) => t.id === activeTeamId);
     if (!picked) return;
     const current = orgPath({ id: organization.id, publicId: organization.publicId });
@@ -87,7 +87,10 @@ export default function OrganizationLayout({ children }: { children: React.React
     confirmedRef.current = false;
     router.replace(orgPath(picked, sub));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTeamId]);
+  }, [publicId, organization?.id, activeTeamId]);
+
+  // The pages below load, and pay, for the active organization: they wait until it is this one.
+  const inStep = !!organization && organization.id === activeTeamId;
 
   const base = orgPath(organization ? { id: organization.id, publicId: organization.publicId } : { id: publicId, publicId });
   const contextValue = useMemo(
@@ -165,7 +168,18 @@ export default function OrganizationLayout({ children }: { children: React.React
           })}
         </nav>
 
-        {children}
+        {inStep ? (
+          children
+        ) : !organization && !loading ? (
+          <div className="space-y-3 py-10 text-center text-sm text-muted-foreground">
+            <p>This organization could not be loaded.</p>
+            <Button variant="outline" onClick={() => { setLoading(true); void load(); }}>
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <p className="py-10 text-center text-sm text-muted-foreground">Loading…</p>
+        )}
       </div>
     </OrganizationContext.Provider>
   );
