@@ -68,7 +68,7 @@ const FEATURES = [
     desc: (
       <>
         Every project gets its own isolated database. Full{" "}
-        SQL power, no shared tables, no noisy neighbors.
+        SQL power and no shared tables between projects.
       </>
     ),
     pills: ["SQL", "REST API", "Row-level auth"],
@@ -79,7 +79,7 @@ const FEATURES = [
     title: "Authentication",
     desc: (
       <>
-        Email/password, Google, GitHub, and 8+ <Ext href="https://oauth.net/2/">OAuth</Ext> providers. User management, sessions, and{" "}
+        Email/password plus Google, GitHub and other <Ext href="https://oauth.net/2/">OAuth</Ext> providers. User management, sessions, and{" "}
         <Ext href="https://datatracker.ietf.org/doc/html/rfc7519">JWT</Ext> — ready out of the box.
       </>
     ),
@@ -95,17 +95,17 @@ const FEATURES = [
   },
   {
     icon: Shield,
-    title: "Storage & CDN",
-    desc: "S3-compatible object storage with edge CDN. Upload, manage, and serve files with automatic optimization.",
-    pills: ["S3-compatible", "Edge CDN", "Resumable"],
+    title: "Storage",
+    desc: "S3-compatible object storage. Upload, manage, and serve files with public or signed links and on-request image resizing.",
+    pills: ["S3-compatible", "Signed URLs", "Resumable"],
     band: "base.storage",
   },
   {
     icon: History,
-    title: "Point-in-Time Recovery",
-    desc: "Rewind your database to any instant in the last 7 days — not just to last night's backup. A bad migration or an accidental DELETE at 14:32 is undone by recovering to 14:31.",
-    pills: ["Any second", "7-day window", "SQL + NoSQL"],
-    band: "base.pitr",
+    title: "Backups & Restore",
+    desc: "Every project is backed up nightly. Restore into a new project so the original stays untouched, or download the backup. Restoring to an exact second is paused on the hosted service.",
+    pills: ["Nightly", "14-day retention", "SQL + NoSQL"],
+    band: "base.backup",
   },
 ] as const;
 
@@ -217,7 +217,7 @@ export function HomeMarketing() {
                 </div>
                 <div className="layer-row">
                   <span className="layer-key">Storage</span>
-                  <span className="layer-val">files, assets, edge CDN</span>
+                  <span className="layer-val">files, assets, signed URLs</span>
                 </div>
                 <div className="layer-row">
                   <span className="layer-key">AI Assistant</span>
@@ -233,81 +233,19 @@ export function HomeMarketing() {
           <div className="lg:col-span-7">
             <ScrollReveal delay={1}>
               <div className="landing-code-block">
-                <div>
-                  <span className="tok-key">import</span>
-                  {" { basefyio } "}
-                  <span className="tok-key">from</span>{" "}
-                  <span className="tok-str">&apos;@basefyio/sdk&apos;</span>
-                </div>
+                <div><span className="tok-key">import</span>{" { createClient } "}<span className="tok-key">from</span>{" "}<span className="tok-str">&apos;basefyio-js&apos;</span></div>
                 <div>&nbsp;</div>
-                <div>
-                  <span className="tok-key">const</span>{" "}
-                  <span className="tok-var">db</span> = basefyio.
-                  <span className="tok-prop">db</span>
-                  {"           "}
-                  <span className="tok-com">{"// database + REST"}</span>
-                </div>
-                <div>
-                  <span className="tok-key">const</span>{" "}
-                  <span className="tok-var">auth</span> = basefyio.
-                  <span className="tok-prop">auth</span>
-                  {"       "}
-                  <span className="tok-com">{"// auth + OAuth"}</span>
-                </div>
-                <div>
-                  <span className="tok-key">const</span>{" "}
-                  <span className="tok-var">storage</span> = basefyio.
-                  <span className="tok-prop">storage</span>
-                  {"  "}
-                  <span className="tok-com">{"// s3 + cdn"}</span>
-                </div>
+                <div><span className="tok-com">{"// reads your project id and anon key from the environment"}</span></div>
+                <div><span className="tok-key">const</span>{" "}<span className="tok-var">bf</span> = <span className="tok-fn">createClient</span>()</div>
                 <div>&nbsp;</div>
-                <div>
-                  <span className="tok-com">
-                    {"// query your data with powerful REST syntax"}
-                  </span>
-                </div>
-                <div>
-                  <span className="tok-key">const</span>{" "}
-                  <span className="tok-var">users</span> ={" "}
-                  <span className="tok-key">await</span> db.
-                  <span className="tok-fn">from</span>(
-                  <span className="tok-str">&apos;users&apos;</span>)
-                </div>
-                <div>
-                  {"  ."}
-                  <span className="tok-fn">select</span>(
-                  <span className="tok-str">&apos;id, name, email&apos;</span>)
-                </div>
-                <div>
-                  {"  ."}
-                  <span className="tok-fn">eq</span>(
-                  <span className="tok-str">&apos;active&apos;</span>,{" "}
-                  <span className="tok-var">true</span>)
-                </div>
+                <div><span className="tok-com">{"// query your data with powerful REST syntax"}</span></div>
+                <div><span className="tok-key">const</span>{" { data } = "}<span className="tok-key">await</span> bf.<span className="tok-fn">from</span>(<span className="tok-str">&apos;users&apos;</span>)</div>
+                <div>{"  ."}<span className="tok-fn">select</span>(<span className="tok-str">&apos;id, name, email&apos;</span>)</div>
+                <div>{"  ."}<span className="tok-fn">eq</span>(<span className="tok-str">&apos;active&apos;</span>,{" "}<span className="tok-var">true</span>)</div>
                 <div>&nbsp;</div>
-                <div>
-                  <span className="tok-com">
-                    {"// ask the project AI — understands your schema"}
-                  </span>
-                </div>
-                <div>
-                  <span className="tok-key">const</span>{" "}
-                  <span className="tok-var">insight</span> ={" "}
-                  <span className="tok-key">await</span> basefyio.
-                  <span className="tok-fn">ai</span>({"{"})
-                </div>
-                <div>
-                  {"  "}
-                  <span className="tok-prop">prompt</span>:{" "}
-                  <span className="tok-str">
-                    &quot;which tables reference users.id?&quot;
-                  </span>
-                </div>
-                <div>
-                  {"}"})
-                  <span className="code-cursor-blink" />
-                </div>
+                <div><span className="tok-com">{"// auth and storage live on the same client"}</span></div>
+                <div>bf.<span className="tok-prop">auth</span></div>
+                <div>bf.<span className="tok-prop">storage</span><span className="code-cursor-blink" /></div>
               </div>
             </ScrollReveal>
           </div>

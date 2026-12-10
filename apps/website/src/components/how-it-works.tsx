@@ -16,7 +16,7 @@ const STEPS = [
         </div>
         <div className="mock-row">
           <span className="mk">region</span>
-          <span className="mv">fra1 &middot; Frankfurt</span>
+          <span className="mv">Falkenstein &middot; Germany</span>
         </div>
         <div className="mock-row">
           <span className="mk">runtime</span>
@@ -43,10 +43,6 @@ const STEPS = [
         <div className="mock-row">
           <span className="mk">backups</span>
           <span className="mt">nightly &#10003;</span>
-        </div>
-        <div className="mock-row">
-          <span className="mk">encryption</span>
-          <span className="mt">at rest &#10003;</span>
         </div>
       </>
     ),

@@ -214,7 +214,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "How do I get started with basefyio?",
         answer:
-          "Install the CLI with 'npm install -g basefyio-cli', then run 'basefyio start' to launch the local stack, or sign up for the hosted dashboard. Create a project to get an anon key and service key, then connect with the basefyio-js SDK.",
+          "Sign up for the hosted dashboard, or self-host with Docker Compose from the repository. Install the CLI with 'npm install -g basefyio-cli'. Create a project to get an anon key and service key, then connect with the basefyio-js SDK.",
       },
     ],
     howtos: [
@@ -223,7 +223,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
         description: "Go from zero to a working backend with a database and REST API.",
         steps: [
           { name: "Install the CLI", text: "Run 'npm install -g basefyio-cli' to install the basefyio command." },
-          { name: "Start the stack", text: "Run 'basefyio start' to launch the backend services with the Platform API and Admin UI." },
+          { name: "Sign in", text: "Run 'basefyio login' to use the hosted service. For a self-hosted stack, start it with Docker Compose and sign in with 'basefyio login --api-url' pointing at your API.", url: "/docs/self-hosting" },
           { name: "Create a project", text: "Create a project in the dashboard to provision a dedicated database and auth realm, and to get your anon and service keys.", url: "/docs" },
           { name: "Connect the SDK", text: "Install basefyio-js and create a client with your project URL and anon key to query data and authenticate users.", url: "/docs/sdk" },
         ],

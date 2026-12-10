@@ -69,7 +69,7 @@ export const GUIDES: Guide[] = [
         heading: "Where basefyio fits",
         paragraphs: [
           "basefyio is built to be self-hosted. The repository ships Compose files that start the platform API, the dashboard, a database per project, authentication and S3-compatible storage together. The server and dashboard are AGPL-3.0-or-later; the client SDK and CLI are MIT, so installing them in your own app does not make your app AGPL.",
-          "Each project gets a dedicated SQL database and its own authentication realm. Nightly backups and point-in-time recovery are part of the platform. basefyio is currently in beta and does not have native mobile SDKs.",
+          "Each project gets a dedicated SQL database and its own authentication realm. Nightly backups are part of the platform; restoring to an exact second is currently paused on the hosted service. basefyio is currently in beta and does not have native mobile SDKs.",
         ],
       },
       {
@@ -290,7 +290,7 @@ export const GUIDES: Guide[] = [
       "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio lets you rewind a project database to an exact moment.",
     updated: UPDATED,
     answer:
-      "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio provides both for every project database.",
+      "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly. Restoring to an exact second is currently paused on the hosted service; self-hosted Docker Compose installations are not affected.",
     sections: [
       {
         heading: "Backups versus PITR",
@@ -304,7 +304,7 @@ export const GUIDES: Guide[] = [
           "Nightly base backups run automatically; nothing to configure. The project's backup page lists them and shows whether the newest one has been proven restorable.",
           "Changes are archived continuously between base backups.",
           "Restoring a backup defaults to a new project, so the original stays untouched. Overwriting the existing project asks you to type its name first.",
-          "For PITR you pick a date and time, including seconds, and type RESTORE to confirm. A time outside the recovery window is flagged before anything runs.",
+          "On a self-hosted installation, for PITR you pick a date and time, including seconds, and type RESTORE to confirm. A time outside the recovery window is flagged before anything runs.",
           "The final write into your database is all or nothing: if a restore fails or runs past its time limit, it is rolled back.",
         ],
       },
