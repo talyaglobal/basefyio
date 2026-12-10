@@ -59,8 +59,11 @@ export default function McpDocs() {
       <p>
         In the dashboard open <strong>Account → API Tokens</strong> and choose{" "}
         <strong>Connect an AI agent</strong>, or <strong>Create Token</strong> for a blank form. Turn on
-        only the permissions the agent needs. The <strong>MCP (read-only)</strong> preset selects every
-        read tool and nothing that can change data. The token is shown once; copy it then.
+        only the permissions the agent needs. The <strong>MCP (read-only)</strong> preset selects the read
+        permissions for teams, projects, schema, data, SQL, storage and auth users, and nothing that can
+        change data. It leaves out <code>secrets:read</code>, so <code>list_s3_keys</code> and{" "}
+        <code>list_db_roles</code> stay hidden until you turn that permission on yourself. The token is
+        shown once; copy it then.
       </p>
 
       <h2>2. Put it in your environment</h2>

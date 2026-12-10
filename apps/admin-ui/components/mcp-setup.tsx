@@ -21,7 +21,7 @@ export const MCP_TOOL_SCOPES = [
   'auth:read',
 ];
 
-/** The read-only preset: every MCP read tool, and nothing that can change data. */
+/** The read-only preset: the MCP read tools except the secrets:read ones, and nothing that can change data. */
 export const MCP_READ_ONLY_SCOPES = [
   'team:read',
   'projects:read',

@@ -28,7 +28,12 @@ export default function CliDocs() {
       </p>
 
       <h2>Installation</h2>
-      <pre><code>{`npm install -g basefyio-cli`}</code></pre>
+      <pre><code>{`npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name`}</code></pre>
+
+      <h3>basefyio upgrade</h3>
+      <p>Install the latest published version. <code>update</code> is an alias.</p>
+      <pre><code>{`basefyio upgrade`}</code></pre>
 
       <h2>Authentication</h2>
       <h3>basefyio login</h3>
@@ -110,14 +115,14 @@ basefyio list`}</code></pre>
 
       <h3>basefyio db push</h3>
       <p>
-        Push a local schema to the remote database. Supports Prisma schema
-        files and raw SQL. Shortcut: <code>basefyio push</code>.
+        Push a local schema to the remote database. The first of{" "}
+        <code>prisma/schema.prisma</code>, <code>db/schema.sql</code> or <code>schema.sql</code> is
+        used. Shortcut: <code>basefyio push</code>.
       </p>
-      <pre><code>{`# Push Prisma schema
-basefyio db push
+      <pre><code>{`basefyio db push
 
-# Push SQL file
-basefyio db push --file schema.sql
+# Run any other SQL file
+basefyio db execute --file changes.sql
 
 # Shortcut
 basefyio push`}</code></pre>
@@ -152,6 +157,26 @@ basefyio db execute --file query.sql
 
 # Inline
 basefyio db execute --query "SELECT * FROM users LIMIT 5"`}</code></pre>
+
+      <h3>basefyio db vector</h3>
+      <p>Turn pgvector (embeddings) on or off.</p>
+      <pre><code>{`basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]`}</code></pre>
+
+      <h3>basefyio db rotate-password</h3>
+      <p>Set a new project database password. One is generated unless you pass your own.</p>
+      <pre><code>{`basefyio db rotate-password [--password <value>] [--force]`}</code></pre>
+
+      <h3>basefyio db roles</h3>
+      <p>
+        Extra database roles with their own login, or NOLOGIN groups. Set the project role prefix
+        before creating named roles.
+      </p>
+      <pre><code>{`basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>`}</code></pre>
 
       <h2>Inspect</h2>
 
@@ -195,12 +220,18 @@ basefyio migration down --dry-run`}</code></pre>
       <h3>basefyio gen types</h3>
       <p>Generate TypeScript type definitions from your database schema.</p>
       <pre><code>{`basefyio gen types
-basefyio gen types --output src/types/database.ts`}</code></pre>
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types`}</code></pre>
 
       <h3>basefyio gen client</h3>
-      <p>Generate a typed API client.</p>
+      <p>
+        Write a small starter client. <code>--lang</code> is <code>typescript</code> (default),{" "}
+        <code>javascript</code> or <code>python</code>; <code>--output</code> is a directory (default{" "}
+        <code>./lib</code>). The generated file does not authenticate against the current API as
+        written, so for an application use the <a href="/docs/sdk">SDKs</a>.
+      </p>
       <pre><code>{`basefyio gen client
-basefyio gen client --lang typescript --output src/lib/client.ts`}</code></pre>
+basefyio gen client --lang python --output src/lib`}</code></pre>
 
       <h2>Utilities</h2>
 
@@ -210,7 +241,10 @@ basefyio gen client --lang typescript --output src/lib/client.ts`}</code></pre>
 basefyio logs --tail 50`}</code></pre>
 
       <h3>basefyio secrets</h3>
-      <p>Manage project environment variables.</p>
+      <p>
+        Manage the variables in the linked project&apos;s local <code>.env</code> file. Nothing is sent
+        to the platform.
+      </p>
       <pre><code>{`# List (values are masked)
 basefyio secrets list
 
@@ -235,6 +269,24 @@ basefyio storage status
 basefyio storage keys
 basefyio storage create-key "backup server"
 basefyio storage revoke-key <keyId> [--force]`}</code></pre>
+
+      <h2>Backups</h2>
+
+      <h3>basefyio backup</h3>
+      <p>Export the project (database, auth users, storage, configuration) as a .zip archive.</p>
+      <pre><code>{`basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>`}</code></pre>
+
+      <h3>basefyio restore</h3>
+      <p>
+        Restore from a local archive or a cloud backup. Tables in the archive are dropped and
+        recreated; the command asks for confirmation first.
+      </p>
+      <pre><code>{`basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy`}</code></pre>
 
       <h2>Configuration</h2>
       <p>

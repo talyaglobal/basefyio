@@ -16,6 +16,7 @@ import type { ColumnInfo } from '@/lib/types';
 import {
   applyTemplate,
   exposureWarning,
+  missingGrantWarning,
   commandTakesUsing,
   commandTakesWithCheck,
   EMAIL_COLUMN_CANDIDATES,
@@ -200,7 +201,8 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
           Row-level security decides which rows each request may read or write. Switch it on per table,
           then add policies for the <code className="rounded bg-muted px-1 py-0.5 text-xs">anon</code> and{' '}
           <code className="rounded bg-muted px-1 py-0.5 text-xs">authenticated</code> roles; a request
-          without a matching policy sees nothing. The service key always bypasses policies.
+          without a matching policy sees nothing. A policy does not replace the table privilege: the role
+          also needs a GRANT on the table. The service key always bypasses policies.
         </p>
         <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => void load()} title="Reload">
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -326,7 +328,15 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
                     <tbody>
                       {t.policies.map((p) => (
                         <tr key={p.name} className="border-b last:border-0 align-top">
-                          <td className="px-3 py-2 font-mono text-xs">{p.name}</td>
+                          <td className="px-3 py-2 font-mono text-xs">
+                            {p.name}
+                            {missingGrantWarning(t, p.command, p.roles) && (
+                              <Badge variant="outline" className="ml-2 border-amber-400 text-[10px] text-amber-700 dark:text-amber-300"
+                                title={missingGrantWarning(t, p.command, p.roles)?.message}>
+                                missing grant
+                              </Badge>
+                            )}
+                          </td>
                           <td className="px-3 py-2 font-mono text-xs">{p.command}</td>
                           <td className="px-3 py-2">
                             <div className="flex flex-wrap gap-1">
@@ -553,6 +563,7 @@ function PolicyDialog({
 
   const usingEnabled = commandTakesUsing(form.command);
   const withCheckEnabled = commandTakesWithCheck(form.command);
+  const grantWarning = missingGrantWarning(table, form.command, form.roles);
   const canSubmit = form.name.trim().length > 0 && form.roles.length > 0 && !preview.error && !!preview.sql;
 
   return (
@@ -628,6 +639,13 @@ function PolicyDialog({
               ))}
             </div>
           </div>
+
+          {grantWarning && (
+            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+              <p>{grantWarning.message}</p>
+              <pre className="mt-2 whitespace-pre-wrap font-mono">{grantWarning.sql}</pre>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <Label>Kind</Label>
