@@ -5,7 +5,7 @@ import { buildMetadata } from "@/lib/seo/metadata";
 const TITLE = "KVKK Aydınlatma Metni";
 const DESCRIPTION =
   "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında basefyio tarafından işlenen kişisel verilere ilişkin aydınlatma metni.";
-const UPDATED = "9 Kasım 2026";
+const UPDATED = "10 Aralık 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/kvkk", title: TITLE, description: DESCRIPTION });
@@ -58,7 +58,9 @@ export default function KvkkPage() {
           <h2>5. Aktarım</h2>
           <p>
             Verileriniz, hizmetin sağlanması amacıyla sınırlı olarak altyapı ve hizmet
-            sağlayıcılarımızla (ödeme kuruluşu, kimlik sağlayıcı ve barındırma sağlayıcısı)
+            sağlayıcılarımızla (ödeme kuruluşu, kimlik sağlayıcı, barındırma sağlayıcısı, web
+            sitesi analitiği için Google Analytics ve DataFast, yapay zekâ özelliklerini
+            kullandığınızda Anthropic veya OpenAI gibi model sağlayıcıları)
             ve yasal olarak yetkili kamu kurum/kuruluşlarıyla, KVKK m.8 ve m.9&apos;a uygun
             şekilde paylaşılabilir.
           </p>

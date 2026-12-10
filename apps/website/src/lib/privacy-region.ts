@@ -1,0 +1,32 @@
+export type PrivacyRegion = "tr" | "eu" | "us";
+
+// EEA countries and the United Kingdom. Switzerland, Russia and the rest of "Europe/" are not GDPR.
+const EU_ZONES = new Set([
+  ...[
+    "Amsterdam", "Athens", "Berlin", "Bratislava", "Brussels", "Bucharest", "Budapest", "Busingen",
+    "Copenhagen", "Dublin", "Helsinki", "Lisbon", "Ljubljana", "London", "Luxembourg", "Madrid",
+    "Malta", "Mariehamn", "Nicosia", "Oslo", "Paris", "Prague", "Riga", "Rome", "Sofia",
+    "Stockholm", "Tallinn", "Vaduz", "Vienna", "Vilnius", "Warsaw", "Zagreb",
+  ].map((city) => `Europe/${city}`),
+  "Asia/Nicosia", "Atlantic/Azores", "Atlantic/Canary", "Atlantic/Madeira", "Atlantic/Reykjavik",
+]);
+
+const US_ZONES = new Set([
+  ...[
+    "Adak", "Anchorage", "Boise", "Chicago", "Denver", "Detroit", "Juneau", "Los_Angeles",
+    "Menominee", "Metlakatla", "New_York", "Nome", "Phoenix", "Sitka", "Yakutat",
+  ].map((city) => `America/${city}`),
+  "Pacific/Honolulu",
+]);
+
+/**
+ * Which regional privacy notice to open first, from the browser's time zone. The platform does not
+ * see visitor IP addresses, and every notice stays readable whatever this returns.
+ */
+export function regionForTimeZone(zone: string | undefined): PrivacyRegion | null {
+  if (!zone) return null;
+  if (zone === "Europe/Istanbul" || zone === "Asia/Istanbul") return "tr";
+  if (EU_ZONES.has(zone)) return "eu";
+  if (US_ZONES.has(zone) || /^America\/(Indiana|Kentucky|North_Dakota)\//.test(zone)) return "us";
+  return null;
+}

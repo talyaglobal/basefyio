@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
+import { RegionalPrivacy } from "@/components/regional-privacy";
 import { buildMetadata } from "@/lib/seo/metadata";
 
 const TITLE = "Privacy Policy";
 const DESCRIPTION =
   "How basefyio collects, uses, stores, and protects personal data, and the rights you have over your information.";
-const UPDATED = "November 9, 2026";
+const UPDATED = "December 10, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/privacy", title: TITLE, description: DESCRIPTION });
@@ -56,6 +57,13 @@ export default function PrivacyPage() {
             We rely on a limited set of infrastructure and service providers, including a
             payment processor (Stripe) and our hosting provider. They process data only as
             needed to deliver the Service.
+          </p>
+
+          <h2>Analytics and AI providers</h2>
+          <p>
+            Our website uses Google Analytics and DataFast to measure visits; these tools set
+            cookies or similar identifiers in your browser. When you use an AI feature, the content
+            you send to it is processed by an AI model provider such as Anthropic or OpenAI.
           </p>
 
           <h2>5. Data retention</h2>
@@ -112,6 +120,8 @@ export default function PrivacyPage() {
             withdrawing consent does not affect the lawfulness of earlier processing, and we
             will keep sending service, security, and account notices.
           </p>
+
+          <RegionalPrivacy />
 
           <p className="text-xs italic">
             This document is provided for transparency and may be updated to reflect legal

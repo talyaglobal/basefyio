@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RegionalPrivacyLink } from "@/components/regional-privacy-link";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -513,7 +514,6 @@ export default async function Home() {
               {[
                 { href: "/privacy", label: "Privacy" },
                 { href: "/terms", label: "Terms" },
-                { href: "/kvkk", label: "KVKK" },
               ].map((l) => (
                 <li key={l.label}>
                   <Link
@@ -524,6 +524,9 @@ export default async function Home() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <RegionalPrivacyLink className="text-sm text-muted-foreground transition-colors hover:text-foreground" />
+              </li>
             </ul>
           </div>
         </div>
