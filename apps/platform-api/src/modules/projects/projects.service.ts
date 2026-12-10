@@ -3425,6 +3425,18 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
   }
 
+  /**
+   * Settings that change what is stored in the project's database: team owners and admins only.
+   * A request made with the project's service key carries no user and is already full access.
+   */
+  async assertOwnerOrAdmin(teamId: string, userId: string | undefined): Promise<void> {
+    if (!userId) return;
+    const role = await this.assertTeamMember(teamId, userId);
+    if (role !== 'OWNER' && role !== 'ADMIN') {
+      throw new ForbiddenException('Only an organization owner or admin can change this');
+    }
+  }
+
   private async assertTeamMember(teamId: string, userId: string) {
     if (!teamId) throw new ForbiddenException('No team specified');
     const m = await this.prisma.teamMember.findUnique({

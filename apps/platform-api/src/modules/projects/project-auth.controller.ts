@@ -226,6 +226,7 @@ export class ProjectAuthController {
     @CurrentUser() user?: JwtPayload,
   ) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
+    await this.projectsService.assertOwnerOrAdmin(project.teamId, user?.sub);
     if (typeof body?.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
     return this.usersTable().setEnabled(project.id, body.enabled);
   }
@@ -234,6 +235,7 @@ export class ProjectAuthController {
   @Post('users-table/backfill')
   async backfillUsersTable(@Param('projectId') projectId: string, @CurrentUser() user?: JwtPayload) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
+    await this.projectsService.assertOwnerOrAdmin(project.teamId, user?.sub);
     const status = await this.usersTable().status(project.id);
     if (!status.enabled) throw new BadRequestException('Turn the auth.users table on first');
     return this.usersTable().backfill(project.id);
