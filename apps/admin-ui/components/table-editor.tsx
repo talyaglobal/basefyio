@@ -2108,7 +2108,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           </colgroup>
                           <thead className="sticky top-0 z-10" style={selectedRows.size > 0 ? { top: 41 } : undefined}>
                             <tr className="border-b bg-muted/50">
-                              <th className="sticky left-0 z-[11] w-10 bg-muted/50 px-2 py-2 text-center">
+                              <th className="sticky left-0 z-[11] w-10 bg-card bg-gradient-to-r from-muted/50 to-muted/50 px-2 py-2 text-center">
                                 <input
                                   type="checkbox"
                                   className="h-3.5 w-3.5 rounded"
@@ -2167,14 +2167,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                   </th>
                                 );
                               })}
-                              <th className="sticky right-0 z-[11] w-10 bg-muted/50 px-2 py-2 text-xs font-medium"><span className="sr-only">Actions</span></th>
+                              <th className="sticky right-0 z-[11] w-10 bg-card bg-gradient-to-r from-muted/50 to-muted/50 px-2 py-2 text-xs font-medium"><span className="sr-only">Actions</span></th>
                             </tr>
                           </thead>
                           <tbody>
                             {/* New row input */}
                             {addingRow && (
                               <tr className="border-b bg-green-50/50 dark:bg-green-950/20">
-                                <td className="sticky left-0 bg-green-50/50 dark:bg-green-950/20 px-2 py-1" />
+                                <td className="sticky left-0 z-[1] bg-card bg-gradient-to-r from-green-50/50 to-green-50/50 dark:from-green-950/20 dark:to-green-950/20 px-2 py-1" />
                                 <td className="px-2 py-1 text-center">
                                   <span className="text-xs text-green-600 font-medium">NEW</span>
                                 </td>
@@ -2209,7 +2209,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     </td>
                                   );
                                 })}
-                                <td className="sticky right-0 bg-green-50/50 dark:bg-green-950/20 px-1 py-1">
+                                <td className="sticky right-0 z-[1] bg-card bg-gradient-to-r from-green-50/50 to-green-50/50 dark:from-green-950/20 dark:to-green-950/20 px-1 py-1">
                                   <div className="flex gap-0.5">
                                     <Button aria-label="Save new row"
                                       variant="ghost"
@@ -2250,7 +2250,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                   >
                                     <td className={cn(
                                       'sticky left-0 z-[1] px-2 py-1.5 text-center',
-                                      isRowSelected ? 'bg-primary/5' : 'bg-card group-hover:bg-muted/30',
+                                      // Opaque, so cells scrolled underneath never show through.
+                                      'bg-card',
+                                      isRowSelected
+                                        ? 'bg-gradient-to-r from-primary/5 to-primary/5'
+                                        : 'group-hover:bg-gradient-to-r group-hover:from-muted/30 group-hover:to-muted/30',
                                     )}>
                                       <input
                                         type="checkbox"
@@ -2330,7 +2334,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     })}
                                     <td className={cn(
                                       'sticky right-0 z-[1] px-1 py-0.5 text-right',
-                                      isRowSelected ? 'bg-primary/5' : 'bg-card group-hover:bg-muted/30',
+                                      // Opaque, so cells scrolled underneath never show through.
+                                      'bg-card',
+                                      isRowSelected
+                                        ? 'bg-gradient-to-r from-primary/5 to-primary/5'
+                                        : 'group-hover:bg-gradient-to-r group-hover:from-muted/30 group-hover:to-muted/30',
                                     )}>
                                       <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                                         <Button
