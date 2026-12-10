@@ -2280,3 +2280,10 @@ export interface AiProjectConfig {
   defaultModels: Record<'openai' | 'gemini' | 'claude', string>;
   suggestedModels?: Record<'openai' | 'gemini' | 'claude', string[]>;
 }
+
+export interface AuthUsersTableStatus {
+  enabled: boolean;
+  syncedAt: string | null;
+  rows: number | null;
+  table: 'absent' | 'table' | 'other';
+}

@@ -390,6 +390,32 @@ const { payload } = await jwtVerify(token, jwks, {
         </li>
       </ul>
 
+      <h2 id="auth-users-table">The auth.users table</h2>
+      <p>
+        Your users live in the project&apos;s auth service, so a new project has no{" "}
+        <code>auth.users</code> table. If your schema needs one, for a foreign key
+        or a sign-up trigger, open your project&apos;s{" "}
+        <strong>Authentication → Settings → auth.users table</strong>, turn it on
+        and save. basefyio creates the table, copies your users into it and keeps
+        it up to date. It is off by default.
+      </p>
+      <ul>
+        <li>
+          Treat it as read-only: create, edit and delete users in the dashboard or
+          through the SDK.
+        </li>
+        <li>
+          The <code>anon</code> and <code>authenticated</code> roles cannot read
+          it; <code>service_role</code> can.
+        </li>
+        <li>Turning it off stops the updates and keeps the table and its rows.</li>
+      </ul>
+      <p>The same switch in the REST API, with your service key:</p>
+      <pre>
+        <code>{`PUT /api/projects/<projectId>/auth/users-table
+{ "enabled": true }`}</code>
+      </pre>
+
       {/* ── REST API ───────────────────────────────────── */}
       <h2>REST API</h2>
       <p>

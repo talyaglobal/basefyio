@@ -53,6 +53,7 @@ import type {
   PreviewBranchListItem,
   PitrRecoveryWindow,
   PitrRestoreJob,
+  AuthUsersTableStatus,
   ProjectAuthConfig,
   ProjectExportJobResponse,
   ProjectExportRequest,
@@ -2346,6 +2347,15 @@ export const api = {
       return request<ProjectAuthConfig>(`/projects/${projectId}/auth/config`, {
         method: 'PUT',
         body: JSON.stringify(data),
+      });
+    },
+    getAuthUsersTable(projectId: string) {
+      return request<AuthUsersTableStatus>(`/projects/${projectId}/auth/users-table`);
+    },
+    setAuthUsersTable(projectId: string, enabled: boolean) {
+      return request<AuthUsersTableStatus>(`/projects/${projectId}/auth/users-table`, {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
       });
     },
     getProviders(projectId: string) {

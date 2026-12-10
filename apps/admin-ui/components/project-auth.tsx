@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
-import type { RealmInfo, RealmUser, RealmUserDetail, RealmSession, RealmSessionFull, MfaUser, RealmPolicies, ProjectAuthConfig } from '@/lib/types';
+import type { RealmInfo, RealmUser, RealmUserDetail, RealmSession, RealmSessionFull, MfaUser, RealmPolicies, ProjectAuthConfig, AuthUsersTableStatus } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1556,6 +1556,8 @@ function SettingsTab({
 
       <PasskeysCard projectId={projectId} config={config} onSaved={onSaved} />
 
+      <AuthUsersTableCard projectId={projectId} />
+
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <ShieldCheck className="h-4 w-4 text-muted-foreground" />
@@ -1841,6 +1843,80 @@ function PasskeysCard({
           {saving ? 'Saving...' : 'Save passkeys'}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** The read-only `auth.users` copy of the end users in the project database. Saved on its own. */
+function AuthUsersTableCard({ projectId }: { projectId: string }) {
+  const [status, setStatus] = useState<AuthUsersTableStatus | null>(null);
+  const [enabled, setEnabled] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api.projects
+      .getAuthUsersTable(projectId)
+      .then((s) => {
+        if (!alive) return;
+        setStatus(s);
+        setEnabled(s.enabled);
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
+
+  async function save() {
+    setSaving(true);
+    try {
+      const updated = await api.projects.setAuthUsersTable(projectId, enabled);
+      setStatus(updated);
+      setEnabled(updated.enabled);
+      toast.success(updated.enabled ? 'The auth.users table is on' : 'The auth.users table is off');
+    } catch (err: any) {
+      setEnabled(status?.enabled ?? false);
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border p-6 space-y-4" data-testid="auth-users-table-card">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <Users className="h-4 w-4 text-muted-foreground" />
+        auth.users table
+      </h3>
+      {failed ? (
+        <p className="text-xs text-muted-foreground">This setting could not be loaded. Reload the page to try again.</p>
+      ) : !status ? (
+        <p className="text-xs text-muted-foreground">Loading...</p>
+      ) : (
+        <>
+          <ToggleSetting
+            label="Keep a copy of your users in the database"
+            description="Creates auth.users in this project's database and keeps it in step with your users, so foreign keys and sign-up triggers that reference it work. Treat it as read-only: manage users here or through the SDK. The anon and authenticated roles cannot read it. Turning this off stops the updates and keeps the table and its rows. Off by default."
+            checked={enabled}
+            onChange={setEnabled}
+          />
+          {status.enabled && status.rows !== null && (
+            <p className="text-xs text-muted-foreground">
+              {status.rows} {status.rows === 1 ? 'row' : 'rows'}
+              {status.syncedAt ? `, last full copy ${formatDateTime(status.syncedAt)}` : ''}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={saving || enabled === status.enabled} onClick={save}>
+              {saving ? 'Saving...' : 'Save users table'}
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
