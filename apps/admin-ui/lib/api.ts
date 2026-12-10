@@ -2037,13 +2037,14 @@ export const api = {
     dataEngineDocuments(
       projectId: string,
       entityName: string,
-      opts: { filter?: Record<string, unknown>; sort?: unknown[]; limit?: number; offset?: number } = {},
+      opts: { filter?: Record<string, unknown>; sort?: unknown[]; limit?: number; offset?: number; includeSoftDeleted?: boolean } = {},
     ) {
       const params = new URLSearchParams();
       if (opts.filter && Object.keys(opts.filter).length > 0) params.set('filter', JSON.stringify(opts.filter));
       if (opts.sort && opts.sort.length > 0) params.set('sort', JSON.stringify(opts.sort));
       if (opts.limit !== undefined) params.set('limit', String(opts.limit));
       if (opts.offset !== undefined) params.set('offset', String(opts.offset));
+      if (opts.includeSoftDeleted) params.set('includeSoftDeleted', 'true');
       const qs = params.toString();
       return request<import('./types').DataEnginePage>(
         `/v1/projects/${projectId}/data/${encodeURIComponent(entityName)}${qs ? `?${qs}` : ''}`,
@@ -2078,6 +2079,13 @@ export const api = {
       return request<import('./types').DataEngineDoc>(
         `/v1/projects/${projectId}/data/${encodeURIComponent(entityName)}/${docId}`,
         { method: 'PUT', body: JSON.stringify(doc) },
+      );
+    },
+    /** Removes up to 500 documents for good; a failure midway answers 207 with `error` (#175). */
+    purgeDataEngineDocuments(projectId: string, entityName: string, ids: string[]) {
+      return request<{ deleted: number; error?: string }>(
+        `/v1/projects/${projectId}/data/${encodeURIComponent(entityName)}/bulk-delete`,
+        { method: 'POST', body: JSON.stringify({ ids, purge: true }) },
       );
     },
     deleteDataEngineDocument(projectId: string, entityName: string, docId: string) {
