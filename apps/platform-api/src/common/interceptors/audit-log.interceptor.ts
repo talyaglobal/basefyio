@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaClient } from '@prisma/client';
-import { Observable, tap, catchError, throwError } from 'rxjs';
+import { Observable, tap, catchError, throwError, from, switchMap } from 'rxjs';
 import { AuditSinkService } from '../audit/audit-sink.service';
 import { toAuditEvent } from '../audit/audit-event';
 import { classifyHttpAudit } from './http-audit-class';
@@ -17,6 +17,22 @@ import { auditAlertFor, isPlainRead, PlainReadLimiter, plainReadLimitFromEnv } f
 import { PlatformAlertsService } from '../../modules/platform-alerts/platform-alerts.service';
 import { AuditLogWriterService } from '../db/audit-log-writer.service';
 import { randomUUID } from 'crypto';
+import { PrismaService } from '../../prisma/prisma.service';
+import { diffForAudit, redactForAudit, AuditChanges } from '../audit/audit-redact';
+import { loadSnapshot, matchSnapshotRule, MatchedSnapshot, SnapshotDb, SnapshotState } from '../audit/audit-snapshots';
+
+/** AUDIT_CHANGES=off stops loading entity states for the `changes` field (#188). Read per call. */
+function auditChangesEnabled(): boolean {
+  return (process.env.AUDIT_CHANGES ?? 'on').toLowerCase() !== 'off';
+}
+
+/** What a recognised domain action changed, as the interceptor hands it to `persistAudit`. */
+interface DomainChange {
+  entity: string;
+  before: SnapshotState | undefined;
+  after: SnapshotState | undefined;
+  changes: AuditChanges | null;
+}
 
 /** Query parameters that carry credentials; never stored in the audit log (#15). */
 const SECRET_QUERY_PARAMS = new Set(['access_token', 'token', 'apikey', 'api_key', 'refresh_token', 'id_token', 'ticket']);
@@ -69,7 +85,13 @@ export class AuditLogInterceptor implements NestInterceptor {
     @Optional() private readonly auditSink?: AuditSinkService,
     @Optional() private readonly alerts?: PlatformAlertsService,
     @Optional() private readonly writer?: AuditLogWriterService,
+    @Optional() private readonly prismaService?: PrismaService,
   ) {}
+
+  /** Where entity states are read from; none in unit tests that pass no client. */
+  private snapshotDb(): SnapshotDb | null {
+    return (this.prismaService as unknown as SnapshotDb | undefined) ?? null;
+  }
 
   /** Successful plain GETs are kept at a bounded rate per actor (AUDIT_GET_LOG_PER_MINUTE, default 60; 0 = no limit). */
   private readonly readLimiter = new PlainReadLimiter(plainReadLimitFromEnv());
@@ -134,6 +156,9 @@ export class AuditLogInterceptor implements NestInterceptor {
     success: boolean;
     latencyMs: number;
     metadataJson?: Record<string, unknown>;
+    /** Redacted request body; kept only for recognised domain actions. */
+    requestBody?: unknown;
+    domain?: DomainChange | null;
   }) {
     const path = (input.metadataJson?.url as string | undefined) || '';
     const method = (input.metadataJson?.method as string | undefined) || '';
@@ -156,13 +181,27 @@ export class AuditLogInterceptor implements NestInterceptor {
       });
     }
 
-    const beforeSnapshot: Prisma.InputJsonValue = {
-      audit: 'basefyio.http',
-      snapshot: 'before',
-      note: 'HTTP access audit: no domain entity diff; request context is recorded in After.',
-      action: input.action,
-      resourceType: classified.resourceType,
-    };
+    const domain = input.success ? (input.domain ?? null) : null;
+    // The body is kept only where it says what a recognised action set, never for plain
+    // access (SQL text, row data and uploads stay out of the audit log).
+    const requestBody = (domain || classified.event) && input.requestBody != null ? input.requestBody : undefined;
+
+    const beforeSnapshot: Prisma.InputJsonValue = domain
+      ? {
+          audit: 'basefyio.http',
+          snapshot: 'before',
+          action: input.action,
+          resourceType: classified.resourceType,
+          entity: domain.entity,
+          state: (domain.before === undefined ? 'unavailable' : redactForAudit(domain.before)) as Prisma.InputJsonValue,
+        }
+      : {
+          audit: 'basefyio.http',
+          snapshot: 'before',
+          note: 'HTTP access audit: no domain entity diff; request context is recorded in After.',
+          action: input.action,
+          resourceType: classified.resourceType,
+        };
 
     const afterSnapshot: Prisma.InputJsonValue = {
       audit: 'basefyio.http',
@@ -175,6 +214,14 @@ export class AuditLogInterceptor implements NestInterceptor {
       event: classified.event,
       ipAddress,
       userAgent,
+      ...(domain
+        ? {
+            entity: domain.entity,
+            state: (domain.after === undefined ? 'unavailable' : redactForAudit(domain.after)) as Prisma.InputJsonValue,
+            changes: (domain.changes ?? null) as Prisma.InputJsonValue,
+          }
+        : {}),
+      ...(requestBody !== undefined ? { requestBody: requestBody as Prisma.InputJsonValue } : {}),
     };
 
     const data = {
@@ -196,6 +243,7 @@ export class AuditLogInterceptor implements NestInterceptor {
         event: classified.event,
         ipAddress,
         userAgent,
+        ...(domain?.changes ? { entity: domain.entity, changes: domain.changes } : {}),
       } as Prisma.InputJsonValue,
     };
 
@@ -234,6 +282,8 @@ export class AuditLogInterceptor implements NestInterceptor {
           method,
           path,
           statusCode: statusCode ?? null,
+          changes: domain?.changes ?? null,
+          entity: domain?.changes ? domain.entity : null,
         }),
       );
     } catch (err: any) {
@@ -287,11 +337,61 @@ export class AuditLogInterceptor implements NestInterceptor {
     const action = `${method} ${url.split('?')[0]}`;
     const now = Date.now();
 
-    return next.handle().pipe(
+    // #188: for a few domain actions, the entity's state before and after, and the
+    // request body, redacted at once (the handler may mutate the body object).
+    const isWrite = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+    const db = shouldAudit && isWrite && auditChangesEnabled() ? this.snapshotDb() : null;
+    const matched: MatchedSnapshot | null = db ? matchSnapshotRule(method, url) : null;
+    let requestBody: unknown;
+    if (shouldAudit && isWrite) {
+      try {
+        requestBody = redactForAudit(request?.body);
+      } catch {
+        requestBody = undefined;
+      }
+    }
+    let before: SnapshotState | undefined;
+
+    const handled$: Observable<any> =
+      matched && db
+        ? from(loadSnapshot(db, matched)).pipe(
+            switchMap((state) => {
+              before = state;
+              return next.handle();
+            }),
+          )
+        : next.handle();
+
+    return handled$.pipe(
       tap(() => {
         const duration = Date.now() - now;
         this.logRequest(method, url, actorUserId, duration);
-        if (shouldAudit) {
+        if (shouldAudit && matched && db) {
+          void (async () => {
+            const after = await loadSnapshot(db, matched, 1000);
+            const changes =
+              before !== undefined && after !== undefined ? diffForAudit(before, after) : null;
+            await this.persistAudit({
+              traceId,
+              actorUserId: actorUserId as string,
+              actorRole,
+              action,
+              resourceType,
+              success: true,
+              latencyMs: duration,
+              metadataJson: {
+                method,
+                url: url.split('?')[0],
+                query: redactedQuery(url),
+                statusCode: response?.statusCode,
+                ipAddress: request?.ip ?? null,
+                userAgent: request?.headers?.['user-agent'] ?? null,
+              },
+              requestBody,
+              domain: { entity: matched.rule.entity, before, after, changes },
+            });
+          })().catch((err) => this.logger.warn(`Failed to record audit changes: ${err?.message || err}`));
+        } else if (shouldAudit) {
           void this.persistAudit({
             traceId,
             actorUserId: actorUserId as string,
@@ -308,6 +408,7 @@ export class AuditLogInterceptor implements NestInterceptor {
               ipAddress: request?.ip ?? null,
               userAgent: request?.headers?.['user-agent'] ?? null,
             },
+            requestBody,
           });
         }
       }),
@@ -330,6 +431,7 @@ export class AuditLogInterceptor implements NestInterceptor {
               ipAddress: request?.ip ?? null,
               userAgent: request?.headers?.['user-agent'] ?? null,
             },
+            requestBody,
           });
         }
         return throwError(() => err);

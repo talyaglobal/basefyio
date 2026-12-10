@@ -5,7 +5,8 @@ import { hostname } from 'os';
  *
  * It carries exactly what the `audit_logs` row carries — actor, action,
  * resource, outcome, timing — and nothing the row does not: no request body,
- * no headers, no token. The DB row stays the durable record; this is the copy
+ * no headers, no token. A recognised domain action may add `changes`, the
+ * redacted difference the row also keeps. The DB row stays the durable record; this is the copy
  * that goes to the operator's log pipeline.
  */
 export interface AuditEvent {
@@ -26,6 +27,10 @@ export interface AuditEvent {
   method?: string;
   path?: string;
   statusCode?: number | null;
+  /** What a recognised domain action changed (#188): `{ field: { from, to } }`, credentials redacted. */
+  changes?: Record<string, { from: unknown; to: unknown }>;
+  /** The entity `changes` describes (e.g. `project`, `api_token`). */
+  entity?: string;
   /** Container hostname — tells replicas apart. */
   host: string;
   env: string;
@@ -48,6 +53,8 @@ export interface AuditEventInput {
   method?: string;
   path?: string;
   statusCode?: number | null;
+  changes?: Record<string, { from: unknown; to: unknown }> | null;
+  entity?: string | null;
 }
 
 const HOST = hostname();
@@ -79,5 +86,7 @@ export function toAuditEvent(input: AuditEventInput): AuditEvent {
   if (input.method) event.method = input.method;
   if (input.path) event.path = input.path;
   if (input.statusCode !== undefined) event.statusCode = input.statusCode;
+  if (input.changes) event.changes = input.changes;
+  if (input.entity) event.entity = input.entity;
   return event;
 }
