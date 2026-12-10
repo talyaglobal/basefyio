@@ -118,7 +118,7 @@ export class PayfyioService {
     rawBody: Buffer | string,
     header: string | undefined,
     nowMs = Date.now(),
-  ): { event: PayfyioWebhookEvent } | { error: 'invalid' | 'stale' } {
+  ): { event: PayfyioWebhookEvent } | { error: 'invalid' } | { error: 'stale'; event: PayfyioWebhookEvent | null } {
     const invalid = { error: 'invalid' as const };
     if (!header || !this.webhookSecret) return invalid;
     let t = '';
@@ -138,13 +138,15 @@ export class PayfyioService {
       return got.length === expected.length && timingSafeEqual(got, expected);
     });
     if (!match) return invalid;
-    // Checked after the signature, so a stale rejection is logged only for a genuine (replayed or late) event.
-    if (Math.abs(nowMs / 1000 - Number(t)) > SIGNATURE_TOLERANCE_SECONDS) return { error: 'stale' };
+    let event: PayfyioWebhookEvent | null = null;
     try {
-      const event = JSON.parse(body);
-      return event && typeof event.id === 'string' && typeof event.type === 'string' ? { event } : invalid;
+      const parsed = JSON.parse(body);
+      if (parsed && typeof parsed.id === 'string' && typeof parsed.type === 'string') event = parsed;
     } catch {
-      return invalid;
+      event = null;
     }
+    // Checked after the signature, so `stale` is only ever a genuine (late or replayed) event.
+    if (Math.abs(nowMs / 1000 - Number(t)) > SIGNATURE_TOLERANCE_SECONDS) return { error: 'stale', event };
+    return event ? { event } : invalid;
   }
 }

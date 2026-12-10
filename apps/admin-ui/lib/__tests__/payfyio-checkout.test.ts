@@ -11,7 +11,7 @@ function fakes() {
     removeEventListener: vi.fn((t: string, l: (e: any) => void) => listeners.get(t)?.delete(l)),
   };
   const attrs: Record<string, string> = {};
-  const script = { src: '', async: false, setAttribute: (k: string, v: string) => (attrs[k] = v), remove: vi.fn() };
+  const script: any = { src: '', async: false, onload: null, onerror: null, setAttribute: (k: string, v: string) => (attrs[k] = v), remove: vi.fn() };
   const doc = { createElement: vi.fn(() => script), body: { appendChild: vi.fn() } };
   const fire = (type: string, detail?: unknown) => [...(listeners.get(type) ?? [])].forEach((l) => l({ type, detail }));
   const count = () => [...listeners.values()].reduce((n, s) => n + s.size, 0);
@@ -48,6 +48,29 @@ describe('openPayfyioCheckout', () => {
     close();
     expect(f.script.remove).toHaveBeenCalledTimes(1);
     expect(f.count()).toBe(0);
+  });
+});
+
+describe('a checkout script that cannot load', () => {
+  it('cleans up and reports the failure, so the buttons can be used again', () => {
+    const f = fakes();
+    const onLoadError = vi.fn();
+    const onClose = vi.fn();
+    openPayfyioCheckout('pub_1', 'st_1', { onLoadError, onClose }, f.win, f.doc as any);
+    f.script.onerror();
+    expect(onLoadError).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(f.script.remove).toHaveBeenCalledTimes(1);
+    expect(f.count()).toBe(0);
+  });
+
+  it('reports a successful load', () => {
+    const f = fakes();
+    const onLoad = vi.fn();
+    openPayfyioCheckout('pub_1', 'st_1', { onLoad }, f.win, f.doc as any);
+    f.script.onload();
+    expect(onLoad).toHaveBeenCalledTimes(1);
+    expect(f.count()).toBe(4);
   });
 });
 

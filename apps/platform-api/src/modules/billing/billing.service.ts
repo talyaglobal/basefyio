@@ -1434,7 +1434,8 @@ export class BillingService implements OnModuleInit {
         message: 'Add a card to pay your outstanding balance before moving to the Free plan.',
       });
     }
-    await this.refuseCardWhilePayfyioPays(teamId);
+    // The renewal and upgrade debt, and every invoice this move would charge.
+    await this.refuseCardWhilePayfyioPays([this.payfyioDebtOrderId(sub), ...outstanding.invoices.map((i) => i.id)]);
     const failed = (reason: string) =>
       new BadRequestException({
         statusCode: 400,
@@ -1809,7 +1810,7 @@ export class BillingService implements OnModuleInit {
     nextBillingDate.setDate(billingDayOfMonth);
     nextBillingDate.setHours(now.getHours(), 0, 0, 0);
 
-    if (amountDue > 0) await this.refuseCardWhilePayfyioPays(teamId);
+    if (amountDue > 0) await this.refuseCardWhilePayfyioPays([this.payfyioDebtOrderId({ ...sub, plan: currentPlan })]);
 
     // Invoice exists as soon as the plan change is initiated (open → paid or unpaid).
     const upgradeInvoice = await this.prisma.invoice.create({
@@ -2041,9 +2042,10 @@ export class BillingService implements OnModuleInit {
         skipped++;
         continue;
       }
-      // A Payfyio checkout for this team is open or its payment is in flight: no card
-      // charge today, and no failure is recorded for it (null when Payfyio is off).
-      if (await this.payfyioHold(sub.teamId)) {
+      // A Payfyio checkout for this subscription's failed renewal or upgrade is open or its
+      // payment is in flight: no card charge today, and no failure is recorded for it.
+      // A scheduled renewal has no debt order and is never skipped (null when Payfyio is off).
+      if (await this.payfyioHold([this.payfyioDebtOrderId(sub)])) {
         this.logger.log(`Recurring charge for team ${sub.teamId} skipped today: a Payfyio payment is open`);
         skipped++;
         continue;
@@ -2374,7 +2376,7 @@ export class BillingService implements OnModuleInit {
     if (!pm) {
       throw new BadRequestException('No payment method on file. Please add a card first.');
     }
-    await this.refuseCardWhilePayfyioPays(teamId);
+    await this.refuseCardWhilePayfyioPays([this.payfyioDebtOrderId(sub)]);
 
     const hasPendingUpgrade =
       sub.pendingPlanId != null &&
@@ -2600,9 +2602,9 @@ export class BillingService implements OnModuleInit {
 
   // ── Payfyio (hosted checkout, settled by webhook only) ─────────────────────
 
-  /** Redis marker: the team opened a Payfyio checkout; card paths look at it before charging. */
-  private static payfyioMarkerKey(teamId: string) {
-    return `payfyio:open:${teamId}`;
+  /** Redis marker per order: a Payfyio checkout was opened for it; card paths covering that order look before charging. */
+  private static payfyioMarkerKey(orderId: string) {
+    return `payfyio:open:${orderId}`;
   }
   private static readonly PAYFYIO_MARKER_TTL_SECONDS = 2 * 24 * 60 * 60;
   /** A checkout session lives 15 minutes; the cron leaves the team alone while it may still be paid. */
@@ -2621,36 +2623,46 @@ export class BillingService implements OnModuleInit {
   }
 
   /**
-   * Called by the card paths before they charge. Returns:
-   * - 'paid_or_pending': a Payfyio payment for the team's open checkout is taken or in flight;
-   * - 'session_open': the checkout is younger than 15 minutes and not paid yet;
+   * Called by the card paths before they charge, with the order ids that charge would
+   * cover (the subscription's current debt, and for the move to Free the invoices it
+   * pays). Only an order with a marker is asked about. Returns:
+   * - 'paid_or_pending': a Payfyio payment for one of those orders is taken or in flight;
+   * - 'session_open': a checkout for one of them is younger than 15 minutes and not paid yet;
    * - null: nothing known; the card path goes on exactly as without Payfyio.
-   * Payfyio disabled, no marker, Redis or Payfyio unreachable: null, with no further calls.
+   * Payfyio disabled, no order, no marker, Redis or Payfyio unreachable: null.
    */
-  private async payfyioHold(teamId: string): Promise<'paid_or_pending' | 'session_open' | null> {
+  private async payfyioHold(orderIds: Array<string | null | undefined>): Promise<'paid_or_pending' | 'session_open' | null> {
     if (!this.payfyio?.isEnabled()) return null;
-    try {
-      const raw = await Promise.race([
-        this.redis.getClient().get(BillingService.payfyioMarkerKey(teamId)),
-        new Promise<null>((_, reject) => setTimeout(() => reject(new Error('timeout')), BillingService.PAYFYIO_GUARD_REDIS_MS).unref?.()),
-      ]);
-      if (!raw) return null;
-      const marker = JSON.parse(raw) as { orderId?: string; at?: number };
-      if (!marker?.orderId) return null;
-      const payments = await this.payfyio.listPayments(marker.orderId, BillingService.PAYFYIO_GUARD_API_MS);
-      if (payments.some((p) => PAYFYIO_BLOCKING_STATUSES.includes((p.status || '').toLowerCase()))) return 'paid_or_pending';
-      const young = typeof marker.at === 'number' && Date.now() - marker.at < BillingService.PAYFYIO_SESSION_MS;
-      if (young && payments.every((p) => (p.status || '').toLowerCase() === 'initiated')) return 'session_open';
-      return null;
-    } catch (e: any) {
-      this.logger.warn(`Payfyio check skipped for team ${teamId}: ${e.message}`);
-      return null;
+    let open = false;
+    for (const orderId of orderIds) {
+      if (!orderId) continue;
+      try {
+        const raw = await Promise.race([
+          this.redis.getClient().get(BillingService.payfyioMarkerKey(orderId)),
+          new Promise<null>((_, reject) => setTimeout(() => reject(new Error('timeout')), BillingService.PAYFYIO_GUARD_REDIS_MS).unref?.()),
+        ]);
+        if (!raw) continue;
+        const marker = JSON.parse(raw) as { at?: number };
+        const payments = await this.payfyio.listPayments(orderId, BillingService.PAYFYIO_GUARD_API_MS);
+        if (payments.some((p) => PAYFYIO_BLOCKING_STATUSES.includes((p.status || '').toLowerCase()))) return 'paid_or_pending';
+        const young = typeof marker?.at === 'number' && Date.now() - marker.at < BillingService.PAYFYIO_SESSION_MS;
+        if (young && payments.every((p) => (p.status || '').toLowerCase() === 'initiated')) open = true;
+      } catch (e: any) {
+        this.logger.warn(`Payfyio check skipped for order ${orderId}: ${e.message}`);
+      }
     }
+    return open ? 'session_open' : null;
   }
 
-  /** User-initiated card charges are refused while a Payfyio payment for the same team is taken or in flight. */
-  private async refuseCardWhilePayfyioPays(teamId: string) {
-    if ((await this.payfyioHold(teamId)) === 'paid_or_pending') {
+  /** The Payfyio order id of the subscription's current failed renewal or upgrade, if any. */
+  private payfyioDebtOrderId(sub: any): string | null {
+    if (!this.payfyio?.isEnabled()) return null;
+    return this.payfyioDebtOf(sub)?.orderId ?? null;
+  }
+
+  /** User-initiated card charges are refused while a Payfyio payment for an order they would cover is taken or in flight. */
+  private async refuseCardWhilePayfyioPays(orderIds: Array<string | null | undefined>) {
+    if ((await this.payfyioHold(orderIds)) === 'paid_or_pending') {
       throw new BadRequestException({
         statusCode: 400,
         error: 'Bad Request',
@@ -2662,7 +2674,7 @@ export class BillingService implements OnModuleInit {
   }
 
   /** Refuse a second checkout while a payment for the same order is taken or in flight. */
-  private async startPayfyioSession(teamId: string, orderId: string, amountCents: number, currency: string) {
+  private async startPayfyioSession(orderId: string, amountCents: number, currency: string) {
     const payfyio = this.requirePayfyio();
     let payments;
     try {
@@ -2687,14 +2699,14 @@ export class BillingService implements OnModuleInit {
       await this.redis
         .getClient()
         .set(
-          BillingService.payfyioMarkerKey(teamId),
-          JSON.stringify({ orderId, at: Date.now() }),
+          BillingService.payfyioMarkerKey(orderId),
+          JSON.stringify({ at: Date.now() }),
           'EX',
           BillingService.PAYFYIO_MARKER_TTL_SECONDS,
         );
     } catch (e: any) {
       // Without the marker the card paths cannot see this checkout; the webhook still alerts on a double payment.
-      this.logger.warn(`Payfyio marker not stored for team ${teamId}: ${e.message}`);
+      this.logger.warn(`Payfyio marker not stored for order ${orderId}: ${e.message}`);
     }
     return { sessionToken, publicId: payfyio.publicId };
   }
@@ -2705,7 +2717,7 @@ export class BillingService implements OnModuleInit {
     const inv = await this.prisma.invoice.findUnique({ where: { id: invoiceId } });
     const err = this.payableInvoiceError(inv, teamId);
     if (err) throw new BadRequestException(err);
-    return this.startPayfyioSession(teamId, inv!.id, inv!.amountDue - inv!.amountPaid, inv!.currency);
+    return this.startPayfyioSession(inv!.id, inv!.amountDue - inv!.amountPaid, inv!.currency);
   }
 
   /**
@@ -2749,7 +2761,7 @@ export class BillingService implements OnModuleInit {
     const sub = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
     const debt = this.payfyioDebtOf(sub);
     if (!debt) throw new BadRequestException('There is no failed renewal or upgrade payment to pay with Payfyio');
-    return this.startPayfyioSession(teamId, debt.orderId, debt.amountCents, debt.currency);
+    return this.startPayfyioSession(debt.orderId, debt.amountCents, debt.currency);
   }
 
   /** "25.00" (major units) -> 2500; null when it is not a plain amount. */
@@ -2759,7 +2771,7 @@ export class BillingService implements OnModuleInit {
   }
 
   /** Money was (or may have been) taken that this system did not apply, or was refunded: tell the operators. */
-  private async alertPayfyio(paymentId: string | undefined, title: string, data: PayfyioWebhookEvent['data']) {
+  private async alertPayfyio(paymentId: string | undefined, title: string, data: PayfyioWebhookEvent['data'], kindPrefix = 'payfyio') {
     // raise() swallows its own errors, so the facts are logged as well.
     this.logger.error(
       `Payfyio alert: ${title} (payment ${paymentId ?? 'unknown'}, order ${data?.orderId ?? 'unknown'}, amount ${data?.amount ?? '?'} ${data?.currency ?? ''})`,
@@ -2767,7 +2779,7 @@ export class BillingService implements OnModuleInit {
     // kind is VarChar(60) and deduped per hour: one kind per payment.
     const digest = createHash('sha256').update(paymentId ?? JSON.stringify(data ?? {})).digest('hex').slice(0, 16);
     await this.alerts?.raise({
-      kind: `payfyio:${digest}`,
+      kind: `${kindPrefix}:${digest}`,
       severity: 'critical',
       title,
       detail: 'Check this payment in the Payfyio dashboard; it may need a refund or a manual settlement.',
@@ -2781,7 +2793,30 @@ export class BillingService implements OnModuleInit {
    */
   async handlePayfyioEvent(event: PayfyioWebhookEvent): Promise<string> {
     const data = event.data ?? {};
-    switch (event.type) {
+    const outcome = await this.applyPayfyioEvent(event.type, data);
+    // Every final outcome for an order releases the card paths that cover it; an
+    // alerted-but-unapplied payment is for the operators, not a reason to block the card.
+    if (data.orderId && ['payment.succeeded', 'payment.failed', 'payment.canceled'].includes(event.type)) {
+      await this.forgetPayfyioMarker(data.orderId);
+    }
+    return outcome;
+  }
+
+  /**
+   * A correctly signed delivery refused only because its timestamp is too old: the
+   * payment it reports would otherwise never be applied, so the operators are told.
+   */
+  async alertStalePayfyioWebhook(event: PayfyioWebhookEvent): Promise<void> {
+    await this.alertPayfyio(
+      event.data?.paymentId ?? event.id,
+      `Payfyio webhook ${event.type} refused: signed timestamp older than 5 minutes`,
+      event.data,
+      'payfyio:stale',
+    );
+  }
+
+  private async applyPayfyioEvent(type: string, data: NonNullable<PayfyioWebhookEvent['data']>): Promise<string> {
+    switch (type) {
       case 'payment.succeeded':
         return this.handlePayfyioPaymentSucceeded(data);
       case 'payment.failed':
@@ -2794,7 +2829,7 @@ export class BillingService implements OnModuleInit {
         await this.alertPayfyio(data.paymentId, `Payfyio payment canceled for order ${data.orderId}`, data);
         return 'alerted';
       default:
-        this.logger.debug(`Unhandled Payfyio event: ${event.type}`);
+        this.logger.debug(`Unhandled Payfyio event: ${type}`);
         return 'ignored';
     }
   }
@@ -2803,8 +2838,8 @@ export class BillingService implements OnModuleInit {
     return !!(await this.prisma.invoice.findUnique({ where: { stripeInvoiceId: marker }, select: { id: true } }));
   }
 
-  private async forgetPayfyioMarker(teamId: string) {
-    await this.redis.del(BillingService.payfyioMarkerKey(teamId)).catch(() => undefined);
+  private async forgetPayfyioMarker(orderId: string) {
+    await this.redis.del(BillingService.payfyioMarkerKey(orderId)).catch(() => undefined);
   }
 
   private async handlePayfyioPaymentSucceeded(data: NonNullable<PayfyioWebhookEvent['data']>): Promise<string> {
@@ -2842,7 +2877,6 @@ export class BillingService implements OnModuleInit {
       await this.alertPayfyio(paymentId, `Invoice ${inv.id} was paid by another route before the Payfyio payment`, data);
       return 'alerted';
     }
-    await this.forgetPayfyioMarker(inv.teamId);
     this.logger.log(`Invoice ${inv.id} paid with Payfyio for team ${inv.teamId}`);
     return 'settled';
   }
@@ -2923,7 +2957,6 @@ export class BillingService implements OnModuleInit {
       return 'alerted';
     }
     this.recordQbSale(invoiceId);
-    await this.forgetPayfyioMarker(sub.teamId);
     this.logger.log(`Failed ${debt.kind} paid with Payfyio for team ${sub.teamId}`);
     return 'settled';
   }

@@ -615,6 +615,14 @@ export default function BillingPage() {
           if (payfyioStatusMessage(detail?.status).tone === 'error') return;
           attempted = true;
         },
+        // Busy only until the script is up: a checkout that never reports back must not
+        // leave the buttons disabled; clicking again replaces it. No timeout on an open checkout.
+        onLoad: () => setPayfyioBusy(false),
+        onLoadError: () => {
+          payfyioClose.current = null;
+          setPayfyioBusy(false);
+          toast.error('The Payfyio checkout could not be loaded. Please try again.');
+        },
         onClose: () => {
           payfyioClose.current = null;
           setPayfyioBusy(false);

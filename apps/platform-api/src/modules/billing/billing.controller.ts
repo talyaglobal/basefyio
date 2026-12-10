@@ -409,8 +409,13 @@ export class BillingController {
     }
     const verified = this.payfyio.verifyWebhook(req.rawBody, signature);
     if ('error' in verified) {
-      if (verified.error === 'stale') this.logger.warn('Payfyio webhook refused: signature older than 300 s (replay or clock skew)');
-      else this.logger.warn('Payfyio webhook refused: invalid signature');
+      if (verified.error === 'stale') {
+        this.logger.warn('Payfyio webhook refused: valid signature older than 300 s (late delivery, replay or clock skew)');
+        // Signed by Payfyio but refused: if it reports money taken, it would never be applied. Tell the operators.
+        if (verified.event) await this.billing.alertStalePayfyioWebhook(verified.event).catch(() => undefined);
+      } else {
+        this.logger.warn('Payfyio webhook refused: invalid signature');
+      }
       res.status(400);
       return { error: 'Webhook signature verification failed' };
     }

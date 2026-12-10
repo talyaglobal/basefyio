@@ -13,6 +13,10 @@ export interface PayfyioCheckoutHandlers {
   onAttempt?: (name: PayfyioEventName, detail: any) => void;
   /** The checkout was closed; listeners and the script are already removed. */
   onClose?: () => void;
+  /** The script loaded; the checkout is now in the customer's hands (no timeout is applied to it). */
+  onLoad?: () => void;
+  /** The script could not load; listeners and the script are already removed. */
+  onLoadError?: () => void;
 }
 
 interface MinimalWindow {
@@ -20,7 +24,14 @@ interface MinimalWindow {
   removeEventListener(type: string, listener: (e: any) => void): void;
 }
 interface MinimalDocument {
-  createElement(tag: 'script'): { src: string; async: boolean; setAttribute(k: string, v: string): void; remove(): void };
+  createElement(tag: 'script'): {
+    src: string;
+    async: boolean;
+    onload: (() => void) | null;
+    onerror: (() => void) | null;
+    setAttribute(k: string, v: string): void;
+    remove(): void;
+  };
   body: { appendChild(node: unknown): unknown };
 }
 
@@ -50,6 +61,11 @@ export function openPayfyioCheckout(
     script.remove();
   };
   for (const name of PAYFYIO_EVENTS) win.addEventListener(name, listener);
+  script.onload = () => handlers.onLoad?.();
+  script.onerror = () => {
+    cleanup();
+    handlers.onLoadError?.();
+  };
   script.src = `${PAYFYIO_SCRIPT_BASE}${encodeURIComponent(publicId)}`;
   script.async = true;
   script.setAttribute('data-session-token', sessionToken);

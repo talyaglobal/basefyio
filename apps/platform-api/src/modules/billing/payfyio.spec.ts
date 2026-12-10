@@ -73,7 +73,8 @@ describe('PayfyioService', () => {
     expect(svc.verifyWebhook(Buffer.from(body), sign(body, t, 'other'))).toEqual({ error: 'invalid' });
     expect(svc.verifyWebhook(Buffer.from(body), 'garbage')).toEqual({ error: 'invalid' });
     expect(svc.verifyWebhook(Buffer.from(body), undefined)).toEqual({ error: 'invalid' });
-    expect(svc.verifyWebhook(Buffer.from(body), sign(body, t - 301))).toEqual({ error: 'stale' });
+    expect(svc.verifyWebhook(Buffer.from(body), sign(body, t - 301))).toEqual({ error: 'stale', event: JSON.parse(body) });
+    expect(svc.verifyWebhook(Buffer.from(body), sign(body, t - 301, 'other'))).toEqual({ error: 'invalid' });
     expect(svc.verifyWebhook(Buffer.from(body), sign(body, t - 290))).toHaveProperty('event');
   });
 });
@@ -205,7 +206,7 @@ function world(o: WorldOpts = {}) {
     }),
   };
   const store = new Map<string, string>();
-  if (o.marker) store.set('payfyio:open:t1', JSON.stringify(o.marker));
+  if (o.marker) store.set(`payfyio:open:${o.marker.orderId}`, JSON.stringify({ at: o.marker.at }));
   const redisClient = {
     get: jest.fn(async (k: string) => store.get(k) ?? null),
     set: jest.fn(async (k: string, v: string) => { store.set(k, v); return 'OK'; }),
@@ -239,6 +240,7 @@ const openInvoice = (over: Record<string, unknown> = {}) => ({
 const renewalDebt = { status: 'PAST_DUE', firstFailureAt: FAIL_DAY, retryCount: 2 };
 const upgradeDebt = { status: 'PAST_DUE', firstFailureAt: FAIL_DAY, pendingPlanId: 'pl-biz', pendingAmountDue: 8000 };
 const RENEWAL_ORDER = 'r:sub-1:20261201';
+const upgradeOrder = (w: any) => w.service.payfyioDebtOf({ ...w.state.sub, plan: PLANS.pro }).orderId as string;
 
 describe('Payfyio invoice payments', () => {
   it('hides everything when the env is missing', async () => {
@@ -256,7 +258,7 @@ describe('Payfyio invoice payments', () => {
     expect(w.payfyio.createSessionToken).toHaveBeenCalledWith(
       expect.objectContaining({ amountCents: 2000, currency: 'usd', orderId: 'inv1', returnUrl: expect.stringContaining('/dashboard/billing?payfyio=return') }),
     );
-    expect(JSON.parse(w.store.get('payfyio:open:t1')!)).toMatchObject({ orderId: 'inv1' });
+    expect(JSON.parse(w.store.get('payfyio:open:inv1')!)).toHaveProperty('at');
   });
 
   it("refuses another team's invoice, a Stripe-hosted invoice and a paid one, without calling Payfyio", async () => {
@@ -284,7 +286,7 @@ describe('Payfyio invoice payments', () => {
     expect(w.state.team.accountStatus).toBe('ACTIVE');
     expect(w.state.sub).toMatchObject({ status: 'ACTIVE', firstFailureAt: null });
     expect(w.quickbooks.recordSale).toHaveBeenCalledWith('inv1');
-    expect(w.store.has('payfyio:open:t1')).toBe(false);
+    expect(w.store.has('payfyio:open:inv1')).toBe(false);
     // The same payment again: no alert, nothing written.
     await expect(w.service.handlePayfyioEvent(succeeded('inv1', '25.00'))).resolves.toBe('duplicate');
     expect(w.alerts.raise).not.toHaveBeenCalled();
@@ -313,6 +315,15 @@ describe('Payfyio invoice payments', () => {
     const kind = w.alerts.raise.mock.calls[0][0].kind;
     expect(kind).toMatch(/^payfyio:[0-9a-f]{16}$/);
     expect(kind.length).toBeLessThanOrEqual(60);
+  });
+
+  it('a stale signed delivery raises a critical alert with a short kind', async () => {
+    const w = world();
+    await w.service.alertStalePayfyioWebhook(succeeded('inv1', '25.00'));
+    const call = w.alerts.raise.mock.calls[0][0];
+    expect(call.kind).toMatch(/^payfyio:stale:[0-9a-f]{16}$/);
+    expect(call.kind.length).toBeLessThanOrEqual(60);
+    expect(call.severity).toBe('critical');
   });
 
   it('alerts on an unknown order, never a silent success', async () => {
@@ -443,11 +454,12 @@ describe('card paths and an open Payfyio checkout', () => {
     const opts = { sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, payments: [{ id: 'p', orderId: RENEWAL_ORDER, status: 'succeeded' }] };
     const a = world(opts);
     await expect(a.service.retryPayment('t1', 'u1')).rejects.toMatchObject({ response: { code: 'payfyio_payment_pending' } });
-    const b = world({ ...opts, sub: { ...opts.sub, status: 'ACTIVE', firstFailureAt: null } });
+    const b = world({ ...opts, sub: upgradeDebt });
+    b.store.set(`payfyio:open:${upgradeOrder(b)}`, JSON.stringify({ at: old() }));
     await expect(b.service.changePlan('t1', 'u1', 'business')).rejects.toMatchObject({ response: { code: 'payfyio_payment_pending' } });
     expect(b.prisma.invoice.create).not.toHaveBeenCalled();
     const c = world(opts);
-    await expect(c.service.settleOutstanding('t1', c.state.sub, { invoices: [], renewal: 2000 })).rejects.toMatchObject({
+    await expect(c.service.settleOutstanding('t1', { ...c.state.sub, plan: PLANS.pro }, { invoices: [], renewal: 2000 })).rejects.toMatchObject({
       response: { code: 'payfyio_payment_pending' },
     });
     for (const x of [a, b, c]) expect(x.charges).toEqual([]);
@@ -455,7 +467,7 @@ describe('card paths and an open Payfyio checkout', () => {
 
   it('downgrade to Free while Payfyio paid the renewal charges nothing; the webhook then settles it once', async () => {
     const w = world({ sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, payments: [{ id: 'p', orderId: RENEWAL_ORDER, status: 'succeeded' }] });
-    await expect(w.service.settleOutstanding('t1', w.state.sub, { invoices: [], renewal: 2000 })).rejects.toThrow();
+    await expect(w.service.settleOutstanding('t1', { ...w.state.sub, plan: PLANS.pro }, { invoices: [], renewal: 2000 })).rejects.toThrow();
     await expect(w.service.handlePayfyioEvent(succeeded(RENEWAL_ORDER, '20.00'))).resolves.toBe('settled');
     expect(w.charges).toEqual([]);
     expect(w.state.invoices).toHaveLength(1);
@@ -480,6 +492,59 @@ describe('card paths and an open Payfyio checkout', () => {
     expect(r.charges).toEqual([2000]);
   });
 
+  it('an abandoned checkout blocks neither "Pay now", nor an upgrade, nor the move to Free', async () => {
+    const abandoned = [{ id: 'p', orderId: RENEWAL_ORDER, status: 'initiated' }];
+    const a = world({ sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, payments: abandoned });
+    await expect(a.service.retryPayment('t1', 'u1')).resolves.toMatchObject({ success: true });
+    const b = world({ sub: upgradeDebt, payments: abandoned });
+    b.store.set(`payfyio:open:${upgradeOrder(b)}`, JSON.stringify({ at: old() }));
+    await expect(b.service.changePlan('t1', 'u1', 'business')).resolves.toMatchObject({ message: expect.stringContaining('upgraded') });
+    const c = world({ sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, payments: abandoned });
+    await c.service.settleOutstanding('t1', { ...c.state.sub, plan: PLANS.pro }, { invoices: [], renewal: 2000 });
+    expect([a.charges, b.charges, c.charges]).toEqual([[2000], [expect.any(Number)], [2000]]);
+  });
+
+  it('an alerted (unapplied) Payfyio payment releases the card: every final outcome clears the order marker', async () => {
+    const w = world({ sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, payments: [{ id: 'p', orderId: RENEWAL_ORDER, status: 'succeeded' }] });
+    await expect(w.service.handlePayfyioEvent(succeeded(RENEWAL_ORDER, '19.00'))).resolves.toBe('alerted');
+    expect(w.store.has(`payfyio:open:${RENEWAL_ORDER}`)).toBe(false);
+    await expect(w.service.retryPayment('t1', 'u1')).resolves.toMatchObject({ success: true });
+    expect(w.charges).toEqual([2000]);
+    for (const type of ['payment.failed', 'payment.canceled']) {
+      const x = world({ marker: { orderId: 'inv9', at: Date.now() } });
+      await x.service.handlePayfyioEvent({ id: 'e', type, data: { paymentId: 'p9', orderId: 'inv9' } });
+      expect(x.store.has('payfyio:open:inv9')).toBe(false);
+    }
+  });
+
+  it('a scheduled renewal is charged even while an unrelated checkout is open', async () => {
+    const w = world({ marker: { orderId: 'inv1', at: Date.now() }, payments: [{ id: 'p', orderId: 'inv1', status: 'processing' }] });
+    const r = await w.service.processRecurringCharges();
+    expect(w.charges).toEqual([2000]);
+    expect(r).toMatchObject({ succeeded: 1 });
+    expect(w.payfyio.listPayments).not.toHaveBeenCalled();
+  });
+
+  it('a second checkout does not hide a debt payment still in flight', async () => {
+    const w = world({ sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, invoices: [openInvoice()] });
+    w.payfyio.listPayments.mockImplementation(async (orderId: string) =>
+      orderId === RENEWAL_ORDER ? [{ id: 'p', orderId, status: 'processing' }] : [],
+    );
+    await w.service.createPayfyioInvoiceSession('t1', 'u1', 'inv1');
+    await expect(w.service.retryPayment('t1', 'u1')).rejects.toMatchObject({ response: { code: 'payfyio_payment_pending' } });
+    await w.service.processRecurringCharges();
+    expect(w.charges).toEqual([]);
+  });
+
+  it('the move to Free asks about the invoices it would charge', async () => {
+    const w = world({ invoices: [openInvoice()], marker: { orderId: 'inv1', at: old() }, payments: [{ id: 'p', orderId: 'inv1', status: 'processing' }] });
+    const owed = { invoices: [{ id: 'inv1', stripeInvoiceId: null, amount: 2500, currency: 'usd' }], renewal: 0 };
+    await expect(w.service.settleOutstanding('t1', { ...w.state.sub, plan: PLANS.pro }, owed)).rejects.toMatchObject({
+      response: { code: 'payfyio_payment_pending' },
+    });
+    expect(w.charges).toEqual([]);
+  });
+
   it('with Payfyio disabled the card paths make no extra call at all', async () => {
     const opts = { enabled: false, sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: Date.now() }, payments: [{ id: 'p', orderId: RENEWAL_ORDER, status: 'succeeded' }] };
     const cron = world(opts);
@@ -489,7 +554,7 @@ describe('card paths and an open Payfyio checkout', () => {
     const up = world({ ...opts, sub: {} });
     await up.service.changePlan('t1', 'u1', 'business');
     const free = world(opts);
-    await free.service.settleOutstanding('t1', free.state.sub, { invoices: [], renewal: 2000 });
+    await free.service.settleOutstanding('t1', { ...free.state.sub, plan: PLANS.pro }, { invoices: [], renewal: 2000 });
     for (const x of [cron, pay, up, free]) {
       expect(x.redisClient.get).not.toHaveBeenCalled();
       expect(x.payfyio.listPayments).not.toHaveBeenCalled();
@@ -512,6 +577,7 @@ describe('BillingController.handlePayfyioWebhook', () => {
     const redis = { getClient: () => client, del: jest.fn(async (k: string) => void store.delete(k)) };
     let throws = opts.handlerThrows ?? 0;
     const billing = {
+      alertStalePayfyioWebhook: jest.fn(async () => undefined),
       handlePayfyioEvent: jest.fn(async () => {
         if (throws > 0) {
           throws--;
@@ -550,6 +616,21 @@ describe('BillingController.handlePayfyioWebhook', () => {
     const r2 = res();
     await controller.handlePayfyioWebhook(req(), sign(raw, nowSec() - 600), r2);
     expect([r1.statusCode, r2.statusCode]).toEqual([400, 400]);
+    expect(billing.handlePayfyioEvent).not.toHaveBeenCalled();
+  });
+
+  it('a validly signed but stale delivery is refused and alerted; a forged one is refused silently', async () => {
+    const { controller, billing, req, res, raw } = build();
+    const r1 = res();
+    await controller.handlePayfyioWebhook(req(), sign(raw, nowSec() - 600), r1);
+    expect(r1.statusCode).toBe(400);
+    expect(billing.alertStalePayfyioWebhook).toHaveBeenCalledWith(expect.objectContaining({ id: 'evt_1' }));
+    const r2 = res();
+    await controller.handlePayfyioWebhook(req(), sign(raw, nowSec() - 600, 'forged'), r2);
+    const r3 = res();
+    await controller.handlePayfyioWebhook(req(), sign(raw, nowSec(), 'forged'), r3);
+    expect([r2.statusCode, r3.statusCode]).toEqual([400, 400]);
+    expect(billing.alertStalePayfyioWebhook).toHaveBeenCalledTimes(1);
     expect(billing.handlePayfyioEvent).not.toHaveBeenCalled();
   });
 
