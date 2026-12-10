@@ -266,6 +266,26 @@ describe('single() and maybeSingle() row-count semantics', () => {
   });
 });
 
+describe('select() after a write', () => {
+  it('keeps the insert and returns the named columns', async () => {
+    const sent: Sent[] = [];
+    await table(sent).insert({ note: 'sdk-insert' }).select();
+    expect(sent[0]!.body.query).toBe('INSERT INTO "agency_plan" ("note") VALUES ($1) RETURNING *');
+
+    expect(table().insert({ note: 'a' }).select('id, note').toQuery().text).toContain('RETURNING "id", "note"');
+  });
+
+  it('keeps update, upsert and delete as writes', () => {
+    expect(table().update({ note: 'b' }).eq('id', 1).select().toQuery().text).toMatch(/^UPDATE /);
+    expect(table().upsert({ id: 1 }).select().toQuery().text).toMatch(/^INSERT INTO .* ON CONFLICT /);
+    expect(table().delete().eq('id', 1).select().toQuery().text).toMatch(/^DELETE FROM /);
+  });
+
+  it('refuses related rows after a write instead of dropping the write', () => {
+    expect(() => table().insert({ note: 'a' }).select('*, owner(name)')).toThrow(/after a write/);
+  });
+});
+
 describe('upsert conflict target', () => {
   const tbl = () => table();
 

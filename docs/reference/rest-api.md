@@ -245,19 +245,21 @@ name; when the function is overloaded, the overload whose parameter names cover 
 keys the function does not name are ignored and the result rows are returned as an array. A
 `SECURITY DEFINER` function runs as its owner, so policies do not apply inside it; for that
 reason it **cannot be called with the anon key alone** (403) — send a signed-in user's token or
-call it with the service key from your server — **unless EXECUTE is granted to `anon` by name**.
+call it with the service key from your server — **unless you revoke EXECUTE from `PUBLIC` and grant it to `anon`**.
 That is how a function meant for visitors who are not signed in yet (an invitation lookup
 before sign-up, a reset-token check) is opened, one function at a time:
 
 ```sql
 -- over the direct database connection (Connection page); the SQL editor refuses GRANT
+REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;
 -- and to close it again
 REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM anon;
 ```
 
-The rule reads the function's ACL: the `PUBLIC` grant every new function receives by default
-does not count, so no function becomes callable by anon without that explicit statement. Write
+The rule reads the function's ACL, and both conditions must hold. Every new function starts with
+a `PUBLIC` grant and a default grant to `anon`, so a grant alone opens nothing: revoking `PUBLIC`
+is the deliberate step. Write
 such a function defensively: it runs as its owner, so it must check its arguments itself,
 return only what a visitor may see, and set `search_path` (the `security_definer_search_path`
 advisor flags one that does not). A Supabase dump that carries `GRANT … TO anon` lines behaves

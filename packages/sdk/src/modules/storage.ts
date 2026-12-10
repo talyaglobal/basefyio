@@ -402,6 +402,13 @@ export class StorageBucketApi {
     const base = this.cdnUrl ? `${this.cdnUrl}/api` : this.http.getBaseUrl();
     const objects = `${base}/projects/${this.projectId}/storage/buckets/${encodeURIComponent(this.bucket)}/objects`;
     const transform = options?.transform;
+    // A service or secret key must never be written into a link: whoever sees the link would hold
+    // full access to the project, and the API refuses such a key in a query string anyway.
+    if (/^bf_(service|secret)_/.test(this.http.getApiKey())) {
+      throw new Error(
+        'getPublicUrl() needs a client created with the anon key: a link must not carry a service or secret key.',
+      );
+    }
     if (!transform) {
       // Same as the render URL below: a browser follows this through <img src> or a link and
       // cannot send headers, so the public key travels in the query string.
