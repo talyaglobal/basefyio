@@ -386,6 +386,7 @@ model Project {
   tags                ProjectTagAssignment[]
   sqlAuditLogs        SqlAuditLog[]
   sqlSavedQueries     SqlSavedQuery[]
+  repoMigrations      ProjectRepoMigration[]
   authConfig          ProjectAuthConfig?
   aiConfig            ProjectAiConfig?
   networkRestriction  ProjectNetworkRestriction?
@@ -840,6 +841,31 @@ model SqlSavedQuery {
 
   @@index([projectId])
   @@map("sql_saved_queries")
+}
+
+/// Migration files applied from the project's connected GitHub repository (#330), one row per file.
+model ProjectRepoMigration {
+  id         String   @id @default(uuid())
+  projectId  String   @map("project_id")
+  /// Path of the file in the repository, e.g. supabase/migrations/20240101000000_init.sql.
+  path       String
+  name       String
+  /// owner/repo and the branch the file was read from.
+  repo       String
+  ref        String
+  /// Git blob sha of the applied content; a different sha later means the file changed.
+  gitSha     String   @map("git_sha")
+  /// sha256 of the SQL that ran.
+  checksum   String
+  appliedBy  String   @map("applied_by")
+  durationMs Int?     @map("duration_ms")
+  appliedAt  DateTime @default(now()) @map("applied_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, path])
+  @@index([projectId])
+  @@map("project_repo_migrations")
 }
 
 enum FeedbackType {

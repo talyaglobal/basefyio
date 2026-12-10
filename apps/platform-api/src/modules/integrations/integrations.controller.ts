@@ -12,6 +12,9 @@ import {
 import { IntegrationsService } from './integrations.service';
 import { ConnectGitHubDto } from './dto/connect-github.dto';
 import { ConnectVercelDto } from './dto/connect-vercel.dto';
+import { RepoMigrationsSelectionDto } from './dto/repo-migrations.dto';
+import { RepoMigrationsService } from './repo-migrations.service';
+import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import { JwtOrPlatformTokenGuard } from '../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../api-tokens/scopes.guard';
 import { Scopes } from '../api-tokens/scopes.decorator';
@@ -23,7 +26,10 @@ import {
 @Controller('projects/:projectId/integrations')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 export class IntegrationsController {
-  constructor(private readonly service: IntegrationsService) {}
+  constructor(
+    private readonly service: IntegrationsService,
+    private readonly repoMigrations: RepoMigrationsService,
+  ) {}
 
   // ── GitHub ──────────────────────────────────────────
 
@@ -100,6 +106,41 @@ export class IntegrationsController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.service.previewGitHubBranches(projectId, user.sub, token, owner, repo);
+  }
+
+  // ── GitHub migrations (#330) ────────────────────────
+  // Never applied automatically: list, dry-run and apply are separate calls, and apply
+  // runs the dry run of the whole selection first.
+
+  @Scopes('integrations:read')
+  @Get('github/migrations')
+  async listRepoMigrations(
+    @Param('projectId') projectId: string,
+    @Query('path') path: string | undefined,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.repoMigrations.list(projectId, user.sub, path);
+  }
+
+  @Scopes('integrations:read', 'sql:run')
+  @Post('github/migrations/dry-run')
+  async dryRunRepoMigrations(
+    @Param('projectId') projectId: string,
+    @Body() body: RepoMigrationsSelectionDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.repoMigrations.dryRun(projectId, user.sub, body.path, body.files);
+  }
+
+  @PlanGate('db_write')
+  @Scopes('integrations:read', 'sql:run')
+  @Post('github/migrations/apply')
+  async applyRepoMigrations(
+    @Param('projectId') projectId: string,
+    @Body() body: RepoMigrationsSelectionDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.repoMigrations.apply(projectId, user.sub, body.path, body.files);
   }
 
   // ── Vercel ──────────────────────────────────────────

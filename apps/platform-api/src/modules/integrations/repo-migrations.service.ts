@@ -1,0 +1,226 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { createHash } from 'crypto';
+import { PrismaService } from '../../prisma/prisma.service';
+import { SqlService } from '../sql/sql.service';
+import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
+import { GitHubService } from './github.service';
+
+export const DEFAULT_MIGRATIONS_PATH = 'supabase/migrations';
+/** One file at most; the largest real migration reported (#330) was ~400 KB. */
+export const MAX_FILE_BYTES = 2 * 1024 * 1024;
+/** One dry run or apply at most. */
+export const MAX_BATCH_FILES = 100;
+export const MAX_BATCH_BYTES = 8 * 1024 * 1024;
+
+const SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
+const OWNER_REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
+
+/**
+ * A repository folder path a user typed, as clean segments: letters, digits, dot,
+ * dash and underscore only, no empty, `.` or `..` segment, at most 200 characters.
+ * Anything else is refused, so the path can only ever name a folder of the
+ * connected repository on api.github.com.
+ */
+export function normalizeRepoPath(raw: string | undefined): string {
+  const path = (raw ?? '').trim().replace(/^\/+|\/+$/g, '') || DEFAULT_MIGRATIONS_PATH;
+  if (path.length > 200) throw new BadRequestException('The folder path is too long');
+  const segments = path.split('/');
+  for (const s of segments) {
+    if (!s || s === '.' || s === '..' || !SEGMENT_RE.test(s)) {
+      throw new BadRequestException(
+        'The folder path may use letters, digits, ".", "-", "_" and "/" only, e.g. supabase/migrations',
+      );
+    }
+  }
+  return segments.join('/');
+}
+
+export interface RepoMigrationFile {
+  name: string;
+  path: string;
+  size: number;
+  sha: string;
+  applied: { appliedAt: string; appliedBy: string; changedSince: boolean } | null;
+}
+
+/**
+ * Migrations from the project's connected GitHub repository (#330): list the `.sql`
+ * files of one folder in name order (the timestamp prefix Supabase and most tools
+ * use), dry-run a selection, and apply it through the ordinary SQL path. Nothing is
+ * applied automatically. Every apply runs the dry run of the whole selection first
+ * and stops if it fails; each file that then runs is recorded.
+ */
+@Injectable()
+export class RepoMigrationsService {
+  private readonly logger = new Logger(RepoMigrationsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly github: GitHubService,
+    private readonly sql: SqlService,
+    private readonly activity: ProjectActivityService,
+  ) {}
+
+  private async connectedProject(projectId: string, userId: string) {
+    const project = await this.prisma.project.findFirst({ where: { id: projectId, status: { not: 'DELETED' } } });
+    if (!project) throw new NotFoundException('Project not found');
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: project.teamId, userId } },
+    });
+    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!project.githubToken || !project.githubOwner || !project.githubRepo) {
+      throw new BadRequestException('Connect a GitHub repository to this project first (Integrations → GitHub).');
+    }
+    if (!OWNER_REPO_RE.test(project.githubOwner) || !OWNER_REPO_RE.test(project.githubRepo)) {
+      throw new BadRequestException('The connected repository name is not valid; reconnect GitHub.');
+    }
+    return {
+      project,
+      token: project.githubToken,
+      owner: project.githubOwner,
+      repo: project.githubRepo,
+      ref: project.githubBranch || 'main',
+    };
+  }
+
+  async list(projectId: string, userId: string, rawPath?: string) {
+    const path = normalizeRepoPath(rawPath);
+    const { token, owner, repo, ref } = await this.connectedProject(projectId, userId);
+    const entries = await this.github.listDirectory(token, owner, repo, path, ref);
+    if (entries === null) {
+      throw new NotFoundException(`No folder "${path}" on branch ${ref} of ${owner}/${repo}`);
+    }
+    const sqlFiles = entries
+      .filter((e) => e.type === 'file' && e.name.toLowerCase().endsWith('.sql'))
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    const applied = await this.prisma.projectRepoMigration.findMany({
+      where: { projectId, path: { in: sqlFiles.map((f) => f.path) } },
+    });
+    const byPath = new Map(applied.map((a) => [a.path, a]));
+    const files: RepoMigrationFile[] = sqlFiles.map((f) => {
+      const a = byPath.get(f.path);
+      return {
+        name: f.name,
+        path: f.path,
+        size: f.size,
+        sha: f.sha,
+        applied: a ? { appliedAt: a.appliedAt.toISOString(), appliedBy: a.appliedBy, changedSince: a.gitSha !== f.sha } : null,
+      };
+    });
+    return {
+      repo: `${owner}/${repo}`,
+      ref,
+      path,
+      files,
+      pending: files.filter((f) => !f.applied).length,
+    };
+  }
+
+  /** The selected files, re-read from the listing (never a client path), in name order, with their text. */
+  private async loadSelection(projectId: string, userId: string, rawPath: string | undefined, names: string[]) {
+    if (!Array.isArray(names) || names.length === 0) throw new BadRequestException('Select at least one migration file');
+    if (names.length > MAX_BATCH_FILES) {
+      throw new BadRequestException(`Select at most ${MAX_BATCH_FILES} files at a time`);
+    }
+    const listing = await this.list(projectId, userId, rawPath);
+    const wanted = new Set(names);
+    const selected = listing.files.filter((f) => wanted.has(f.name));
+    const unknown = names.filter((n) => !listing.files.some((f) => f.name === n));
+    if (unknown.length) {
+      throw new BadRequestException(`Not in ${listing.path}: ${unknown.slice(0, 5).join(', ')}`);
+    }
+    const already = selected.filter((f) => f.applied);
+    if (already.length) {
+      throw new ConflictException(
+        `Already applied: ${already.slice(0, 5).map((f) => f.name).join(', ')}. Clear them from the selection.`,
+      );
+    }
+    const tooBig = selected.find((f) => f.size > MAX_FILE_BYTES);
+    if (tooBig) throw new BadRequestException(`${tooBig.name} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB`);
+    const total = selected.reduce((n, f) => n + f.size, 0);
+    if (total > MAX_BATCH_BYTES) {
+      throw new BadRequestException(`The selection is larger than ${MAX_BATCH_BYTES / 1024 / 1024} MB; apply it in parts`);
+    }
+    const { token, owner, repo, ref } = await this.connectedProject(projectId, userId);
+    const files: (RepoMigrationFile & { sql: string })[] = [];
+    for (const f of selected) {
+      const sql = await this.github.getFileText(token, owner, repo, f.path, ref, MAX_FILE_BYTES);
+      files.push({ ...f, sql });
+    }
+    return { listing, files };
+  }
+
+  async dryRun(projectId: string, userId: string, rawPath: string | undefined, names: string[]) {
+    const { listing, files } = await this.loadSelection(projectId, userId, rawPath, names);
+    const res = await this.sql.dryRunScripts(projectId, files.map((f) => ({ name: f.name, sql: f.sql })), userId);
+    return { repo: listing.repo, ref: listing.ref, path: listing.path, ...res };
+  }
+
+  /**
+   * Applies the selection in name order. The dry run of the whole selection runs first, in a
+   * transaction that is rolled back; if any file fails there, nothing is applied. Then each file
+   * runs through SqlService.execute (one transaction per file, the editor's guard, audit log and
+   * activity) and is recorded at once. The first failure stops the run; files before it stay
+   * applied and recorded.
+   */
+  async apply(projectId: string, userId: string, rawPath: string | undefined, names: string[]) {
+    const { listing, files } = await this.loadSelection(projectId, userId, rawPath, names);
+    const dry = await this.sql.dryRunScripts(projectId, files.map((f) => ({ name: f.name, sql: f.sql })), userId);
+    if (!dry.ok) {
+      return { repo: listing.repo, ref: listing.ref, path: listing.path, applied: [], dryRun: dry, ok: false };
+    }
+
+    const applied: { name: string; ok: boolean; error?: string; duration?: number; skipped?: boolean }[] = [];
+    let failed = false;
+    for (const f of files) {
+      if (failed) {
+        applied.push({ name: f.name, ok: false, skipped: true });
+        continue;
+      }
+      const t0 = Date.now();
+      try {
+        await this.sql.execute(projectId, f.sql, userId);
+        const durationMs = Date.now() - t0;
+        await this.prisma.projectRepoMigration.create({
+          data: {
+            projectId,
+            path: f.path,
+            name: f.name,
+            repo: listing.repo,
+            ref: listing.ref,
+            gitSha: f.sha,
+            checksum: createHash('sha256').update(f.sql).digest('hex'),
+            appliedBy: userId,
+            durationMs,
+          },
+        });
+        applied.push({ name: f.name, ok: true, duration: durationMs });
+      } catch (err: any) {
+        failed = true;
+        const message = err?.response?.message ?? err?.message ?? String(err);
+        applied.push({ name: f.name, ok: false, error: String(message), duration: Date.now() - t0 });
+        this.logger.warn(`Repo migration ${f.path} failed on project ${projectId}: ${message}`);
+      }
+    }
+
+    const done = applied.filter((a) => a.ok).length;
+    await this.activity
+      .append(projectId, {
+        userId,
+        kind: ProjectActivityKind.SQL_CHANGED,
+        title: `Applied ${done} of ${files.length} migration file(s) from ${listing.repo}`,
+        detail: `${listing.path} on ${listing.ref}`,
+        metadata: { files: applied.map((a) => ({ name: a.name, ok: a.ok })) },
+      })
+      .catch(() => undefined);
+
+    return { repo: listing.repo, ref: listing.ref, path: listing.path, applied, dryRun: dry, ok: !failed };
+  }
+}

@@ -5,10 +5,12 @@ import { IntegrationsService } from './integrations.service';
 import { GitHubService } from './github.service';
 import { VercelService } from './vercel.service';
 import { ProjectActivityModule } from '../projects/project-activity.module';
+import { SqlModule } from '../sql/sql.module';
+import { RepoMigrationsService } from './repo-migrations.service';
 
 @Module({
-  imports: [HttpModule, ProjectActivityModule],
+  imports: [HttpModule, ProjectActivityModule, SqlModule],
   controllers: [IntegrationsController],
-  providers: [IntegrationsService, GitHubService, VercelService],
+  providers: [IntegrationsService, GitHubService, VercelService, RepoMigrationsService],
 })
 export class IntegrationsModule {}

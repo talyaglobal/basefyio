@@ -28,6 +28,19 @@ export interface GitHubBranch {
   protected: boolean;
 }
 
+export interface GitHubDirEntry {
+  name: string;
+  path: string;
+  /** Git blob sha: changes whenever the file's content changes. */
+  sha: string;
+  size: number;
+  type: 'file' | 'dir' | 'other';
+}
+
+function encodePath(path: string): string {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+
 @Injectable()
 export class GitHubService {
   private readonly logger = new Logger(GitHubService.name);
@@ -120,6 +133,79 @@ export class GitHubService {
     } catch (err: any) {
       this.logger.warn(`Failed to fetch commits: ${err.message}`);
       return [];
+    }
+  }
+
+  /**
+   * Files directly inside one folder of a repository (#330), through the contents API on
+   * api.github.com only. `owner`, `repo` and `path` must already be validated by the caller
+   * (repoPathSegments); each path segment is URL-encoded here. A missing folder is null.
+   */
+  async listDirectory(
+    token: string,
+    owner: string,
+    repo: string,
+    path: string,
+    ref: string,
+  ): Promise<GitHubDirEntry[] | null> {
+    try {
+      const { data } = await firstValueFrom(
+        this.http.get(`${this.baseUrl}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodePath(path)}`, {
+          headers: this.headers(token),
+          params: { ref },
+          timeout: 15000,
+          maxRedirects: 0,
+        }),
+      );
+      if (!Array.isArray(data)) return null;
+      return data.map((e: any) => ({
+        name: String(e.name),
+        path: String(e.path),
+        sha: String(e.sha),
+        size: Number(e.size) || 0,
+        type: e.type === 'dir' ? 'dir' : e.type === 'file' ? 'file' : 'other',
+      }));
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 404) return null;
+      if (status === 401 || status === 403) {
+        throw new BadRequestException(
+          'GitHub refused to read this repository with the connected token. Reconnect GitHub with access to it.',
+        );
+      }
+      this.logger.warn(`GitHub contents listing failed: ${err?.message}`);
+      throw new BadRequestException('Could not read the folder from GitHub; try again.');
+    }
+  }
+
+  /** The raw text of one file (#330), at most `maxBytes`; same host and validation rules as listDirectory. */
+  async getFileText(
+    token: string,
+    owner: string,
+    repo: string,
+    path: string,
+    ref: string,
+    maxBytes: number,
+  ): Promise<string> {
+    try {
+      const { data } = await firstValueFrom(
+        this.http.get(`${this.baseUrl}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodePath(path)}`, {
+          headers: { ...this.headers(token), Accept: 'application/vnd.github.raw+json' },
+          params: { ref },
+          timeout: 30000,
+          maxRedirects: 0,
+          responseType: 'text',
+          transformResponse: (x: unknown) => x,
+          maxContentLength: maxBytes,
+        }),
+      );
+      return typeof data === 'string' ? data : String(data ?? '');
+    } catch (err: any) {
+      if (/maxContentLength/i.test(String(err?.message))) {
+        throw new BadRequestException(`${path} is larger than ${Math.round(maxBytes / 1024)} KB`);
+      }
+      this.logger.warn(`GitHub file read failed: ${err?.message}`);
+      throw new BadRequestException(`Could not read ${path} from GitHub; try again.`);
     }
   }
 

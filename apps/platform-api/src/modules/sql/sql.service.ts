@@ -30,6 +30,7 @@ import {
   viewsWithoutSecurityInvoker,
 } from './sql-migration-hints';
 import { splitStatements } from './sql-lexer';
+import { findTransactionControl } from './sql-transaction-control';
 import { writeTargetOf } from './sql-write-target';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 
@@ -763,6 +764,96 @@ export class SqlService implements OnModuleDestroy {
       succeeded: results.length - failed,
       failed,
     };
+  }
+
+  /**
+   * Dry run of migration scripts (#330): every script, in order, inside ONE transaction
+   * on an owner connection that is always rolled back, so a later script sees what an
+   * earlier one created and nothing is kept. The same guard as `execute` applies to each
+   * script, and a script that opens or ends a transaction itself is refused before
+   * anything runs (its COMMIT would make the dry run write). Stops at the first failing
+   * script; the ones after it are reported as not run. Dashboard team members only.
+   */
+  async dryRunScripts(
+    projectId: string,
+    scripts: { name: string; sql: string }[],
+    userId: string,
+  ): Promise<{
+    ok: boolean;
+    results: { name: string; ok: boolean; skipped?: boolean; error?: string; duration?: number; notices?: SqlNotice[] }[];
+  }> {
+    const project = await this.prisma.project.findFirst({ where: { id: projectId, status: 'ACTIVE' } });
+    if (!project) throw new NotFoundException('Project not found');
+    const membership = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: project.teamId, userId } },
+    });
+    if (!membership) throw new NotFoundException('Project not found');
+
+    // Checked up front, for every script, before a connection is opened.
+    const prepared: { name: string; sql: string; notices: SqlNotice[] }[] = [];
+    for (const script of scripts) {
+      let sql = script.sql;
+      const notices: SqlNotice[] = [];
+      const tx = findTransactionControl(sql);
+      if (tx) {
+        throw new BadRequestException(
+          `${script.name}: remove the ${tx} statement. Each file runs in its own transaction already; a file that opens or ends one cannot be dry-run.`,
+        );
+      }
+      const found = createExtensionIfNotExistsStatements(sql);
+      if (found.length) {
+        const installed = await this.installedExtensions(project, found.map((f) => f.name));
+        const missing = found.find((f) => !installed.has(f.name));
+        if (missing) throw new BadRequestException(`${script.name}: ${extensionNotEnabledMessage(missing.name)}`);
+        sql = blankStatements(sql, found);
+        for (const name of new Set(found.map((f) => f.name))) notices.push(extensionAlreadyEnabledNotice(name));
+      }
+      try {
+        this.validateQuery(sql, 'owner');
+      } catch (err: any) {
+        throw new BadRequestException(`${script.name}: ${err?.message ?? err}`);
+      }
+      prepared.push({ name: script.name, sql, notices });
+    }
+
+    const results: { name: string; ok: boolean; skipped?: boolean; error?: string; duration?: number; notices?: SqlNotice[] }[] = [];
+    const client = await this.getPool(project).connect();
+    let broken = false;
+    try {
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL statement_timeout = '120s'`);
+      let failed = false;
+      for (const script of prepared) {
+        if (failed) {
+          results.push({ name: script.name, ok: false, skipped: true });
+          continue;
+        }
+        const t0 = Date.now();
+        try {
+          if (script.sql.trim()) await client.query(script.sql);
+          results.push({ name: script.name, ok: true, duration: Date.now() - t0, notices: script.notices });
+        } catch (err: any) {
+          failed = true;
+          const hint = migrationErrorHint(err);
+          results.push({
+            name: script.name,
+            ok: false,
+            duration: Date.now() - t0,
+            error: `${err?.message ?? err}${hint ? ` ${hint}` : ''}`,
+          });
+        }
+      }
+    } finally {
+      // Always rolled back; a connection that cannot be put back clean is destroyed.
+      try {
+        await client.query('ROLLBACK');
+        await client.query('SET SESSION AUTHORIZATION DEFAULT; RESET ALL');
+      } catch {
+        broken = true;
+      }
+      client.release(broken);
+    }
+    return { ok: results.every((r) => r.ok), results };
   }
 
   /**

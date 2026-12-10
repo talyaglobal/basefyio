@@ -637,6 +637,28 @@ export type ApiNotification = {
   createdAt: string;
 };
 
+export type RepoMigrationListing = {
+  repo: string;
+  ref: string;
+  path: string;
+  pending: number;
+  files: {
+    name: string;
+    path: string;
+    size: number;
+    sha: string;
+    applied: { appliedAt: string; appliedBy: string; changedSince: boolean } | null;
+  }[];
+};
+
+export type RepoMigrationRunResult = {
+  name: string;
+  ok: boolean;
+  skipped?: boolean;
+  error?: string;
+  duration?: number;
+};
+
 export type BranchSchemaDiffCategory =
   | 'tables'
   | 'columns'
@@ -2687,6 +2709,29 @@ export const api = {
     },
     getGitHubBranches(projectId: string) {
       return request<GitHubBranch[]>(`/projects/${projectId}/integrations/github/branches`);
+    },
+    /** `.sql` files of one folder of the connected repository, in name order (#330). */
+    listRepoMigrations(projectId: string, path?: string) {
+      const qs = path ? `?path=${encodeURIComponent(path)}` : '';
+      return request<RepoMigrationListing>(`/projects/${projectId}/integrations/github/migrations${qs}`);
+    },
+    /** Runs the selected files in one transaction that is rolled back; nothing is kept. */
+    dryRunRepoMigrations(projectId: string, data: { path?: string; files: string[] }) {
+      return request<{ repo: string; ref: string; path: string; ok: boolean; results: RepoMigrationRunResult[] }>(
+        `/projects/${projectId}/integrations/github/migrations/dry-run`,
+        { method: 'POST', body: JSON.stringify(data) },
+      );
+    },
+    /** Dry-runs the selection again, then applies it file by file and records each one. */
+    applyRepoMigrations(projectId: string, data: { path?: string; files: string[] }) {
+      return request<{
+        repo: string;
+        ref: string;
+        path: string;
+        ok: boolean;
+        applied: RepoMigrationRunResult[];
+        dryRun: { ok: boolean; results: RepoMigrationRunResult[] };
+      }>(`/projects/${projectId}/integrations/github/migrations/apply`, { method: 'POST', body: JSON.stringify(data) });
     },
     previewGitHubBranches(projectId: string, token: string, owner: string, repo: string) {
       return request<GitHubBranch[]>(

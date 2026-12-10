@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
+import { RepoMigrationsPanel } from '@/components/repo-migrations-panel';
 import {
   Github,
   ExternalLink,
@@ -384,6 +385,9 @@ function GitHubCard({
               </div>
             </div>
           )}
+
+          <Separator />
+          <RepoMigrationsPanel projectId={projectId} />
         </div>
       ) : (
         <div className="p-6 pt-4 space-y-4">
