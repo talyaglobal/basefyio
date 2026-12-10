@@ -4,8 +4,7 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
 import { ThemeProvider } from "@/components/theme-provider";
-import { GoogleAnalytics } from "@/components/google-analytics";
-import { DataFastAnalytics } from "@/components/datafast-analytics";
+import { CookieConsent } from "@/components/cookie-consent";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import { VersionSkewGuard } from "@/components/version-skew-guard";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
@@ -106,12 +105,11 @@ export default function RootLayout({
       <body
         className="font-sans antialiased min-h-screen bg-background text-foreground"
       >
-        <GoogleAnalytics />
-        <DataFastAnalytics />
         <ThemeProvider>
           <SiteJsonLd />
           {children}
           <VersionSkewGuard />
+          <CookieConsent />
         </ThemeProvider>
       </body>
     </html>

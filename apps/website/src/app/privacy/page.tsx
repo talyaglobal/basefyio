@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
+import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { RegionalPrivacy } from "@/components/regional-privacy";
 import { buildMetadata } from "@/lib/seo/metadata";
 
@@ -62,7 +63,10 @@ export default function PrivacyPage() {
           <h2>Analytics and AI providers</h2>
           <p>
             Our website uses Google Analytics and DataFast to measure visits; these tools set
-            cookies or similar identifiers in your browser. When you use an AI feature, the content
+            cookies or similar identifiers in your browser. In the European Economic Area, the United
+            Kingdom and Türkiye they load only if you accept; elsewhere you can turn them off, and we
+            honor Global Privacy Control. You can change your choice at any time:{" "}
+            <CookieSettingsButton className="text-primary underline" />. When you use an AI feature, the content
             you send to it is processed by an AI model provider such as Anthropic or OpenAI.
           </p>
 

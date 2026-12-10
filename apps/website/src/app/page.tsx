@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { RegionalPrivacyLink } from "@/components/regional-privacy-link";
 import Link from "next/link";
 import {
@@ -526,6 +527,9 @@ export default async function Home() {
               ))}
               <li>
                 <RegionalPrivacyLink className="text-sm text-muted-foreground transition-colors hover:text-foreground" />
+              </li>
+              <li>
+                <CookieSettingsButton className="text-sm text-muted-foreground transition-colors hover:text-foreground" />
               </li>
             </ul>
           </div>

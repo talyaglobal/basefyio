@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { SiteShell } from "@/components/site-shell";
 import { buildMetadata } from "@/lib/seo/metadata";
 
@@ -63,6 +64,12 @@ export default function KvkkPage() {
             kullandığınızda Anthropic veya OpenAI gibi model sağlayıcıları)
             ve yasal olarak yetkili kamu kurum/kuruluşlarıyla, KVKK m.8 ve m.9&apos;a uygun
             şekilde paylaşılabilir.
+          </p>
+
+          <p>
+            Web sitemizdeki analitik çerezler (Google Analytics ve DataFast) yalnızca onay
+            verirseniz yüklenir. Tercihinizi dilediğiniz zaman değiştirebilirsiniz:{" "}
+            <CookieSettingsButton className="text-primary underline" />
           </p>
 
           <h2>6. Saklama Süresi</h2>

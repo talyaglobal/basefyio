@@ -1,9 +1,8 @@
 import Script from "next/script";
 
 /**
- * GA4 Google tag (gtag.js). Injected in <head> with `beforeInteractive` so the
- * snippet appears in the initial HTML — required for GA’s “Test your website” /
- * tag assistant and for early page_view capture.
+ * GA4 Google tag (gtag.js). Rendered by CookieConsent only, after the page is live, so no request
+ * goes to Google before the visitor's choice is known.
  *
  * Set `NEXT_PUBLIC_GA_MEASUREMENT_ID=""` to disable. Do not set it to empty in
  * production `.env` unless you intend to turn GA off (empty overrides Dockerfile defaults).
@@ -23,9 +22,9 @@ export function GoogleAnalytics() {
     <>
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
-        strategy="beforeInteractive"
+        strategy="afterInteractive"
       />
-      <Script id="google-analytics" strategy="beforeInteractive">
+      <Script id="google-analytics" strategy="afterInteractive">
         {`
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
