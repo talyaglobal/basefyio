@@ -77,7 +77,7 @@ is run once. The token also carries `role`, `aal`, `app_metadata` and `user_meta
 `POST signup` body: `{ email, password, firstName?, lastName?, captchaToken? }`.
 Project settings that apply (defaults in brackets, changed under Authentication → Settings or
 `PUT /api/projects/:projectId/auth/config`): `allowSignup` [true] — otherwise 403
-`Self-signup is disabled for this project`; `minPasswordLength` [6] — otherwise 400;
+`Self-signup is disabled for this project`; `minPasswordLength` [8 for new projects, 6 for older ones] — otherwise 400;
 `requireEmailVerify` [true] — a code valid for 24 hours is mailed and the response says
 `verificationRequired: true`. Usually it still carries tokens, with `emailVerified: false`.
 When the project's realm holds sign-in until the address is confirmed, it carries **no

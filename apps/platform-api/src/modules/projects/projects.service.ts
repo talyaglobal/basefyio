@@ -11,6 +11,7 @@ import {
   OnApplicationBootstrap,
   Optional,
 } from '@nestjs/common';
+import { NEW_PROJECT_AUTH_CONFIG } from './project-auth-config.service';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Pool } from 'pg';
@@ -707,6 +708,15 @@ export class ProjectsService implements OnApplicationBootstrap {
   ): Promise<void> {
     const { databaseType, userId } = plan;
     this.logger.log(`Project "${project.name}" created (${project.id}, ${databaseType})`);
+
+    // A preview branch follows its parent; a failure leaves the older default, never fails the create.
+    if (!plan.branch) {
+      try {
+        await this.prisma.projectAuthConfig.create({ data: { projectId: project.id, ...NEW_PROJECT_AUTH_CONFIG } });
+      } catch (err: any) {
+        this.logger.warn(`Auth defaults not written for new project ${project.id}: ${err.message}`);
+      }
+    }
 
     if (databaseType === 'NOSQL') {
       // Best-effort: a slow or unreachable document store must not fail

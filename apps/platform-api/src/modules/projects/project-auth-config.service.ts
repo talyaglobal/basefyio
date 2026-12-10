@@ -38,6 +38,12 @@ const DEFAULT_CONFIG = {
   senderName: null,
 };
 
+/**
+ * Written when a project is created: a stricter minimum for new projects only (#319).
+ * DEFAULT_CONFIG stays as it was, because older projects get their row from it on first read.
+ */
+export const NEW_PROJECT_AUTH_CONFIG = { ...DEFAULT_CONFIG, minPasswordLength: 8 };
+
 @Injectable()
 export class ProjectAuthConfigService {
   constructor(
