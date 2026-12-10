@@ -86,6 +86,32 @@ function maskFlowActions(actions: FlowAction[]): FlowAction[] {
   }));
 }
 
+/**
+ * An update sends back what a read returned, where sensitive header values are "***". Put the stored
+ * value back instead of saving the mask, but only for a request to exactly the same URL: with any
+ * other URL the secret would be sent somewhere its author never chose, so it has to be typed again.
+ */
+export function restoreMaskedHeaders(next: FlowAction[], stored: FlowAction[]): FlowAction[] {
+  return next.map((a, index) => {
+    if (a?.type !== 'http.request' || !a.headers || typeof a.headers !== 'object') return a;
+    const headers: Record<string, string> = { ...a.headers };
+    for (const [name, value] of Object.entries(headers)) {
+      if (value !== '***' || !SENSITIVE_HEADER_PATTERNS.some((re) => re.test(name))) continue;
+      const valueIn = (s?: FlowAction): string | undefined => {
+        if (s?.type !== 'http.request' || String(s.url).trim() !== String(a.url).trim()) return undefined;
+        return Object.entries(s.headers ?? {}).find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1];
+      };
+      const candidates = [...new Set(stored.map(valueIn).filter((v) => v !== undefined && v !== '***'))];
+      const kept = valueIn(stored[index]) ?? (candidates.length === 1 ? candidates[0] : undefined);
+      if (kept === undefined || kept === '***') {
+        throw new BadRequestException(`Enter the value of the ${name} header again (action ${index + 1})`);
+      }
+      headers[name] = kept;
+    }
+    return { ...a, headers };
+  });
+}
+
 /** Strip the webhookSecret from a flow record before sending to the caller. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function sanitizeFlow(flow: any) {
@@ -333,7 +359,11 @@ export class FlowsService {
     // getRaw so we can carry the existing secret forward when trigger type stays webhook.
     const existing = await this.getRaw(projectId, id);
     await this.validate(input);
-    const dto = normalizeFlowDefinition(input);
+    const normalized = normalizeFlowDefinition(input);
+    const dto = {
+      ...normalized,
+      actions: restoreMaskedHeaders(normalized.actions, (existing.actions as unknown as FlowAction[]) ?? []),
+    };
     const enabled = dto.enabled ?? true;
     const nextRunAt = enabled ? this.computeNextRunAt(dto.trigger) : null;
     // Preserve the existing webhook secret if the trigger stays webhook; generate

@@ -103,7 +103,8 @@ A webhook flow is assigned a random 32-byte HMAC secret on creation.
 The secret is returned once in the create response (`webhookSecret`); subsequent reads return
 `webhookSecretConfigured: true` without exposing the value.
 Header values whose key matches `Authorization`, `X-Api-Key` or similar sensitive patterns
-are masked as `***` in read responses.
+are masked as `***` in read responses. Sending `***` back in a `PATCH` keeps the stored value as long as
+the action's `url` is unchanged; with a new URL the value has to be sent again (400).
 
 A `sql.read` action ("Run SQL (read-only)" in the dashboard) runs one `SELECT`, `WITH`, `VALUES`,
 `TABLE` or `EXPLAIN` statement on the project's own database, through the SQL editor's guard, inside a
@@ -170,7 +171,7 @@ curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW_ID/rotate-webhook-secret \
 
 | Status | When |
 |---|---|
-| 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request, sql.read`; `A sql.read action needs a query`; `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found …)`; `Forbidden SQL operation: …`; `http.request action requires a url`; `Template values ({{…}}) may be used in the URL path or query, not in its host`; `http.request timeoutMs must be a whole number from 1000 to 30000`; `"limit" must be between 1 and 100`; `"before" is not a run of this flow`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
+| 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request, sql.read`; `A sql.read action needs a query`; `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found …)`; `Forbidden SQL operation: …`; `http.request action requires a url`; `Template values ({{…}}) may be used in the URL path or query, not in its host`; `http.request timeoutMs must be a whole number from 1000 to 30000`; `"limit" must be between 1 and 100`; `"before" is not a run of this flow`; `Enter the value of the … header again (action <n>)`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
 | 401 | Missing or invalid signature; timestamp outside the tolerance window; a replay of an accepted request |
 | 403 | anon key; not a member of the project's team |
 | 404 | `Flow not found` |
