@@ -120,7 +120,7 @@ export function VersionSkewGuard() {
       aria-live="polite"
       data-testid="new-version-banner"
       data-skew-ignore
-      className="fixed bottom-4 left-4 z-[1000] flex max-w-sm items-center gap-3 rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground shadow-lg"
+      className="fixed bottom-4 right-4 z-[1000] max-md:bottom-20 flex max-w-sm items-center gap-3 rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground shadow-lg"
     >
       <span>A new version is available.</span>
       <button
