@@ -3,7 +3,8 @@ import { ObservabilityService } from './observability.service';
 function build(total: number) {
   const findMany = jest.fn().mockResolvedValue([]);
   const count = jest.fn().mockResolvedValue(total);
-  const prisma = { auditLog: { findMany, count }, user: { findMany: jest.fn().mockResolvedValue([]) } };
+  const none = () => ({ findMany: jest.fn().mockResolvedValue([]) });
+  const prisma = { auditLog: { findMany, count }, user: none(), project: none(), team: none(), platformApiToken: none() };
   return { svc: new ObservabilityService(prisma as any, {} as any), findMany, count };
 }
 
@@ -44,6 +45,17 @@ describe('ObservabilityService.listAuditLogs search and dates (#189)', () => {
     expect(or[0]).toEqual({ actorUserId: { in: ['u-1'] } });
   });
 
+  it('matches projects, teams and API tokens by name (#188)', async () => {
+    const { svc, findMany } = build(0);
+    const prisma = (svc as any).prisma;
+    prisma.project.findMany.mockResolvedValueOnce([{ id: 'p-1' }]);
+    prisma.platformApiToken.findMany.mockResolvedValueOnce([{ id: 't-1' }]);
+    await svc.listAuditLogs({ search: 'nightly' });
+    expect(prisma.project.findMany.mock.calls[0][0].where.name.contains).toBe('nightly');
+    const or = findMany.mock.calls[0][0].where.AND.find((c: any) => c.OR).OR;
+    expect(or).toContainEqual({ resourceId: { in: ['p-1', 't-1'] } });
+  });
+
   it('accepts ISO datetimes and ignores garbage instead of failing', async () => {
     const { svc, findMany } = build(0);
     await svc.listAuditLogs({ dateFrom: '2026-10-21T20:00:00Z', dateTo: 'nonsense' });
@@ -81,6 +93,9 @@ describe('ObservabilityService.listAuditLogs time budget (#304)', () => {
     const prisma: any = {
       auditLog: tx.auditLog,
       user: { findMany: jest.fn().mockResolvedValue([]) },
+      project: { findMany: jest.fn().mockResolvedValue([]) },
+      team: { findMany: jest.fn().mockResolvedValue([]) },
+      platformApiToken: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(async (fn: any) => fn(tx)),
       $queryRawUnsafe: jest.fn(async () => [{ n: BigInt(2_500_000) }]),
     };

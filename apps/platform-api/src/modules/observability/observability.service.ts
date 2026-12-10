@@ -426,6 +426,15 @@ export class ObservabilityService {
         select: { id: true },
         take: 200,
       });
+      // Resources are stored as ids too; match projects, teams and API tokens by name (#188).
+      const byName = { where: { name: { contains: q, mode: 'insensitive' as const } }, select: { id: true }, take: 100 };
+      const resourceIds = (
+        await Promise.all([
+          this.prisma.project.findMany(byName),
+          this.prisma.team.findMany(byName),
+          this.prisma.platformApiToken.findMany(byName),
+        ])
+      ).flatMap((found) => found.map((x) => x.id));
       andConditions.push({
         OR: [
           ...(actors && actors.length ? [{ actorUserId: { in: actors.map((u) => u.id) } }] : []),
@@ -434,6 +443,7 @@ export class ObservabilityService {
           { actorUserId: { contains: q, mode: 'insensitive' } },
           { resourceType: { contains: q, mode: 'insensitive' } },
           { resourceId: { contains: q, mode: 'insensitive' } },
+          ...(resourceIds.length ? [{ resourceId: { in: resourceIds } }] : []),
         ],
       });
     }
