@@ -20,6 +20,7 @@ import { TourProvider } from '@/components/tour/tour-provider';
 import { TourPrefsProvider } from '@/lib/tour-prefs';
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
+import { followActiveTeam } from '@/lib/view-team';
 
 interface DashboardContextValue {
   activeTeamId: string;
@@ -139,6 +140,14 @@ export default function DashboardLayout({
     setViewTeamIdRaw(id);
     sessionStorage.setItem('basefyio_view_team', id);
   }, []);
+  // Whatever moved the active team (opening a project, an organization page), a
+  // single-team view follows, so the header and Overview name the same one (#375).
+  useEffect(() => {
+    const next = followActiveTeam(viewTeamId, activeTeamId ?? '');
+    if (next !== viewTeamId) setViewTeamId(next);
+    // Only a change of the active team: a freshly picked view precedes its switch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTeamId]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [profile, setProfileState] = useState<UserProfile | null>(null);
   // When the GET behind `profile` was sent; guided-tour prefs ignore a response older than a reset.

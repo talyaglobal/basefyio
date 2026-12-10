@@ -17,7 +17,7 @@ import {
 } from 'recharts';
 import { api } from '@/lib/api';
 import type { ProjectListItem, TeamMember } from '@/lib/types';
-import { useActiveTeam, useDashboard } from './layout';
+import { useActiveTeam, useDashboard, useOrgNoun } from './layout';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -136,7 +136,9 @@ export default function DashboardPage() {
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
 
   const viewTeam = viewTeamId === 'all' ? null : teams.find((t) => t.id === viewTeamId);
-  const viewLabel = viewTeamId === 'all' ? 'All Teams' : (viewTeam?.name ?? 'Select team');
+  // Same words as the header's menu: teams are called organizations when that is switched on.
+  const { nouns, lower, lowers } = useOrgNoun();
+  const viewLabel = viewTeamId === 'all' ? `All ${nouns}` : (viewTeam?.name ?? `Select ${lower}`);
 
   function changeViewTeam(id: string) {
     setViewTeamId(id);
@@ -373,12 +375,12 @@ export default function DashboardPage() {
                   viewTeamId === 'all' ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-accent',
                 )}
               >
-                <span>All Teams</span>
+                <span>All {nouns}</span>
                 {viewTeamId === 'all' && <Check className="ml-auto h-3.5 w-3.5 shrink-0" />}
               </button>
               <div className="mx-2 my-1 border-t border-border" />
               {sortedTeams.length === 0 ? (
-                <p className="px-3 py-4 text-center text-sm text-muted-foreground">No teams found.</p>
+                <p className="px-3 py-4 text-center text-sm text-muted-foreground">No {lowers} found.</p>
               ) : sortedTeams.map((t) => (
                 <button
                   key={t.id}

@@ -226,7 +226,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       ? routeProject.name
       : currentProjectInTeam
         ? currentProjectInTeam.name
-        : 'Projects';
+        // Not "Projects": the navigation link beside it already has that name.
+        : 'Select project';
 
   const menuProjects = useMemo(() => {
     const list = [...teamProjects];

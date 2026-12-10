@@ -16,7 +16,7 @@ export const DEFINITIONS: TourDef[] = [
       },
       {
         anchor: 'shell-projects-switcher',
-        title: 'Projects',
+        title: 'Project switcher',
         text: 'Jump straight to any active project, with search by name.',
         align: 'end',
       },
