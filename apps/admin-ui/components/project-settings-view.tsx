@@ -1,5 +1,6 @@
 'use client';
 
+import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { MoveToTrashDialog, TRASH_RETENTION_HOURS } from '@/components/move-to-trash-dialog';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -100,8 +101,8 @@ export function ProjectSettingsView() {
     loadFoldersTags();
   }, [loadFoldersTags]);
 
-  // True while the form differs from the saved project: Save is off otherwise, and closing or
-  // reloading the tab asks first.
+  // True while the form differs from the saved project: Save is off otherwise, and leaving the
+  // page asks first.
   const dirty = project
     ? Object.keys(
         changedSettings(project, {
@@ -113,15 +114,7 @@ export function ProjectSettingsView() {
       ).length > 0
     : false;
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  const confirmLeave = useLeaveGuard(dirty);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -182,7 +175,7 @@ export function ProjectSettingsView() {
             Connection page.
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={() => router.back()} className="shrink-0">
+        <Button type="button" variant="outline" onClick={() => void confirmLeave().then((ok) => ok && router.back())} className="shrink-0">
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back
         </Button>
