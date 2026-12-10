@@ -10,6 +10,14 @@ API skeleton for infrastructure provisioning (Phase 3).
 | POST | `/v1/provisioning/operations` | Create a provisioning operation (idempotent) |
 | GET | `/v1/provisioning/operations/:id` | Get an operation by ID |
 | GET | `/v1/provisioning/resources?provisioningProjectId=` | List resources (DB only) |
+| POST | `/v1/provisioning/operations/:id/execute` | Run a `PENDING` operation |
+
+## Access
+
+Every route needs a member of the project's organization. Creating a provisioning project, creating an
+operation that can run (`dryRun: false`, any type) and executing an operation are for an organization
+`OWNER` or `ADMIN` only (403 otherwise), because they act on cloud resources with the team's stored
+credentials. Any member may read operations and resources and ask for a dry run.
 
 ## Contract rules
 

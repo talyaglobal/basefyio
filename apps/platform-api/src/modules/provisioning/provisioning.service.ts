@@ -8,6 +8,7 @@ import { type ProvisioningProject, type ProvisioningOperation } from '@prisma/cl
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProvisioningProjectDto } from './dto/create-provisioning-project.dto';
 import { CreateProvisioningOperationDto } from './dto/create-provisioning-operation.dto';
+import { assertProvisioningManager } from './provisioning-roles';
 
 // ── Response types ────────────────────────────────────────
 
@@ -250,8 +251,8 @@ export class ProvisioningService {
     });
     if (!project) throw new NotFoundException('Project not found');
 
-    // 2. Assert team membership
-    await this.assertTeamMember(project.teamId, userId);
+    // 2. Creating a provisioning project queues a CREATE against the team's cloud credentials
+    await assertProvisioningManager(this.prisma, project.teamId, userId);
 
     // 3. Validate credential ref — team scope + not revoked
     const cred = await this.prisma.provisioningCredentialRef.findUnique({
@@ -348,7 +349,10 @@ export class ProvisioningService {
       select: { teamId: true },
     });
     if (!project) throw new NotFoundException('Project not found');
-    await this.assertTeamMember(project.teamId, userId);
+    // A dry run only plans and never executes, so any member may ask for one; an operation that
+    // can run (CREATE, UPDATE, DELETE, ROLLBACK) is for an organization owner or admin.
+    if (dto.dryRun) await this.assertTeamMember(project.teamId, userId);
+    else await assertProvisioningManager(this.prisma, project.teamId, userId);
 
     const pp = await this.prisma.provisioningProject.findUnique({
       where: { projectId: dto.projectId },

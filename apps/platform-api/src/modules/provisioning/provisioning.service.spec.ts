@@ -39,8 +39,8 @@ const CRED_ID = 'cred-1';
 const USER_ID = 'user-1';
 const IDEM_KEY = 'key-abc123';
 
-function memberOf(teamId = TEAM_ID) {
-  return { teamId, userId: USER_ID };
+function memberOf(teamId = TEAM_ID, role = 'OWNER') {
+  return { teamId, userId: USER_ID, role };
 }
 
 function stubProject(teamId = TEAM_ID) {
@@ -111,6 +111,51 @@ describe('ProvisioningService.createOperation — ownership', () => {
     await expect(
       svc.createOperation(USER_ID, BASE_CREATE_OPERATION_DTO),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it.each(['CREATE', 'UPDATE', 'DELETE', 'ROLLBACK'])(
+    'refuses a %s operation from a member who is not an owner or admin, and writes nothing',
+    async (type) => {
+      const prisma = makePrisma();
+      setupOperationOwnership(prisma);
+      prisma.teamMember.findUnique.mockResolvedValue(memberOf(TEAM_ID, 'MEMBER'));
+
+      const svc = new ProvisioningService(prisma);
+      await expect(
+        svc.createOperation(USER_ID, { ...BASE_CREATE_OPERATION_DTO, type, dryRun: false } as any),
+      ).rejects.toThrow('Only an organization owner or admin can change this');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['OWNER', 'ADMIN'])('lets an organization %s create an operation that can run', async (role) => {
+    const prisma = makePrisma();
+    setupOperationOwnership(prisma);
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf(TEAM_ID, role));
+    prisma.provisioningOperation.findUnique.mockResolvedValue({
+      type: 'UPDATE', dryRun: false, id: 'op-x', status: 'PENDING', provisioningProjectId: PP_ID,
+      createdAt: new Date(), startedAt: null, completedAt: null,
+    });
+
+    const svc = new ProvisioningService(prisma);
+    await expect(
+      svc.createOperation(USER_ID, { ...BASE_CREATE_OPERATION_DTO, type: 'UPDATE', dryRun: false } as any),
+    ).resolves.toMatchObject({ idempotent: true });
+  });
+
+  it('lets any member ask for a dry run, which never executes', async () => {
+    const prisma = makePrisma();
+    setupOperationOwnership(prisma);
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf(TEAM_ID, 'MEMBER'));
+    prisma.provisioningOperation.findUnique.mockResolvedValue({
+      type: 'UPDATE', dryRun: true, id: 'op-y', status: 'DRY_RUN', provisioningProjectId: PP_ID,
+      createdAt: new Date(), startedAt: new Date(), completedAt: new Date(),
+    });
+
+    const svc = new ProvisioningService(prisma);
+    await expect(
+      svc.createOperation(USER_ID, { ...BASE_CREATE_OPERATION_DTO, type: 'UPDATE', dryRun: true } as any),
+    ).resolves.toMatchObject({ idempotent: true });
   });
 
   it('throws NotFoundException when no provisioning project exists for this project', async () => {
@@ -639,6 +684,19 @@ describe('ProvisioningService.createProject', () => {
     await expect(
       svc.createProject(USER_ID, BASE_CREATE_PROJECT_DTO),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a member who is not an owner or admin, and writes nothing', async () => {
+    const prisma = makePrisma();
+    prisma.project.findUnique.mockResolvedValue(stubProject());
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf(TEAM_ID, 'MEMBER'));
+
+    const svc = new ProvisioningService(prisma);
+    await expect(svc.createProject(USER_ID, BASE_CREATE_PROJECT_DTO)).rejects.toThrow(
+      'Only an organization owner or admin can change this',
+    );
+    expect(prisma.provisioningCredentialRef.findUnique).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('throws ForbiddenException when credentialRef belongs to a different team', async () => {

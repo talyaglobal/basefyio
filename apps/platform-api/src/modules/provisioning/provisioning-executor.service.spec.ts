@@ -78,8 +78,8 @@ function stubOp(status = 'PENDING', id = OP_ID, extra: Record<string, unknown> =
   };
 }
 
-function memberOf(teamId = TEAM_ID) {
-  return { teamId, userId: USER_ID };
+function memberOf(teamId = TEAM_ID, role = 'OWNER') {
+  return { teamId, userId: USER_ID, role };
 }
 
 function makeRunningOp() {
@@ -108,6 +108,23 @@ describe('ProvisioningExecutorService — ownership', () => {
     prisma.provisioningOperation.findUnique.mockResolvedValue(stubOp('PENDING'));
     prisma.teamMember.findUnique.mockResolvedValue(null);
     await expect(makeSvc(prisma).executeOperation(USER_ID, OP_ID)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it.each(['MEMBER', 'VIEWER', undefined])('refuses a caller with role %p and changes nothing', async (role) => {
+    const prisma = makePrisma();
+    prisma.provisioningOperation.findUnique.mockResolvedValue(stubOp('PENDING'));
+    prisma.teamMember.findUnique.mockResolvedValue({ teamId: TEAM_ID, userId: USER_ID, role });
+    await expect(makeSvc(prisma).executeOperation(USER_ID, OP_ID)).rejects.toThrow(
+      'Only an organization owner or admin can change this',
+    );
+    expect(prisma.provisioningOperation.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a call without a user identity', async () => {
+    const prisma = makePrisma();
+    prisma.provisioningOperation.findUnique.mockResolvedValue(stubOp('PENDING'));
+    await expect(makeSvc(prisma).executeOperation(undefined as any, OP_ID)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.teamMember.findUnique).not.toHaveBeenCalled();
   });
 });
 

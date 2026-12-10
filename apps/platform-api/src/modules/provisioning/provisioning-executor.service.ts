@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -15,6 +14,7 @@ import { IProviderRegistry, PROVIDER_REGISTRY } from './interfaces/provider-regi
 import { normalizeProviderError } from './interfaces/provider-error.interface';
 import { PartialApplyError } from './interfaces/partial-apply.error';
 import { ProvisioningResourceProjectionService } from './provisioning-resource-projection.service';
+import { assertProvisioningManager } from './provisioning-roles';
 
 type AuditEventKind =
   | 'STATUS_CHANGED'
@@ -47,12 +47,9 @@ export class ProvisioningExecutorService {
     });
     if (!op) throw new NotFoundException('Operation not found');
 
-    // Ownership: caller must be a member of the project's team
-    const teamId = op.provisioningProject.project.teamId;
-    const member = await this.prisma.teamMember.findUnique({
-      where: { teamId_userId: { teamId, userId } },
-    });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    // Ownership and role: running an operation changes cloud resources with the team's credentials,
+    // so the caller must be an owner or admin of the project's organization.
+    await assertProvisioningManager(this.prisma, op.provisioningProject.project.teamId, userId);
 
     // State guard: allowlist — only PENDING may execute.
     if (op.status !== 'PENDING') {

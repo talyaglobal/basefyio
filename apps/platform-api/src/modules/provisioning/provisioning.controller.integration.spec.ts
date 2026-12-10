@@ -66,7 +66,7 @@ function makePrisma(projectModules: Record<string, unknown> = {}) {
       findUnique: jest.fn().mockResolvedValue({ teamId: TEAM_ID, modules: projectModules }),
     },
     teamMember: {
-      findUnique: jest.fn().mockResolvedValue({ teamId: TEAM_ID, userId: USER_ID }),
+      findUnique: jest.fn().mockResolvedValue({ teamId: TEAM_ID, userId: USER_ID, role: 'ADMIN' }),
     },
     provisioningCredentialRef: {
       findUnique: jest.fn().mockResolvedValue({ teamId: TEAM_ID, revokedAt: null }),
