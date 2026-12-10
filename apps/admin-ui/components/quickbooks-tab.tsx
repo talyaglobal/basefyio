@@ -181,7 +181,7 @@ export function QuickbooksTab() {
                     <td className="px-4 py-2">{r.customer || '—'}</td>
                     <td className="px-4 py-2 text-right font-medium">{dollars(r.total, r.currency)}</td>
                     <td className="px-4 py-2 max-w-[260px] truncate text-xs text-muted-foreground" title={r.privateNote || ''}>{r.privateNote || '—'}</td>
-                    <td className="px-4 py-2 text-right"><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Open ↗</a></td>
+                    <td className="px-4 py-2 text-right"><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Open in QuickBooks ↗</a></td>
                   </tr>
                 ))}
               </tbody>
@@ -215,7 +215,7 @@ export function QuickbooksTab() {
                         ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">deleted in QuickBooks</span>
                         : <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-red-600 dark:text-red-400" title={l.error || ''}>failed</span>}
                     </td>
-                    <td className="px-4 py-2">{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Open ↗</a> : '—'}</td>
+                    <td className="px-4 py-2">{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Open in QuickBooks ↗</a> : '—'}</td>
                   </tr>
                 ))}
               </tbody>
