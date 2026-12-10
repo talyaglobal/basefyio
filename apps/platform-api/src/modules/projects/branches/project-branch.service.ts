@@ -14,6 +14,7 @@ import { promisify } from 'util';
 import { Client } from 'pg';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ProjectsService } from '../projects.service';
+import { DATA_ACCESS_SCHEMA, RLS_ON_NEW_TABLES_TRIGGER, newProjectDataAccess } from '../project-data-access';
 import { ProjectActivityKind, ProjectActivityService } from '../project-activity.service';
 import { EntitlementService } from '../../entitlement/entitlement.service';
 import { EntitlementKey } from '../../entitlement/entitlement-key';
@@ -155,6 +156,11 @@ export class ProjectBranchService {
         name,
         description: `Preview branch "${branchName}" of ${parent.name}`,
         teamId: parent.teamId,
+        // A parent with row-level security on new tables gets a branch with the same trigger.
+        // Only ever tightens: without it the branch keeps the defaults for new projects.
+        ...(parent.rlsOnNewTables
+          ? { dataAccess: { ...newProjectDataAccess(), rlsOnNewTables: true } }
+          : {}),
       },
       userId,
       'BRANCH',
@@ -225,6 +231,9 @@ export class ProjectBranchService {
           '--format=custom',
           '--no-owner',
           '--no-acl',
+          // The platform installs its own schema in every project database; the branch has it already,
+          // and the branch role may neither drop nor create it (#392).
+          `--exclude-schema=${DATA_ACCESS_SCHEMA}`,
           ...(dataMode === 'schema' ? ['--schema-only'] : []),
           '-f', dumpPath,
         ],
@@ -601,16 +610,24 @@ export class ProjectBranchService {
  * "already exists" errors are the bootstrap colliding with the parent's copy and are harmless. So are
  * "must be owner of extension X": the branch role cannot COMMENT ON an extension the platform admin
  * installed before the restore (copyParentExtensions); a really missing extension fails differently
- * ("permission denied to create extension").
+ * ("permission denied to create extension"). The platform's own event trigger is database-wide, so
+ * the dump still names it although its schema is left out; the branch gets it from provisioning.
  * Returns '' when every error is harmless, so the branch row carries no note.
  * Anything else (a missing extension, a type that depends on one) means objects were NOT copied,
  * so name them instead of calling the branch clean.
  */
 const restoreLogger = new Logger('BranchRestore');
 
+const HARMLESS_RESTORE_ERROR = new RegExp(
+  'already exists|must be owner of extension' +
+    `|must be owner of event trigger ${RLS_ON_NEW_TABLES_TRIGGER}\\b` +
+    `|permission denied to create event trigger "${RLS_ON_NEW_TABLES_TRIGGER}"`,
+  'i',
+);
+
 export function describeIgnoredRestoreErrors(stderr: string, count: string | number): string {
   const messages = [...stderr.matchAll(/^pg_restore: error: .*?\bERROR:\s+(.+)$/gm)].map((m) => m[1].trim());
-  const real = [...new Set(messages.filter((m) => !/already exists|must be owner of extension/i.test(m)))];
+  const real = [...new Set(messages.filter((m) => !HARMLESS_RESTORE_ERROR.test(m)))];
   if (real.length === 0) {
     // Expected, not worth a note: the customer sees a clean branch, not a tool's error count.
     restoreLogger.debug(`pg_restore ignored ${count} harmless error(s)`);
