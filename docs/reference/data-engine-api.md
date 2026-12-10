@@ -35,6 +35,7 @@ route, which any key may call.
 | POST | `/api/v1/projects/:projectId/entities` | service | define an entity |
 | GET | `/api/v1/projects/:projectId/entities/:entity` | service | one definition (404 `Entity "<name>" not found`) |
 | PATCH | `/api/v1/projects/:projectId/entities/:entity` | service | change `displayName` and/or `description` (other keys 400) |
+| POST | `/api/v1/projects/:projectId/entities/:entity/fields` | service | add optional fields (the next schema version) |
 | DELETE | `/api/v1/projects/:projectId/entities/:entity` | service | delete an empty entity (204; 409 while it holds documents) |
 | POST | `/api/v1/projects/:projectId/data/:entity` | service | create a record |
 | POST | `/api/v1/projects/:projectId/data/:entity/bulk` | service | insert 1 to 500 records |
@@ -90,8 +91,15 @@ good (`501` on a provider without purge). Ids with no record are listed in `notF
 the answer is `{ deleted, purged, notFound }`. Any other failure stops the batch with `207` and `failedId`.
 
 Update an entity: `PATCH entities/:entity` with `{ "displayName": "Orders", "description": "…" }` (either one;
-`description: null` clears it). The logical name (the API path) and the field list cannot be changed here: to
-rename an entity, create a new one, copy its records with the bulk insert, then delete the old one.
+`description: null` clears it). The logical name (the API path) cannot be changed: to rename an entity, create
+a new one, copy its records with the bulk insert, then delete the old one.
+
+Add fields: `POST entities/:entity/fields` with `{ "fields": [ … ] }` (the field format above) appends them,
+raises `schemaVersion` by one and answers the updated definition. A new field cannot be required (`required`,
+a `required` rule, or the same anywhere inside it) and its name cannot start with `_` (`400`); a name that
+already exists is a `409`. Existing fields cannot be changed or removed. Stored records are not touched, but
+from now on a write that sends the new field is checked against its type, including a `PUT` that sends back a
+value of another type stored earlier.
 
 Delete an entity: `DELETE entities/:entity` answers `204` for an empty entity and `409` while it still
 holds documents (soft-deleted ones included). Remove them for good first with

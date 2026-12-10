@@ -150,7 +150,7 @@ export class DataEngineController {
 
   /**
    * Change an entity's display name or description. The logical name (the API path) and the field
-   * list stay as they are: renaming would move the entity's documents, which this route never does.
+   * list stay as they are here: renaming would move the entity's documents, which this route never does.
    */
   @PlanGate('db_write')
   @Patch('entities/:entity')
@@ -184,6 +184,18 @@ export class DataEngineController {
       throw new BadRequestException('Send displayName and/or description');
     }
     return this.dataEngine.updateEntityDefinition(projectId, entity, patch);
+  }
+
+  /** Add optional fields: `{ "fields": [ ... ] }`. Existing fields stay as they are. */
+  @PlanGate('db_write')
+  @Post('entities/:entity/fields')
+  async addEntityFields(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Body() body: { fields?: unknown },
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    return this.dataEngine.addEntityFields(projectId, entity, body?.fields, user?.sub);
   }
 
   /** Delete an empty entity (409 while it holds documents, soft-deleted ones included). */

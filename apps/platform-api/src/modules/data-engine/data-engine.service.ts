@@ -121,6 +121,19 @@ export function assertFieldDefinitions(fields: unknown[], path = 'fields'): void
   });
 }
 
+/** Most top-level fields an entity can grow to by adding them. */
+const MAX_ENTITY_FIELDS = 500;
+
+/** Whether a field definition, or anything nested in it, demands a value. */
+function demandsValue(field: any): boolean {
+  return (
+    field?.required === true ||
+    (Array.isArray(field?.validationRules) && field.validationRules.some((r: any) => r?.type === 'required')) ||
+    (Array.isArray(field?.children) && field.children.some(demandsValue)) ||
+    (!!field?.itemSchema && demandsValue(field.itemSchema))
+  );
+}
+
 /**
  * Data Engine service — the NestJS-injectable wrapper around the
  * @basefyio/data-engine package. Configured from env vars.
@@ -446,6 +459,56 @@ export class DataEngineService implements OnModuleInit {
     const def = await this.getEntityDefinition(projectId, entityName);
     if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
     return this.prisma.entityDefinition.update({ where: { id: def.id }, data: patch });
+  }
+
+  /**
+   * Adds optional fields to an entity and records the next schema version. Existing fields are never
+   * changed or removed, and a new field cannot be required: the documents already stored lack it.
+   */
+  async addEntityFields(projectId: string, entityName: string, added: unknown, userId?: string) {
+    const def = await this.getEntityDefinition(projectId, entityName);
+    if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
+    if (!Array.isArray(added) || added.length === 0) {
+      throw new BadRequestException('"fields" must be a non-empty array of field definitions');
+    }
+    assertFieldDefinitions(added);
+    const current = (Array.isArray(def.fields) ? def.fields : []) as Array<{ name: string }>;
+    const names = new Set(current.map((f) => f.name));
+    (added as Array<{ name: string }>).forEach((f, i) => {
+      if (f.name.startsWith('_')) throw new BadRequestException(`fields[${i}].name may not start with "_"`);
+      if (names.has(f.name)) throw new ConflictException(`Field "${f.name}" already exists`);
+      if (demandsValue(f)) {
+        throw new BadRequestException(`fields[${i}] cannot be required: the documents already stored do not have it`);
+      }
+      names.add(f.name);
+    });
+    const fields = [...current, ...added];
+    if (fields.length > MAX_ENTITY_FIELDS) {
+      throw new BadRequestException(`An entity holds at most ${MAX_ENTITY_FIELDS} fields`);
+    }
+    const { compileFieldsToJsonSchema } = await import('@basefyio/data-engine');
+    let snapshot: unknown;
+    try {
+      snapshot = compileFieldsToJsonSchema(fields as any);
+    } catch (err: any) {
+      throw new BadRequestException(`Invalid fields: ${err?.message ?? 'could not be compiled'}`);
+    }
+    const version = def.schemaVersion + 1;
+    await this.prisma.$transaction(async (tx) => {
+      // Only from the version that was read, so two callers cannot overwrite each other's fields.
+      const { count } = await tx.entityDefinition.updateMany({
+        where: { id: def.id, schemaVersion: def.schemaVersion },
+        data: { fields: fields as any, schemaVersion: version },
+      });
+      if (count !== 1) throw new ConflictException('The entity changed while adding the fields. Try again.');
+      await tx.entitySchemaVersion.create({
+        data: { entityDefinitionId: def.id, version, snapshot: snapshot as any, createdBy: userId ?? 'system' },
+      });
+      await tx.dataEngineOutbox.create({
+        data: { type: 'entity.updated', projectId, entity: entityName, schemaVersion: version },
+      });
+    });
+    return this.getEntityDefinition(projectId, entityName);
   }
 
   async createEntityDefinition(
