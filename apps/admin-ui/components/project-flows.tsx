@@ -38,6 +38,13 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import {
+  MASKED_HEADER_VALUE,
+  needsSecretAgain,
+  secretHeaderNames,
+  withSecretHeader,
+  withoutHeader,
+} from '@/lib/flow-headers';
 
 const TRIGGER_TYPES: FlowTriggerType[] = ['manual', 'webhook', 'schedule'];
 const ACTION_TYPES: FlowActionType[] = ['log', 'http.request', 'sql.read'];
@@ -746,6 +753,40 @@ function FlowDialog({
                     />
                   </div>
                 )}
+                {action.type === 'http.request' &&
+                  secretHeaderNames(action).map((header) => {
+                    const value = action.headers?.[header] ?? '';
+                    return (
+                      <div key={header} className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <code className="shrink-0 text-xs text-muted-foreground">{header}</code>
+                          <Input
+                            type="password"
+                            autoComplete="new-password"
+                            className="h-8"
+                            aria-label={`${header} header of action ${i + 1}`}
+                            value={value === MASKED_HEADER_VALUE ? '' : value}
+                            placeholder="Stored value (hidden); type to replace it"
+                            onChange={(e) => updateAction(i, { headers: withSecretHeader(action, header, e.target.value) })}
+                          />
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => updateAction(i, { headers: withoutHeader(action, header) })}
+                            aria-label={`Remove ${header} header of action ${i + 1}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                          </Button>
+                        </div>
+                        {needsSecretAgain(action, header, flow?.actions ?? []) && (
+                          <p className="text-xs text-muted-foreground">
+                            The URL changed, and a stored value is never sent to a new URL. Enter the value again or
+                            remove the header.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 {action.type === 'http.request' && (
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     Timeout (seconds)
