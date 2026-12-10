@@ -52,6 +52,45 @@ export function exposureWarning(t: RlsPolicyTable): string | null {
   return `Row-level security is off: ${parts.join(', and ')}.`;
 }
 
+/**
+ * A policy does nothing for a role that has no table privilege (#393). Says
+ * which roles lack it and the GRANT that gives it, or null when nothing is
+ * known to be missing. The API reports INSERT, UPDATE and DELETE together as
+ * "write", so a write policy is flagged only when the role has none of them.
+ */
+export function missingGrantWarning(
+  t: RlsPolicyTable,
+  command: RlsPolicyCommand,
+  roles: readonly string[],
+): { message: string; sql: string } | null {
+  if (!t.access) return null;
+  const { anonRead, anonWrite, authenticatedRead, authenticatedWrite } = t.access;
+  const held = {
+    anon: { read: anonRead, write: anonWrite },
+    authenticated: { read: authenticatedRead, write: authenticatedWrite },
+  };
+  const target = `${quoteIdent(t.schema)}.${quoteIdent(t.name)}`;
+  const lacking: string[] = [];
+  const statements: string[] = [];
+  for (const role of ['anon', 'authenticated'] as const) {
+    if (!roles.includes(role)) continue;
+    const { read, write } = held[role];
+    const needed: string[] = [];
+    if (!read && (command === 'SELECT' || command === 'ALL')) needed.push('SELECT');
+    if (!write && command !== 'SELECT') {
+      needed.push(...(command === 'ALL' ? ['INSERT', 'UPDATE', 'DELETE'] : [command]));
+    }
+    if (!needed.length) continue;
+    lacking.push(`${role} has no ${needed.join(', ')} privilege`);
+    statements.push(`GRANT ${needed.join(', ')} ON ${target} TO ${role};`);
+  }
+  if (!lacking.length) return null;
+  return {
+    message: `On this table ${lacking.join(' and ')}, so the policy alone gives that role no access. Grant it over the direct database connection (the Connection panel of the project); the SQL editor does not run GRANT.`,
+    sql: statements.join('\n'),
+  };
+}
+
 /** Which auth.* helpers the project database carries. */
 export interface RlsHelpers {
   uid: 'text' | 'uuid' | null;
