@@ -15,7 +15,9 @@ test.describe.serial('@critical dashboard flows', () => {
   test('signs in through the login page', async ({ baseURL }) => {
     // A fresh browser without the stored state: the real form, the real redirect.
     const browser = await chromium.launch();
-    const page = await browser.newPage({ baseURL });
+    // The project's stored session also applies to a browser launched here, and a signed-in visitor
+    // is sent from /login to the dashboard while the form is being filled: start with no session.
+    const page = await browser.newPage({ baseURL, storageState: { cookies: [], origins: [] } });
     try {
       await page.goto('/login');
       await page.locator('input[type="email"], input[name="email"]').first().fill(process.env.E2E_EMAIL!);
