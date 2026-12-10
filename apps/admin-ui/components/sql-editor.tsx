@@ -799,8 +799,8 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
             <div className="flex flex-wrap items-center gap-4">
               <span>
-                {result.resultSets && result.resultSets.length > 1
-                  ? `${result.resultSets.length} statements${result.capped ? ' (first 1,000 rows of each result shown)' : ''}`
+                {result.resultSets && (result.statements ?? result.resultSets).length > 1
+                  ? `${(result.statements ?? result.resultSets).length} statements${result.capped ? ' (first 1,000 rows of each result shown)' : ''}`
                   : result.paginated && (result.total ?? null) !== null
                     ? `${result.total}${result.totalIsApprox ? '+' : ''} total · page ${result.page ?? 1}`
                     : `${countOf(result.rowCount ?? 0, 'row')}${result.paginated ? ` (page ${result.page ?? 1})` : ''}`}
