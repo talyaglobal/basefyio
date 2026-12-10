@@ -346,6 +346,17 @@ describe('StorageBucketApi signed uploads (#261)', () => {
   });
 });
 
+describe('getPublicUrl with a service or secret key', () => {
+  for (const key of ['bf_service_abc', 'bf_secret_abc']) {
+    it(`refuses to write ${key.slice(0, 10)} into a link`, () => {
+      const http = { getBaseUrl: () => 'https://api.example.com/api', getApiKey: () => key } as never;
+      const b = new StorageBucketApi(http, 'project-1', 'avatars');
+      expect(() => b.getPublicUrl('a.png')).toThrow(/anon key/);
+      expect(() => b.getPublicUrl('a.png', { transform: { width: 10 } })).toThrow(/anon key/);
+    });
+  }
+});
+
 describe('getPublicUrl with a cdnUrl', () => {
   const http = { getBaseUrl: () => 'https://api.example.com/api', getApiKey: () => 'anon-key' } as never;
   it('uses the CDN host for download and render links, and ignores a trailing slash', () => {

@@ -211,6 +211,8 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
   private _table: string;
   private _op: Operation = 'select';
   private _selectCols = '*';
+  /** Columns a write returns, set by `.select()` after insert/update/upsert/delete. */
+  private _returningCols = '*';
   private _insertRows: Record<string, unknown>[] = [];
   private _updateData: Record<string, unknown> = {};
   private _upsertConflict: string[] = [];
@@ -232,8 +234,18 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
 
   // ── Operations ───────────────────────────────────────
 
+  /**
+   * Read rows. After `insert()`, `update()`, `upsert()` or `delete()` it does not turn the
+   * call into a read: it names the columns the write returns (all of them by default).
+   */
   select(columns = '*'): this {
-    this._op = 'select';
+    if (this._op !== 'select') {
+      if (isEmbeddedSelect(columns)) {
+        throw new Error('select() after a write returns columns of the written table only; read related rows with a second query.');
+      }
+      this._returningCols = columns;
+      return this;
+    }
     this._selectCols = columns;
     return this;
   }
@@ -499,15 +511,17 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
     return this._filters.length > 0 || this._or.length > 0 || this._orRaw.length > 0;
   }
 
+  private columnList(columns: string): string {
+    return columns.trim() === '*' ? '*' : columns.split(',').map((c) => quoteIdent(c.trim())).join(', ');
+  }
+
   /** The statement, with every value handed to `bind`. One builder, two modes. */
   private build(bind: Binder): string {
     const table = quoteIdent(this._table);
 
     switch (this._op) {
       case 'select': {
-        const cols = this._selectCols === '*'
-          ? '*'
-          : this._selectCols.split(',').map((c) => quoteIdent(c.trim())).join(', ');
+        const cols = this.columnList(this._selectCols);
         return `SELECT ${cols} FROM ${table}${this.buildWhereClause(bind)}${this.buildOrderClause()}${this.buildLimitOffset()}`;
       }
 
@@ -519,7 +533,7 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
           const vals = allKeys.map((k) => bind(row[k] ?? null));
           return `(${vals.join(', ')})`;
         });
-        return `INSERT INTO ${table} (${cols}) VALUES ${rows.join(', ')} RETURNING *`;
+        return `INSERT INTO ${table} (${cols}) VALUES ${rows.join(', ')} RETURNING ${this.columnList(this._returningCols)}`;
       }
 
       case 'update': {
@@ -533,7 +547,7 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
           .map(([k, v]) => `${quoteIdent(k)} = ${bind(v)}`)
           .join(', ');
         if (!sets) throw new Error('No data to update');
-        return `UPDATE ${table} SET ${sets}${this.buildWhereClause(bind)} RETURNING *`;
+        return `UPDATE ${table} SET ${sets}${this.buildWhereClause(bind)} RETURNING ${this.columnList(this._returningCols)}`;
       }
 
       case 'delete': {
@@ -543,7 +557,7 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
             'To delete all rows intentionally, use bf.db.sql() with an explicit query.',
           );
         }
-        return `DELETE FROM ${table}${this.buildWhereClause(bind)} RETURNING *`;
+        return `DELETE FROM ${table}${this.buildWhereClause(bind)} RETURNING ${this.columnList(this._returningCols)}`;
       }
 
       case 'upsert': {
@@ -563,7 +577,7 @@ export class QueryBuilder<T = Record<string, unknown>> implements PromiseLike<Ba
           .map((k) => `${quoteIdent(k)} = EXCLUDED.${quoteIdent(k)}`)
           .join(', ');
         const action = updateCols ? `DO UPDATE SET ${updateCols}` : 'DO NOTHING';
-        return `INSERT INTO ${table} (${cols}) VALUES ${rows.join(', ')} ON CONFLICT (${conflict}) ${action} RETURNING *`;
+        return `INSERT INTO ${table} (${cols}) VALUES ${rows.join(', ')} ON CONFLICT (${conflict}) ${action} RETURNING ${this.columnList(this._returningCols)}`;
       }
     }
   }

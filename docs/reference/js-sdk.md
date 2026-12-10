@@ -230,6 +230,9 @@ await avatars.createUploadSession('talks/keynote.mp4', bigFile.size, { contentTy
 loads directly in a browser `<img src>` or link: without a transform it is the download route, with a
 `transform` the render route. It works for objects the bucket's access rule lets the public key read;
 for a private object you hand to a browser, use `createSignedUrl()`.
+Call it on a client created with the anon key: from 2.11.1 it throws for a client holding a service or
+secret key, because a link must not carry one. `.select()` after `insert()`, `update()`, `upsert()` or
+`delete()` names the columns the write returns.
 
 Bucket administration (service key): `bf.storage.listBuckets()`, `createBucket(name,
 { public?, fileSizeLimit?, allowedMimeTypes? })`, `updateBucket(name, { public?, fileSizeLimit?,
