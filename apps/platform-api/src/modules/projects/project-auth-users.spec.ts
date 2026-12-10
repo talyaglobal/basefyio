@@ -1,5 +1,13 @@
 import { Pool } from 'pg';
-import { authUserRow, ensureAuthUsersStatements, upsertAuthUsersSql, UPSERT_COLUMNS, AUTH_USERS_KIND_SQL } from './project-auth-users.sql';
+import {
+  authUserRow,
+  ensureAuthUsersStatements,
+  upsertAuthUsersSql,
+  UPSERT_COLUMNS,
+  AUTH_USERS_COLUMNS,
+  AUTH_USERS_KIND_SQL,
+  AUTH_USERS_STATE_SQL,
+} from './project-auth-users.sql';
 import { ProjectAuthUsersService } from './project-auth-users.service';
 
 const ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -66,10 +74,21 @@ describe('authUserRow (#328)', () => {
 });
 
 describe('ProjectAuthUsersService (#328)', () => {
-  function make(opts: { enabledFor?: string | null } = {}) {
+  function make(
+    opts: {
+      enabledFor?: string | null;
+      /** What auth.users is in the project database now: absent by default. */
+      table?: { kind: string; columns?: string[]; grantsOk?: boolean } | null;
+      leader?: boolean;
+    } = {},
+  ) {
     const listeners: Array<(r: string, u: string, k: 'upsert' | 'delete') => void> = [];
+    const table = opts.table ?? null;
     const query = jest.fn(async (sql: string, _params?: unknown[]): Promise<any> => {
-      if (sql.includes('pg_class')) return { rows: [{ kind: 'r' }] };
+      if (sql.includes('grants_ok')) {
+        return { rows: (table?.columns ?? []).map((c) => ({ column_name: c, grants_ok: table?.grantsOk ?? true })) };
+      }
+      if (sql.includes('relkind')) return { rows: table ? [{ kind: table.kind }] : [] };
       if (sql.startsWith('DELETE')) return { rowCount: 1 };
       return { rows: [], rowCount: 1 };
     });
@@ -92,7 +111,8 @@ describe('ProjectAuthUsersService (#328)', () => {
       })),
     };
     const runner = { getPool: jest.fn(async () => pool) };
-    const svc = new ProjectAuthUsersService(prisma as any, keycloak as any, runner as any);
+    const leader = opts.leader === undefined ? undefined : { isLeader: () => opts.leader === true };
+    const svc = new ProjectAuthUsersService(prisma as any, keycloak as any, runner as any, leader as any);
     svc.cacheMs = 0;
     svc.onModuleInit();
     return { svc, listeners, prisma, keycloak, runner, pool, client, query };
@@ -136,9 +156,83 @@ describe('ProjectAuthUsersService (#328)', () => {
   });
 
   it('refuses when auth.users is a view', async () => {
-    const { svc, query } = make({ enabledFor: 'p1' });
-    query.mockImplementationOnce(async () => ({ rows: [{ kind: 'v' }] }) as any);
+    const { svc } = make({ enabledFor: 'p1', table: { kind: 'v' } });
     await expect(svc.ensureTable('p1')).rejects.toThrow(/not a table/);
+  });
+
+  const ALL_COLUMNS = AUTH_USERS_COLUMNS.map(([n]) => n);
+  const ddl = (client: { query: jest.Mock }) => client.query.mock.calls.map((c: any[]) => String(c[0]));
+
+  it('takes no lock on a table that is already complete (the hourly reconcile path)', async () => {
+    const { svc, pool, client } = make({ enabledFor: 'p1', table: { kind: 'r', columns: ALL_COLUMNS, grantsOk: true } });
+    await svc.ensureTable('p1');
+    await svc.backfill('p1');
+    expect(pool.connect).not.toHaveBeenCalled();
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+  it('adds only the missing columns, under a lock timeout', async () => {
+    const columns = ALL_COLUMNS.filter((c) => c !== 'is_anonymous');
+    const { svc, client } = make({ enabledFor: 'p1', table: { kind: 'r', columns, grantsOk: true } });
+    await svc.ensureTable('p1');
+    const sqls = ddl(client);
+    expect(sqls[0]).toBe('BEGIN');
+    expect(sqls[1]).toMatch(/^SET LOCAL lock_timeout = '\d+s'$/);
+    expect(sqls.filter((q) => q.startsWith('ALTER TABLE'))).toEqual([
+      expect.stringContaining('ADD COLUMN IF NOT EXISTS is_anonymous'),
+    ]);
+    expect(sqls.some((q) => q.startsWith('CREATE TABLE'))).toBe(false);
+  });
+
+  it('gives up with a 409 when a long transaction holds the table, and rolls back', async () => {
+    const columns = ALL_COLUMNS.filter((c) => c !== 'phone');
+    const { svc, client } = make({ enabledFor: 'p1', table: { kind: 'r', columns, grantsOk: true } });
+    client.query.mockImplementation((async (sql: string) => {
+      if (sql.startsWith('ALTER TABLE')) throw Object.assign(new Error('canceling statement due to lock timeout'), { code: '55P03' });
+      return { rows: [] };
+    }) as any);
+    await expect(svc.ensureTable('p1')).rejects.toThrow(/long-running transaction/);
+    expect(ddl(client)).toContain('ROLLBACK');
+  });
+
+  it('repairs open grants without touching the columns', async () => {
+    const { svc, client } = make({ enabledFor: 'p1', table: { kind: 'r', columns: ALL_COLUMNS, grantsOk: false } });
+    await svc.ensureTable('p1');
+    const sqls = ddl(client);
+    expect(sqls.some((q) => q.startsWith('ALTER TABLE'))).toBe(false);
+    expect(sqls).toContain('REVOKE ALL ON auth.users FROM PUBLIC');
+  });
+
+  it('creates an absent table without ALTERs', async () => {
+    const { svc, client } = make({ enabledFor: 'p1' });
+    await svc.ensureTable('p1');
+    const sqls = ddl(client);
+    expect(sqls.filter((q) => q.startsWith('CREATE TABLE'))).toHaveLength(1);
+    expect(sqls.some((q) => q.startsWith('ALTER TABLE'))).toBe(false);
+  });
+
+  it('ensures the table again after it went missing', async () => {
+    const { svc, query, client } = make({ enabledFor: 'p1' });
+    await svc.onRealmUserChanged('realm-1', ID, 'upsert');
+    query.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('relation "auth.users" does not exist'), { code: '42P01' });
+    });
+    await svc.onRealmUserChanged('realm-1', ID, 'upsert');
+    await svc.onRealmUserChanged('realm-1', ID, 'upsert');
+    expect(ddl(client).filter((q) => q.startsWith('CREATE TABLE'))).toHaveLength(2);
+  });
+
+  it('the hourly reconcile runs on the cron leader only', async () => {
+    const follower = make({ enabledFor: 'p1', leader: false });
+    follower.prisma.project.findMany.mockResolvedValue([{ id: 'p1' }] as never);
+    await follower.svc.reconcile();
+    expect(follower.prisma.project.findMany).not.toHaveBeenCalled();
+    expect(follower.keycloak.listRealmUsersPage).not.toHaveBeenCalled();
+
+    const leader = make({ enabledFor: 'p1', leader: true });
+    leader.prisma.project.findMany.mockResolvedValue([{ id: 'p1' }] as never);
+    await leader.svc.reconcile();
+    expect(leader.keycloak.listRealmUsersPage).toHaveBeenCalled();
   });
 
   it('backfill pages the realm, skips non-uuid ids and stamps the time', async () => {
@@ -232,8 +326,14 @@ const PG = process.env.AUTH_USERS_TEST_PG;
     await pool.query('DROP TABLE public.profiles');
     await pool.query('DROP TABLE auth.users');
     await pool.query('CREATE TABLE auth.users (id uuid PRIMARY KEY, email text)');
-    for (const sql of ensureAuthUsersStatements()) await pool.query(sql);
+    const state = await pool.query(AUTH_USERS_STATE_SQL);
+    const existing = new Set<string>(state.rows.map((r: any) => r.column_name));
+    expect([...existing].sort()).toEqual(['email', 'id']);
+    for (const sql of ensureAuthUsersStatements(existing)) await pool.query(sql);
     await write([{ id: ID, email: 'a@b.co', enabled: true }]);
+    const after = await pool.query(AUTH_USERS_STATE_SQL);
+    expect(after.rows.length).toBe(AUTH_USERS_COLUMNS.length);
+    expect(after.rows.every((r: any) => r.grants_ok === true)).toBe(true);
     expect((await pool.query('SELECT aud, role, is_anonymous FROM auth.users')).rows[0]).toEqual({ aud: 'authenticated', role: 'authenticated', is_anonymous: false });
   });
 });

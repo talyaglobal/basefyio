@@ -291,6 +291,23 @@ export class S3KeysService implements OnModuleInit {
     });
   }
 
+  /**
+   * Rewrites the project's key policy from its current status, at once: a team member
+   * deactivating the project closes its keys (deny-only) and activating it opens them
+   * again (#314), instead of waiting up to ten minutes for the sweep. Best effort: a
+   * failure is logged and the sweep repairs it; it never throws.
+   */
+  async syncProjectPolicy(projectId: string): Promise<void> {
+    try {
+      if (!(await this.hasActiveKeys(projectId))) return;
+      const project = await this.loadProject(projectId);
+      if (!project || project.status === 'DELETED') return;
+      await this.writePolicy(project);
+    } catch (err: any) {
+      this.logger.warn(`S3 key policy of project ${projectId} not rewritten now (the sweep retries): ${err?.code ?? err?.message ?? err}`);
+    }
+  }
+
   private async afterBucketCreate(projectId: string): Promise<void> {
     if (!(await this.hasActiveKeys(projectId))) return;
     const project = await this.loadProject(projectId);

@@ -69,6 +69,7 @@ import { previewBranchOf } from './branches/preview-branch';
 import { stripProjectSecrets } from './project-secrets';
 import { prefixIsAmbiguous } from '../storage/bucket-names';
 import { StorageService } from '../storage/storage.service';
+import { S3KeysService } from '../storage/s3-keys.service';
 import { BootTaskService } from '../cluster/boot-task.service';
 import {
   grantedByRole,
@@ -209,6 +210,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     private readonly extraRole: ProjectExtraRoleService,
     @Optional() private readonly bootTasks?: BootTaskService,
     @Optional() private readonly storage?: StorageService,
+    @Optional() private readonly s3Keys?: S3KeysService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
@@ -2761,6 +2763,9 @@ export class ProjectsService implements OnApplicationBootstrap {
       this.logger.warn(`PgBouncer config update failed: ${err}`),
     );
 
+    // Its S3 keys stop reaching the buckets now, not at the next sweep (#314). Best effort, never fails or holds up the request.
+    void this.s3Keys?.syncProjectPolicy(id);
+
     this.logger.log(`Project "${project.name}" deactivated by user ${userId}`);
 
     await this.activity.append(id, {
@@ -2886,6 +2891,9 @@ export class ProjectsService implements OnApplicationBootstrap {
     this.pgbouncer.regenerateConfig().catch((err) =>
       this.logger.warn(`PgBouncer config update failed: ${err}`),
     );
+
+    // Its S3 keys reach the buckets again now, not at the next sweep (#314). Best effort, never fails or holds up the request.
+    void this.s3Keys?.syncProjectPolicy(id);
 
     this.logger.log(`Project "${project.name}" reactivated by user ${userId}`);
 

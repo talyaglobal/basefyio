@@ -1,11 +1,13 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleInit, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import type { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { ProjectRlsRunner } from '../project-db/project-rls-runner';
+import { CronLeaderService } from '../cluster/cron-leader.service';
 import {
   AUTH_USERS_KIND_SQL,
+  AUTH_USERS_STATE_SQL,
   authUserRow,
   ensureAuthUsersStatements,
   KeycloakUserLike,
@@ -29,6 +31,12 @@ export interface BackfillResult {
 const PAGE = 100;
 /** Users per sync, so one huge realm cannot hold a connection for long. */
 const BACKFILL_MAX_USERS = 100_000;
+/**
+ * How long a schema change on `auth.users` may wait for its lock. A change that
+ * waits on a long transaction holds up every query on the table (and every
+ * foreign key check against it) queued behind it; better to give up and retry.
+ */
+const ENSURE_LOCK_TIMEOUT = '2s';
 
 /**
  * Keeps `auth.users` in a project's database in step with the project's
@@ -58,6 +66,7 @@ export class ProjectAuthUsersService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly keycloak: KeycloakAdminService,
     private readonly runner: ProjectRlsRunner,
+    @Optional() private readonly leader?: CronLeaderService,
   ) {}
 
   /** How long a realm's switch state is cached; tests set it to 0. */
@@ -98,7 +107,11 @@ export class ProjectAuthUsersService implements OnModuleInit {
     }
   }
 
-  /** Creates or completes `auth.users`; refuses when something other than a table holds the name. */
+  /**
+   * Creates or completes `auth.users`; refuses when something other than a table holds the name.
+   * Reads the catalog first and changes only what is missing, so on a table that is already
+   * complete it takes no lock at all (it runs on every backfill, hourly).
+   */
   async ensureTable(projectId: string, pool?: Pool): Promise<void> {
     const p = pool ?? (await this.runner.getPool(projectId));
     const kind = await p.query<{ kind: string }>(AUTH_USERS_KIND_SQL);
@@ -108,13 +121,31 @@ export class ProjectAuthUsersService implements OnModuleInit {
         'auth.users already exists in this database and is not a table (a view?). Rename or drop it, then turn the users table on again.',
       );
     }
+    let existing: Set<string> | null = null;
+    let grantsOk = false;
+    if (k) {
+      const state = await p.query<{ column_name: string; grants_ok: boolean }>(AUTH_USERS_STATE_SQL);
+      existing = new Set(state.rows.map((r) => r.column_name));
+      grantsOk = state.rows.length > 0 && state.rows.every((r) => r.grants_ok === true);
+    }
+    const statements = ensureAuthUsersStatements(existing);
+    const changesColumns = statements.some((sql) => /^(CREATE TABLE|ALTER TABLE)/.test(sql));
+    if (existing && !changesColumns && grantsOk) {
+      this.ensured.add(projectId);
+      return;
+    }
     const client = await p.connect();
     try {
       await client.query('BEGIN');
-      for (const sql of ensureAuthUsersStatements()) await client.query(sql);
+      await client.query(`SET LOCAL lock_timeout = '${ENSURE_LOCK_TIMEOUT}'`);
+      for (const sql of statements) await client.query(sql);
       await client.query('COMMIT');
-    } catch (err) {
+    } catch (err: any) {
       await client.query('ROLLBACK').catch(() => undefined);
+      if (err?.code === '55P03') {
+        // lock_not_available: a long transaction holds auth.users. Nothing was changed.
+        throw new ConflictException('auth.users is in use by a long-running transaction; nothing was changed. Try again in a moment.');
+      }
       throw err;
     } finally {
       client.release();
@@ -139,7 +170,13 @@ export class ProjectAuthUsersService implements OnModuleInit {
       await this.removeUser(projectId, userId);
       return;
     }
-    await this.writeUsers(pool, [user as KeycloakUserLike]);
+    try {
+      await this.writeUsers(pool, [user as KeycloakUserLike]);
+    } catch (err: any) {
+      // The table was dropped or renamed since it was ensured: ensure it again next time.
+      if (err?.code === '42P01' || err?.code === '42703') this.ensured.delete(projectId);
+      throw err;
+    }
   }
 
   /** Deletes the row; when a foreign key refuses, marks it deleted and banned instead. */
@@ -235,11 +272,13 @@ export class ProjectAuthUsersService implements OnModuleInit {
   /**
    * Hourly: users that appeared without the platform (hosted login page, social
    * sign-in) reach the table even if they never signed in through the API.
-   * Only projects with the switch on; one at a time.
+   * Only projects with the switch on; one at a time; only on the cron leader.
    */
   @Cron('23 * * * *', { name: 'auth-users-reconcile' })
   async reconcile(): Promise<void> {
     if ((process.env.AUTH_USERS_RECONCILE ?? 'on').toLowerCase() === 'off') return;
+    // One replica walks the realms, not every replica (and not both colours of a release).
+    if (this.leader && !this.leader.isLeader()) return;
     const projects = await this.prisma.project
       .findMany({ where: { authUsersSync: true, status: 'ACTIVE' }, select: { id: true } })
       .catch(() => [] as Array<{ id: string }>);

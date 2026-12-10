@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReadStatement, sqlRunConfirmation } from '../agent-sql';
+import { isReadStatement, READ_THAT_WRITES_CONFIRMATION, runPanelSql, sqlRunConfirmation } from '../agent-sql';
 
 describe('AI panel Run confirmation (#161 stage 5)', () => {
   it('runs one read at once', () => {
@@ -34,5 +34,67 @@ describe('AI panel Run confirmation (#161 stage 5)', () => {
     const c = sqlRunConfirmation('CREATE POLICY p ON t FOR INSERT WITH CHECK (true);')!;
     expect(c.destructive).toBe(true);
     expect(c.description).toMatch(/anyone with your public key/);
+  });
+});
+
+describe('AI panel Run button path (#161 stage 5)', () => {
+  function runner(opts: { refuseReadOnly?: boolean; confirm?: boolean } = {}) {
+    const calls: Array<{ sql: string; readOnly: boolean }> = [];
+    const asked: string[] = [];
+    return {
+      calls,
+      asked,
+      execute: async (sql: string, readOnly: boolean) => {
+        calls.push({ sql, readOnly });
+        if (readOnly && opts.refuseReadOnly) throw new Error('cannot execute UPDATE in a read-only transaction');
+        return { rowCount: 1 };
+      },
+      confirm: async (c: { title: string }) => {
+        asked.push(c.title);
+        return opts.confirm ?? true;
+      },
+    };
+  }
+
+  it('runs a plain read at once, over the read-only path', async () => {
+    const r = runner();
+    expect(await runPanelSql('SELECT * FROM notes', r)).toEqual({ rowCount: 1 });
+    expect(r.calls).toEqual([{ sql: 'SELECT * FROM notes', readOnly: true }]);
+    expect(r.asked).toEqual([]);
+  });
+
+  it('asks before a "read" that changes the database, and runs it only after a yes', async () => {
+    const r = runner({ refuseReadOnly: true });
+    await runPanelSql('SELECT wipe_orders()', r);
+    expect(r.asked).toEqual([READ_THAT_WRITES_CONFIRMATION.title]);
+    expect(r.calls).toEqual([
+      { sql: 'SELECT wipe_orders()', readOnly: true },
+      { sql: 'SELECT wipe_orders()', readOnly: false },
+    ]);
+  });
+
+  it('never runs a refused "read" on the writable path when the person declines', async () => {
+    const r = runner({ refuseReadOnly: true, confirm: false });
+    expect(await runPanelSql("SELECT setval('orders_id_seq', 1)", r)).toBeNull();
+    expect(r.calls.every((c) => c.readOnly)).toBe(true);
+  });
+
+  it('confirms a write before anything runs', async () => {
+    const declined = runner({ confirm: false });
+    expect(await runPanelSql('DELETE FROM notes', declined)).toBeNull();
+    expect(declined.calls).toEqual([]);
+    const accepted = runner();
+    await runPanelSql('DELETE FROM notes', accepted);
+    expect(accepted.calls).toEqual([{ sql: 'DELETE FROM notes', readOnly: false }]);
+  });
+
+  it('passes other errors through unchanged', async () => {
+    const r = {
+      execute: async () => {
+        throw new Error('relation "nope" does not exist');
+      },
+      confirm: async () => true,
+    };
+    await expect(runPanelSql('SELECT * FROM nope', r)).rejects.toThrow('does not exist');
   });
 });

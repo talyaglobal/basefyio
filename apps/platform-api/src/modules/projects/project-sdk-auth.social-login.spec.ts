@@ -120,6 +120,25 @@ describe('signin/:provider', () => {
 });
 
 describe('OAuth callback', () => {
+  it('refuses a project a team member deactivated before exchanging the code (#314)', async () => {
+    const { svc, http } = build();
+    const held = { id: 'p1', name: 'P', keycloakRealm: REALM, anonKey: 'anon', status: 'PAUSED', deactivatedAt: new Date() };
+    // The real lookup: it serves ACTIVE projects only, so a held one (and a sleeping one) is not found.
+    svc.prisma = {
+      project: {
+        findFirst: jest.fn(async ({ where }: any) => {
+          const st = where.status;
+          const statusOk = st === undefined || st === held.status || (Array.isArray(st?.in) && st.in.includes(held.status));
+          return statusOk ? held : null;
+        }),
+      },
+    };
+    svc.getProject = ProjectSdkAuthService.prototype.getProject;
+    await expect(svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }))).rejects.toThrow('Project not found');
+    expect(http.post).not.toHaveBeenCalled();
+    await expect(svc.handleOAuthError('p1', state({ redirectTo: APP }), 'access_denied')).rejects.toThrow('Project not found');
+  });
+
   it('returns the tokens, the id token and the app state', async () => {
     const { svc, keycloak } = build();
     const r = await svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: `${APP}?x=1`, appState: 's1' }));

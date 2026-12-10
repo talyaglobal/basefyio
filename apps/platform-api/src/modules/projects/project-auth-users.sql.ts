@@ -42,18 +42,53 @@ export const AUTH_USERS_KIND_SQL = `
    WHERE n.nspname = 'auth' AND c.relname = 'users'`;
 
 /**
+ * The state of an existing `auth.users` in one catalog read, without locking it:
+ * its columns, and whether the grants are as `ensureAuthUsersStatements` sets
+ * them (no access for PUBLIC / `anon` / `authenticated`, SELECT for
+ * `service_role`). One row per column; no rows when the table is absent.
+ */
+export const AUTH_USERS_STATE_SQL = `
+  SELECT a.attname::text AS column_name,
+         (
+           NOT EXISTS (
+             SELECT 1 FROM pg_roles r
+              WHERE r.rolname IN ('anon', 'authenticated')
+                AND has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) x WHERE x.grantee = 0
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM pg_roles r
+              WHERE r.rolname = 'service_role'
+                AND NOT (has_table_privilege(r.oid, c.oid, 'SELECT') AND has_schema_privilege(r.oid, n.oid, 'USAGE'))
+           )
+         ) AS grants_ok
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+   WHERE n.nspname = 'auth' AND c.relname = 'users'`;
+
+/**
  * Statements that create the table, or complete an existing one (an imported
  * stub may lack columns), and set its grants. Idempotent. Only for a table or
  * nothing: the caller refuses a view, which cannot be the target of a key.
+ *
+ * `existing` is the table's current columns (null: no table). When given, only
+ * missing columns are added: `ALTER TABLE … ADD COLUMN IF NOT EXISTS` takes an
+ * ACCESS EXCLUSIVE lock even when the column is there, which would stall every
+ * query and foreign key check on the table behind it. Without it every column
+ * is named (`IF NOT EXISTS`), for callers that know nothing about the table.
  */
-export function ensureAuthUsersStatements(): string[] {
+export function ensureAuthUsersStatements(existing?: ReadonlySet<string> | null): string[] {
   const create = `CREATE TABLE IF NOT EXISTS auth.users (
     id uuid PRIMARY KEY,
     ${AUTH_USERS_COLUMNS.filter(([n]) => n !== 'id')
       .map(([n, t]) => `${n} ${t}`)
       .join(',\n    ')}
   )`;
-  const add = AUTH_USERS_COLUMNS.filter(([n]) => n !== 'id').map(
+  // A table this creates has every column already; an existing one gets only what it lacks.
+  const add = AUTH_USERS_COLUMNS.filter(([n]) => n !== 'id' && existing !== null && !existing?.has(n)).map(
     ([n, t]) => `ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS ${n} ${t}`,
   );
   const grants = [
@@ -70,6 +105,7 @@ export function ensureAuthUsersStatements(): string[] {
      END $$`,
     `COMMENT ON TABLE auth.users IS 'Copy of this project''s end users, kept by basefyio from its auth service. Read-only: changes made here are overwritten.'`,
   ];
+  if (existing) return [...add, ...grants];
   return ['CREATE SCHEMA IF NOT EXISTS auth', create, ...add, ...grants];
 }
 

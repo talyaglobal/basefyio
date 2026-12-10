@@ -30,7 +30,7 @@ import {
   grantsPublicWrite,
   isReadStatement,
   outcomeSentence,
-  sqlRunConfirmation,
+  runPanelSql,
   stepCounts,
   type AgentStepStatus,
 } from '@/lib/agent-sql';
@@ -983,13 +983,17 @@ export function AiAssistantV2() {
       toast.error('Open a project to run SQL');
       return;
     }
-    // One confirm-before-write model (#161 stage 5): a read runs at once, anything
-    // that changes the database is confirmed first, the same in Ask and Plan mode.
-    const confirmation = sqlRunConfirmation(sql);
-    if (confirmation && !(await confirmDialog(confirmation))) return;
+    const projectId = context.projectId;
     setRunningSQL(sql);
     try {
-      const result = await api.sql.execute(context.projectId, sql);
+      // One confirm-before-write model (#161 stage 5): a read runs at once over the
+      // read-only path; anything that changes the database is confirmed first, also a
+      // "read" the server refuses as a change (`SELECT wipe_data()`). Same in Ask and Plan.
+      const result = await runPanelSql(sql, {
+        execute: (q, readOnly) => api.sql.execute(projectId, q, readOnly ? { readOnly: true } : undefined),
+        confirm: (c) => confirmDialog(c),
+      });
+      if (!result) return;
       const rows = result.rowCount ?? 0;
       toast.success(`Query finished — ${rows} row${rows === 1 ? '' : 's'}`);
       // A result set reads as a table, in the panel and in the history the model sees.

@@ -27,6 +27,7 @@ function build(status: 'PAUSED' | 'DEACTIVATED' = 'PAUSED') {
   const usage = { incrementProjectCount: jest.fn().mockResolvedValue(undefined) };
   const pgbouncer = { regenerateConfig: jest.fn().mockResolvedValue(undefined) };
   const realtime = { publish: jest.fn().mockResolvedValue(undefined) };
+  const s3Keys = { syncProjectPolicy: jest.fn().mockResolvedValue(undefined) };
   const svc = Object.create(ProjectsService.prototype) as any;
   Object.assign(svc, {
     prisma,
@@ -36,9 +37,10 @@ function build(status: 'PAUSED' | 'DEACTIVATED' = 'PAUSED') {
     usageService: usage,
     pgbouncer,
     realtime,
+    s3Keys,
     logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
   });
-  return { svc: svc as ProjectsService, prisma, keycloak, activity, quota, usage };
+  return { svc: svc as ProjectsService, prisma, keycloak, activity, quota, usage, s3Keys };
 }
 
 const activated = (prisma: any) =>
@@ -53,6 +55,25 @@ describe('ProjectsService.reactivate', () => {
     expect(keycloak.createRealm).not.toHaveBeenCalled();
     expect(activated(prisma)).toBe(true);
     expect(res.message).toBe('Project reactivated');
+  });
+
+  it('opens its S3 keys again at once, after the project is active (#314)', async () => {
+    const { svc, prisma, keycloak, s3Keys } = build();
+    keycloak.getRealmState.mockResolvedValueOnce('disabled').mockResolvedValueOnce('enabled');
+    s3Keys.syncProjectPolicy.mockImplementation(async () => {
+      // The policy is computed from the stored status, so it must already say ACTIVE.
+      expect(activated(prisma)).toBe(true);
+    });
+    await svc.reactivate('p1', 'u1');
+    expect(s3Keys.syncProjectPolicy).toHaveBeenCalledWith('p1');
+  });
+
+  it('does not touch the S3 keys when activation fails', async () => {
+    const { svc, keycloak, s3Keys } = build();
+    keycloak.getRealmState.mockResolvedValueOnce('disabled');
+    keycloak.enableRealm.mockRejectedValueOnce(new Error('keycloak down'));
+    await expect(svc.reactivate('p1', 'u1')).rejects.toThrow(BadGatewayException);
+    expect(s3Keys.syncProjectPolicy).not.toHaveBeenCalled();
   });
 
   it('keeps the project PAUSED and answers 502 when enabling fails', async () => {

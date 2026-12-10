@@ -113,3 +113,46 @@ export function sqlRunConfirmation(sql: string): RunConfirmation | null {
     destructive: destructive || publicWrite,
   };
 }
+
+/** The server's answer when a statement sent read-only turned out to change something. */
+export function isReadOnlyRefusal(message: string): boolean {
+  return /read-only sql accepts|read-only transaction/i.test(message);
+}
+
+/** Asked when a statement that read as a query changed something on the read-only path (a function call, `setval`, ...). */
+export const READ_THAT_WRITES_CONFIRMATION: RunConfirmation = {
+  title: 'Run SQL that changes the database?',
+  description:
+    'This query looks like a read, but it changes the database (for example a function that writes, or a sequence update). Review it before running.',
+  confirmText: 'Run',
+  destructive: true,
+};
+
+export interface PanelSqlRunner<R> {
+  /** Runs the SQL; `readOnly` uses the server's READ ONLY transaction that is rolled back. */
+  execute: (sql: string, readOnly: boolean) => Promise<R>;
+  /** Shows the confirmation; resolves true to run. */
+  confirm: (c: RunConfirmation) => Promise<boolean>;
+}
+
+/**
+ * The AI panel's Run button (#161 stage 5). A statement that reads as a query runs at
+ * once, but over the read-only path, so a `SELECT wipe_data()` cannot change anything
+ * unasked: when the server refuses it as a change, the person is asked and it runs
+ * again on the normal path. Anything else is confirmed before it runs. Null when the
+ * person declined.
+ */
+export async function runPanelSql<R>(sql: string, runner: PanelSqlRunner<R>): Promise<R | null> {
+  const confirmation = sqlRunConfirmation(sql);
+  if (confirmation) {
+    if (!(await runner.confirm(confirmation))) return null;
+    return runner.execute(sql, false);
+  }
+  try {
+    return await runner.execute(sql, true);
+  } catch (err: any) {
+    if (!isReadOnlyRefusal(String(err?.message ?? err))) throw err;
+    if (!(await runner.confirm(READ_THAT_WRITES_CONFIRMATION))) return null;
+    return runner.execute(sql, false);
+  }
+}

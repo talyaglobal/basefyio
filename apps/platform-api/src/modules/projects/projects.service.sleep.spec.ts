@@ -50,6 +50,7 @@ function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNE
   const realtime = { publish: jest.fn().mockResolvedValue(undefined) };
   const keycloak = { disableRealm: jest.fn().mockResolvedValue(undefined) };
   const config = { get: jest.fn().mockReturnValue(undefined) };
+  const s3Keys = { syncProjectPolicy: jest.fn().mockResolvedValue(undefined) };
   const unused = {} as any;
   const svc = new ProjectsService(
     prisma as any,
@@ -65,8 +66,11 @@ function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNE
     unused,
     unused,
     unused, // ProjectExtraRoleService
+    undefined, // BootTaskService
+    undefined, // StorageService
+    s3Keys as any,
   );
-  return { svc, prisma, pgbouncer, activity, realtime, keycloak };
+  return { svc, prisma, pgbouncer, activity, realtime, keycloak, s3Keys };
 }
 
 describe('ProjectsService.sleep — a project deactivated from the dashboard', () => {
@@ -90,6 +94,18 @@ describe('ProjectsService.sleep — a project deactivated from the dashboard', (
     expect(realtime.publish).toHaveBeenCalledWith(
       expect.objectContaining({ entityId: 'p1', payload: expect.objectContaining({ status: 'PAUSED' }) }),
     );
+  });
+
+  it('closes its S3 keys at once instead of at the next sweep (#314)', async () => {
+    const { svc, s3Keys } = build({ status: 'ACTIVE' });
+    await svc.sleep('p1', 'u1');
+    expect(s3Keys.syncProjectPolicy).toHaveBeenCalledWith('p1');
+  });
+
+  it('leaves the S3 keys alone when nothing was deactivated', async () => {
+    const { svc, s3Keys } = build({ status: 'ACTIVE', count: 0 });
+    await svc.sleep('p1', 'u1');
+    expect(s3Keys.syncProjectPolicy).not.toHaveBeenCalled();
   });
 
   it('lets the creator do it even when they are not the owner', async () => {

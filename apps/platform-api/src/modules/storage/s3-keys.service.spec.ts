@@ -363,6 +363,28 @@ describe('S3KeysService', () => {
     expect(admin.reach(k.accessKeyId)).toEqual(['bf-a-docs']);
   });
 
+  it('syncProjectPolicy closes and reopens a project\'s keys at once, and never throws (#314)', async () => {
+    const projects: any[] = [{ ...P1 }];
+    const { svc, admin } = build({ projects, buckets: ['bf-a-docs'] });
+    const k = await svc.create('p1', 'u1', 'ci');
+    Object.assign(projects[0], { status: 'PAUSED', deactivatedAt: new Date() });
+    await svc.syncProjectPolicy('p1');
+    expect(admin.reach(k.accessKeyId)).toEqual([]);
+    Object.assign(projects[0], { status: 'ACTIVE', deactivatedAt: null });
+    await svc.syncProjectPolicy('p1');
+    expect(admin.reach(k.accessKeyId)).toEqual(['bf-a-docs']);
+    // MinIO down: logged, not thrown (the sweep repairs it).
+    jest.spyOn(admin, 'putPolicy').mockRejectedValueOnce(new Error('minio down'));
+    await expect(svc.syncProjectPolicy('p1')).resolves.toBeUndefined();
+  });
+
+  it('syncProjectPolicy does not touch MinIO for a project without keys', async () => {
+    const { svc, admin } = build({ buckets: ['bf-a-docs'] });
+    const put = jest.spyOn(admin, 'putPolicy');
+    await svc.syncProjectPolicy('p1');
+    expect(put).not.toHaveBeenCalled();
+  });
+
   it('s3KeysServe: active and sleeping serve, held/deactivated/deleted do not', () => {
     expect(s3KeysServe({ status: 'ACTIVE' })).toBe(true);
     expect(s3KeysServe({ status: 'PAUSED', deactivatedAt: null })).toBe(true);
