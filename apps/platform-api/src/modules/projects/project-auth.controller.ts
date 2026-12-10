@@ -41,6 +41,7 @@ import {
   ProjectActivityService,
 } from './project-activity.service';
 import { assertPolicyBody } from './project-auth-limits';
+import { classifyKeycloakUserError } from './project-signup-validation';
 import { ProjectAuthUsersService } from './project-auth-users.service';
 
 const logger = new Logger('ProjectAuth');
@@ -622,7 +623,17 @@ export class ProjectAuthController {
     if (existing) {
       throw new ConflictException('A user with this email already exists in this project');
     }
-    const created = await this.keycloak.createUser(project.keycloakRealm, { ...body, email, firstName, lastName });
+    const created = await this.keycloak
+      .createUser(project.keycloakRealm, { ...body, email, firstName, lastName })
+      .catch(async (err: unknown) => {
+        // Name the rule a refused password misses, as the public sign-up does (#319).
+        const policies = await Promise.resolve()
+          .then(() => this.keycloak.getRealmPolicies(project.keycloakRealm))
+          .catch(() => null);
+        const known = classifyKeycloakUserError(err, { password: body.password, passwordPolicy: policies?.passwordPolicy });
+        if (known?.code === 'weak_password') throw new BadRequestException({ message: known.message, code: known.code });
+        throw err;
+      });
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.AUTH_USER_CREATED,

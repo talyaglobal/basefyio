@@ -2086,7 +2086,7 @@ function EmailTab({
           >
             <option value="">Platform Default (basefyio)</option>
             <option value="smtp">Custom SMTP</option>
-            <option value="tsmartsend">tsmartsend</option>
+            <option value="tsmartsend">Email API</option>
             {config.emailProvider === 'resend' && <option value="resend">Resend (current)</option>}
             <option value="sendgrid">SendGrid</option>
             <option value="ses">Amazon SES</option>
@@ -2126,12 +2126,12 @@ function EmailTab({
 
         {provider === 'tsmartsend' && (
           <div className="space-y-1.5">
-            <Label>tsmartsend API Key</Label>
+            <Label>Email API Key</Label>
             <Input type="password" placeholder={config.tsmartsendApiKey ? '••••••••  (saved)' : 'ts_xxxx...'} value={tsmartsendApiKey} onChange={(e) => setTsmartsendApiKey(e.target.value)} />
             <p className="text-xs text-muted-foreground">
-              No tsmartsend project yet?{' '}
-              <a href="https://app.tsmartsend.com/signup" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Create one on tsmartsend</a>
-              , copy its API key here, and verify the domain of your sender address there: tsmartsend refuses mail from an unverified domain.
+              No mail service project yet?{' '}
+              <a href="https://app.tsmartsend.com/signup" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Create one</a>
+              , copy its API key here, and verify the domain of your sender address there: mail from an unverified domain is refused.
             </p>
           </div>
         )}

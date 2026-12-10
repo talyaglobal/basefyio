@@ -72,6 +72,27 @@ describe('ProjectAuthController.createUser — what the form accepts (#18)', () 
   });
 });
 
+describe('ProjectAuthController.createUser — a password the realm refuses (#319)', () => {
+  const refuse = (errorMessage: string) =>
+    Object.assign(new Error('Network response was not OK.'), { response: { status: 400 }, responseData: { errorMessage } });
+
+  it('names the missing rule', async () => {
+    const { controller, keycloak } = build();
+    keycloak.createUser.mockRejectedValueOnce(refuse('Password policy not met'));
+    (keycloak as any).getRealmPolicies = jest.fn(async () => ({ passwordPolicy: 'length(6) and digits(1)' }));
+    await expect(controller.createUser('p1', { email: 'a@b.com', password: 'no-digits' }, { sub: 'u1' } as any)).rejects.toMatchObject({
+      response: { code: 'weak_password', message: 'Password must contain at least 1 digit' },
+    });
+  });
+
+  it('leaves any other failure as it was', async () => {
+    const { controller, keycloak } = build();
+    const other = refuse('Could not create user');
+    keycloak.createUser.mockRejectedValueOnce(other);
+    await expect(controller.createUser('p1', { email: 'a@b.com', password: 'secret-pw' }, { sub: 'u1' } as any)).rejects.toBe(other);
+  });
+});
+
 describe('ProjectAuthController.updateUser — phone and e-mail (#18)', () => {
   const user = { sub: 'u1' } as any;
 
