@@ -271,7 +271,10 @@ export default function ProjectLayout({
     try {
       const proj = await api.projects.get(id);
       setProject(proj);
-    } catch {
+    } catch (err) {
+      // 404: the project is gone, usually because this tab just moved it to trash and
+      // already said so. There is nothing to refresh and nothing to report.
+      if ((err as { status?: number }).status === 404) return;
       toast.error('Failed to refresh project');
     }
   }, [id]);
