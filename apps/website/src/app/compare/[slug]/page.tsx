@@ -15,7 +15,7 @@ import {
   getComparisonSlugs,
 } from "@/lib/content/comparisons";
 
-type Params = { params: { slug: string } };
+type Params = { params: Promise<{ slug: string }> };
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -30,7 +30,8 @@ export function generateStaticParams() {
   return getComparisonSlugs().map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const params = await props.params;
   const c = getComparison(params.slug);
   if (!c) return { title: "Not found", robots: { index: false } };
 
@@ -42,7 +43,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
-export default async function ComparisonPage({ params }: Params) {
+export default async function ComparisonPage(props: Params) {
+  const params = await props.params;
   const c = getComparison(params.slug);
   if (!c) notFound();
 

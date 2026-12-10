@@ -327,7 +327,8 @@ function MonthNav({ history, current }: { history: StatusHistory; current: boole
 
 type Search = { month?: string; subscribed?: string; unsubscribed?: string };
 
-export default async function StatusPage({ searchParams }: { searchParams: Search }) {
+export default async function StatusPage(props: { searchParams: Promise<Search> }) {
+  const searchParams = await props.searchParams;
   const wanted = /^\d{4}-\d{2}$/.test(searchParams.month ?? "") ? (searchParams.month as string) : null;
   const [pub, hist] = await Promise.all([
     loadJson<PublicStatus>("public", (v) => Array.isArray(v.components)),

@@ -14,13 +14,14 @@ import {
   getIntegrationSlugs,
 } from "@/lib/content/integrations";
 
-type Params = { params: { slug: string } };
+type Params = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
   return getIntegrationSlugs().map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const params = await props.params;
   const i = getIntegration(params.slug);
   if (!i) return { title: "Not found", robots: { index: false } };
 
@@ -40,7 +41,8 @@ function CodeBlock({ children }: { children: string }) {
   );
 }
 
-export default async function IntegrationPage({ params }: Params) {
+export default async function IntegrationPage(props: Params) {
+  const params = await props.params;
   const i = getIntegration(params.slug);
   if (!i) notFound();
 

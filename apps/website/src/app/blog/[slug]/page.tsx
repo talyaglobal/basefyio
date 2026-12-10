@@ -11,15 +11,14 @@ import { articleSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getAllPosts, getAllSlugs, getPostBySlug } from "@/lib/content/blog";
 
-type Params = { params: { slug: string } };
+type Params = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
   return getAllSlugs().map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: Params): Promise<Metadata> {
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const params = await props.params;
   const post = getPostBySlug(params.slug);
   if (!post) return { title: "Not found", robots: { index: false } };
 
@@ -44,7 +43,8 @@ function formatDate(date: string): string {
   });
 }
 
-export default async function BlogPostPage({ params }: Params) {
+export default async function BlogPostPage(props: Params) {
+  const params = await props.params;
   const post = getPostBySlug(params.slug);
   if (!post) notFound();
 

@@ -10,7 +10,7 @@ import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { docsUrl } from "@/lib/public-hosts";
 import { GUIDES, getGuide, getGuideSlugs } from "@/lib/content/guides";
 
-type Params = { params: { slug: string } };
+type Params = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
   return getGuideSlugs().map((slug) => ({ slug }));
@@ -25,7 +25,8 @@ function formatDate(iso: string): string {
   });
 }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const params = await props.params;
   const g = getGuide(params.slug);
   if (!g) return { title: "Not found", robots: { index: false } };
   return buildMetadata({
@@ -38,7 +39,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
-export default async function GuidePage({ params }: Params) {
+export default async function GuidePage(props: Params) {
+  const params = await props.params;
   const g = getGuide(params.slug);
   if (!g) notFound();
 

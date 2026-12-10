@@ -10,13 +10,14 @@ import { faqSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { USE_CASES, getUseCase, getUseCaseSlugs } from "@/lib/content/use-cases";
 
-type Params = { params: { slug: string } };
+type Params = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
   return getUseCaseSlugs().map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const params = await props.params;
   const u = getUseCase(params.slug);
   if (!u) return { title: "Not found", robots: { index: false } };
 
@@ -28,7 +29,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
-export default async function UseCasePage({ params }: Params) {
+export default async function UseCasePage(props: Params) {
+  const params = await props.params;
   const u = getUseCase(params.slug);
   if (!u) notFound();
 

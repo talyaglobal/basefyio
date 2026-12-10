@@ -10,13 +10,14 @@ import { definedTermSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { getTerm, getTermSlugs } from "@/lib/content/glossary";
 
-type Params = { params: { slug: string } };
+type Params = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
   return getTermSlugs().map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const params = await props.params;
   const t = getTerm(params.slug);
   if (!t) return { title: "Not found", robots: { index: false } };
 
@@ -28,7 +29,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   });
 }
 
-export default async function TermPage({ params }: Params) {
+export default async function TermPage(props: Params) {
+  const params = await props.params;
   const t = getTerm(params.slug);
   if (!t) notFound();
 
