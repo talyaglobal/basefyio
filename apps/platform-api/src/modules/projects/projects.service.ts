@@ -104,6 +104,7 @@ import {
   type ProvisioningStepKey,
   type ProvisioningStepState,
 } from './project-provisioning-state';
+import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH';
 
@@ -4232,7 +4233,9 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     const client = await pool.connect();
     try {
-      await client.query(sql);
+      // One query, one transaction: the bootstrap grants SELECT on all of `public` to anon,
+      // and the statistics views must never be committed in that state (#408).
+      await client.query(`${sql}\n${LOCK_STATEMENT_STATS_SQL}`);
     } finally {
       client.release();
     }

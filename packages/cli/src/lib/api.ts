@@ -240,6 +240,11 @@ export class ApiClient {
     return data as { email: string; sub: string; given_name?: string; family_name?: string };
   }
 
+  async getProfile() {
+    const { data } = await this.client.get('/api/auth/profile');
+    return data as { email?: string };
+  }
+
   async signup(userData: {
     email: string;
     password: string;

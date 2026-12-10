@@ -15,6 +15,7 @@ import { ConfigService } from '@nestjs/config';
 import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { mapPgError } from './pg-error.util';
+import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 
 /**
  * A rejected statement in the project's own DDL (a trigger on a function that
@@ -395,7 +396,11 @@ export class ProjectDatabaseService {
       userId,
       async (c) => {
         if (body.enabled) {
-          await c.query(`CREATE EXTENSION IF NOT EXISTS ${ident}`);
+          const create = `CREATE EXTENSION IF NOT EXISTS ${ident}`;
+          // pg_stat_statements opens itself to PUBLIC; close it in the same transaction (#408).
+          await c.query(
+            body.name === 'pg_stat_statements' ? `${create};\n${LOCK_STATEMENT_STATS_SQL}` : create,
+          );
         } else {
           await c.query(`DROP EXTENSION IF EXISTS ${ident}`);
         }

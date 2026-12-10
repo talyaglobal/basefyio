@@ -1,6 +1,6 @@
 import inquirer from 'inquirer';
 import chalk from 'chalk';
-import { Pool } from 'pg';
+import { createPool } from '../lib/pg.js';
 import fs from 'fs/promises';
 import path from 'path';
 import { apiClient, handleApiError } from '../lib/api.js';
@@ -106,9 +106,7 @@ export async function dbPull() {
       // No Prisma, generate SQL dump
       spinner.text = 'Generating SQL dump...';
 
-      const pool = new Pool({
-        connectionString: dbUrl,
-      });
+      const pool = await createPool(dbUrl!);
 
       const client = await pool.connect();
       
@@ -194,9 +192,7 @@ export async function dbReset(options: ResetOptions) {
 
   try {
     const env = await getLocalEnv();
-    const pool = new Pool({
-      connectionString: env.DATABASE_URL,
-    });
+    const pool = await createPool(env.DATABASE_URL!);
 
     const client = await pool.connect();
 
@@ -392,7 +388,7 @@ export async function dbDump(options: DumpOptions) {
 
   try {
     const env = await getLocalEnv();
-    const pool = new Pool({ connectionString: env.DATABASE_URL });
+    const pool = await createPool(env.DATABASE_URL!);
     const client = await pool.connect();
 
     try {

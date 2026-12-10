@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import fs from 'fs/promises';
 import path from 'path';
-import { Pool } from 'pg';
+import { createPool } from '../lib/pg.js';
 import { apiClient, handleApiError } from '../lib/api.js';
 import { getProjectConfig, getLocalEnv } from '../lib/config.js';
 import { success, error, info, createSpinner } from '../lib/ui.js';
@@ -23,9 +23,7 @@ export async function genTypes(options: GenTypesOptions) {
 
   try {
     const env = await getLocalEnv();
-    const pool = new Pool({
-      connectionString: env.DATABASE_URL,
-    });
+    const pool = await createPool(env.DATABASE_URL!);
 
     const client = await pool.connect();
     
