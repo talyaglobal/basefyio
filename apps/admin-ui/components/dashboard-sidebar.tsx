@@ -19,6 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isBillingPath, isOrganizationPath } from '@/lib/dashboard-nav';
 import { api } from '@/lib/api';
 import type { Team } from '@/lib/types';
 import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
@@ -67,7 +68,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
     href: '/dashboard/billing',
     label: 'Billing',
     icon: CreditCard,
-    isActive: (p) => p.startsWith('/dashboard/billing'),
+    isActive: isBillingPath,
   },
   {
     href: '/dashboard/account',
@@ -240,7 +241,7 @@ export function DashboardSidebar({
               id: item.href,
               href: team ? orgPath(team, '/members') : item.href,
               label: noun,
-              isActive: (p: string) => p.startsWith('/dashboard/team') || p.startsWith('/dashboard/org/'),
+              isActive: isOrganizationPath,
             }
           : item.href === '/dashboard/billing'
             ? { ...item, id: item.href, href: team ? orgPath(team, '/billing') : item.href }
