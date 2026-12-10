@@ -109,7 +109,15 @@ Service key, or a dashboard session. The anon key is refused.
 | DELETE | `/api/projects/:projectId/collections/:collectionName/documents/:docId` | service | delete one |
 | DELETE | `/api/projects/:projectId/collections/:collectionName/documents` | service | body `{ "filter": {…} }` — delete the matching documents |
 | GET | `/api/projects/:projectId/collections/:collectionName/count` | service | `?filter={…}` — count the matching documents |
-| POST | `/api/projects/:projectId/collections/:collectionName/indexes` | service | body `{ "fieldPath": "status" }` — index a document field |
+| GET | `/api/projects/:projectId/collections/:collectionName/indexes` | service | list indexes: `[{ name, definition, unique, primary, removable }]` |
+| POST | `/api/projects/:projectId/collections/:collectionName/indexes` | service | body `{ "fieldPath": "status" }` — index a document field; nested paths as `"address.city"` (up to 8 levels) |
+| DELETE | `/api/projects/:projectId/collections/:collectionName/indexes/:indexName` | service | remove a field index (documents are untouched) |
+
+Only a `removable` index can be removed: a non-unique field index made through this API. The primary key, the
+collection's GIN index, unique indexes and indexes you made in SQL are refused (`400`); an unknown name is a
+`404`. The administrative document list orders by your `sort` and then by creation time and id (creation time
+and id alone without `sort`), so paging through it does not repeat or skip documents. The public
+`/api/rest/v1/collections` list has no default order: pass `sort` there.
 
 Collection names must match `^[A-Za-z_][A-Za-z0-9_]*$` (400 `Invalid collection name`).
 

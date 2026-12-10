@@ -29,6 +29,19 @@ export interface DocumentResult {
 const NOSQL_SCHEMA = 'nosql';
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const VALID_COLLECTION_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+/** Segments a nested index path may have (`a.b.c`). */
+const MAX_INDEX_PATH_DEPTH = 8;
+/** Postgres cuts identifiers longer than this, which would let two indexes share a name. */
+const MAX_IDENTIFIER_LENGTH = 63;
+
+export interface CollectionIndex {
+  name: string;
+  definition: string;
+  unique: boolean;
+  primary: boolean;
+  /** Whether DELETE …/indexes/:name accepts it: a field index made through this API. */
+  removable: boolean;
+}
 const MAX_DOCUMENT_SIZE_BYTES = 16 * 1024 * 1024; // 16 MB
 
 @Injectable()
@@ -481,7 +494,8 @@ export class CollectionService {
 
       const [dataResult, countResult] = await Promise.all([
         client.query(
-          `SELECT ${selectExpr} FROM ${qualified} ${whereClause} ${orderBy ? `ORDER BY ${orderBy}` : ''} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+          // created_at and id break ties (and order an unsorted list), so paging is stable.
+          `SELECT ${selectExpr} FROM ${qualified} ${whereClause} ORDER BY ${orderBy ? `${orderBy}, ` : ''}created_at, id LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
           [...params, limit, offset],
         ),
         client.query(
@@ -757,20 +771,29 @@ export class CollectionService {
     userId?: string,
   ): Promise<{ message: string }> {
     this.validateCollectionName(collectionName);
-    if (typeof fieldPath !== 'string' || !fieldPath || !VALID_COLLECTION_RE.test(fieldPath)) {
+    const segments = typeof fieldPath === 'string' ? fieldPath.split('.') : [];
+    if (
+      segments.length === 0 ||
+      segments.length > MAX_INDEX_PATH_DEPTH ||
+      !segments.every((s) => VALID_COLLECTION_RE.test(s))
+    ) {
       throw new BadRequestException(`Invalid field path: "${fieldPath}"`);
     }
+    // "$" cannot occur in a field name, so "a.b" and "a_b" never share an index name.
+    const indexName = `idx_${collectionName}_${segments.join('$')}`;
+    if (segments.length > 1 && indexName.length > MAX_IDENTIFIER_LENGTH) {
+      throw new BadRequestException(`Field path "${fieldPath}" is too long to index`);
+    }
+    // The same expressions the filter uses, so the planner can use the index.
+    const expression = segments.length === 1 ? `data->>'${segments[0]}'` : `data #>> '{${segments.join(',')}}'`;
 
     const { pool } = await this.getProjectPool(projectId, userId);
     const client = await pool.connect();
 
     try {
       const qualified = this.qualifiedName(collectionName);
-      const indexName = `idx_${collectionName}_${fieldPath.replace(/\./g, '_')}`;
 
-      await client.query(
-        `CREATE INDEX IF NOT EXISTS "${indexName}" ON ${qualified} ((data->>'${fieldPath}'))`,
-      );
+      await client.query(`CREATE INDEX IF NOT EXISTS "${indexName}" ON ${qualified} ((${expression}))`);
 
       return { message: `Index created on "${collectionName}.${fieldPath}"` };
     } catch (err: any) {
@@ -781,5 +804,80 @@ export class CollectionService {
       client.release();
       await pool.end();
     }
+  }
+
+  async listIndexes(
+    projectId: string,
+    collectionName: string,
+    userId?: string,
+  ): Promise<CollectionIndex[]> {
+    this.validateCollectionName(collectionName);
+    const { pool } = await this.getProjectPool(projectId, userId);
+    const client = await pool.connect();
+    try {
+      return await this.readIndexes(client, collectionName);
+    } finally {
+      client.release();
+      await pool.end();
+    }
+  }
+
+  /**
+   * Removes one field index. Documents are untouched. The primary key, unique indexes, the
+   * collection's own GIN index and indexes made by hand in SQL are refused.
+   */
+  async removeIndex(
+    projectId: string,
+    collectionName: string,
+    indexName: string,
+    userId?: string,
+  ): Promise<{ message: string }> {
+    this.validateCollectionName(collectionName);
+    const { pool } = await this.getProjectPool(projectId, userId);
+    const client = await pool.connect();
+    try {
+      const index = (await this.readIndexes(client, collectionName)).find((i) => i.name === indexName);
+      if (!index) throw new NotFoundException(`Index "${indexName}" not found on "${collectionName}"`);
+      if (!index.removable) {
+        throw new BadRequestException(
+          `Index "${index.name}" cannot be removed here: only field indexes made through this API can.`,
+        );
+      }
+      await client.query(`DROP INDEX IF EXISTS "${NOSQL_SCHEMA}"."${index.name.replace(/"/g, '""')}"`);
+      return { message: `Index "${index.name}" removed` };
+    } finally {
+      client.release();
+      await pool.end();
+    }
+  }
+
+  private async readIndexes(client: PoolClient, collectionName: string): Promise<CollectionIndex[]> {
+    const table = await client.query(
+      `SELECT 1 FROM pg_catalog.pg_tables WHERE schemaname = $1 AND tablename = $2`,
+      [NOSQL_SCHEMA, collectionName],
+    );
+    if (!table.rows.length) throw new NotFoundException(`Collection "${collectionName}" not found`);
+    const result = await client.query(
+      `SELECT i.relname AS name, pg_get_indexdef(ix.indexrelid) AS definition,
+              ix.indisunique AS "unique", ix.indisprimary AS "primary"
+         FROM pg_catalog.pg_index ix
+         JOIN pg_catalog.pg_class i ON i.oid = ix.indexrelid
+         JOIN pg_catalog.pg_class t ON t.oid = ix.indrelid
+         JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+        WHERE n.nspname = $1 AND t.relname = $2
+        ORDER BY i.relname`,
+      [NOSQL_SCHEMA, collectionName],
+    );
+    return result.rows.map((r) => ({
+      name: r.name,
+      definition: r.definition,
+      unique: r.unique,
+      primary: r.primary,
+      removable:
+        !r.unique &&
+        !r.primary &&
+        r.name.startsWith(`idx_${collectionName}_`) &&
+        r.name !== `idx_${collectionName}_data_gin`,
+    }));
   }
 }

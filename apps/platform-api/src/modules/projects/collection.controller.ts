@@ -278,6 +278,25 @@ export class CollectionController {
     );
   }
 
+  @Get(':collectionName/indexes')
+  async listIndexes(
+    @Param('projectId') projectId: string,
+    @Param('collectionName') collectionName: string,
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    return this.collectionService.listIndexes(projectId, collectionName, user?.sub);
+  }
+
+  @Delete(':collectionName/indexes/:indexName')
+  async removeIndex(
+    @Param('projectId') projectId: string,
+    @Param('collectionName') collectionName: string,
+    @Param('indexName') indexName: string,
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    return this.collectionService.removeIndex(projectId, collectionName, indexName, user?.sub);
+  }
+
   @PlanGate('db_write')
   @Post(':collectionName/indexes')
   async createIndex(
