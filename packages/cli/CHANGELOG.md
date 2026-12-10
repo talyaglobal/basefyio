@@ -4,6 +4,13 @@ All notable changes to `basefyio-cli` are documented here.
 
 ## Unreleased
 
+### Fixed
+
+- **`inspect`, `gen types`, `db pull`, `db reset` and `db dump` connect to the hosted database.**
+  They connected without TLS when `DATABASE_URL` had no `sslmode`, and the server refused them with
+  "SSL required".
+- **`login` always says which account signed in**, instead of printing an empty "Welcome,".
+
 ### Security
 
 - **The account config is readable by you only.** `config.json`, which holds the access and

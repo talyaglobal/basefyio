@@ -1,5 +1,6 @@
 import chalk from 'chalk';
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
+import { createPool } from '../lib/pg.js';
 import { getProjectConfig, getLocalEnv } from '../lib/config.js';
 import { error, printHeader, createSpinner } from '../lib/ui.js';
 
@@ -20,9 +21,10 @@ export async function inspectCommand(options: InspectOptions) {
     process.exit(1);
   }
 
-  const pool = new Pool({ connectionString: env.DATABASE_URL });
+  let pool: Pool | undefined;
 
   try {
+    pool = await createPool(env.DATABASE_URL);
     if (options.table) {
       await inspectTable(pool, options.table);
     } else {
@@ -32,7 +34,7 @@ export async function inspectCommand(options: InspectOptions) {
     error(`Database error: ${err.message}`);
     process.exit(1);
   } finally {
-    await pool.end();
+    await pool?.end();
   }
 }
 

@@ -2,6 +2,7 @@ import chalk from 'chalk';
 import { setUserConfig, setAccessToken, setRefreshToken, setApiUrl, getApiUrl } from '../lib/config.js';
 import { startBrowserLogin } from '../lib/browser-login.js';
 import { sessionKind } from '../lib/session.js';
+import { resolveAccount } from '../lib/account.js';
 
 interface LoginOptions {
   apiUrl?: string;
@@ -100,24 +101,12 @@ export async function loginCommand(options: LoginOptions) {
     setAccessToken(tokens.accessToken);
     setRefreshToken(tokens.refreshToken);
 
-    // Decode the JWT to get the user's email (no extra network call needed)
-    const emailFromJwt = parseEmailFromJwt(tokens.accessToken);
-
-    if (emailFromJwt) {
-      setUserConfig({ email: emailFromJwt });
-      spinner.succeed('Logged in');
-      console.log();
-      success(`Welcome, ${chalk.cyan(emailFromJwt)}`);
-    } else {
-      // Fall back to fetching /me if the JWT decode fails. With a brand-new
-      // token this should always succeed; if it doesn't, surface the real
-      // error rather than swallowing it.
-      const me = await apiClient.getMe();
-      setUserConfig({ email: me.email });
-      spinner.succeed('Logged in');
-      console.log();
-      success(`Welcome, ${chalk.cyan(me.email)}`);
-    }
+    const account = await resolveAccount(tokens.accessToken, apiClient);
+    // An empty value clears the address of the account that was signed in before.
+    setUserConfig({ email: account ?? '' });
+    spinner.succeed('Logged in');
+    console.log();
+    success(account ? `Welcome, ${chalk.cyan(account)}` : 'Signed in. The account has no email address to show.');
 
     if (sessionKind(tokens.refreshToken) === 'offline') {
       console.log(chalk.gray('  This CLI session is separate from the dashboard: signing out there does not end it.'));
@@ -161,16 +150,4 @@ function withTimeout<T>(
   return Promise.race([promise, timeoutPromise]).finally(() => {
     if (timer) clearTimeout(timer);
   });
-}
-
-/** Decode a JWT payload without verifying the signature (verification is done server-side). */
-function parseEmailFromJwt(token: string): string | null {
-  try {
-    const [, payloadB64] = token.split('.');
-    const json = Buffer.from(payloadB64, 'base64url').toString('utf8');
-    const payload = JSON.parse(json) as Record<string, unknown>;
-    return typeof payload.email === 'string' ? payload.email : null;
-  } catch {
-    return null;
-  }
 }
