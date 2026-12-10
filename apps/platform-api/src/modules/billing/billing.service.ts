@@ -2606,7 +2606,7 @@ export class BillingService implements OnModuleInit {
   private static payfyioMarkerKey(orderId: string) {
     return `payfyio:open:${orderId}`;
   }
-  private static readonly PAYFYIO_MARKER_TTL_SECONDS = 2 * 24 * 60 * 60;
+  private static readonly PAYFYIO_MARKER_TTL_SECONDS = 30 * 24 * 60 * 60;
   /** A checkout session lives 15 minutes; the cron leaves the team alone while it may still be paid. */
   private static readonly PAYFYIO_SESSION_MS = 15 * 60 * 1000;
   private static readonly PAYFYIO_GUARD_REDIS_MS = 500;
@@ -2794,9 +2794,11 @@ export class BillingService implements OnModuleInit {
   async handlePayfyioEvent(event: PayfyioWebhookEvent): Promise<string> {
     const data = event.data ?? {};
     const outcome = await this.applyPayfyioEvent(event.type, data);
-    // Every final outcome for an order releases the card paths that cover it; an
-    // alerted-but-unapplied payment is for the operators, not a reason to block the card.
-    if (data.orderId && ['payment.succeeded', 'payment.failed', 'payment.canceled'].includes(event.type)) {
+    // A handled payment releases the card paths that cover its order; an alerted-but-
+    // unapplied one is for the operators, not a reason to block the card. A failed or
+    // canceled attempt keeps the marker: it does not block, and the customer may retry
+    // in the same checkout.
+    if (data.orderId && event.type === 'payment.succeeded') {
       await this.forgetPayfyioMarker(data.orderId);
     }
     return outcome;

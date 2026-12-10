@@ -504,17 +504,47 @@ describe('card paths and an open Payfyio checkout', () => {
     expect([a.charges, b.charges, c.charges]).toEqual([[2000], [expect.any(Number)], [2000]]);
   });
 
-  it('an alerted (unapplied) Payfyio payment releases the card: every final outcome clears the order marker', async () => {
+  it('an alerted (unapplied) Payfyio payment releases the card', async () => {
     const w = world({ sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, payments: [{ id: 'p', orderId: RENEWAL_ORDER, status: 'succeeded' }] });
     await expect(w.service.handlePayfyioEvent(succeeded(RENEWAL_ORDER, '19.00'))).resolves.toBe('alerted');
     expect(w.store.has(`payfyio:open:${RENEWAL_ORDER}`)).toBe(false);
     await expect(w.service.retryPayment('t1', 'u1')).resolves.toMatchObject({ success: true });
     expect(w.charges).toEqual([2000]);
+  });
+
+  it('a failed or canceled attempt keeps the marker: it does not block, but a retry in the same checkout is seen', async () => {
     for (const type of ['payment.failed', 'payment.canceled']) {
-      const x = world({ marker: { orderId: 'inv9', at: Date.now() } });
-      await x.service.handlePayfyioEvent({ id: 'e', type, data: { paymentId: 'p9', orderId: 'inv9' } });
-      expect(x.store.has('payfyio:open:inv9')).toBe(false);
+      const x = world({ sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, payments: [{ id: 'p', orderId: RENEWAL_ORDER, status: 'failed' }] });
+      await x.service.handlePayfyioEvent({ id: 'e', type, data: { paymentId: 'p', orderId: RENEWAL_ORDER } });
+      expect(x.store.has(`payfyio:open:${RENEWAL_ORDER}`)).toBe(true);
+      await expect(x.service.retryPayment('t1', 'u1')).resolves.toMatchObject({ success: true });
+
+      const again = world({ sub: renewalDebt, marker: { orderId: RENEWAL_ORDER, at: old() }, payments: [{ id: 'p2', orderId: RENEWAL_ORDER, status: 'needs_review' }] });
+      await again.service.handlePayfyioEvent({ id: 'e', type, data: { paymentId: 'p', orderId: RENEWAL_ORDER } });
+      await expect(again.service.retryPayment('t1', 'u1')).rejects.toMatchObject({ response: { code: 'payfyio_payment_pending' } });
     }
+  });
+
+  it('keeps the order marker for 30 days, longer than a payment can stay in review', () => {
+    expect((BillingService as any).PAYFYIO_MARKER_TTL_SECONDS).toBe(30 * 24 * 60 * 60);
+  });
+
+  it('builds order ids Payfyio accepts, with real UUIDs', async () => {
+    const id = 'ffffffff-ffff-4fff-bfff-ffffffffffff';
+    for (const debt of [renewalDebt, upgradeDebt]) {
+      const w = world({ sub: { ...debt, id } });
+      await w.service.createPayfyioDebtSession('t1', 'u1');
+      const orderId = w.payfyio.createSessionToken.mock.calls[0][0].orderId;
+      expect(orderId).toMatch(/^[A-Za-z0-9._:-]{1,64}$/);
+      expect(orderId.length).toBe(debt === renewalDebt ? 47 : 56);
+    }
+  });
+
+  it('offers nothing for a PAST_DUE subscription without a first failure date', async () => {
+    const w = world({ sub: { status: 'PAST_DUE', firstFailureAt: null } });
+    await expect(w.service.getPayfyioDebt('t1', 'u1')).resolves.toEqual({ payable: false });
+    await expect(w.service.createPayfyioDebtSession('t1', 'u1')).rejects.toThrow();
+    expect(w.payfyio.createSessionToken).not.toHaveBeenCalled();
   });
 
   it('a scheduled renewal is charged even while an unrelated checkout is open', async () => {
