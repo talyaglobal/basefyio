@@ -11,6 +11,8 @@ import { api } from '@/lib/api';
 import type { UserInfo, UserProfile, Team, FeatureFlags } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { suspendedRedirect } from '@/lib/suspended-routes';
+import { CARDS_CHANGED_EVENT, cardGateRedirect } from '@/lib/card-gate';
+import { CardRequiredNotice } from '@/components/card-required-notice';
 import { Header } from '@/components/header';
 import { AiAssistant } from '@/components/ai-assistant';
 import { AiAssistantV2 } from '@/components/ai-assistant-v2';
@@ -305,6 +307,45 @@ export default function DashboardLayout({
     return () => { isMounted = false; };
   }, [activeTeamId, refreshKey]);
 
+  // Every plan except Free needs a card (lib/card-gate). Asked per organization, and again when the
+  // billing page reloads its cards. A failed question leaves the dashboard open.
+  const [cardGate, setCardGate] = useState<{ teamId: string; cardRequired: boolean; canAddCard: boolean } | null>(null);
+  useEffect(() => {
+    if (!activeTeamId) return;
+    let live = true;
+    const ask = () => {
+      api.billing
+        .cardGate(activeTeamId)
+        .then((g) => { if (live) setCardGate({ teamId: activeTeamId, ...g }); })
+        .catch(() => { if (live) setCardGate(null); });
+    };
+    ask();
+    window.addEventListener(CARDS_CHANGED_EVENT, ask);
+    return () => {
+      live = false;
+      window.removeEventListener(CARDS_CHANGED_EVENT, ask);
+    };
+  }, [activeTeamId, refreshKey]);
+
+  const gateTeam = teams.find((t) => t.id === activeTeamId);
+  const gateBillingPath =
+    featuresLoaded && features.organizations_ui && gateTeam?.publicId ? orgPath(gateTeam, '/billing') : '/dashboard/billing';
+  const needsCard = !!cardGate && cardGate.teamId === activeTeamId && cardGate.cardRequired;
+  const cardRedirect = featuresLoaded
+    ? cardGateRedirect({
+        pathname,
+        billingPath: gateBillingPath,
+        activeOrgIds: [gateTeam?.id, gateTeam?.publicId],
+        cardRequired: needsCard,
+      })
+    : null;
+  useEffect(() => {
+    if (!cardRedirect || !activeTeamId) return;
+    // The card form is on the organization's own view, not on the all-organizations summary.
+    setViewTeamId(activeTeamId);
+    router.replace(cardRedirect);
+  }, [cardRedirect, activeTeamId, router, setViewTeamId]);
+
   // Derive banner + frozen-redirect from cached billingData whenever pathname changes
   useEffect(() => {
     if (billingData === null) return;
@@ -588,7 +629,12 @@ export default function DashboardLayout({
             'flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none',
             isProjectDetailRoute ? 'overflow-hidden' : 'overflow-y-auto',
           )}>
-            {billingBanner && !bannerDismissed && !pathname.includes('/billing') && (
+            {needsCard && (
+              <div className="px-3 pt-3 sm:px-4 md:px-6">
+                <CardRequiredNotice organizationName={gateTeam?.name ?? null} canAddCard={cardGate!.canAddCard} billingPath={gateBillingPath} />
+              </div>
+            )}
+            {billingBanner && !needsCard && !bannerDismissed && !pathname.includes('/billing') && (
               <div className={`flex items-center justify-between gap-4 border-b px-6 py-3 ${
                 billingBanner.type === 'error'
                   ? 'bg-danger-subtle border-danger-border'
@@ -634,7 +680,7 @@ export default function DashboardLayout({
               }
             >
               {/* Gate children until account status is resolved to prevent frozen-user flash */}
-              {!accountStatusLoaded && activeTeamId ? (
+              {(!accountStatusLoaded && activeTeamId) || cardRedirect ? (
                 <div className="flex flex-1 items-center justify-center" data-tour-block>
                   <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted border-t-foreground" />
                 </div>

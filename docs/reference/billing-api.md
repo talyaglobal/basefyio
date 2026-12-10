@@ -25,6 +25,7 @@ customer contract.
 | GET | `/api/billing/invoices/:invoiceId/pdf` | session | `?teamId=&type=` — the invoice PDF |
 | GET | `/api/billing/account` | session | `?teamId=` — billing contact and tax details |
 | POST | `/api/billing/account` | session | update them (`teamId` plus the address fields) |
+| GET | `/api/billing/card-gate` | session | `?teamId=` — `cardRequired`, `canAddCard` (any member; see Cards below) |
 | GET | `/api/billing/payment-method` | session | `?teamId=` — the default card |
 | GET | `/api/billing/payment-methods` | session | `?teamId=` — every saved card (`id`, `brand`, `last4`, `expMonth`, `expYear`, `isDefault`) plus `cardRequired`, `lastCardRemovable`, `lastCardReason` |
 | POST | `/api/billing/payment-methods/:paymentMethodId/default` | session | `{ teamId }` — make a saved card the default |
@@ -52,10 +53,13 @@ reach the `GET` routes; every change needs a dashboard session.
 A team can save several cards; one is the default and is charged for plan changes and
 renewals.
 
-- **Paid plans** (price above zero) always keep at least one card: removing the last card is
-  refused with `400` and `code: "last_card_required"`.
-- **Legacy and grandfathered accounts** (plan `legacy`, or plan features `grandfathered: true`)
-  may remove every card.
+- **Every plan except Free**, legacy and grandfathered ones included, keeps at least one card:
+  removing the last card is refused with `400` and `code: "last_card_required"`.
+- While such an organization has no card, the dashboard keeps its members on its billing page
+  (account, feedback and other organizations stay open). APIs, SDKs, the CLI and running
+  projects are not affected. `GET /api/billing/card-gate` answers `cardRequired` and
+  `canAddCard` to any member; `cardRequired` is never `true` when the payment provider cannot
+  be asked.
 - **Free plan**: the last card may be removed, except while the team owes money (an unpaid
   invoice, a failed renewal or a failed upgrade still being retried).
 - Removing the default card makes another saved card the default first.

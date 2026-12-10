@@ -30,6 +30,7 @@ import {
   isEnterprisePlan,
   planLimitFindings,
   planRequiresCard,
+  planMustKeepCard,
 } from './billing-plan-rules';
 import { grantedByRole, requireRolePermission } from '../teams/role-permissions';
 import PDFDocument = require('pdfkit');
@@ -1178,8 +1179,7 @@ export class BillingService implements OnModuleInit {
   /** Whether the team's last card may be removed, and why not. */
   private async cardRemovalPolicy(teamId: string, sub: any) {
     const plan = sub?.plan;
-    const cardRequired = planRequiresCard(plan);
-    if (isCardExempt(plan)) return { cardRequired: false, lastCardRemovable: true, lastCardReason: null as string | null };
+    const cardRequired = planMustKeepCard(plan);
     if (cardRequired) {
       return {
         cardRequired,
@@ -1196,6 +1196,31 @@ export class BillingService implements OnModuleInit {
       };
     }
     return { cardRequired, lastCardRemovable: true, lastCardReason: null as string | null };
+  }
+
+  /**
+   * Whether the dashboard must hold this organization on its billing page until a card is added.
+   * Any member may ask; the answer names no billing detail. `cardRequired` is true only when the
+   * plan needs a card, payments are configured and the processor said there is none: a lookup that
+   * fails never locks anyone out.
+   */
+  async cardGate(teamId: string, userId: string): Promise<{ cardRequired: boolean; canAddCard: boolean }> {
+    await this.assertTeamMember(teamId, userId);
+    const canAddCard = await this.assertTeamOwner(teamId, userId).then(() => true, () => false);
+    const open = { cardRequired: false, canAddCard };
+    if (!this.stripe.isEnabled()) return open;
+    const sub = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
+    if (!planMustKeepCard(sub?.plan)) return open;
+    if (!sub?.stripeCustomerId) return { cardRequired: true, canAddCard };
+    try {
+      const cards = await this.stripe.listPaymentMethods(sub.stripeCustomerId);
+      return { cardRequired: cards.length === 0, canAddCard };
+    } catch (err: any) {
+      // A customer id the account does not know holds no cards (#324); anything else is unknown.
+      if (err?.code === 'resource_missing') return { cardRequired: true, canAddCard };
+      this.logger.warn(`Card gate left open for team ${teamId}: ${err.message}`);
+      return open;
+    }
   }
 
   /** The card must be saved on this team's own customer; anything else is "not found". */
@@ -1257,9 +1282,9 @@ export class BillingService implements OnModuleInit {
   }
 
   /**
-   * Remove a saved card. A paid plan keeps at least one card; legacy and
-   * grandfathered accounts may remove all; a Free team keeps its last card
-   * while it owes money. Removing the default promotes another card first.
+   * Remove a saved card. Every plan except Free keeps at least one card; a Free
+   * team keeps its last card while it owes money. Removing the default promotes
+   * another card first.
    */
   async removePaymentMethod(teamId: string, userId: string, paymentMethodId: string) {
     await this.assertTeamOwner(teamId, userId);

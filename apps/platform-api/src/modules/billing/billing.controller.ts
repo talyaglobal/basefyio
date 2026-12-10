@@ -68,6 +68,14 @@ export class BillingController {
     return this.projectCosts.getPublicRates();
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Get('card-gate')
+  async getCardGate(@Req() req: any, @Query('teamId') teamId?: string) {
+    const userId = req.user.sub;
+    if (!teamId) teamId = await this.billing.getUserActiveTeamId(userId);
+    return this.billing.cardGate(teamId, userId);
+  }
+
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
   @Scopes('billing:read')
   @Get('subscription')

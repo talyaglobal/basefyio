@@ -10,6 +10,7 @@ import { Elements, CardElement, useStripe, useElements } from '@stripe/react-str
 import { toast } from 'sonner';
 import { api, type DowngradePreview, type SavedCards } from '@/lib/api';
 import { useDashboard, orgPath } from '../layout';
+import { CARDS_CHANGED_EVENT } from '@/lib/card-gate';
 import { AllOrganizationsBilling } from '@/components/all-organizations-billing';
 import { billingEntry, formatMoney, invoiceStatusLabel, isBillingActionQuery } from '@/lib/billing-summary';
 import { PageSkeleton } from '@/components/ui/skeleton';
@@ -550,6 +551,8 @@ function OrganizationBillingPage() {
       setPaymentMethod(val(results[5], null));
       setProjectCosts(val(results[6], null));
       setCards(val(results[7], null));
+      // The dashboard's card gate asks again: a card may just have been added.
+      window.dispatchEvent(new Event(CARDS_CHANGED_EVENT));
       setLimits(val(results[8] as PromiseSettledResult<LimitsStatus | null>, null));
     } catch (err) {
       console.error('Failed to load billing data:', err);

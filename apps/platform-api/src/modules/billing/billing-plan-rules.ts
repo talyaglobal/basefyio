@@ -51,6 +51,14 @@ export function planRequiresCard(plan: PlanLike | null | undefined): boolean {
   return !isCardExempt(plan) && (plan.priceMonthly ?? 0) > 0;
 }
 
+/**
+ * Every plan except Free keeps at least one card on file, legacy and grandfathered ones included.
+ * Their other terms are unchanged: this decides the dashboard's card gate and last-card removal only.
+ */
+export function planMustKeepCard(plan: Pick<PlanLike, 'name'> | null | undefined): boolean {
+  return !!plan && plan.name !== 'free';
+}
+
 export interface UsageSnapshot {
   projects: number;
   members: number;

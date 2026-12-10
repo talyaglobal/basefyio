@@ -3571,6 +3571,9 @@ export const api = {
       // Uses a dedicated cached route (5-min ISR) instead of the force-dynamic proxy
       return fetch('/api/billing-plans').then((r) => (r.ok ? r.json() : []));
     },
+    cardGate(teamId: string) {
+      return request<{ cardRequired: boolean; canAddCard: boolean }>(`/billing/card-gate?teamId=${teamId}`);
+    },
     subscription(teamId: string) {
       return request<any>(`/billing/subscription?teamId=${teamId}`);
     },

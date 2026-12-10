@@ -208,11 +208,55 @@ describe('saved cards', () => {
     expect(getDefault()).toBe('pm_b');
   });
 
-  it.each(['legacy', 'oldpaid'])('lets a %s (grandfathered) account remove every card', async (plan) => {
+  it.each(['legacy', 'oldpaid'])('keeps the last card of a %s (grandfathered) account too', async (plan) => {
     const { service, getCards } = setup({ plan, cards: ['pm_a'] });
-    expect((await service.listPaymentMethods('t1', 'u1')).lastCardRemovable).toBe(true);
-    await service.removePaymentMethod('t1', 'u1', 'pm_a');
-    expect(getCards()).toEqual([]);
+    expect((await service.listPaymentMethods('t1', 'u1')).lastCardRemovable).toBe(false);
+    const err = await codeOf(service.removePaymentMethod('t1', 'u1', 'pm_a'));
+    expect(err).toMatchObject({ status: 400, code: 'last_card_required' });
+    expect(getCards()).toHaveLength(1);
+  });
+
+  describe('card gate', () => {
+    const gate = (o: Parameters<typeof setup>[0], member = true) => {
+      const ctx = setup(o);
+      const check = jest.spyOn(ctx.service, 'assertTeamMember');
+      if (member) check.mockResolvedValue(undefined);
+      else check.mockRejectedValue(new NotFoundException('not a member'));
+      return ctx;
+    };
+
+    it.each(['legacy', 'pro', 'business', 'oldpaid'])('requires a card on %s without one', async (plan) => {
+      const { service } = gate({ plan, cards: [] });
+      expect(await service.cardGate('t1', 'u1')).toEqual({ cardRequired: true, canAddCard: true });
+    });
+
+    it('is open with a card on file, and on Free without one', async () => {
+      expect((await gate({ plan: 'pro', cards: ['pm_a'] }).service.cardGate('t1', 'u1')).cardRequired).toBe(false);
+      expect((await gate({ plan: 'free', cards: [] }).service.cardGate('t1', 'u1')).cardRequired).toBe(false);
+    });
+
+    it('never locks anyone out when the lookup fails or payments are off', async () => {
+      const failing = gate({ plan: 'pro', cards: [] });
+      failing.processor.listPaymentMethods.mockRejectedValueOnce(Object.assign(new Error('timeout'), { code: 'api_connection_error' }));
+      expect((await failing.service.cardGate('t1', 'u1')).cardRequired).toBe(false);
+      const off = gate({ plan: 'pro', cards: [] });
+      off.processor.isEnabled = () => false;
+      expect((await off.service.cardGate('t1', 'u1')).cardRequired).toBe(false);
+    });
+
+    it('counts a missing or unknown customer id as no card', async () => {
+      expect((await gate({ plan: 'pro', cards: [], sub: { stripeCustomerId: null } }).service.cardGate('t1', 'u1')).cardRequired).toBe(true);
+      const unknown = gate({ plan: 'pro', cards: [] });
+      unknown.processor.listPaymentMethods.mockRejectedValueOnce(Object.assign(new Error('No such customer'), { code: 'resource_missing' }));
+      expect((await unknown.service.cardGate('t1', 'u1')).cardRequired).toBe(true);
+    });
+
+    it('tells a member who cannot manage billing, and refuses a stranger', async () => {
+      const member = gate({ plan: 'legacy', cards: [] });
+      jest.spyOn(member.service, 'assertTeamOwner').mockRejectedValue(new Error('owner only'));
+      expect(await member.service.cardGate('t1', 'u1')).toEqual({ cardRequired: true, canAddCard: false });
+      await expect(gate({ plan: 'pro' }, false).service.cardGate('t1', 'u1')).rejects.toThrow('not a member');
+    });
   });
 
   it('lets a Free team remove its last card when nothing is owed', async () => {
