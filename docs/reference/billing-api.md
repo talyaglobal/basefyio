@@ -74,6 +74,22 @@ An account whose payment failed past its grace period is suspended (`accountStat
 Billing page (to add a card or pay the open invoice), Account (profile, sign out) and
 Feedback (support); any other page goes to Billing. Paying lifts the suspension.
 
+## Paying with Payfyio
+
+An optional second way to pay, offered only when the platform has Payfyio configured
+(`GET /api/billing/payfyio/config` answers `{ enabled }`). Cards stay the method for
+renewals, saved cards and plan changes.
+
+| Method | Route | Auth | Body |
+| --- | --- | --- | --- |
+| POST | `/api/billing/invoices/:invoiceId/payfyio-session` | session | `{ teamId }` — checkout session for an unpaid invoice |
+| GET | `/api/billing/payfyio/debt` | session | a failed renewal or upgrade that can be paid, and its amount |
+| POST | `/api/billing/payfyio/debt-session` | session | `{ teamId }` — checkout session for that amount |
+| POST | `/api/billing/payfyio/webhook` | signature | called by Payfyio; the only thing that marks a payment as received |
+
+Amounts are computed by the server. While a Payfyio payment for a balance is processing,
+a card charge for the same balance is refused with `code: "payfyio_payment_pending"`.
+
 ## Moving to Free
 
 `POST /api/billing/downgrade` runs three steps in this order and stops at the first that fails;
