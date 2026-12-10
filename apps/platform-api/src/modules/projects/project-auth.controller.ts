@@ -19,6 +19,7 @@ import {
   Body,
   UseGuards,
   UseInterceptors,
+  Optional,
 } from '@nestjs/common';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -40,6 +41,7 @@ import {
   ProjectActivityService,
 } from './project-activity.service';
 import { assertPolicyBody } from './project-auth-limits';
+import { ProjectAuthUsersService } from './project-auth-users.service';
 
 const logger = new Logger('ProjectAuth');
 
@@ -196,7 +198,45 @@ export class ProjectAuthController {
     private readonly activity: ProjectActivityService,
     private readonly mfa: ProjectMfaService,
     private readonly passkeys?: ProjectPasskeyService,
+    @Optional() private readonly authUsers?: ProjectAuthUsersService,
   ) {}
+
+  private usersTable(): ProjectAuthUsersService {
+    if (!this.authUsers) throw new BadRequestException('The auth.users table is not available');
+    return this.authUsers;
+  }
+
+  /**
+   * #328: the read-only `auth.users` copy of this project's end users in its database.
+   * Off by default. `enabled` and when the last full copy ran, the row count, and what
+   * holds the name now (`absent`, `table`, or `other` for a view that blocks it).
+   */
+  @Get('users-table')
+  async getUsersTable(@Param('projectId') projectId: string, @CurrentUser() user?: JwtPayload) {
+    const project = await this.projectsService.findOne(projectId, user?.sub);
+    return this.usersTable().status(project.id);
+  }
+
+  /** `{ enabled: true }` creates the table and copies every user; `false` stops writing (nothing is dropped). */
+  @Put('users-table')
+  async setUsersTable(
+    @Param('projectId') projectId: string,
+    @Body() body: { enabled?: unknown },
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    const project = await this.projectsService.findOne(projectId, user?.sub);
+    if (typeof body?.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
+    return this.usersTable().setEnabled(project.id, body.enabled);
+  }
+
+  /** Copies every user of the realm into `auth.users` now (also runs hourly while on). */
+  @Post('users-table/backfill')
+  async backfillUsersTable(@Param('projectId') projectId: string, @CurrentUser() user?: JwtPayload) {
+    const project = await this.projectsService.findOne(projectId, user?.sub);
+    const status = await this.usersTable().status(project.id);
+    if (!status.enabled) throw new BadRequestException('Turn the auth.users table on first');
+    return this.usersTable().backfill(project.id);
+  }
 
   @Get()
   async getRealmInfo(

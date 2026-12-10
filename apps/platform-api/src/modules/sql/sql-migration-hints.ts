@@ -124,7 +124,7 @@ export function migrationErrorHint(err: { code?: string; message?: string }): st
   }
   // relation "auth.users" does not exist / referenced relation "users" is not a table
   if (err?.code === '42P01' && /"auth\.users"/i.test(message)) {
-    return "This project's users live in its auth service, not in an auth.users table. Drop the REFERENCES auth.users(id) clause and keep the column as uuid NOT NULL DEFAULT auth.uid(); see the import checklist in the security docs.";
+    return "This project's users live in its auth service, so there is no auth.users table until you turn one on: PUT /api/projects/:projectId/auth/users-table with {\"enabled\": true} keeps a read-only copy of the users there (foreign keys and sign-up triggers work against it). Otherwise drop the REFERENCES auth.users(id) clause and keep the column as uuid NOT NULL DEFAULT auth.uid().";
   }
   return null;
 }

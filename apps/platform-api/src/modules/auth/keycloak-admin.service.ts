@@ -274,6 +274,29 @@ export class KeycloakAdminService implements OnModuleInit {
   constructor(private readonly config: ConfigService) {}
 
   /**
+   * Who wants to hear about a realm user being created, changed or deleted through this
+   * service (#328: the per-project `auth.users` copy). Listeners run after the change
+   * succeeded, never block it and never make it fail.
+   */
+  private readonly realmUserListeners: Array<(realm: string, userId: string, kind: 'upsert' | 'delete') => void> = [];
+
+  onRealmUserChanged(listener: (realm: string, userId: string, kind: 'upsert' | 'delete') => void): void {
+    this.realmUserListeners.push(listener);
+  }
+
+  /** Tells the listeners; also called after a sign-in that may have created the user (social login). */
+  realmUserChanged(realm: string, userId: string | undefined | null, kind: 'upsert' | 'delete'): void {
+    if (!userId || !realm || this.realmUserListeners.length === 0) return;
+    for (const listener of this.realmUserListeners) {
+      try {
+        listener(realm, userId, kind);
+      } catch (err: any) {
+        this.logger.warn(`Realm user listener failed: ${err?.message ?? err}`);
+      }
+    }
+  }
+
+  /**
    * Retry an async operation with exponential backoff.
    * Retries on network errors / 5xx responses (transient); throws immediately on 4xx (permanent).
    */
@@ -1643,7 +1666,9 @@ export class KeycloakAdminService implements OnModuleInit {
     });
 
     this.logger.log(`User "${data.email}" created in realm "${realmName}"`);
-    return { message: `User created in realm`, id: (created as { id?: string } | undefined)?.id ?? data.id };
+    const createdId = (created as { id?: string } | undefined)?.id ?? data.id;
+    this.realmUserChanged(realmName, createdId, 'upsert');
+    return { message: `User created in realm`, id: createdId };
   }
 
   async createProjectUser(
@@ -1696,6 +1721,7 @@ export class KeycloakAdminService implements OnModuleInit {
     });
 
     this.logger.log(`Project user "${data.email}" created in realm "${realmName}" (${id})`);
+    this.realmUserChanged(realmName, id, 'upsert');
     return id;
   }
 
@@ -1761,6 +1787,7 @@ export class KeycloakAdminService implements OnModuleInit {
       { realm: realmName, id: userId },
       { ...KeycloakAdminService.profileFields(current), attributes: merged },
     );
+    this.realmUserChanged(realmName, userId, 'upsert');
   }
 
   /** The JSON document in a user attribute, or `{}` when absent or unparsable. */
@@ -1824,6 +1851,7 @@ export class KeycloakAdminService implements OnModuleInit {
         },
       },
     );
+    this.realmUserChanged(realmName, userId, 'upsert');
     return { app_metadata, user_metadata };
   }
 
@@ -1932,6 +1960,7 @@ export class KeycloakAdminService implements OnModuleInit {
     await this.ensureAuth();
     await this.client.users.del({ realm: realmName, id: userId });
     this.logger.log(`User "${userId}" deleted from realm "${realmName}"`);
+    this.realmUserChanged(realmName, userId, 'delete');
     return { message: 'User deleted' };
   }
 
@@ -1988,6 +2017,7 @@ export class KeycloakAdminService implements OnModuleInit {
       { emailVerified: true },
     );
     this.logger.log(`Email verified for user ${userId} in realm "${realmName}"`);
+    this.realmUserChanged(realmName, userId, 'upsert');
   }
 
   /**
@@ -2212,6 +2242,7 @@ export class KeycloakAdminService implements OnModuleInit {
       throw err;
     }
     this.logger.log(`User ${userId} updated in realm "${realmName}"`);
+    this.realmUserChanged(realmName, userId, 'upsert');
   }
 
   async updateRealmUserEmail(realmName: string, userId: string, newEmail: string) {
@@ -2224,6 +2255,7 @@ export class KeycloakAdminService implements OnModuleInit {
       { username: newEmail, email: newEmail, emailVerified: true },
     );
     this.logger.log(`Email changed for user ${userId} in realm "${realmName}" to "${newEmail}"`);
+    this.realmUserChanged(realmName, userId, 'upsert');
   }
 
   // ── Anonymous end users ──
@@ -2306,6 +2338,7 @@ export class KeycloakAdminService implements OnModuleInit {
       credentials: [{ type: 'password', value: password, temporary: false }],
     });
     this.logger.log(`Anonymous user "${username}" created in realm "${realmName}" (${id})`);
+    this.realmUserChanged(realmName, id, 'upsert');
     return id;
   }
 
@@ -2362,6 +2395,7 @@ export class KeycloakAdminService implements OnModuleInit {
       credential: { type: 'password', value: data.password, temporary: false },
     });
     this.logger.log(`Anonymous user ${userId} in realm "${realmName}" converted to "${data.email}"`);
+    this.realmUserChanged(realmName, userId, 'upsert');
   }
 
   /**
@@ -2392,6 +2426,7 @@ export class KeycloakAdminService implements OnModuleInit {
         try {
           await this.client.users.del({ realm: realmName, id: u.id! });
           deleted++;
+          this.realmUserChanged(realmName, u.id, 'delete');
         } catch (err: any) {
           this.logger.warn(`Could not delete anonymous user ${u.id}: ${err?.message ?? err}`);
         }
@@ -2448,13 +2483,16 @@ export class KeycloakAdminService implements OnModuleInit {
       realm: realmName,
       rep: { ifResourceExists: 'SKIP', users: users.map((u) => ({ ...u, requiredActions: [] })) },
     });
-    return (res?.results ?? [])
+    const results = (res?.results ?? [])
       .filter((r) => r.resourceType === 'USER')
       .map((r) => ({
-        action: r.action === 'ADDED' ? 'ADDED' : 'SKIPPED',
+        action: (r.action === 'ADDED' ? 'ADDED' : 'SKIPPED') as ImportedRealmUserResult['action'],
         username: r.resourceName,
         id: r.id,
       }));
+    // No per-user notification: an import adds thousands at once. The auth.users copy
+    // (#328) picks them up with its hourly reconcile or a backfill on request.
+    return results;
   }
 
   // ── Platform user operations ──

@@ -324,6 +324,13 @@ model Project {
   /// mappers. Off by default; a ROOT turns it on per project
   /// (`PATCH /api/admin/console/projects/:id/supabase-compat`).
   supabaseCompat    Boolean             @default(false) @map("supabase_compat")
+  /// #328: keep a read-only copy of the project's end users (its Keycloak realm) in
+  /// `auth.users` in the project database, so foreign keys, triggers and policies written
+  /// against Supabase's table work. Off by default; the project turns it on
+  /// (`PUT /api/projects/:id/auth/users-table`).
+  authUsersSync      Boolean            @default(false) @map("auth_users_sync")
+  /// When the last full copy (backfill or hourly reconcile) of the realm's users finished.
+  authUsersSyncedAt  DateTime?          @map("auth_users_synced_at")
   /// Where the project's data lives. `eu-central` (Germany) is the only region today.
   region             String             @default("eu-central") @map("region")
   /// Compute size chosen at creation: `shared` (the shared PostgreSQL server) or a

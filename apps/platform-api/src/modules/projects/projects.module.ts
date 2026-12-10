@@ -62,6 +62,8 @@ import { BackupVerificationService } from './backups/backup-verification.service
 import { ProjectBackupsController } from './backups/project-backups.controller';
 import { ProjectBranchService } from './branches/project-branch.service';
 import { ProjectBranchesController } from './branches/project-branches.controller';
+import { ProjectAuthUsersService } from './project-auth-users.service';
+import { ProjectDbModule } from '../project-db/project-db.module';
 
 @Module({
   imports: [
@@ -72,6 +74,7 @@ import { ProjectBranchesController } from './branches/project-branches.controlle
     StorageModule,
     ProjectActivityModule,
     PlatformAlertsModule,
+    ProjectDbModule,
   ],
   controllers: [
     ProjectsController,
@@ -133,6 +136,7 @@ import { ProjectBranchesController } from './branches/project-branches.controlle
     BackupOffsiteService,
     BackupVerificationService,
     ProjectBranchService,
+    ProjectAuthUsersService,
   ],
   exports: [ProjectsService, ProjectDataService, CollectionService, ProjectDatabaseService, ProjectSleepService],
 })

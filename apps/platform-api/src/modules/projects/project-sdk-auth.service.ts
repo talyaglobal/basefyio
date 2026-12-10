@@ -966,6 +966,9 @@ export class ProjectSdkAuthService {
     }
 
     this.mau?.recordFromAccessToken(project.keycloakRealm, tokens.accessToken);
+    // A first social sign-in creates the user inside Keycloak, out of the platform's sight:
+    // the auth.users copy (#328, when the project turned it on) hears about it here.
+    if (typeof claims.sub === 'string') this.keycloak.realmUserChanged?.(project.keycloakRealm, claims.sub, 'upsert');
     return { ok: true, ...tokens, redirectTo, appState, ...extras };
   }
 
