@@ -20,6 +20,7 @@ import { ProjectActivityKind, ProjectActivityService } from '../projects/project
 import { StorageService } from './storage.service';
 import { MINIO_ADMIN, MinioAdmin, MinioAdminError } from './minio-admin.client';
 import { GrantResult, computeGrantSet, s3KeyPolicy, s3KeyPolicyName } from './s3-key-policy';
+import { ProjectHoldFields, isProjectHeld } from '../../common/project-hold';
 
 const UPPER_DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -39,6 +40,15 @@ export function randomString(alphabet: string, length: number): string {
 
 /** Status values under which a project's keys keep working. A paused (sleeping) project's files stay reachable. */
 const SERVING = new Set(['ACTIVE', 'PAUSED']);
+
+/**
+ * True when the project's S3 keys may reach its buckets. A sleeping project's files stay
+ * reachable; a project a team member deactivated (#314) does not, so its keys get the
+ * deny-only policy until it is activated again.
+ */
+export function s3KeysServe(project: ProjectHoldFields): boolean {
+  return SERVING.has(project.status) && !isProjectHeld(project);
+}
 
 export interface S3BucketRef {
   /** The dashboard name, when the physical name is under the project's prefix. */
@@ -135,7 +145,7 @@ export class S3KeysService implements OnModuleInit {
     return `${ssl ? 'https' : 'http'}://${host}${port === defaultPort ? '' : `:${port}`}`;
   }
 
-  private unavailableReason(project: { id: string; slug: string; storageAuthz: string; status: string }): string | null {
+  private unavailableReason(project: { id: string; slug: string; storageAuthz: string; status: string; deactivatedAt?: Date | null }): string | null {
     if (!this.enabled) return 'S3 access keys are not enabled on this server.';
     if (this.storage.driver !== 'minio') return 'S3 access keys need the bundled MinIO object store.';
     const allow = String(this.config.get('storage.s3Keys.projects') || '')
@@ -146,6 +156,7 @@ export class S3KeysService implements OnModuleInit {
       return 'S3 access keys are not enabled for this project.';
     }
     if (!SERVING.has(project.status)) return 'The project is not active.';
+    if (!s3KeysServe(project)) return 'The project is deactivated. Activate it to use S3 access keys.';
     if (project.storageAuthz === 'rls') {
       return "This project authorises storage with database policies (storageAuthz 'rls'); an S3 key would write around them.";
     }
@@ -302,7 +313,7 @@ export class S3KeysService implements OnModuleInit {
     const ids = [...new Set(keys.map((k) => k.projectId))];
     const projects = await this.prisma.project.findMany({
       where: { id: { in: ids } },
-      select: { id: true, slug: true, storagePrefix: true, status: true, storageAuthz: true, teamId: true },
+      select: { id: true, slug: true, storagePrefix: true, status: true, deactivatedAt: true, storageAuthz: true, teamId: true },
     });
     const byId = new Map(projects.map((p) => [p.id, p]));
     let removed = 0;
@@ -334,7 +345,7 @@ export class S3KeysService implements OnModuleInit {
 
   /** Compute the grant set, record unambiguous owners, write the policy. */
   private async writePolicy(
-    project: { id: string; slug: string; storagePrefix: string | null; status: string },
+    project: { id: string; slug: string; storagePrefix: string | null; status: string; deactivatedAt?: Date | null },
     excludePhysical?: string,
   ): Promise<GrantResult> {
     const grant = await this.grantFor(project);
@@ -344,7 +355,7 @@ export class S3KeysService implements OnModuleInit {
         skipDuplicates: true,
       });
     }
-    const buckets = SERVING.has(project.status) ? grant.granted.filter((b) => b !== excludePhysical) : [];
+    const buckets = s3KeysServe(project) ? grant.granted.filter((b) => b !== excludePhysical) : [];
     await this.admin.putPolicy(s3KeyPolicyName(project.id), s3KeyPolicy(buckets));
     return { ...grant, granted: buckets };
   }
@@ -389,14 +400,14 @@ export class S3KeysService implements OnModuleInit {
   private loadProject(projectId: string) {
     return this.prisma.project.findUnique({
       where: { id: projectId },
-      select: { id: true, slug: true, storagePrefix: true, status: true, storageAuthz: true, teamId: true },
+      select: { id: true, slug: true, storagePrefix: true, status: true, deactivatedAt: true, storageAuthz: true, teamId: true },
     });
   }
 
   private async access(projectId: string, userId: string, manage = false) {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { not: 'DELETED' } },
-      select: { id: true, slug: true, storagePrefix: true, status: true, storageAuthz: true, teamId: true },
+      select: { id: true, slug: true, storagePrefix: true, status: true, deactivatedAt: true, storageAuthz: true, teamId: true },
     });
     if (!project) throw new NotFoundException('Project not found');
     const member = project.teamId

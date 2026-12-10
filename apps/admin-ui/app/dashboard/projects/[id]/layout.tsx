@@ -300,7 +300,7 @@ export default function ProjectLayout({
   // for this browser session, and the status badge on the overview offers the
   // same choice whenever they are ready.
   const offerWake = useCallback(
-    async (name: string) => {
+    async (name: string, byMember = false) => {
       const key = `basefyio_sleep_prompt:${id}`;
       try {
         if (sessionStorage.getItem(key)) return;
@@ -309,7 +309,9 @@ export default function ProjectLayout({
       }
       const yes = await confirmDialog({
         title: 'This project is deactivated',
-        description: `"${name}" had no requests for a while, so it was deactivated. Nothing was deleted. Do you want to activate it now?`,
+        description: byMember
+          ? `A team member deactivated "${name}". Its API, sign-in, storage and realtime answer nothing until it is activated. Nothing was deleted. Do you want to activate it now?`
+          : `"${name}" had no requests for a while, so it was deactivated. Nothing was deleted. Do you want to activate it now?`,
         confirmText: 'Yes, activate it',
         cancelText: 'No, not now',
       });
@@ -342,7 +344,7 @@ export default function ProjectLayout({
       try {
         const proj = await api.projects.get(id);
         if (!cancelled) setProject(proj);
-        if (!cancelled && proj.status === 'PAUSED') void offerWake(proj.name);
+        if (!cancelled && proj.status === 'PAUSED') void offerWake(proj.name, !!proj.deactivatedAt);
       } catch (err) {
         console.error('[ProjectLayout] Failed to load project:', id, err);
         try {

@@ -150,6 +150,8 @@ export interface Project {
   /** Null while the project is being set up (async create, #331). */
   anonKey: string;
   status: 'ACTIVE' | 'PAUSED' | 'DELETED' | 'PROVISIONING' | 'FAILED';
+  /** Set when a team member deactivated it (PAUSED as a hold, #314); null when merely asleep. */
+  deactivatedAt?: string | null;
   /** Setup progress while PROVISIONING or FAILED; null otherwise (absent on older API). */
   provisioning?: ProjectProvisioning | null;
   /** Database model chosen in the New Project wizard. */

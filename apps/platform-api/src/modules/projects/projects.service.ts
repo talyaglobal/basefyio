@@ -2707,9 +2707,10 @@ export class ProjectsService implements OnApplicationBootstrap {
   /**
    * Deactivate a project on request: the same state the idle sweep produces,
    * chosen deliberately. Its API answers nothing and its users cannot sign in
-   * until it is activated again; nothing is deleted, the plan slot stays
-   * taken, and a request carrying its key activates it again — a pause, not
-   * a lock. No notice is sent: the person asking is the one who would get it.
+   * until it is activated again; nothing is deleted and the plan slot stays
+   * taken. Unlike the idle sweep's sleep, a request carrying its key does not
+   * wake it (#314): deactivatedAt makes it a hold that only a team member's
+   * activation lifts. No notice is sent: the person asking is the one who would get it.
    */
   async sleep(id: string, userId: string) {
     const project = await this.findOne(id, userId);
@@ -2767,8 +2768,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       kind: ProjectActivityKind.PROJECT_UPDATED,
       title: 'Project deactivated',
       detail:
-        'A team member deactivated it from the dashboard. Its API stops answering until it is activated; ' +
-        'nothing is deleted, and a request carrying its key activates it again.',
+        'A team member deactivated it from the dashboard. Its API, sign-in, storage and realtime stop answering ' +
+        'until a team member activates it again; nothing is deleted.',
     });
 
     {

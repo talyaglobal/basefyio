@@ -3,7 +3,7 @@ jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 import { BadGatewayException, ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { MinioAdmin, MinioAdminError } from './minio-admin.client';
 import { computeGrantSet, s3KeyPolicy } from './s3-key-policy';
-import { S3KeysService, randomString } from './s3-keys.service';
+import { S3KeysService, randomString, s3KeysServe } from './s3-keys.service';
 
 beforeAll(() => {
   jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
@@ -341,6 +341,34 @@ describe('S3KeysService', () => {
     expect(admin.users.has(k1.accessKeyId)).toBe(false);
     expect(keys.find((k) => k.id === k1.id).revokedBy).toBe('system:project-deleted');
     expect(admin.reach(k2.accessKeyId)).toEqual([]);
+  });
+
+  it('sweeps a project a team member deactivated (PAUSED + deactivatedAt) onto deny-only, and back when activated (#314)', async () => {
+    const projects: any[] = [{ ...P1 }];
+    const { svc, admin } = build({ projects, buckets: ['bf-a-docs'] });
+    const k = await svc.create('p1', 'u1', 'ci');
+    expect(admin.reach(k.accessKeyId)).toEqual(['bf-a-docs']);
+    // The idle sweep's sleep keeps files reachable.
+    Object.assign(projects[0], { status: 'PAUSED', deactivatedAt: null });
+    await svc.sweep();
+    expect(admin.reach(k.accessKeyId)).toEqual(['bf-a-docs']);
+    // A deliberate deactivation closes the S3 keys too.
+    Object.assign(projects[0], { status: 'PAUSED', deactivatedAt: new Date() });
+    await svc.sweep();
+    expect(admin.reach(k.accessKeyId)).toEqual([]);
+    expect((await svc.info('p1', 'u1')).unavailableReason).toMatch(/deactivated/);
+    await expect(svc.create('p1', 'u1', 'two')).rejects.toThrow(/deactivated/);
+    Object.assign(projects[0], { status: 'ACTIVE', deactivatedAt: null });
+    await svc.sweep();
+    expect(admin.reach(k.accessKeyId)).toEqual(['bf-a-docs']);
+  });
+
+  it('s3KeysServe: active and sleeping serve, held/deactivated/deleted do not', () => {
+    expect(s3KeysServe({ status: 'ACTIVE' })).toBe(true);
+    expect(s3KeysServe({ status: 'PAUSED', deactivatedAt: null })).toBe(true);
+    expect(s3KeysServe({ status: 'PAUSED', deactivatedAt: new Date() })).toBe(false);
+    expect(s3KeysServe({ status: 'DEACTIVATED' })).toBe(false);
+    expect(s3KeysServe({ status: 'DELETED' })).toBe(false);
   });
 
   it('reports buckets it will not grant, with the reason', async () => {
