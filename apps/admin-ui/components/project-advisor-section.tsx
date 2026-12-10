@@ -23,6 +23,7 @@ import {
 import { cn, projectStatusLabel } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
 import { api } from '@/lib/api';
+import { userTableSnapshot } from '@/lib/user-tables';
 
 type AdvisorCategory = 'SECURITY' | 'PERFORMANCE' | 'DATABASE' | 'AUTH' | 'INTEGRATIONS';
 
@@ -95,7 +96,7 @@ export function buildAdvisorItems(
       id: 'state-deactivated',
       category: 'PERFORMANCE',
       title: 'Project is deactivated',
-      body: 'Database and API access may be limited until the project is active again.',
+      body: 'Its API, sign-in, storage and realtime do not answer until it is activated again.',
     });
   }
 
@@ -228,10 +229,7 @@ export function ProjectAdvisorSection({
       .tables(project.id)
       .then((t) => {
         if (cancelled) return;
-        setLiveTables({
-          count: t.length,
-          rows: t.reduce((sum, x) => sum + Math.max(0, Number(x.rowCount) || 0), 0),
-        });
+        setLiveTables(userTableSnapshot(t));
       })
       .catch(() => {
         if (!cancelled) setLiveTables(null);
@@ -313,7 +311,7 @@ export function ProjectAdvisorSection({
           </p>
           <p className="mt-1.5 text-sm font-medium">
             {liveTables
-              ? `${liveTables.count.toLocaleString('en-US')} tables · ~${liveTables.rows.toLocaleString('en-US')} rows`
+              ? `${liveTables.count.toLocaleString('en-US')} ${liveTables.count === 1 ? 'table' : 'tables'} · ~${liveTables.rows.toLocaleString('en-US')} rows`
               : '—'}
           </p>
           {importLog && (

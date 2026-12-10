@@ -1,5 +1,6 @@
 'use client';
 
+import { sectionTitle } from '@/lib/section-title';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -112,19 +113,6 @@ export function useInviteCount() {
   return useContext(DashboardContext).inviteCount;
 }
 
-// Tab and history titles per dashboard section (the pages are client components, so no per-page metadata).
-const SECTION_TITLES: Record<string, string> = {
-  '/dashboard': 'Overview',
-  '/dashboard/projects': 'Projects',
-  '/dashboard/team': 'Team',
-  '/dashboard/billing': 'Billing',
-  '/dashboard/account': 'Account',
-  '/dashboard/profile': 'Profile',
-  '/dashboard/feedbacks': 'Feedback',
-  '/dashboard/changelog': "What's new",
-  '/dashboard/blueprints': 'Blueprints',
-  '/dashboard/admin': 'Admin',
-};
 
 export default function DashboardLayout({
   children,
@@ -186,8 +174,8 @@ export default function DashboardLayout({
     pathname !== '/dashboard/projects';
 
   useEffect(() => {
-    const section = Object.keys(SECTION_TITLES).filter((k) => pathname === k || pathname.startsWith(k + '/')).sort((a, b) => b.length - a.length)[0];
-    if (section && !pathname.startsWith('/dashboard/changelog/')) document.title = `${SECTION_TITLES[section]} | basefyio`;
+    const title = sectionTitle(pathname);
+    if (title) document.title = `${title} | basefyio`;
   }, [pathname]);
 
   useEffect(() => {
