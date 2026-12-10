@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { friendlyError } from '@/lib/network-error';
 import { friendlyDbError } from '@/lib/db-error';
 import { columnWidth } from '@/lib/column-widths';
+import { defaultTable, tableFromKey } from '@/lib/table-key';
 import { clampCell, nextCell, type CellPos } from '@/lib/grid-keys';
 import type { RlsPolicyTable } from '@/lib/rls-policies';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
@@ -726,7 +727,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const tableRef = (key: string | null): { schema?: string; name: string } | null => {
     if (!key) return null;
     const t = tables.find((x) => sqlKeyOf(x) === key) ?? tables.find((x) => x.name === key && x.schema === 'public');
-    return t ? { schema: t.schema, name: t.name } : { name: key };
+    return t ? { schema: t.schema, name: t.name } : tableFromKey(key);
   };
   const schemaFor = (key: string | null): string | undefined => tableRef(key)?.schema;
   /** The bare table name the API expects for a sidebar key. */
@@ -988,9 +989,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         setOpenTabs((prev) => prev.map(normalize).filter(validKey));
       }
 
-      // Prefer a public table to open first; collections live in the nosql schema and are listed as collections.
-      const sqlTables = result.filter((t) => t.schema !== 'nosql');
-      const firstSql = sqlTables.find((t) => t.schema === 'public') ?? sqlTables[0];
+      // Prefer a public table to open first; platform tables (storage.buckets, auth.users) are not opened unasked.
+      const firstSql = defaultTable(result);
       const firstAvailable =
         firstSql
           ? keyOf('sql', sqlKeyOf(firstSql))
