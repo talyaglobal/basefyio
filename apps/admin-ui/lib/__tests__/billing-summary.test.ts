@@ -125,3 +125,26 @@ describe('billingEntry', () => {
     expect(isBillingActionQuery(new URLSearchParams('feedback=compose'))).toBe(false);
   });
 });
+
+describe('Grandfathered organizations', () => {
+  const legacy: SummarySubscription = { plan: { name: 'legacy', displayName: 'Legacy', priceMonthly: 0 } };
+
+  it('shows this period\'s project costs as outstanding and says how much of it that is', () => {
+    const s = summarizeBilling(orgs, {
+      a: { ...ok([], legacy), state: 'ok', usage: 1234 } as OrgBillingResult,
+      b: ok([invoice('i', { status: 'open', amountDue: 100, amountPaid: 0 })]),
+    });
+    expect(s.rows[0].outstanding).toEqual([{ currency: 'usd', amount: 1234 }]);
+    expect(s.rows[0].usage).toBe(1234);
+    expect(s.rows[1].usage).toBe(0);
+    expect(s.totals[0].outstanding).toBe(1334);
+    expect(s.totals[0].invoiced).toBe(100);
+    expect(s.usage).toBe(1234);
+  });
+
+  it('adds no usage to a plan that is billed', () => {
+    const s = summarizeBilling([orgs[0]], { a: { ...ok(), usage: 999 } as OrgBillingResult });
+    expect(s.rows[0].outstanding).toEqual([]);
+    expect(s.usage).toBe(0);
+  });
+});

@@ -71,7 +71,13 @@ export interface SummaryInvoice {
 
 export type OrgBillingResult =
   | { state: 'loading' }
-  | { state: 'ok'; subscription: SummarySubscription; invoices: SummaryInvoice[] }
+  | {
+      state: 'ok';
+      subscription: SummarySubscription;
+      invoices: SummaryInvoice[];
+      /** Grandfathered only: this period's project costs so far, in cents. */
+      usage?: number;
+    }
   | { state: 'no-access' }
   | { state: 'failed' };
 
@@ -101,6 +107,8 @@ export interface SummaryRow<O> {
   state: OrgBillingResult['state'];
   planLabel: string | null;
   outstanding: Money[];
+  /** The part of `outstanding` that is usage on a Grandfathered plan, not on any invoice. */
+  usage: number;
   /** Something the owner has to act on, on the organization's own page. */
   attention: 'suspended' | 'payment-failed' | 'no-payment-method' | null;
 }
@@ -117,6 +125,8 @@ export interface BillingSummary<O> {
   truncated: number;
   /** False while any organization the user may read is missing, in whole or in part. */
   complete: boolean;
+  /** Usage on Grandfathered plans included in the USD outstanding total, in cents. */
+  usage: number;
 }
 
 const currencyOf = (inv: SummaryInvoice) => (inv.currency || PLAN_CURRENCY).toLowerCase();
@@ -142,6 +152,9 @@ function renewalDebt(sub: SummarySubscription): number {
   if (sub.pendingPlanId && (sub.pendingAmountDue ?? 0) > 0) return 0;
   return monthlyCost(sub);
 }
+
+/** Grandfathered organizations are not invoiced: what they owe is shown from their project costs. */
+export const isGrandfathered = (sub: SummarySubscription) => sub.plan?.name === 'legacy';
 
 /** The billing page's label rule: the internal legacy plan reads "Grandfathered". */
 function planLabel(sub: SummarySubscription): string {
@@ -171,13 +184,15 @@ export function summarizeBilling<O extends { id: string }>(
   const invoices: BillingSummary<O>['invoices'] = [];
   const count = { loaded: 0, loading: 0, failed: 0, noAccess: 0, truncated: 0 };
 
+  let usageTotal = 0;
+
   const rows = organizations.map((organization): SummaryRow<O> => {
     const result = results[organization.id] ?? { state: 'loading' };
     if (result.state !== 'ok') {
       if (result.state === 'loading') count.loading++;
       else if (result.state === 'failed') count.failed++;
       else count.noAccess++;
-      return { organization, state: result.state, planLabel: null, outstanding: [], attention: null };
+      return { organization, state: result.state, planLabel: null, outstanding: [], usage: 0, attention: null };
     }
     count.loaded++;
     if (result.invoices.length >= INVOICE_PAGE_LIMIT) count.truncated++;
@@ -202,12 +217,16 @@ export function summarizeBilling<O extends { id: string }>(
       if (UNPAID_STATUSES.includes(status)) owe(currencyOf(inv), inv.amountDue - inv.amountPaid);
     }
     owe(PLAN_CURRENCY, renewalDebt(result.subscription));
+    const usage = isGrandfathered(result.subscription) ? Math.max(result.usage ?? 0, 0) : 0;
+    owe(PLAN_CURRENCY, usage);
+    usageTotal += usage;
 
     return {
       organization,
       state: 'ok',
       planLabel: planLabel(result.subscription),
       outstanding: Array.from(owed, ([currency, amount]) => ({ currency, amount })).sort(byCurrency),
+      usage,
       attention: attention(result.subscription),
     };
   });
@@ -219,6 +238,7 @@ export function summarizeBilling<O extends { id: string }>(
     rows,
     invoices,
     ...count,
+    usage: usageTotal,
     complete: count.loading === 0 && count.failed === 0 && count.truncated === 0,
   };
 }

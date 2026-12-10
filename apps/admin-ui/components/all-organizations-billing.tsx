@@ -14,6 +14,7 @@ import {
   billingFailure,
   formatMoney,
   invoiceStatusLabel,
+  isGrandfathered,
   summarizeBilling,
   type OrgBillingResult,
   type SummaryRow,
@@ -35,7 +36,15 @@ async function loadOrganization(teamId: string): Promise<OrgBillingResult> {
     api.billing.invoices(teamId),
   ]);
   if (subscription.status === 'fulfilled' && invoices.status === 'fulfilled' && subscription.value) {
-    return { state: 'ok', subscription: subscription.value, invoices: invoices.value || [] };
+    const ok = { state: 'ok' as const, subscription: subscription.value, invoices: invoices.value || [] };
+    if (!isGrandfathered(subscription.value)) return ok;
+    // A failed cost read must not show as nothing owed.
+    try {
+      const costs = await api.billing.projectCosts(teamId);
+      return { ...ok, usage: Math.round(costs.totals.amountUsd * 100) };
+    } catch (err) {
+      return billingFailure([err]);
+    }
   }
   return billingFailure(
     [subscription, invoices].map((r) => (r.status === 'rejected' ? r.reason : null)),
@@ -152,7 +161,14 @@ export function AllOrganizationsBilling() {
       );
     }
     if (!row.outstanding.length) return formatMoney(0, 'usd');
-    return row.outstanding.map((m) => <div key={m.currency}>{formatMoney(m.amount, m.currency)}</div>);
+    return (
+      <>
+        {row.outstanding.map((m) => (
+          <div key={m.currency}>{formatMoney(m.amount, m.currency)}</div>
+        ))}
+        {row.usage > 0 && <div className="text-xs text-muted-foreground">usage, not invoiced</div>}
+      </>
+    );
   };
 
   const missing = [
@@ -220,6 +236,13 @@ export function AllOrganizationsBilling() {
             </StatStrip>
           </section>
         ))
+      )}
+
+      {summary.loading === 0 && summary.usage > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Outstanding includes {formatMoney(summary.usage, 'usd')} of project usage this period on Grandfathered
+          plans. It is not invoiced.
+        </p>
       )}
 
       {summary.noAccess > 0 && summary.loaded > 0 && (
