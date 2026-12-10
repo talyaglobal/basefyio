@@ -46,6 +46,7 @@ import { useActiveTeam } from '../layout';
 import { CreateProjectDialog } from '@/components/create-project-dialog';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Hint } from '@/components/ui/hint';
 import { Input } from '@/components/ui/input';
 import {
   ArrowLeft,
@@ -1119,11 +1120,13 @@ export default function ProjectsPage() {
               <List className="h-4 w-4" />
             </button>
           </div>
-          <Button asChild size="sm" className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
-            <Link href="/dashboard/blueprints" aria-label="Sheet to App" title="Turn an Excel or CSV file into database tables for a project" data-tour="projects-sheet-to-app">
-              <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">Sheet to App</span>
-            </Link>
-          </Button>
+          <Hint text="Turn an Excel or CSV file into database tables for a project">
+            <Button asChild size="sm" className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
+              <Link href="/dashboard/blueprints" aria-label="Sheet to App" data-tour="projects-sheet-to-app">
+                <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">Sheet to App</span>
+              </Link>
+            </Button>
+          </Hint>
           <Button onClick={() => setDialogOpen(true)} size="sm" className="bg-brand-gradient text-white border-0 hover:opacity-90" data-tour="projects-new">
             <Plus className="mr-1 h-3.5 w-3.5" /> New Project
           </Button>

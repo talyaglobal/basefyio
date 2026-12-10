@@ -21,6 +21,7 @@ import { useActiveTeam, useDashboard, useOrgNoun } from './layout';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Hint } from '@/components/ui/hint';
 import { CreateProjectDialog } from '@/components/create-project-dialog';
 import {
   ArrowRight,
@@ -337,12 +338,14 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
-            <Link prefetch={false} href="/dashboard/blueprints" title="Turn an Excel or CSV file into database tables for a project" data-tour="overview-sheet-to-app">
-              <FileSpreadsheet className="mr-2 h-4 w-4" />
-              Sheet to App
-            </Link>
-          </Button>
+          <Hint text="Turn an Excel or CSV file into database tables for a project">
+            <Button asChild className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
+              <Link prefetch={false} href="/dashboard/blueprints" data-tour="overview-sheet-to-app">
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Sheet to App
+              </Link>
+            </Button>
+          </Hint>
           <Button onClick={() => setDialogOpen(true)} data-tour="overview-new-project" className="bg-brand-gradient text-white border-0 hover:opacity-90">
             <Plus className="mr-2 h-4 w-4" />
             New Project
