@@ -1746,6 +1746,8 @@ export interface FlowAction {
   url?: string;
   headers?: Record<string, string>;
   body?: unknown;
+  /** http.request: longest the whole call may take, 1000 to 30000 ms (#165). */
+  timeoutMs?: number;
   /** sql.read: one read statement on the project's database (#165). */
   query?: string;
   continueOnError?: boolean;

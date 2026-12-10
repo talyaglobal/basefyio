@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
@@ -140,7 +141,9 @@ export class FlowsController {
     @Param('projectId') projectId: string,
     @Param('id') id: string,
     @CurrentUser() user?: JwtPayload,
+    @Query('limit') limit?: string,
+    @Query('before') before?: string,
   ) {
-    return this.flows.runs(projectId, id, user?.sub);
+    return this.flows.runs(projectId, id, user?.sub, { limit, before });
   }
 }

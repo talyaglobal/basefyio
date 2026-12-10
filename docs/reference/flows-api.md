@@ -23,7 +23,7 @@ HMAC-SHA256 — no API key needed.
 | POST | `/api/projects/:projectId/flows/:id/disable` | service | disable |
 | POST | `/api/projects/:projectId/flows/:id/trigger` | service | run now — body `{ "input": … }` optional → `{ runId, status }` |
 | POST | `/api/projects/:projectId/flows/:id/rotate-webhook-secret` | service | rotate the HMAC secret → `{ webhookSecret }` |
-| GET | `/api/projects/:projectId/flows/:id/runs` | service | the last 50 runs, newest first |
+| GET | `/api/projects/:projectId/flows/:id/runs` | service | runs, newest first: `?limit=` (1 to 100, default 50) and `?before=<runId>` for the next page |
 
 ## Webhook ingress
 
@@ -95,7 +95,8 @@ as `input` to the flow run.
 | `name` | required |
 | `trigger.type` | `manual`, `webhook` or `schedule` |
 | `trigger.cron` | required when `type` is `schedule`; standard 5-field cron |
-| `actions` | at least one; each `type` is `log` (`message`), `http.request` (`method`, `url`, `headers?`, `body?`) or `sql.read` (`query`) |
+| `actions` | at least one; each `type` is `log` (`message`), `http.request` (`method`, `url`, `headers?`, `body?`, `timeoutMs?`) or `sql.read` (`query`) |
+| `timeoutMs` | `http.request` only, optional: 1000 to 30000, the longest the whole call may take |
 | `continueOnError` | per action; otherwise a failing action stops the run |
 
 A webhook flow is assigned a random 32-byte HMAC secret on creation.
@@ -133,10 +134,12 @@ What a flow does not do (today, checked against `flows.service.ts`):
 - **Retry.** A failing run (an action fails without `continueOnError`) is retried once from the
   first action, after about 3 s (BullMQ `attempts: 2`, exponential backoff 3000 ms); `attempt`
   on the run says which try it is. Not configurable per flow or per action.
-- **HTTP.** `http.request` has a fixed 10 s timeout and follows no redirects (a 3xx counts as
-  success, below 400). No retry or backoff setting per action.
+- **HTTP.** Without `timeoutMs` a call is abandoned after 10 s without data (a response that keeps
+  streaming can take longer); with it the whole call is bounded and the step fails with
+  `timed out after <n> ms`. Redirects are not followed (a 3xx counts as success, below 400). No retry or
+  backoff setting per action.
 - **Triggers / actions.** Only `manual`, `webhook`, `schedule`; only `log`, `http.request`, `sql.read`
-  (read only: no write action). No per-flow timeout or redirect setting; run history is the last 50 runs.
+  (read only: no write action). No database-change trigger, per-flow timeout or redirect setting.
   The dashboard's Run button sends no input; `POST …/flows/:id/trigger` with `{ "input": … }` does.
 
 ## Example
@@ -167,7 +170,7 @@ curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW_ID/rotate-webhook-secret \
 
 | Status | When |
 |---|---|
-| 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request, sql.read`; `A sql.read action needs a query`; `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found …)`; `Forbidden SQL operation: …`; `http.request action requires a url`; `Template values ({{…}}) may be used in the URL path or query, not in its host`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
+| 400 | `name is required`; `trigger.type must be one of manual, webhook, schedule`; `at least one action is required`; `action.type must be one of log, http.request, sql.read`; `A sql.read action needs a query`; `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found …)`; `Forbidden SQL operation: …`; `http.request action requires a url`; `Template values ({{…}}) may be used in the URL path or query, not in its host`; `http.request timeoutMs must be a whole number from 1000 to 30000`; `"limit" must be between 1 and 100`; `"before" is not a run of this flow`; `Flow is disabled`; `Flow is not a webhook-triggered flow` |
 | 401 | Missing or invalid signature; timestamp outside the tolerance window; a replay of an accepted request |
 | 403 | anon key; not a member of the project's team |
 | 404 | `Flow not found` |

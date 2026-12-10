@@ -42,6 +42,19 @@ const MAX_FLOW_SQL_LENGTH = 10_000;
 /** Rows a sql.read step fetches and reports. */
 const FLOW_SQL_ROW_LIMIT = 100;
 
+/** http.request: inactivity timeout of a step that sets no timeoutMs. */
+const DEFAULT_HTTP_TIMEOUT_MS = 10_000;
+/** Bounds of a step's own timeoutMs: the upper one limits how long a step can hold a worker slot. */
+const MIN_HTTP_TIMEOUT_MS = 1_000;
+const MAX_HTTP_TIMEOUT_MS = 30_000;
+/** Runs per page of the run history. */
+const DEFAULT_RUNS_PAGE = 50;
+const MAX_RUNS_PAGE = 100;
+
+function isHttpTimeout(v: unknown): v is number {
+  return Number.isInteger(v) && (v as number) >= MIN_HTTP_TIMEOUT_MS && (v as number) <= MAX_HTTP_TIMEOUT_MS;
+}
+
 /**
  * Header keys that may carry secrets. Matched case-insensitively.
  * Values are replaced with "***" in read responses so callers cannot
@@ -181,6 +194,7 @@ export function normalizeFlowDefinition(dto: FlowDefinitionInput): FlowDefinitio
       url: String(a.url).trim(),
       ...(a.headers && typeof a.headers === 'object' ? { headers: a.headers } : {}),
       ...(a.body !== undefined ? { body: a.body } : {}),
+      ...(a.timeoutMs !== undefined && a.timeoutMs !== null ? { timeoutMs: a.timeoutMs } : {}),
       ...(a.continueOnError ? { continueOnError: true } : {}),
     };
   });
@@ -238,6 +252,11 @@ export class FlowsService {
         assertNoTemplateInOrigin(String(a.url));
         if (a.method !== undefined && !HTTP_METHODS.includes(String(a.method).toUpperCase())) {
           throw new BadRequestException(`http.request method must be one of ${HTTP_METHODS.join(', ')}`);
+        }
+        if (a.timeoutMs !== undefined && a.timeoutMs !== null && !isHttpTimeout(a.timeoutMs)) {
+          throw new BadRequestException(
+            `http.request timeoutMs must be a whole number from ${MIN_HTTP_TIMEOUT_MS} to ${MAX_HTTP_TIMEOUT_MS}`,
+          );
         }
         await assertSafeUrl(a.url);
       }
@@ -372,12 +391,29 @@ export class FlowsService {
     return { deleted: true };
   }
 
-  async runs(projectId: string, id: string, userId?: string) {
+  /**
+   * A page of the flow's runs, newest first. `before` is the id of the last run of the previous page;
+   * it must belong to this flow.
+   */
+  async runs(projectId: string, id: string, userId?: string, page: { limit?: string; before?: string } = {}) {
     await this.get(projectId, id, userId);
+    let take = DEFAULT_RUNS_PAGE;
+    if (page.limit !== undefined && page.limit !== '') {
+      take = /^\d+$/.test(page.limit) ? Number(page.limit) : 0;
+      if (take < 1 || take > MAX_RUNS_PAGE) {
+        throw new BadRequestException(`"limit" must be between 1 and ${MAX_RUNS_PAGE}`);
+      }
+    }
+    const where = { flowId: id, projectId };
+    if (page.before) {
+      const anchor = await this.prisma.flowRun.findFirst({ where: { ...where, id: page.before }, select: { id: true } });
+      if (!anchor) throw new BadRequestException('"before" is not a run of this flow');
+    }
     return this.prisma.flowRun.findMany({
-      where: { flowId: id, projectId },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take,
+      ...(page.before ? { cursor: { id: page.before }, skip: 1 } : {}),
     });
   }
 
@@ -638,13 +674,17 @@ export class FlowsService {
       } catch (e: any) {
         return { type: 'http.request', ok: false, detail: String(e?.message ?? e).slice(0, 200) };
       }
+      // A step's own timeout bounds the whole call; the default only bounds inactivity.
+      const ownTimeout = isHttpTimeout(action.timeoutMs) ? action.timeoutMs : undefined;
+      const deadline = ownTimeout ? AbortSignal.timeout(ownTimeout) : undefined;
       try {
         const res = await axios.request({
           method: action.method || 'POST',
           url,
           headers: ctx ? renderHeaders(action.headers, ctx) : action.headers,
           data: ctx ? renderBody(action.body, ctx) : action.body,
-          timeout: 10_000,
+          timeout: ownTimeout ?? DEFAULT_HTTP_TIMEOUT_MS,
+          ...(deadline ? { signal: deadline } : {}),
           // Do NOT follow redirects: a 3xx to a private/loopback host would
           // bypass the SSRF guard that only validated the original URL.
           maxRedirects: 0,
@@ -655,7 +695,9 @@ export class FlowsService {
         return {
           type: 'http.request',
           ok: false,
-          detail: (e instanceof Error ? e.message : String(e)).slice(0, 200),
+          detail: deadline?.aborted
+            ? `timed out after ${ownTimeout} ms`
+            : (e instanceof Error ? e.message : String(e)).slice(0, 200),
         };
       }
     }

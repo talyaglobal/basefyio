@@ -69,6 +69,9 @@ function blankAction(type: FlowActionType): FlowAction {
   return { type: 'http.request', method: 'POST', url: '' };
 }
 
+/** The page size of the run history the API returns by default. */
+const RUNS_PAGE = 50;
+
 function statusColor(status: string) {
   switch (status) {
     case 'success':
@@ -251,6 +254,8 @@ function FlowCard({
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [runs, setRuns] = useState<FlowRun[] | null>(null);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const triggerType = (flow.trigger?.type ?? 'manual') as FlowTriggerType;
   const nextRunAt = (flow as Flow & { nextRunAt?: string | null }).nextRunAt ?? null;
 
@@ -258,12 +263,28 @@ function FlowCard({
     try {
       const list = await api.flows.runs(projectId, flow.id);
       setRuns(list);
+      setHasOlder(list.length === RUNS_PAGE);
       return list;
     } catch (e: any) {
       toast.error(e?.message || 'Failed to load runs');
       return null;
     }
   }, [projectId, flow.id]);
+
+  const loadOlder = async () => {
+    const last = runs?.[runs.length - 1];
+    if (!last) return;
+    setLoadingOlder(true);
+    try {
+      const older = await api.flows.runs(projectId, flow.id, last.id);
+      setRuns((cur) => [...(cur ?? []), ...older]);
+      setHasOlder(older.length === RUNS_PAGE);
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to load older runs');
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   const toggleEnabled = async (enabled: boolean) => {
     setBusy(true);
@@ -414,6 +435,11 @@ function FlowCard({
                 {runs.map((r) => (
                   <RunRow key={r.id} run={r} />
                 ))}
+                {hasOlder && (
+                  <Button size="sm" variant="ghost" onClick={() => void loadOlder()} disabled={loadingOlder}>
+                    {loadingOlder && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />} Load older runs
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -492,6 +518,11 @@ function problemsOf(name: string, triggerType: FlowTriggerType, cron: string, ac
     if (a.type === 'log' && !a.message?.trim()) out.actions[i] = 'Enter the message to log.';
     if (a.type === 'http.request' && !/^https?:\/\/\S+$/i.test(a.url?.trim() ?? '')) out.actions[i] = 'Enter an http(s) URL.';
     if (a.type === 'sql.read' && !a.query?.trim()) out.actions[i] = 'Enter one SELECT statement.';
+    if (a.type === 'http.request' && a.timeoutMs !== undefined) {
+      if (!Number.isInteger(a.timeoutMs) || a.timeoutMs < 1000 || a.timeoutMs > 30000) {
+        out.actions[i] = 'The timeout is 1 to 30 seconds.';
+      }
+    }
   });
   return out;
 }
@@ -639,7 +670,8 @@ function FlowDialog({
               <code className="font-mono">{'{{steps.0.status}}'}</code> (an earlier step&apos;s <code>ok</code>,{' '}
               <code>status</code> or <code>detail</code>, counting from 0), <code className="font-mono">{'{{run.id}}'}</code>{' '}
               and <code className="font-mono">{'{{flow.name}}'}</code>; a missing value is empty. SQL queries take no
-              template values. An HTTP call waits up to 10 seconds and does not follow redirects; a failed run is retried
+              template values. An HTTP call gives up after 10 seconds without a response, or after the timeout you set
+              (1 to 30 seconds, for the whole call), and does not follow redirects; a failed run is retried
               once, from the first action, after about 3 seconds.
             </p>
             {touched && actions.length === 0 && <p className="text-xs text-red-600">Add at least one action.</p>}
@@ -713,6 +745,25 @@ function FlowDialog({
                       placeholder="https://example.com/webhook"
                     />
                   </div>
+                )}
+                {action.type === 'http.request' && (
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    Timeout (seconds)
+                    <Input
+                      type="number"
+                      min={1}
+                      max={30}
+                      className="h-8 w-24"
+                      placeholder="10"
+                      aria-label={`Timeout of action ${i + 1} in seconds`}
+                      value={action.timeoutMs === undefined ? '' : action.timeoutMs / 1000}
+                      onChange={(e) =>
+                        updateAction(i, {
+                          timeoutMs: e.target.value === '' ? undefined : Math.round(Number(e.target.value) * 1000),
+                        })
+                      }
+                    />
+                  </label>
                 )}
                 {err(problems.actions[i])}
               </div>

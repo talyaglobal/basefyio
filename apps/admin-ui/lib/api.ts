@@ -2588,8 +2588,9 @@ export const api = {
         body: JSON.stringify({ input }),
       });
     },
-    runs(projectId: string, id: string) {
-      return request<FlowRun[]>(`/projects/${projectId}/flows/${id}/runs`);
+    runs(projectId: string, id: string, before?: string) {
+      const qs = before ? `?before=${encodeURIComponent(before)}` : '';
+      return request<FlowRun[]>(`/projects/${projectId}/flows/${id}/runs${qs}`);
     },
     /** New secret for a webhook flow; shown once. */
     rotateWebhookSecret(projectId: string, id: string) {

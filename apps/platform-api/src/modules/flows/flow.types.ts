@@ -22,6 +22,11 @@ export interface FlowAction {
   headers?: Record<string, string>;
   body?: unknown;
   /**
+   * http.request: the longest the whole call may take, 1000 to 30000 ms. Without it the call keeps
+   * the default 10 s inactivity timeout (a response that keeps streaming is not cut).
+   */
+  timeoutMs?: number;
+  /**
    * sql.read: one SELECT / WITH / VALUES / TABLE / EXPLAIN statement, run against the
    * project's own database in a READ ONLY transaction that is rolled back, through the
    * same guard as the SQL editor (#165). At most 100 rows are reported.
