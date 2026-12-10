@@ -102,6 +102,10 @@ is only forgotten locally, so the logout never signs you out of the dashboard.
 | Linked project: `projectId`, `projectName`, `projectSlug`, `teamId`, `linkedAt` | `.basefyio/config.json` in the directory where you ran `init` or `link` | `init`, `link`; removed by `unlink` |
 | Project credentials | `.env` next to `.basefyio/` | `init`, `link`; edited by `secrets` |
 
+The account `config.json` holds your tokens, so the CLI writes it readable by you only (mode
+`0600`, folder `0700`) and tightens a file left by an older version to those modes the next time
+it starts. Windows keeps its own per-user folder permissions.
+
 Commands that need a project look for `.basefyio/` in the current directory and then in each
 parent directory, so they work from any subdirectory of a linked project. They read `.env` from
 the directory that holds `.basefyio/`.

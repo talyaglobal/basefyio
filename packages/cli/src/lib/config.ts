@@ -1,6 +1,7 @@
 import Conf from 'conf';
 import path from 'path';
 import fs from 'fs/promises';
+import { chmodSync, existsSync, mkdirSync } from 'fs';
 
 export interface UserConfig {
   apiUrl?: string;
@@ -19,10 +20,40 @@ export interface ProjectConfig {
   linkedAt?: string;
 }
 
-const userConfig = new Conf<UserConfig>({
+/**
+ * The user config holds the access and refresh tokens, so it is readable by
+ * its owner only: Conf writes it with mode 0600 (its default, 0666 minus the
+ * umask, left it world-readable on most Linux systems).
+ */
+export const USER_CONFIG_FILE_MODE = 0o600;
+export const USER_CONFIG_DIR_MODE = 0o700;
+
+export const USER_CONFIG_OPTIONS = {
   projectName: 'basefyio',
   configName: 'config',
-});
+  configFileMode: USER_CONFIG_FILE_MODE,
+} as const;
+
+/**
+ * Tightens a config file written by an older CLI (mode 0644/0666) to 0600 and
+ * its folder to 0700, creating the folder 0700 when it does not exist yet so
+ * Conf does not create it world-readable. Best effort: on a file system
+ * without POSIX modes (Windows) it changes nothing and never throws.
+ */
+export function hardenUserConfigPermissions(configPath: string): void {
+  if (process.platform === 'win32') return;
+  const dir = path.dirname(configPath);
+  try {
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: USER_CONFIG_DIR_MODE });
+    chmodSync(dir, USER_CONFIG_DIR_MODE);
+  } catch { /* best effort */ }
+  try {
+    if (existsSync(configPath)) chmodSync(configPath, USER_CONFIG_FILE_MODE);
+  } catch { /* best effort */ }
+}
+
+const userConfig = new Conf<UserConfig>(USER_CONFIG_OPTIONS);
+hardenUserConfigPermissions(userConfig.path);
 
 // Get current project directory
 export async function getProjectRoot(): Promise<string | null> {

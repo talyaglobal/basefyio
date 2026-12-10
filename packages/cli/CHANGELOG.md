@@ -2,6 +2,15 @@
 
 All notable changes to `basefyio-cli` are documented here.
 
+## Unreleased
+
+### Security
+
+- **The account config is readable by you only.** `config.json`, which holds the access and
+  refresh tokens, was written with the default mode (world-readable on most Linux systems). It
+  is now written `0600` in a `0700` folder, and a file left by an older version is tightened the
+  next time the CLI starts.
+
 ## 2.4.3
 
 ### Changed

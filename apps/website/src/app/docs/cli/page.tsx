@@ -45,7 +45,9 @@ export default function CliDocs() {
 # Custom API URL
 basefyio login --api-url https://api.your-domain.com`}</code></pre>
       <p>
-        Credentials are stored in <code>~/.basefyio/config.json</code>. Run{" "}
+        Credentials are stored in <code>config.json</code> in your OS config folder for{" "}
+        <code>basefyio-nodejs</code> (<code>~/.config/basefyio-nodejs/</code> on Linux), readable
+        by you only. Run{" "}
         <code>basefyio login</code> again at any time to switch accounts.
       </p>
       <p>
@@ -237,7 +239,8 @@ basefyio storage revoke-key <keyId> [--force]`}</code></pre>
       <h2>Configuration</h2>
       <p>
         The CLI stores configuration in <code>.basefyio</code> in your project
-        directory and credentials in <code>~/.basefyio/config.json</code>.
+        directory and credentials in <code>config.json</code> in your OS config folder for{" "}
+        <code>basefyio-nodejs</code>, written with mode <code>0600</code>.
       </p>
       <pre><code>{`# .basefyio (project config)
 {
