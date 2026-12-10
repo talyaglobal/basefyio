@@ -546,7 +546,7 @@ export class PlatformStatusService {
       this.prisma.platformAlert.findMany({
         orderBy: { occurredAt: 'desc' },
         take: 30,
-        select: { id: true, source: true, kind: true, severity: true, title: true, occurredAt: true },
+        select: { id: true, source: true, kind: true, severity: true, title: true, metadata: true, occurredAt: true },
       }),
       this.canaryConfig(),
       this.subscriptions.counts(),

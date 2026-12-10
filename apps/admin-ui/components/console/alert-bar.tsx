@@ -5,6 +5,7 @@ import { AlertTriangle, Check, ChevronDown } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { ConsoleAlertFeed } from '@/lib/console-alert-types';
 import { timeAgo } from '@/components/console/format';
+import { AlertProjectLinks } from '@/components/console/alert-project-links';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
 
@@ -120,6 +121,7 @@ export function ConsoleAlertBar() {
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold">{a.title}</div>
                     {a.detail && <div className="text-sm text-muted-foreground">{a.detail}</div>}
+                    <AlertProjectLinks metadata={a.metadata} />
                     <div className="mt-1 text-xs text-muted-foreground" title={a.occurredAt}>
                       {formatDateTime(a.occurredAt)}{' '}
                       · {timeAgo(a.occurredAt)} ·{' '}

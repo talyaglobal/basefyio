@@ -85,7 +85,7 @@ export interface ConsoleStatus extends PublicStatus {
   errorRatePct: number | null;
   deploys: Array<{ id: string; imageTag: string; startedAt: string; note: string | null }>;
   probes: ProbeDetailRow[];
-  events: Array<{ id: string; source: string; kind: string; severity: string; title: string; occurredAt: string }>;
+  events: Array<{ id: string; source: string; kind: string; severity: string; title: string; metadata?: unknown; occurredAt: string }>;
   enabled: boolean;
   tokenConfigured: boolean;
   canary: { projectId: string | null; configured: boolean };

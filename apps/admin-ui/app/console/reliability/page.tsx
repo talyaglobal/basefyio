@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, ProbeName } from '@/lib/platform-status-types';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, th, td } from '@/components/console/ui';
 import { formatDate, timeAgo } from '@/components/console/format';
+import { AlertProjectLinks } from '@/components/console/alert-project-links';
 import { Button } from '@/components/ui/button';
 import { confirmDialog, promptDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
@@ -349,15 +350,18 @@ export default function ReliabilityPage() {
           ) : (
             <ul className="space-y-1.5 text-sm">
               {[
-                ...data.deploys.map((d) => ({ key: `d-${d.id}`, at: d.startedAt, text: `Deploy ${d.imageTag}${d.note ? ` — ${d.note}` : ''}`, tone: 'text-muted-foreground' })),
-                ...data.events.map((e) => ({ key: `e-${e.id}`, at: e.occurredAt, text: `${e.source}: ${e.title}`, tone: e.severity === 'critical' ? 'text-red-600' : 'text-amber-600' })),
+                ...data.deploys.map((d) => ({ key: `d-${d.id}`, at: d.startedAt, text: `Deploy ${d.imageTag}${d.note ? ` — ${d.note}` : ''}`, tone: 'text-muted-foreground', metadata: null as unknown })),
+                ...data.events.map((e) => ({ key: `e-${e.id}`, at: e.occurredAt, text: `${e.source}: ${e.title}`, tone: e.severity === 'critical' ? 'text-red-600' : 'text-amber-600', metadata: e.metadata })),
               ]
                 .sort((a, b) => (a.at < b.at ? 1 : -1))
                 .slice(0, 40)
                 .map((row) => (
                   <li key={row.key} className="flex gap-3">
                     <span className="w-36 shrink-0 text-xs text-muted-foreground">{formatDate(row.at)}</span>
-                    <span className={row.tone}>{row.text}</span>
+                    <div className="min-w-0">
+                      <span className={row.tone}>{row.text}</span>
+                      <AlertProjectLinks metadata={row.metadata} />
+                    </div>
                   </li>
                 ))}
             </ul>

@@ -98,6 +98,15 @@ describe('PlatformHealthService', () => {
     expect(alert.metadata.projects.map((p: any) => p.slug).sort()).toEqual(['alsogone', 'gone']);
   });
 
+  it('names the projects in the title, and counts the ones that do not fit', async () => {
+    const projects = ['a', 'b', 'c', 'd'].map((s) =>
+      project({ slug: s, name: s.toUpperCase(), dbName: `kb_${s}`, keycloakRealm: `kb-${s}` }),
+    );
+    const { svc, raised } = setup({ projects, databases: projects.map((p) => p.dbName), realms: [] });
+    await svc.runDailyCheck();
+    expect(raised[0].title).toBe('4 live projects have no authentication realm: A (a), B (b), C (c) and 1 more');
+  });
+
   it('raises one alert for missing realms', async () => {
     const { svc, raised } = setup({
       projects: [project({ slug: 'a', dbName: 'kb_a', keycloakRealm: 'kb-a' })],
@@ -133,7 +142,8 @@ describe('PlatformHealthService', () => {
     await svc.runDailyCheck();
     const alert = raised.find((a) => a.kind === 'project_backup_failing');
     expect(alert).toBeDefined();
-    expect(alert.metadata.projects[0]).toMatchObject({ slug: 'a', nights: 3 });
+    expect(alert.metadata.projects[0]).toMatchObject({ id: 'p-a', name: 'Project', slug: 'a', nights: 3 });
+    expect(alert.title).toBe('Nightly backup has failed 3+ nights running for 1 project: Project (a)');
   });
 
   it('does not report a project that failed twice and then succeeded', async () => {

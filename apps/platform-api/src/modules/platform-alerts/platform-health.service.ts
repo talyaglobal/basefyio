@@ -27,6 +27,8 @@ const BACKUP_FAILURE_STREAK = 3;
 const BACKUP_WINDOW_DAYS = 10;
 /** Projects named in an alert body before it switches to a count. */
 const NAMES_IN_ALERT = 12;
+/** Fewer in the title: the console's alert bar shows it on one line. */
+const NAMES_IN_TITLE = 3;
 
 const AUTO_BACKUP_FAILED = 'Daily auto-backup failed';
 const AUTO_BACKUP_DONE = 'Daily auto-backup completed';
@@ -54,8 +56,8 @@ interface LiveProject {
   status: string;
 }
 
-function nameList(projects: Array<{ slug: string }>): string {
-  const shown = projects.slice(0, NAMES_IN_ALERT).map((p) => p.slug);
+function nameList(projects: Array<{ name: string; slug: string }>, limit = NAMES_IN_ALERT): string {
+  const shown = projects.slice(0, limit).map((p) => (p.name && p.name !== p.slug ? `${p.name} (${p.slug})` : p.slug));
   const rest = projects.length - shown.length;
   return rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
 }
@@ -134,12 +136,12 @@ export class PlatformHealthService {
     await this.alerts.raise({
       kind: 'project_database_missing',
       severity: 'critical',
-      title: `${missing.length} live project${missing.length === 1 ? ' has' : 's have'} no database`,
+      title: `${missing.length} live project${missing.length === 1 ? ' has' : 's have'} no database: ${nameList(missing, NAMES_IN_TITLE)}`,
       detail:
         `These projects are ACTIVE or PAUSED but the database their record names does not exist on the ` +
         `cluster, so every request against them fails and nothing can be backed up: ${nameList(missing)}. ` +
         `Either finish provisioning them or move them out of the live statuses.`,
-      metadata: { projects: missing.map((p) => ({ id: p.id, slug: p.slug, dbName: p.dbName })) },
+      metadata: { projects: missing.map((p) => ({ id: p.id, name: p.name, slug: p.slug, dbName: p.dbName })) },
     });
   }
 
@@ -163,12 +165,12 @@ export class PlatformHealthService {
     await this.alerts.raise({
       kind: 'project_realm_missing',
       severity: 'critical',
-      title: `${missing.length} live project${missing.length === 1 ? ' has' : 's have'} no authentication realm`,
+      title: `${missing.length} live project${missing.length === 1 ? ' has' : 's have'} no authentication realm: ${nameList(missing, NAMES_IN_TITLE)}`,
       detail:
         `Keycloak does not serve the realm these projects name, so sign-in on them returns 404: ` +
         `${nameList(missing)}. If a realm exists in the database but is not served, suspect the realm ` +
         `lookup index before recreating anything.`,
-      metadata: { projects: missing.map((p) => ({ id: p.id, slug: p.slug, realm: p.keycloakRealm })) },
+      metadata: { projects: missing.map((p) => ({ id: p.id, name: p.name, slug: p.slug, realm: p.keycloakRealm })) },
     });
   }
 
@@ -213,13 +215,13 @@ export class PlatformHealthService {
     await this.alerts.raise({
       kind: 'project_backup_failing',
       severity: 'critical',
-      title: `Nightly backup has failed ${BACKUP_FAILURE_STREAK}+ nights running for ${broken.length} project${broken.length === 1 ? '' : 's'}`,
+      title: `Nightly backup has failed ${BACKUP_FAILURE_STREAK}+ nights running for ${broken.length} project${broken.length === 1 ? '' : 's'}: ${nameList(broken.map((b) => b.project), NAMES_IN_TITLE)}`,
       detail:
         `No recoverable copy is being produced for: ${nameList(broken.map((b) => b.project))}. ` +
         `The worst has failed ${worst} of the last ${BACKUP_WINDOW_DAYS} nights. Each failure is recorded ` +
         `in the project's activity log with the reason.`,
       metadata: {
-        projects: broken.map((b) => ({ id: b.project.id, slug: b.project.slug, nights: b.nights })),
+        projects: broken.map((b) => ({ id: b.project.id, name: b.project.name, slug: b.project.slug, nights: b.nights })),
       },
     });
   }
