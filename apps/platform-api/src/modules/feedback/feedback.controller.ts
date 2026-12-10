@@ -84,7 +84,6 @@ class ListFeedbackQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
   limit?: number;
 
   @IsOptional()
@@ -206,7 +205,8 @@ export class FeedbackController {
   @Scopes('feedback:read')
   @Get()
   async findAll(@CurrentUser() user: JwtPayload, @Query() query: ListFeedbackQueryDto = {}) {
-    if (query.limit === undefined) {
+    // Older clients (the feedback hook sent limit=500) keep the full list: only 1-100 pages.
+    if (query.limit === undefined || query.limit > 100) {
       return this.feedbackService.findAllForUser(user.sub);
     }
     return this.feedbackService.findPageForUser(user.sub, {
