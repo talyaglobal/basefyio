@@ -137,29 +137,20 @@ export class MarketingInsightsService {
     const sc = google.searchconsole({ version: 'v1', auth: this.impersonatedAuth });
     const wm = google.webmasters({ version: 'v3', auth: this.impersonatedAuth });
 
-    const sitesRes = await sc.sites.list().catch((e: Error) => {
+    // The Google calls do not depend on each other; one after the other they added up to seconds.
+    const sitesPromise = sc.sites.list().catch((e: Error) => {
       this.logger.warn(`sites.list failed: ${e.message}`);
       return { data: { siteEntry: [] } };
     });
 
-    const sitemapsRes = await sc.sitemaps.list({ siteUrl }).catch((e: Error) => {
+    const sitemapsPromise = sc.sitemaps.list({ siteUrl }).catch((e: Error) => {
       this.logger.warn(`sitemaps.list failed: ${e.message}`);
       return { data: { sitemap: [] } };
     });
 
-    const sitemapRows = (sitemapsRes.data.sitemap || []).map((s) => ({
-      path: s.path || '',
-      type: s.type || '',
-      lastSubmitted: s.lastSubmitted || null,
-      lastDownloaded: s.lastDownloaded || null,
-      isPending: s.isPending ?? false,
-      warnings: s.warnings != null ? Number(s.warnings) : 0,
-      errors: s.errors != null ? Number(s.errors) : 0,
-    }));
-
     const inspectUrl = this.getInspectUrl(siteUrl);
-    let urlInspection: Record<string, unknown> | null = null;
-    if (inspectUrl) {
+    const inspect = async (): Promise<Record<string, unknown> | null> => {
+      if (!inspectUrl) return null;
       try {
         const insp = await sc.urlInspection.index.inspect({
           requestBody: {
@@ -182,7 +173,7 @@ export class MarketingInsightsService {
         if (mu?.verdict && mu.verdict !== 'VERDICT_UNSPECIFIED' && mu.verdict !== 'PASS') {
           issues.push(`mobile usability: ${mu.verdict}`);
         }
-        urlInspection = {
+        return {
           inspectionUrl: inspectUrl,
           coverageState: idx?.coverageState || null,
           verdict: idx?.verdict || null,
@@ -191,9 +182,10 @@ export class MarketingInsightsService {
         };
       } catch (e) {
         this.logger.warn(`urlInspection failed: ${(e as Error).message}`);
-        urlInspection = { inspectionUrl: inspectUrl, error: (e as Error).message };
+        return { inspectionUrl: inspectUrl, error: (e as Error).message };
       }
-    }
+    };
+    const inspectionPromise = inspect();
 
     const end = new Date();
     const start = daysAgo(28);
@@ -230,6 +222,22 @@ export class MarketingInsightsService {
         requestBody: { ...dateRange, dimensions: ['country'], rowLimit: 10 },
       }),
     ]);
+
+    const [sitesRes, sitemapsRes, urlInspection] = await Promise.all([
+      sitesPromise,
+      sitemapsPromise,
+      inspectionPromise,
+    ]);
+
+    const sitemapRows = (sitemapsRes.data.sitemap || []).map((s) => ({
+      path: s.path || '',
+      type: s.type || '',
+      lastSubmitted: s.lastSubmitted || null,
+      lastDownloaded: s.lastDownloaded || null,
+      isPending: s.isPending ?? false,
+      warnings: s.warnings != null ? Number(s.warnings) : 0,
+      errors: s.errors != null ? Number(s.errors) : 0,
+    }));
 
     // Helper to extract rows from settled results
     const extract = (res: PromiseSettledResult<any>) =>

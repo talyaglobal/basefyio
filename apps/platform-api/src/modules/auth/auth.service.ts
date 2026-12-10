@@ -2144,33 +2144,19 @@ export class AuthService {
       securityStates.map((s) => [s.email, s.lockedUntil]),
     );
 
-    const enriched = await Promise.all(
-      users.map(async (u) => {
-        const lockedUntil = lockUntilByEmail.get(u.email) ?? null;
-        try {
-          const snap = await this.keycloak.getPlatformUserManagementSnapshotById(u.id, u.email);
-          return {
-            ...u,
-            lockedUntil,
-            isActive: snap.isActive,
-            authProvider: snap.authProvider,
-            signOnMethod: snap.signOnMethod,
-            linkedProviders: snap.linkedProviders,
-            hasPasswordAuth: snap.hasPasswordAuth,
-          };
-        } catch {
-          return {
-            ...u,
-            lockedUntil,
-            isActive: true,
-            authProvider: 'local' as const,
-            signOnMethod: 'local' as const,
-            linkedProviders: [] as Array<'google' | 'github'>,
-            hasPasswordAuth: true,
-          };
-        }
+    // A Keycloak outage must not empty the list: rows without a snapshot show the defaults.
+    const snapshots = await this.keycloak.getPlatformUserManagementSnapshots(users).catch(() => []);
+    const enriched = users.map((u, i) => ({
+      ...u,
+      lockedUntil: lockUntilByEmail.get(u.email) ?? null,
+      ...(snapshots[i] ?? {
+        isActive: true,
+        authProvider: 'local' as const,
+        signOnMethod: 'local' as const,
+        linkedProviders: [] as Array<'google' | 'github'>,
+        hasPasswordAuth: true,
       }),
-    );
+    }));
 
     return { users: enriched, total };
   }

@@ -2808,6 +2808,10 @@ export class KeycloakAdminService implements OnModuleInit {
   }> {
     await this.ensureAuth();
     const adminToken = await this.getAdminAccessToken();
+    return this.readPlatformUserSnapshot(userId, email, adminToken);
+  }
+
+  private async readPlatformUserSnapshot(userId: string, email: string | undefined, adminToken: string) {
     const resolvedId = await this.resolvePlatformUserId(userId, email);
     const user = await this.client.users.findOne({ realm: 'master', id: resolvedId });
     const isActive = (user as { enabled?: boolean } | undefined)?.enabled !== false;
@@ -2817,6 +2821,34 @@ export class KeycloakAdminService implements OnModuleInit {
       adminToken,
     );
     return { isActive, ...methods };
+  }
+
+  /**
+   * Snapshots for one page of the user list, in the order asked, `null` where a user could not
+   * be read. One admin sign-in for the whole page: a password grant per row made Keycloak hash
+   * the admin password twenty times at once and the list took many seconds.
+   */
+  async getPlatformUserManagementSnapshots(
+    users: Array<{ id: string; email?: string }>,
+    concurrency = 5,
+  ): Promise<Array<Awaited<ReturnType<KeycloakAdminService['readPlatformUserSnapshot']>> | null>> {
+    if (users.length === 0) return [];
+    await this.ensureAuth();
+    const adminToken = await this.getAdminAccessToken();
+    const results = new Array(users.length).fill(null);
+    let next = 0;
+    const worker = async () => {
+      while (next < users.length) {
+        const i = next++;
+        try {
+          results[i] = await this.readPlatformUserSnapshot(users[i].id, users[i].email, adminToken);
+        } catch (err: any) {
+          this.logger.warn(`Could not read sign-in state of ${users[i].id}: ${err?.message ?? err}`);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, users.length) }, worker));
+    return results;
   }
 
   async setPlatformUserAuthProviderOverrideById(

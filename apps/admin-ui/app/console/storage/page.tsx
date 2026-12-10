@@ -95,7 +95,7 @@ export default function ConsoleStoragePage() {
         title="Storage"
         description={
           data.measuredAt
-            ? `${formatCount(data.summary.bucketCount)} buckets · ${formatCount(data.summary.objectCount)} objects · measured ${timeAgo(data.measuredAt)} (every 6 hours)`
+            ? `${formatBytes(data.summary.totalBytes)} in ${formatCount(data.summary.bucketCount)} buckets · ${formatCount(data.summary.objectCount)} objects · measured ${timeAgo(data.measuredAt)} (every 6 hours)`
             : 'No full measurement yet'
         }
         actions={

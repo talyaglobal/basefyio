@@ -114,7 +114,7 @@ export default function ConsoleOverviewPage() {
           label="File storage"
           icon={HardDrive}
           value={formatBytes(storage.totalBytes || footprint.projectStorageBytes)}
-          hint={`${formatCount(storage.bucketCount)} buckets · ${formatBytes(footprint.bandwidthMonthBytes)} egress`}
+          hint={`All ${formatCount(storage.bucketCount)} buckets: ${formatBytes(storage.byCategory.project)} live projects, ${formatBytes(storage.byCategory.deleted_project)} deleted projects, ${formatBytes(storage.byCategory.platform)} platform, ${formatBytes(storage.byCategory.orphan)} no owner · ${formatBytes(footprint.bandwidthMonthBytes)} egress`}
         />
       </div>
 
