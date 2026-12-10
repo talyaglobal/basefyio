@@ -32,6 +32,7 @@ import { countryName } from '@/lib/country-names';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { useDashboard } from '@/app/dashboard/layout';
 import { api } from '@/lib/api';
+import { auditFilterKey } from '@/lib/audit-log-filters';
 import { getDisplayName } from '@/lib/display-name';
 import { OrganizationKindBadge, SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
 import { Switch } from '@/components/ui/switch';
@@ -266,6 +267,18 @@ export default function ManagementPage() {
   const USERS_PAGE_SIZE = 20;
 
   const auditRangeInvalid = !!auditDateFrom && !!auditDateTo && auditDateFrom > auditDateTo;
+  // Rows, total and page count are shown only for the filters they were read with: while a
+  // filtered request is pending or after it failed, the previous rows must not pass for it.
+  const auditCurrentKey = auditFilterKey({
+    search: auditSearch,
+    severity: auditSeverityFilter,
+    success: auditResultFilter,
+    dateFrom: auditDateFrom,
+    dateTo: auditDateTo,
+  });
+  const [auditShownKey, setAuditShownKey] = useState<string | null>(null);
+  const auditRowsCurrent = auditShownKey === auditCurrentKey && !auditError;
+  const visibleAuditLogs = auditRowsCurrent ? auditLogs : [];
 
   const fetchAuditLogs = useCallback(async (pg: number) => {
     if (auditRangeInvalid) {
@@ -273,11 +286,19 @@ export default function ManagementPage() {
       setAuditTotal(0);
       setAuditTotalPages(1);
       setAuditPage(1);
+      setAuditShownKey(null);
       return;
     }
     setAuditLoading(true);
     setAuditError(null);
     const requestId = ++auditRequestRef.current;
+    const requestKey = auditFilterKey({
+      search: auditSearch,
+      severity: auditSeverityFilter,
+      success: auditResultFilter,
+      dateFrom: auditDateFrom,
+      dateTo: auditDateTo,
+    });
     try {
       const result = await api.observability.listAuditLogs({
         asOf: pg === 1 ? undefined : auditAsOfRef.current,
@@ -295,9 +316,12 @@ export default function ManagementPage() {
       setAuditTotalExact(result.totalExact !== false);
       setAuditTotalPages(result.totalPages);
       setAuditPage(result.page);
+      setAuditShownKey(requestKey);
       auditAsOfRef.current = result.asOf;
     } catch (err: any) {
       if (requestId !== auditRequestRef.current) return;
+      setAuditLogs([]);
+      setAuditShownKey(null);
       setAuditError(err?.message || 'The audit log service could not be reached.');
     } finally {
       if (requestId === auditRequestRef.current) setAuditLoading(false);
@@ -2868,7 +2892,13 @@ export default function ManagementPage() {
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">Audit Logs</h2>
           <p className="text-xs text-muted-foreground">
-            {`${auditTotalExact ? '' : 'about '}${auditTotal.toLocaleString('en-US')} records · Page ${auditPage} of ${auditTotalExact ? auditTotalPages : `${auditTotalPages}+`}`}{auditLoading ? ' · loading…' : ''}
+            {auditRowsCurrent
+              ? `${auditTotalExact ? '' : 'about '}${auditTotal.toLocaleString('en-US')} records · Page ${auditPage} of ${auditTotalExact ? auditTotalPages : `${auditTotalPages}+`}${auditLoading ? ' · loading…' : ''}`
+              : auditLoading
+                ? 'Loading…'
+                : auditError
+                  ? 'Not loaded'
+                  : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2981,7 +3011,7 @@ export default function ManagementPage() {
                     </Button>
                   </td>
                 </tr>
-              ) : auditLogs.length === 0 ? (
+              ) : visibleAuditLogs.length === 0 ? (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={7}>
                     {auditRangeInvalid
@@ -2992,7 +3022,7 @@ export default function ManagementPage() {
                   </td>
                 </tr>
               ) : (
-                auditLogs.map((log) => (
+                visibleAuditLogs.map((log) => (
                   <tr key={log.id} className="border-b last:border-0">
                     <td className="px-2 py-2 text-muted-foreground">
                       {formatDateTime(log.createdAt)}
