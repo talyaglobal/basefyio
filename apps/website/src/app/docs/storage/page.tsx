@@ -173,16 +173,28 @@ const { data } = await bf.storage.from('reports').createSignedUrl(
       <p>
         The public link above serves the file exactly as stored: the object store behind it ignores
         query parameters, so <code>?width=</code> or <code>?format=webp</code> on that URL returns
-        the original image. Resizing and re-encoding happen on the API&apos;s render route instead:
+        the original image. Resizing and re-encoding happen on the API&apos;s render route instead,
+        which works for every project and always takes a key:
       </p>
-      <pre><code>{`# Public bucket (no key needed)
-GET https://api.basefyio.com/api/storage/v1/render/image/public/<bucket>/<path>?width=320&height=320&format=webp&quality=70
+      <pre><code>{`# Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
+GET https://api.basefyio.com/api/projects/<projectId>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon key>
 
-# Private bucket (anon or service key, or a user's access token)
-GET https://api.basefyio.com/api/projects/<projectId>/storage/buckets/<bucket>/objects/render?path=<path>&width=320
+# Private bucket: the service key (server side only) or a signed-in user's access token.
+# The anon key alone is refused unless an access rule on the bucket allows public reads.
 
-// SDK: a public URL that goes through the render route
+// SDK: builds the first URL, anon key included
 bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })`}</code></pre>
+      <h3>Without a key (Supabase-compatible storage API)</h3>
+      <p>
+        A second route serves a public bucket with no key at all. It belongs to the
+        Supabase-compatible storage API, which is <strong>off by default</strong>: there is no
+        switch for it in the dashboard, and only a platform administrator can turn it on for a
+        project. Until then the route answers <em>The Supabase-compatible API is not enabled for
+        this project</em>. The project id is part of the path; without
+        the <code>/api/p/&lt;projectId&gt;</code> prefix the answer is <em>Project reference
+        missing</em>.
+      </p>
+      <pre><code>{`GET https://api.basefyio.com/api/p/<projectId>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp`}</code></pre>
       <ul>
         <li><code>width</code>, <code>height</code>: pixels, at most 4096 each.</li>
         <li><code>fit</code> (or <code>resize</code> on the storage v1 route): <code>cover</code> (default), <code>contain</code>, <code>fill</code>, <code>inside</code>, <code>outside</code>.</li>
