@@ -385,9 +385,9 @@ export class PublicApiService {
    *
    * So a definer function is refused for a caller who has not signed in,
    * unless the owner opened that one function to them on purpose (#326):
-   * EXECUTE granted to `anon` by name (`GRANT EXECUTE ON FUNCTION f(…) TO anon`).
-   * The PUBLIC grant every new function carries by default does not count, so
-   * nothing written before this rule became reachable. The owner can always
+   * `REVOKE EXECUTE … FROM PUBLIC` and EXECUTE granted to `anon`. A grant to
+   * `anon` alone proves nothing: the project bootstrap's default privileges give
+   * every new function one, next to the PUBLIC grant. The owner can always
    * reach a definer function from their server with the service key, or from an
    * app with a signed-in user. Otherwise an anonymous caller gets the
    * invoker-rights functions only, where their policies still apply.
@@ -427,6 +427,8 @@ export class PublicApiService {
                 EXISTS (SELECT 1 FROM aclexplode(p.proacl) a
                           JOIN pg_roles r ON r.oid = a.grantee
                          WHERE r.rolname = 'anon' AND a.privilege_type = 'EXECUTE') AS anon_granted,
+                (p.proacl IS NULL OR EXISTS (SELECT 1 FROM aclexplode(p.proacl) a
+                          WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE')) AS public_granted,
                 COALESCE(array_to_json(p.proargnames), '[]'::json) AS argnames,
                 COALESCE(array_to_json(p.proargmodes), '[]'::json) AS argmodes,
                 COALESCE((SELECT array_to_json(array_agg(format_type(u.o, NULL) ORDER BY u.n))
@@ -465,11 +467,13 @@ export class PublicApiService {
           meta.rowCount ? describeRpcMismatch(fnName, meta.rows, keys) : `Function "${fnName}" not found`,
         );
       }
-      if (chosen.meta.definer && ctx.role === 'anon' && chosen.meta.anon_granted !== true) {
+      const openedToAnon = chosen.meta.anon_granted === true && chosen.meta.public_granted === false;
+      if (chosen.meta.definer && ctx.role === 'anon' && !openedToAnon) {
         const message =
           `Function "${fnName}" is SECURITY DEFINER: it runs as its owner, so row-level policies do not apply inside it. ` +
-          `The anon key may call it only after EXECUTE is granted to anon by name: ` +
-          `GRANT EXECUTE ON FUNCTION ${fnSchema}.${fnName} TO anon; (run it over the direct database connection). ` +
+          `The anon key may call it only after you restrict EXECUTE and grant it to anon: ` +
+          `REVOKE EXECUTE ON FUNCTION ${fnSchema}.${fnName} FROM PUBLIC; ` +
+          `GRANT EXECUTE ON FUNCTION ${fnSchema}.${fnName} TO anon; (run both over the direct database connection). ` +
           `Otherwise call it with a signed-in user's access token, or from your server with the service key.`;
         if (compat) throw new PostgrestHttpError(403, postgrestBody('42501', message));
         throw new ForbiddenException(message);

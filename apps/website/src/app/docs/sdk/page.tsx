@@ -244,10 +244,13 @@ try {
       <p>
         A <code>SECURITY DEFINER</code> function runs as its owner, outside row-level security, so it cannot be
         called with only the anon key: sign the user in, or call it from your server with the service key. To open one
-        function to visitors who are not signed in (an invitation lookup before sign-up, say), grant EXECUTE to{' '}
-        <code>anon</code> by name over the direct database connection:{' '}
-        <code>GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;</code> The default{' '}
-        <code>PUBLIC</code> grant does not count, so nothing opens without that statement.
+        function to visitors who are not signed in (an invitation lookup before sign-up, say), revoke it from{' '}
+        <code>PUBLIC</code> and grant it to <code>anon</code> over the direct database connection:{' '}
+        <code>
+          REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION
+          public.get_invitation_details(text) TO anon;
+        </code>{' '}
+        A new function carries default grants, so nothing opens without the revoke.
       </p>
 
       {/* ── Auth ────────────────────────────────────── */}
