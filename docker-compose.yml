@@ -281,6 +281,8 @@ services:
       # Capacity sampler (leader only, every 60 s) and the token for uploaded benchmark results.
       CAPACITY_SAMPLER_ENABLED: ${CAPACITY_SAMPLER_ENABLED:-false}
       CAPACITY_BENCHMARK_TOKEN: ${CAPACITY_BENCHMARK_TOKEN:-}
+      # "true": paid organizations without a saved card are held on the billing page.
+      CARD_REQUIRED_GATE: ${CARD_REQUIRED_GATE:-false}
       # Admission control: off | log (default, counts only) | enforce (503/429 with Retry-After).
       ADMISSION_MODE: ${ADMISSION_MODE:-log}
       ADMISSION_MAX_INFLIGHT: ${ADMISSION_MAX_INFLIGHT:-200}

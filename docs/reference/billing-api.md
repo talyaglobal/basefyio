@@ -55,7 +55,8 @@ renewals.
 
 - **Every plan except Free**, legacy and grandfathered ones included, keeps at least one card:
   removing the last card is refused with `400` and `code: "last_card_required"`.
-- While such an organization has no card, the dashboard keeps its members on its billing page
+- With `CARD_REQUIRED_GATE=true` (off by default), while such an organization has no card the
+  dashboard keeps its members on its billing page
   (account, feedback and other organizations stay open). APIs, SDKs, the CLI and running
   projects are not affected. `GET /api/billing/card-gate` answers `cardRequired` and
   `canAddCard` to any member; `cardRequired` is never `true` when the payment provider cannot

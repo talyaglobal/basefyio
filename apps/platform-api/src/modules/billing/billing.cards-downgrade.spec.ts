@@ -224,6 +224,19 @@ describe('saved cards', () => {
       else check.mockRejectedValue(new NotFoundException('not a member'));
       return ctx;
     };
+    const before = process.env.CARD_REQUIRED_GATE;
+    beforeEach(() => {
+      process.env.CARD_REQUIRED_GATE = 'true';
+    });
+    afterAll(() => {
+      if (before === undefined) delete process.env.CARD_REQUIRED_GATE;
+      else process.env.CARD_REQUIRED_GATE = before;
+    });
+
+    it('stays open until the operator turns it on', async () => {
+      delete process.env.CARD_REQUIRED_GATE;
+      expect((await gate({ plan: 'pro', cards: [] }).service.cardGate('t1', 'u1')).cardRequired).toBe(false);
+    });
 
     it.each(['legacy', 'pro', 'business', 'oldpaid'])('requires a card on %s without one', async (plan) => {
       const { service } = gate({ plan, cards: [] });

@@ -1208,6 +1208,9 @@ export class BillingService implements OnModuleInit {
     await this.assertTeamMember(teamId, userId);
     const canAddCard = await this.assertTeamOwner(teamId, userId).then(() => true, () => false);
     const open = { cardRequired: false, canAddCard };
+    // Off until the operator turns it on: it closes the dashboard to every member of a team
+    // without a card, so those organizations are told before it applies.
+    if (process.env.CARD_REQUIRED_GATE !== 'true') return open;
     if (!this.stripe.isEnabled()) return open;
     const sub = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
     if (!planMustKeepCard(sub?.plan)) return open;
