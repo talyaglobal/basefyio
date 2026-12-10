@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { friendlyError } from '@/lib/network-error';
+import { friendlyDbError } from '@/lib/db-error';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type {
   TableInfo,
@@ -747,6 +748,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   const [editingCell, setEditingCell] = useState<{ rowIdx: number; field: string } | null>(null);
   const [editValue, setEditValue] = useState('');
+  /** Why the open cell was not saved; shown under its input. */
+  const [editError, setEditError] = useState<string | null>(null);
   const [addingRow, setAddingRow] = useState(false);
   const [newRow, setNewRow] = useState<Record<string, string>>({});
   const editRef = useRef<HTMLInputElement>(null);
@@ -1247,6 +1250,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       return;
     }
     const val = data?.rows[rowIdx]?.[field];
+    setEditError(null);
     setEditingCell({ rowIdx, field });
     setEditValue(val === null ? '' : typeof val === "object" ? JSON.stringify(val) : String(val));
   }
@@ -1269,11 +1273,15 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (colInfo) {
       const bad = cellTypeError(colInfo.type, editValue);
       if (bad) {
-        toast.error(`Column "${colInfo.name}" (${colInfo.type}) ${bad}`);
+        const message = `Column "${colInfo.name}" (${colInfo.type}) ${bad}`;
+        setEditError(message);
+        toast.error(message);
         return;
       }
       if (newVal === null && !colInfo.nullable) {
-        toast.error(`Column "${colInfo.name}" cannot be empty (NOT NULL)`);
+        const message = `Column "${colInfo.name}" cannot be empty (NOT NULL)`;
+        setEditError(message);
+        toast.error(message);
         return;
       }
     }
@@ -1297,7 +1305,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       setEditingCell(null);
       reloadRows();
     } catch (err: any) {
-      toast.error(err.message);
+      const message = friendlyDbError(String(err?.message ?? ''), editingCell.field);
+      setEditError(message);
+      toast.error(message);
       if (/changed by someone else/i.test(String(err?.message))) {
         // Show the other person's value; the typed text stays in the editor so it is not lost.
         void reloadRows();
@@ -1363,7 +1373,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       reloadRows();
       loadTables();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(friendlyDbError(String(err?.message ?? '')));
     }
   }
 
@@ -1399,7 +1409,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       reloadRows();
       loadTables();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(friendlyDbError(String(err?.message ?? '')));
       // Someone else already deleted it: drop the stale row from the grid and the counter.
       if (/not found/i.test(String(err?.message))) {
         reloadRows();
@@ -2164,11 +2174,22 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                             <Input
                                               ref={editRef}
                                               value={editValue}
-                                              onChange={(e) => setEditValue(e.target.value)}
+                                              onChange={(e) => {
+                                                setEditValue(e.target.value);
+                                                setEditError(null);
+                                              }}
                                               onKeyDown={handleEditKeyDown}
                                               onBlur={commitEdit}
-                                              className="h-7 text-xs font-mono"
+                                              aria-label={`Edit ${f.name}`}
+                                              aria-invalid={!!editError}
+                                              aria-describedby={editError ? 'cell-edit-error' : undefined}
+                                              className={cn('h-7 text-xs font-mono', editError && 'border-destructive focus-visible:ring-destructive')}
                                             />
+                                            {editError && (
+                                              <p id="cell-edit-error" role="alert" className="mt-0.5 whitespace-normal text-[11px] leading-tight text-destructive">
+                                                {editError}
+                                              </p>
+                                            )}
                                           </td>
                                         );
                                       }

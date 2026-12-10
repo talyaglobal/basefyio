@@ -2729,13 +2729,32 @@ function CreateUserDialog({
   });
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  useEffect(() => {
+    if (!open) setErrors({});
+  }, [open]);
 
   function update(field: string, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Inline errors and focus, as in the create-table dialog, instead of the browser's own bubble.
+    const next = {
+      email: !form.email.trim()
+        ? 'Email is required'
+        : /^[^\s@]+@[^\s@]+$/.test(form.email.trim()) ? undefined : 'Enter a valid email address',
+      password: !form.password
+        ? 'Password is required'
+        : form.password.length < 6 ? 'Password must be at least 6 characters' : undefined,
+    };
+    setErrors(next);
+    if (next.email || next.password) {
+      document.getElementById(next.email ? 'cu-email' : 'cu-pass')?.focus();
+      return;
+    }
     setSaving(true);
     try {
       await api.projects.createRealmUser(projectId, form);
@@ -2760,7 +2779,7 @@ function CreateUserDialog({
             The user will have emailVerified: true (admin-created).
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="cu-first">First Name</Label>
@@ -2773,7 +2792,10 @@ function CreateUserDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="cu-email">Email *</Label>
-            <Input id="cu-email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} required />
+            <Input id="cu-email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} required
+              aria-invalid={!!errors.email} aria-describedby={errors.email ? 'cu-email-error' : undefined}
+              className={errors.email ? 'border-destructive' : undefined} />
+            {errors.email && <p id="cu-email-error" role="alert" className="text-xs text-destructive">{errors.email}</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="cu-pass">Password *</Label>
@@ -2785,7 +2807,9 @@ function CreateUserDialog({
                 onChange={(e) => update('password', e.target.value)}
                 required
                 minLength={6}
-                className="pr-10"
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'cu-pass-error' : undefined}
+                className={errors.password ? 'border-destructive pr-10' : 'pr-10'}
               />
               <button
                 type="button"
@@ -2797,6 +2821,7 @@ function CreateUserDialog({
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {errors.password && <p id="cu-pass-error" role="alert" className="text-xs text-destructive">{errors.password}</p>}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
