@@ -136,6 +136,14 @@ async function connectWithRetry(connectionString) {
 }
 
 async function main() {
+  // A manual install keeps its settings in ./.env; containers pass them as variables.
+  if (!process.env.DATABASE_URL) {
+    try {
+      process.loadEnvFile('.env');
+    } catch {
+      /* no .env file, or a Node version without loadEnvFile */
+    }
+  }
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) fail('DATABASE_URL is not set');
 

@@ -430,7 +430,7 @@ compose_files() {
   [ "$BASEFYIO_BASE" = prod ] && [ "$BASEFYIO_IMAGES" = build ] && OVERLAYS+=(deploy/compose/prod/build.yml)
   local extra
   for extra in ${BASEFYIO_EXTRA_COMPOSE:-}; do OVERLAYS+=("$extra"); done
-  local o; for o in "${OVERLAYS[@]}"; do [ -f "$o" ] || die "missing compose overlay $o"; FILE_ARGS+=(-f "$o"); done
+  local o; for o in ${OVERLAYS[@]+"${OVERLAYS[@]}"}; do [ -f "$o" ] || die "missing compose overlay $o"; FILE_ARGS+=(-f "$o"); done
 }
 
 write_settings() {
@@ -599,7 +599,7 @@ start_stack() {
     dc --profile bundled-keycloak rm -sf keycloak >/dev/null 2>&1 || true
   fi
   local pull_flag=(); { [ "$BASEFYIO_OFFLINE" = yes ] || [ "$BASEFYIO_IMAGES" = bundle ]; } && pull_flag=(--pull never)
-  dc up -d --remove-orphans "${pull_flag[@]}"
+  dc up -d --remove-orphans ${pull_flag[@]+"${pull_flag[@]}"}
 }
 
 api_ready() {

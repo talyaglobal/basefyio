@@ -17,8 +17,8 @@ export default function SelfHostingDocs() {
       <h1>Self-Hosting Guide</h1>
       <p>
         basefyio is built to be self-hosted. The repository ships two Compose files: <code>docker-compose.yml</code>{" "}
-        builds the applications from source and publishes every port on <code>localhost</code> (development, a
-        single machine), and <code>docker-compose.prod.yml</code> runs pre-built images behind Traefik with
+        builds the applications from source (development, a single machine; the dashboard, API and PgBouncer
+        ports listen on every interface, so firewall them on a shared network), and <code>docker-compose.prod.yml</code> runs pre-built images behind Traefik with
         Let&apos;s Encrypt certificates (production). This page covers both. The complete, step-by-step version
         lives in the repository:{" "}
         <a href={`${REPO_DOCS}/guides/self-hosting-offline.md`}>docs/guides/self-hosting-offline.md</a>. A Turkish
@@ -81,10 +81,10 @@ docker compose up -d --build`}</code></pre>
         <code>docker compose up -d --build</code> also starts the Couchbase <code>nosql</code> service, which is heavy.
         If you do not need the document store, start the services you need by name:
       </p>
-      <pre><code>{`docker compose up -d --build postgres keycloak redis minio pgbouncer platform-api admin-ui`}</code></pre>
+      <pre><code>{`docker compose up -d --build postgres keycloak redis redis-queue minio pgbouncer platform-api admin-ui`}</code></pre>
       <p>
         Open <code>http://localhost:3000/login</code> and sign in with <code>KEYCLOAK_ADMIN_USER</code> /{" "}
-        <code>KEYCLOAK_ADMIN_PASSWORD</code> from your <code>.env</code> (defaults <code>admin</code> / <code>admin</code>).
+        <code>KEYCLOAK_ADMIN_PASSWORD</code> from your <code>.env</code> (<code>.env.example</code> ships a placeholder password: change it before the first start).
         The dashboard signs in against the Keycloak master realm, so the Keycloak admin is the first platform
         account. The API answers at <code>http://localhost:4000/api/health</code>.
       </p>

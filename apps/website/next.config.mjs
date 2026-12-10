@@ -19,6 +19,8 @@ const nextConfig = {
     NEXT_PUBLIC_BUILD_ID: BUILD_ID,
     NEXT_PUBLIC_RELEASE_VERSION: RELEASE_VERSION,
   },
+  // No page uses next/image, so the optimizer (/_next/image) stays off.
+  images: { unoptimized: true },
   async headers() {
     // HTML and RSC payloads are revalidated on every load so a browser never keeps the
     // HTML of an older release (version skew). Files with an extension (public/,
@@ -28,6 +30,16 @@ const nextConfig = {
       {
         source: '/((?!_next/|api/|.*\\..*|.*opengraph-image|.*twitter-image|apple-icon|icon$).*)',
         headers: [{ key: 'Cache-Control', value: 'private, no-cache, must-revalidate' }],
+      },
+      // No other site may frame these pages (clickjacking), and nothing is content-sniffed.
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
       },
     ];
   },
