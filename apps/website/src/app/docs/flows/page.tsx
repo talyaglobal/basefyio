@@ -103,7 +103,7 @@ export default function FlowsDocs() {
         <li>
           <strong>Retries and timeouts.</strong> A run that fails (an action fails without <code>continueOnError</code>)
           is retried once, from the first action, after about 3 seconds; the run shows its attempt number. Each{' '}
-          <code>http.request</code> waits up to 10 seconds, or the <code>timeoutMs</code> you set (1000 to 30000). Redirects are not followed and a 3xx answer fails the step. The run detail shows the first 2000 characters of each response, with secret header values masked.
+          <code>http.request</code> waits up to 10 seconds, or the <code>timeoutMs</code> you set (1000 to 30000). Redirects are not followed and a 3xx answer fails the step. A response larger than 1 MB fails the step. The run detail shows the first 2000 characters of each response to every member of the team; tokens, passwords, keys, cookies and secret header values in it are masked, but do not use a flow to call a service whose answer must stay private. Headers named like a credential (<code>Authorization</code>, <code>apikey</code>, <code>Cookie</code>, anything with <code>token</code>, <code>secret</code> or <code>key</code>) are shown as <code>***</code> once saved.
         </li>
         <li>
           <strong>Triggers and actions.</strong> Triggers are <code>manual</code>, <code>webhook</code> and{' '}

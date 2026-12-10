@@ -102,7 +102,8 @@ as `input` to the flow run.
 A webhook flow is assigned a random 32-byte HMAC secret on creation.
 The secret is returned once in the create response (`webhookSecret`); subsequent reads return
 `webhookSecretConfigured: true` without exposing the value.
-Header values whose key matches `Authorization`, `X-Api-Key` or similar sensitive patterns
+Header values whose name contains `auth`, `token`, `secret`, `key`, `passw`, `cookie`, `session`,
+`credential` or `signature` (case-insensitive: `Authorization`, `apikey`, `X-Api-Key`, `Cookie`, …)
 are masked as `***` in read responses. Sending `***` back in a `PATCH` keeps the stored value as long as
 the action's `url` is unchanged; with a new URL the value has to be sent again (400).
 
@@ -138,10 +139,15 @@ What a flow does not do (today, checked against `flows.service.ts`):
 - **HTTP.** Without `timeoutMs` a call is abandoned after 10 s without data (a response that keeps
   streaming can take longer); with it the whole call is bounded and the step fails with
   `timed out after <n> ms`. Redirects are not followed and a 3xx answer fails the step (`ok: false`, with the status). No retry or
-  backoff setting per action. The run keeps the first 2000 characters of each response
-  (`result[].responseBody`), with the values of secret request headers masked.
+  backoff setting per action. A response larger than 1 MB fails the step. The run keeps the first
+  2000 characters of each response (`result[].responseBody`). **Every member of the team can read run
+  history**, so before it is stored the preview is masked: values of secret request headers and body
+  fields where the service echoes them, token, password, key, cookie and session fields, `Bearer`/`Basic`
+  values and JWTs. Masking is best effort; do not use a flow to call a service whose answer must stay
+  private. The request connects to the address the SSRF guard checked (the name is not resolved again)
+  and ignores proxy settings from the environment.
 - **Triggers / actions.** Only `manual`, `webhook`, `schedule`; only `log`, `http.request`, `sql.read`
-  (read only: no write action). No database-change trigger, per-flow timeout or redirect setting.
+  (read only: no write action). No database-change trigger, per-flow timeout (only per action, `timeoutMs`) or redirect setting.
   The dashboard's Run button sends no input; `POST …/flows/:id/trigger` with `{ "input": … }` does.
 
 ## Example

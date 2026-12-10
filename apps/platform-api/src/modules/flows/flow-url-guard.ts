@@ -25,14 +25,26 @@ import { isIP } from 'net';
  * a public unicast address. A hostname with no dot is refused outright, since
  * that is what a container name looks like and a public host always has one.
  *
- * One honest limit: between this check and the request, DNS can answer
- * differently — the classic rebinding window. Closing it means pinning the
- * resolved address into the connection, which the HTTP client here does not
- * expose. This narrows the hole from "trivially open" to "needs a timing
- * attack against a per-action lookup", and the remaining gap is recorded here
- * rather than left to be rediscovered.
+ * The address that passed the check is the one the request connects to:
+ * resolveSafeUrl returns it and pinnedLookup hands it to the HTTP client as its
+ * DNS lookup, so the name is not resolved a second time between the check and
+ * the connection. The URL's host still goes out as the Host header and as the
+ * TLS server name, so certificates are checked against the name as usual.
  */
 export async function assertSafeUrl(url: string): Promise<void> {
+  await resolveSafeUrl(url);
+}
+
+export interface SafeAddress {
+  address: string;
+  family: 4 | 6;
+}
+
+/**
+ * Validate a URL and return the address the request must connect to. Every
+ * address the name resolves to has to be public; the first one is returned.
+ */
+export async function resolveSafeUrl(url: string): Promise<SafeAddress> {
   let u: URL;
   try {
     u = new URL(url);
@@ -69,6 +81,27 @@ export async function assertSafeUrl(url: string): Promise<void> {
       throw new BadRequestException('url host is not allowed');
     }
   }
+  const first = addresses[0];
+  return { address: first.address, family: isIP(first.address) === 6 ? 6 : 4 };
+}
+
+type LookupCallback = (
+  err: Error | null,
+  address: string | Array<{ address: string; family: 4 | 6 }>,
+  family?: 4 | 6,
+) => void;
+
+/**
+ * A DNS lookup for the HTTP client that answers every name with the address
+ * that was already validated, so the connection cannot go anywhere else.
+ */
+export function pinnedLookup(pinned: SafeAddress) {
+  return (_hostname: string, options: unknown, callback?: LookupCallback): void => {
+    const cb = (typeof options === 'function' ? options : callback) as LookupCallback;
+    const all = typeof options === 'object' && options !== null && (options as { all?: boolean }).all;
+    if (all) cb(null, [{ address: pinned.address, family: pinned.family }]);
+    else cb(null, pinned.address, pinned.family);
+  };
 }
 
 async function resolveAll(host: string): Promise<Array<{ address: string; family: number }>> {

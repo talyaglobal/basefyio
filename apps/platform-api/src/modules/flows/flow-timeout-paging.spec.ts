@@ -1,7 +1,11 @@
 import axios from 'axios';
 import { FlowsService, normalizeFlowDefinition } from './flows.service';
 
-jest.mock('./flow-url-guard', () => ({ assertSafeUrl: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('./flow-url-guard', () => ({
+  ...jest.requireActual('./flow-url-guard'),
+  assertSafeUrl: jest.fn().mockResolvedValue(undefined),
+  resolveSafeUrl: jest.fn().mockResolvedValue({ address: '93.184.216.34', family: 4 }),
+}));
 jest.mock('axios');
 
 const request = (axios as unknown as { request: jest.Mock }).request;
@@ -43,6 +47,16 @@ describe('flows: per-action timeout (#165)', () => {
     await (build() as any).runAction(http(), 'p1');
     expect(request.mock.calls[0][0].timeout).toBe(10_000);
     expect(request.mock.calls[0][0].signal).toBeUndefined();
+  });
+
+  it('pins the checked address, skips environment proxies and caps the response size', async () => {
+    request.mockResolvedValue({ status: 200 });
+    await (build() as any).runAction(http(), 'p1');
+    const config = request.mock.calls[0][0];
+    expect(config).toMatchObject({ proxy: false, maxRedirects: 0, maxContentLength: 1024 * 1024 });
+    const cb = jest.fn();
+    config.lookup('example.com', {}, cb);
+    expect(cb).toHaveBeenCalledWith(null, '93.184.216.34', 4);
   });
 
   it('bounds the whole call by the own timeout', async () => {

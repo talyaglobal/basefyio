@@ -31,7 +31,7 @@ import {
   FlowDefinitionInput,
   FlowStepResult,
 } from './flow.types';
-import { assertSafeUrl } from './flow-url-guard';
+import { assertSafeUrl, pinnedLookup, resolveSafeUrl, SafeAddress } from './flow-url-guard';
 import { FlowTemplateContext, renderBody, renderHeaders, renderTemplate } from './flow-template';
 import { SqlService } from '../sql/sql.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
@@ -56,18 +56,13 @@ function isHttpTimeout(v: unknown): v is number {
 }
 
 /**
- * Header keys that may carry secrets. Matched case-insensitively.
- * Values are replaced with "***" in read responses so callers cannot
- * exfiltrate secrets they set when creating/updating a flow.
+ * Header names that may carry secrets, matched case-insensitively anywhere in the name: Authorization,
+ * Cookie, apikey, X-Api-Key, X-Access-Token, X-Webhook-Secret and the like. Their values are answered as
+ * "***", so a member who can read a flow cannot read the secrets its author typed. When unsure, a name is
+ * treated as secret: the cost is only that a changed URL needs the value typed again.
  */
-const SENSITIVE_HEADER_PATTERNS = [
-  /^authorization$/i,
-  /^x-api-key$/i,
-  /^x-auth-token$/i,
-  /^x-secret$/i,
-  /^x-webhook-secret$/i,
-  /^proxy-authorization$/i,
-];
+const SENSITIVE_NAME = /auth|token|secret|key|passw|cookie|session|credential|signature/i;
+const SENSITIVE_HEADER_PATTERNS = [SENSITIVE_NAME];
 
 function maskHeaders(headers?: Record<string, string>): Record<string, string> | undefined {
   if (!headers) return headers;
@@ -87,21 +82,60 @@ function maskFlowActions(actions: FlowAction[]): FlowAction[] {
 }
 
 const RESPONSE_PREVIEW_CHARS = 2000;
+/** The most an http.request step reads from a response. */
+export const MAX_HTTP_RESPONSE_BYTES = 1024 * 1024;
+
+/** A field or parameter name whose value is a credential, in a response or a request body. */
+const SECRET_FIELD = 'token|secret|passw|api[_-]?key|apikey|private[_-]?key|authorization|cookie|session|credential|signature';
+const SECRET_JSON_FIELD = new RegExp(
+  String.raw`("[^"\\\n]*(?:` + SECRET_FIELD + String.raw`)[^"\\\n]*"\s*:\s*)"(?:[^"\\\n]|\\.)*"`,
+  'gi',
+);
+const SECRET_PARAM = new RegExp(String.raw`\b([\w.-]*(?:` + SECRET_FIELD + String.raw`)[\w.-]*=)[^&\s"'<>]+`, 'gi');
+const SECRET_FIELD_NAME = new RegExp(SECRET_FIELD, 'i');
+const SECRET_HEADER_LINE = /^([\w-]*(?:auth|token|secret|key|cookie|session)[\w-]*[ \t]*:[ \t]*)\S.*$/gim;
+const BEARER = /\b(Bearer|Basic|Token)[ \t]+[\w.~+/=-]{8,}/gi;
+const JWT = /\beyJ[\w-]{4,}\.[\w-]{4,}\.[\w-]*/g;
+
+/** Values of secret-named fields in a request body (any depth), to be masked where a service echoes them. */
+function secretBodyValues(body: unknown, out: string[] = [], depth = 0): string[] {
+  if (depth > 6 || body === null || typeof body !== 'object') return out;
+  for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
+    if (typeof v === 'string' && SECRET_FIELD_NAME.test(k)) out.push(v);
+    else if (v && typeof v === 'object') secretBodyValues(v, out, depth + 1);
+  }
+  return out;
+}
 
 /**
- * The start of a response body, kept on the run. A service that echoes the request must not put a
- * secret header value into the run history, so those values are masked before the text is cut.
+ * The start of a response body, kept on the run and shown to every member of the team. Secrets are
+ * masked before the text is cut: the values of secret request headers and body fields where the service
+ * echoes them, and credentials the service itself answers with (token or password fields, Bearer and
+ * Basic values, JWTs, Set-Cookie lines).
  */
-function responsePreview(data: unknown, sent?: Record<string, string>): string | undefined {
+export function responsePreview(data: unknown, sent?: Record<string, string>, sentBody?: unknown): string | undefined {
   if (data === undefined || data === null || data === '') return undefined;
   let text = typeof data === 'string' ? data : JSON.stringify(data);
-  for (const [name, value] of Object.entries(sent ?? {})) {
-    if (!SENSITIVE_HEADER_PATTERNS.some((re) => re.test(name))) continue;
+  // Masking only ever shortens a value to "***", so a bounded slice is enough for the preview.
+  text = text.slice(0, RESPONSE_PREVIEW_CHARS * 8);
+  const echoed = [
+    ...Object.entries(sent ?? {})
+      .filter(([name]) => SENSITIVE_NAME.test(name))
+      .map(([, value]) => String(value)),
+    ...secretBodyValues(sentBody),
+  ];
+  for (const value of echoed) {
     // The whole value, and each long part of it: "Bearer <token>" may be echoed as the token alone.
-    for (const part of [String(value), ...String(value).split(/[\s;=]+/).filter((p) => p.length >= 8)]) {
+    for (const part of [value, ...value.split(/[\s;=]+/).filter((p) => p.length >= 8)]) {
       if (part.length >= 4) text = text.split(part).join('***');
     }
   }
+  text = text
+    .replace(SECRET_JSON_FIELD, '$1"***"')
+    .replace(SECRET_PARAM, '$1***')
+    .replace(SECRET_HEADER_LINE, '$1***')
+    .replace(BEARER, '$1 ***')
+    .replace(JWT, '***');
   return text.length > RESPONSE_PREVIEW_CHARS ? `${text.slice(0, RESPONSE_PREVIEW_CHARS - 1)}…` : text;
 }
 
@@ -718,8 +752,9 @@ export class FlowsService {
       if (!action.url) return { type: 'http.request', ok: false, detail: 'missing url' };
       // Template values are URL-encoded in the URL, so they cannot change its host or add segments.
       const url = ctx ? renderTemplate(action.url, ctx, { encode: true }) : action.url;
+      let pinned: SafeAddress;
       try {
-        await assertSafeUrl(url);
+        pinned = await resolveSafeUrl(url);
       } catch (e: any) {
         return { type: 'http.request', ok: false, detail: String(e?.message ?? e).slice(0, 200) };
       }
@@ -727,17 +762,24 @@ export class FlowsService {
       const ownTimeout = isHttpTimeout(action.timeoutMs) ? action.timeoutMs : undefined;
       const deadline = ownTimeout ? AbortSignal.timeout(ownTimeout) : undefined;
       const headers = ctx ? renderHeaders(action.headers, ctx) : action.headers;
+      const sentBody = ctx ? renderBody(action.body, ctx) : action.body;
       try {
         const res = await axios.request({
           method: action.method || 'POST',
           url,
           headers,
-          data: ctx ? renderBody(action.body, ctx) : action.body,
+          data: sentBody,
           timeout: ownTimeout ?? DEFAULT_HTTP_TIMEOUT_MS,
           ...(deadline ? { signal: deadline } : {}),
           // Do NOT follow redirects: a 3xx to a private/loopback host would
           // bypass the SSRF guard that only validated the original URL.
           maxRedirects: 0,
+          // Connect to the address the guard checked, not to a fresh lookup of the name, and
+          // never through a proxy from the environment (the pin would then apply to the proxy).
+          lookup: pinnedLookup(pinned),
+          proxy: false,
+          // Only the start of the body is kept; a larger answer fails the step instead of being buffered.
+          maxContentLength: MAX_HTTP_RESPONSE_BYTES,
           // The body is only shown, never parsed.
           responseType: 'text',
           transformResponse: [(d: unknown) => d],
@@ -745,7 +787,7 @@ export class FlowsService {
         });
         // A redirect is not followed, so the request did not reach its destination: the step fails.
         const redirected = res.status >= 300 && res.status < 400;
-        const responseBody = responsePreview(res.data, headers);
+        const responseBody = responsePreview(res.data, headers, sentBody);
         return {
           type: 'http.request',
           ...(responseBody ? { responseBody } : {}),

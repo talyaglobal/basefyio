@@ -22,6 +22,13 @@ describe('flows: editing a flow keeps masked header values (#165)', () => {
     );
   });
 
+  it('restores every header named like a credential, not only the six fixed names', () => {
+    const own = [http('https://a.example/h', { apikey: 'k1', Cookie: 'sid=1', 'X-Access-Token': 't1' })];
+    const out = restoreMaskedHeaders([http('https://a.example/h', { apikey: '***', Cookie: '***', 'X-Access-Token': '***' })], own);
+    expect(out[0].headers).toEqual({ apikey: 'k1', Cookie: 'sid=1', 'X-Access-Token': 't1' });
+    expect(() => restoreMaskedHeaders([http('https://evil.example/h', { apikey: '***' })], own)).toThrow('apikey');
+  });
+
   it('keeps a newly typed value, and *** on a header that is never masked', () => {
     const out = restoreMaskedHeaders([http('https://b.example/', { Authorization: 'Bearer new', 'X-Note': '***' })], stored);
     expect(out[0].headers).toEqual({ Authorization: 'Bearer new', 'X-Note': '***' });

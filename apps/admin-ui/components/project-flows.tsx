@@ -787,7 +787,9 @@ function FlowDialog({
               and <code className="font-mono">{'{{flow.name}}'}</code>; a missing value is empty. SQL queries take no
               template values. An HTTP call gives up after 10 seconds without a response, or after the timeout you set
               (1 to 30 seconds, for the whole call). Redirects are not followed and a 3xx answer fails the
-              step; a failed run is retried once, from the first action, after about 3 seconds.
+              step; a failed run is retried once, from the first action, after about 3 seconds. A run keeps the first
+              2000 characters of each HTTP response, and every member of the team can read it: tokens, passwords and
+              secret header values in it are masked, but avoid calling a service whose answer must stay private.
             </p>
             {touched && actions.length === 0 && <p className="text-xs text-red-600">Add at least one action.</p>}
             {actions.map((action, i) => (

@@ -6,18 +6,14 @@ import type { FlowAction } from './types';
 
 export const MASKED_HEADER_VALUE = '***';
 
-/** The header names the API masks (flows.service.ts). */
-const SECRET_HEADERS = [
-  'authorization',
-  'x-api-key',
-  'x-auth-token',
-  'x-secret',
-  'x-webhook-secret',
-  'proxy-authorization',
-];
+/**
+ * The header names the API masks (SENSITIVE_NAME in flows.service.ts): any name containing one of these
+ * words, so Authorization, Cookie, apikey, X-Api-Key, X-Access-Token, X-Webhook-Secret and the like.
+ */
+const SECRET_HEADER_NAME = /auth|token|secret|key|passw|cookie|session|credential|signature/i;
 
 export function isSecretHeader(name: string): boolean {
-  return SECRET_HEADERS.includes(name.toLowerCase());
+  return SECRET_HEADER_NAME.test(name);
 }
 
 export function secretHeaderNames(action: FlowAction): string[] {

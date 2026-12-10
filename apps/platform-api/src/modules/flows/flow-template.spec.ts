@@ -4,7 +4,11 @@ jest.mock('../projects/project-activity.service', () => ({
   ProjectActivityService: class {},
   ProjectActivityKind: { FLOW_RUN_FINISHED: 'flow.run_finished' },
 }));
-jest.mock('./flow-url-guard', () => ({ assertSafeUrl: jest.fn(async () => undefined) }));
+jest.mock('./flow-url-guard', () => ({
+  ...jest.requireActual('./flow-url-guard'),
+  assertSafeUrl: jest.fn(async () => undefined),
+  resolveSafeUrl: jest.fn(async () => ({ address: '93.184.216.34', family: 4 })),
+}));
 jest.mock('axios', () => ({ __esModule: true, default: { request: jest.fn() } }));
 
 import { BadRequestException } from '@nestjs/common';
