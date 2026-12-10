@@ -342,6 +342,8 @@ export function ProjectSettingsView() {
         projectId={project.id}
         projectName={project.name}
         canManage={project.canManage !== false}
+        paused={project.status === 'PAUSED'}
+        onActivated={() => refreshProject?.()}
         onDone={() => router.push('/dashboard/projects')}
       />
     </div>
@@ -429,14 +431,31 @@ function DangerZone({
   projectId,
   projectName,
   canManage,
+  paused,
+  onActivated,
   onDone,
 }: {
   projectId: string;
   projectName: string;
   canManage: boolean;
+  paused: boolean;
+  onActivated: () => void | Promise<void>;
   onDone: () => void;
 }) {
-  const [busy, setBusy] = useState<null | 'deactivate' | 'delete'>(null);
+  const [busy, setBusy] = useState<null | 'activate' | 'deactivate' | 'delete'>(null);
+
+  async function activate() {
+    setBusy('activate');
+    try {
+      const res = await api.projects.reactivate(projectId);
+      await onActivated();
+      toast.success(res?.message || 'Project is active again');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to activate the project');
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function deactivate() {
     const ok = await confirmDialog({
@@ -477,14 +496,16 @@ function DangerZone({
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border bg-background p-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium">Deactivate project</p>
+          <p className="text-sm font-medium">{paused ? 'Activate project' : 'Deactivate project'}</p>
           <p className="text-xs text-muted-foreground">
-            Freeze it and free a plan slot. Nothing is deleted; reactivate anytime.
+            {paused
+              ? 'This project is deactivated. Activate it to let it answer requests again.'
+              : 'Freeze it and free a plan slot. Nothing is deleted; reactivate anytime.'}
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={deactivate} disabled={busy !== null || !canManage} title={canManage ? undefined : 'This action needs the Owner or Admin role, or being the project creator.'} className="shrink-0">
-          {busy === 'deactivate' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Power className="mr-2 h-4 w-4" />}
-          Deactivate
+        <Button type="button" variant="outline" onClick={paused ? activate : deactivate} disabled={busy !== null || !canManage} title={canManage ? undefined : 'This action needs the Owner or Admin role, or being the project creator.'} className="shrink-0">
+          {busy === 'deactivate' || busy === 'activate' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Power className="mr-2 h-4 w-4" />}
+          {paused ? 'Activate' : 'Deactivate'}
         </Button>
       </div>
 
