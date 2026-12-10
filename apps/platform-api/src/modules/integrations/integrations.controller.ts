@@ -124,7 +124,7 @@ export class IntegrationsController {
 
   // The dry run executes the scripts against the database too: same gate as apply.
   @PlanGate('db_write')
-  @Scopes('integrations:read', 'sql:run')
+  @Scopes('integrations:write', 'sql:run')
   @Post('github/migrations/dry-run')
   async dryRunRepoMigrations(
     @Param('projectId') projectId: string,
@@ -135,7 +135,7 @@ export class IntegrationsController {
   }
 
   @PlanGate('db_write')
-  @Scopes('integrations:read', 'sql:run')
+  @Scopes('integrations:write', 'sql:run')
   @Post('github/migrations/apply')
   async applyRepoMigrations(
     @Param('projectId') projectId: string,
