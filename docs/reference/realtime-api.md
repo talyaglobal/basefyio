@@ -102,6 +102,10 @@ GET /api/realtime/v1/stream
 | `presence` | query | A member key (`^[A-Za-z0-9_.:@-]{1,128}$`) or `auto` for the signed-in user's id. Requires explicit `channels`. |
 | `presence_meta` | query | JSON object (≤ 1 KB) shown to the other members. |
 
+A project whose Data API is turned off answers `403` with code `DATA_API_DISABLED` to a stream with
+a `table:` or `collection:` channel, or with no `channels`, for every key including the service
+key (as `rest/v1` does). A stream whose channels are all `broadcast:` channels stays allowed.
+
 Frames, as SSE `event:` names:
 
 | event | data |

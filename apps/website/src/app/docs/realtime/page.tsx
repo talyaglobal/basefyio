@@ -118,6 +118,12 @@ es.addEventListener('data_change', (e) => {
           <code>404</code> instead.
         </li>
         <li>
+          When the project&apos;s Data API is turned off, a stream with a <code>table:</code> or{" "}
+          <code>collection:</code> channel, or with no <code>channels</code>, returns{" "}
+          <code>403</code> with code <code>DATA_API_DISABLED</code> for every key, the service key
+          included. Streams whose channels are all <code>broadcast:</code> channels keep working.
+        </li>
+        <li>
           Data changes and broadcasts carry an SSE <code>id:</code>. After a dropped connection the
           browser&apos;s EventSource reconnects with <code>Last-Event-ID</code> and receives what it
           missed (kept for about two minutes, up to 500 events per project); other clients can send{" "}

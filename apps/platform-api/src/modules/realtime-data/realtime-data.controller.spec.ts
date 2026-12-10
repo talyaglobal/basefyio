@@ -1,8 +1,9 @@
 import 'reflect-metadata';
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import {
   RealtimeDataStreamController,
+  assertDataApiAllowsChannels,
   lastEventIdOf,
   parseChannels,
   requireValidChannels,
@@ -142,5 +143,55 @@ describe('RealtimeDataStreamController', () => {
     );
     expect(res.setHeader).not.toHaveBeenCalled();
     expect(realtime.subscribe).not.toHaveBeenCalled();
+  });
+
+  describe('when the project\'s Data API is off (#315)', () => {
+    const off = { id: 'p1', dataApiEnabled: false };
+    const service: ApiKeyPayload = { projectId: 'p1', role: 'service_role', dbRole: 'service_role' } as any;
+    const run = (channels: string | undefined, payload: ApiKeyPayload = anon) => {
+      const realtime = { subscribe: jest.fn().mockReturnValue('sub-1'), heartbeat: jest.fn(), unsubscribe: jest.fn(), isEnabled: jest.fn().mockResolvedValue(true) };
+      const ctl = new RealtimeDataStreamController(realtime as any, {} as any);
+      const req: any = { apiKeyPayload: payload, apiKeyProject: off, headers: {}, query: {}, on: jest.fn() };
+      const res: any = { setHeader: jest.fn(), flushHeaders: jest.fn(), end: jest.fn() };
+      return { realtime, res, done: ctl.stream(channels, undefined, undefined, req, res) };
+    };
+
+    it.each([['table:orders'], ['collection:posts'], ['broadcast:room,table:orders'], [undefined]])(
+      'refuses %s with 403 DATA_API_DISABLED before any header is written',
+      async (channels) => {
+        const { realtime, res, done } = run(channels);
+        const err = await done.catch((e) => e);
+        expect(err).toBeInstanceOf(ForbiddenException);
+        expect(err.getStatus()).toBe(403);
+        expect(err.getResponse()).toMatchObject({ code: 'DATA_API_DISABLED' });
+        expect(res.setHeader).not.toHaveBeenCalled();
+        expect(realtime.subscribe).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses the service key too, as rest/v1 does', async () => {
+      await expect(run('table:orders', service).done).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('keeps broadcast-only streams open', async () => {
+      jest.useFakeTimers();
+      const { realtime, done } = run('broadcast:room,broadcast:lobby');
+      await done;
+      expect(realtime.subscribe).toHaveBeenCalledWith('p1', ['broadcast:room', 'broadcast:lobby'], expect.anything(), expect.anything());
+      jest.useRealTimers();
+    });
+  });
+});
+
+describe('assertDataApiAllowsChannels', () => {
+  it('lets everything through when the Data API is on or unknown', () => {
+    expect(() => assertDataApiAllowsChannels({ dataApiEnabled: true }, [])).not.toThrow();
+    expect(() => assertDataApiAllowsChannels(undefined, ['table:orders'])).not.toThrow();
+    expect(() => assertDataApiAllowsChannels({ dataApiEnabled: null }, ['table:orders'])).not.toThrow();
+  });
+  it('allows only broadcast channels when it is off', () => {
+    expect(() => assertDataApiAllowsChannels({ dataApiEnabled: false }, ['broadcast:room'])).not.toThrow();
+    expect(() => assertDataApiAllowsChannels({ dataApiEnabled: false }, [])).toThrow(ForbiddenException);
+    expect(() => assertDataApiAllowsChannels({ dataApiEnabled: false }, ['collection:posts'])).toThrow(ForbiddenException);
   });
 });

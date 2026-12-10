@@ -37,6 +37,7 @@ import {
 import { RealtimePolicyService } from './realtime-policy.service';
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
+import { DATA_API_DISABLED } from '../../common/guards/data-api.guard';
 
 const ENTITY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PRESENCE_KEY_RE = /^[A-Za-z0-9_.:@-]{1,128}$/;
@@ -91,6 +92,25 @@ export function requireValidChannels(raw: string | undefined): string[] {
     );
   }
   return channels;
+}
+
+/**
+ * Turning a project's Data API off closes the row-data side of realtime too
+ * (#315): a `table:` or `collection:` channel, or no channels at all (= every
+ * enabled entity), is a 403 with code DATA_API_DISABLED, for every key
+ * including the service key, as on `rest/v1`. Broadcast-only streams carry no
+ * row data and stay open. `project` is the row ApiKeyGuard left on
+ * `req.apiKeyProject`; when it is missing or does not say, nothing is refused.
+ */
+export function assertDataApiAllowsChannels(
+  project: { dataApiEnabled?: boolean | null } | undefined,
+  channels: string[],
+): void {
+  if (project?.dataApiEnabled !== false) return;
+  const carriesRows = channels.length === 0 || channels.some((c) => !c.startsWith('broadcast:'));
+  if (carriesRows) {
+    throw new ForbiddenException({ statusCode: 403, code: 'DATA_API_DISABLED', message: DATA_API_DISABLED });
+  }
 }
 
 const LAST_EVENT_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
@@ -186,6 +206,8 @@ export class RealtimeDataStreamController {
    * `warning` frame; with `strict=true` it is a 404 instead.
    * presence: a member key (or `auto` for the user's id) to join each channel.
    * Last-Event-ID (header) or `last_event_id`: replay what came after it.
+   * A project whose Data API is off answers 403 DATA_API_DISABLED unless every
+   * channel is a broadcast channel (assertDataApiAllowsChannels).
    */
   @Get('stream')
   @UseGuards(QueryAccessTokenGuard, ApiKeyGuard)
@@ -200,6 +222,7 @@ export class RealtimeDataStreamController {
     if (!payload) throw new UnauthorizedException('Invalid API key');
 
     const channels = requireValidChannels(channelsRaw);
+    assertDataApiAllowsChannels((req as any).apiKeyProject, channels);
     const presence = parsePresence(presenceRaw, presenceMetaRaw, payload, channels);
     const inactive = await this.inactiveChannels(payload.projectId, channels);
     const strict = (req.query as Record<string, unknown> | undefined)?.strict;

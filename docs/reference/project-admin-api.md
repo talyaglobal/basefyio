@@ -193,8 +193,12 @@ it can empty a table whatever its policies say. `SELECT`, `INSERT`, `UPDATE` and
 so the data API keeps working. Idempotent; answers `{ tightened: true }`. Settings → Data access has
 a **Tighten table grants** button for it.
 
-Turning the Data API off stops the REST routes only; realtime subscriptions keep working. Whether
-it should also close realtime is an open product decision, so the behaviour is unchanged for now.
+Turning the Data API off also closes the row data of realtime: `GET /api/realtime/v1/stream` with a
+`table:` or `collection:` channel, or with no `channels` (every table), answers 403 with code
+`DATA_API_DISABLED`, for every key including the service key, as the REST routes do. A stream
+whose channels are all `broadcast:` channels carries no row data and stays allowed, as does
+`POST /api/realtime/v1/broadcast`. Streams opened before the switch keep running until they
+reconnect.
 
 ### Exposed REST schemas
 
