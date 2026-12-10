@@ -914,18 +914,19 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   }, [selectedKey, openTabs, stateStorageKey]);
 
   // SQL that changed data or schema in any tab reloads the list and the rows too (#149).
+  // Quiet: swapping the grid for a spinner would drop keyboard focus to the page body (#373).
   useLiveProjectRefresh(projectId, ['table.', 'sql.changed'], () => {
-    void loadTables();
+    void loadTables({ quiet: true });
     // A cell that is being edited keeps what the person typed: the rows reload once the editor closes.
     if (editingCellRef.current) {
       reloadAfterEditRef.current = true;
       return;
     }
-    void reloadRows();
+    void reloadRows({ quiet: true });
   });
 
-  async function loadTables() {
-    setLoading(true);
+  async function loadTables({ quiet = false } = {}) {
+    if (!quiet) setLoading(true);
     try {
       // Collections (nosql schema in the project DB) and Data Engine entities
       // each degrade to [] on failure — neither may break the SQL table list.
@@ -1175,7 +1176,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     editingCellRef.current = editingCell;
     if (!editingCell && reloadAfterEditRef.current) {
       reloadAfterEditRef.current = false;
-      void reloadRows();
+      void reloadRows({ quiet: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingCell]);
@@ -1187,9 +1188,10 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     gridRef.current?.querySelector<HTMLElement>(`[data-cell="${target.row}:${target.col}"]`)?.focus();
   }, [editingCell, dataLoading, data]);
 
-  async function reloadRows() {
+  /** `quiet` keeps the grid on screen while the rows reload, so focus stays on its cell. */
+  async function reloadRows({ quiet = false } = {}) {
     if (!selected) return;
-    setDataLoading(true);
+    if (!quiet) setDataLoading(true);
     try {
       const rows = await api.projects.rows(projectId, nameOf(selected), page, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
       setData(rows);
@@ -1197,7 +1199,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     } catch (err: any) {
       toast.error(err.message);
     } finally {
-      setDataLoading(false);
+      if (!quiet) setDataLoading(false);
     }
   }
 
@@ -1336,8 +1338,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         [editingCell.field]: newVal,
       }, schemaFor(selected), expected);
       toast.success('Cell updated');
+      // Show the saved value at once: an edit made before the reload must not start from the old one.
+      const { rowIdx, field } = editingCell;
+      setData((d) => d && { ...d, rows: d.rows.map((r, i) => (i === rowIdx ? { ...r, [field]: newVal } : r)) });
       setEditingCell(null);
-      reloadRows();
+      void reloadRows({ quiet: true });
     } catch (err: any) {
       const message = friendlyDbError(String(err?.message ?? ''), editingCell.field);
       setEditError(message);
