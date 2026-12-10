@@ -302,7 +302,11 @@ export default function EmbeddingsPage() {
             <div>
               <h2 className="text-base font-semibold">Vector Search (pgvector)</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Enable the pgvector extension and embedding tables on your project's database.
+                Turns on the managed embeddings store: the <code>kb_embeddings</code> tables and the{' '}
+                <code>/rest/v1/embeddings</code> API. It also turns on the <code>vector</code> extension if it is
+                not on yet. Turning <code>vector</code> on from Database → Extensions (or a{' '}
+                <code>CREATE EXTENSION</code> line) is enough for your own vector columns and does not need this
+                switch.
               </p>
             </div>
           </div>

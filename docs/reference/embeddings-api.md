@@ -104,7 +104,7 @@ object the dashboard shows, so an application can display it to its own users.
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | GET | `/api/projects/:projectId/embeddings/status` | session | same as the public status |
-| POST | `/api/projects/:projectId/embeddings/enable` | session | create the pgvector extension and the embedding tables in the project database |
+| POST | `/api/projects/:projectId/embeddings/enable` | session | turn on the managed embeddings store: the `kb_embeddings` tables (and the `vector` extension when it is not on yet). Turning `vector` on from Database → Extensions or with `CREATE EXTENSION` is enough for your own vector columns and does not set `pgvectorEnabled` |
 | DELETE | `/api/projects/:projectId/embeddings/enable` | session | disable (tables are kept) |
 | POST | `/api/projects/:projectId/embeddings/api-key` | session | `{ "apiKey": "sk-…" }` or `{ "apiKey": null }` — a per-project key for the selected provider; tried with one small embedding request before it is stored (400 and nothing saved when the provider refuses it) |
 | GET | `/api/projects/:projectId/embeddings/providers` | session | the providers a project may choose from, their default models, and which platform keys exist |
