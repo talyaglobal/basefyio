@@ -30,6 +30,7 @@ import {
   grantsPublicWrite,
   isReadStatement,
   outcomeSentence,
+  sqlRunConfirmation,
   stepCounts,
   type AgentStepStatus,
 } from '@/lib/agent-sql';
@@ -982,6 +983,10 @@ export function AiAssistantV2() {
       toast.error('Open a project to run SQL');
       return;
     }
+    // One confirm-before-write model (#161 stage 5): a read runs at once, anything
+    // that changes the database is confirmed first, the same in Ask and Plan mode.
+    const confirmation = sqlRunConfirmation(sql);
+    if (confirmation && !(await confirmDialog(confirmation))) return;
     setRunningSQL(sql);
     try {
       const result = await api.sql.execute(context.projectId, sql);

@@ -77,3 +77,39 @@ export function outcomeSentence(steps: AgentStepLike[]): string {
   const total = steps.length;
   return `${total} ${total === 1 ? 'statement' : 'statements'}: ${parts.join(', ') || 'none run'}.`;
 }
+
+const DESTRUCTIVE_WORD = /\b(DROP|TRUNCATE|DELETE)\b/i;
+
+export interface RunConfirmation {
+  title: string;
+  description: string;
+  confirmText: string;
+  destructive: boolean;
+}
+
+/**
+ * The question asked before a Run button in the AI panel runs SQL (#161 stage 5).
+ * Null for one read statement: it runs at once. Anything else (writes, schema
+ * changes, several statements) is confirmed first. DROP DATABASE and DROP ROLE
+ * stay refused by the server whatever is confirmed here.
+ */
+export function sqlRunConfirmation(sql: string): RunConfirmation | null {
+  if (isReadStatement(sql)) return null;
+  const destructive = DESTRUCTIVE_WORD.test(stripCommentsAndLiterals(sql));
+  const publicWrite = grantsPublicWrite(sql);
+  const parts = [
+    destructive
+      ? 'This SQL deletes data or schema objects. It cannot be undone unless you have a backup.'
+      : 'This SQL changes your database (data, schema or permissions).',
+  ];
+  if (publicWrite) {
+    parts.push('One of these policies uses USING (true) or WITH CHECK (true) for writes, so anyone with your public key could change these rows.');
+  }
+  parts.push('Review it before running.');
+  return {
+    title: destructive ? 'Run destructive SQL?' : 'Run SQL that changes the database?',
+    description: parts.join(' '),
+    confirmText: 'Run',
+    destructive: destructive || publicWrite,
+  };
+}
