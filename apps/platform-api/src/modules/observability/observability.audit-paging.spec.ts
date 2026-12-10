@@ -52,6 +52,15 @@ describe('ObservabilityService.listAuditLogs search and dates (#189)', () => {
     expect(and).toHaveLength(2);
   });
 
+  it('a day-only range covers the whole of both days (#382)', async () => {
+    const { svc, findMany } = build(0);
+    await svc.listAuditLogs({ dateFrom: '2026-12-08', dateTo: '2026-12-08', severity: 'HIGH' });
+    const and = findMany.mock.calls[0][0].where.AND;
+    expect(and).toContainEqual({ severity: 'HIGH' });
+    expect(and).toContainEqual({ createdAt: { gte: new Date('2026-12-08T00:00:00.000Z') } });
+    expect(and).toContainEqual({ createdAt: { lte: new Date('2026-12-08T23:59:59.999Z') } });
+  });
+
   it('shows the real role for rows stored as UNKNOWN', async () => {
     const { svc, findMany } = build(1);
     const prisma = (svc as any).prisma;

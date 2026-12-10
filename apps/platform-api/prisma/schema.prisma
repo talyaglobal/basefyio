@@ -1231,6 +1231,9 @@ model AuditLog {
   @@index([action, createdAt(sort: Desc)])
   @@index([traceId])
   @@index([createdAt(sort: Desc)])
+  // Built CONCURRENTLY after start-up by AuditLogIndexesService, not by a migration: the
+  // table is too large for a blocking build or for a migration that runs before start-up.
+  @@index([severity, createdAt(sort: Desc)])
   @@map("audit_logs")
 }
 
