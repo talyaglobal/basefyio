@@ -39,6 +39,7 @@ import {
 import { KeyboardSensor } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { api } from '@/lib/api';
+import { loadProjectsPageData } from '@/lib/projects-page-data';
 import type { ProjectListItem, ProjectFolder, ProjectTag } from '@/lib/types';
 import { startOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { useActiveTeam } from '../layout';
@@ -342,33 +343,12 @@ export default function ProjectsPage() {
     if (!activeTeamId) return;
     setLoading(true);
     try {
-      const allTeams = await api.teams.list();
-      setTeams(allTeams);
-
-      if (isAllTeams) {
-        // One request for the projects of every team
-        setProjects(await api.projects.listAll());
-        // Merge folders and tags from all teams
-        const folderChunks = await Promise.all(
-          allTeams.map((t) => api.folders.list(t.id).catch(() => [] as ProjectFolder[])),
-        );
-        setFolders(folderChunks.flat());
-        const tagChunks = await Promise.all(
-          allTeams.map((t) => api.tags.list(t.id).catch(() => [] as ProjectTag[])),
-        );
-        setTags(tagChunks.flat());
-        setIsOwner(true);
-      } else {
-        const [p, f, t] = await Promise.all([
-          api.projects.list(activeTeamId),
-          api.folders.list(activeTeamId),
-          api.tags.list(activeTeamId),
-        ]);
-        setProjects(p);
-        setFolders(f);
-        setTags(t);
-        setIsOwner(allTeams.some((tm) => tm.id === activeTeamId && tm.role === 'OWNER'));
-      }
+      const data = await loadProjectsPageData(api, activeTeamId, isAllTeams);
+      setTeams(data.teams);
+      setProjects(data.projects);
+      setFolders(data.folders);
+      setTags(data.tags);
+      setIsOwner(data.isOwner);
     } catch (err: any) {
       toast.error(err.message);
     } finally {
