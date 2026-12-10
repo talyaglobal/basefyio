@@ -103,6 +103,80 @@ export function parsePagingParams(
   return { limit, offset };
 }
 
+export const MAX_PROJECTION_FIELDS = 50;
+
+/**
+ * The `fields` parameter of a read: comma-separated dot paths (`name,address.city`), at most 50.
+ * Undefined when absent (whole documents). Array paths (`items[]`) are not supported here.
+ */
+export function parseFieldsParam(raw?: string): string[] | undefined {
+  if (raw === undefined || raw.trim() === '') return undefined;
+  const paths = [...new Set(raw.split(',').map((p) => p.trim()).filter(Boolean))];
+  if (paths.length === 0) return undefined;
+  if (paths.length > MAX_PROJECTION_FIELDS) {
+    throw new BadRequestException(`"fields" holds at most ${MAX_PROJECTION_FIELDS} paths`);
+  }
+  for (const p of paths) {
+    if (p.includes('[]')) throw new BadRequestException(`"fields" does not support array paths ("${p}")`);
+    try {
+      assertSafePath(p, 'fields');
+    } catch (err: any) {
+      throw new BadRequestException(err?.message || `invalid field path "${p}"`);
+    }
+  }
+  return paths;
+}
+
+/**
+ * The document with only the requested data paths. Envelope fields (`_id`, `_version`, ...) are always
+ * kept, so a projected document can still be updated with If-Match. A path the document lacks is left out.
+ */
+export function projectDocument<T extends Record<string, unknown>>(doc: T, paths: string[] | undefined): T {
+  if (!paths || !doc || typeof doc !== 'object') return doc;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(doc)) if (k.startsWith('_')) out[k] = v;
+  for (const path of paths) {
+    const segs = path.split('.');
+    let src: unknown = doc;
+    let found = true;
+    for (const s of segs) {
+      if (src && typeof src === 'object' && !Array.isArray(src) && Object.prototype.hasOwnProperty.call(src, s)) {
+        src = (src as Record<string, unknown>)[s];
+      } else {
+        found = false;
+        break;
+      }
+    }
+    if (!found) continue;
+    let dst = out;
+    for (let i = 0; i < segs.length - 1; i++) {
+      const s = segs[i];
+      if (!dst[s] || typeof dst[s] !== 'object' || Array.isArray(dst[s])) dst[s] = {};
+      dst = dst[s] as Record<string, unknown>;
+    }
+    dst[segs[segs.length - 1]] = src;
+  }
+  return out as T;
+}
+
+export const MAX_BULK_IDS = 500;
+
+/** The `ids` array of a bulk delete: 1 to 500 non-empty strings, duplicates dropped. */
+export function parseBulkIds(raw: unknown): string[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new BadRequestException('"ids" must be a non-empty array of document ids');
+  }
+  if (raw.length > MAX_BULK_IDS) {
+    throw new BadRequestException(`"ids" holds at most ${MAX_BULK_IDS} items per request`);
+  }
+  raw.forEach((id, i) => {
+    if (typeof id !== 'string' || id.trim() === '' || id.length > 200) {
+      throw new BadRequestException(`ids[${i}] must be a document id (a non-empty string)`);
+    }
+  });
+  return [...new Set(raw as string[])];
+}
+
 export const MAX_BULK_DOCUMENTS = 500;
 
 /** The `documents` array of a bulk insert: 1 to 500 plain objects. */

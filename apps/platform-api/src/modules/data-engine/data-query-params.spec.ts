@@ -1,5 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
-import { parseBulkDocuments, parseFilterParam, parsePagingParams, parseSortParam } from './data-query-params';
+import {
+  parseBulkDocuments,
+  parseBulkIds,
+  parseFieldsParam,
+  parseFilterParam,
+  parsePagingParams,
+  parseSortParam,
+  projectDocument,
+} from './data-query-params';
 
 describe('data query params', () => {
   it('compiles the plain-object filter', () => {
@@ -60,5 +68,27 @@ describe('bulk documents', () => {
     expect(() => parseBulkDocuments(Array.from({ length: 501 }, () => ({})))).toThrow(BadRequestException);
     expect(() => parseBulkDocuments([{ a: 1 }, 'x'])).toThrow(/documents\[1\]/);
     expect(() => parseBulkDocuments([[1]])).toThrow(BadRequestException);
+  });
+});
+
+describe('parseFieldsParam / projectDocument / parseBulkIds (#175)', () => {
+  it('reads comma-separated paths and refuses junk', () => {
+    expect(parseFieldsParam(undefined)).toBeUndefined();
+    expect(parseFieldsParam(' ')).toBeUndefined();
+    expect(parseFieldsParam('a, b.c,a')).toEqual(['a', 'b.c']);
+    expect(() => parseFieldsParam('items[]')).toThrow(BadRequestException);
+    expect(() => parseFieldsParam('a;drop')).toThrow(BadRequestException);
+    expect(() => parseFieldsParam(Array.from({ length: 51 }, (_, i) => `f${i}`).join(','))).toThrow(BadRequestException);
+  });
+  it('keeps envelope fields and skips missing paths', () => {
+    const doc = { _id: '1', _version: 1, a: 1, b: { c: 2, d: 3 }, e: null };
+    expect(projectDocument(doc, ['b.c', 'zz', 'e', 'a.x'])).toEqual({ _id: '1', _version: 1, b: { c: 2 }, e: null });
+    expect(projectDocument(doc, undefined)).toBe(doc);
+  });
+  it('bulk ids: 1-500 strings, duplicates dropped', () => {
+    expect(parseBulkIds(['a', 'a', 'b'])).toEqual(['a', 'b']);
+    expect(() => parseBulkIds([])).toThrow(BadRequestException);
+    expect(() => parseBulkIds([1])).toThrow(BadRequestException);
+    expect(() => parseBulkIds(Array.from({ length: 501 }, (_, i) => `i${i}`))).toThrow(BadRequestException);
   });
 });

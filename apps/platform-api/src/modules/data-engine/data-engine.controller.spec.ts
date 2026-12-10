@@ -219,3 +219,75 @@ describe('DataEngineController bulk insert and entity delete (#175)', () => {
     expect(del).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('DataEngineController projection, count, bulk delete, entity update (#175)', () => {
+  it('projects listed documents to the requested paths and keeps the envelope', async () => {
+    const query = jest.fn().mockResolvedValue({
+      data: [{ _id: 'a', _version: 1, name: 'x', age: 3, address: { city: 'I', country: 'TR' } }],
+      total: 1,
+      hasMore: false,
+    });
+    const { ctrl } = build({ query });
+    const out: any = await ctrl.listRecords('p', 'note', undefined, undefined, undefined, undefined, undefined, undefined, 'name,address.city');
+    expect(out.data).toEqual([{ _id: 'a', _version: 1, name: 'x', address: { city: 'I' } }]);
+    expect(out.total).toBe(1);
+  });
+
+  it('projects a single document, and rejects an unsafe path with 400', async () => {
+    const get = jest.fn().mockResolvedValue({ _id: 'a', _version: 2, name: 'x', secret: 's' });
+    const { ctrl, res } = build({ get });
+    expect(await ctrl.getRecord('p', 'note', 'a', res, 'name')).toEqual({ _id: 'a', _version: 2, name: 'x' });
+    await expect(ctrl.getRecord('p', 'note', 'a', res, '__proto__.x')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('counts with the filter', async () => {
+    const count = jest.fn().mockResolvedValue(42);
+    const { ctrl } = build({ count });
+    expect(await ctrl.countRecords('p', 'note', '{"grp":"g1"}')).toEqual({ count: 42 });
+    expect(count).toHaveBeenCalledTimes(1);
+    expect(count.mock.calls[0][0]).toBeDefined();
+  });
+
+  it('bulk delete soft-deletes by default and lists unknown ids without failing', async () => {
+    const del = jest.fn(async (id: string) => {
+      if (id === 'gone') throw new DocumentNotFoundError('note', id);
+    });
+    const purge = jest.fn();
+    const { ctrl } = build({ delete: del, purge });
+    const res = { status: jest.fn() } as any;
+    const out = await ctrl.deleteRecordsBulk('p', 'note', { ids: ['a', 'gone', 'b', 'a'] }, res);
+    expect(out).toEqual({ deleted: 2, purged: false, notFound: ['gone'] });
+    expect(del).toHaveBeenCalledTimes(3);
+    expect(purge).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+  });
+
+  it('bulk delete purges only with purge: true, stops with 207 on another error, validates input', async () => {
+    const purge = jest.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('db down'));
+    const { ctrl } = build({ delete: jest.fn(), purge });
+    const res = { status: jest.fn() } as any;
+    const out: any = await ctrl.deleteRecordsBulk('p', 'note', { ids: ['a', 'b', 'c'], purge: true }, res);
+    expect(res.status).toHaveBeenCalledWith(207);
+    expect(out).toMatchObject({ deleted: 1, purged: true, failedId: 'b' });
+    expect(purge).toHaveBeenCalledTimes(2);
+    await expect(ctrl.deleteRecordsBulk('p', 'note', { ids: [] }, res)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(ctrl.deleteRecordsBulk('p', 'note', { ids: ['a'], purge: 'yes' }, res)).rejects.toBeInstanceOf(BadRequestException);
+    const noPurge = build({ delete: jest.fn(), purge: undefined });
+    await expect(noPurge.ctrl.deleteRecordsBulk('p', 'note', { ids: ['a'], purge: true }, res)).rejects.toBeInstanceOf(NotImplementedException);
+  });
+
+  it('entity update changes only displayName/description', async () => {
+    const { ctrl, svc } = build({});
+    const upd = jest.fn(async (_p: string, _e: string, patch: any) => ({ logicalName: 'note', ...patch }));
+    (svc as any).updateEntityDefinition = upd;
+    expect(await ctrl.updateEntity('p', 'note', { displayName: ' Notes ', description: null })).toEqual({
+      logicalName: 'note',
+      displayName: 'Notes',
+      description: null,
+    });
+    await expect(ctrl.updateEntity('p', 'note', { logicalName: 'x' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(ctrl.updateEntity('p', 'note', {})).rejects.toBeInstanceOf(BadRequestException);
+    await expect(ctrl.updateEntity('p', 'note', { displayName: '' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(upd).toHaveBeenCalledTimes(1);
+  });
+});

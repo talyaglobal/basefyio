@@ -233,8 +233,15 @@ curl -s -X POST ${apiUrl}/api/v1/projects/$PROJECT_ID/data/articles/search \\
         vectors can also be recomputed with <code>reembed</code>.
       </p>
 
-      <h3>Bulk insert and deleting an entity</h3>
-      <p><code>POST /api/projects/:projectId/data/:entity/bulk</code> takes <code>{`{ "documents": [ ... ] }`}</code> (1 to 500 objects) in one request. Every document is validated first: a bad one, named by its index, rejects the whole batch with <code>400</code> and nothing is written. If a write fails midway the answer is <code>207</code> with <code>inserted</code>, <code>failedIndex</code> and <code>error</code>. <code>DELETE /api/projects/:projectId/entities/:entity</code> answers <code>204</code> for an empty entity and <code>409</code> while it still holds documents.</p>
+      <h3>Bulk insert and bulk delete</h3>
+      <p><code>POST /api/v1/projects/:projectId/data/:entity/bulk</code> takes <code>{`{ "documents": [ ... ] }`}</code> (1 to 500 objects) in one request. Every document is validated first: a bad one, named by its index, rejects the whole batch with <code>400</code> and nothing is written. If a write fails midway the answer is <code>207</code> with <code>inserted</code>, <code>failedIndex</code> and <code>error</code>.</p>
+      <p><code>POST /api/v1/projects/:projectId/data/:entity/bulk-delete</code> takes <code>{`{ "ids": [ ... ], "purge": false }`}</code> (1 to 500 ids). Without <code>purge</code> the records are soft-deleted and can be restored; <code>{`"purge": true`}</code> removes them for good. Ids with no record come back in <code>notFound</code> and do not fail the batch; the answer is <code>{`{ deleted, purged, notFound }`}</code>.</p>
+
+      <h3>Projection and counting</h3>
+      <p>Add <code>fields=name,address.city</code> to <code>GET data/:entity</code> or <code>GET data/:entity/:id</code> to get only those paths back (at most 50, dot paths for nested fields). The envelope fields (<code>_id</code>, <code>_version</code>, …) always come back, so a projected record can still be updated with <code>If-Match</code>. <code>GET /api/v1/projects/:projectId/data/:entity/count?filter=…</code> answers <code>{`{ "count": n }`}</code> for the live records that match.</p>
+
+      <h3>Updating and deleting an entity</h3>
+      <p><code>PATCH /api/v1/projects/:projectId/entities/:entity</code> changes <code>displayName</code> and <code>description</code>; the logical name (the API path) and the field list stay as they are. To rename an entity, create a new one, copy its records with the bulk insert and delete the old one. <code>DELETE /api/v1/projects/:projectId/entities/:entity</code> answers <code>204</code> for an empty entity and <code>409</code> while it still holds documents (soft-deleted ones included): purge them first.</p>
 
       <h2>SDK Usage</h2>
       <pre><code>{`import { createClient } from 'basefyio-js'

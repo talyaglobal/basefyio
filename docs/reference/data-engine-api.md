@@ -33,10 +33,14 @@ route, which any key may call.
 | GET | `/api/v1/projects/:projectId/entities` | service | list entity definitions |
 | POST | `/api/v1/projects/:projectId/entities` | service | define an entity |
 | GET | `/api/v1/projects/:projectId/entities/:entity` | service | one definition (404 `Entity "<name>" not found`) |
+| PATCH | `/api/v1/projects/:projectId/entities/:entity` | service | change `displayName` and/or `description` (other keys 400) |
 | DELETE | `/api/v1/projects/:projectId/entities/:entity` | service | delete an empty entity (204; 409 while it holds documents) |
 | POST | `/api/v1/projects/:projectId/data/:entity` | service | create a record |
-| GET | `/api/v1/projects/:projectId/data/:entity` | service | query records |
-| GET | `/api/v1/projects/:projectId/data/:entity/:id` | service | one record |
+| POST | `/api/v1/projects/:projectId/data/:entity/bulk` | service | insert 1 to 500 records |
+| POST | `/api/v1/projects/:projectId/data/:entity/bulk-delete` | service | delete 1 to 500 records by id |
+| GET | `/api/v1/projects/:projectId/data/:entity` | service | query records (`fields` for projection) |
+| GET | `/api/v1/projects/:projectId/data/:entity/count` | service | `{ "count": n }` of live records matching `filter` |
+| GET | `/api/v1/projects/:projectId/data/:entity/:id` | service | one record (`fields` for projection) |
 | PATCH | `/api/v1/projects/:projectId/data/:entity/:id` | service | merge fields |
 | PUT | `/api/v1/projects/:projectId/data/:entity/:id` | service | replace |
 | DELETE | `/api/v1/projects/:projectId/data/:entity/:id` | service | soft-delete (204); `?purge=true` removes it for good (204) |
@@ -79,6 +83,15 @@ Bulk insert: `POST data/:entity/bulk` with `{ "documents": [ ... ] }` (1 to 500 
 validated first; one bad document (named by its index) rejects the whole batch with `400` and nothing is
 written. If a write fails midway the answer is `207` with `inserted`, `failedIndex` and `error`.
 
+Bulk delete: `POST data/:entity/bulk-delete` with `{ "ids": [ ... ], "purge": false }` (1 to 500 ids,
+duplicates ignored). Without `purge` every record is soft-deleted (restorable); `"purge": true` removes them for
+good (`501` on a provider without purge). Ids with no record are listed in `notFound` and do not fail the batch;
+the answer is `{ deleted, purged, notFound }`. Any other failure stops the batch with `207` and `failedId`.
+
+Update an entity: `PATCH entities/:entity` with `{ "displayName": "Orders", "description": "…" }` (either one;
+`description: null` clears it). The logical name (the API path) and the field list cannot be changed here: to
+rename an entity, create a new one, copy its records with the bulk insert, then delete the old one.
+
 Delete an entity: `DELETE entities/:entity` answers `204` for an empty entity and `409` while it still
 holds documents (soft-deleted ones included). Remove them for good first with
 `DELETE data/:entity/:id?purge=true`, then delete the entity.
@@ -98,8 +111,13 @@ applies one or more operators to a field path (`{ "age": { "$gte": 18, "$lt": 65
 
 `PATCH data/:entity/:id` merges **top-level** fields only: sending `{ "address": { "city": "Izmir" } }`
 replaces the whole `address` object, so send every nested field you want to keep (or use `PUT`).
-There is no field projection: a record always comes back whole. For a count, read `total` from a list
-call with `limit=1`.
+Projection: `GET data/:entity?fields=name,address.city` (and `GET data/:entity/:id?fields=…`) returns only
+those data paths, at most 50, comma-separated, dot paths for nested fields (array paths such as `items[]` are a
+`400`). Envelope fields (`_id`, `_version`, `_createdAt`, …) always come back, so a projected record can still be
+updated with `If-Match`. A path the record lacks is left out.
+
+Counting: `GET data/:entity/count?filter={...}` answers `{ "count": n }` for live records (soft-deleted ones are
+not counted). A list call's `total` gives the same number for its filter.
 
 Querying `GET data/:entity` takes JSON-encoded parameters `filter` (an object matched against
 the document), `sort` (`{ "path": "createdAt", "direction": "desc" }`), `limit` (1 to 1000), `offset` or `cursor` (the `nextCursor` of the previous page; not both), and

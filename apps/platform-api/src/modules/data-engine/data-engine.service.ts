@@ -437,6 +437,17 @@ export class DataEngineService implements OnModuleInit {
     });
   }
 
+  /** Changes an entity's display name and/or description; 404 when the entity does not exist. */
+  async updateEntityDefinition(
+    projectId: string,
+    entityName: string,
+    patch: { displayName?: string; description?: string | null },
+  ) {
+    const def = await this.getEntityDefinition(projectId, entityName);
+    if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
+    return this.prisma.entityDefinition.update({ where: { id: def.id }, data: patch });
+  }
+
   async createEntityDefinition(
     projectId: string,
     data: {

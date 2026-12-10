@@ -20,7 +20,15 @@ import {
   NotImplementedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { parseBulkDocuments, parseFilterParam, parsePagingParams, parseSortParam } from './data-query-params';
+import {
+  parseBulkDocuments,
+  parseBulkIds,
+  parseFieldsParam,
+  parseFilterParam,
+  parsePagingParams,
+  parseSortParam,
+  projectDocument,
+} from './data-query-params';
 import { validateDocument } from './document-validation';
 import { DataEngineService } from './data-engine.service';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
@@ -140,6 +148,44 @@ export class DataEngineController {
     return def;
   }
 
+  /**
+   * Change an entity's display name or description. The logical name (the API path) and the field
+   * list stay as they are: renaming would move the entity's documents, which this route never does.
+   */
+  @PlanGate('db_write')
+  @Patch('entities/:entity')
+  async updateEntity(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Body() body: { displayName?: unknown; description?: unknown; [k: string]: unknown },
+  ) {
+    const allowed = new Set(['displayName', 'description']);
+    const unknownKeys = Object.keys(body ?? {}).filter((k) => !allowed.has(k));
+    if (unknownKeys.length) {
+      throw new BadRequestException(
+        `Only displayName and description can be changed (got: ${unknownKeys.join(', ')}). ` +
+          'To rename an entity, create a new one and copy its documents with the bulk insert.',
+      );
+    }
+    const patch: { displayName?: string; description?: string | null } = {};
+    if (body.displayName !== undefined) {
+      if (typeof body.displayName !== 'string' || !body.displayName.trim() || body.displayName.length > 200) {
+        throw new BadRequestException('displayName must be a non-empty string of at most 200 characters');
+      }
+      patch.displayName = body.displayName.trim();
+    }
+    if (body.description !== undefined) {
+      if (body.description !== null && (typeof body.description !== 'string' || body.description.length > 2000)) {
+        throw new BadRequestException('description must be a string of at most 2000 characters, or null');
+      }
+      patch.description = body.description === null ? null : (body.description as string);
+    }
+    if (Object.keys(patch).length === 0) {
+      throw new BadRequestException('Send displayName and/or description');
+    }
+    return this.dataEngine.updateEntityDefinition(projectId, entity, patch);
+  }
+
   /** Delete an empty entity (409 while it holds documents, soft-deleted ones included). */
   @PlanGate('db_write')
   @Delete('entities/:entity')
@@ -192,6 +238,49 @@ export class DataEngineController {
     return { inserted: inserted.length, data: inserted };
   }
 
+  /**
+   * Delete up to 500 documents in one request: `{ "ids": [...], "purge": false }`. Soft delete by
+   * default; `purge: true` removes them for good. Ids with no document are listed in `notFound` and
+   * do not fail the batch. Any other failure stops the batch: 207 with what was deleted and the failing id.
+   */
+  @Post('data/:entity/bulk-delete')
+  async deleteRecordsBulk(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Body() body: { ids?: unknown; purge?: unknown },
+    @Res({ passthrough: true }) res: Response,
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    this.assertEngineAvailable();
+    const ids = parseBulkIds(body?.ids);
+    if (body?.purge !== undefined && typeof body.purge !== 'boolean') {
+      throw new BadRequestException('"purge" must be true or false');
+    }
+    const purge = body?.purge === true;
+    const col = await this.collection(projectId, entity);
+    if (purge && typeof col.purge !== 'function') {
+      throw new NotImplementedException('This data engine provider cannot purge documents');
+    }
+    const deleted: string[] = [];
+    const notFound: string[] = [];
+    for (const id of ids) {
+      try {
+        if (purge) await col.purge!(id);
+        else await col.delete(id, { userId: user?.sub });
+        deleted.push(id);
+      } catch (err: any) {
+        const mapped = toHttpError(err);
+        if (mapped instanceof HttpException && mapped.getStatus() === 404) {
+          notFound.push(id);
+          continue;
+        }
+        res.status(207);
+        return { deleted: deleted.length, purged: purge, notFound, failedId: id, error: String(err?.message ?? err) };
+      }
+    }
+    return { deleted: deleted.length, purged: purge, notFound };
+  }
+
   @PlanGate('db_write')
   @Post('data/:entity')
   async createRecord(
@@ -225,6 +314,7 @@ export class DataEngineController {
     @Query('offset') offsetRaw?: string,
     @Query('includeSoftDeleted') includeSoftDeletedRaw?: string,
     @Query('cursor') cursorRaw?: string,
+    @Query('fields') fieldsRaw?: string,
   ) {
     this.assertEngineAvailable();
 
@@ -233,9 +323,11 @@ export class DataEngineController {
     const filter = parseFilterParam(filterRaw);
     const sort = parseSortParam(sortRaw);
     const { limit, offset } = parsePagingParams(limitRaw, offsetRaw, cursorRaw);
+    const fields = parseFieldsParam(fieldsRaw);
 
+    let page;
     try {
-      return await col.query({
+      page = await col.query({
         entity,
         filter,
         sort,
@@ -247,6 +339,25 @@ export class DataEngineController {
     } catch (err: any) {
       throw toHttpError(err, 'query');
     }
+    if (!fields || !Array.isArray(page?.data)) return page;
+    return { ...page, data: page.data.map((d: any) => projectDocument(d, fields)) };
+  }
+
+  /** How many live documents match the filter: `{ "count": n }` (soft-deleted ones are not counted). */
+  @Get('data/:entity/count')
+  async countRecords(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Query('filter') filterRaw?: string,
+  ) {
+    this.assertEngineAvailable();
+    const col = await this.collection(projectId, entity);
+    const filter = parseFilterParam(filterRaw);
+    try {
+      return { count: await col.count(filter) };
+    } catch (err: any) {
+      throw toHttpError(err, 'query');
+    }
   }
 
   @Get('data/:entity/:id')
@@ -255,15 +366,17 @@ export class DataEngineController {
     @Param('entity') entity: string,
     @Param('id') id: string,
     @Res({ passthrough: true }) res: Response,
+    @Query('fields') fieldsRaw?: string,
   ) {
     this.assertEngineAvailable();
+    const fields = parseFieldsParam(fieldsRaw);
     const col = await this.collection(projectId, entity);
     const doc = await col.get(id).catch((err) => {
       throw toHttpError(err);
     });
     if (!doc) throw new NotFoundException(`Document "${id}" not found`);
     setEtag(res, doc);
-    return doc;
+    return projectDocument(doc as any, fields);
   }
 
   @PlanGate('db_write')
