@@ -116,7 +116,9 @@ is held instead (since #314): every keyed request (REST, RPC, auth, signup, stor
 and every public or signed storage URL answers `423` with
 `{ "code": "project_deactivated", "message": "This project is deactivated. …" }`, and requests do
 not wake it. Open realtime streams receive an `event: closed` frame
-(`{ "reason": "project_deactivated" }`) and end within about 30 seconds. A team member activates
+(`{ "reason": "project_deactivated" }`) and end within about 30 seconds. `GET /auth/v1/authorize`
+(OAuth sign-in start) answers the same `423`. S3 access keys lose their bucket access within about
+10 minutes (deny-only policy) and get it back within about 10 minutes of activation. A team member activates
 it again from the dashboard (`POST /projects/:id/reactivate`); the dashboard itself keeps working
 while it is held. Projects deactivated before this change keep the old behaviour (a request wakes
 them) until they are deactivated again.
