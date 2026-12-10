@@ -6,6 +6,8 @@
  * role can reach that it should not, and, only with --apply, closes it:
  *   - REVOKE CONNECT … FROM PUBLIC on project databases still open to PUBLIC;
  *   - REVOKE CONNECT … FROM <tenant role> on databases that are not that role's project's;
+ *   - REVOKE CONNECT … FROM anon / authenticated / service_role anywhere (every tenant is a member);
+ *   - then prints every database a tenant role can still really connect to (role membership included);
  *   - with --close-system=db1,db2: GRANT CONNECT to each named database's owner (and to the
  *     roles in --keep=role1,role2), then REVOKE CONNECT … FROM PUBLIC on it.
  * Every statement is idempotent; running it twice changes nothing the second time.
@@ -27,6 +29,9 @@ import { Pool } from 'pg';
 import {
   CONNECT_GRANTS_SQL,
   ConnectGrant,
+  EFFECTIVE_CONNECT_SQL,
+  EffectiveConnect,
+  foreignConnects,
   TenantProjectRoles,
   planTenantConnectHardening,
 } from '../src/modules/projects/tenant-connect-hardening';
@@ -79,6 +84,18 @@ async function main() {
     console.log(`${plan.statements.length} statement(s):`);
     for (const s of plan.statements) console.log(`  ${s}`);
 
+    // The plan reads grants; this reads what each tenant role can really reach, role
+    // membership included, so a path the plan cannot see still shows up.
+    const tenantRoles = [...new Set(projects.flatMap((p) => p.roles))];
+    const reach = async (label: string) => {
+      const { rows: eff } = await pool.query<EffectiveConnect>(EFFECTIVE_CONNECT_SQL, [tenantRoles]);
+      const leaks = foreignConnects(eff, projects);
+      console.log(`${label}: ${leaks.length} tenant role(s) can connect to a database that is not their project's.`);
+      for (const l of leaks.slice(0, 50)) console.log(`  ${l.role} -> ${l.datname}`);
+      return leaks.length;
+    };
+    await reach('Effective CONNECT now');
+
     if (!apply) {
       console.log('Dry run: nothing changed. Re-run with --apply to execute.');
       return;
@@ -94,6 +111,8 @@ async function main() {
     }
     console.log(`Applied ${plan.statements.length - failed}/${plan.statements.length}.`);
     if (failed) process.exitCode = 1;
+    // template1 and other platform databases stay reachable until named in --close-system.
+    if ((await reach('Effective CONNECT after apply')) > 0) process.exitCode = 1;
   } finally {
     await pool.end();
     await prisma.$disconnect();

@@ -3488,6 +3488,9 @@ export class ProjectsService implements OnApplicationBootstrap {
     } catch (err: any) {
       if (err.code === '42P04') {
         this.logger.warn(`Database "${dbName}" already exists`);
+        // A retried create (the first attempt made the database, then failed) must still close
+        // it to PUBLIC, or every other tenant's role could connect to it (#339).
+        await client.query(`REVOKE CONNECT ON DATABASE "${dbName.replace(/[^a-z0-9_]/g, '')}" FROM PUBLIC`);
         return;
       }
       throw new InternalServerErrorException('Failed to create database');
@@ -3588,6 +3591,9 @@ export class ProjectsService implements OnApplicationBootstrap {
     } catch (err: any) {
       if (err.code === '42P04') {
         this.logger.warn(`Database "${dbName}" already exists on ${host}`);
+        // A retried create (the first attempt made the database, then failed) must still close
+        // it to PUBLIC, or every other tenant's role could connect to it (#339).
+        await client.query(`REVOKE CONNECT ON DATABASE "${dbName.replace(/[^a-z0-9_]/g, '')}" FROM PUBLIC`);
         return;
       }
       throw new InternalServerErrorException('Failed to create database');

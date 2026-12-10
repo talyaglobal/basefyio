@@ -18,6 +18,9 @@
  *  - `REVOKE CONNECT ON DATABASE <project db> FROM PUBLIC`;
  *  - `REVOKE CONNECT ON DATABASE <db> FROM <tenant role>` for a tenant role granted CONNECT on
  *    a database that is not its own project's;
+ *  - `REVOKE CONNECT ON DATABASE <db> FROM <shared request role>`: `anon`, `authenticated` and
+ *    `service_role` are cluster-wide and every project's owner role is a member of all three, so
+ *    a CONNECT granted to one of them on any database opens it to every tenant;
  *  - for a platform database the operator names explicitly (`closeSystem`):
  *    `GRANT CONNECT … TO <owner>` and to every role in `keepConnect`, then
  *    `REVOKE CONNECT … FROM PUBLIC`. Only named databases are touched, because a service that
@@ -47,11 +50,20 @@ export interface HardeningOptions {
   closeSystem?: string[];
   /** Roles that keep CONNECT on the closed platform databases besides each database's owner. */
   keepConnect?: string[];
+  /**
+   * Cluster-wide roles every tenant role is a member of (default: the RLS request roles). A CONNECT
+   * granted to one of them reaches every tenant, so it is always revoked.
+   */
+  sharedRoles?: string[];
 }
+
+/** The RLS request roles rls-bootstrap.sql creates once per cluster and grants to every project owner. */
+export const SHARED_REQUEST_ROLES = ['anon', 'authenticated', 'service_role'];
 
 export type FindingKind =
   | 'project_db_open_to_public'
   | 'tenant_role_on_foreign_db'
+  | 'shared_role_connect'
   | 'system_db_open_to_public'
   | 'system_db_left_open';
 
@@ -114,6 +126,7 @@ export function planTenantConnectHardening(
     }
     projectDbs.set(p.dbName, set);
   }
+  const sharedRoles = new Set(opts.sharedRoles ?? SHARED_REQUEST_ROLES);
   const closeSystem = new Set(opts.closeSystem ?? []);
   for (const db of closeSystem) {
     if (projectDbs.has(db)) throw new Error(`${db} is a project database; it is hardened without --close-system`);
@@ -142,6 +155,7 @@ export function planTenantConnectHardening(
         findings.push({ kind: 'system_db_open_to_public', datname, fixed: true });
         const keep = new Set([rows[0].owner, ...(opts.keepConnect ?? [])]);
         for (const role of keep) {
+          if (sharedRoles.has(role)) throw new Error(`Refusing to keep a shared request role (${role}) on ${datname}`);
           if (tenantRoles.has(role)) throw new Error(`Refusing to keep a tenant role (${role}) on ${datname}`);
           push(`GRANT CONNECT ON DATABASE ${quoteIdent(datname)} TO ${quoteIdent(role)};`);
         }
@@ -152,6 +166,11 @@ export function planTenantConnectHardening(
     }
 
     for (const r of rows) {
+      if (sharedRoles.has(r.grantee) && r.grantee !== r.owner) {
+        findings.push({ kind: 'shared_role_connect', datname, role: r.grantee, fixed: true });
+        push(`REVOKE CONNECT ON DATABASE ${quoteIdent(datname)} FROM ${quoteIdent(r.grantee)};`);
+        continue;
+      }
       if (r.grantee === 'PUBLIC' || !tenantRoles.has(r.grantee)) continue;
       if (own?.has(r.grantee)) continue;
       // A tenant role that owns a database it is not listed on is odd but not ours to change here.
@@ -162,4 +181,40 @@ export function planTenantConnectHardening(
   }
 
   return { findings, statements };
+}
+
+/**
+ * The CONNECT a role really has, through PUBLIC, direct grants and every role it is a member of.
+ * The grant-based plan above cannot see a path through role membership; this is the check that
+ * the result holds. `$1` is the list of tenant roles to test.
+ */
+export const EFFECTIVE_CONNECT_SQL = `
+SELECT r.rolname AS role, d.datname
+FROM pg_roles r
+CROSS JOIN pg_database d
+WHERE r.rolname = ANY($1::text[])
+  AND d.datallowconn
+  AND has_database_privilege(r.oid, d.oid, 'CONNECT')
+ORDER BY r.rolname, d.datname`;
+
+export interface EffectiveConnect {
+  role: string;
+  datname: string;
+}
+
+/** Tenant roles that can still connect to a database that is not their own project's. */
+export function foreignConnects(
+  effective: readonly EffectiveConnect[],
+  projects: readonly TenantProjectRoles[],
+): EffectiveConnect[] {
+  const ownDbs = new Map<string, Set<string>>();
+  for (const p of projects) {
+    for (const r of p.roles) {
+      if (!r) continue;
+      const set = ownDbs.get(r) ?? new Set<string>();
+      set.add(p.dbName);
+      ownDbs.set(r, set);
+    }
+  }
+  return effective.filter((e) => ownDbs.has(e.role) && !ownDbs.get(e.role)!.has(e.datname));
 }

@@ -1,4 +1,4 @@
-import { planTenantConnectHardening, quoteIdent, type ConnectGrant } from './tenant-connect-hardening';
+import { foreignConnects, planTenantConnectHardening, quoteIdent, type ConnectGrant } from './tenant-connect-hardening';
 
 const g = (datname: string, grantee: string, owner = 'basefyio'): ConnectGrant => ({ datname, owner, grantee });
 
@@ -59,6 +59,39 @@ describe('planTenantConnectHardening (#339)', () => {
     expect(() =>
       planTenantConnectHardening([g('keycloak', 'PUBLIC', 'keycloak')], PROJECTS, { closeSystem: ['keycloak'], keepConnect: ['kb_user_a'] }),
     ).toThrow(/tenant role/);
+  });
+
+  it('revokes CONNECT granted to a shared request role, which every tenant owner is a member of', () => {
+    const plan = planTenantConnectHardening(
+      [g('kb_bbb', 'kb_user_b'), g('kb_bbb', 'authenticated'), g('keycloak', 'service_role', 'keycloak'), g('kb_aaa', 'anon')],
+      PROJECTS,
+    );
+    expect(plan.statements).toEqual([
+      'REVOKE CONNECT ON DATABASE "kb_bbb" FROM "authenticated";',
+      'REVOKE CONNECT ON DATABASE "keycloak" FROM "service_role";',
+      'REVOKE CONNECT ON DATABASE "kb_aaa" FROM "anon";',
+    ]);
+    expect(plan.findings.every((f) => f.kind === 'shared_role_connect' && f.fixed)).toBe(true);
+    expect(() =>
+      planTenantConnectHardening([g('keycloak', 'PUBLIC', 'keycloak')], PROJECTS, { closeSystem: ['keycloak'], keepConnect: ['service_role'] }),
+    ).toThrow(/shared request role/);
+  });
+
+  it('foreignConnects lists only the databases a tenant role reaches that are not its own', () => {
+    const leaks = foreignConnects(
+      [
+        { role: 'kb_user_a', datname: 'kb_aaa' },
+        { role: 'kb_user_a', datname: 'kb_bbb' },
+        { role: 'kb_ro_a', datname: 'keycloak' },
+        { role: 'kb_user_b', datname: 'kb_bbb' },
+        { role: 'basefyio', datname: 'kb_aaa' },
+      ],
+      PROJECTS,
+    );
+    expect(leaks).toEqual([
+      { role: 'kb_user_a', datname: 'kb_bbb' },
+      { role: 'kb_ro_a', datname: 'keycloak' },
+    ]);
   });
 
   it('refuses identifiers that could break out of quoting', () => {

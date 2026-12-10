@@ -156,9 +156,13 @@ admin tools.
 
 Operators: `apps/platform-api/scripts/harden-tenant-connect.ts` audits a cluster and, with
 `--apply`, revokes any leftover `CONNECT` (project databases still open to `PUBLIC`, tenant roles
-granted on a database that is not theirs). Platform databases are closed to `PUBLIC` only when named
-with `--close-system=` (their owner and the roles in `--keep=` keep `CONNECT`). The default is a dry
-run that changes nothing.
+granted on a database that is not theirs, and any `CONNECT` granted to the cluster-wide `anon`,
+`authenticated` or `service_role` roles, which every project's owner role is a member of). Platform
+databases are closed to `PUBLIC` only when named with `--close-system=` (their owner and the roles in
+`--keep=` keep `CONNECT`). Before and after applying it prints every database a tenant role can
+really connect to (`has_database_privilege`, so a path through role membership shows up too), and
+exits non-zero if any remains after `--apply`. The default is a dry run that changes nothing. A
+retried project create that finds its database already there still revokes `CONNECT` from `PUBLIC`.
 
 ## Examples
 
