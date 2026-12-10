@@ -25,6 +25,8 @@ const nextConfig = {
       bodySizeLimit: '10mb',
     },
   },
+  // No page uses next/image, so the optimizer (/_next/image) stays off.
+  images: { unoptimized: true },
   async headers() {
     const noCache = { key: 'Cache-Control', value: 'private, no-cache, must-revalidate' };
     // Signed-in pages and the password flows are an app shell for one visitor: keep them out
@@ -41,6 +43,16 @@ const nextConfig = {
       // `public, max-age=31536000, immutable`; route handlers under /api set their own.
       { source: '/((?!_next/static|_next/image|api/).*)', headers: [noCache] },
       ...privatePages,
+      // No other site may frame these pages (clickjacking), and nothing is content-sniffed.
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
     ];
   },
   // The root-only area was renamed from "Management" to "Admin". Old links
