@@ -1815,7 +1815,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         <DropdownMenuTrigger asChild>
                           <button
                             onClick={(e) => e.stopPropagation()}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-accent"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground"
                             title={t.kind === 'sql' ? 'Table options' : 'Collection options'}
                             aria-label={`Options for ${t.label}`}
                           >
