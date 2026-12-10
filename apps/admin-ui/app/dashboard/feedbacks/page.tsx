@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
@@ -31,12 +31,12 @@ import {
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { formatBytes, formatDateTime } from '@/lib/format';
-import { foldText } from '@/lib/utils';
 import { MarkdownView } from '@/components/markdown-view';
 import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor } from '@/lib/feedback-format';
 import { MAX_FEEDBACK_FILES, feedbackFileProblem, uploadFeedbackFiles } from '@/lib/feedback-media';
 
-type FeedbackItem = Awaited<ReturnType<typeof api.feedback.list>>[number];
+type FeedbackItem = Awaited<ReturnType<typeof api.feedback.listPage>>['items'][number];
+type FeedbackCounts = Awaited<ReturnType<typeof api.feedback.listPage>>['counts'];
 
 type FeedbackAttachment = { url: string; mimeType?: string; kind?: string };
 
@@ -51,6 +51,8 @@ function parseAttachments(raw: unknown): FeedbackAttachment[] {
 }
 
 const PAGE_SIZE = 25;
+/** The server caps one page at 100 rows; a silent refresh reloads at most that many. */
+const MAX_PAGE = 100;
 const COLLAPSE_AFTER_CHARS = 700;
 const STATUS_OPTIONS = ['OPEN', 'IN_PROGRESS', 'DONE', 'CLOSED'] as const;
 const FEEDBACK_STATUS_FILTER_KEY = 'basefyio_feedbacks_status_filter';
@@ -94,7 +96,10 @@ export default function FeedbacksPage() {
   const [commentLoadingId, setCommentLoadingId] = useState<string | null>(null);
   const [commentUploadStatus, setCommentUploadStatus] = useState('');
   const [showDeleted, setShowDeleted] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [counts, setCounts] = useState<FeedbackCounts | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [expandedDescriptions, setExpandedDescriptions] = useState<Record<string, boolean>>({});
   const [replyToByFeedback, setReplyToByFeedback] = useState<Record<string, { id: string; email: string } | null>>({});
   const [editingComment, setEditingComment] = useState<{ id: string; text: string } | null>(null);
@@ -109,24 +114,74 @@ export default function FeedbacksPage() {
 
   const isRoot = profile?.role === 'ROOT';
 
+  // The list is paged on the server (#378): the unpaged answer carried every report with
+  // every comment and took ~4 s for a root account. Filters and search go to the server;
+  // a newer request wins over an older one still in flight.
+  const requestSeq = useRef(0);
+  const loadedCount = useRef(0);
+  const filtersRef = useRef({ filterStatus, filterType, search: debouncedSearch, showDeleted });
+  filtersRef.current = { filterStatus, filterType, search: debouncedSearch, showDeleted };
+  loadedCount.current = feedbacks.length;
+
+  const pageParams = () => {
+    const f = filtersRef.current;
+    return {
+      status: f.filterStatus,
+      type: f.filterType === 'ISSUE' || f.filterType === 'IDEA' ? (f.filterType as 'ISSUE' | 'IDEA') : null,
+      q: f.search.trim() || undefined,
+      deleted: f.showDeleted,
+    };
+  };
+
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent === true;
+    const seq = ++requestSeq.current;
     if (!silent) setLoading(true);
     try {
-      const data = await api.feedback.list();
-      setFeedbacks(data);
+      // A silent refresh (realtime event, comment edit) keeps what is already on screen.
+      const limit = silent ? Math.min(Math.max(PAGE_SIZE, loadedCount.current), MAX_PAGE) : PAGE_SIZE;
+      const data = await api.feedback.listPage({ limit, ...pageParams() });
+      if (seq !== requestSeq.current) return;
+      setFeedbacks(data.items);
+      setNextCursor(data.nextCursor);
+      setCounts(data.counts);
     } catch (err: any) {
-      if (!silent) toast.error(err.message || 'Failed to load feedbacks');
+      if (!silent && seq === requestSeq.current) toast.error(err.message || 'Failed to load feedbacks');
     } finally {
-      if (!silent) setLoading(false);
+      if (!silent && seq === requestSeq.current) setLoading(false);
     }
   }, []);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    const seq = requestSeq.current;
+    setLoadingMore(true);
+    try {
+      const data = await api.feedback.listPage({ limit: PAGE_SIZE, cursor: nextCursor, ...pageParams() });
+      if (seq !== requestSeq.current) return;
+      setFeedbacks((prev) => {
+        const seen = new Set(prev.map((x) => x.id));
+        return [...prev, ...data.items.filter((x) => !seen.has(x.id))];
+      });
+      setNextCursor(data.nextCursor);
+      setCounts(data.counts);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to load more feedbacks');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
   // The list does not need the profile (#338): a slow or failed profile left this page
   // spinning. The profile only decides root-only controls, which appear when it arrives.
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, filterStatus, filterType, debouncedSearch, showDeleted]);
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -185,6 +240,8 @@ export default function FeedbacksPage() {
         prev.map((f) => (f.id === id ? { ...f, status } : f)),
       );
       toast.success('Status updated');
+      // The counters come from the server; refresh them quietly.
+      void load({ silent: true });
     } catch (err: any) {
       toast.error(err.message || 'Failed to update status');
     } finally {
@@ -271,35 +328,25 @@ export default function FeedbacksPage() {
     }
   }
 
-  const normalizedSearch = foldText(search.trim());
-  const liveFeedbacks = feedbacks.filter((f) => !f.deletedAt);
-  const deletedCount = feedbacks.length - liveFeedbacks.length;
-  const matchesSearch = (f: FeedbackItem) => {
-    if (!normalizedSearch) return true;
-    const haystack = [f.title, f.description || '', f.email, feedbackAuthor(f), f.url, f.status, f.type].join(' ');
-    return foldText(haystack).includes(normalizedSearch);
-  };
+  // Search and filters run on the server; the status and type checks here only drop a row
+  // whose status was just changed on this page, until the next refresh.
   const matchesType = (f: FeedbackItem) =>
     !filterType || (filterType === 'IDEA' ? f.type === 'FEATURE' : f.type !== 'FEATURE');
-  const pool = showDeleted ? feedbacks : liveFeedbacks;
-  const filtered = pool.filter(
-    (f) => (!filterStatus || f.status === filterStatus) && matchesType(f) && matchesSearch(f),
+  const visible = feedbacks.filter(
+    (f) => (showDeleted || !f.deletedAt) && (!filterStatus || f.status === filterStatus) && matchesType(f),
   );
-  const visible = filtered.slice(0, visibleCount);
 
-  // Counters follow the search and the other filter, so the buttons match what a click will show.
-  const statusPool = liveFeedbacks.filter((f) => matchesType(f) && matchesSearch(f));
-  const counts = statusPool.reduce<Record<string, number>>((acc, f) => {
-    acc[f.status] = (acc[f.status] || 0) + 1;
-    return acc;
-  }, {});
-  const typePool = liveFeedbacks.filter((f) => (!filterStatus || f.status === filterStatus) && matchesSearch(f));
-  const issueCount = typePool.filter((f) => f.type !== 'FEATURE').length;
-  const ideaCount = typePool.length - issueCount;
-
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [filterStatus, filterType, search, showDeleted]);
+  // Counters come from the server and follow the search and the other filter, so the
+  // buttons match what a click will show.
+  const statusCounts = counts?.status ?? {};
+  const issueCount = counts?.issue ?? 0;
+  const ideaCount = counts?.idea ?? 0;
+  const deletedCount = counts?.deleted ?? 0;
+  const totalCount = counts?.total ?? 0;
+  const matchingCount = filterStatus
+    ? statusCounts[filterStatus] || 0
+    : Object.values(statusCounts).reduce((a, b) => a + b, 0);
+  const remaining = showDeleted ? null : Math.max(matchingCount - feedbacks.filter((f) => !f.deletedAt).length, 0);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -308,8 +355,8 @@ export default function FeedbacksPage() {
           <h1 className="text-2xl font-bold">Feedbacks</h1>
           <p className="text-sm text-muted-foreground">
             {isRoot
-              ? `${liveFeedbacks.length} total feedback${liveFeedbacks.length !== 1 ? 's' : ''}`
-              : `Track all your feedbacks and developer actions (${liveFeedbacks.length})`}
+              ? `${totalCount} total feedback${totalCount !== 1 ? 's' : ''}`
+              : `Track all your feedbacks and developer actions (${totalCount})`}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
@@ -326,7 +373,7 @@ export default function FeedbacksPage() {
             !filterStatus ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent'
           }`}
         >
-          All ({statusPool.length})
+          All ({Object.values(statusCounts).reduce((a, b) => a + b, 0)})
         </button>
         {STATUS_OPTIONS.map((s) => {
           const cfg = STATUS_CONFIG[s];
@@ -340,7 +387,7 @@ export default function FeedbacksPage() {
               }`}
             >
               {cfg.icon}
-              {cfg.label} ({counts[s] || 0})
+              {cfg.label} ({statusCounts[s] || 0})
             </button>
           );
         })}
@@ -403,7 +450,7 @@ export default function FeedbacksPage() {
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
-      ) : filtered.length === 0 ? (
+      ) : visible.length === 0 ? (
         <div className="rounded-lg border bg-card p-12 text-center text-muted-foreground" data-tour="feedbacks-list">
           No feedbacks found.
         </div>
@@ -1003,10 +1050,11 @@ export default function FeedbacksPage() {
               </div>
             );
           })}
-          {filtered.length > visible.length && (
+          {nextCursor && (
             <div className="flex justify-center pt-2">
-              <Button variant="outline" size="sm" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}>
-                Show more ({filtered.length - visible.length} remaining)
+              <Button variant="outline" size="sm" onClick={() => void loadMore()} disabled={loadingMore}>
+                {loadingMore && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+                Show more{remaining ? ` (${remaining} remaining)` : ''}
               </Button>
             </div>
           )}

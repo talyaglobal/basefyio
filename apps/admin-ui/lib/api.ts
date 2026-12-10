@@ -637,6 +637,35 @@ export type ApiNotification = {
   createdAt: string;
 };
 
+export type FeedbackListItem = {
+  id: string;
+  userId: string;
+  email: string;
+  url: string;
+  title: string;
+  description: string | null;
+  attachments?: unknown;
+  comments?: {
+    id: string;
+    feedbackId: string;
+    userId: string;
+    user?: { email: string } | null;
+    comment: string;
+    attachments?: unknown;
+    parentCommentId?: string | null;
+    createdAt: string;
+    editedAt?: string | null;
+  }[];
+  /** Present on paged answers (#378). */
+  commentCount?: number;
+  user?: { email: string; firstName?: string | null; lastName?: string | null } | null;
+  type: string;
+  status: string;
+  appVersion?: string | null;
+  deletedAt?: string | null;
+  createdAt: string;
+};
+
 export const api = {
   auth: {
     publicConfig() {
@@ -2858,31 +2887,28 @@ export const api = {
       });
     },
     list() {
+      return request<FeedbackListItem[]>('/feedback');
+    },
+    /** One server-side page (#378): the rows, a cursor for the next page and the filter counters. */
+    listPage(params: {
+      limit: number;
+      cursor?: string | null;
+      status?: string | null;
+      type?: 'ISSUE' | 'IDEA' | null;
+      q?: string;
+      deleted?: boolean;
+    }) {
+      const qs = new URLSearchParams({ limit: String(params.limit) });
+      if (params.cursor) qs.set('cursor', params.cursor);
+      if (params.status) qs.set('status', params.status);
+      if (params.type) qs.set('type', params.type);
+      if (params.q) qs.set('q', params.q);
+      if (params.deleted) qs.set('deleted', 'true');
       return request<{
-        id: string;
-        userId: string;
-        email: string;
-        url: string;
-        title: string;
-        description: string | null;
-        attachments?: unknown;
-        comments?: {
-          id: string;
-          feedbackId: string;
-          userId: string;
-          user?: { email: string } | null;
-          comment: string;
-          attachments?: unknown;
-          parentCommentId?: string | null;
-          createdAt: string;
-          editedAt?: string | null;
-        }[];
-        type: string;
-        status: string;
-        appVersion?: string | null;
-        deletedAt?: string | null;
-        createdAt: string;
-      }[]>('/feedback');
+        items: FeedbackListItem[];
+        nextCursor: string | null;
+        counts: { status: Record<string, number>; issue: number; idea: number; deleted: number; total: number };
+      }>(`/feedback?${qs.toString()}`);
     },
     updateStatus(id: string, status: string) {
       return request<{ id: string; status: string }>(`/feedback/${id}`, {

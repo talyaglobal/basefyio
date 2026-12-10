@@ -8,12 +8,13 @@ import {
   Post,
   Delete,
   Put,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsEnum,
@@ -22,6 +23,12 @@ import {
   IsString,
   IsUUID,
   IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  Max,
+  MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -63,6 +70,49 @@ class CreateFeedbackDto {
   @IsString()
   @IsOptional()
   appVersion?: string;
+}
+
+const toBool = ({ value }: { value: unknown }) =>
+  value === true || value === 'true' || value === '1' ? true : value === false || value === 'false' || value === '0' ? false : value;
+
+/**
+ * Paging for GET /feedback (#378). Without `limit` the route keeps its old answer
+ * (a bare array of every report with all comments), so older clients still work.
+ */
+class ListFeedbackQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+
+  @IsOptional()
+  @IsEnum(FeedbackStatus)
+  status?: FeedbackStatus;
+
+  @IsOptional()
+  @IsIn(['ISSUE', 'IDEA'])
+  type?: 'ISSUE' | 'IDEA';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  q?: string;
+
+  @IsOptional()
+  @Transform(toBool)
+  @IsBoolean()
+  deleted?: boolean;
+
+  @IsOptional()
+  @Transform(toBool)
+  @IsBoolean()
+  comments?: boolean;
 }
 
 class UpdateFeedbackStatusDto {
@@ -155,8 +205,19 @@ export class FeedbackController {
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
   @Scopes('feedback:read')
   @Get()
-  async findAll(@CurrentUser() user: JwtPayload) {
-    return this.feedbackService.findAllForUser(user.sub);
+  async findAll(@CurrentUser() user: JwtPayload, @Query() query: ListFeedbackQueryDto = {}) {
+    if (query.limit === undefined) {
+      return this.feedbackService.findAllForUser(user.sub);
+    }
+    return this.feedbackService.findPageForUser(user.sub, {
+      limit: query.limit,
+      cursor: query.cursor,
+      status: query.status,
+      type: query.type,
+      q: query.q,
+      includeDeleted: query.deleted === true,
+      withComments: query.comments !== false,
+    });
   }
 
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)

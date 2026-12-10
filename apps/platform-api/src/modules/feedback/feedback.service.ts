@@ -30,6 +30,16 @@ interface CreateFeedbackDto {
   appVersion?: string;
 }
 
+export interface FeedbackPageQuery {
+  limit: number;
+  cursor?: string;
+  status?: FeedbackStatus;
+  type?: 'ISSUE' | 'IDEA';
+  q?: string;
+  includeDeleted?: boolean;
+  withComments?: boolean;
+}
+
 interface UpdateFeedbackDto {
   title?: string;
   description?: string;
@@ -253,6 +263,102 @@ export class FeedbackService {
         },
       },
     });
+  }
+
+  /**
+   * One page of the list (#378). The unpaged list returns every report with every
+   * comment, which took ~4 s for a root account. This returns `limit` rows (comments
+   * only for those rows, or none with `withComments: false`, always a `commentCount`),
+   * a cursor for the next page, and the filter counters the dashboard shows.
+   * Filters mirror the dashboard: status, ISSUE (anything but FEATURE) or IDEA
+   * (FEATURE), a text search and, for root only, deleted rows.
+   */
+  async findPageForUser(userId: string, query: FeedbackPageQuery) {
+    const role = await this.getUserRole(userId);
+    const isRoot = role === UserRole.ROOT;
+    const limit = Math.min(Math.max(Math.trunc(query.limit) || 25, 1), 100);
+    const withComments = query.withComments !== false;
+
+    const scope: Prisma.FeedbackWhereInput = isRoot ? {} : { userId };
+    const q = (query.q ?? '').trim().slice(0, 200);
+    const search: Prisma.FeedbackWhereInput = q
+      ? {
+          OR: [
+            { title: { contains: q, mode: 'insensitive' } },
+            { description: { contains: q, mode: 'insensitive' } },
+            { email: { contains: q, mode: 'insensitive' } },
+            { url: { contains: q, mode: 'insensitive' } },
+            { user: { email: { contains: q, mode: 'insensitive' } } },
+            { user: { firstName: { contains: q, mode: 'insensitive' } } },
+            { user: { lastName: { contains: q, mode: 'insensitive' } } },
+          ],
+        }
+      : {};
+    const typeWhere: Prisma.FeedbackWhereInput =
+      query.type === 'IDEA'
+        ? { type: FeedbackType.FEATURE }
+        : query.type === 'ISSUE'
+          ? { type: { not: FeedbackType.FEATURE } }
+          : {};
+    const statusWhere: Prisma.FeedbackWhereInput = query.status ? { status: query.status } : {};
+    const live: Prisma.FeedbackWhereInput = { deletedAt: null };
+    const includeDeleted = isRoot && query.includeDeleted === true;
+
+    const where: Prisma.FeedbackWhereInput = {
+      AND: [scope, includeDeleted ? {} : live, statusWhere, typeWhere, search],
+    };
+
+    const rows = await this.prisma.feedback.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      include: {
+        ...(withComments
+          ? {
+              comments: {
+                orderBy: { createdAt: 'asc' as const },
+                include: { user: { select: { email: true } } },
+              },
+            }
+          : {}),
+        _count: { select: { comments: true } },
+        ...(isRoot ? { user: { select: { email: true, firstName: true, lastName: true } } } : {}),
+      },
+    });
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    const items = page.map(({ _count, ...rest }) => ({ ...rest, commentCount: _count.comments }));
+
+    // Counters follow the search and the other filter, so a button shows what a click will list.
+    const [byStatus, byType, deleted, total] = await Promise.all([
+      this.prisma.feedback.groupBy({
+        by: ['status'],
+        where: { AND: [scope, live, typeWhere, search] },
+        _count: { _all: true },
+      }),
+      this.prisma.feedback.groupBy({
+        by: ['type'],
+        where: { AND: [scope, live, statusWhere, search] },
+        _count: { _all: true },
+      }),
+      isRoot ? this.prisma.feedback.count({ where: { AND: [scope, { deletedAt: { not: null } }] } }) : 0,
+      this.prisma.feedback.count({ where: { AND: [scope, live] } }),
+    ]);
+    const status: Record<string, number> = {};
+    for (const g of byStatus) status[g.status] = g._count._all;
+    let issue = 0;
+    let idea = 0;
+    for (const g of byType) {
+      if (g.type === FeedbackType.FEATURE) idea += g._count._all;
+      else issue += g._count._all;
+    }
+
+    return {
+      items,
+      nextCursor: hasMore ? page[page.length - 1].id : null,
+      counts: { status, issue, idea, deleted, total },
+    };
   }
 
   async updateStatus(userId: string, id: string, status: FeedbackStatus) {
