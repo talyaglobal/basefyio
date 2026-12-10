@@ -48,6 +48,29 @@ SELECT f(1)`;
     expect(texts('create table t (begin int); select 1')).toHaveLength(2);
   });
 
+  it('does not open a function body for begin atomic outside CREATE FUNCTION/PROCEDURE (M1)', () => {
+    const sql = 'CREATE DOMAIN atomic AS int; CREATE TABLE x (begin atomic); COMMIT; INSERT INTO t VALUES (1);';
+    expect(texts(sql)).toEqual([
+      'CREATE DOMAIN atomic AS int',
+      'CREATE TABLE x (begin atomic)',
+      'COMMIT',
+      'INSERT INTO t VALUES (1)',
+    ]);
+    expect(texts('CREATE TABLE begin (atomic int); COMMIT')).toHaveLength(2);
+    expect(texts('CREATE VIEW v AS SELECT 1 AS begin, 2 AS atomic; COMMIT')).toHaveLength(2);
+  });
+
+  it('only opens the body after the argument list of a routine, outside parentheses', () => {
+    // A begin column of type atomic inside RETURNS TABLE (…) is not the body.
+    expect(
+      texts('CREATE FUNCTION f() RETURNS TABLE (begin atomic) LANGUAGE sql AS $$ select 1 $$; COMMIT'),
+    ).toHaveLength(2);
+    expect(texts('CREATE FUNCTION f(begin atomic) RETURNS int LANGUAGE sql RETURN 1; COMMIT')).toHaveLength(2);
+    const proc = `CREATE OR REPLACE PROCEDURE p(a int) LANGUAGE sql BEGIN ATOMIC INSERT INTO t VALUES (a); END; SELECT 1`;
+    expect(texts(proc)).toHaveLength(2);
+    expect(texts(proc)[1]).toBe('SELECT 1');
+  });
+
   it('ignores empty statements and trailing comments', () => {
     expect(texts(';; select 1 ; -- done')).toEqual(['select 1']);
   });

@@ -36,6 +36,23 @@ describe('findTransactionControl', () => {
     expect(findTransactionControl("insert into t values ('commit'); -- begin")).toBeNull();
     expect(findTransactionControl('do $$ begin perform 1; end $$;')).toBeNull();
   });
+  it('finds a COMMIT after a begin-atomic column outside a function body (M1)', () => {
+    expect(
+      findTransactionControl(
+        'CREATE DOMAIN atomic AS int; CREATE TABLE x (begin atomic); COMMIT; INSERT INTO t VALUES (1);',
+      ),
+    ).toBe('COMMIT');
+  });
+});
+
+describe('IntegrationsController migration routes', () => {
+  it('gates dry-run with db_write like apply (the dry run executes the scripts too)', () => {
+    const { IntegrationsController } = require('./integrations.controller');
+    const { PLAN_GATE_KEY } = require('../../common/decorators/plan-gate.decorator');
+    const proto = IntegrationsController.prototype;
+    expect(Reflect.getMetadata(PLAN_GATE_KEY, proto.dryRunRepoMigrations)).toBe('db_write');
+    expect(Reflect.getMetadata(PLAN_GATE_KEY, proto.applyRepoMigrations)).toBe('db_write');
+  });
 });
 
 const project = {

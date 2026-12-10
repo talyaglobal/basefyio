@@ -366,13 +366,37 @@ export interface Statement {
 }
 
 /**
+ * Is `current` the head of `CREATE [OR REPLACE] FUNCTION|PROCEDURE`? Only those
+ * statements can carry a `BEGIN ATOMIC … END` sql_body.
+ */
+function isRoutineHeader(current: Token[]): boolean {
+  let k = 0;
+  if (!isWord(current[k], 'CREATE')) return false;
+  k++;
+  if (isWord(current[k], 'OR')) {
+    if (!isWord(current[k + 1], 'REPLACE')) return false;
+    k += 2;
+  }
+  return isWord(current[k], 'FUNCTION') || isWord(current[k], 'PROCEDURE');
+}
+
+/**
  * Split a script into statements on top-level semicolons. A semicolon inside
  * a `BEGIN ATOMIC … END` function body belongs to the body, as psql treats it.
+ *
+ * The body is only recognised where Postgres puts it: in a `CREATE [OR REPLACE]
+ * FUNCTION|PROCEDURE`, after the argument list, outside any parentheses. The words
+ * `begin atomic` anywhere else (a column `begin` of a type called `atomic`, a
+ * CREATE TABLE, …) are ordinary identifiers, and a `;` after them still ends the
+ * statement; otherwise a following `COMMIT` would be hidden inside the CREATE.
  */
 export function splitStatements(sql: string, tokens: Token[] = tokenize(sql)): Statement[] {
   const statements: Statement[] = [];
   let current: Token[] = [];
   let beginDepth = 0;
+  let parenDepth = 0;
+  let routine = false;
+  let argsClosed = false;
 
   const flush = () => {
     if (current.length) {
@@ -382,6 +406,9 @@ export function splitStatements(sql: string, tokens: Token[] = tokenize(sql)): S
     }
     current = [];
     beginDepth = 0;
+    parenDepth = 0;
+    routine = false;
+    argsClosed = false;
   };
 
   for (let k = 0; k < tokens.length; k++) {
@@ -390,10 +417,21 @@ export function splitStatements(sql: string, tokens: Token[] = tokenize(sql)): S
       flush();
       continue;
     }
-    if (t.type === 'word' && current.length && current[0].type === 'word' && current[0].upper === 'CREATE') {
+    if (beginDepth === 0) {
+      if (isPunct(t, '(') || isPunct(t, '[')) parenDepth++;
+      else if (isPunct(t, ')') || isPunct(t, ']')) {
+        parenDepth = Math.max(0, parenDepth - 1);
+        // The first top-level parenthesis of a routine is its argument list.
+        if (routine && parenDepth === 0) argsClosed = true;
+      } else if (!routine && t.type === 'word' && isRoutineHeader([...current, t])) {
+        routine = true;
+      }
+    }
+    if (t.type === 'word' && routine && argsClosed) {
       // CREATE FUNCTION/PROCEDURE … BEGIN ATOMIC … END; inside it, CASE … END nests.
-      if (t.upper === 'BEGIN' && isWord(tokens[k + 1], 'ATOMIC')) beginDepth++;
-      else if (t.upper === 'CASE' && beginDepth > 0) beginDepth++;
+      if (t.upper === 'BEGIN' && beginDepth === 0 && parenDepth === 0 && isWord(tokens[k + 1], 'ATOMIC')) {
+        beginDepth++;
+      } else if (t.upper === 'CASE' && beginDepth > 0) beginDepth++;
       else if (t.upper === 'END' && beginDepth > 0) beginDepth--;
     }
     current.push(t);

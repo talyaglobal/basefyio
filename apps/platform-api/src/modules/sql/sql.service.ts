@@ -822,6 +822,11 @@ export class SqlService implements OnModuleDestroy {
     try {
       await client.query('BEGIN');
       await client.query(`SET LOCAL statement_timeout = '120s'`);
+      // The dry run's transaction id. If anything ends the transaction (a COMMIT the
+      // checks above missed), the next statement runs in a new one without this id.
+      const xidOf = async () =>
+        (await client.query('SELECT txid_current_if_assigned()::text AS x')).rows[0]?.x ?? null;
+      const xid = (await client.query('SELECT txid_current()::text AS x')).rows[0]?.x ?? null;
       let failed = false;
       for (const script of prepared) {
         if (failed) {
@@ -830,7 +835,20 @@ export class SqlService implements OnModuleDestroy {
         }
         const t0 = Date.now();
         try {
-          if (script.sql.trim()) await client.query(script.sql);
+          // One statement per round trip over the extended protocol, which refuses a
+          // string holding more than one command: a statement the splitter failed to
+          // separate errors out instead of running unseen.
+          for (const st of splitStatements(script.sql)) {
+            if (!st.text.trim()) continue;
+            const tx = findTransactionControl(st.text);
+            if (tx) throw new Error(`remove the ${tx} statement; a dry run cannot end its transaction.`);
+            await client.query({ text: st.text, queryMode: 'extended' } as import('pg').QueryConfig);
+            if (xid === null || (await xidOf()) !== xid) {
+              broken = true;
+              this.logger.error(`dry run transaction ended inside ${script.name} (project ${projectId})`);
+              throw new Error('the dry run transaction ended inside this script; the dry run was stopped.');
+            }
+          }
           results.push({ name: script.name, ok: true, duration: Date.now() - t0, notices: script.notices });
         } catch (err: any) {
           failed = true;
