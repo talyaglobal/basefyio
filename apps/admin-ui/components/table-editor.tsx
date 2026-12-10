@@ -1244,6 +1244,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       await api.projects.dropCollection(projectId, name);
       toast.success(`Collection "${name}" dropped`);
       const key = keyOf('nosql', name);
+      droppedHereRef.current = key;
       setOpenTabs((prev) => prev.filter((t) => t !== key));
       if (selectedKey === key) setSelectedKey(null);
       loadTables();
@@ -1987,6 +1988,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     projectId={projectId}
                     entityName={selName}
                     onDeleted={() => {
+                      // Deleted here: the reload must not report it as dropped elsewhere (#175).
+                      droppedHereRef.current = selectedKey;
                       if (selectedKey) closeTab(selectedKey);
                       void loadTables();
                     }}
