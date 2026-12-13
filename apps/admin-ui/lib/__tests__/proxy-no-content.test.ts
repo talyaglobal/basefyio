@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { DELETE } from '@/app/api/proxy/[...path]/route';
+import { DELETE, GET } from '@/app/api/proxy/[...path]/route';
 
 const call = (path: string) =>
   DELETE(new NextRequest(`http://app.test/api/proxy/${path}`, { method: 'DELETE', headers: { host: 'app.test' } }), {
@@ -22,5 +22,30 @@ describe('dashboard proxy', () => {
     const res = await call('v1/projects/p/entities/note');
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ message: 'in use' });
+  });
+
+  // Exports and backups are streamed through, byte for byte, with their length (#417).
+  it('streams a ZIP download through with its length and file name', async () => {
+    const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0xff, 0x00, 0x80]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(bytes, {
+          status: 200,
+          headers: {
+            'content-type': 'application/zip',
+            'content-length': String(bytes.length),
+            'content-disposition': 'attachment; filename="p.zip"',
+          },
+        }),
+      ),
+    );
+    const res = await GET(new NextRequest('http://app.test/api/proxy/projects/p/export/jobs/1/download', { headers: { host: 'app.test' } }), {
+      params: Promise.resolve({ path: ['projects', 'p', 'export', 'jobs', '1', 'download'] }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-length')).toBe('7');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="p.zip"');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
   });
 });

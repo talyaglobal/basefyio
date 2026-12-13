@@ -141,11 +141,16 @@ async function proxy(
       upstreamCt.includes('application/vnd.') ||
       upstreamCt.includes('octet')
     ) {
-      const blob = await upstream.arrayBuffer();
-      return new NextResponse(blob, {
+      // Streamed, never buffered: a project export or backup can be hundreds of MB,
+      // and holding it in memory here could take the dashboard pod down (#417).
+      // The length is passed on only when fetch did not decode the body, so the
+      // browser can tell a cut-off download from a complete one.
+      const length = upstream.headers.get('content-encoding') ? null : upstream.headers.get('content-length');
+      return new NextResponse(upstream.body, {
         status: upstream.status,
         headers: {
           'content-type': upstreamCt,
+          ...(length ? { 'content-length': length } : {}),
           ...(upstream.headers.get('content-disposition')
             ? { 'content-disposition': upstream.headers.get('content-disposition')! }
             : {}),
