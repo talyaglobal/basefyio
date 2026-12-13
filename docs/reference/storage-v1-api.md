@@ -89,6 +89,11 @@ nothing is stored. Limits never apply to files already in the bucket. The dashbo
 the same two limits (Storage, bucket Settings, Upload limits) and its uploads and resumable upload
 sessions obey them.
 
+Not offered: the TUS endpoint `/storage/v1/upload/resumable` (the CORS preflight `OPTIONS` answers
+204 like every route, a `POST` answers 404) and the S3 path under `/storage/v1/s3`. Resumable
+uploads go through the SDK's `uploadResumable()` (upload sessions, see the Storage API page); S3
+clients, multipart uploads included, use an S3 access key against the storage host.
+
 A `FileObject` is `{ name, id, updated_at, created_at, last_accessed_at, metadata }`; a folder
 has `id: null` and `metadata: null`; a file's `metadata` is
 `{ eTag, size, mimetype, cacheControl, lastModified, contentLength, httpStatusCode }`.
