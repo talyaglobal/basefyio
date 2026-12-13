@@ -463,9 +463,9 @@ export class PublicApiService {
         // The function is there but the call does not fit it: say which argument is missing
         // or unknown, instead of "not found", which sends the caller looking for a function
         // that exists.
-        throw new BadRequestException(
-          meta.rowCount ? describeRpcMismatch(fnName, meta.rows, keys) : `Function "${fnName}" not found`,
-        );
+        if (meta.rowCount) throw new BadRequestException(describeRpcMismatch(fnName, meta.rows, keys));
+        // No function of that name: 404 with PostgREST's code, which clients test for (#449).
+        throw new NotFoundException({ code: 'PGRST202', message: `Function "${fnName}" not found` });
       }
       const openedToAnon = chosen.meta.anon_granted === true && chosen.meta.public_granted === false;
       if (chosen.meta.definer && ctx.role === 'anon' && !openedToAnon) {

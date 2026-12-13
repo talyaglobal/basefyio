@@ -313,10 +313,10 @@ client.from_("todos").select("id,title").eq("done", False).order("created_at", d
 
 | Status | When |
 |---|---|
-| 400 | `Invalid table name`; parser errors `Invalid column: "…"`; `Empty body`; `No columns provided`; `No data to update`; a write without filters; `Function "<fn>" not found`; a Postgres error from your statement (its message) |
+| 400 | `Invalid table name`; parser errors `Invalid column: "…"`; `Empty body`; `No columns provided`; `No data to update`; a write without filters; an `rpc` call whose arguments fit no overload of an existing function (names the missing or unknown argument); a Postgres error from your statement (its message) |
 | 401 | missing/invalid key; invalid Bearer token |
 | 403 | `Function "<fn>" is SECURITY DEFINER …`; key of another project; `Project not found or inactive` |
-| 404 | PostgREST dialect only: unknown table (`PGRST205`). The platform dialect answers an unknown table with 400 and the same code |
+| 404 | `rpc` to a function that does not exist: `{ "code": "PGRST202", "message": "Function \"<fn>\" not found" }` (the PostgREST dialect sends its own `PGRST202` body). PostgREST dialect only: unknown table (`PGRST205`). The platform dialect answers an unknown table with 400 and the same code |
 
 **PostgREST dialect**: every error is `{ "code", "message", "details", "hint" }`, which
 postgrest-js returns verbatim as `error`. A Postgres error carries its SQLSTATE as `code`
