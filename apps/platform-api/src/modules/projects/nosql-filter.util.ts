@@ -323,7 +323,9 @@ export function buildNoSqlSort(
     validateFieldName(field);
     // Sort on created_at / updated_at directly (they are real columns, not inside data)
     const isMetaColumn = field === 'created_at' || field === 'updated_at';
-    const expr = isMetaColumn ? `"${field}"` : jsonTextField(field);
+    // The JSONB value, not its text (#446): numbers compare as numbers (9 < 10), strings as
+    // text, and values of different types in a fixed order (strings before numbers ascending).
+    const expr = isMetaColumn ? `"${field}"` : jsonJsonbField(field);
     const direction = dir === -1 ? 'DESC' : 'ASC';
     parts.push(`${expr} ${direction} NULLS LAST`);
   }

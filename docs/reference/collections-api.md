@@ -30,7 +30,11 @@ GET /api/rest/v1/collections/posts?filter={"status":"published","views":{"$gte":
 ```
 
 Query parameters are JSON-encoded: `filter` (object), `sort` (`{ field: 1 | -1 }`),
-`project` (`{ field: 0 | 1 }`), `limit` (default 50, max 1000), `offset` (default 0).
+`project` (`{ field: 0 | 1 }`), `limit` (default 50; a larger value is cut to 1000), `offset` (default 0).
+`sort` compares the stored JSON values: numbers numerically (9 before 10), strings as text; when a field
+holds values of different types, strings come before numbers in ascending order, and documents without the
+field come last in both directions. Field names that contain `.` cannot be filtered or sorted on, because
+`.` is read as a path into a nested object; avoid it in keys.
 Response:
 
 ```json
@@ -110,7 +114,7 @@ Service key, or a dashboard session. The anon key is refused.
 | DELETE | `/api/projects/:projectId/collections/:collectionName/documents` | service | body `{ "filter": {…} }` — delete the matching documents |
 | GET | `/api/projects/:projectId/collections/:collectionName/count` | service | `?filter={…}` — count the matching documents |
 | GET | `/api/projects/:projectId/collections/:collectionName/indexes` | service | list indexes: `[{ name, definition, unique, primary, removable }]` |
-| POST | `/api/projects/:projectId/collections/:collectionName/indexes` | service | body `{ "fieldPath": "status" }` — index a document field; nested paths as `"address.city"` (up to 8 levels) |
+| POST | `/api/projects/:projectId/collections/:collectionName/indexes` | service | body `{ "fieldPath": "status" }` — index a document field; nested paths as `"address.city"` (up to 8 levels). Unique indexes are not supported: `"unique": true` is refused with `400` |
 | DELETE | `/api/projects/:projectId/collections/:collectionName/indexes/:indexName` | service | remove a field index (documents are untouched) |
 
 Only a `removable` index can be removed: a non-unique field index made through this API. The primary key, the

@@ -779,8 +779,17 @@ export class CollectionService {
     collectionName: string,
     fieldPath: string,
     userId?: string,
+    options: { unique?: unknown } = {},
   ): Promise<{ message: string }> {
     this.validateCollectionName(collectionName);
+    // Only plain field indexes are made; a unique one used to be accepted and silently made
+    // non-unique (#446), which a caller relying on it would not notice.
+    if (options.unique !== undefined && options.unique !== false) {
+      throw new BadRequestException(
+        'Unique indexes are not supported on collections: "unique" must be false or left out. ' +
+          'Check for an existing document before you insert, or use a table with a UNIQUE constraint.',
+      );
+    }
     const segments = typeof fieldPath === 'string' ? fieldPath.split('.') : [];
     if (
       segments.length === 0 ||
