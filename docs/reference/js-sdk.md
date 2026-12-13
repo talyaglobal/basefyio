@@ -323,7 +323,8 @@ await bf.realtime.broadcast('room-1', 'cursor', { x, y });  // without a channel
 **Transport.** With nobody signed in, the client opens the stream with `EventSource` and the
 anon key in the URL. Once a user is signed in, it reads the stream with `fetch` so the key and
 the user's token travel as headers, never in a URL (it falls back to `EventSource` with
-`?access_token=` where streaming `fetch` is unavailable). The client that `createClient()` builds
+`?access_token=` where streaming `fetch` is unavailable). Without a global `EventSource` (Node)
+it uses `fetch` for the signed-out stream too. The client that `createClient()` builds
 always uses this automatic choice; to force one, construct
 `new RealtimeClient(apiUrl, apiKey, { transport: 'fetch' | 'eventsource', tokenAccessor })`
 yourself. Reconnection uses exponential backoff (1 s doubling to 15 s). Protocol details in
@@ -344,8 +345,8 @@ classes (`BasefyioClient`, `AuthClient`, `QueryBuilder`, `StorageClient`, `Stora
 ## Node
 
 The SDK uses the global `fetch` (Node 18+). Realtime without a signed-in user uses
-`EventSource`, which Node ships globally from version 22; on older Node assign a polyfill to
-`globalThis.EventSource`. Never put the service key in code that reaches a browser; create a
+`EventSource` where the runtime has one (browsers); Node has no global `EventSource` (not even
+Node 24), so there the client reads the stream with `fetch` and needs no polyfill. Never put the service key in code that reaches a browser; create a
 second client with it on the server when you need to bypass policies.
 
 Source: `packages/sdk/src/BasefyioClient.ts`, `lib/fetch.ts`, `lib/types.ts`,

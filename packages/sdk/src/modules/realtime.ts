@@ -7,8 +7,8 @@
  * { type: INSERT|UPDATE|DELETE, kind, entity, new, old, commitTimestamp }.
  *
  * Transport: with no signed-in user the stream opens with the platform
- * EventSource (browser-native; Node 22+ ships a global EventSource — older
- * Node needs a polyfill assigned to globalThis), the anon key in the URL as it
+ * EventSource (browser-native; Node has no global EventSource, so there the
+ * stream is read with fetch instead), the anon key in the URL as it
  * always was. When a user is signed in, the stream is read with `fetch` so the
  * key and the user's access token travel as headers and never in a URL; a
  * table with row-level security then delivers only the rows that user may
@@ -303,8 +303,12 @@ export class RealtimeClient {
    */
   openStream(params: RealtimeStreamParams, onFrame: FrameHandler): RealtimeStreamHandle {
     const token = this.tokenAccessor();
+    // With no global EventSource (Node up to 24 has none) the auto transport
+    // reads the stream with fetch instead of failing.
+    const hasEventSource = typeof (globalThis as { EventSource?: unknown }).EventSource === 'function';
     const useFetch =
-      this.transport === 'fetch' || (this.transport === 'auto' && !!token && this.canStreamWithFetch());
+      this.transport === 'fetch' ||
+      (this.transport === 'auto' && (!!token || !hasEventSource) && this.canStreamWithFetch());
     return useFetch ? this.openFetchStream(params, onFrame) : this.openEventSourceStream(params, onFrame);
   }
 
@@ -320,7 +324,7 @@ export class RealtimeClient {
     const EventSourceCtor = (globalThis as { EventSource?: new (url: string) => EventSourceLike }).EventSource;
     if (!EventSourceCtor) {
       throw new Error(
-        'EventSource is not available. In Node < 22 assign a polyfill to globalThis.EventSource.',
+        'EventSource is not available in this runtime. Use transport: \'auto\' or \'fetch\' (reads the stream with fetch), or assign an EventSource polyfill to globalThis.EventSource.',
       );
     }
 

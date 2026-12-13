@@ -239,9 +239,10 @@ Authorization: Bearer <access token>     (optional)
 
       <h2>Node.js</h2>
       <p>
-        Node 22+ ships a global <code>EventSource</code>. On older versions install a polyfill
-        (e.g. <code>eventsource</code>) and assign it to <code>globalThis.EventSource</code>{" "}
-        before calling <code>bf.realtime.subscribe()</code>.
+        Node has no global <code>EventSource</code> (not even Node 24). The SDK detects this and
+        reads the stream with <code>fetch</code> instead, so <code>bf.realtime.subscribe()</code>{" "}
+        works on Node 18+ with no polyfill. Only the plain-EventSource route above needs one
+        (e.g. the <code>eventsource</code> package assigned to <code>globalThis.EventSource</code>).
       </p>
 
       <hr />

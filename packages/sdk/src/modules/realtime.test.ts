@@ -93,6 +93,17 @@ describe('RealtimeClient.subscribe', () => {
     expect(es.closed).toBe(true);
   });
 
+  it('without a token and without a global EventSource (Node) reads the stream over fetch', async () => {
+    delete (globalThis as any).EventSource;
+    const f = fakeFetch();
+    const client = new RealtimeClient(API, 'anon-key', { fetch: f.fetchImpl });
+    const sub = client.subscribe({ table: 'orders' }, vi.fn());
+    await f.settle();
+    expect(f.calls).toHaveLength(1);
+    expect(f.calls[0].init.headers).toMatchObject({ apikey: 'anon-key' });
+    sub.unsubscribe();
+  });
+
   it('with a token reads the stream over fetch, sending key and token as headers and nothing in the URL', async () => {
     const f = fakeFetch();
     const client = new RealtimeClient(API, 'anon-key', { tokenAccessor: () => 'jwt-1', fetch: f.fetchImpl });

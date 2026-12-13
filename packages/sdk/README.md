@@ -17,7 +17,7 @@ const { data, error } = await basefyio.from('todos').select('*').eq('done', fals
 ## Requirements
 
 - Node.js 18 or newer (uses the built-in `fetch`, `FormData` and `Blob`). Browsers: any evergreen browser.
-- Realtime: Node 22+ (global `EventSource`) or an `EventSource` polyfill on older runtimes.
+- Realtime: works on Node 18+ with no polyfill (Node has no global `EventSource`, so the SDK reads the stream with `fetch`).
 
 ## Configuration
 
