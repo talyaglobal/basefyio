@@ -66,6 +66,10 @@ Filter operators (`apps/platform-api/src/modules/projects/nosql-filter.util.ts`)
 `Prefer: return=representation`. `PATCH` merges the body into `data`; `PUT` replaces `data`;
 both and `DELETE` answer the document (or 404 `Document "<id>" not found`). Writes are
 published to realtime subscribers of `collection:<name>` when the collection is enabled.
+Document keys that contain `.` or start with `$` (at any depth) are refused with `400`
+(`code: invalid_document_key`, naming the key) in collections created from release 5.4.6 on, because
+filters, sort and indexes read them as paths or operators. Collections created earlier keep accepting
+them; the marker is the table comment `basefyio:strict-keys`, written at creation.
 A collection has row-level security on from creation, so an `anon` or `authenticated` subscriber
 receives an event only for a document its role could also read over REST: with no policy on the
 collection, REST answers 403 and the stream stays silent for those roles.

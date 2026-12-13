@@ -20,6 +20,7 @@ import {
   buildNoSqlProjection,
 } from './nosql-filter.util';
 import { mapRestError } from './pg-error.util';
+import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy';
 
 const NOSQL_SCHEMA = 'nosql';
 const VALID_COLLECTION_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -438,6 +439,7 @@ export class PublicCollectionApiService {
     }
 
     const outcome = await this.run(projectId, ctx, collection, 'insert', async (client): Promise<WriteOutcome> => {
+      if (await collectionEnforcesKeys(client, NOSQL_SCHEMA, collection)) assertSafeKeys(docs);
       const qualified = this.qualifiedName(collection);
       const params: unknown[] = [];
       const valueGroups: string[] = [];
@@ -521,6 +523,7 @@ export class PublicCollectionApiService {
     assertDocumentBodies(update);
 
     const outcome = await this.run(projectId, ctx, collection, 'update', async (client): Promise<WriteOutcome> => {
+      if (await collectionEnforcesKeys(client, NOSQL_SCHEMA, collection)) assertSafeKeys([update]);
       const result = await this.writeReturning(
         client,
         `UPDATE ${this.qualifiedName(collection)}
@@ -552,6 +555,7 @@ export class PublicCollectionApiService {
     assertDocumentBodies(newDoc);
 
     const outcome = await this.run(projectId, ctx, collection, 'update', async (client): Promise<WriteOutcome> => {
+      if (await collectionEnforcesKeys(client, NOSQL_SCHEMA, collection)) assertSafeKeys([newDoc]);
       const result = await this.writeReturning(
         client,
         `UPDATE ${this.qualifiedName(collection)}

@@ -13,6 +13,7 @@ import {
   buildNoSqlProjection,
 } from './nosql-filter.util';
 import { collectionNameClash, tableNameClash } from './name-clash';
+import { assertSafeKeys, collectionEnforcesKeys, markStrictKeysSql } from './collection-key-policy';
 
 export interface CollectionInfo {
   name: string;
@@ -148,6 +149,9 @@ export class CollectionService {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )
       `);
+
+      // Refuses "a.b" and "$x" keys on every write; collections made before this keep accepting them (#446).
+      await client.query(markStrictKeysSql(qualified));
 
       // GIN index for fast JSONB queries
       await client.query(
@@ -419,6 +423,7 @@ export class CollectionService {
     const client = await pool.connect();
 
     try {
+      if (await collectionEnforcesKeys(client, NOSQL_SCHEMA, collectionName)) assertSafeKeys(docs);
       const qualified = this.qualifiedName(collectionName);
       const params: unknown[] = [];
       const valueGroups: string[] = [];
@@ -440,6 +445,7 @@ export class CollectionService {
       }
       return result.rows;
     } catch (err: any) {
+      if (err instanceof BadRequestException) throw err;
       if (err.code === '42P01') {
         throw new NotFoundException(
           `Collection "${collectionName}" not found`,
@@ -547,7 +553,7 @@ export class CollectionService {
 
       return result.rows[0];
     } catch (err: any) {
-      if (err instanceof NotFoundException) throw err;
+      if (err instanceof NotFoundException || err instanceof BadRequestException) throw err;
       if (err.code === '42P01') {
         throw new NotFoundException(
           `Collection "${collectionName}" not found`,
@@ -574,6 +580,7 @@ export class CollectionService {
     const client = await pool.connect();
 
     try {
+      if (await collectionEnforcesKeys(client, NOSQL_SCHEMA, collectionName)) assertSafeKeys([update]);
       // Merge update into existing data using || operator
       const result = await client.query(
         `UPDATE ${this.qualifiedName(collectionName)}
@@ -593,7 +600,7 @@ export class CollectionService {
       });
       return result.rows[0];
     } catch (err: any) {
-      if (err instanceof NotFoundException) throw err;
+      if (err instanceof NotFoundException || err instanceof BadRequestException) throw err;
       if (err.code === '42P01') {
         throw new NotFoundException(
           `Collection "${collectionName}" not found`,
@@ -627,6 +634,7 @@ export class CollectionService {
     const client = await pool.connect();
 
     try {
+      if (await collectionEnforcesKeys(client, NOSQL_SCHEMA, collectionName)) assertSafeKeys([newDoc]);
       const result = await client.query(
         `UPDATE ${this.qualifiedName(collectionName)}
          SET data = $1::jsonb, updated_at = now()
@@ -645,7 +653,7 @@ export class CollectionService {
       });
       return result.rows[0];
     } catch (err: any) {
-      if (err instanceof NotFoundException) throw err;
+      if (err instanceof NotFoundException || err instanceof BadRequestException) throw err;
       if (err.code === '42P01') {
         throw new NotFoundException(
           `Collection "${collectionName}" not found`,

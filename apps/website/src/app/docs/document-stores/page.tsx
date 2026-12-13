@@ -85,6 +85,12 @@ export default function DocumentStoresDocs() {
           <code>PATCH</code> on an entity merges top-level fields only: sending <code>{`{ "address": { "city": "Izmir" } }`}</code>{" "}
           replaces the whole <code>address</code> object.
         </li>
+        <li>
+          A collection created from release 5.4.6 on refuses document keys that contain a dot or start with{" "}
+          <code>$</code> (<code>{`{ "a.b": 1 }`}</code>, <code>{`{ "$x": 1 }`}</code>), at any depth, with{" "}
+          <code>400 invalid_document_key</code>: filters, sort and indexes read such a key as a path or an
+          operator and could never reach it. Collections created before keep accepting them.
+        </li>
       </ul>
 
       <h2>Moving documents from one to the other</h2>
