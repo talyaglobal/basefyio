@@ -114,6 +114,12 @@ describe('ProjectsService.create — database and authentication side by side (#
     expect(project).toMatchObject({ anonKey: 'anon', serviceKey: 'service', dbReadonlyUser: 'kb_user_u1_readonly' });
   });
 
+  it('creates the realm of a new project with the new-project defaults (#439, #445)', async () => {
+    const { svc } = build();
+    await create(svc);
+    expect(svc.keycloak.createRealm).toHaveBeenCalledWith(expect.any(String), { newProject: true });
+  });
+
   it('logs every step and one summary line', async () => {
     const { svc, logLines } = build();
     await create(svc);

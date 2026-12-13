@@ -586,7 +586,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     });
 
     const authenticationSide = tracked('authentication', async () => {
-      await this.keycloak.createRealm(plan.realmName);
+      // A brand-new project gets the stricter auth defaults; a preview branch keeps the older ones, as its auth config does.
+      await this.keycloak.createRealm(plan.realmName, { newProject: !plan.branch });
       return this.keycloak.createClients(plan.realmName);
     });
 

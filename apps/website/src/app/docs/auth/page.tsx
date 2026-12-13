@@ -95,7 +95,8 @@ await bf.auth.signOut({ scope: 'global' })`}</code></pre>
       <p>
         <strong>Single-use refresh tokens.</strong> Under Auth &gt; Policies you can make each refresh token
         work once: a token that was already used is refused, so a stolen one stops working after the next
-        refresh. It is off by default. With it on, refresh from one place at a time; basefyio-js 2.4.0 and later
+        refresh. Projects created from release 5.4.6 on start with it on, as they start with brute-force
+        protection and an 8-character password minimum; older projects keep it off until you turn it on. With it on, refresh from one place at a time; basefyio-js 2.4.0 and later
         share one refresh between calls made at the same moment, and keep the session on a network error.
       </p>
       <pre><code>{`const session = bf.auth.getSession()

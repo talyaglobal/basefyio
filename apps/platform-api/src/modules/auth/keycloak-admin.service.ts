@@ -266,6 +266,19 @@ export interface MintedTokens {
 /** Client attribute behind "Always use lightweight access token" (Keycloak 23+). */
 const LIGHTWEIGHT_ACCESS_TOKEN = 'client.use.lightweight.access.token.enabled';
 
+/**
+ * Realm settings that differ between a brand-new project and a realm rebuilt for an existing one.
+ * New projects: 8-character minimum and single-use refresh tokens (revoke on use, no reuse).
+ */
+export function newRealmPolicyDefaults(newProject: boolean): {
+  passwordPolicy: string;
+  revokeRefreshToken?: boolean;
+  refreshTokenMaxReuse?: number;
+} {
+  if (!newProject) return { passwordPolicy: 'length(6)' };
+  return { passwordPolicy: 'length(8)', revokeRefreshToken: true, refreshTokenMaxReuse: 0 };
+}
+
 @Injectable()
 export class KeycloakAdminService implements OnModuleInit {
   private readonly logger = new Logger(KeycloakAdminService.name);
@@ -796,7 +809,13 @@ export class KeycloakAdminService implements OnModuleInit {
 
   // ── Realm operations ──
 
-  async createRealm(realmName: string): Promise<void> {
+  /**
+   * `newProject` is set only by project creation (#439, #445, #419): the realm then also starts
+   * with single-use refresh tokens (rotation with reuse detection) and the 8-character minimum
+   * new projects' auth config has. A realm rebuilt for an existing project (reactivation, repair,
+   * reprovision) keeps the older defaults, so an app built against it behaves as before.
+   */
+  async createRealm(realmName: string, opts: { newProject?: boolean } = {}): Promise<void> {
     await this.ensureAuth();
     // If a disabled (archived) realm with this name exists, remove it first
     // so we can create a fresh one without conflict.
@@ -821,10 +840,10 @@ export class KeycloakAdminService implements OnModuleInit {
         ssoSessionIdleTimeout: 2592000,  // 30 days
         ssoSessionMaxLifespan: 2592000,  // 30 days
         offlineSessionIdleTimeout: 2592000, // 30 days
-        // New projects start with the same minimum as their auth config (6) and
-        // a temporary lockout after repeated failures (#17). Existing realms keep
-        // their settings; both are editable under Auth > Policies.
-        passwordPolicy: 'length(6)',
+        // The same minimum as the project's auth config and a temporary lockout
+        // after repeated failures (#17). Existing realms keep their settings; all
+        // of it is editable under Auth > Policies.
+        ...newRealmPolicyDefaults(opts.newProject === true),
         bruteForceProtected: true,
         permanentLockout: false,
         failureFactor: 10,

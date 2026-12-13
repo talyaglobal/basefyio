@@ -48,6 +48,11 @@ link and therefore accept the anon key as `?apikey=`.
 | POST | `/api/rest/v1/auth/logout-url` | anon | a URL that ends the browser's sign-in session and returns to your app, without a confirmation page when `idToken` is sent |
 | GET | `/api/rest/v1/auth/logout-callback/:projectId` | public | where the sign-out returns; redirects to your `redirectTo` |
 
+Refresh tokens are single-use (rotation with reuse detection: a used token is refused) on projects
+created from release 5.4.6 on; older projects keep reusable tokens until Authentication → Policies →
+single-use refresh tokens is turned on. New projects also start with brute-force protection on and a
+`minPasswordLength` of 8.
+
 ## Tokens
 
 Every route that signs a user in returns the same shape:
