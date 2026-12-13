@@ -178,9 +178,9 @@ export default async function Home() {
     <div className="min-h-screen bg-background text-foreground">
       {/* ============ NAV ============ */}
       <header className="fixed left-0 right-0 top-0 z-50 border-b border-transparent bg-transparent backdrop-blur-none transition-all duration-300 [&.scrolled]:border-border [&.scrolled]:bg-card/80 [&.scrolled]:backdrop-blur-lg [&.scrolled]:shadow-sm">
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <BasefyioLogo />
-          <div className="flex items-center gap-6">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-6">
             <Link
               href="#features"
               className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline"
@@ -217,10 +217,12 @@ export default async function Home() {
             >
               Docs
             </Link>
-            <AuthNav appUrl={appRoot} />
+            <span className="hidden sm:inline">
+              <AuthNav appUrl={appRoot} />
+            </span>
             <ThemeToggle />
             <HomeNavCta appRoot={appRoot} signupUrl={appSignup} />
-            <MobileNav links={HOME_NAV_LINKS} />
+            <MobileNav links={[...HOME_NAV_LINKS, { href: appRoot, label: "Sign in" }]} />
           </div>
         </nav>
       </header>
@@ -577,7 +579,7 @@ async function HomeNavCta({ appRoot, signupUrl }: { appRoot: string; signupUrl: 
     return (
       <Link
         href={`${appRoot}/dashboard`}
-        className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-subtle transition-all hover:opacity-90 active:scale-[0.98]"
+        className="whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm text-primary-foreground shadow-subtle transition-all hover:opacity-90 active:scale-[0.98]"
       >
         Dashboard
       </Link>
@@ -587,7 +589,7 @@ async function HomeNavCta({ appRoot, signupUrl }: { appRoot: string; signupUrl: 
   return (
     <Link
       href={signupUrl}
-      className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-subtle transition-all hover:opacity-90 active:scale-[0.98]"
+      className="whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm text-primary-foreground shadow-subtle transition-all hover:opacity-90 active:scale-[0.98]"
     >
       Start free &rarr;
     </Link>
