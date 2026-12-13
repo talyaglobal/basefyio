@@ -1923,7 +1923,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               e.stopPropagation();
                               closeTab(tab);
                             }}
-                            className="rounded p-0.5 hover:bg-muted"
+                            className="-m-1 rounded p-2 hover:bg-muted"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -2112,13 +2112,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           <thead className="sticky top-0 z-10" style={selectedRows.size > 0 ? { top: 41 } : undefined}>
                             <tr className="border-b bg-muted/50">
                               <th className="sticky left-0 z-[11] w-10 bg-card bg-gradient-to-r from-muted/50 to-muted/50 px-2 py-2 text-center">
-                                <input
-                                  type="checkbox"
-                                  className="h-3.5 w-3.5 rounded"
-                                  checked={!!filteredRows && filteredRows.length > 0 && selectedRows.size === filteredRows.length}
-                                  onChange={toggleSelectAllRows}
-                                  aria-label="Select all rows"
-                                />
+                                {/* The label gives the box a 24 px touch target (WCAG 2.2) without growing the row. */}
+                                <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center">
+                                  <input
+                                    type="checkbox"
+                                    className="h-3.5 w-3.5 rounded"
+                                    checked={!!filteredRows && filteredRows.length > 0 && selectedRows.size === filteredRows.length}
+                                    onChange={toggleSelectAllRows}
+                                    aria-label="Select all rows"
+                                  />
+                                </label>
                               </th>
                               <th className="w-10 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
                                 #
@@ -2259,13 +2262,15 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         ? 'bg-gradient-to-r from-primary/5 to-primary/5'
                                         : 'group-hover:bg-gradient-to-r group-hover:from-muted/30 group-hover:to-muted/30',
                                     )}>
-                                      <input
-                                        type="checkbox"
-                                        className="h-3.5 w-3.5 rounded"
-                                        checked={isRowSelected}
-                                        onChange={() => toggleRowSelect(rowIdx)}
-                                        aria-label={`Select row ${((data?.page ?? page) - 1) * (data?.limit ?? 50) + actualIdx + 1}`}
-                                      />
+                                      <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center">
+                                        <input
+                                          type="checkbox"
+                                          className="h-3.5 w-3.5 rounded"
+                                          checked={isRowSelected}
+                                          onChange={() => toggleRowSelect(rowIdx)}
+                                          aria-label={`Select row ${((data?.page ?? page) - 1) * (data?.limit ?? 50) + actualIdx + 1}`}
+                                        />
+                                      </label>
                                     </td>
                                     <td className="px-2 py-1.5 text-center text-xs text-muted-foreground tabular-nums">
                                       {((data?.page ?? page) - 1) * (data?.limit ?? 50) + actualIdx + 1}

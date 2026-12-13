@@ -572,7 +572,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
                 e.stopPropagation();
                 void closeTab(tab.id);
               }}
-              className="rounded p-0.5 hover:bg-muted"
+              className="-m-1 rounded p-2 hover:bg-muted"
               aria-label={`Close ${tab.title}`}
             >
               <X className="h-3 w-3" />

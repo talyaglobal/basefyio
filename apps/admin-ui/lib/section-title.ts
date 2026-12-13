@@ -19,6 +19,29 @@ const ORGANIZATION_TAB_TITLES: Record<string, string> = {
   settings: 'Settings',
 };
 
+// A project's pages are named after the tool they open, so the tab and the history say where you are (#425).
+const PROJECT_PAGE_TITLES: Record<string, string> = {
+  advisors: 'Advisors',
+  'api-explorer': 'API explorer',
+  auth: 'Auth',
+  backup: 'Backup',
+  branches: 'Branches',
+  collections: 'Collections',
+  connect: 'Connect',
+  data: 'Data',
+  database: 'Database',
+  embeddings: 'Embeddings',
+  export: 'Export',
+  flows: 'Flows',
+  integrations: 'Integrations',
+  logs: 'Logs',
+  realtime: 'Realtime',
+  settings: 'Settings',
+  sql: 'SQL editor',
+  storage: 'Storage',
+  tables: 'Tables',
+};
+
 /** The browser tab title for a dashboard address, or null when the page sets its own. */
 export function sectionTitle(pathname: string): string | null {
   if (pathname.startsWith('/dashboard/changelog/')) return null;
@@ -26,6 +49,9 @@ export function sectionTitle(pathname: string): string | null {
   // An organization's address carries its id, so its tabs are read from the segment after it (#294).
   const org = /^\/dashboard\/org\/[^/]+(?:\/([^/]+))?/.exec(pathname);
   if (org) return org[1] ? ORGANIZATION_TAB_TITLES[org[1]] ?? 'Organization' : 'Organization';
+  const project = /^\/dashboard\/projects\/[^/]+\/([^/]+)/.exec(pathname);
+  if (project && PROJECT_PAGE_TITLES[project[1]]) return `${PROJECT_PAGE_TITLES[project[1]]} · Project`;
+  if (/^\/dashboard\/projects\/[^/]+\/?$/.test(pathname)) return 'Project overview';
   const section = Object.keys(SECTION_TITLES)
     .filter((k) => pathname === k || pathname.startsWith(k + '/'))
     .sort((a, b) => b.length - a.length)[0];

@@ -8,6 +8,7 @@ import {
   Zap,
 } from "lucide-react";
 import { BasefyioLogo } from "@/components/basefyio-logo";
+import { MobileNav } from "@/components/mobile-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { HomeHero } from "@/components/home-hero";
 import { HomeMarketing } from "@/components/home-marketing";
@@ -159,6 +160,15 @@ function formatRate(n: number, unit: string): string {
   return `$${n.toFixed(n >= 1 ? 2 : n >= 0.01 ? 3 : 4)}${unit}`;
 }
 
+const HOME_NAV_LINKS = [
+  { href: "#features", label: "Features" },
+  { href: "#how", label: "How it works" },
+  { href: "#pricing", label: "Pricing" },
+  { href: "/compare", label: "Compare" },
+  { href: "/use-cases", label: "Use cases" },
+  { href: docsUrl(), label: "Docs" },
+];
+
 export default async function Home() {
   const [plans, rates] = await Promise.all([getPublicPlans(), getPublicRates()]);
   const appRoot = getAppPortalUrl();
@@ -210,6 +220,7 @@ export default async function Home() {
             <AuthNav appUrl={appRoot} />
             <ThemeToggle />
             <HomeNavCta appRoot={appRoot} signupUrl={appSignup} />
+            <MobileNav links={HOME_NAV_LINKS} />
           </div>
         </nav>
       </header>

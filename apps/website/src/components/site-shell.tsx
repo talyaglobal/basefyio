@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BasefyioLogo } from "@/components/basefyio-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { MobileNav } from "@/components/mobile-nav";
 import { AuthNav } from "@/components/auth-nav";
 import { MarketingFeedback } from "@/components/marketing-feedback";
 import { getAppPortalUrl, getAppSignupUrl } from "@/lib/site-url";
@@ -57,6 +58,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
               Get started
             </Link>
             <ThemeToggle />
+            <MobileNav links={NAV_LINKS} className="md:hidden" />
           </div>
         </div>
       </header>

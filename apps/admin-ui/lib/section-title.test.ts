@@ -13,7 +13,10 @@ describe('sectionTitle', () => {
 
   it('keeps the other sections and leaves changelog entries alone', () => {
     expect(sectionTitle('/dashboard')).toBe('Overview');
-    expect(sectionTitle('/dashboard/projects/1/sql')).toBe('Projects');
+    expect(sectionTitle('/dashboard/projects/1/sql')).toBe('SQL editor · Project');
+    expect(sectionTitle('/dashboard/projects/1/data')).toBe('Data · Project');
+    expect(sectionTitle('/dashboard/projects/1')).toBe('Project overview');
+    expect(sectionTitle('/dashboard/projects')).toBe('Projects');
     expect(sectionTitle('/dashboard/changelog/release-5-0-0')).toBeNull();
   });
 });
