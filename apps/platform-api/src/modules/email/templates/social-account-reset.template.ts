@@ -1,4 +1,4 @@
-import { baseLayout } from './base.template';
+import { baseLayout, ctaButton } from './base.template';
 
 interface SocialAccountResetData {
   /** Already HTML-escaped. */
@@ -18,9 +18,7 @@ export function socialAccountResetTemplate(data: SocialAccountResetData): string
         sign in with the "Continue with ${data.providerName}" button instead.
       </p>
 
-      <div class="cta-wrapper">
-        <a href="${data.loginUrl}" class="cta-button">Sign in with ${data.providerName}</a>
-      </div>
+      ${ctaButton(data.loginUrl, `Sign in with ${data.providerName}`)}
 
       <div class="info-card">
         <div class="info-card-title">Did not ask for this?</div>
