@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import * as XLSX from 'xlsx';
+import { downloadCsv } from '@/lib/csv-download';
 import { api } from '@/lib/api';
 import type { DataQueryCapabilities, DataQueryResult, SavedDataQueryItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -352,6 +353,20 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
     if (!result) return;
     navigator.clipboard.writeText(JSON.stringify(result.rows ?? [], null, 2));
     toast.success('Result copied as JSON');
+  }
+
+  function downloadResultAsCsv() {
+    if (!result) return;
+    if (!result.fields?.length) {
+      toast.error('No tabular result to export');
+      return;
+    }
+    downloadCsv(
+      `query-result-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`,
+      result.fields.map((f) => f.name),
+      (result.rows ?? []) as Record<string, unknown>[],
+    );
+    toast.success('CSV downloaded');
   }
 
   function downloadResultAsExcel() {
@@ -851,6 +866,10 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
               <Button variant="outline" size="sm" onClick={copyResultAsJson}>
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
                 Copy as JSON
+              </Button>
+              <Button variant="outline" size="sm" onClick={downloadResultAsCsv}>
+                <FileDown className="mr-1.5 h-3.5 w-3.5" />
+                Download CSV
               </Button>
               <Button variant="outline" size="sm" onClick={downloadResultAsExcel}>
                 <FileDown className="mr-1.5 h-3.5 w-3.5" />
