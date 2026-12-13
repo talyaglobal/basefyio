@@ -2,10 +2,13 @@
 
 All notable changes to `basefyio-cli` are documented here.
 
-## Unreleased
+## 2.4.4
 
 ### Fixed
 
+- **`projects` lists the projects of every team you belong to** and names the team of each.
+- **`link` never writes `.env` unasked**: it asks before writing project credentials.
+- **A command re-runs after an automatic re-login** instead of stopping, and "project not linked" is one message.
 - **`inspect`, `gen types`, `db pull`, `db reset` and `db dump` connect to the hosted database.**
   They connected without TLS when `DATABASE_URL` had no `sslmode`, and the server refused them with
   "SSL required".
