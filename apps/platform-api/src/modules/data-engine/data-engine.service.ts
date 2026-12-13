@@ -100,6 +100,80 @@ export function reembedActive(state: VectorReembedState | null, now = Date.now()
  * A field definition the schema compiler can read, or a 400 that names the missing part
  * (`fields[0].validationRules is required ...`) instead of a TypeError from inside the compiler.
  */
+/** Rule types a field's validationRules may carry; anything else used to be stored and never applied. */
+const RULE_TYPES = new Set([
+  'required',
+  'minLength',
+  'maxLength',
+  'regex',
+  'email',
+  'phone',
+  'minValue',
+  'maxValue',
+  'lookupExists',
+  'customExpression',
+]);
+const RULE_SHAPE = 'expected { "type": "maxLength", "config": { "value": 5 } }';
+
+/**
+ * Checks one validation rule and brings it to the stored shape `{ id, type, config }` (#447).
+ * A rule written as `{ ruleType, value }` or `{ type, params: { value } }` used to be saved
+ * and never enforced, or to fail with an internal error; both short forms are now accepted
+ * and anything the engine would not apply is a 400 that says why.
+ */
+export function normalizeValidationRule(rule: unknown, at: string): void {
+  if (!rule || typeof rule !== 'object' || Array.isArray(rule)) {
+    throw new BadRequestException(`${at} must be an object, ${RULE_SHAPE}`);
+  }
+  const r = rule as Record<string, unknown>;
+  if (r.type === undefined && typeof r.ruleType === 'string') r.type = r.ruleType;
+  delete r.ruleType;
+  if (typeof r.type !== 'string' || !RULE_TYPES.has(r.type)) {
+    throw new BadRequestException(
+      `${at}.type must be one of ${[...RULE_TYPES].join(', ')} (got ${JSON.stringify(r.type ?? null)}); ${RULE_SHAPE}`,
+    );
+  }
+  if (r.config === undefined) {
+    const params = r.params && typeof r.params === 'object' && !Array.isArray(r.params) ? r.params : null;
+    const config: Record<string, unknown> = { ...(params ?? {}) };
+    for (const k of ['value', 'pattern', 'expression']) {
+      if (r[k] !== undefined && config[k] === undefined) config[k] = r[k];
+    }
+    r.config = config;
+  }
+  for (const k of ['params', 'value', 'pattern', 'expression']) delete r[k];
+  if (!r.config || typeof r.config !== 'object' || Array.isArray(r.config)) {
+    throw new BadRequestException(`${at}.config must be an object; ${RULE_SHAPE}`);
+  }
+  const config = r.config as Record<string, unknown>;
+  if (r.id === undefined) r.id = `vr_${r.type}`;
+  if (typeof r.id !== 'string') throw new BadRequestException(`${at}.id must be a string`);
+  switch (r.type) {
+    case 'minLength':
+    case 'maxLength':
+      if (!Number.isInteger(config.value) || (config.value as number) < 0) {
+        throw new BadRequestException(`${at}.config.value must be a whole number of characters, 0 or more; ${RULE_SHAPE}`);
+      }
+      break;
+    case 'minValue':
+    case 'maxValue':
+      if (typeof config.value !== 'number' || !Number.isFinite(config.value)) {
+        throw new BadRequestException(`${at}.config.value must be a number`);
+      }
+      break;
+    case 'regex':
+      if (typeof config.pattern !== 'string') {
+        throw new BadRequestException(`${at}.config.pattern must be a string (a regular expression)`);
+      }
+      try {
+        new RegExp(config.pattern, 'u');
+      } catch {
+        throw new BadRequestException(`${at}.config.pattern is not a valid regular expression`);
+      }
+      break;
+  }
+}
+
 export function assertFieldDefinitions(fields: unknown[], path = 'fields'): void {
   fields.forEach((f, i) => {
     const at = `${path}[${i}]`;
@@ -113,6 +187,7 @@ export function assertFieldDefinitions(fields: unknown[], path = 'fields'): void
     if (!Array.isArray(field.validationRules)) {
       throw new BadRequestException(`${at}.validationRules is required (an array; use [] for none)`);
     }
+    field.validationRules.forEach((r, j) => normalizeValidationRule(r, `${at}.validationRules[${j}]`));
     if (field.children !== undefined) {
       if (!Array.isArray(field.children)) throw new BadRequestException(`${at}.children must be an array`);
       assertFieldDefinitions(field.children, `${at}.children`);

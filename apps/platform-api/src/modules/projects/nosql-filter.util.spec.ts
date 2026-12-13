@@ -56,6 +56,11 @@ describe('nosql-filter.util', () => {
       expect(buildNoSqlSort({ name: 1 })).toContain('ASC');
     });
 
+    it('sorts on the JSONB value so numbers order numerically (#446)', () => {
+      expect(buildNoSqlSort({ views: -1 })).toBe(`data->'views' DESC NULLS LAST`);
+      expect(buildNoSqlSort({ 'stats.views': 1 })).toBe(`data #> '{stats,views}' ASC NULLS LAST`);
+    });
+
     it('rejects an injection attempt in the field name', () => {
       expect(() => buildNoSqlSort({ "a'; DROP TABLE x; --": 1 } as any)).toThrow();
     });

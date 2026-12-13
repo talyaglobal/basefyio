@@ -2712,10 +2712,14 @@ export class KeycloakAdminService implements OnModuleInit {
   }> {
     const baseUrl = this.config.get<string>('keycloak.url');
     const headers = { Authorization: `Bearer ${adminToken}` };
-    const { data: federatedData } = await axios.get(
-      `${baseUrl}/admin/realms/master/users/${resolvedId}/federated-identity`,
-      { headers },
-    );
+    // Both reads at once (#383): the user list makes them for every row of a page.
+    const [{ data: federatedData }, credentials] = await Promise.all([
+      axios.get(`${baseUrl}/admin/realms/master/users/${resolvedId}/federated-identity`, { headers }),
+      axios
+        .get(`${baseUrl}/admin/realms/master/users/${resolvedId}/credentials`, { headers })
+        .then((r) => r.data as unknown)
+        .catch(() => undefined),
+    ]);
     const providers = Array.isArray(federatedData)
       ? federatedData.map((x: any) => String(x?.identityProvider || '').toLowerCase())
       : [];
@@ -2723,18 +2727,10 @@ export class KeycloakAdminService implements OnModuleInit {
     if (providers.includes('google')) linkedProviders.push('google');
     if (providers.includes('github')) linkedProviders.push('github');
 
-    let hasPasswordAuth = true;
-    try {
-      const { data: credentials } = await axios.get(
-        `${baseUrl}/admin/realms/master/users/${resolvedId}/credentials`,
-        { headers },
-      );
-      hasPasswordAuth = Array.isArray(credentials)
-        ? credentials.some((c: any) => String(c?.type || '').toLowerCase() === 'password')
-        : true;
-    } catch {
-      hasPasswordAuth = true;
-    }
+    // A failed or odd credentials read counts as having a password, as before.
+    const hasPasswordAuth = Array.isArray(credentials)
+      ? credentials.some((c: any) => String(c?.type || '').toLowerCase() === 'password')
+      : true;
 
     const attrs = user?.attributes as Record<string, string[]> | undefined;
     const override = String(attrs?.kb_auth_provider_override?.[0] || '').toLowerCase();
@@ -2812,8 +2808,14 @@ export class KeycloakAdminService implements OnModuleInit {
   }
 
   private async readPlatformUserSnapshot(userId: string, email: string | undefined, adminToken: string) {
-    const resolvedId = await this.resolvePlatformUserId(userId, email);
-    const user = await this.client.users.findOne({ realm: 'master', id: resolvedId });
+    // Usually the platform id is the Keycloak id: one read, instead of resolving and then reading
+    // the same user again (#383).
+    let user = await this.client.users.findOne({ realm: 'master', id: userId });
+    let resolvedId = user?.id;
+    if (!resolvedId) {
+      resolvedId = await this.resolvePlatformUserId(userId, email);
+      user = await this.client.users.findOne({ realm: 'master', id: resolvedId });
+    }
     const isActive = (user as { enabled?: boolean } | undefined)?.enabled !== false;
     const methods = await this.buildPlatformSignInMethodsFromUser(
       resolvedId,

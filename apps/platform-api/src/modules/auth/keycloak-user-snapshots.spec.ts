@@ -1,3 +1,5 @@
+jest.mock('axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
+import axios from 'axios';
 import { KeycloakAdminService } from './keycloak-admin.service';
 
 describe('getPlatformUserManagementSnapshots', () => {
@@ -35,5 +37,30 @@ describe('getPlatformUserManagementSnapshots', () => {
     const svc = service();
     await expect(svc.getPlatformUserManagementSnapshots([])).resolves.toEqual([]);
     expect(svc.ensureAuth).not.toHaveBeenCalled();
+  });
+});
+
+describe('readPlatformUserSnapshot (#383)', () => {
+  it('reads the user once and asks for identities and credentials together', async () => {
+    const svc = Object.create(KeycloakAdminService.prototype) as any;
+    svc.config = { get: () => 'http://kc' };
+    svc.client = { users: { findOne: jest.fn(async ({ id }: { id: string }) => ({ id, enabled: false, attributes: {} })) } };
+    svc.resolvePlatformUserId = jest.fn();
+    let inFlight = 0;
+    let peak = 0;
+    (axios.get as jest.Mock).mockImplementation(async (url: string) => {
+      peak = Math.max(peak, ++inFlight);
+      await new Promise((r) => setImmediate(r));
+      inFlight--;
+      if (url.endsWith('/federated-identity')) return { data: [{ identityProvider: 'google' }] };
+      throw new Error('forbidden');
+    });
+
+    const snap = await svc.readPlatformUserSnapshot('u1', 'a@b.co', 'token');
+
+    expect(svc.client.users.findOne).toHaveBeenCalledTimes(1);
+    expect(svc.resolvePlatformUserId).not.toHaveBeenCalled();
+    expect(peak).toBe(2);
+    expect(snap).toMatchObject({ isActive: false, authProvider: 'google', linkedProviders: ['google'], hasPasswordAuth: true });
   });
 });

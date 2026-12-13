@@ -289,13 +289,13 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                         <p className="font-medium">{b.branchName}</p>
                         <p className="text-xs text-muted-foreground">{b.name}</p>
                         {b.syncStatus === 'failed' && b.syncError && (
-                          <p className="mt-1 max-w-md text-xs text-red-700 dark:text-red-300">{b.syncError}</p>
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-red-700 dark:text-red-300">{b.syncError}</p>
                         )}
                         {b.syncStatus === 'partial' && b.syncError && (
-                          <p className="mt-1 max-w-md text-xs text-amber-800 dark:text-amber-300">{b.syncError}</p>
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-amber-800 dark:text-amber-300">{b.syncError}</p>
                         )}
                         {b.syncStatus === 'ready' && b.syncError && !/^pg_restore ignored \d+ error/.test(b.syncError) && (
-                          <p className="mt-1 max-w-md text-xs text-muted-foreground">{b.syncError}</p>
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-muted-foreground">{b.syncError}</p>
                         )}
                       </td>
                       <td className="py-2 pr-3 text-xs">{b.dataMode === 'full' ? 'Schema + data' : 'Schema only'}</td>

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -41,6 +42,8 @@ export const AUTO_BACKUP_RETENTION_DAYS = 14;
 @Injectable()
 export class ProjectExportService {
   private readonly logger = new Logger(ProjectExportService.name);
+  /** Backups being restored by this instance: a second click must not start a second copy (#412). */
+  private readonly restoresRunning = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -288,6 +291,26 @@ export class ProjectExportService {
       throw new ForbiddenException('Backup does not belong to this project');
     }
     const bucket = body.kind === 'auto' ? AUTO_BACKUP_BUCKET : EXPORT_BUCKET;
+    const runKey = `${bucket}/${objectKey}`;
+    if (this.restoresRunning.has(runKey)) {
+      throw new ConflictException(
+        'This backup is already being restored. Wait for it to finish: a restore as a new project appears under Projects when it is done.',
+      );
+    }
+    this.restoresRunning.add(runKey);
+    try {
+      return await this.restoreCloudObject(userId, bucket, objectKey, body);
+    } finally {
+      this.restoresRunning.delete(runKey);
+    }
+  }
+
+  private async restoreCloudObject(
+    userId: string,
+    bucket: string,
+    objectKey: string,
+    body: { teamId: string; nameMode?: 'existing' | 'new'; newProjectName?: string; existingProjectId?: string },
+  ) {
     const { stream } = await this.storage.getPlatformObject(bucket, objectKey);
     // Archives stored with BACKUP_ENCRYPT_LOCAL carry the .enc suffix; decrypt on the way in.
     let source: Readable = stream;

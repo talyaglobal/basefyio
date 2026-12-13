@@ -79,6 +79,52 @@ describe('ApiKeyGuard', () => {
     expect(req.apiKeyPayload.dbRole).toBe('authenticated');
     expect(req.apiKeyPayload.jwtClaims).toEqual({ sub: 'user-1', role: 'authenticated' });
   });
+
+  describe('signed-out sessions (#445)', () => {
+    const memory = () => {
+      const m = new Map<string, string>();
+      return {
+        m,
+        set: jest.fn(async (k: string, v: string) => void m.set(k, v)),
+        mget: jest.fn(async (...keys: string[]) => keys.map((k) => m.get(k) ?? null)),
+      };
+    };
+    const guardWith = (store: any) => {
+      const redis = { durable: () => store } as any;
+      const g = new ApiKeyGuard(prismaWith(PROJECT), config, reflectorFor(), undefined, undefined, undefined, undefined, undefined, redis);
+      return g;
+    };
+
+    it('refuses a token whose session was signed out, and admits another session', async () => {
+      const store = memory();
+      store.m.set('bf:revoked:sid:realm1:s-1', '1');
+      const g = guardWith(store);
+      jest.spyOn(g as any, 'verifyProjectJwt').mockResolvedValueOnce({ sub: 'user-1', sid: 's-1', iat: 1 });
+      await expect(g.canActivate(makeCtx({ apikey: 'anon-key', authorization: 'Bearer a.b.c' }).context)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      jest.spyOn(g as any, 'verifyProjectJwt').mockResolvedValueOnce({ sub: 'user-1', sid: 's-2', iat: 1 });
+      await expect(g.canActivate(makeCtx({ apikey: 'anon-key', authorization: 'Bearer a.b.c' }).context)).resolves.toBe(true);
+    });
+
+    it('after a global sign-out refuses older tokens of the user and admits newer ones', async () => {
+      const store = memory();
+      store.m.set('bf:revoked:sub:realm1:user-1', String(10_000));
+      const g = guardWith(store);
+      jest.spyOn(g as any, 'verifyProjectJwt').mockResolvedValueOnce({ sub: 'user-1', session_state: 's-9', iat: 9 });
+      await expect(g.canActivate(makeCtx({ apikey: 'anon-key', authorization: 'Bearer a.b.c' }).context)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      jest.spyOn(g as any, 'verifyProjectJwt').mockResolvedValueOnce({ sub: 'user-1', sid: 's-10', iat: 11 });
+      await expect(g.canActivate(makeCtx({ apikey: 'anon-key', authorization: 'Bearer a.b.c' }).context)).resolves.toBe(true);
+    });
+
+    it('admits the token when Redis cannot be read', async () => {
+      const g = guardWith({ set: jest.fn(), mget: jest.fn().mockRejectedValue(new Error('down')) });
+      jest.spyOn(g as any, 'verifyProjectJwt').mockResolvedValueOnce({ sub: 'user-1', sid: 's-1', iat: 1 });
+      await expect(g.canActivate(makeCtx({ apikey: 'anon-key', authorization: 'Bearer a.b.c' }).context)).resolves.toBe(true);
+    });
+  });
 });
 
 /**

@@ -302,7 +302,7 @@ export class CollectionController {
   async createIndex(
     @Param('projectId') projectId: string,
     @Param('collectionName') collectionName: string,
-    @Body() body: { fieldPath: string },
+    @Body() body: { fieldPath: string; unique?: unknown },
     @CurrentUser() user?: JwtPayload,
   ) {
     return this.collectionService.createIndex(
@@ -310,6 +310,7 @@ export class CollectionController {
       collectionName,
       body?.fieldPath,
       user?.sub,
+      { unique: body?.unique },
     );
   }
 }

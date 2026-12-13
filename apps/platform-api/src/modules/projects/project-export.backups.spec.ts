@@ -1,7 +1,7 @@
 jest.mock('./projects.service', () => ({ ProjectsService: class {} }));
 jest.mock('./project-archive-import.service', () => ({ ProjectArchiveImportService: class {} }));
 jest.mock('../storage/storage.service', () => ({ StorageService: class {} }));
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Readable } from 'stream';
 import { AUTO_BACKUP_RETENTION_DAYS, ProjectExportService } from './project-export.service';
 
@@ -81,5 +81,31 @@ describe('ProjectExportService cloud backups', () => {
     await svc.cleanupOldAutoBackups();
     expect(storage.removePlatformObject).toHaveBeenCalledTimes(1);
     expect(storage.removePlatformObject).toHaveBeenCalledWith('bf-platform-auto-backups', old);
+  });
+});
+
+describe('ProjectExportService restore (#412)', () => {
+  it('refuses a second restore of the same backup while the first runs, and allows it after', async () => {
+    let finish!: () => void;
+    const importer = {
+      importArchiveBuffer: jest.fn(
+        () => new Promise((resolve) => (finish = () => resolve({ project: { id: 'p2', name: 'copy' } }))),
+      ),
+    };
+    const storage = {
+      getPlatformObject: jest.fn(async () => ({ stream: Readable.from([Buffer.from('zip')]), stat: { size: 3 } })),
+    };
+    const projects = { findOne: jest.fn(async () => ({ id: 'p1' })) };
+    const svc = new ProjectExportService({} as any, storage as any, projects as any, importer as any, {} as any, {} as any);
+    const body = { objectKey: 'p1/auto-1.zip', teamId: 't1', nameMode: 'new' as const, kind: 'auto' as const };
+    const first = svc.restoreCloudBackup('p1', 'u1', body);
+    await new Promise((r) => setImmediate(r));
+    await expect(svc.restoreCloudBackup('p1', 'u1', body)).rejects.toBeInstanceOf(ConflictException);
+    finish();
+    await expect(first).resolves.toEqual({ project: { id: 'p2', name: 'copy' } });
+    const again = svc.restoreCloudBackup('p1', 'u1', body);
+    await new Promise((r) => setImmediate(r));
+    finish();
+    await expect(again).resolves.toBeDefined();
   });
 });

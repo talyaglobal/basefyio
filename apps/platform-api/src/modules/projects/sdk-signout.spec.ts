@@ -63,3 +63,27 @@ describe('SupabaseAuthCompatService.signOutSdk', () => {
     await expect(svc.signOutSdk('p1', undefined, 'local')).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });
+
+describe('sign-out records the ended sessions for the REST API (#445)', () => {
+  it('local, others and global each record what they ended', async () => {
+    const svc = build();
+    const set = jest.fn(async () => undefined);
+    svc.redis = { durable: () => ({ set }) };
+    await svc.signOutSdk('p1', { sub: 'u1', sid: 's1' }, 'local');
+    expect(set).toHaveBeenCalledWith('bf:revoked:sid:proj-r:s1', '1', expect.any(Number));
+    set.mockClear();
+    await svc.signOutSdk('p1', { sub: 'u1', sid: 's1' }, 'others');
+    expect(set).toHaveBeenCalledWith('bf:revoked:sid:proj-r:s2', '1', expect.any(Number));
+    expect(set).not.toHaveBeenCalledWith('bf:revoked:sid:proj-r:s1', '1', expect.any(Number));
+    set.mockClear();
+    await svc.signOutSdk('p1', { sub: 'u1' }, 'global');
+    expect(set).toHaveBeenCalledWith('bf:revoked:sub:proj-r:u1', expect.any(String), expect.any(Number));
+  });
+
+  it('still signs out when the record cannot be written', async () => {
+    const svc = build();
+    svc.redis = { durable: () => ({ set: jest.fn().mockRejectedValue(new Error('down')) }) };
+    await expect(svc.signOutSdk('p1', { sub: 'u1' }, 'global')).resolves.toBeUndefined();
+    expect(svc.keycloak.logoutAllUserSessions).toHaveBeenCalled();
+  });
+});

@@ -110,8 +110,10 @@ const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
       <h2>Email verification</h2>
       <p>
         If <strong>Require email verification</strong> is on (project →{" "}
-        <strong>Auth → Settings</strong>), new users receive a code by email.
-        Confirm it with the OTP they enter:
+        <strong>Auth → Settings</strong>), users who sign up through the SDK or the API receive a code by email.
+        Users who register on the hosted login page do not get one automatically: mail it with{" "}
+        <code>resendVerification</code>. Unless the project holds sign-in until the address is confirmed, users can
+        sign in before they verify, with <code>emailVerified: false</code>. Confirm the code they enter:
       </p>
       <pre><code>{`const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
 // data.verificationRequired === true; data.accessToken is absent when the project
@@ -145,8 +147,9 @@ await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@ex
       <p>
         <code>signOut()</code> ends the session on the server too: the refresh token is revoked, so it cannot
         mint new tokens. <code>{`{ scope: 'others' }`}</code> signs out every other device,{" "}
-        <code>{`{ scope: 'global' }`}</code> every session including this one. The local session is cleared even
-        when the server cannot be reached.
+        <code>{`{ scope: 'global' }`}</code> every session including this one. The access tokens of the sessions that
+        end are refused by the REST API and realtime right away, not only when they expire. The local session is
+        cleared even when the server cannot be reached.
       </p>
       <pre><code>{`await bf.auth.signOut()
 await bf.auth.signOut({ scope: 'others' })`}</code></pre>

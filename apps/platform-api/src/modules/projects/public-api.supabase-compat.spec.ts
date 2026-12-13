@@ -593,8 +593,8 @@ describe('a caller without the client’s headers keeps the platform contract', 
 
   it('gets the platform error body, with the old messages and statuses', async () => {
     const missing = await raw('/rpc/nope', { method: 'POST', body: '{}' });
-    expect(missing.status).toBe(400);
-    expect(await missing.json()).toMatchObject({ statusCode: 400, message: 'Function "nope" not found' });
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({ statusCode: 404, code: 'PGRST202', message: 'Function "nope" not found' });
 
     db.fail = { code: '23505', message: 'dup', detail: 'Key (id)=(1) already exists.' };
     const dup = await raw('/posts', { method: 'POST', body: JSON.stringify({ id: 1 }) });

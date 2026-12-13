@@ -2,7 +2,7 @@
 // which Jest cannot load. Only its identity matters for construction here.
 jest.mock('./projects.service', () => ({ ProjectsService: class {} }));
 
-import { ForbiddenException, BadRequestException } from '@nestjs/common';
+import { ForbiddenException, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PublicApiService } from './public-api.service';
 import { PostgrestHttpError } from './postgrest/errors';
 
@@ -122,7 +122,9 @@ describe('PublicApiService.rpc — SECURITY DEFINER', () => {
 
   it('still reports a missing function as missing', async () => {
     const { svc } = serviceReturning(null);
-    await expect(call(svc, 'anon')).rejects.toBeInstanceOf(BadRequestException);
+    // 404 with PostgREST's code, in the platform dialect too (#449).
+    await expect(call(svc, 'anon')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(call(svc, 'anon')).rejects.toMatchObject({ response: { code: 'PGRST202' } });
   });
 
   it('refuses a function name that is not an identifier before looking anything up', async () => {

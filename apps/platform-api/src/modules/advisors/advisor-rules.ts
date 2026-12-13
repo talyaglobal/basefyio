@@ -461,7 +461,9 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
  * created WITH (security_invoker = true). The owner of a project's tables is also the owner of
  * its views and is not subject to their policies, so such a view hands every row to whoever may
  * select from the view: an anon read through the data API sees rows the table's policies hide.
- * Reported only when anon or authenticated may select from the view.
+ * An error when anon may select from the view, a warning when authenticated may. A view the API
+ * roles cannot read yet is still reported, as info (#409): one GRANT, or "Grant API access to new
+ * tables automatically", would expose every row, and the SQL editor already warns about it.
  */
 export const securityDefinerViewRule: AdvisorRule = {
   id: 'security_definer_view',
@@ -486,8 +488,6 @@ WHERE v.relkind = 'v'
   AND ${userSchemaPredicate('vn')} AND v.relname NOT LIKE '\\_bf\\_%'
   AND ${notExtensionMember('pg_class', 'v.oid')}
 GROUP BY vn.nspname, v.relname, v.oid
-HAVING EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated')
-  AND has_table_privilege(r.oid, v.oid, 'SELECT'))
 ORDER BY 1, 2
 LIMIT ${ADVISOR_ROW_LIMIT}`,
   map(rows) {
@@ -499,10 +499,11 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
       const target = qualified(schema, view);
       const supportsInvoker = r.supports_invoker === undefined ? true : bool(r.supports_invoker);
       const anon = readers.includes('anon');
+      const signedIn = readers.includes('authenticated');
       return {
         id: `security_definer_view:${schema}.${view}`,
         ruleId: 'security_definer_view',
-        severity: anon ? 'error' : 'warn',
+        severity: anon ? 'error' : signedIn ? 'warn' : 'info',
         category: 'security',
         title: 'View bypasses row-level security',
         detail:
@@ -510,7 +511,10 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
           `but the view runs with its owner's rights, so the policies are not applied to whoever reads it. ` +
           (anon
             ? "Anyone holding the project's public (anon) key can read every row of it through the data API."
-            : 'Any signed-in user (the authenticated role) can read every row of it through the data API.'),
+            : signedIn
+              ? 'Any signed-in user (the authenticated role) can read every row of it through the data API.'
+              : 'The API roles cannot read it today, but as soon as anon or authenticated is granted SELECT on it ' +
+                '(by hand, or by "Grant API access to new tables automatically" when it is recreated) every row is readable through the data API.'),
         entity: `${schema}.${view}`,
         fixSql: supportsInvoker
           ? `ALTER VIEW ${target} SET (security_invoker = true);`
@@ -519,6 +523,66 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         docsHint:
           'With security_invoker = true the view checks privileges and policies as the reader, so the tables\' policies apply. ' +
           'Create new views as CREATE VIEW … WITH (security_invoker = true) AS …',
+      } satisfies AdvisorFinding;
+    });
+  },
+};
+
+/**
+ * (12) A table or view that an extension created in one of the project's schemas, readable by the
+ * API roles (#409, #408). Extensions such as pg_stat_statements grant SELECT on their views to
+ * PUBLIC, so anon and authenticated can read them through the data API like any table; the other
+ * rules skip extension objects. Reference tables that are meant to be public (PostGIS) are left out.
+ */
+export const EXTENSION_RELATION_EXPOSED = 'extension_relation_exposed';
+
+export const extensionRelationExposedRule: AdvisorRule = {
+  id: EXTENSION_RELATION_EXPOSED,
+  category: 'security',
+  title: 'Extension table or view readable by API users',
+  sql: `
+SELECT n.nspname AS schema, c.relname AS name, e.extname AS extension,
+  pg_has_role(current_user, c.relowner, 'USAGE') AS owned,
+  coalesce((SELECT array_agg(r.rolname ORDER BY r.rolname) FROM pg_roles r
+     WHERE r.rolname IN ('anon', 'authenticated') AND has_table_privilege(r.oid, c.oid, 'SELECT')), '{}') AS readers
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_depend d ON d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'
+  AND d.refclassid = 'pg_extension'::regclass
+JOIN pg_extension e ON e.oid = d.refobjid
+WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f')
+  AND ${userSchemaPredicate('n')}
+  AND c.relname NOT IN ('spatial_ref_sys', 'geometry_columns', 'geography_columns', 'raster_columns', 'raster_overviews')
+  AND EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated')
+    AND has_table_privilege(r.oid, c.oid, 'SELECT'))
+ORDER BY 1, 2
+LIMIT ${ADVISOR_ROW_LIMIT}`,
+  map(rows) {
+    return rows.map((r) => {
+      const schema = str(r.schema);
+      const name = str(r.name);
+      const extension = str(r.extension);
+      const readers = strArray(r.readers).filter(Boolean);
+      const owned = r.owned === undefined ? true : bool(r.owned);
+      const target = qualified(schema, name);
+      const who = readers.length > 1 ? 'anon and authenticated' : readers[0] || 'the API roles';
+      return {
+        id: `${EXTENSION_RELATION_EXPOSED}:${schema}.${name}`,
+        ruleId: EXTENSION_RELATION_EXPOSED,
+        severity: readers.includes('anon') ? 'error' : 'warn',
+        category: 'security',
+        title: 'Extension table or view readable by API users',
+        detail:
+          `${schema}.${name} belongs to the ${extension} extension and ${who} may read it, so it is served by the data API ` +
+          `like one of your tables. Extension objects carry no row-level security.`,
+        entity: `${schema}.${name}`,
+        fixSql: owned
+          ? `REVOKE SELECT ON ${target} FROM PUBLIC, anon, authenticated;`
+          : `-- ${target} is owned by the platform, not by your database role, so a REVOKE from here changes nothing.\n` +
+            `-- Report it to support; the platform closes it.`,
+        docsHint: owned
+          ? 'Keep the extension in the extensions schema where you can: CREATE EXTENSION … WITH SCHEMA extensions. That schema is not served by the data API.'
+          : 'New projects get these objects closed to the API roles; an existing project is closed by the platform.',
       } satisfies AdvisorFinding;
     });
   },
@@ -613,6 +677,7 @@ export const ADVISOR_RULES: readonly AdvisorRule[] = [
   securityDefinerViewRule,
   securityDefinerSearchPathRule,
   securityDefinerExposedRule,
+  extensionRelationExposedRule,
   unindexedForeignKeyRule,
   unusedIndexRule,
   noPrimaryKeyRule,

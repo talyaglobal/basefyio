@@ -258,6 +258,30 @@ describe('describeIgnoredRestoreErrors (#177)', () => {
   });
 });
 
+describe('platform objects in a branch copy (#392)', () => {
+  const lines = (...messages: string[]) =>
+    messages.map((m) => `pg_restore: error: could not execute query: ERROR:  ${m}`).join('\n');
+
+  it('treats the errors about the platform event trigger as harmless', () => {
+    const stderr = lines(
+      'must be owner of event trigger bf_rls_on_new_tables',
+      'permission denied to create event trigger "bf_rls_on_new_tables"',
+    );
+    expect(describeIgnoredRestoreErrors(stderr, 2)).toBe('');
+  });
+
+  it('still reports any other event trigger', () => {
+    const stderr = lines('permission denied to create event trigger "my_audit"');
+    expect(describeIgnoredRestoreErrors(stderr, 1)).toMatch(/^Partial copy/);
+  });
+
+  it('leaves the platform schema out of the dump', async () => {
+    const { svc } = fakes();
+    await svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
+    expect(argsOf('pg_dump')).toContain('--exclude-schema=basefyio_internal');
+  });
+});
+
 describe('ProjectBranchService.populateBranch', () => {
   beforeEach(() => {
     clientQuery.mockReset();

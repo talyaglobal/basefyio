@@ -29,7 +29,7 @@ import {
   parseSortParam,
   projectDocument,
 } from './data-query-params';
-import { validateDocument } from './document-validation';
+import { enforcesRules, validateDocument } from './document-validation';
 import { DataEngineService } from './data-engine.service';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
 import { ProjectMemberGuard } from '../../common/guards/project-member.guard';
@@ -233,7 +233,7 @@ export class DataEngineController {
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
     documents.forEach((doc, i) => {
       try {
-        validateDocument(doc, def?.fields);
+        validateDocument(doc, def?.fields, { enforceRules: enforcesRules(def) });
       } catch (err: any) {
         throw new BadRequestException(`documents[${i}]: ${err?.message ?? 'invalid document'}`);
       }
@@ -304,7 +304,7 @@ export class DataEngineController {
     this.assertEngineAvailable();
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields);
+    validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
     let doc;
     try {
       doc = await col.insert(body as any, { userId: user?.sub });
@@ -406,7 +406,7 @@ export class DataEngineController {
     const ifMatch = parseIfMatch(ifMatchRaw);
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields, { partial: true });
+    validateDocument(body, def?.fields, { partial: true, enforceRules: enforcesRules(def) });
     let doc;
     try {
       doc = await col.update(id, body as any, { userId: user?.sub, ifMatch });
@@ -433,7 +433,7 @@ export class DataEngineController {
     const ifMatch = parseIfMatch(ifMatchRaw);
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields);
+    validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
     let doc;
     try {
       doc = await col.replace(id, body as any, { userId: user?.sub, ifMatch });
