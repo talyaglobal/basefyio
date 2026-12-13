@@ -246,6 +246,7 @@ export class SelectBuilder {
     pathPrefix: string,
     innerPredicates: string[],
   ): string {
+    embed = this.normalizeEmbed(parentTable, embed);
     const rel = this.cache.resolveRelationship(
       this.schema,
       parentTable,
@@ -265,6 +266,9 @@ export class SelectBuilder {
     const childAlias = this.nextAlias();
     const label = embed.alias ?? embed.relation;
     const childPath = pathPrefix ? `${pathPrefix}.${label}` : label;
+
+    const countItem = countOnly(embed.select, childInfo);
+    if (countItem) return this.buildCountEmbed(rel, parentAlias, childAlias, childInfo, embed, countItem, query, childPath, label);
 
     const nestedInner: string[] = [];
     const cols = this.buildSelectList(
@@ -319,6 +323,64 @@ export class SelectBuilder {
   }
 
   /**
+   * `rel(count)` (#442): the number of related rows instead of the rows, as PostgREST
+   * answers it: `[{ "count": n }]` for a to-many relation, `{ "count": n }` for a to-one.
+   */
+  private buildCountEmbed(
+    rel: Relationship,
+    parentAlias: string,
+    childAlias: string,
+    childInfo: TableInfo,
+    embed: SelectEmbed,
+    item: { alias?: string; cast?: string },
+    query: ParsedQuery,
+    childPath: string,
+    label: string,
+  ): string {
+    const join = this.embedJoin(rel, parentAlias, childAlias, embed.relation);
+    const embedWhere = this.buildWhere(childAlias, childInfo, query, childPath);
+    const conditions = [join, embedWhere].filter(Boolean).join(' AND ');
+    const fromJunction = rel.junction ? this.junctionFrom(rel, parentAlias, childAlias) : '';
+    const countLabel = (item.alias ?? 'count').replace(/"/g, '""');
+    const expr = item.cast ? `(count(*))::"${item.cast}"` : 'count(*)';
+    const inner = [
+      `SELECT ${expr} AS "${countLabel}"`,
+      `FROM ${this.rel(embed.relation)} ${childAlias}`,
+      fromJunction,
+      conditions ? `WHERE ${conditions}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const rowAlias = this.nextAlias();
+    if (rel.cardinality === 'toOne') {
+      return `(SELECT row_to_json(${rowAlias}) FROM (${inner}) ${rowAlias}) AS "${label}"`;
+    }
+    return `(SELECT json_agg(${rowAlias}) FROM (${inner}) ${rowAlias}) AS "${label}"`;
+  }
+
+  /**
+   * PostgREST also names an embed by a foreign key instead of the table (#442):
+   * `author:author_id(name)` by the key's column, or `posts_author_fkey(title)` by the
+   * constraint. Such an embed is rewritten to its table with the key as the hint; the
+   * result keeps the name as written (or its alias).
+   */
+  private normalizeEmbed(parentTable: string, embed: SelectEmbed): SelectEmbed {
+    if (this.schema.tables.has(embed.relation)) return embed;
+    const name = embed.relation;
+    const forward = this.schema.foreignKeys.filter(
+      (fk) => fk.table === parentTable && (fk.constraint === name || (fk.columns.length === 1 && fk.columns[0] === name)),
+    );
+    if (forward.length === 1) {
+      return { ...embed, relation: forward[0].foreignTable, hint: forward[0].constraint, alias: embed.alias ?? name };
+    }
+    const backward = this.schema.foreignKeys.filter((fk) => fk.foreignTable === parentTable && fk.constraint === name);
+    if (backward.length === 1) {
+      return { ...embed, relation: backward[0].table, hint: backward[0].constraint, alias: embed.alias ?? name };
+    }
+    return embed;
+  }
+
+  /**
    * The EXISTS predicates the `!inner` embeds of a select list put on their
    * parent, without rendering the embeds themselves. A count wants exactly
    * these: the projection would bind parameters the statement never uses,
@@ -332,8 +394,9 @@ export class SelectBuilder {
     pathPrefix: string,
   ): string[] {
     const out: string[] = [];
-    for (const item of items) {
-      if (item.kind !== 'embed' || !item.inner) continue;
+    for (const raw of items) {
+      if (raw.kind !== 'embed' || !raw.inner) continue;
+      const item = this.normalizeEmbed(parentTable, raw);
       const rel = this.cache.resolveRelationship(this.schema, parentTable, item.relation, item.hint);
       if (!rel) {
         throw new PostgrestParseError(
@@ -596,4 +659,13 @@ export class SelectBuilder {
     if (offset !== undefined) parts.push(`OFFSET ${this.bind(offset)}`);
     return parts.join(' ');
   }
+}
+
+/** The `count` item of `rel(count)`, when that is all the embed selects and the table has no such column. */
+function countOnly(items: SelectItem[], info: TableInfo): { alias?: string; cast?: string } | null {
+  if (items.length !== 1) return null;
+  const only = items[0];
+  if (only.kind !== 'column' || only.field.column !== 'count' || only.field.jsonPath.length) return null;
+  if (info.columns.has('count')) return null;
+  return { alias: only.alias, cast: only.cast };
 }

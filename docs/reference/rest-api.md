@@ -160,7 +160,7 @@ means `public`. The name must match an exposed schema exactly; anything else ans
 
 | Parameter | Syntax | Notes |
 |---|---|---|
-| `select` | `col,col2,alias:col3,rel(cols),rel!inner(cols),rel!fk_name(cols)` | columns, aliases and embedded related rows resolved through foreign keys; `*` for all columns |
+| `select` | `col,col2,alias:col3,rel(cols),rel!inner(cols),rel!fk_name(cols),alias:fk_col(cols),rel(count)` | columns, aliases and embedded related rows resolved through foreign keys; `*` for all columns |
 | `<column>` | `<op>.<value>` | a filter; several filters are ANDed |
 | `<column>` | `not.<op>.<value>` | negated filter |
 | `or` / `and` | `or=(a.eq.1,b.gte.10)`, `and=(…)`, `not.and(…)`, nested | boolean trees |
@@ -173,6 +173,12 @@ wfts cs cd ov sl sr nxl nxr adj`. `in` takes `in.(1,2,3)`; `is` takes `is.null`,
 `is.false`; full-text search accepts a language: `fts(english).cat`. Values are always bound,
 never interpolated into SQL. A name that is not a valid identifier, an unknown operator or a
 malformed tree is 400 `Invalid <what>: "…"`.
+
+An embed may also be named by the foreign key instead of the table: by its column
+(`author:author_id(name)`, returned under the alias, else under `author_id`) or by its constraint
+name (`posts_author_id_fkey(title)`). `rel(count)` returns the number of related rows instead of
+the rows: `"comments": [{ "count": 3 }]` for a to-many relation, `{ "count": 1 }` for a to-one;
+the embed's filters apply (`comments.status=eq.open`), and `rel(n:count)` renames the key.
 
 Embedded resources need a foreign key between the two tables; the schema cache is refreshed
 once when a request names a relation or column it has not seen, so a table you just created

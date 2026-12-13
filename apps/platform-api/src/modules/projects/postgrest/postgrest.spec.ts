@@ -136,6 +136,36 @@ describe('PostgREST builder — embeds', () => {
   });
 });
 
+describe('PostgREST builder — embeds by key and counts (#442)', () => {
+  it('embeds through a foreign-key column, named as written or by its alias', () => {
+    const { sql } = build('posts', { select: 'id,author:author_id(name)' });
+    expect(sql).toMatch(/row_to_json/);
+    expect(sql).toMatch(/FROM "users" _bf\d+/);
+    expect(sql).toMatch(/AS "author"/);
+    const bare = build('posts', { select: 'id,author_id(name)' }).sql;
+    expect(bare).toMatch(/AS "author_id"/);
+  });
+
+  it('embeds through a constraint name in either direction', () => {
+    expect(build('posts', { select: 'id,posts_author_fk(name)' }).sql).toMatch(/FROM "users"/);
+    const back = build('posts', { select: 'id,comments_post_fk(body)' }).sql;
+    expect(back).toMatch(/COALESCE\(json_agg/);
+    expect(back).toMatch(/FROM "comments"/);
+  });
+
+  it('counts related rows for rel(count), keeping embedded filters', () => {
+    const { sql } = build('posts', { select: 'id,comments(count)', 'comments.status': 'eq.open' } as Record<string, string>);
+    expect(sql).toMatch(/SELECT count\(\*\) AS "count" FROM "comments" _bf\d+ WHERE _bf\d+\."post_id" = _bf0\."id" AND/);
+    expect(sql).toMatch(/SELECT json_agg\(_bf\d+\) FROM \(SELECT count/);
+    expect(sql).toMatch(/AS "comments"/);
+    expect(build('posts', { select: 'id,comments(n:count)' }).sql).toMatch(/AS "n"/);
+  });
+
+  it('still rejects an unknown relation name', () => {
+    expect(() => build('posts', { select: 'id,nope(name)' })).toThrow(PostgrestParseError);
+  });
+});
+
 describe('PostgREST builder — order, paging, validation', () => {
   it('orders with explicit nulls handling', () => {
     const { sql } = build('posts', { order: 'created_at.desc.nullslast' });

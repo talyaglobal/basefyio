@@ -171,7 +171,9 @@ Body: { "product_id": 42, "qty": 2 }   # the function's argument names
         <code>X-Client-Info</code>, <code>Accept-Profile</code> or a <code>vnd.pgrst</code> media type) get the
         PostgREST-compatible format; every other caller, including basefyio-js, gets the native format. Add{' '}
         <code>X-Basefyio-Compat: postgrest</code> to a raw HTTP request to opt in to the compatible format. Filters,
-        ordering, paging and embeds work the same in both.
+        ordering, paging and embeds work the same in both. An embed can name the table (<code>author:users(name)</code>), the
+        foreign-key column (<code>author:author_id(name)</code>) or the constraint, and <code>comments(count)</code> returns{' '}
+        <code>{`[{ "count": n }]`}</code> instead of the rows.
       </p>
       <ul>
         <li>List body: native <code>{`{ "data": [...], "count": n }`}</code>; compatible: a bare array.</li>
@@ -184,6 +186,7 @@ Body: { "product_id": 42, "qty": 2 }   # the function's argument names
           bare value (<code>5</code>).
         </li>
         <li>Unknown table: native 400 with code <code>PGRST205</code>; compatible 404 <code>PGRST205</code>.</li>
+        <li>Unknown function in <code>rpc</code>: 404 with code <code>PGRST202</code> in both.</li>
         <li>
           Errors: native <code>{`{ statusCode, message, code?, timestamp }`}</code>; compatible{' '}
           <code>{`{ code, message, details, hint }`}</code>.
