@@ -845,7 +845,7 @@ function SessionsTab({ projectId }: { projectId: string }) {
                   <td className="px-4 py-2 text-muted-foreground">{fmtTs(s.start)}</td>
                   <td className="px-4 py-2 text-muted-foreground">{fmtTs(s.lastAccess)}</td>
                   <td className="sticky right-0 bg-card px-4 py-2 text-right">
-                    <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => revoke(s.id, s.username || s.userId)}>Revoke</Button>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => revoke(s.id, s.username || s.userId || undefined)}>Revoke</Button>
                   </td>
                 </tr>
               ))}
