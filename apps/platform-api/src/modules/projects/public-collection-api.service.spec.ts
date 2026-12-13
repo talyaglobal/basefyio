@@ -137,6 +137,95 @@ describe('PublicCollectionApiService reads under row-level security', () => {
   });
 });
 
+/**
+ * #435: REST writes to a collection published nothing, so a `collection:<name>`
+ * stream stayed silent although its binding was on. They now publish like the
+ * dashboard's collection writes and the table REST API.
+ */
+describe('PublicCollectionApiService realtime events', () => {
+  const ID = '0b9c3d4e-1f2a-4b5c-8d6e-7f8091a2b3c4';
+  const withRealtime = (handler: Handler) => {
+    const built = build(handler);
+    const realtimeData = { publishChange: jest.fn() };
+    const ownerPool = { query: jest.fn().mockResolvedValue({ rows: [{ id: ID, data: { a: 1 } }] }) };
+    Object.assign(built.svc as any, { realtimeData });
+    (built.svc as any).getPool = jest.fn().mockResolvedValue({
+      connect: jest.fn().mockResolvedValue(built.client),
+      query: ownerPool.query,
+    });
+    return { ...built, realtimeData, ownerPool };
+  };
+  const flush = () => new Promise((r) => setImmediate(r));
+
+  it('an insert publishes each written document and answers their ids', async () => {
+    const { svc, realtimeData } = withRealtime((sql) =>
+      sql.startsWith('INSERT INTO') ? { rows: [{ id: ID, data: { a: 1 } }], rowCount: 1 } : { rows: [] },
+    );
+    await expect(svc.insertDocuments('p1', 'posts', { a: 1 }, false, { role: 'service_role' } as any)).resolves.toEqual({
+      count: 1,
+      ids: [ID],
+    });
+    await flush();
+    expect(realtimeData.publishChange).toHaveBeenCalledWith('p1', {
+      type: 'INSERT', kind: 'collection', entity: 'posts', new: { id: ID, data: { a: 1 } },
+    });
+  });
+
+  it('a role that may insert but not read: the write still succeeds, ids are named, the row is read back for realtime', async () => {
+    const { svc, client, realtimeData, ownerPool } = withRealtime((sql) => {
+      if (sql.startsWith('INSERT INTO') && sql.includes('RETURNING')) {
+        throw Object.assign(new Error('new row violates row-level security policy'), { code: '42501' });
+      }
+      if (sql.startsWith('INSERT INTO')) return { rows: [], rowCount: 1 };
+      return { rows: [] };
+    });
+    const res: any = await svc.insertDocuments('p1', 'posts', { a: 1 }, false, { role: 'anon' } as any);
+    expect(res.count).toBe(1);
+    expect(res.ids).toHaveLength(1);
+    const sqls = client.query.mock.calls.map((c: any[]) => String(c[0]));
+    expect(sqls).toContain('ROLLBACK TO SAVEPOINT bf_rt');
+    expect(sqls.some((s: string) => s.includes('(id, data) VALUES'))).toBe(true);
+    await flush();
+    expect(ownerPool.query.mock.calls[0][1]).toEqual([res.ids]);
+    expect(realtimeData.publishChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('return=representation keeps a RETURNING refusal as the answer (403)', async () => {
+    const { svc, realtimeData } = withRealtime((sql) => {
+      if (sql.startsWith('INSERT INTO')) throw Object.assign(new Error('rls'), { code: '42501' });
+      return { rows: [] };
+    });
+    await expect(svc.insertDocuments('p1', 'posts', { a: 1 }, true, { role: 'anon' } as any)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await flush();
+    expect(realtimeData.publishChange).not.toHaveBeenCalled();
+  });
+
+  it('update and delete publish with the row; delete carries the whole deleted document', async () => {
+    const row = { id: ID, data: { a: 2 } };
+    const { svc, realtimeData } = withRealtime((sql) =>
+      /^(UPDATE|DELETE)/.test(sql.trim()) ? { rows: [row], rowCount: 1 } : { rows: [] },
+    );
+    await svc.updateDocument('p1', 'posts', ID, { a: 2 }, false, { role: 'service_role' } as any);
+    await svc.deleteDocument('p1', 'posts', ID, false, { role: 'service_role' } as any);
+    await flush();
+    expect(realtimeData.publishChange.mock.calls.map((c: any[]) => c[1])).toEqual([
+      { type: 'UPDATE', kind: 'collection', entity: 'posts', new: row, old: { id: ID } },
+      { type: 'DELETE', kind: 'collection', entity: 'posts', old: row, new: null },
+    ]);
+  });
+
+  it('a failed write publishes nothing', async () => {
+    const { svc, realtimeData } = withRealtime((sql) => (/^UPDATE/.test(sql.trim()) ? { rows: [], rowCount: 0 } : { rows: [] }));
+    await expect(svc.updateDocument('p1', 'posts', ID, { a: 2 }, false, { role: 'service_role' } as any)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await flush();
+    expect(realtimeData.publishChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('collection helpers', () => {
   it('assertDocumentBodies', () => {
     expect(assertDocumentBodies({ a: 1 })).toEqual([{ a: 1 }]);

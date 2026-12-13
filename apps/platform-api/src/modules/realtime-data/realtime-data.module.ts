@@ -5,6 +5,7 @@ import { RealtimePolicyService } from './realtime-policy.service';
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeBroadcastService } from './realtime-broadcast.service';
 import { RealtimeReplayService } from './realtime-replay.service';
+import { RealtimeTicketService } from './realtime-ticket.service';
 import { QueryAccessTokenGuard } from './query-access-token.guard';
 import {
   RealtimeApiController,
@@ -30,6 +31,7 @@ import {
     RealtimePresenceService,
     RealtimeBroadcastService,
     RealtimeReplayService,
+    RealtimeTicketService,
     QueryAccessTokenGuard,
   ],
   // The fan-out is exported for the metrics scrape, which counts the realtime

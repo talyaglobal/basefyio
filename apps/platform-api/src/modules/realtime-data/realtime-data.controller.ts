@@ -38,6 +38,8 @@ import { RealtimePolicyService } from './realtime-policy.service';
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { DATA_API_DISABLED } from '../../common/guards/data-api.guard';
+import { RealtimeTicketService } from './realtime-ticket.service';
+import { parseRowFilters } from './realtime-filter';
 
 const ENTITY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PRESENCE_KEY_RE = /^[A-Za-z0-9_.:@-]{1,128}$/;
@@ -166,7 +168,35 @@ export function parsePresence(
       throw new BadRequestException('presence_meta must be a JSON object');
     }
   }
+  // A presence key is whatever the client chose, so it proves nothing: anyone
+  // with the anon key can join under a real user's id (#437). The server adds
+  // the id it verified from the access token as `verified_user_id`, and removes
+  // one a client sent itself; members are identified by that field, not by key.
+  const sub = payload.jwtClaims?.sub;
+  if (meta && VERIFIED_USER_FIELD in meta) {
+    const { [VERIFIED_USER_FIELD]: _forged, ...rest } = meta;
+    meta = rest;
+  }
+  if (typeof sub === 'string' && sub) {
+    meta = { ...(meta ?? {}), [VERIFIED_USER_FIELD]: sub };
+  }
   return { key, meta };
+}
+
+/** Presence meta field the server fills with the signed-in member's user id (#437). */
+export const VERIFIED_USER_FIELD = 'verified_user_id';
+
+/**
+ * When a signed-in subscriber's stream must end: its access token's `exp`
+ * (#436). Undefined for the anon and service keys, for a token without `exp`,
+ * and when REALTIME_TOKEN_EXPIRY_CLOSE=off (the former behaviour, an escape
+ * hatch for the deployment).
+ */
+export function tokenExpiryOf(payload: ApiKeyPayload, env: NodeJS.ProcessEnv = process.env): number | undefined {
+  if ((env.REALTIME_TOKEN_EXPIRY_CLOSE ?? '').toLowerCase() === 'off') return undefined;
+  if (payload.dbRole !== 'authenticated') return undefined;
+  const exp = Number(payload.jwtClaims?.exp);
+  return Number.isFinite(exp) && exp > 0 ? exp * 1000 : undefined;
 }
 
 // Express's answer behind the trusted proxies (`trust proxy` in main.ts); the
@@ -181,7 +211,23 @@ export class RealtimeDataStreamController {
   constructor(
     private readonly realtime: RealtimeDataService,
     private readonly broadcastService: RealtimeBroadcastService,
+    @Optional() private readonly tickets?: RealtimeTicketService,
   ) {}
+
+  /**
+   * A single-use stream ticket for a signed-in user (#433): post the access
+   * token in the Authorization header (with the anon key), then open the
+   * stream with `?ticket=` instead of putting the token in its URL.
+   */
+  @Post('ticket')
+  @HttpCode(201)
+  @UseGuards(ApiKeyGuard)
+  async ticket(@Req() req: Request) {
+    const payload = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
+    if (!payload) throw new UnauthorizedException('Invalid API key');
+    if (!this.tickets) throw new BadRequestException('Stream tickets are not available');
+    return this.tickets.issue(payload);
+  }
 
   /**
    * SSE stream for one project.
@@ -218,11 +264,22 @@ export class RealtimeDataStreamController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const payload = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
+    let payload = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
     if (!payload) throw new UnauthorizedException('Invalid API key');
+
+    const query = (req.query ?? {}) as Record<string, unknown>;
+    if (query.ticket !== undefined) {
+      if (typeof query.ticket !== 'string' || !this.tickets) throw new UnauthorizedException('Invalid or expired stream ticket');
+      if (payload.role === 'service' || payload.dbRole !== 'anon') {
+        throw new BadRequestException('Send either a stream ticket or an access token, with the anon key');
+      }
+      const t = await this.tickets.redeem(query.ticket, payload.projectId);
+      payload = { ...payload, dbRole: t.dbRole, jwtClaims: t.jwtClaims };
+    }
 
     const channels = requireValidChannels(channelsRaw);
     assertDataApiAllowsChannels((req as any).apiKeyProject, channels);
+    const filters = parseRowFilters(query.filter);
     const presence = parsePresence(presenceRaw, presenceMetaRaw, payload, channels);
     const inactive = await this.inactiveChannels(payload.projectId, channels);
     const strict = (req.query as Record<string, unknown> | undefined)?.strict;
@@ -239,6 +296,7 @@ export class RealtimeDataStreamController {
     res.flushHeaders();
 
     const lastEventId = lastEventIdOf(req);
+    const expiresAt = tokenExpiryOf(payload);
     const clientId = this.realtime.subscribe(payload.projectId, channels, res, {
       role: payload.dbRole,
       jwtClaims: payload.jwtClaims,
@@ -246,6 +304,8 @@ export class RealtimeDataStreamController {
       presenceMeta: presence?.meta,
       ...(inactive.length ? { inactive } : {}),
       ...(lastEventId ? { lastEventId } : {}),
+      ...(filters.length ? { filters } : {}),
+      ...(expiresAt ? { expiresAt } : {}),
     });
     const ping = setInterval(() => this.realtime.heartbeat(clientId), HEARTBEAT_MS);
 
@@ -394,6 +454,8 @@ export class RealtimeBindingsController {
     return {
       connectionsOnThisServer: this.realtime.localSubscriberCount(projectId),
       rlsFilter: this.policy?.getMode() ?? 'all',
+      // `policy`: a DELETE on an RLS table reaches only who could read the row, with the whole row.
+      rlsDelete: this.policy?.getDeleteMode?.() ?? 'policy',
       heartbeatSeconds: HEARTBEAT_MS / 1000,
       replay: {
         windowSeconds: Math.floor((this.replay?.windowMs ?? 0) / 1000),

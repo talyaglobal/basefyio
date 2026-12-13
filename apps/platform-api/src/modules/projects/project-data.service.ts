@@ -791,7 +791,7 @@ export class ProjectDataService {
       if (pkWhere._bf_ctid != null) {
         // Physical-row-id delete — exact, works on any primary-key-less table.
         result = await client.query(
-          `DELETE FROM ${qualified} WHERE ctid = $1::tid`,
+          `DELETE FROM ${qualified} WHERE ctid = $1::tid RETURNING *`,
           [pkWhere._bf_ctid],
         );
       } else {
@@ -808,14 +808,14 @@ export class ProjectDataService {
 
         // Delete exactly one matching row via ctid.
         result = await client.query(
-          `DELETE FROM ${qualified} WHERE ctid = (SELECT ctid FROM ${qualified} WHERE ${whereClause} LIMIT 1)`,
+          `DELETE FROM ${qualified} WHERE ctid = (SELECT ctid FROM ${qualified} WHERE ${whereClause} LIMIT 1) RETURNING *`,
           values,
         );
       }
 
       if (result.rowCount === 0) throw new NotFoundException('Row not found');
       this.realtimeData.publishChange(projectId, {
-        type: 'DELETE', kind: 'table', entity: tableName, old: pkWhere,
+        type: 'DELETE', kind: 'table', entity: tableName, old: result.rows?.[0] ?? pkWhere,
       });
       return { message: 'Row deleted' };
     } finally {

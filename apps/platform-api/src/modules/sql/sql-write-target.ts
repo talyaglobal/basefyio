@@ -25,6 +25,23 @@ export type WriteType = 'INSERT' | 'UPDATE' | 'DELETE';
 export interface WriteTarget {
   type: WriteType;
   table: string;
+  /** An INSERT … ON CONFLICT … DO UPDATE: a returned row may have been updated, not inserted (#434). */
+  upsert?: boolean;
+}
+
+/** `ON CONFLICT … DO UPDATE` among the statement's tokens. */
+function isUpsert(tokens: Token[]): boolean {
+  for (let i = 0; i + 1 < tokens.length; i++) {
+    if (!isWord(tokens[i], 'ON') || !isWord(tokens[i + 1], 'CONFLICT')) continue;
+    for (let j = i + 2; j + 1 < tokens.length; j++) {
+      if (isWord(tokens[j], 'DO')) return isWord(tokens[j + 1], 'UPDATE');
+    }
+  }
+  return false;
+}
+
+function withUpsert(target: WriteTarget, tokens: Token[]): WriteTarget {
+  return target.type === 'INSERT' && isUpsert(tokens) ? { ...target, upsert: true } : target;
 }
 
 function isWord(t: Token | undefined, upper: string): boolean {
@@ -81,7 +98,7 @@ export function writeTargetOf(query: string): WriteTarget | null {
     if (!second) return null;
     // Realtime bindings name public tables; another schema is not published.
     if (first !== 'public') return null;
-    return { type, table: second };
+    return withUpsert({ type, table: second }, tokens);
   }
-  return { type, table: first };
+  return withUpsert({ type, table: first }, tokens);
 }

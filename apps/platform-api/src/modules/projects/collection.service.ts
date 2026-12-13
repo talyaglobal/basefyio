@@ -672,7 +672,7 @@ export class CollectionService {
 
     try {
       const result = await client.query(
-        `DELETE FROM ${this.qualifiedName(collectionName)} WHERE id = $1`,
+        `DELETE FROM ${this.qualifiedName(collectionName)} WHERE id = $1 RETURNING *`,
         [docId],
       );
 
@@ -681,7 +681,7 @@ export class CollectionService {
       }
 
       this.realtimeData.publishChange(projectId, {
-        type: 'DELETE', kind: 'collection', entity: collectionName, old: { id: docId },
+        type: 'DELETE', kind: 'collection', entity: collectionName, old: result.rows[0] ?? { id: docId },
       });
       return { message: 'Document deleted' };
     } catch (err: any) {
@@ -712,11 +712,21 @@ export class CollectionService {
 
     try {
       const { where, params } = buildNoSqlFilter(filter);
+      // The deleted documents are read back only when realtime is on for the
+      // collection: a bulk delete of large documents must not load them all.
+      const broadcast = await this.realtimeData
+        .isEnabled(projectId, 'collection', collectionName)
+        .catch(() => false);
       const result = await client.query(
-        `DELETE FROM ${this.qualifiedName(collectionName)} WHERE ${where}`,
+        `DELETE FROM ${this.qualifiedName(collectionName)} WHERE ${where}${broadcast ? ' RETURNING *' : ''}`,
         params,
       );
 
+      for (const row of result.rows ?? []) {
+        this.realtimeData.publishChange(projectId, {
+          type: 'DELETE', kind: 'collection', entity: collectionName, old: row,
+        });
+      }
       return { deleted: result.rowCount ?? 0 };
     } catch (err: any) {
       if (err.code === '42P01') {

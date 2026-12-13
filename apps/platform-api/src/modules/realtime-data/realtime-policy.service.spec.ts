@@ -21,6 +21,10 @@ interface FakeDb {
   /** Decide visibility from the claims JSON the check set and the pk values asked for. */
   visible: (claimsJson: string, role: string, pkValues: unknown[][]) => unknown[][];
   roleError?: Error;
+  /** SELECT policies per role for the DELETE check (pg_policy lookup). */
+  policies?: Record<string, { canSelect: boolean; list: Array<{ permissive: boolean; qual: string }> }>;
+  /** Decide which deleted rows (1-based ordinals) the policies admit. */
+  deletedVisible?: (claimsJson: string, role: string, rows: Record<string, unknown>[], sql: string) => number[];
 }
 
 function fakePool(db: FakeDb) {
@@ -36,6 +40,11 @@ function fakePool(db: FakeDb) {
         state.claims = params![0] as string;
         return { rows: [] };
       }
+      if (/__bf_ord AS ord/.test(sql)) {
+        const rows = JSON.parse(params![0] as string);
+        const hit = db.deletedVisible ? db.deletedVisible(state.claims, state.role, rows, sql) : [];
+        return { rows: hit.map((ord) => ({ ord: String(ord) })) };
+      }
       if (/^SELECT .* FROM "/.test(sql)) {
         const placeholders = (sql.match(/\$\d+/g) ?? []).length;
         const pkCount = (sql.match(/ AS c\d+/g) ?? []).length;
@@ -49,7 +58,11 @@ function fakePool(db: FakeDb) {
     release: jest.fn(),
   };
   const pool = {
-    query: jest.fn(async (_sql: string, _params?: unknown[]) => {
+    query: jest.fn(async (sql: string, params?: unknown[]) => {
+      if (/pg_policy/.test(sql)) {
+        const p = db.policies?.[params![2] as string];
+        return { rows: [{ can_select: p?.canSelect ?? false, policies: p?.list ?? [] }] };
+      }
       if (db.meta instanceof Error) throw db.meta;
       return { rows: db.meta ? [db.meta] : [] };
     }),
@@ -226,9 +239,102 @@ describe('RealtimePolicyService.filterByPolicy', () => {
     expect(warn.mock.calls[0][0]).toMatch(/no primary key/);
   });
 
-  it('a DELETE on an RLS table carries only the primary key and reaches everyone; without RLS it is untouched', async () => {
+  describe('DELETE on an RLS table (#429, #430)', () => {
     const del = insert({ type: 'DELETE', new: null, old: { id: 7, owner: 'u1', total: 10 } });
-    const rls = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] }, { REALTIME_RLS_FILTER: 'all' });
+    const ownerOnly = (claimsJson: string, _role: string, rows: Record<string, unknown>[]) => {
+      const me = JSON.parse(claimsJson).sub;
+      return rows.map((r, i) => (r.owner === me ? i + 1 : 0)).filter(Boolean);
+    };
+    const policies = {
+      authenticated: { canSelect: true, list: [{ permissive: true, qual: '(owner = auth.uid())' }] },
+      anon: { canSelect: true, list: [] },
+    };
+
+    it('reaches only the subscribers whose policies admit the deleted row, with the whole row', async () => {
+      const { svc, client } = build(
+        { meta: { rls: true, pk: ['id'] }, visible: () => [], policies, deletedVisible: ownerOnly },
+        { REALTIME_RLS_FILTER: 'all' },
+      );
+      const subs = [
+        sub('a', 'anon'),
+        sub('owner', 'authenticated', { sub: 'u1' }),
+        sub('other', 'authenticated', { sub: 'u2' }),
+        sub('s', 'service_role'),
+      ];
+      const r = await svc.filterByPolicy('p1', del, subs);
+      expect(ids(r.deliverTo)).toEqual(['owner', 's']);
+      expect(r.event.old).toEqual({ id: 7, owner: 'u1', total: 10 });
+      const check = client.query.mock.calls.find(([sql]) => /__bf_ord/.test(sql))!;
+      expect(check[0]).toContain('jsonb_populate_record(NULL::"public"."orders", o.doc)');
+      expect(check[0]).toContain('WHERE (((owner = auth.uid())))');
+      expect(client.query.mock.calls.some(([sql]) => sql === 'BEGIN READ ONLY')).toBe(true);
+    });
+
+    it('withholds from a role without SELECT privilege, and combines restrictive policies with AND', async () => {
+      const seen: string[] = [];
+      const { svc } = build(
+        {
+          meta: { rls: true, pk: ['id'] },
+          visible: () => [],
+          policies: {
+            anon: { canSelect: false, list: [{ permissive: true, qual: 'true' }] },
+            authenticated: {
+              canSelect: true,
+              list: [
+                { permissive: true, qual: 'a' },
+                { permissive: true, qual: 'b' },
+                { permissive: false, qual: 'c' },
+              ],
+            },
+          },
+          deletedVisible: (_c, _r, rows, sql) => {
+            seen.push(sql);
+            return rows.map((_, i) => i + 1);
+          },
+        },
+        { REALTIME_RLS_FILTER: 'all' },
+      );
+      const r = await svc.filterByPolicy('p1', del, [sub('a', 'anon'), sub('u', 'authenticated', { sub: 'u1' })]);
+      expect(ids(r.deliverTo)).toEqual(['u']);
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toContain('WHERE ((a) OR (b)) AND (c)');
+    });
+
+    it('a failed check withholds the event from that group only', async () => {
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const { svc } = build(
+        {
+          meta: { rls: true, pk: ['id'] },
+          visible: () => [],
+          policies,
+          deletedVisible: () => {
+            throw new Error('column "owner" does not exist');
+          },
+        },
+        { REALTIME_RLS_FILTER: 'all' },
+      );
+      const r = await svc.filterByPolicy('p1', del, [sub('u', 'authenticated', { sub: 'u1' }), sub('s', 'service_role')]);
+      expect(ids(r.deliverTo)).toEqual(['s']);
+    });
+
+    it('batches the deleted rows of one group into one check', async () => {
+      const { svc, client } = build(
+        { meta: { rls: true, pk: ['id'] }, visible: () => [], policies, deletedVisible: ownerOnly },
+        { REALTIME_RLS_FILTER: 'all' },
+      );
+      const subs = [sub('owner', 'authenticated', { sub: 'u1' })];
+      const rows = [{ id: 1, owner: 'u1' }, { id: 2, owner: 'u9' }, { id: 3, owner: 'u1' }];
+      const results = await Promise.all(
+        rows.map((row) => svc.filterByPolicy('p1', insert({ type: 'DELETE', new: null, old: row }), subs)),
+      );
+      expect(results.map((r) => r.deliverTo.length)).toEqual([1, 0, 1]);
+      expect(client.query.mock.calls.filter(([sql]) => /__bf_ord/.test(sql))).toHaveLength(1);
+    });
+  });
+
+  it('REALTIME_RLS_DELETE=pk keeps the former behaviour: primary key only, to everyone; without RLS the row is untouched', async () => {
+    const del = insert({ type: 'DELETE', new: null, old: { id: 7, owner: 'u1', total: 10 } });
+    const rls = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] }, { REALTIME_RLS_FILTER: 'all', REALTIME_RLS_DELETE: 'pk' });
     const r = await rls.svc.filterByPolicy('p1', del, [sub('a', 'anon'), sub('u', 'authenticated', { sub: 'u2' })]);
     expect(ids(r.deliverTo)).toEqual(['a', 'u']);
     expect(r.event.old).toEqual({ id: 7 });

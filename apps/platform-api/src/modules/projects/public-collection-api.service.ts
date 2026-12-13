@@ -5,9 +5,12 @@ import {
   ForbiddenException,
   InternalServerErrorException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'crypto';
 import { Pool, PoolClient } from 'pg';
+import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProjectsService } from './projects.service';
 import { RlsContext, PgDbRole } from './public-api.service';
@@ -32,6 +35,20 @@ const PG_INSUFFICIENT_PRIVILEGE = '42501';
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 type CollectionOp = 'read' | 'insert' | 'update' | 'delete';
+
+type Row = Record<string, unknown>;
+
+/**
+ * The outcome of a write run for realtime: the rows it wrote when the role
+ * could read them back (`RETURNING *`), otherwise the ids that must be read
+ * back by the owner after commit.
+ */
+interface WriteOutcome {
+  rows: Row[];
+  rowCount: number;
+  /** Set when RETURNING was refused by row-level security: the ids to read back after commit. */
+  readBack?: string[];
+}
 
 /** How a role is named to the caller: the key or token it came from. */
 function roleLabel(role: PgDbRole): string {
@@ -88,6 +105,9 @@ export class PublicCollectionApiService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly projectsService: ProjectsService,
+    // Realtime (#435): REST writes to a collection publish change events, as the
+    // dashboard's collection writes and the table REST API always did.
+    @Optional() private readonly realtimeData?: RealtimeDataService,
   ) {
     this.poolCleanupTimer = setInterval(() => this.evictIdlePools(), 60_000);
   }
@@ -233,6 +253,80 @@ export class PublicCollectionApiService {
     return pool;
   }
 
+  /* ─────────────── Realtime ─────────────── */
+
+  /**
+   * Run a write with `RETURNING *`, so realtime gets the written rows. Under
+   * row-level security a RETURNING also needs the role's SELECT policy: a role
+   * that may insert or update but not read would be refused (42501) where the
+   * plain write succeeds. Then the write is rolled back to a savepoint and run
+   * again without RETURNING — exactly the statement it always was — and the
+   * caller reads the rows back for realtime after commit.
+   */
+  private async writeReturning(
+    client: PoolClient,
+    sql: string,
+    params: unknown[],
+    representation: boolean,
+  ): Promise<{ rows: Row[]; rowCount: number; returned: boolean }> {
+    // The caller asked for the rows: a refusal is its answer (403), as before.
+    if (representation) {
+      const res = await client.query(`${sql} RETURNING *`, params);
+      return { rows: res.rows ?? [], rowCount: res.rowCount ?? res.rows?.length ?? 0, returned: true };
+    }
+    await client.query('SAVEPOINT bf_rt');
+    try {
+      const res = await client.query(`${sql} RETURNING *`, params);
+      await client.query('RELEASE SAVEPOINT bf_rt');
+      return { rows: res.rows ?? [], rowCount: res.rowCount ?? res.rows?.length ?? 0, returned: true };
+    } catch (e: any) {
+      if (e?.code !== PG_INSUFFICIENT_PRIVILEGE) throw e;
+      await client.query('ROLLBACK TO SAVEPOINT bf_rt');
+      const res = await client.query(sql, params);
+      return { rows: [], rowCount: res.rowCount ?? 0, returned: false };
+    }
+  }
+
+  /**
+   * Publish the change events of a committed write. Rows the writer could not
+   * read back are read as the project owner here; each subscriber still
+   * receives only what its own role may read (the realtime policy filter).
+   * Never fails the write.
+   */
+  private async publish(
+    projectId: string,
+    collection: string,
+    type: 'INSERT' | 'UPDATE' | 'DELETE',
+    outcome: WriteOutcome,
+  ): Promise<void> {
+    if (!this.realtimeData) return;
+    try {
+      let rows = outcome.rows;
+      if (outcome.readBack?.length) {
+        if (type === 'DELETE') {
+          rows = outcome.readBack.map((id) => ({ id }));
+        } else {
+          const pool = await this.getPool(projectId);
+          const res = await pool.query(`SELECT * FROM ${this.qualifiedName(collection)} WHERE id = ANY($1::uuid[])`, [
+            outcome.readBack,
+          ]);
+          rows = res.rows;
+        }
+      }
+      for (const row of rows) {
+        this.realtimeData.publishChange(projectId, {
+          type,
+          kind: 'collection',
+          entity: collection,
+          ...(type === 'DELETE' ? { old: row, new: null } : { new: row }),
+          ...(type === 'UPDATE' && row.id !== undefined ? { old: { id: row.id } } : {}),
+        });
+      }
+    } catch (err: any) {
+      this.logger.warn(`realtime publish after collection ${type.toLowerCase()} failed: ${err?.message}`);
+    }
+  }
+
   /* ─────────────── Public API methods ─────────────── */
 
   /** withRls with every failure mapped to a status the caller can act on. */
@@ -343,7 +437,7 @@ export class PublicCollectionApiService {
       }
     }
 
-    return this.run(projectId, ctx, collection, 'insert', async (client) => {
+    const outcome = await this.run(projectId, ctx, collection, 'insert', async (client): Promise<WriteOutcome> => {
       const qualified = this.qualifiedName(collection);
       const params: unknown[] = [];
       const valueGroups: string[] = [];
@@ -353,13 +447,43 @@ export class PublicCollectionApiService {
         valueGroups.push(`($${params.length}::jsonb)`);
       }
 
-      const returning = returnRepresentation ? ' RETURNING *' : '';
-      const result = await client.query(
-        `INSERT INTO ${qualified} (data) VALUES ${valueGroups.join(', ')}${returning}`,
-        params,
-      );
-      return returnRepresentation ? result.rows : { count: result.rowCount };
+      const sql = `INSERT INTO ${qualified} (data) VALUES ${valueGroups.join(', ')}`;
+      await client.query('SAVEPOINT bf_rt');
+      try {
+        const res = await client.query(`${sql} RETURNING *`, params);
+        await client.query('RELEASE SAVEPOINT bf_rt');
+        return { rows: res.rows ?? [], rowCount: res.rowCount ?? res.rows?.length ?? 0 };
+      } catch (e: any) {
+        // Asked for the rows, a refusal is the answer (403), as before.
+        if (e?.code !== PG_INSUFFICIENT_PRIVILEGE || returnRepresentation) throw e;
+        await client.query('ROLLBACK TO SAVEPOINT bf_rt');
+      }
+      // The role may insert but not read its rows back: name the ids here, so
+      // the answer and realtime still know them (the default is gen_random_uuid()).
+      const ids = docs.map(() => randomUUID());
+      const withIds: unknown[] = [];
+      const idGroups = docs.map((d, i) => {
+        withIds.push(ids[i], JSON.stringify(d));
+        return `($${withIds.length - 1}::uuid, $${withIds.length}::jsonb)`;
+      });
+      await client.query('SAVEPOINT bf_rt');
+      try {
+        const res = await client.query(`INSERT INTO ${qualified} (id, data) VALUES ${idGroups.join(', ')}`, withIds);
+        await client.query('RELEASE SAVEPOINT bf_rt');
+        return { rows: [], rowCount: res.rowCount ?? docs.length, readBack: ids };
+      } catch (e: any) {
+        if (e?.code === PG_INSUFFICIENT_PRIVILEGE) throw e;
+        // A collection whose `id` is not a uuid: the plain insert, as before.
+        await client.query('ROLLBACK TO SAVEPOINT bf_rt');
+      }
+      const res = await client.query(sql, params);
+      return { rows: [], rowCount: res.rowCount ?? 0 };
     });
+    void this.publish(projectId, collection, 'INSERT', outcome);
+    if (returnRepresentation) return outcome.rows;
+    // The new documents' ids, so a client can update one at once.
+    const ids = outcome.rows.length ? outcome.rows.map((r) => r.id) : outcome.readBack;
+    return ids?.length ? { count: outcome.rowCount, ids } : { count: outcome.rowCount };
   }
 
   async findDocumentById(
@@ -396,19 +520,22 @@ export class PublicCollectionApiService {
     if (Array.isArray(update)) throw new BadRequestException('The document must be a JSON object');
     assertDocumentBodies(update);
 
-    return this.run(projectId, ctx, collection, 'update', async (client) => {
-      const returning = returnRepresentation ? ' RETURNING *' : '';
-      const result = await client.query(
+    const outcome = await this.run(projectId, ctx, collection, 'update', async (client): Promise<WriteOutcome> => {
+      const result = await this.writeReturning(
+        client,
         `UPDATE ${this.qualifiedName(collection)}
          SET data = data || $1::jsonb, updated_at = now()
-         WHERE id = $2${returning}`,
+         WHERE id = $2`,
         [JSON.stringify(update), docId],
+        returnRepresentation,
       );
       if (result.rowCount === 0) {
         throw new NotFoundException(`Document "${docId}" not found`);
       }
-      return returnRepresentation ? result.rows[0] : { count: result.rowCount };
+      return { rows: result.rows, rowCount: result.rowCount, ...(result.returned ? {} : { readBack: [docId] }) };
     });
+    void this.publish(projectId, collection, 'UPDATE', outcome);
+    return returnRepresentation ? outcome.rows[0] : { count: outcome.rowCount };
   }
 
   async replaceDocument(
@@ -424,19 +551,22 @@ export class PublicCollectionApiService {
     if (Array.isArray(newDoc)) throw new BadRequestException('The document must be a JSON object');
     assertDocumentBodies(newDoc);
 
-    return this.run(projectId, ctx, collection, 'update', async (client) => {
-      const returning = returnRepresentation ? ' RETURNING *' : '';
-      const result = await client.query(
+    const outcome = await this.run(projectId, ctx, collection, 'update', async (client): Promise<WriteOutcome> => {
+      const result = await this.writeReturning(
+        client,
         `UPDATE ${this.qualifiedName(collection)}
          SET data = $1::jsonb, updated_at = now()
-         WHERE id = $2${returning}`,
+         WHERE id = $2`,
         [JSON.stringify(newDoc), docId],
+        returnRepresentation,
       );
       if (result.rowCount === 0) {
         throw new NotFoundException(`Document "${docId}" not found`);
       }
-      return returnRepresentation ? result.rows[0] : { count: result.rowCount };
+      return { rows: result.rows, rowCount: result.rowCount, ...(result.returned ? {} : { readBack: [docId] }) };
     });
+    void this.publish(projectId, collection, 'UPDATE', outcome);
+    return returnRepresentation ? outcome.rows[0] : { count: outcome.rowCount };
   }
 
   async deleteDocument(
@@ -449,16 +579,19 @@ export class PublicCollectionApiService {
     this.validateCollectionName(collection);
     this.assertDocumentId(docId);
 
-    return this.run(projectId, ctx, collection, 'delete', async (client) => {
-      const returning = returnRepresentation ? ' RETURNING *' : '';
-      const result = await client.query(
-        `DELETE FROM ${this.qualifiedName(collection)} WHERE id = $1${returning}`,
+    const outcome = await this.run(projectId, ctx, collection, 'delete', async (client): Promise<WriteOutcome> => {
+      const result = await this.writeReturning(
+        client,
+        `DELETE FROM ${this.qualifiedName(collection)} WHERE id = $1`,
         [docId],
+        returnRepresentation,
       );
       if (result.rowCount === 0) {
         throw new NotFoundException(`Document "${docId}" not found`);
       }
-      return returnRepresentation ? result.rows[0] : { count: result.rowCount };
+      return { rows: result.rows, rowCount: result.rowCount, ...(result.returned ? {} : { readBack: [docId] }) };
     });
+    void this.publish(projectId, collection, 'DELETE', outcome);
+    return returnRepresentation ? outcome.rows[0] : { count: outcome.rowCount };
   }
 }

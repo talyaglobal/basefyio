@@ -296,3 +296,88 @@ describe('held projects (#314)', () => {
     svc.closeProject('p1');
   });
 });
+
+describe('row filters (#432)', () => {
+  const notif = (eventId: string, userId: string, type = 'INSERT') => ({
+    kind: 'data_change' as const,
+    projectId: 'p1',
+    channel: 'table:notifications',
+    event: {
+      eventId,
+      type,
+      kind: 'table',
+      entity: 'notifications',
+      new: type === 'DELETE' ? null : { id: 1, user_id: userId },
+      old: type === 'DELETE' ? { id: 1, user_id: userId } : null,
+      commitTimestamp: 't',
+    },
+  });
+
+  it('a filtered subscriber receives only the matching rows, before any policy check', async () => {
+    const { svc, res, frames, deliver, flush, policy } = build();
+    const mine = res();
+    const all = res();
+    svc.subscribe('p1', ['table:notifications'], mine, { filters: [{ column: 'user_id', op: 'eq', values: ['u1'] }] });
+    svc.subscribe('p1', ['table:notifications'], all);
+    deliver(notif('a', 'u1'));
+    deliver(notif('b', 'u2'));
+    deliver(notif('c', 'u1', 'DELETE'));
+    await flush();
+    await flush();
+    const ids = (r: any) => frames(r).slice(1).map((f: string) => JSON.parse(f.split('data: ')[1]).eventId);
+    expect(ids(mine)).toEqual(['a', 'c']);
+    expect(ids(all)).toEqual(['a', 'b', 'c']);
+    const checked = policy.filterByPolicy.mock.calls.find((c: any[]) => c[1].eventId === 'b')[2];
+    expect(checked).toHaveLength(1);
+  });
+});
+
+describe('token expiry (#436)', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('ends a signed-in stream with a token_expired frame when its token expires', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(1_000_000);
+    const { svc, res, frames, fanout } = build();
+    const r = { ...res(), end: jest.fn() };
+    const id = svc.subscribe('p1', ['table:orders'], r as any, {
+      role: 'authenticated',
+      jwtClaims: { sub: 'u' },
+      expiresAt: 1_000_000 + 30_000,
+    });
+    expect(frames(r)[0]).toContain('"expiresAt"');
+    jest.advanceTimersByTime(29_999);
+    expect(r.end).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(frames(r).at(-1)).toMatch(/^event: token_expired\n/);
+    expect(r.end).toHaveBeenCalled();
+    expect(svc.getSubscriber(id)).toBeUndefined();
+    expect(fanout.onLocalSubscriberRemoved).toHaveBeenCalledWith('p1');
+  });
+
+  it('a stream that closes first leaves no expiry timer behind', () => {
+    jest.useFakeTimers();
+    const { svc, res } = build();
+    const r = { ...res(), end: jest.fn() };
+    const id = svc.subscribe('p1', ['table:orders'], r as any, { role: 'authenticated', expiresAt: Date.now() + 60_000 });
+    const before = jest.getTimerCount();
+    svc.unsubscribe(id);
+    expect(jest.getTimerCount()).toBeLessThan(before);
+    jest.advanceTimersByTime(120_000);
+    expect(r.end).not.toHaveBeenCalled();
+  });
+});
+
+describe('upsert events (#434)', () => {
+  it('an INSERT written as an upsert carries upsert: true; a plain one does not', async () => {
+    const { svc, res, fanout } = build();
+    svc.subscribe('p1', [], res());
+    svc.publishChange('p1', { type: 'INSERT', kind: 'table', entity: 'orders', new: { id: 1 }, upsert: true });
+    svc.publishChange('p1', { type: 'INSERT', kind: 'table', entity: 'orders', new: { id: 2 } });
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    const events = fanout.publish.mock.calls.map((c: any[]) => c[0].event);
+    expect(events.find((e: any) => e.new.id === 1).upsert).toBe(true);
+    expect('upsert' in events.find((e: any) => e.new.id === 2)).toBe(false);
+  });
+});

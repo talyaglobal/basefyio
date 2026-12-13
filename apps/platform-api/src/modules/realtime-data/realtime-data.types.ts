@@ -15,6 +15,12 @@ export interface DataChangeEvent {
   new: Record<string, unknown> | null;
   old: Record<string, unknown> | null;
   commitTimestamp: string;
+  /**
+   * Set on an INSERT written as an upsert (`ON CONFLICT … DO UPDATE`): the row
+   * may already have existed, so a client should replace by primary key rather
+   * than append (#434). Absent on a plain insert.
+   */
+  upsert?: true;
 }
 
 /** Postgres role a subscriber is evaluated as. Mirrors ApiKeyPayload.dbRole. */

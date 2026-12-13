@@ -28,6 +28,8 @@ export interface RealtimeChangePayload<T = Record<string, unknown>> {
   new: T | null;
   old: Partial<T> | null;
   commitTimestamp: string;
+  /** Set on an INSERT written as an upsert: the row may already exist, replace it by primary key. */
+  upsert?: true;
 }
 
 export interface RealtimeSubscribeOptions {
@@ -37,6 +39,11 @@ export interface RealtimeSubscribeOptions {
   collection?: string;
   /** Filter by change type. Default: all. */
   event?: RealtimeChangeType | '*';
+  /**
+   * Server-side row filter: only changes whose row matches are sent, e.g.
+   * `user_id=eq.42`, `status=neq.done`, `kind=in.(a,b)`. Several are AND-ed.
+   */
+  filter?: string | string[];
 }
 
 export interface RealtimeSubscription {
@@ -99,6 +106,8 @@ export interface RealtimeStreamParams {
   channels: string[];
   presence?: string;
   presenceMeta?: Record<string, unknown>;
+  /** Server-side row filters, each `<column>=eq.<value>`, `neq.<value>` or `in.(a,b)`. */
+  filters?: string[];
 }
 
 export interface RealtimeStreamHandle {
@@ -188,8 +197,9 @@ export class RealtimeClient {
     if (options.table) channels.push(`table:${options.table}`);
     if (options.collection) channels.push(`collection:${options.collection}`);
     const wantedEvent = options.event ?? '*';
+    const filters = options.filter === undefined ? undefined : ([] as string[]).concat(options.filter);
 
-    const handle = this.openStream({ channels }, (event, data) => {
+    const handle = this.openStream({ channels, ...(filters?.length ? { filters } : {}) }, (event, data) => {
       if (event !== 'data_change') return;
       try {
         const change = JSON.parse(data) as RealtimeChangePayload<T>;
@@ -251,14 +261,40 @@ export class RealtimeClient {
   }
 
   /** The stream URL for the given parameters. */
-  buildStreamUrl(params: RealtimeStreamParams, opts: { keyInUrl: boolean; token: string | null }): string {
+  buildStreamUrl(
+    params: RealtimeStreamParams,
+    opts: { keyInUrl: boolean; token: string | null; ticket?: string | null },
+  ): string {
     const q = new URLSearchParams();
     if (opts.keyInUrl) q.set('apikey', this.apiKey);
     if (params.channels.length) q.set('channels', params.channels.join(','));
     if (params.presence) q.set('presence', params.presence);
     if (params.presenceMeta) q.set('presence_meta', JSON.stringify(params.presenceMeta));
-    if (opts.token) q.set('access_token', opts.token);
+    for (const f of params.filters ?? []) q.append('filter', f);
+    if (opts.ticket) q.set('ticket', opts.ticket);
+    else if (opts.token) q.set('access_token', opts.token);
     return `${this.apiUrl}/api/realtime/v1/stream?${q.toString()}`;
+  }
+
+  /**
+   * A single-use stream ticket for the signed-in user (`POST
+   * /api/realtime/v1/ticket`, token in the Authorization header), or null
+   * when the server does not offer tickets or fetch is unavailable.
+   */
+  async fetchTicket(token: string): Promise<string | null> {
+    const fetchImpl = this.fetchImpl ?? globalThis.fetch;
+    if (typeof fetchImpl !== 'function') return null;
+    try {
+      const res = await fetchImpl(`${this.apiUrl}/api/realtime/v1/ticket`, {
+        method: 'POST',
+        headers: { apikey: this.apiKey, Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return null;
+      const body = (await res.json()) as { ticket?: unknown };
+      return typeof body.ticket === 'string' ? body.ticket : null;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -293,9 +329,15 @@ export class RealtimeClient {
     let retryMs = RETRY_MIN_MS;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const attach = () => {
+    const attach = async () => {
       if (disposed) return;
-      const url = this.buildStreamUrl(params, { keyInUrl: true, token: this.tokenAccessor() });
+      const token = this.tokenAccessor();
+      // A signed-in user's token is exchanged for a single-use ticket, so the
+      // token itself never sits in a URL; older servers without tickets get
+      // the token as before.
+      const ticket = token ? await this.fetchTicket(token) : null;
+      if (disposed) return;
+      const url = this.buildStreamUrl(params, { keyInUrl: true, token: ticket ? null : token, ticket });
       source = new EventSourceCtor(url);
       for (const name of FRAME_EVENTS) {
         source.addEventListener(name, (raw) => {
@@ -308,12 +350,12 @@ export class RealtimeClient {
         source?.close();
         source = null;
         if (retryTimer) clearTimeout(retryTimer);
-        retryTimer = setTimeout(attach, retryMs);
+        retryTimer = setTimeout(() => void attach(), retryMs);
         retryMs = Math.min(retryMs * 2, RETRY_MAX_MS);
       };
     };
 
-    attach();
+    void attach();
 
     return {
       close: () => {

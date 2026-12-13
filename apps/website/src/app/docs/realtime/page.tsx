@@ -29,8 +29,10 @@ export default function RealtimeDocs() {
         and switch on the tables or collections your app should broadcast. This is an explicit
         opt-in: change events carry full row data. On a table with row-level security, every
         subscriber is checked as its own role: an <code>anon</code> or <code>authenticated</code>{" "}
-        subscriber only receives the changes its SELECT policies allow, and a DELETE reaches it
-        with the primary key only. The service key receives every change. A table with row-level
+        subscriber only receives the changes its SELECT policies allow. A DELETE is checked the
+        same way: the deleted row is evaluated against the table&apos;s SELECT policies for each
+        subscriber, and only a subscriber that could read it receives the event, with the whole
+        deleted row. The service key receives every change. A table with row-level
         security but no primary key cannot be checked, so its changes reach the service key only. A
         table without row-level security broadcasts to every subscriber holding a project API key.
         Self-hosting: the <code>REALTIME_RLS_FILTER</code> setting on the API decides who is checked
@@ -65,6 +67,15 @@ sub.unsubscribe();`}</code></pre>
         <code>table</code>/<code>collection</code> to receive every enabled entity&apos;s events.
         The SDK reconnects automatically with exponential backoff.
       </p>
+      <p>
+        <code>filter</code> narrows a subscription on the server, so only matching rows are sent:{" "}
+        <code>{`bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`}</code>.
+        Operators are <code>eq</code>, <code>neq</code> and <code>in.(a,b)</code>; pass an array for
+        several filters (all must match, at most four). On the wire it is the repeatable{" "}
+        <code>filter</code> query parameter of the stream. A collection document matches on its
+        field inside <code>data</code>. Filters only narrow: row-level security still decides
+        what each subscriber may see.
+      </p>
 
       <h2>Change payload</h2>
       <pre><code>{`{
@@ -74,7 +85,8 @@ sub.unsubscribe();`}</code></pre>
   "entity": "orders",
   "new": { "id": 42, "status": "paid", … },   // null on DELETE
   "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
-  "commitTimestamp": "2026-06-12T15:04:05.000Z"
+  "commitTimestamp": "2026-06-12T15:04:05.000Z",
+  "upsert": true               // only on an INSERT written as an upsert (merge on conflict)
 }`}</code></pre>
       <p>
         <code>old</code> on an <code>UPDATE</code> carries only the primary key, never the previous
@@ -101,6 +113,32 @@ es.addEventListener('data_change', (e) => {
         the anon key here: a service-role key is rejected in the query string (401) and can only be
         sent in the <code>apikey</code> header, which plain EventSource cannot do. A{" "}
         <code>ping</code> event arrives every 25 seconds to keep the connection alive.
+      </p>
+
+      <h2>Signed-in users: stream tickets and token expiry</h2>
+      <p>
+        To subscribe as a signed-in user without putting the access token in a URL (URLs end up in
+        proxy logs and browser history), exchange it for a ticket first:
+      </p>
+      <pre><code>{`const { ticket } = await fetch('https://api.basefyio.com/api/realtime/v1/ticket', {
+  method: 'POST',
+  headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + accessToken },
+}).then((r) => r.json());
+
+const es = new EventSource(
+  'https://api.basefyio.com/api/realtime/v1/stream?apikey=' + ANON_KEY
+  + '&channels=table:notifications&ticket=' + ticket,
+);`}</code></pre>
+      <p>
+        A ticket works once and only for 60 seconds; get a new one for every connection.{" "}
+        <code>?access_token=</code> still works. The SDK uses tickets on its EventSource transport
+        and sends the token as a header on its fetch transport.
+      </p>
+      <p>
+        A stream opened with a user&apos;s token ends when that token expires: the last frame is{" "}
+        <code>token_expired</code>, and reconnecting needs a fresh token (an expired one is refused
+        with <code>401</code>). The <code>ready</code> frame tells you when, as{" "}
+        <code>expiresAt</code>. The SDK reconnects with the refreshed token on its own.
       </p>
 
       <h2>Channels, warnings and resuming</h2>
@@ -138,6 +176,10 @@ es.addEventListener('data_change', (e) => {
         <li>SDK writes (<code>bf.from(...)</code> inserts, updates, upserts and deletes)</li>
         <li>Dashboard table editor and collection document edits</li>
         <li>
+          Collection REST writes (<code>POST/PATCH/PUT/DELETE /api/rest/v1/collections/&#123;name&#125;</code>);
+          an insert answers <code>&#123; count, ids &#125;</code> with the new documents&apos; ids
+        </li>
+        <li>
           A single <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code> sent through the SQL
           API (<code>bf.sql()</code>, the SQL editor) that ends in <code>RETURNING</code>: one event per
           returned row
@@ -148,8 +190,51 @@ es.addEventListener('data_change', (e) => {
         log. SQL without <code>RETURNING</code>, a multi-statement script, a <code>WITH … INSERT</code>,
         a table outside the <code>public</code> schema, and writes from an external SQL client
         (psql, an ORM over the connection string, a trigger) do <strong>not</strong> broadcast. Add{" "}
-        <code>RETURNING *</code> to a hand-written write that should reach subscribers. An upsert is
-        reported as <code>INSERT</code>.
+        <code>RETURNING *</code> to a hand-written write that should reach subscribers. Rows written
+        by a database trigger or function are not broadcast either. An upsert is reported as{" "}
+        <code>INSERT</code> with <code>upsert: true</code>: the row may already exist, so replace it
+        by primary key instead of appending it.
+      </p>
+
+      <h2>Presence</h2>
+      <p>
+        Add <code>presence=&lt;key&gt;</code> to the stream (or <code>presence=auto</code> with a
+        signed-in user, which uses the user&apos;s id) to join each channel of the stream as a
+        member; <code>presence_meta</code> is a JSON object of at most 1 KB shown to the others. The
+        key matches <code>^[A-Za-z0-9_.:@-]&#123;1,128&#125;$</code> and presence needs explicit{" "}
+        <code>channels</code>. Everyone on the channel receives <code>presence</code> events:{" "}
+        <code>join</code> and <code>leave</code> (<code>&#123; type, channel, key, meta, at &#125;</code>),
+        and the joiner alone a <code>sync</code> with <code>members</code>. A member whose
+        heartbeats stop leaves after about 90 seconds.
+      </p>
+      <p>
+        The key is chosen by the client, so it proves nothing. For a signed-in member the server
+        adds <code>verified_user_id</code> to its <code>meta</code> (and removes one a client sent
+        itself): identify users by that field, never by the key.
+      </p>
+
+      <h2>Broadcast</h2>
+      <pre><code>{`POST /api/realtime/v1/broadcast
+apikey: YOUR_ANON_KEY
+Authorization: Bearer <access token>     (optional)
+
+{ "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }`}</code></pre>
+      <p>
+        Every subscriber of <code>broadcast:room-1</code> receives a <code>broadcast</code> event{" "}
+        <code>&#123; eventId, channel, event, payload, sender: &#123; role, sub? &#125;, sentAt &#125;</code>;{" "}
+        <code>sender.sub</code> is the signed-in sender&apos;s user id (absent for an anon-key
+        sender). <code>from</code> keeps your own connection from receiving it. The channel name
+        matches <code>^[A-Za-z0-9_.:-]&#123;1,128&#125;$</code>, the event name{" "}
+        <code>^[A-Za-z0-9_.:-]&#123;1,64&#125;$</code>, and the payload is at most 64 KB (
+        <code>413</code> above). Rate limits: 600 per minute per sender, 6000 per minute per project (
+        <code>429</code>). Nothing is stored. Anyone holding the anon key can send to and listen on a
+        broadcast channel: do not put private data on it.
+      </p>
+      <p>
+        With the SDK:{" "}
+        <code>{`bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`}</code>,
+        then <code>await room.subscribe()</code> and{" "}
+        <code>{`room.send({ event: 'cursor', payload })`}</code>.
       </p>
 
       <h2>Node.js</h2>
