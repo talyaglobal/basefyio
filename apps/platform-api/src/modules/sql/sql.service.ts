@@ -943,6 +943,7 @@ export class SqlService implements OnModuleDestroy {
           kind: 'table',
           entity: target.table,
           ...(target.type === 'DELETE' ? { old: row, new: null } : { new: row }),
+          ...(target.upsert ? { upsert: true } : {}),
         });
       }
     } catch (err: any) {

@@ -6,7 +6,7 @@ import { Activity, AlertTriangle, Plus, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, ProbeName } from '@/lib/platform-status-types';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, th, td } from '@/components/console/ui';
-import { formatDate, timeAgo } from '@/components/console/format';
+import { formatDateTime, timeAgo } from '@/components/console/format';
 import { AlertProjectLinks } from '@/components/console/alert-project-links';
 import { Button } from '@/components/ui/button';
 import { confirmDialog, promptDialog } from '@/components/ui/confirm-dialog';
@@ -311,8 +311,8 @@ export default function ReliabilityPage() {
                         {i.auto && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">auto</span>}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {i.excludedFromSlo ? 'maintenance' : `${i.status.toLowerCase()} · ${i.impact.toLowerCase()}`} · {formatDate(i.startedAt)}
-                        {i.resolvedAt && <> → {formatDate(i.resolvedAt)}</>}
+                        {i.excludedFromSlo ? 'maintenance' : `${i.status.toLowerCase()} · ${i.impact.toLowerCase()}`} · {formatDateTime(i.startedAt)}
+                        {i.resolvedAt && <> → {formatDateTime(i.resolvedAt)}</>}
                         {i.components.length > 0 && <> · {i.components.join(', ')}</>}
                       </div>
                     </div>
@@ -333,7 +333,7 @@ export default function ReliabilityPage() {
                     <ol className="mt-2 space-y-1 border-l pl-3 text-xs">
                       {i.updates.slice().reverse().slice(0, 4).map((u) => (
                         <li key={u.ts}>
-                          <span className="text-muted-foreground">{formatDate(u.ts)} · {u.status.toLowerCase()}</span> {u.text}
+                          <span className="text-muted-foreground">{formatDateTime(u.ts)} · {u.status.toLowerCase()}</span> {u.text}
                         </li>
                       ))}
                     </ol>
@@ -357,7 +357,7 @@ export default function ReliabilityPage() {
                 .slice(0, 40)
                 .map((row) => (
                   <li key={row.key} className="flex gap-3">
-                    <span className="w-36 shrink-0 text-xs text-muted-foreground">{formatDate(row.at)}</span>
+                    <span className="w-36 shrink-0 text-xs text-muted-foreground">{formatDateTime(row.at)}</span>
                     <div className="min-w-0">
                       <span className={row.tone}>{row.text}</span>
                       <AlertProjectLinks metadata={row.metadata} />
@@ -391,7 +391,7 @@ export default function ReliabilityPage() {
             ) : (
               data.probes.map((p) => (
                 <tr key={`${p.probe}-${p.vantage}-${p.ts}`} className="border-b last:border-0 hover:bg-muted/40">
-                  <td className={td}>{formatDate(p.ts)}</td>
+                  <td className={td}>{formatDateTime(p.ts)}</td>
                   <td className={td}>{p.probe}</td>
                   <td className={td}>{p.vantage}</td>
                   <td className={cn(td, p.ok ? 'text-emerald-600' : 'text-red-600')}>{p.ok ? 'ok' : `fail${p.statusCode ? ` ${p.statusCode}` : ''}`}</td>

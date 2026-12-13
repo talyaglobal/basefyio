@@ -28,6 +28,7 @@ import { RealtimeFanoutService } from './realtime-fanout.service';
 import { RealtimePolicyService, policyGroupOf } from './realtime-policy.service';
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
+import { eventMatchesFilters, type RowFilter } from './realtime-filter';
 import type {
   DataChangeEvent,
   DataChangeType,
@@ -61,6 +62,10 @@ export interface Subscriber {
   pending?: PendingFrame[];
   /** Ids written during the replay, so a live copy of the same event is not sent twice. */
   replayedIds?: Set<string>;
+  /** Server-side row filters (#432): data changes whose row does not match are not sent. */
+  filters?: RowFilter[];
+  /** Closes the stream when the signed-in user's access token expires (#436). */
+  expiryTimer?: ReturnType<typeof setTimeout>;
 }
 
 export interface SubscribeOptions {
@@ -72,6 +77,14 @@ export interface SubscribeOptions {
   lastEventId?: string;
   /** Requested data channels that are not enabled; reported in `ready` and as a `warning` frame. */
   inactive?: string[];
+  /** Server-side row filters for data changes (#432). */
+  filters?: RowFilter[];
+  /**
+   * When the access token the stream was opened with expires (ms since epoch).
+   * The stream is ended then with a `token_expired` frame, so a client must
+   * reconnect with a fresh token (#436). Absent: the stream has no expiry.
+   */
+  expiresAt?: number;
 }
 
 const BINDING_CACHE_TTL_MS = 30_000;
@@ -123,6 +136,7 @@ export class RealtimeDataService {
       policyGroup: policyGroupOf(role, opts.jwtClaims),
       presenceKey: opts.presenceKey,
       presenceMeta: opts.presenceMeta,
+      ...(opts.filters?.length ? { filters: opts.filters } : {}),
     };
     const replayFrom = opts.lastEventId && this.replay?.enabled() ? opts.lastEventId : undefined;
     if (replayFrom) {
@@ -140,7 +154,10 @@ export class RealtimeDataService {
       presence: opts.presenceKey,
       ...(opts.inactive?.length ? { inactive: opts.inactive } : {}),
       ...(replayFrom ? { resumedAfter: replayFrom } : {}),
+      ...(opts.filters?.length ? { filters: opts.filters } : {}),
+      ...(opts.expiresAt ? { expiresAt: new Date(opts.expiresAt).toISOString() } : {}),
     });
+    if (opts.expiresAt) this.scheduleExpiry(sub, opts.expiresAt);
     if (opts.inactive?.length) {
       this.write(res, 'warning', {
         code: 'channel_not_enabled',
@@ -172,6 +189,38 @@ export class RealtimeDataService {
 
   unsubscribe(clientId: string): void {
     this.dropSubscriber(clientId);
+  }
+
+  /**
+   * End a signed-in user's stream when its access token expires (#436). A
+   * stream used to outlive its token: a user who signed out, or whose access
+   * was taken away, kept receiving rows while the tab stayed open. The
+   * `token_expired` frame tells the client why; the SDK reconnects with its
+   * refreshed token, and an expired token is refused (401) on reconnect.
+   */
+  private scheduleExpiry(sub: Subscriber, expiresAt: number): void {
+    const close = () => {
+      if (!this.subscribers.has(sub.id)) return;
+      try {
+        this.write(sub.res, 'token_expired', {
+          reason: 'token_expired',
+          message: 'The access token of this stream has expired. Reconnect with a fresh token.',
+        });
+        sub.res.end();
+      } catch {
+        /* the socket may already be gone */
+      }
+      this.dropSubscriber(sub.id);
+    };
+    const delay = expiresAt - Date.now();
+    if (delay <= 0) {
+      setImmediate(close);
+      return;
+    }
+    // setTimeout holds at most ~24.8 days; a longer token is re-armed on the way.
+    const step = Math.min(delay, 2 ** 31 - 1);
+    sub.expiryTimer = setTimeout(() => (step < delay ? this.scheduleExpiry(sub, expiresAt) : close()), step);
+    sub.expiryTimer.unref?.();
   }
 
   /**
@@ -289,6 +338,7 @@ export class RealtimeDataService {
     const sub = this.subscribers.get(clientId);
     if (!sub) return;
     this.subscribers.delete(clientId);
+    if (sub.expiryTimer) clearTimeout(sub.expiryTimer);
     this.stopHeldSweepIfIdle();
     this.fanout.onLocalSubscriberRemoved(sub.projectId);
     // Keep recording for a while: the subscriber that just dropped may be
@@ -308,8 +358,12 @@ export class RealtimeDataService {
 
   // ── Replay after a reconnect ─────────────────────────────
 
-  private subscriberWants(sub: Subscriber, kind: FanoutMessage['kind'], channel: string): boolean {
-    return sub.channels.has(channel) || (kind === 'data_change' && sub.channels.has('*'));
+  /** The subscriber listens to the channel and, for a data change, its row filters (#432) pass. */
+  private subscriberWants(sub: Subscriber, kind: FanoutMessage['kind'], channel: string, event: unknown): boolean {
+    const listens = sub.channels.has(channel) || (kind === 'data_change' && sub.channels.has('*'));
+    if (!listens) return false;
+    if (kind !== 'data_change' || !sub.filters?.length) return true;
+    return eventMatchesFilters(event as DataChangeEvent, sub.filters);
   }
 
   /**
@@ -330,7 +384,7 @@ export class RealtimeDataService {
     }
     for (const entry of entries) {
       if (!this.subscribers.has(sub.id)) return;
-      if (!this.subscriberWants(sub, entry.kind, entry.channel)) continue;
+      if (!this.subscriberWants(sub, entry.kind, entry.channel, entry.event)) continue;
       if (entry.kind === 'data_change') {
         const { deliverTo, event } = await this.policy.filterByPolicy(sub.projectId, entry.event as DataChangeEvent, [sub]);
         if (!deliverTo.includes(sub)) continue;
@@ -375,6 +429,8 @@ export class RealtimeDataService {
       entity: string;
       new?: Record<string, unknown> | null;
       old?: Record<string, unknown> | null;
+      /** An INSERT that was an upsert (merge on conflict). */
+      upsert?: boolean;
     },
   ): void {
     // Never let realtime break a write path.
@@ -391,6 +447,7 @@ export class RealtimeDataService {
       entity: string;
       new?: Record<string, unknown> | null;
       old?: Record<string, unknown> | null;
+      upsert?: boolean;
     },
   ): Promise<void> {
     if (!(await this.hasAnySubscribers(projectId)) && !(await this.replay?.isWarm(projectId))) return;
@@ -409,6 +466,7 @@ export class RealtimeDataService {
       new: input.new ?? null,
       old,
       commitTimestamp: new Date().toISOString(),
+      ...(input.upsert && input.type === 'INSERT' ? { upsert: true as const } : {}),
     };
 
     this.fanout.publish({
@@ -491,9 +549,7 @@ export class RealtimeDataService {
       if (sub.projectId !== msg.projectId) continue;
       if (msg.only && sub.id !== msg.only) continue;
       if (msg.exclude && sub.id === msg.exclude) continue;
-      const matches =
-        sub.channels.has(msg.channel) || (msg.kind === 'data_change' && sub.channels.has('*'));
-      if (matches) out.push(sub);
+      if (this.subscriberWants(sub, msg.kind, msg.channel, msg.event)) out.push(sub);
     }
     return out;
   }

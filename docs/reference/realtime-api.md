@@ -96,7 +96,9 @@ GET /api/realtime/v1/stream
 |-------|-------|-------|
 | anon key | `apikey` header **or** `?apikey=` | The query form exists because `EventSource` cannot set headers. |
 | service key | `apikey` header only | **Refused in the query string** (a URL reaches access logs, browser history and Referer headers). A server may subscribe with it in the header; it then sees every row. |
-| user access token | `Authorization: Bearer <jwt>` **or** `?access_token=<jwt>` | Verified against the project's own realm, exactly like `rest/v1`. An invalid token is refused (`401`). |
+| user access token | `Authorization: Bearer <jwt>` **or** `?access_token=<jwt>` | Verified against the project's own realm, exactly like `rest/v1`. An invalid token is refused (`401`). The stream ends when the token expires (see below). |
+| `ticket` | query | A single-use stream ticket from `POST /api/realtime/v1/ticket` (60 s), instead of the token in the URL. Not together with an access token (`400`); a used, expired or foreign ticket is `401`. |
+| `filter` | query, repeatable (≤ 4) | Server-side row filter on data changes: `<column>=eq.<v>`, `neq.<v>` or `in.(a,b)`. All must match; the row checked is `new` (INSERT/UPDATE) or `old` (DELETE); a collection document matches on its field inside `data`. A malformed filter is a `400`. |
 | `channels` | query | Comma list of `table:<name>`, `collection:<name>`, `broadcast:<name>`. Omit for every enabled entity. Anything else is a `400` naming the bad entry. A table/collection whose realtime is off (or that does not exist) is accepted and reported as `inactive` in `ready` plus a `warning` frame; `strict=true` makes it a `404`. |
 | `Last-Event-ID` | header (or `?last_event_id=`) | Resume: replays the data changes and broadcasts after that id (row-level security applied as for live delivery). |
 | `presence` | query | A member key (`^[A-Za-z0-9_.:@-]{1,128}$`) or `auto` for the signed-in user's id. Requires explicit `channels`. |
@@ -110,8 +112,9 @@ Frames, as SSE `event:` names:
 
 | event | data |
 |-------|------|
-| `ready` | `{ subscriptionId, channels, role, presence?, inactive?, resumedAfter? }` — first frame; `role` is `anon`, `authenticated` or `service_role`. |
-| `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp }` — `old` is the primary key on UPDATE (never the previous values; the whole row on DELETE, `null` on INSERT). Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
+| `ready` | `{ subscriptionId, channels, role, presence?, inactive?, resumedAfter?, filters?, expiresAt? }` — first frame; `role` is `anon`, `authenticated` or `service_role`; `expiresAt` is when a signed-in stream ends. |
+| `token_expired` | `{ reason: "token_expired", message }` — the access token of the stream expired; the stream ends. Reconnect with a fresh token (an expired one is `401`). |
+| `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp, upsert? }` — `upsert: true` marks an INSERT written as an upsert (the row may already have existed: replace it by primary key). `old` is the primary key on UPDATE (never the previous values; the whole row on DELETE, `null` on INSERT). Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
 | `warning` | `{ code, message, channels? }` — `channel_not_enabled`, or `replay_gap` when the resume id is older than the replay window (reload what you show). |
 | `presence` | `{ type: "join" \| "leave" \| "sync", channel, key?, meta?, members?, at }` |
 | `broadcast` | `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }` |
@@ -135,8 +138,12 @@ uses — and delivers the event only to subscribers who may read that row:
 - a **signed-in user** (anon key + access token) receives only rows their
   policies allow;
 - a **service-key** subscriber receives everything;
-- a `DELETE` on such a table carries only the primary key columns (a deleted row
-  cannot be re-checked);
+- a `DELETE` on such a table cannot be re-selected, so the deleted row is
+  evaluated against the table's SELECT policies for each subscriber's role and
+  claims (permissive policies OR-ed, restrictive ones AND-ed, as Postgres does);
+  only a subscriber that could read it receives the event, with the whole
+  deleted row. `REALTIME_RLS_DELETE=pk` restores the former behaviour (primary
+  key only, to every subscriber);
 - a table with RLS but **no primary key** cannot be checked, so its events reach
   service-key subscribers only (the API logs a warning naming the table).
 
@@ -150,6 +157,24 @@ The scope of the check is set by `REALTIME_RLS_FILTER` on the server:
 | `jwt` | Only subscribers that presented an access token are filtered; anon subscribers are not. |
 | `off` | No filtering. |
 
+### Stream tickets and token expiry
+
+```
+POST /api/realtime/v1/ticket
+apikey: <anon key>
+Authorization: Bearer <access token>
+→ 201 { "ticket": "…", "expiresIn": 60 }
+```
+
+Open the stream with `?ticket=<ticket>` instead of `?access_token=`: the ticket
+is opaque, works once and only for 60 seconds, so no long-lived credential sits
+in a URL. Without a signed-in user the endpoint answers `400`.
+
+A stream opened with a user's token (header, query or ticket) ends at the
+token's `exp` with a `token_expired` frame; the SDK reconnects with its
+refreshed token. `REALTIME_TOKEN_EXPIRY_CLOSE=off` on the server keeps streams
+open past expiry (the former behaviour).
+
 ---
 
 ## 3. Presence
@@ -160,6 +185,13 @@ receives a `sync` with the current member list. A member with several
 connections (two tabs) joins once and leaves when the last connection closes.
 Members whose heartbeats stop are announced as gone after
 `REALTIME_PRESENCE_TTL_SEC` (default 90 s).
+
+A presence key is chosen by the client and proves nothing. For a signed-in
+member the server adds `verified_user_id` (the user id from the verified token)
+to its `meta`, and removes a `verified_user_id` a client sent itself: identify
+users by that field, not by the key. Broadcast messages carry the signed-in
+sender's id as `sender.sub`. Broadcast channels have no per-channel access
+rules: anyone with the anon key can listen and send.
 
 ```bash
 curl -N "https://api.basefyio.com/api/realtime/v1/stream?apikey=$ANON_KEY&channels=broadcast:room-1&presence=alice&presence_meta=%7B%22color%22%3A%22red%22%7D"
@@ -233,6 +265,8 @@ to force one.
 |----------|---------|---------|
 | `REALTIME_FANOUT` | `redis` | `redis` fans events out across API instances through Redis pub/sub; `off` keeps delivery process-local. Falls back to local delivery when Redis is unreachable. |
 | `REALTIME_RLS_FILTER` | `all` | `all` filters every subscriber, public key included; `jwt` filters only subscribers that presented an access token; `off` disables filtering. |
+| `REALTIME_RLS_DELETE` | `policy` | `policy` checks a DELETE's old row against the SELECT policies and sends the whole row to those who may read it; `pk` sends the primary key to every subscriber (former behaviour). |
+| `REALTIME_TOKEN_EXPIRY_CLOSE` | on | `off` keeps a signed-in stream open after its access token expires (former behaviour). |
 | `REALTIME_RLS_META_TTL_MS` | `60000` | Cache lifetime of the per-table "RLS enabled + primary key" lookup. |
 | `REALTIME_REPLAY_WINDOW_SEC` | `120` | How long recent events are kept for `Last-Event-ID` resume; `0` disables replay. |
 | `REALTIME_REPLAY_MAX_EVENTS` | `500` | Most events kept per project for resume. |
@@ -247,9 +281,11 @@ Codefyio adapter and the SDK query builder (`bf.from(...)`) produce events. A
 single `INSERT`, `UPDATE` or `DELETE` sent to `POST /api/sql/execute` (which is
 what `bf.from(...)` and `bf.sql()` use) publishes one event per row it returns,
 so it must end in `RETURNING` (the builder always adds `RETURNING *`). An upsert
-is reported as `INSERT`. Not published: SQL without `RETURNING`, multi-statement
-scripts, `WITH … INSERT/UPDATE/DELETE`, tables outside `public`, and writes from
-external Postgres clients. The stream is fed by the API layer, not by the
+is reported as `INSERT` with `upsert: true`. Collection REST writes
+(`/api/rest/v1/collections/{name}`) publish too; a collection insert answers
+`{ count, ids }`. Not published: SQL without `RETURNING`, multi-statement
+scripts, `WITH … INSERT/UPDATE/DELETE`, tables outside `public`, rows written by
+database triggers or functions, and writes from external Postgres clients. The stream is fed by the API layer, not by the
 write-ahead log.
 
 ## 7. Where to find the keys

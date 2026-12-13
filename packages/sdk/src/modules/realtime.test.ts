@@ -111,11 +111,43 @@ describe('RealtimeClient.subscribe', () => {
     sub.unsubscribe();
   });
 
-  it('transport "eventsource" with a token puts the token in the query instead', () => {
-    const client = new RealtimeClient(API, 'anon-key', { tokenAccessor: () => 'jwt-1', transport: 'eventsource' });
+  it('transport "eventsource" with a token exchanges it for a single-use ticket, so the token never reaches the URL', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ ticket: 'tk-1', expiresIn: 60 }), { status: 201 }));
+    const client = new RealtimeClient(API, 'anon-key', {
+      tokenAccessor: () => 'jwt-1',
+      transport: 'eventsource',
+      fetch: fetchImpl as unknown as typeof fetch,
+    });
     client.subscribe({ collection: 'posts' }, () => undefined);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetchImpl).toHaveBeenCalledWith(`${API}/api/realtime/v1/ticket`, {
+      method: 'POST',
+      headers: { apikey: 'anon-key', Authorization: 'Bearer jwt-1' },
+    });
+    expect(FakeEventSource.instances[0].url).toBe(
+      `${API}/api/realtime/v1/stream?apikey=anon-key&channels=collection%3Aposts&ticket=tk-1`,
+    );
+  });
+
+  it('transport "eventsource" falls back to the token in the query when the server has no tickets', async () => {
+    const fetchImpl = vi.fn(async () => new Response('{}', { status: 404 }));
+    const client = new RealtimeClient(API, 'anon-key', {
+      tokenAccessor: () => 'jwt-1',
+      transport: 'eventsource',
+      fetch: fetchImpl as unknown as typeof fetch,
+    });
+    client.subscribe({ collection: 'posts' }, () => undefined);
+    await new Promise((r) => setTimeout(r, 0));
     expect(FakeEventSource.instances[0].url).toBe(
       `${API}/api/realtime/v1/stream?apikey=anon-key&channels=collection%3Aposts&access_token=jwt-1`,
+    );
+  });
+
+  it('sends server-side row filters', () => {
+    const client = new RealtimeClient(API, 'anon-key');
+    client.subscribe({ table: 'notifications', filter: ['user_id=eq.42', 'kind=in.(a,b)'] }, () => undefined);
+    expect(FakeEventSource.instances[0].url).toBe(
+      `${API}/api/realtime/v1/stream?apikey=anon-key&channels=table%3Anotifications&filter=user_id%3Deq.42&filter=kind%3Din.%28a%2Cb%29`,
     );
   });
 

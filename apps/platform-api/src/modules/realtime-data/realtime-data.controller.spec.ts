@@ -8,6 +8,7 @@ import {
   parseChannels,
   requireValidChannels,
   parsePresence,
+  tokenExpiryOf,
 } from './realtime-data.controller';
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { QueryAccessTokenGuard } from './query-access-token.guard';
@@ -71,7 +72,7 @@ describe('parsePresence', () => {
     expect(parsePresence('alice', undefined, anon, channels)).toEqual({ key: 'alice', meta: undefined });
   });
   it('"auto" takes the signed-in user\'s id and refuses an anonymous caller', () => {
-    expect(parsePresence('auto', undefined, user, channels)).toEqual({ key: 'user-1', meta: undefined });
+    expect(parsePresence('auto', undefined, user, channels)).toEqual({ key: 'user-1', meta: { verified_user_id: 'user-1' } });
     expect(() => parsePresence('auto', undefined, anon, channels)).toThrow(BadRequestException);
   });
   it('refuses a key outside the alphabet, or presence without explicit channels', () => {
@@ -125,7 +126,7 @@ describe('RealtimeDataStreamController', () => {
       role: 'authenticated',
       jwtClaims: { sub: 'user-1' },
       presenceKey: 'user-1',
-      presenceMeta: { a: 1 },
+      presenceMeta: { a: 1, verified_user_id: 'user-1' },
     });
     const close = req.on.mock.calls.find(([evt]: [string]) => evt === 'close')[1];
     close();
@@ -180,6 +181,99 @@ describe('RealtimeDataStreamController', () => {
       expect(realtime.subscribe).toHaveBeenCalledWith('p1', ['broadcast:room', 'broadcast:lobby'], expect.anything(), expect.anything());
       jest.useRealTimers();
     });
+  });
+});
+
+describe('presence identity (#437)', () => {
+  const channels = ['broadcast:room'];
+  it('names the verified user of a signed-in member, whatever key it chose', () => {
+    expect(parsePresence('tab-1', '{"name":"A"}', user, channels)).toEqual({
+      key: 'tab-1',
+      meta: { name: 'A', verified_user_id: 'user-1' },
+    });
+  });
+  it('drops a verified_user_id an anonymous member sent itself', () => {
+    const forged = JSON.stringify({ verified_user_id: 'user-1', name: 'X' });
+    expect(parsePresence('11111111-1111-1111-1111-111111111111', forged, anon, channels)).toEqual({
+      key: '11111111-1111-1111-1111-111111111111',
+      meta: { name: 'X' },
+    });
+  });
+  it('replaces a forged one with the real id for a signed-in member', () => {
+    const forged = JSON.stringify({ verified_user_id: 'someone-else' });
+    expect(parsePresence('k', forged, user, channels)!.meta).toEqual({ verified_user_id: 'user-1' });
+  });
+});
+
+describe('tokenExpiryOf (#436)', () => {
+  const exp = 2_000_000_000;
+  it('is the token exp for a signed-in subscriber', () => {
+    expect(tokenExpiryOf({ ...user, jwtClaims: { sub: 'u', exp } }, {})).toBe(exp * 1000);
+  });
+  it('is undefined for anon and service keys, a token without exp, or when switched off', () => {
+    expect(tokenExpiryOf(anon, {})).toBeUndefined();
+    expect(tokenExpiryOf({ projectId: 'p1', role: 'service', dbRole: 'service_role' }, {})).toBeUndefined();
+    expect(tokenExpiryOf(user, {})).toBeUndefined();
+    expect(tokenExpiryOf({ ...user, jwtClaims: { sub: 'u', exp } }, { REALTIME_TOKEN_EXPIRY_CLOSE: 'off' })).toBeUndefined();
+  });
+});
+
+describe('stream tickets, filters and expiry on the stream route (#432, #433, #436)', () => {
+  const setup = (payload: ApiKeyPayload, query: Record<string, unknown>, tickets?: any) => {
+    const realtime = { subscribe: jest.fn().mockReturnValue('sub-1'), heartbeat: jest.fn(), unsubscribe: jest.fn(), isEnabled: jest.fn().mockResolvedValue(true) };
+    const ctl = new RealtimeDataStreamController(realtime as any, {} as any, tickets);
+    const req: any = { apiKeyPayload: payload, headers: {}, query, on: jest.fn() };
+    const res: any = { setHeader: jest.fn(), flushHeaders: jest.fn(), end: jest.fn() };
+    return { realtime, ctl, req, res };
+  };
+  afterEach(() => jest.useRealTimers());
+
+  it('a ticket turns the anon stream into the signed-in user it names, with the token expiry', async () => {
+    jest.useFakeTimers();
+    const exp = 2_000_000_000;
+    const tickets = { redeem: jest.fn().mockResolvedValue({ projectId: 'p1', dbRole: 'authenticated', jwtClaims: { sub: 'u9', exp } }) };
+    const { realtime, ctl, req, res } = setup(anon, { ticket: 't'.repeat(43) }, tickets);
+    await ctl.stream('table:orders', undefined, undefined, req, res);
+    expect(tickets.redeem).toHaveBeenCalledWith('t'.repeat(43), 'p1');
+    expect(realtime.subscribe.mock.calls[0][3]).toMatchObject({
+      role: 'authenticated',
+      jwtClaims: { sub: 'u9', exp },
+      expiresAt: exp * 1000,
+    });
+  });
+
+  it('a ticket together with an access token is refused', async () => {
+    const tickets = { redeem: jest.fn() };
+    const { ctl, req, res } = setup(user, { ticket: 't'.repeat(43) }, tickets);
+    await expect(ctl.stream('table:orders', undefined, undefined, req, res)).rejects.toBeInstanceOf(BadRequestException);
+    expect(tickets.redeem).not.toHaveBeenCalled();
+  });
+
+  it('a refused ticket is a 401 before any header', async () => {
+    const tickets = { redeem: jest.fn().mockRejectedValue(new UnauthorizedException('Invalid or expired stream ticket')) };
+    const { ctl, req, res } = setup(anon, { ticket: 'x'.repeat(43) }, tickets);
+    await expect(ctl.stream('table:orders', undefined, undefined, req, res)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(res.setHeader).not.toHaveBeenCalled();
+  });
+
+  it('passes parsed row filters to the subscription and refuses a malformed one', async () => {
+    jest.useFakeTimers();
+    const ok = setup(anon, { filter: 'user_id=eq.42' });
+    await ok.ctl.stream('table:notifications', undefined, undefined, ok.req, ok.res);
+    expect(ok.realtime.subscribe.mock.calls[0][3].filters).toEqual([{ column: 'user_id', op: 'eq', values: ['42'] }]);
+    const bad = setup(anon, { filter: 'user_id=like.%x' });
+    await expect(bad.ctl.stream('table:notifications', undefined, undefined, bad.req, bad.res)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('POST ticket hands the guard payload to the ticket service', async () => {
+    const tickets = { issue: jest.fn().mockResolvedValue({ ticket: 'abc', expiresIn: 60 }) };
+    const ctl = new RealtimeDataStreamController({} as any, {} as any, tickets as any);
+    await expect(ctl.ticket({ apiKeyPayload: user } as any)).resolves.toEqual({ ticket: 'abc', expiresIn: 60 });
+    expect(tickets.issue).toHaveBeenCalledWith(user);
+    const guards = Reflect.getMetadata(GUARDS_METADATA, RealtimeDataStreamController.prototype.ticket);
+    expect(guards).toEqual([ApiKeyGuard]);
   });
 });
 

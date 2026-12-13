@@ -646,6 +646,7 @@ export class PublicApiService {
       for (const row of r.__raw ?? []) {
         this.publishChange(ctx, projectId, {
           type: 'INSERT', kind: 'table', entity: table, new: row,
+          ...(resolution === 'merge-duplicates' ? { upsert: true } : {}),
         });
       }
       return returnRepresentation ? r.__rows : { count: r.__count };
@@ -745,7 +746,10 @@ export class PublicApiService {
       return this.withSchemaRetry(projectId, run, true);
     }).then((r) => {
       for (const row of r.raw) {
-        this.publishChange(ctx, projectId, { type: 'INSERT', kind: 'table', entity: table, new: row });
+        this.publishChange(ctx, projectId, {
+          type: 'INSERT', kind: 'table', entity: table, new: row,
+          ...(opts.prefer.resolution === 'merge-duplicates' ? { upsert: true } : {}),
+        });
       }
       return this.compatWriteResult(r, opts);
     });

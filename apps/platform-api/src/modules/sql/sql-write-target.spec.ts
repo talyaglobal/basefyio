@@ -11,9 +11,16 @@ describe('writeTargetOf (#167)', () => {
     ['UPDATE ONLY public.orders SET a = 1 RETURNING id', 'UPDATE', 'orders'],
     ['DELETE FROM "public"."Orders" WHERE "id" = $1 RETURNING *', 'DELETE', 'Orders'],
     ['  -- note\n DELETE FROM orders WHERE id = 1 RETURNING *;', 'DELETE', 'orders'],
-    ['INSERT INTO "t" ("id") VALUES ($1) ON CONFLICT ("id") DO UPDATE SET "id" = EXCLUDED."id" RETURNING *', 'INSERT', 't'],
+    ['INSERT INTO "t" ("id") VALUES ($1) ON CONFLICT ("id") DO NOTHING RETURNING *', 'INSERT', 't'],
   ])('reads %s', (sql, type, table) => {
     expect(writeTargetOf(sql)).toEqual({ type, table });
+  });
+
+  it('marks an upsert that merges (#434), and only that', () => {
+    expect(
+      writeTargetOf('INSERT INTO "t" ("id") VALUES ($1) ON CONFLICT ("id") DO UPDATE SET "id" = EXCLUDED."id" RETURNING *'),
+    ).toEqual({ type: 'INSERT', table: 't', upsert: true });
+    expect(writeTargetOf("INSERT INTO t (a) VALUES ('ON CONFLICT DO UPDATE') RETURNING *")).toEqual({ type: 'INSERT', table: 't' });
   });
 
   it.each([
