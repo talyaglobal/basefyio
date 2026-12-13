@@ -7,6 +7,7 @@
  */
 
 import { stat as fsStat } from 'fs/promises';
+import { NOT_LINKED_MESSAGE } from './config.js';
 
 // ── Shapes returned by the platform API ───────────────────────────────────
 
@@ -65,7 +66,7 @@ export function resolveProjectId(input: {
   if (fromConfig) return fromConfig;
   const fromEnv = input.env?.BASEFYIO_PROJECT_ID?.trim();
   if (fromEnv) return fromEnv;
-  throw new Error('Not linked to a project. Run:  basefyio link  — or pass --project <id>');
+  throw new Error(`${NOT_LINKED_MESSAGE} — or pass --project <id>`);
 }
 
 // ── Backup references ─────────────────────────────────────────────────────

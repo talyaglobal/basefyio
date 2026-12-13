@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { createPool } from '../lib/pg.js';
 import { apiClient, handleApiError } from '../lib/api.js';
-import { getProjectConfig, getLocalEnv } from '../lib/config.js';
+import { getProjectConfig, getLocalEnv, NOT_LINKED_MESSAGE } from '../lib/config.js';
 import { success, error, info, createSpinner } from '../lib/ui.js';
 
 interface GenTypesOptions {
@@ -15,7 +15,7 @@ export async function genTypes(options: GenTypesOptions) {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -99,7 +99,7 @@ export async function genClient(options: GenClientOptions) {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 

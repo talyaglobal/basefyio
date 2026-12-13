@@ -1,5 +1,5 @@
 import chalk from 'chalk';
-import { getProjectConfig, setLocalEnv, unsetLocalEnv, getLocalEnv } from '../lib/config.js';
+import { getProjectConfig, setLocalEnv, unsetLocalEnv, getLocalEnv, NOT_LINKED_MESSAGE } from '../lib/config.js';
 import { error, success, info, printKeyValue } from '../lib/ui.js';
 
 export async function listSecrets() {
@@ -7,7 +7,7 @@ export async function listSecrets() {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -45,7 +45,7 @@ export async function setSecret(key: string, value: string) {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -65,7 +65,7 @@ export async function unsetSecret(key: string) {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 

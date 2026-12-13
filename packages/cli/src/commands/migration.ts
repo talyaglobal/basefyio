@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import fs from 'fs/promises';
 import path from 'path';
 import { apiClient, handleApiError } from '../lib/api.js';
-import { getProjectConfig } from '../lib/config.js';
+import { getProjectConfig, NOT_LINKED_MESSAGE } from '../lib/config.js';
 import { success, error, info, warning, createSpinner } from '../lib/ui.js';
 
 const MIGRATIONS_DIR = 'migrations';
@@ -199,7 +199,7 @@ export async function migrationNew(name: string) {
 export async function migrationStatus() {
   const config = await getProjectConfig();
   if (!config?.projectId) {
-    error('Not linked to a project. Run:  basefyio link  or  basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -250,7 +250,7 @@ interface UpOptions {
 export async function migrationUp(options: UpOptions = {}) {
   const config = await getProjectConfig();
   if (!config?.projectId) {
-    error('Not linked to a project. Run:  basefyio link  or  basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -325,7 +325,7 @@ interface DownOptions {
 export async function migrationDown(options: DownOptions = {}) {
   const config = await getProjectConfig();
   if (!config?.projectId) {
-    error('Not linked to a project. Run:  basefyio link  or  basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 

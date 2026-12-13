@@ -4,7 +4,7 @@ import { createPool } from '../lib/pg.js';
 import fs from 'fs/promises';
 import path from 'path';
 import { apiClient, handleApiError } from '../lib/api.js';
-import { getProjectConfig, getLocalEnv } from '../lib/config.js';
+import { getProjectConfig, getLocalEnv, NOT_LINKED_MESSAGE } from '../lib/config.js';
 import { success, error, warning, info, createSpinner } from '../lib/ui.js';
 
 export async function dbCommand() {
@@ -17,7 +17,7 @@ export async function dbPush() {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -67,7 +67,7 @@ export async function dbPull() {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -165,7 +165,7 @@ export async function dbReset(options: ResetOptions) {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -229,7 +229,7 @@ export async function dbSeed() {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -285,7 +285,7 @@ export async function dbDiff() {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -314,7 +314,7 @@ export async function dbExecute(options: ExecuteOptions) {
 
   const config = await getProjectConfig();
   if (!config?.projectId) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
@@ -380,7 +380,7 @@ export async function dbDump(options: DumpOptions) {
 
   const config = await getProjectConfig();
   if (!config) {
-    error('Not in a basefyio project. Run: basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 

@@ -1,6 +1,6 @@
 import chalk from 'chalk';
 import { apiClient, handleApiError } from '../lib/api.js';
-import { getProjectConfig, isLoggedIn } from '../lib/config.js';
+import { getProjectConfig, isLoggedIn, NOT_LINKED_MESSAGE } from '../lib/config.js';
 import { error, printHeader, createSpinner } from '../lib/ui.js';
 import { resolveProjectSecrets, type ResolvedSecrets } from '../lib/secrets.js';
 
@@ -11,7 +11,7 @@ interface StatusOptions {
 export async function statusCommand(options: StatusOptions) {
   const config = await getProjectConfig();
   if (!config?.projectId) {
-    error('Not linked to a project. Run:  basefyio link  or  basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 

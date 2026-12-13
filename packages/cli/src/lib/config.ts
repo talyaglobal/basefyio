@@ -109,6 +109,9 @@ export function clearUserConfig(): void {
   userConfig.clear();
 }
 
+/** One wording for every command that needs a linked project. */
+export const NOT_LINKED_MESSAGE = 'Not linked to a project. Run:  basefyio link  or  basefyio init';
+
 export const DEFAULT_API_URL = 'https://api.basefyio.com';
 
 export function getApiUrl(): string {

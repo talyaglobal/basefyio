@@ -2,6 +2,7 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
 import chalk from 'chalk';
 import fs from 'fs';
 import { basename } from 'path';
+import { spawnSync } from 'child_process';
 import type { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import type { BucketSummary, S3ConnectionInfo, S3KeyCreated, S3KeyView } from './storage.js';
@@ -578,6 +579,25 @@ async function openArchive(filePath: string): Promise<Blob> {
 
 export const apiClient = new ApiClient();
 
+/**
+ * After an automatic re-login, run the command the user typed again once, in a
+ * child process with the fresh tokens. The env guard stops a loop when the
+ * second run also fails to authenticate. Returns the exit code to use.
+ */
+function rerunAfterLogin(): number {
+  if (process.env.BASEFYIO_RERUN_AFTER_LOGIN === '1' || !process.argv[1]) {
+    console.log(chalk.green('Re-authenticated! Please re-run your command.'));
+    return 1;
+  }
+  console.log(chalk.green('Re-authenticated. Running your command again…'));
+  console.log();
+  const result = spawnSync(process.execPath, process.argv.slice(1), {
+    stdio: 'inherit',
+    env: { ...process.env, BASEFYIO_RERUN_AFTER_LOGIN: '1' },
+  });
+  return result.status ?? 1;
+}
+
 export async function handleApiError(error: any): Promise<never> {
   if (error instanceof AuthError) {
     if (error.kind === 'SESSION_EXPIRED' || error.kind === 'NOT_LOGGED_IN') {
@@ -589,7 +609,7 @@ export async function handleApiError(error: any): Promise<never> {
         const { loginCommand } = await import('../commands/login.js');
         await loginCommand({});
         console.log();
-        console.log(chalk.green('Re-authenticated! Please re-run your command.'));
+        process.exit(rerunAfterLogin());
       } catch {
         console.error(chalk.red('Automatic re-login failed. Run: basefyio login'));
       }
@@ -612,7 +632,7 @@ export async function handleApiError(error: any): Promise<never> {
           const { loginCommand } = await import('../commands/login.js');
           await loginCommand({});
           console.log();
-          console.log(chalk.green('Re-authenticated! Please re-run your command.'));
+          process.exit(rerunAfterLogin());
         } catch {
           console.error(chalk.red('Automatic re-login failed. Run: basefyio login'));
         }

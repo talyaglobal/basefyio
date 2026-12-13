@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import type { Pool } from 'pg';
 import { createPool } from '../lib/pg.js';
-import { getProjectConfig, getLocalEnv } from '../lib/config.js';
+import { getProjectConfig, getLocalEnv, NOT_LINKED_MESSAGE } from '../lib/config.js';
 import { error, printHeader, createSpinner } from '../lib/ui.js';
 
 interface InspectOptions {
@@ -11,7 +11,7 @@ interface InspectOptions {
 export async function inspectCommand(options: InspectOptions) {
   const config = await getProjectConfig();
   if (!config?.projectId) {
-    error('Not linked to a project. Run:  basefyio link  or  basefyio init');
+    error(NOT_LINKED_MESSAGE);
     process.exit(1);
   }
 
