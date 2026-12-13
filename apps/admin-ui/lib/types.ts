@@ -362,6 +362,9 @@ export interface PendingInvite {
   id: string;
   invitedEmail?: string | null;
   invitedUser: { id: string | null; email: string | null };
+  /** When the invite stops being acceptable; a re-invite starts a new window. */
+  expiresAt?: string;
+  expired?: boolean;
 }
 
 export interface AuthTokens {
