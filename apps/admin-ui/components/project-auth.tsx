@@ -738,7 +738,14 @@ function UserDetailDrawer({
                         </div>
                       </div>
                       <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy}
-                        onClick={() => act(() => api.projects.revokeRealmUserSession(projectId, user.id, s.id), 'Session revoked')}>
+                        onClick={async () => {
+                          const ok = await confirmDialog({
+                            title: 'Revoke session',
+                            description: `Sign ${user.email ? `"${user.email}"` : 'this user'} out of this session? Its refresh token stops working at once.`,
+                            destructive: true,
+                          });
+                          if (ok) await act(() => api.projects.revokeRealmUserSession(projectId, user.id, s.id), 'Session revoked');
+                        }}>
                         Revoke
                       </Button>
                     </div>
@@ -786,7 +793,13 @@ function SessionsTab({ projectId }: { projectId: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  async function revoke(id: string) {
+  async function revoke(id: string, who?: string) {
+    const ok = await confirmDialog({
+      title: 'Revoke session',
+      description: `Sign ${who ? `"${who}"` : 'this user'} out of this session? Its refresh token stops working at once.`,
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try { await api.projects.revokeRealmSession(projectId, id); toast.success('Session revoked'); await load(); }
     catch (err: any) { toast.error(err.message); }
@@ -832,7 +845,7 @@ function SessionsTab({ projectId }: { projectId: string }) {
                   <td className="px-4 py-2 text-muted-foreground">{fmtTs(s.start)}</td>
                   <td className="px-4 py-2 text-muted-foreground">{fmtTs(s.lastAccess)}</td>
                   <td className="sticky right-0 bg-card px-4 py-2 text-right">
-                    <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => revoke(s.id)}>Revoke</Button>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => revoke(s.id, s.username || s.userId)}>Revoke</Button>
                   </td>
                 </tr>
               ))}
