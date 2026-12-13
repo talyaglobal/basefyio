@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowLeft, Download, Loader2, Minimize2, PackageCheck, Play, Trash2 } from 'lucide-react';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { api } from '@/lib/api';
+import { api, REQUEST_TIMED_OUT_MESSAGE } from '@/lib/api';
 import { useProject } from '@/contexts/project-context';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type { BackupHealth, CloudBackupItem, ExportJobProgressEvent, ExportJobResult } from '@/lib/types';
@@ -200,8 +200,14 @@ export default function ProjectExportPage() {
         ? 'Restoring the backup into this project: saving a copy of the current database first…'
         : 'Restoring the backup as a new project…',
     );
+    let teamId: string | null = null;
+    let knownIds: Set<string> | null = null;
     try {
-      const { teamId } = await api.teams.getActive();
+      ({ teamId } = await api.teams.getActive());
+      if (mode === 'new') {
+        // The projects that exist now, so a restore that outlives the request can still be found (#412).
+        knownIds = new Set((await api.projects.list(teamId).catch(() => [])).map((p) => p.id));
+      }
       const result = await api.projects.restoreCloudBackup(id, {
         objectKey,
         teamId,
@@ -223,10 +229,53 @@ export default function ProjectExportPage() {
       if (mode === 'existing') void loadCloudBackups();
       router.push(`/dashboard/projects/${result.project.id}`);
     } catch (err: any) {
-      toast.error(err.message || 'Cloud restore failed', { id: progress });
+      // A timeout or a gateway error does not mean the restore failed: the server keeps going.
+      // Say so instead of inviting a second restore, and watch for the new project (#412).
+      const stillRunning =
+        err?.message === REQUEST_TIMED_OUT_MESSAGE || err?.isNetworkError || err?.status === 502 || err?.status === 504;
+      if (stillRunning && mode === 'new' && teamId && knownIds) {
+        toast.loading('The restore is still running on the server. Do not start it again: the new project opens here when it is ready.', {
+          id: progress,
+        });
+        const created = await waitForNewProject(teamId, knownIds, newProjectName?.trim() || null);
+        if (created) {
+          toast.success(`Backup restored: ${created.name}`, { id: progress, duration: 15000 });
+          router.push(`/dashboard/projects/${created.id}`);
+        } else {
+          toast.info('The restore has not finished yet. It will appear under Projects when it does; do not start it again.', {
+            id: progress,
+            duration: 30000,
+          });
+        }
+      } else if (stillRunning && mode === 'existing') {
+        toast.info('The restore is still running on the server. Reload this page in a few minutes; do not start it again.', {
+          id: progress,
+          duration: 30000,
+        });
+      } else {
+        toast.error(err.message || 'Cloud restore failed', { id: progress });
+      }
     } finally {
       setRestoringKey(null);
     }
+  }
+
+  /** Polls the team's projects for one that was not there before, for up to 15 minutes. */
+  async function waitForNewProject(
+    teamId: string,
+    knownIds: Set<string>,
+    wanted: string | null,
+  ): Promise<{ id: string; name: string } | null> {
+    const deadline = Date.now() + 15 * 60_000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10_000));
+      const projects = await api.projects.list(teamId).catch(() => null);
+      const created = projects?.find(
+        (p) => !knownIds.has(p.id) && p.status === 'ACTIVE' && (!wanted || p.name.startsWith(wanted)),
+      );
+      if (created) return { id: created.id, name: created.name };
+    }
+    return null;
   }
 
   async function loadHealth() {

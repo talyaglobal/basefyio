@@ -166,7 +166,13 @@ const REQUEST_TIMEOUT_MS = 65_000;
 // a read started after e.g. PUT /teams/active never joins a pre-switch request.
 const inflightGets = new Map<string, Promise<unknown>>();
 
-function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+/** `timeoutMs` replaces {@link REQUEST_TIMEOUT_MS} for one call that is known to run long. */
+type RequestOptions = RequestInit & { timeoutMs?: number };
+
+/** The message a request that ran out of time ends with; callers of long jobs test for it. */
+export const REQUEST_TIMED_OUT_MESSAGE = 'Request timed out — the server may be restarting. Try again shortly.';
+
+function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if ((options.method ?? 'GET') !== 'GET' || options.signal || options.body) {
     inflightGets.clear();
     return requestOnce<T>(path, options);
@@ -183,12 +189,13 @@ function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 async function requestOnce<T>(
   path: string,
-  options: RequestInit = {},
+  requestOptions: RequestOptions = {},
 ): Promise<T> {
+  const { timeoutMs = REQUEST_TIMEOUT_MS, ...options } = requestOptions;
   const token = getAccessToken();
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   let res: Response;
   try {
@@ -203,7 +210,7 @@ async function requestOnce<T>(
     });
   } catch (err: any) {
     if (err?.name === 'AbortError') {
-      throw new Error('Request timed out — the server may be restarting. Try again shortly.');
+      throw new Error(REQUEST_TIMED_OUT_MESSAGE);
     }
     if (isNetworkError(err)) {
       const friendly = new Error(NETWORK_ERROR_MESSAGE) as Error & { isNetworkError?: boolean };
@@ -251,7 +258,7 @@ async function requestOnce<T>(
         // The one retry after a silent refresh is bounded like the first try (#338):
         // a hung retry left pages spinning with no error to show.
         const retryController = new AbortController();
-        const retryTimeout = setTimeout(() => retryController.abort(), REQUEST_TIMEOUT_MS);
+        const retryTimeout = setTimeout(() => retryController.abort(), timeoutMs);
         let retry: Response;
         try {
           retry = await fetch(`/api/proxy${path}`, {
@@ -265,7 +272,7 @@ async function requestOnce<T>(
           });
         } catch (err: any) {
           if (err?.name === 'AbortError') {
-            throw new Error('Request timed out — the server may be restarting. Try again shortly.');
+            throw new Error(REQUEST_TIMED_OUT_MESSAGE);
           }
           if (isNetworkError(err)) {
             const friendly = new Error(NETWORK_ERROR_MESSAGE) as Error & { isNetworkError?: boolean };
@@ -1735,6 +1742,8 @@ export const api = {
       return request<ProjectArchiveImportResponse>(`/projects/${projectId}/backups/restore`, {
         method: 'POST',
         body: JSON.stringify(data),
+        // A large backup takes minutes to restore (#412); the usual 65 s ended the wait early.
+        timeoutMs: 20 * 60_000,
       });
     },
     /** Off-site copy state, local encryption and restore-verification verdicts for the Backup page. */

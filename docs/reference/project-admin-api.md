@@ -763,7 +763,9 @@ POST /api/projects/:id/backups/restore
 
 The object key must belong to the project in the path (403 otherwise). An encrypted archive is
 decrypted on the way in when the server holds the backup key. The answer is the archive-import
-answer above.
+answer above. The request stays open until the restore is done, which for a large backup can take
+minutes; keep the client waiting (the dashboard waits up to 20 minutes, then watches for the new project).
+A second restore of the same backup while one is running answers `409`.
 
 **Point in time.** `GET …/pitr/window` answers `{ earliest, latest, continuousFrom, baseBackupCount,
 walSegmentCount, retentionDays, mode, exactRecovery, archivingHealthy }`. `mode` is `docker`
