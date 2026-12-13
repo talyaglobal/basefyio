@@ -66,6 +66,8 @@ program
   .command('link')
   .description('Link current directory to an existing remote project')
   .option('--project-id <id>', 'Project ID to link directly')
+  .option('--no-env', 'Link only: do not write credentials to .env')
+  .option('--force-env', 'Write .env even in your home directory')
   .action(async (options) => {
     const { linkCommand } = await import('./commands/link.js');
     await linkCommand(options);
@@ -93,10 +95,11 @@ program
 program
   .command('projects')
   .alias('list')
-  .description('List all projects in your team')
-  .action(async () => {
+  .description('List the projects of every team you belong to (--team to filter)')
+  .option('--team <name>', 'Only list the projects of this team (name, slug or id)')
+  .action(async (options) => {
     const { projectsCommand } = await import('./commands/projects.js');
-    await projectsCommand();
+    await projectsCommand(options);
   });
 
 program

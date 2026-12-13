@@ -4,7 +4,7 @@ import { apiClient, handleApiError } from '../lib/api.js';
 import { isLoggedIn } from '../lib/config.js';
 import { success, error, info, createSpinner, printTable, printHeader } from '../lib/ui.js';
 
-export async function projectsCommand() {
+export async function projectsCommand(options: { team?: string } = {}) {
   if (!isLoggedIn()) {
     error('You must be logged in to view projects');
     console.log(chalk.gray('Run: basefyio login'));
@@ -14,13 +14,25 @@ export async function projectsCommand() {
   const spinner = createSpinner('Loading projects...');
 
   try {
-    const teams = await apiClient.getTeams();
-    const team = teams[0]; // Use first team
-    const projects = await apiClient.getProjects(team.id);
-    
+    const teams: any[] = await apiClient.getTeams();
+    const wanted = options.team?.trim().toLowerCase();
+    const selectedTeams = wanted
+      ? teams.filter((t) => t.id === options.team || String(t.name).toLowerCase() === wanted || t.slug === options.team)
+      : teams;
+    if (wanted && selectedTeams.length === 0) {
+      spinner.stop();
+      error(`No team matches "${options.team}". Your teams: ${teams.map((t) => t.name).join(', ')}`);
+      process.exit(1);
+    }
+    const projects: any[] = [];
+    for (const t of selectedTeams) {
+      const list = await apiClient.getProjects(t.id);
+      projects.push(...(list ?? []).map((p: any) => ({ ...p, teamName: t.name })));
+    }
+
     spinner.stop();
 
-    if (!projects || projects.length === 0) {
+    if (projects.length === 0) {
       info('No projects found');
       console.log();
       console.log(chalk.gray('Create your first project with:'), chalk.cyan('basefyio init'));
@@ -32,6 +44,7 @@ export async function projectsCommand() {
 
     const rows = projects.map((project: any) => [
       chalk.cyan(project.name),
+      project.teamName,
       project.slug,
       project.status,
       new Date(project.createdAt).toLocaleDateString(),
@@ -39,12 +52,12 @@ export async function projectsCommand() {
     ]);
 
     printTable(
-      ['Name', 'Slug', 'Status', 'Created', 'ID'],
+      ['Name', 'Team', 'Slug', 'Status', 'Created', 'ID'],
       rows
     );
 
     console.log();
-    console.log(chalk.gray(`Total: ${projects.length} project(s)`));
+    console.log(chalk.gray(`Total: ${projects.length} project(s) in ${selectedTeams.length} team(s)${wanted ? '' : '. Filter with  basefyio projects --team <name>'}`));
   } catch (err) {
     spinner.fail('Failed to load projects');
     await handleApiError(err);

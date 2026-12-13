@@ -72,8 +72,8 @@ export async function statusCommand(options: StatusOptions) {
     row('Connection string', chalk.cyan(connStr));
     console.log();
 
-    // ── Auth / Keycloak ──────────────────────────────────
-    section('Authentication (Keycloak)');
+    // ── Auth ──────────────────────────────────
+    section('Authentication');
     row('Realm', project.keycloakRealm);
     row('Anon Key', mask(project.anonKey));
     row(

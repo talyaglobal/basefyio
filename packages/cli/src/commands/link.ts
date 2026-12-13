@@ -1,6 +1,8 @@
 import inquirer from 'inquirer';
 import chalk from 'chalk';
 import fs from 'fs/promises';
+import os from 'os';
+import path from 'path';
 import { apiClient, handleApiError } from '../lib/api.js';
 import { setProjectConfig, isLoggedIn, writeEnvFile, missingEnvHint } from '../lib/config.js';
 import { success, error, warning, createSpinner } from '../lib/ui.js';
@@ -8,6 +10,45 @@ import { resolveProjectSecrets } from '../lib/secrets.js';
 
 interface LinkOptions {
   projectId?: string;
+  /** commander's `--no-env` sets this to false. */
+  env?: boolean;
+  forceEnv?: boolean;
+}
+
+/**
+ * Whether `link` may write credentials into `<cwd>/.env`. Never in the home directory
+ * (a stray .env there leaks to every tool that scans it) unless `--force-env`.
+ */
+export function envWriteDecision(cwd: string, home: string, opts: { env?: boolean; forceEnv?: boolean }):
+  { write: boolean; reason?: string } {
+  if (opts.env === false) return { write: false, reason: 'skipped (--no-env)' };
+  if (path.resolve(cwd) === path.resolve(home) && !opts.forceEnv) {
+    return {
+      write: false,
+      reason: 'this is your home directory, so no .env was written. cd into the project folder and run  basefyio link  there, or add --force-env',
+    };
+  }
+  return { write: true };
+}
+
+/** In a git work tree whose .gitignore does not cover `.env`, return a warning. */
+async function gitignoreWarning(cwd: string): Promise<string | null> {
+  let dir = path.resolve(cwd);
+  for (;;) {
+    try {
+      await fs.stat(path.join(dir, '.git'));
+      break;
+    } catch {
+      const parent = path.dirname(dir);
+      if (parent === dir) return null;
+      dir = parent;
+    }
+  }
+  try {
+    const ignore = await fs.readFile(path.join(dir, '.gitignore'), 'utf-8');
+    if (ignore.split('\n').some((l) => /^\/?\.env(\*|\.\*)?\/?$/.test(l.trim()))) return null;
+  } catch { /* no .gitignore */ }
+  return '.env is not in this repository\'s .gitignore: it holds your database password and service key, so add it before you commit.';
 }
 
 /**
@@ -99,7 +140,8 @@ export async function linkCommand(options: LinkOptions) {
       connect,
     });
 
-    const missing = await writeEnvFile(project, connect, resolved.secrets);
+    const decision = envWriteDecision(process.cwd(), os.homedir(), options);
+    const missing = decision.write ? await writeEnvFile(project, connect, resolved.secrets) : [];
 
     spinner.succeed(`Linked to ${chalk.cyan(project.name)}`);
     if (resolved.message) warning(resolved.message);
@@ -109,7 +151,13 @@ export async function linkCommand(options: LinkOptions) {
     console.log(`    ${chalk.gray('Database')}      ${project.dbName}`);
     console.log(`    ${chalk.gray('Realm')}         ${project.keycloakRealm}`);
     console.log();
-    success('Credentials saved to .env');
+    if (decision.write) {
+      success(`Credentials saved to ${path.join(process.cwd(), '.env')}`);
+      const gi = await gitignoreWarning(process.cwd());
+      if (gi) warning(gi);
+    } else {
+      warning(`Credentials not saved: ${decision.reason}`);
+    }
     console.log(chalk.gray('  Run  basefyio status  to see full connection details'));
   } catch (err) {
     await handleApiError(err);

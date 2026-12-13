@@ -970,6 +970,16 @@ export default function ProjectsPage() {
   // ── Right-click handler (projects) ───────────────────────────────────────────
   function handleContextMenu(e: React.MouseEvent, project: ProjectListItem) {
     e.preventDefault();
+    // The "…" button calls this with a click (keyboard, touch and scripted clicks report
+    // clientX/Y = 0, which opened the menu in the page's top-left corner): anchor it to
+    // the button instead. A real right-click keeps the pointer position.
+    if (e.type !== 'contextmenu') {
+      const rect = (e.currentTarget as HTMLElement | null)?.getBoundingClientRect?.();
+      if (rect) {
+        setCtxMenu({ x: rect.left, y: rect.bottom + 4, project, sub: null });
+        return;
+      }
+    }
     setCtxMenu({ x: e.clientX, y: e.clientY, project, sub: null });
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sortProjectsByNewest } from './link';
+import { sortProjectsByNewest, envWriteDecision } from './link';
 
 const p = (name: string, createdAt?: string) => ({ name, createdAt });
 
@@ -34,5 +34,18 @@ describe('sortProjectsByNewest (bf link shows the most recent project first)', (
     const copy = [...input];
     sortProjectsByNewest(input);
     expect(input).toEqual(copy);
+  });
+});
+
+describe('envWriteDecision (bf link never drops a .env in the home directory unasked)', () => {
+  it('writes in a project folder', () => {
+    expect(envWriteDecision('/work/app', '/home/u', {}).write).toBe(true);
+  });
+  it('refuses the home directory unless forced', () => {
+    expect(envWriteDecision('/home/u', '/home/u', {}).write).toBe(false);
+    expect(envWriteDecision('/home/u', '/home/u', { forceEnv: true }).write).toBe(true);
+  });
+  it('honours --no-env', () => {
+    expect(envWriteDecision('/work/app', '/home/u', { env: false }).write).toBe(false);
   });
 });

@@ -156,10 +156,10 @@ only read local files or connect to Postgres with the credentials in `.env`.
 
 ```
 basefyio init [-n, --name <name>]
-basefyio link [--project-id <id>]
+basefyio link [--project-id <id>] [--no-env] [--force-env]
 basefyio unlink
 basefyio status [--show-keys]
-basefyio projects                    (alias: list)
+basefyio projects [--team <name>]    (alias: list)
 basefyio projects:create [-n, --name <name>] [-d, --description <description>]
 basefyio projects:delete <projectId>
 ```
@@ -167,10 +167,10 @@ basefyio projects:delete <projectId>
 | Command | Does | Uses |
 |---|---|---|
 | `init` | Asks for the team (when you belong to more than one), a name (default: the directory name, or `--name`) and a description; creates the project, links the current directory and writes `.env` with the password and service key from the creation response. Refuses if the directory is already linked. | `GET /api/teams`, `POST /api/projects`, `GET /api/projects/:id/connect` |
-| `link` | Links the current directory to an existing project — the one named by `--project-id`, or one you pick from every project in every team you belong to — and writes `.env`. The password and service key come from the reveal endpoint (team owners, admins and roles with the database password permission; each call is in the project's activity log); a value your role cannot get is left out of `.env` and named in a warning. The service key is shown only until an application first uses it. | `GET /api/teams`, `GET /api/projects`, `GET /api/projects/:id`, `GET /api/projects/:id/connect`, `POST /api/projects/:id/secrets/reveal` |
+| `link` | Links the current directory to an existing project — the one named by `--project-id`, or one you pick from every project in every team you belong to — and writes `.env`. The password and service key come from the reveal endpoint (team owners, admins and roles with the database password permission; each call is in the project's activity log); a value your role cannot get is left out of `.env` and named in a warning. `--no-env` links without writing `.env`; in your home directory `.env` is not written unless you pass `--force-env`; in a git repository whose `.gitignore` does not cover `.env` it warns you. The service key is shown only until an application first uses it. | `GET /api/teams`, `GET /api/projects`, `GET /api/projects/:id`, `GET /api/projects/:id/connect`, `POST /api/projects/:id/secrets/reveal` |
 | `unlink` | Deletes `.basefyio/` in the current directory. `.env` is left as it is. | — |
 | `status` | Shows the linked project's id, slug, status, database host, port, name, user, realm and anon key. The password and service key are hidden; `--show-keys` fetches them from the reveal endpoint (same rules as `link`). | `GET /api/projects/:id`, `POST /api/projects/:id/secrets/reveal` (with `--show-keys`) |
-| `projects` | Lists the projects of your **first** team (name, slug, status, created, id). Use `link` to see every team. | `GET /api/teams`, `GET /api/projects` |
+| `projects` | Lists the projects of **every** team you belong to (name, team, slug, status, created, id); `--team <name>` (name, slug or id) shows one team only. | `GET /api/teams`, `GET /api/projects` |
 | `projects:create` | Creates a project in your first team without linking it; prompts for a name when `--name` is missing. | `POST /api/projects` |
 | `projects:delete <projectId>` | Asks for confirmation and for the project name typed exactly, then deletes the project. Only the team owner or the project's creator may. Deletion is reversible: the database is renamed and the realm disabled, and the project can be restored from the dashboard's deleted-projects list. | `GET /api/projects/:id`, `DELETE /api/projects/:id` |
 
