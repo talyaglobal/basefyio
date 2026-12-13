@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { NEW_PROJECT_AUTH_CONFIG } from './project-auth-config.service';
 import { roleTimeoutStatements } from './role-timeouts';
+import { isProjectHeld } from '../../common/project-hold';
 import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/value-format';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -2216,7 +2217,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     // the target's plan limit applies exactly as it does on create (#298). A
     // deactivated project holds no slot; its reactivation is checked then.
     const { status, parentProjectId } = project as { status?: string; parentProjectId?: string | null };
-    if (status !== 'DEACTIVATED' && status !== 'DELETED' && !parentProjectId) {
+    const held = isProjectHeld(project as { status: string; deactivatedAt?: Date | null });
+    if (status !== 'DEACTIVATED' && status !== 'DELETED' && !held && !parentProjectId) {
       try {
         await this.quota.assertCanCreateProject(targetTeamId);
       } catch (err) {
@@ -2698,9 +2700,11 @@ export class ProjectsService implements OnApplicationBootstrap {
       }
     }
 
-    // Branches are not counted, so there is nothing to give back for one.
+    // Branches are not counted, so there is nothing to give back for one. A deactivated
+    // project already gave its slot back (#406): recount instead of counting it twice.
     if (!project.parentProjectId) {
-      this.usageService.decrementProjectCount(project.teamId).catch(() => {});
+      if (isProjectHeld(project)) this.usageService.recalculateTeamUsage(project.teamId).catch(() => {});
+      else this.usageService.decrementProjectCount(project.teamId).catch(() => {});
     }
 
     this.pgbouncer.regenerateConfig().catch((err) =>
@@ -2768,8 +2772,8 @@ export class ProjectsService implements OnApplicationBootstrap {
   /**
    * Deactivate a project on request: the same state the idle sweep produces,
    * chosen deliberately. Its API answers nothing and its users cannot sign in
-   * until it is activated again; nothing is deleted and the plan slot stays
-   * taken. Unlike the idle sweep's sleep, a request carrying its key does not
+   * until it is activated again; nothing is deleted, and it gives its plan slot
+   * back (#406): activating it checks the limit again. Unlike the idle sweep's sleep, a request carrying its key does not
    * wake it (#314): deactivatedAt makes it a hold that only a team member's
    * activation lifts. No notice is sent: the person asking is the one who would get it.
    */
@@ -2810,6 +2814,9 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (count === 0) {
       return { message: 'Project is already deactivated' };
     }
+
+    // Its plan slot is free from now on (#406); refresh the cached count the dashboard shows.
+    this.usageService.recalculateTeamUsage(project.teamId).catch(() => {});
 
     // Close sign-in for the project's own users while it is deactivated. Best
     // effort: activation re-enables the realm regardless.
@@ -2877,12 +2884,13 @@ export class ProjectsService implements OnApplicationBootstrap {
     // owner and the creator.
 
     // Reactivating consumes a project slot again — enforce the plan quota with a
-    // message that spells out the user's options. A sleeping project never
-    // gave its slot up (PAUSED still counts against the plan), so waking one
-    // can never be refused: a customer must always be able to reach data they
-    // are already being billed for.
+    // message that spells out the user's options. A project a team member
+    // deactivated gave its slot back (#406), so it is checked like a legacy
+    // DEACTIVATED one. A project the idle sweep put to sleep never gave its slot
+    // up, so waking it can never be refused.
+    const releasedSlot = isProjectHeld(project);
     try {
-      if (project.status === 'DEACTIVATED') await this.quota.assertCanCreateProject(project.teamId);
+      if (releasedSlot) await this.quota.assertCanCreateProject(project.teamId);
     } catch (err) {
       if (err instanceof QuotaExceededException) {
         throw new QuotaExceededException(
@@ -2944,8 +2952,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       .catch(() => undefined);
 
     // Only a deactivated project had released its slot.
-    if (project.status === 'DEACTIVATED') {
-      this.usageService.incrementProjectCount(project.teamId).catch(() => {});
+    if (releasedSlot) {
+      this.usageService.recalculateTeamUsage(project.teamId).catch(() => {});
     }
     this.pgbouncer.regenerateConfig().catch((err) =>
       this.logger.warn(`PgBouncer config update failed: ${err}`),

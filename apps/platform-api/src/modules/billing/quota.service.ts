@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsageService } from './usage.service';
+import { PLAN_SLOT_WHERE } from '../../common/project-hold';
 
 export class QuotaExceededException extends HttpException {
   constructor(message: string, public readonly resource: string) {
@@ -69,8 +70,8 @@ export class QuotaService {
 
   /**
    * Projects that hold a plan slot right now, counted from the projects table.
-   * ACTIVE and PAUSED count (a sleeping project keeps its slot); DEACTIVATED,
-   * DELETED and preview branches do not. The cached `team_usage.projectCount`
+   * ACTIVE and a sleeping PAUSED project count (a request wakes it); a project a
+   * team member deactivated (#406), DEACTIVATED, DELETED and preview branches do not. The cached `team_usage.projectCount`
    * is not used for enforcement: it drifts when a project changes team or is
    * restored from the trash, which let a Free team reach "3 of 2" (#298).
    */
@@ -78,7 +79,7 @@ export class QuotaService {
     return this.prisma.project.count({
       where: {
         teamId,
-        status: { notIn: ['DELETED', 'DEACTIVATED'] },
+        ...PLAN_SLOT_WHERE,
         parentProjectId: null,
         ...(excludeProjectId ? { id: { not: excludeProjectId } } : {}),
       },

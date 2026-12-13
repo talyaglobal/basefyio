@@ -34,6 +34,7 @@ import {
 } from './billing-plan-rules';
 import { grantedByRole, requireRolePermission } from '../teams/role-permissions';
 import PDFDocument = require('pdfkit');
+import { PLAN_SLOT_WHERE } from '../../common/project-hold';
 
 /** Set once the Enterprise plan has been created, so it is never re-created after a deliberate delete. */
 const ENTERPRISE_SEEDED_KEY = 'plans.enterprise_seeded';
@@ -1341,7 +1342,7 @@ export class BillingService implements OnModuleInit {
     const [projects, members, usage] = await Promise.all([
       // Counted as recalculateTeamUsage does: live projects, preview branches excluded.
       this.prisma.project.count({
-        where: { teamId, status: { notIn: ['DELETED', 'DEACTIVATED'] }, parentProjectId: null },
+        where: { teamId, ...PLAN_SLOT_WHERE, parentProjectId: null },
       }),
       this.prisma.teamMember.count({ where: { teamId } }),
       this.usage ? this.usage.getTeamUsage(teamId) : this.prisma.teamUsage.findUnique({ where: { teamId } }),

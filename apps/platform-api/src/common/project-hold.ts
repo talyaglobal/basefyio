@@ -42,3 +42,15 @@ export class ProjectDeactivatedException extends HttpException {
 export const HELD_PROJECT_WHERE = {
   OR: [{ status: 'DEACTIVATED' as const }, { status: 'PAUSED' as const, deactivatedAt: { not: null } }],
 };
+
+/**
+ * Prisma `where` for the projects that take a plan slot (#406): everything live except a held
+ * project. A project a team member deactivated gives its slot back (nothing of it is deleted, and
+ * activating it checks the limit again); a project the idle sweep put to sleep keeps its slot,
+ * because a request wakes it. Deleted and legacy DEACTIVATED projects never counted. Preview
+ * branches are excluded by the callers (`parentProjectId: null`).
+ */
+export const PLAN_SLOT_WHERE = {
+  status: { notIn: ['DELETED' as const, 'DEACTIVATED' as const] },
+  NOT: { status: 'PAUSED' as const, deactivatedAt: { not: null } },
+};

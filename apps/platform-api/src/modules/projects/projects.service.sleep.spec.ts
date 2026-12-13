@@ -52,6 +52,7 @@ function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNE
   const config = { get: jest.fn().mockReturnValue(undefined) };
   const s3Keys = { syncProjectPolicy: jest.fn().mockResolvedValue(undefined) };
   const unused = {} as any;
+  const usage = { recalculateTeamUsage: jest.fn().mockResolvedValue(undefined) };
   const svc = new ProjectsService(
     prisma as any,
     keycloak as any,
@@ -59,7 +60,7 @@ function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNE
     pgbouncer as any,
     activity as any,
     unused,
-    unused,
+    usage as any,
     unused,
     realtime as any,
     unused,
@@ -70,7 +71,7 @@ function build(opts: { status: 'ACTIVE' | 'PAUSED' | 'DEACTIVATED'; role?: 'OWNE
     undefined, // StorageService
     s3Keys as any,
   );
-  return { svc, prisma, pgbouncer, activity, realtime, keycloak, s3Keys };
+  return { svc, prisma, pgbouncer, activity, realtime, keycloak, s3Keys, usage };
 }
 
 describe('ProjectsService.sleep — a project deactivated from the dashboard', () => {
@@ -94,6 +95,12 @@ describe('ProjectsService.sleep — a project deactivated from the dashboard', (
     expect(realtime.publish).toHaveBeenCalledWith(
       expect.objectContaining({ entityId: 'p1', payload: expect.objectContaining({ status: 'PAUSED' }) }),
     );
+  });
+
+  it('gives its plan slot back: the cached project count is recounted (#406)', async () => {
+    const { svc, usage } = build({ status: 'ACTIVE' });
+    await svc.sleep('p1', 'u1');
+    expect(usage.recalculateTeamUsage).toHaveBeenCalledWith('t1');
   });
 
   it('closes its S3 keys at once instead of at the next sweep (#314)', async () => {

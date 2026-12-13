@@ -29,7 +29,13 @@ describe('QuotaService.assertCanCreateProject counts live projects', () => {
     const { quota, prisma } = quotaWith(2, 1, 5);
     await expect(quota.assertCanCreateProject('t1')).resolves.toBeUndefined();
     expect(prisma.project.count).toHaveBeenCalledWith({
-      where: { teamId: 't1', status: { notIn: ['DELETED', 'DEACTIVATED'] }, parentProjectId: null },
+      where: {
+        teamId: 't1',
+        status: { notIn: ['DELETED', 'DEACTIVATED'] },
+        // A project a team member deactivated holds no slot (#406); one the idle sweep put to sleep does.
+        NOT: { status: 'PAUSED', deactivatedAt: { not: null } },
+        parentProjectId: null,
+      },
     });
   });
 
@@ -79,6 +85,12 @@ describe('ProjectsService.moveToTeam enforces the target plan', () => {
     const { svc, quota } = buildMove({ status: 'PAUSED', parentProjectId: null });
     await svc.moveToTeam('p1', 'dst', 'u1');
     expect(quota.assertCanCreateProject).toHaveBeenCalledWith('dst');
+  });
+
+  it('moves a project a team member deactivated without a slot check (#406)', async () => {
+    const { svc, quota } = buildMove({ status: 'PAUSED', deactivatedAt: new Date(), parentProjectId: null });
+    await svc.moveToTeam('p1', 'dst', 'u1');
+    expect(quota.assertCanCreateProject).not.toHaveBeenCalled();
   });
 
   it('moves a deactivated project without a slot check, and recalculates both teams', async () => {

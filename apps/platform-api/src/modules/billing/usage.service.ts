@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MauTracker, mauMonth, previousMauMonth } from './mau-tracker.service';
+import { PLAN_SLOT_WHERE } from '../../common/project-hold';
 
 /** Counters outlive a month so a late reset never loses the tail of a period. */
 const COUNTER_TTL_SECONDS = 35 * 24 * 60 * 60;
@@ -281,7 +282,12 @@ export class UsageService {
           // so only ACTIVE/PAUSED projects count toward projectCount. Preview
           // branches are free and capped per parent, so they do not count either. A PROVISIONING
           // project holds its slot; a FAILED one does not (#331).
-          where: { status: { notIn: ['DELETED', 'DEACTIVATED', 'FAILED'] }, parentProjectId: null },
+          // A project a team member deactivated gives its slot back (#406).
+          where: {
+            status: { notIn: ['DELETED', 'DEACTIVATED', 'FAILED'] },
+            NOT: PLAN_SLOT_WHERE.NOT,
+            parentProjectId: null,
+          },
           select: { id: true, slug: true },
         },
         members: { select: { id: true } },

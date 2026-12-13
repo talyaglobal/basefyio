@@ -54,9 +54,9 @@ export function formatTimestamptz(v: string): string {
 const parseInt8 = (v: string) => (Number.isSafeInteger(Number(v)) ? Number(v) : v);
 
 function arrayOf(fn: (v: string) => unknown) {
-  const parseTextArray = pgTypes.getTypeParser(OID.textArray as any, 'text') as (v: string) => unknown;
   const walk = (x: unknown): unknown => (Array.isArray(x) ? x.map(walk) : x === null ? null : fn(String(x)));
-  return (v: string) => walk(parseTextArray(v));
+  // Looked up on use, not at import: the driver's text[] parser splits the array literal.
+  return (v: string) => walk((pgTypes.getTypeParser(OID.textArray as any, 'text') as (s: string) => unknown)(v));
 }
 
 const PARSERS: Record<number, (v: string) => unknown> = {
