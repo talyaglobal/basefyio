@@ -17,8 +17,21 @@ describe('sourceSelectList', () => {
     expect(readsAsText('TIMESTAMP WITHOUT TIME ZONE')).toBe(true);
     expect(readsAsText('interval')).toBe(true);
     expect(readsAsText('integer')).toBe(false);
-    expect(readsAsText('jsonb')).toBe(false);
     expect(readsAsText(undefined)).toBe(false);
+  });
+
+  // #418: parsed json lost the difference between "true" and true; JavaScript arrays had no
+  // faithful way back into an array literal (jsonb[] elements, quotes, NULLs, dimensions).
+  it('reads json, jsonb and array columns as their exact text', () => {
+    expect(readsAsText('json')).toBe(true);
+    expect(readsAsText('jsonb')).toBe(true);
+    expect(readsAsText('ARRAY')).toBe(true);
+    expect(
+      sourceSelectList([
+        { column_name: 'meta', data_type: 'jsonb' },
+        { column_name: 'tags', data_type: 'ARRAY' },
+      ]),
+    ).toBe('"meta"::text AS "meta", "tags"::text AS "tags"');
   });
 
   it('strips anything that is not an identifier character, like the rest of the copy', () => {

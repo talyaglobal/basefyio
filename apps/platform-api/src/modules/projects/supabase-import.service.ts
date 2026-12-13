@@ -168,6 +168,9 @@ const SOURCE_COUNT_CEILING_MS = 15_000;
 /** A serial default as the API describes it: `nextval('items_id_seq'::regclass)`. */
 const SEQUENCE_DEFAULT_RE = /^nextval\('(?:public\.)?"?([A-Za-z_][A-Za-z0-9_]*)"?'::regclass\)$/;
 
+/** Index of the CSV read in fetchPageWithFallback; its rows carry json as text. */
+const CSV_STRATEGY = 4;
+
 interface SupabaseColumn {
   column_name: string;
   data_type: string;
@@ -2857,7 +2860,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             for (const row of rows) {
               const keys = Object.keys(row);
               if (keys.length) {
-                await this.insertSingleRow(client, table, keys, row, typeMap);
+                await this.insertSingleRow(client, table, keys, row, typeMap, undefined, true);
               }
             }
             await client.query('COMMIT');
@@ -2902,7 +2905,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
                 for (const row of nextRows) {
                   const keys = Object.keys(row);
                   if (keys.length)
-                    await this.insertSingleRow(nextClient, table, keys, row, typeMap);
+                    await this.insertSingleRow(nextClient, table, keys, row, typeMap, undefined, true);
                 }
                 await nextClient.query('COMMIT');
                 totalRows += nextRows.length;
@@ -3509,6 +3512,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       { name: 'http-csv',        fn: () => this.fetchPageStrategy_HttpCsv(baseUrl, headers, tableName, offset, pageSize) },
     ];
 
+    if (strategies[CSV_STRATEGY]?.name !== 'http-csv') throw new Error('CSV_STRATEGY does not point at the CSV read');
+
     const order = [
       ...strategies.slice(preferredStrategy),
       ...strategies.slice(0, preferredStrategy),
@@ -3731,6 +3736,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       );
 
       if (strategy >= 0) preferredStrategy = strategy;
+      // Every strategy but the CSV one (the last) returns parsed JSON.
+      const jsonIsParsed = strategy !== CSV_STRATEGY;
 
       if (rows === null) break;
       if (rows === undefined) {
@@ -3761,7 +3768,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         for (const row of rows) {
           const rowKeys = Object.keys(row);
           if (!rowKeys.length) continue;
-          await this.insertSingleRow(client, sanitized, rowKeys, row, typeMap, knownCols);
+          await this.insertSingleRow(client, sanitized, rowKeys, row, typeMap, knownCols, jsonIsParsed);
         }
         await client.query('COMMIT');
         batchSucceeded = true;
@@ -3780,7 +3787,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             try {
               const rowKeys = Object.keys(row);
               if (!rowKeys.length) continue;
-              await this.insertSingleRow(retryClient, sanitized, rowKeys, row, typeMap, knownCols);
+              await this.insertSingleRow(retryClient, sanitized, rowKeys, row, typeMap, knownCols, jsonIsParsed);
               savedRows++;
             } catch (rowErr: any) {
               failCount++;
@@ -3860,6 +3867,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     row: Record<string, any>,
     typeMap: Record<string, string>,
     knownColumns?: Set<string>,
+    /**
+     * The row came from a JSON answer, so a json column's value is already parsed: a
+     * JavaScript string there is a JSON string and is written as one. Off for rows
+     * whose json columns hold JSON text (the direct copy, CSV).
+     */
+    jsonIsParsed = false,
   ) {
     // Generated columns (GENERATED ALWAYS AS ...) refuse a supplied value; the
     // destination computes them itself, so they are left out of the insert.
@@ -3880,20 +3893,24 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const pgType = (typeMap[cleanKeys[i]] || '').toLowerCase();
 
       if (pgType.endsWith('[]') || pgType.startsWith('_')) {
+        // json[] / jsonb[] elements are JSON values, not text (#418).
+        const jsonElements = /^_?jsonb?(\[\])?$/.test(pgType);
         if (Array.isArray(v)) {
-          return this.jsonArrayToPgArray(v);
+          return this.jsonArrayToPgArray(v, jsonElements);
         }
         if (typeof v === 'string') {
           if (v.startsWith('{') && v.endsWith('}')) return v;
           try {
             const parsed = JSON.parse(v);
-            if (Array.isArray(parsed)) return this.jsonArrayToPgArray(parsed);
+            if (Array.isArray(parsed)) return this.jsonArrayToPgArray(parsed, jsonElements);
           } catch {}
           return v;
         }
       }
 
       if (pgType === 'json' || pgType === 'jsonb') {
+        // From a JSON answer "true" and true, or "123" and 123, are different values (#418).
+        if (jsonIsParsed) return JSON.stringify(v);
         if (typeof v === 'string') {
           try {
             JSON.parse(v);
@@ -3924,12 +3941,21 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  private jsonArrayToPgArray(arr: any[]): string {
-    const elements = arr.map((item) => {
+  /**
+   * A JSON array (what the REST API returns for an array column) as a Postgres
+   * array literal. Nested arrays are further dimensions, except in json[] /
+   * jsonb[], where every element, an array or an object included, is one JSON
+   * value and is written as JSON text. `String(object)` used to send
+   * "[object Object]", which Postgres refused as invalid json (#418).
+   */
+  private jsonArrayToPgArray(arr: any[], jsonElements = false): string {
+    const quote = (str: string) => `"${str.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    const elements = arr.map((item): string => {
       if (item === null || item === undefined) return 'NULL';
-      const str = String(item);
-      const escaped = str.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-      return `"${escaped}"`;
+      if (jsonElements) return quote(JSON.stringify(item));
+      if (Array.isArray(item)) return this.jsonArrayToPgArray(item);
+      if (typeof item === 'object') return quote(JSON.stringify(item));
+      return quote(String(item));
     });
     return `{${elements.join(',')}}`;
   }
