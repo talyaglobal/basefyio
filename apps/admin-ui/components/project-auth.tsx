@@ -1591,7 +1591,7 @@ function SettingsTab({
         </h3>
         <ToggleSetting
           label="Require email verification"
-          description="Send a 6-digit OTP code when users sign up. Users can still authenticate but emailVerified will be false until verified."
+          description="Mail a 6-digit code when users sign up through the SDK or the API. Users can still sign in; emailVerified stays false until they enter the code. Sign-ups on the hosted login page do not get the code: send them one with verify-email/resend (resendVerification in the SDK)."
           checked={emailVerification}
           onChange={setEmailVerification}
         />
