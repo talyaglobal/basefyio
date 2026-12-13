@@ -45,7 +45,7 @@ basefyio login --api-url https://api.example.com  # your own installation
    If that route is missing (an older API), the CLI falls back to
    `GET /api/auth/cli-login`, which redirects to the same page.
 3. The browser opens that page. You sign in to the dashboard if you are not already, and click
-   **Allow access**. The dashboard calls `POST /api/auth/cli-authorize`; the API wraps your
+   **Allow access**. The page shows which account you are signed in as; choose **Not you? Switch account** if it is the wrong one. The dashboard calls `POST /api/auth/cli-authorize`; the API wraps your
    session in a one-time code, and the dashboard sends the browser on to
    `http://127.0.0.1:<port>/callback?code=…`. Since CLI 2.4.3 (with an API that supports it) the browser first makes
    one silent trip through the sign-in server (`prompt=none`, scope `offline_access`, PKCE, the
