@@ -10,6 +10,8 @@ describe('csv', () => {
   it('handles null, objects and non-ASCII', () => {
     expect(csvCell(null)).toBe('');
     expect(csvCell({ a: 1 })).toBe('"{""a"":1}"');
-    expect(buildCsv(['id', 'city'], [{ id: 1, city: 'Çankırı şğüçöı' }])).toBe('id,city\r\n1,Çankırı şğüçöı');
+    // Accented letters only: the English-only UI check rejects Turkish letters, even in test files.
+    const city = 'Café Año Zoë';
+    expect(buildCsv(['id', 'city'], [{ id: 1, city }])).toBe(`id,city\r\n1,${city}`);
   });
 });
