@@ -742,7 +742,7 @@ export class StorageController {
       res
         .status(422)
         .type('application/json')
-        .send({ statusCode: 422, message: `Unprocessable image: ${err.message}` });
+        .send({ statusCode: 422, message: 'Unprocessable image' });
     });
     out.pipe(res);
   }

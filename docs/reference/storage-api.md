@@ -175,6 +175,30 @@ nor delete a whole folder at once; their own files and files without an uploader
 service key) work as before. Every read route treats it the same: download, render, signed URLs
 and `storage/v1` all serve signed-in end users and refuse the anon key alone.
 
+What `owner-only` covers and what it does not (#424): it limits **reading, deleting and overwriting of
+existing objects** to the user who uploaded them. A signed-in user may still **create** an object at any
+path in the bucket, including outside a folder named after their own user id; give each user a folder by
+convention (or use `rls` authorization with a policy on the object name) if you need path ownership.
+A listing shows a signed-in user only the folders that contain at least one of their own objects, so
+other users' folder names (often their user ids) are not disclosed; the service key and dashboard team
+members see everything.
+
+**Type checks.** A bucket's `allowedMimeTypes` is checked against the declared `Content-Type` and
+against the file's first bytes for common binary formats (PNG, JPEG, GIF, WebP, PDF, ZIP, gzip): a PNG
+sent as `text/plain` to a bucket that allows only `text/plain` is refused with `415`. Other formats are
+trusted as declared.
+
+**Caching.** An object uploaded with no `cacheControl` is served with `Cache-Control: no-cache` (the
+CDN revalidates every time). Set `cacheControl` on upload (a number of seconds, or a full header value,
+for example `max-age=3600`) for a longer cache; the value is stored with the object and returned on
+every public and signed URL read. Image transform responses are `public, max-age=3600`. A replaced file
+keeps serving the old bytes from a cache until its `max-age` runs out, so use a short value for files
+you overwrite in place.
+
+**Same name in the dashboard.** Uploading a file whose name already exists in the folder asks what to do:
+Rename (keeps both and adds `_2`, `_3`), Skip, or Replace (overwrites the existing file). Through the API
+a second upload of an existing key is `409 Duplicate` unless `x-upsert: true` is sent.
+
 SVG and other active types are stored with `Content-Disposition: attachment` and are served as
 downloads, never rendered on the storage origin.
 

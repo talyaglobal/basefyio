@@ -895,18 +895,22 @@ function ObjectBrowser({
   const [moveDest, setMoveDest] = useState('');
   const [moving, setMoving] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<{ title: string; names: { desired: string; free: string }[] } | null>(null);
+  const [conflict, setConflict] = useState<{ title: string; names: { desired: string; free: string }[]; canReplace?: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const dragItemsRef = useRef<string[]>([]);
-  const conflictResolver = useRef<((a: 'rename' | 'skip' | 'cancel') => void) | null>(null);
+  const conflictResolver = useRef<((a: 'rename' | 'skip' | 'cancel' | 'replace') => void) | null>(null);
 
   // Promise-based conflict prompt: resolves when the user picks an action.
-  function askConflict(title: string, names: { desired: string; free: string }[]): Promise<'rename' | 'skip' | 'cancel'> {
-    setConflict({ title, names });
+  function askConflict(
+    title: string,
+    names: { desired: string; free: string }[],
+    canReplace = false,
+  ): Promise<'rename' | 'skip' | 'cancel' | 'replace'> {
+    setConflict({ title, names, canReplace });
     return new Promise((resolve) => { conflictResolver.current = resolve; });
   }
-  function resolveConflict(action: 'rename' | 'skip' | 'cancel') {
+  function resolveConflict(action: 'rename' | 'skip' | 'cancel' | 'replace') {
     setConflict(null);
     const r = conflictResolver.current;
     conflictResolver.current = null;
@@ -1020,6 +1024,8 @@ function ObjectBrowser({
     const existing = existingNamesHere();
     const clashes = all.filter((f) => existing.has(f.name));
     let plan = all.map((f) => ({ file: f, name: f.name }));
+    const fileNamesHere = new Set(files.map((f) => f.name.slice(prefix.length)));
+    let replacing = false;
 
     if (clashes.length) {
       const taken = new Set(existing);
@@ -1032,10 +1038,13 @@ function ObjectBrowser({
       const action = await askConflict(
         `${clashes.length} item(s) with the same name already exist here.`,
         clashes.map((f) => ({ desired: f.name, free: renameMap.get(f)! })),
+        clashes.every((f) => fileNamesHere.has(f.name)),
       );
       if (fileInputRef.current) fileInputRef.current.value = '';
       if (action === 'cancel') return;
       if (action === 'skip') plan = plan.filter((p) => !existing.has(p.name));
+      // 'replace' keeps every name: the upload overwrites the file already there.
+      if (action === 'replace') replacing = true;
       if (action === 'rename') {
         plan = plan.map((p) => (existing.has(p.name) ? { file: p.file, name: renameMap.get(p.file)! } : p));
       }
@@ -1072,7 +1081,7 @@ function ObjectBrowser({
         }
       }
       if (cancelled) toast.message(`Upload cancelled. ${done} of ${plan.length} file(s) were uploaded.`);
-      else if (failed.length === 0) toast.success(`Uploaded ${plan.length} file(s)`);
+      else if (failed.length === 0) toast.success(`Uploaded ${plan.length} file(s)${replacing ? ', replacing files with the same name' : ''}`);
       else toast.error(`Uploaded ${done} of ${plan.length} file(s). Failed: ${failed.join(', ')} (${firstError})`);
       await load();
     } catch (err: any) {
@@ -1735,6 +1744,9 @@ function ObjectBrowser({
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               <strong>Rename</strong> keeps both (adds _2, _3…). <strong>Skip</strong> leaves the existing one untouched.
+              {conflict.canReplace && (
+                <> <strong>Replace</strong> overwrites the existing file with the new one.</>
+              )}
             </p>
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => resolveConflict('cancel')}>
@@ -1743,6 +1755,11 @@ function ObjectBrowser({
               <Button variant="outline" size="sm" onClick={() => resolveConflict('skip')}>
                 Skip
               </Button>
+              {conflict.canReplace && (
+                <Button variant="outline" size="sm" onClick={() => resolveConflict('replace')}>
+                  Replace
+                </Button>
+              )}
               <Button size="sm" onClick={() => resolveConflict('rename')}>
                 Rename
               </Button>

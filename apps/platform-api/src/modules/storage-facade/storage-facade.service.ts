@@ -9,6 +9,7 @@ import { ProjectDbRole, ProjectRlsRunner } from '../project-db/project-rls-runne
 import { mapPgError } from '../projects/pg-error.util';
 import { ImageTransformService } from '../storage/image-transform.service';
 import { StorageAccessService } from '../storage/storage-access.service';
+import { peekStream, sniffMime } from './content-sniff';
 import { StorageCaller, isPrivileged, ownerTag, storageCaller } from '../storage/storage-caller';
 import { StorageCatalogService } from '../storage/storage-catalog.service';
 import {
@@ -240,6 +241,22 @@ export class StorageFacadeService {
       contentType: input.contentType,
     });
     if (violation) throw this.limitError(violation);
+    // The header alone must not satisfy an allowed-type list: check the file's own first bytes too (#424).
+    if (limits?.allowedMimeTypes) {
+      let head: Buffer;
+      if (Buffer.isBuffer(input.body)) {
+        head = input.body.subarray(0, 16);
+      } else {
+        const peeked = await peekStream(input.body, 16);
+        head = peeked.head;
+        input = { ...input, body: peeked.body };
+      }
+      const sniffed = sniffMime(head);
+      if (sniffed) {
+        const { violation: sniffViolation } = await this.limits.check(project.id, bucket, { size: 0, contentType: sniffed });
+        if (sniffViolation) throw StorageFacadeError.invalidMimeType(sniffed);
+      }
+    }
 
     const existing = await this.storage.statObjectIn(minioBucket, key);
     if (existing && !opts.upsert) throw StorageFacadeError.duplicate();
@@ -410,7 +427,9 @@ export class StorageFacadeService {
       throw StorageFacadeError.forbidden('Bucket is private');
     }
     const objects = await this.storage.listObjectsIn(minioBucket, opts.prefix, false);
-    const visible = await this.access.filterListing(who.caller, mode, objects, (k) => this.storage.statObjectIn(minioBucket, k));
+    const visible = await this.access.filterListing(who.caller, mode, objects, (k) => this.storage.statObjectIn(minioBucket, k), (prefix) =>
+      this.storage.listObjectsIn(minioBucket, prefix, true),
+    );
     const entries: FileObject[] = [];
     const seenFolders = new Set<string>();
     for (const o of visible) {
@@ -860,7 +879,9 @@ export class StorageFacadeService {
         return;
       }
       for (const h of ['Content-Disposition', 'Cache-Control', 'ETag']) res.removeHeader(h);
-      res.status(400).type('application/json').send({ statusCode: '422', error: 'InvalidImage', message: `Unprocessable image: ${err.message}` });
+      // The image library's own message names internals (decoder, file offsets): log it, send a plain one.
+      this.logger.warn(`Image transform failed: ${err.message}`);
+      res.status(422).type('application/json').send({ statusCode: '422', error: 'InvalidImage', message: 'Unprocessable image' });
     });
     out.pipe(res);
   }

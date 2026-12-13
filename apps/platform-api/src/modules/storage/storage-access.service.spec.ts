@@ -258,6 +258,30 @@ describe('StorageAccessService', () => {
       expect(statFn).not.toHaveBeenCalled();
     });
 
+    it('hides folders that hold none of the caller\'s objects when it can look inside them (#424)', async () => {
+      const { access } = build();
+      const listing = [
+        { name: 'alice-folder/', prefix: 'alice-folder/' },
+        { name: 'bob-folder/', prefix: 'bob-folder/' },
+      ];
+      const inside: Record<string, string[]> = {
+        'alice-folder/': ['alice-folder/a.txt'],
+        'bob-folder/': ['bob-folder/b.txt'],
+      };
+      const owners: Record<string, any> = {
+        'alice-folder/a.txt': { metaData: { owner: 'alice' } },
+        'bob-folder/b.txt': { metaData: { owner: 'bob' } },
+      };
+      const out = await access.filterListing(
+        alice,
+        'owner-only',
+        listing,
+        async (k) => owners[k] ?? null,
+        async (prefix) => (inside[prefix] ?? []).map((name) => ({ name })),
+      );
+      expect(out.map((o) => o.name)).toEqual(['alice-folder/']);
+    });
+
     it('treats a failing stat as not owned', async () => {
       const { access } = build();
       const flaky = jest.fn(async (k: string) => {

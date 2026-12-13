@@ -29,6 +29,8 @@ export const RLS_MODE_REFUSAL =
 const CACHE_TTL_MS = 30_000;
 /** `statObject` fan-out width when a listing has to be filtered by owner. */
 const STAT_BATCH = 25;
+/** Most objects looked at per folder when deciding whether a signed-in user may see the folder. */
+const FOLDER_SCAN_LIMIT = 500;
 
 export interface ObjectStat {
   metaData?: Record<string, unknown>;
@@ -358,6 +360,12 @@ export class StorageAccessService {
     mode: StoragePolicyMode | null,
     objects: T[],
     statFn: (key: string) => Promise<ObjectStat | null>,
+    /**
+     * Lists every object under a folder prefix. When given, a signed-in caller sees a folder
+     * in an owner-only bucket only if it holds at least one of their own objects, so other
+     * users' folder names (often their user ids) are not disclosed (#424).
+     */
+    listUnder?: (prefix: string) => Promise<Array<{ name: string }>>,
   ): Promise<T[]> {
     if (mode !== 'owner-only' || isPrivileged(caller)) return objects;
     if (caller.kind !== 'authenticated') return objects.filter((o) => !!o.prefix);
@@ -383,8 +391,41 @@ export class StorageAccessService {
       });
     }
     for (const o of objects) {
-      if (o.prefix || keep.has(o.name)) out.push(o);
+      if (o.prefix) {
+        if (!listUnder || (await this.folderHoldsOwnObject(o.prefix, sub, statFn, listUnder))) out.push(o);
+      } else if (keep.has(o.name)) {
+        out.push(o);
+      }
     }
     return out;
+  }
+
+  /** True when some object under `prefix` is owned by `sub`; scans at most FOLDER_SCAN_LIMIT objects. */
+  private async folderHoldsOwnObject(
+    prefix: string,
+    sub: string,
+    statFn: (key: string) => Promise<ObjectStat | null>,
+    listUnder: (prefix: string) => Promise<Array<{ name: string }>>,
+  ): Promise<boolean> {
+    let inside: Array<{ name: string }>;
+    try {
+      inside = (await listUnder(prefix)).filter((o) => o.name && !o.name.endsWith('/')).slice(0, FOLDER_SCAN_LIMIT);
+    } catch (err: any) {
+      this.logger.debug(`listing under ${prefix} failed while filtering: ${err?.message ?? err}`);
+      return false;
+    }
+    for (let i = 0; i < inside.length; i += STAT_BATCH) {
+      const stats = await Promise.all(
+        inside.slice(i, i + STAT_BATCH).map(async (o) => {
+          try {
+            return await statFn(o.name);
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (stats.some((st) => ownerOf(st) === sub)) return true;
+    }
+    return false;
   }
 }
