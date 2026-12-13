@@ -69,6 +69,7 @@ function build(opts: { dedicated?: boolean } = {}) {
   svc.applyRlsBootstrapOnHost = jest.fn(async () => undefined);
   svc.sharedAdminTarget = () => ({ host: 'postgres', port: 5432, user: 'admin', password: 'x' });
   svc.provisioning = { installDefaultExtensions: jest.fn(async () => void log.push('extensions')) };
+  svc.applyNewRoleTimeouts = jest.fn(async () => undefined);
   svc.provisionReadonlyRole = jest.fn(async () => {
     log.push('readonly');
     return { user: 'kb_user_u1_readonly', password: 'ro' };
@@ -112,6 +113,12 @@ describe('ProjectsService.create — database and authentication side by side (#
     expect(log.indexOf('createRealm')).toBeLessThan(log.indexOf('createDatabase:end'));
     expect(log.indexOf('row')).toBeGreaterThan(log.indexOf('createDatabase:end'));
     expect(project).toMatchObject({ anonKey: 'anon', serviceKey: 'service', dbReadonlyUser: 'kb_user_u1_readonly' });
+  });
+
+  it('sets the session timeouts on the new owner and read-only roles (#450)', async () => {
+    const { svc } = build();
+    await create(svc);
+    expect(svc.applyNewRoleTimeouts).toHaveBeenCalledWith(expect.objectContaining({ host: 'postgres' }), ['kb_user_u1', 'kb_user_u1_readonly']);
   });
 
   it('creates the realm of a new project with the new-project defaults (#439, #445)', async () => {

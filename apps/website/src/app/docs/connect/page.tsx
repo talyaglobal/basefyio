@@ -172,6 +172,14 @@ DIRECT_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode
         If you need session-level features (e.g. <code>SET</code> statements, prepared statements
         across transactions), use the <strong>Direct Connection URI</strong> instead.
       </p>
+      <p>
+        <strong>Session limits.</strong> On projects created from release 5.4.6 on, the project&apos;s database
+        users have <code>statement_timeout = 60s</code> and{" "}
+        <code>idle_in_transaction_session_timeout = 5min</code>: a longer statement is cancelled, and a session
+        left idle inside an open transaction is closed. A session can raise its own limit with{" "}
+        <code>SET statement_timeout = &apos;5min&apos;</code> (or <code>0</code> for none), for example for a long
+        migration. Older projects have no such limit.
+      </p>
 
       {/* ── Password Management ──────────────────────── */}
 

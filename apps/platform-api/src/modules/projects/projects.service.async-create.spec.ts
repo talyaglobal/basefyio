@@ -52,6 +52,7 @@ function build() {
   svc.applyRlsBootstrap = jest.fn(async () => undefined);
   svc.sharedAdminTarget = () => ({ host: 'postgres', port: 5432, user: 'admin', password: 'x' });
   svc.provisioning = { installDefaultExtensions: jest.fn(async () => undefined) };
+  svc.applyNewRoleTimeouts = jest.fn(async () => undefined);
   svc.provisionReadonlyRole = jest.fn(async () => ({ user: 'kb_user_u1_readonly', password: 'ro' }));
   svc.dropDatabase = jest.fn(async (n: string) => void log.push(`dropDatabase:${n}`));
   svc.dropDatabaseUser = jest.fn(async (n: string) => void log.push(`dropDatabaseUser:${n}`));

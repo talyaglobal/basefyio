@@ -12,6 +12,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { NEW_PROJECT_AUTH_CONFIG } from './project-auth-config.service';
+import { roleTimeoutStatements } from './role-timeouts';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Pool } from 'pg';
@@ -582,7 +583,10 @@ export class ProjectsService implements OnApplicationBootstrap {
         // Never throws: a missing extension is reported, not fatal.
         await timer.step('extensions', () => this.provisioning.installDefaultExtensions({ ...adminTarget, dbName }));
       }
-      return timer.step('readonly_role', () => this.provisionReadonlyRole(adminTarget, dbName, dbUser));
+      const companion = await timer.step('readonly_role', () => this.provisionReadonlyRole(adminTarget, dbName, dbUser));
+      // New projects only (#450): roles of existing projects are left as they are.
+      await this.applyNewRoleTimeouts(adminTarget, [dbUser, companion?.user]);
+      return companion;
     });
 
     const authenticationSide = tracked('authentication', async () => {
@@ -3765,6 +3769,26 @@ export class ProjectsService implements OnApplicationBootstrap {
         `Read-only role for "${dbName}" could not be created: ${err?.message || err}`,
       );
       return null;
+    }
+  }
+
+  /**
+   * statement_timeout 60s and idle_in_transaction_session_timeout 5min on a new project's login
+   * roles (#450, see role-timeouts.ts). Never fatal: the project works without them, and
+   * scripts/set-role-timeouts.ts writes whatever is missing.
+   */
+  private async applyNewRoleTimeouts(target: AdminTarget, roles: Array<string | null | undefined>): Promise<void> {
+    const names = roles.filter((r): r is string => !!r);
+    if (!names.length) return;
+    const pool = new Pool({ ...target, database: 'postgres', max: 1, connectionTimeoutMillis: 10_000 });
+    try {
+      for (const role of names) {
+        for (const sql of roleTimeoutStatements(role)) await pool.query(sql);
+      }
+    } catch (err: any) {
+      this.logger.warn(`Session timeouts not set on the roles of a new project (${names.join(', ')}): ${err?.message || err}`);
+    } finally {
+      await pool.end().catch(() => undefined);
     }
   }
 

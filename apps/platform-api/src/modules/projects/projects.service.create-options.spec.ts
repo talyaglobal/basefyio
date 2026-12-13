@@ -84,6 +84,7 @@ function build(
   svc.applyRlsBootstrap = async (db: string, user: string, flags: unknown) => void bootstrap.push({ db, user, flags });
   svc.sharedAdminTarget = () => ({ host: 'postgres', port: 5432, user: 'admin', password: 'x' });
   svc.provisioning = { installDefaultExtensions: async () => undefined };
+  svc.applyNewRoleTimeouts = jest.fn(async () => undefined);
   svc.provisionReadonlyRole = async () => null;
   svc.activity = { append: async () => undefined };
   svc.realtime = { publish: async () => undefined };

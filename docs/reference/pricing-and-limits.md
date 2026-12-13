@@ -56,6 +56,9 @@ files. The project Overview shows both numbers.
 - **Connection.** The host and port on the project's Overview and Connect pages. The host is a
   DNS name of the connection pooler (PgBouncer, port `6432` unless the operator changed it),
   not a fixed IP address: use the name, because the address behind it can change.
+- **Session limits.** Projects created from release 5.4.6 on have `statement_timeout = 60s` and
+  `idle_in_transaction_session_timeout = 5min` on their database users (owner and read-only).
+  A session may change them with `SET`; older projects have no such limit.
 - **Database and file storage against the limit.** The Overview card shows this project's size,
   the organization's total, and the plan's limit. The word *Unlimited* appears only for a plan
   that has no cap.
