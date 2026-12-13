@@ -120,6 +120,21 @@ describe('ProjectRateLimitGuard', () => {
     await expect(g.canActivate(ctx({ ...anonSignup, ip: '8.8.8.8' }).context)).resolves.toBe(true);
   });
 
+  it('never counts the auth health route, so a monitor cannot starve real sign-ins (#453)', async () => {
+    process.env.PROJECT_RATE_LIMIT = 'on';
+    process.env.PROJECT_RATE_LIMIT_AUTH = '2/60';
+    const redis = redisCounting();
+    const g = new ProjectRateLimitGuard(redis as any);
+    const health = { method: 'GET', originalUrl: '/api/auth/v1/health', ip: '9.9.9.9', apiKeyPayload: { projectId: 'p1', role: 'anon' } };
+    for (let i = 0; i < 10; i++) await expect(g.canActivate(ctx(health).context)).resolves.toBe(true);
+    expect(redis.counts.size).toBe(0);
+    // Other auth routes still count and are refused over the budget.
+    const settings = { ...health, originalUrl: '/api/auth/v1/settings' };
+    await g.canActivate(ctx(settings).context);
+    await g.canActivate(ctx(settings).context);
+    await expect(g.canActivate(ctx(settings).context)).rejects.toMatchObject({ status: 429 });
+  });
+
   it('never counts the service key, and lets requests through when Redis fails', async () => {
     process.env.PROJECT_RATE_LIMIT = 'on';
     process.env.PROJECT_RATE_LIMIT_SIGNUP = '1/60';

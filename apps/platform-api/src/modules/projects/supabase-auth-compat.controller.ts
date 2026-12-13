@@ -109,7 +109,7 @@ export class SupabaseAuthCompatController {
   async getUser(@Req() req: Request, @Headers('authorization') authorization?: string) {
     const payload = this.payload(req);
     const token = this.bearer(authorization);
-    if (!token) throw new GoTrueError(401, 'no_authorization', 'This endpoint requires a Bearer token');
+    if (!token) throw new GoTrueError(401, 'no_authorization', 'This endpoint requires a signed-in user\'s access token as the Bearer token; the anon key is not one');
     await this.requireUser(payload, authorization);
     return this.auth.getUser(payload.projectId, token);
   }
@@ -358,7 +358,7 @@ export class SupabaseAuthCompatController {
     }
     const sub = claims?.sub;
     if (typeof sub !== 'string' || !sub) {
-      throw new GoTrueError(401, 'no_authorization', 'This endpoint requires a Bearer token');
+      throw new GoTrueError(401, 'no_authorization', 'This endpoint requires a signed-in user\'s access token as the Bearer token; the anon key is not one');
     }
     const email = claims!.email;
     return { userId: sub, email: typeof email === 'string' ? email : undefined, claims: claims! };

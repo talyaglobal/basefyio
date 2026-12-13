@@ -99,7 +99,7 @@ export function translate(status: number, message: string, code?: string): Trans
     return { status: 403, code: 'not_admin', msg: 'User not allowed' };
   }
   if (status === 403 && /requires a signed-in user|acts on the signed-in user|missing authorization header/i.test(m)) {
-    return { status: 401, code: 'no_authorization', msg: 'This endpoint requires a Bearer token' };
+    return { status: 401, code: 'no_authorization', msg: 'This endpoint requires a signed-in user\'s access token as the Bearer token; the anon key is not one' };
   }
   if (status === 403 && /does not belong to the requested project/i.test(m)) {
     return { status: 401, code: 'no_api_key', msg: 'Invalid API key' };

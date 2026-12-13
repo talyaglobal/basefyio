@@ -61,6 +61,9 @@ export function projectRateRules(env: Record<string, string | undefined> = proce
   return out;
 }
 
+/** Liveness routes of the project auth service; never counted. */
+const HEALTH_PATH = /\/auth\/v1\/health$/;
+
 const SIGNUP = /\/(signup|invite)$/;
 const CREDENTIAL = /\/(signin|token|otp|recover|forgot-password|reset-password|magic-link|reauth|verify|mfa\/challenge|factors\/[^/]+\/(challenge|verify))$/;
 
@@ -96,6 +99,11 @@ export class ProjectRateLimitGuard implements CanActivate {
     const payload = req?.apiKeyPayload as { projectId?: string; role?: string } | undefined;
     // The customer's own servers (service or secret key) are not limited here.
     if (payload?.role === 'service') return true;
+
+    // A health probe is not a client action: monitors poll it often and must not use up the
+    // budget that real sign-in requests from the same address draw on (#453).
+    const probePath = String(req?.originalUrl ?? req?.url ?? '').replace(/\?.*$/, '').replace(/\/+$/, '');
+    if (HEALTH_PATH.test(probePath)) return true;
 
     const projectId = payload?.projectId ?? 'unknown';
     // Express's view behind the trusted proxies (`trust proxy` in main.ts), never a client-chosen hop.

@@ -108,6 +108,18 @@ Source: `apps/platform-api/src/common/filters/all-exceptions.filter.ts`, `main.t
 | 429 | `rate_limited` | One client address exceeded its per-project budget on the data API or the auth routes (only where the operator turned `PROJECT_RATE_LIMIT` on; see configuration.md). Sign-ups and sign-in attempts have small budgets of their own. | Wait `Retry-After` seconds. For bulk work from your own server use the service key, which is not counted. |
 | 503 | `overloaded` | The API process is at its concurrency limit and the wait line is full, or the instance is restarting. | Retry after `Retry-After` (1 s) with jitter; idempotent requests only. |
 
+**Two header families.** Responses can carry two kinds of rate headers, and they count different things (#453):
+
+- `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (and `Retry-After` on a refusal) come from the
+  project limiters: the plan's request rate for the project as a whole, and, where the operator turned
+  `PROJECT_RATE_LIMIT` on, the per-address budget of one project (for example 120 requests per 60 s on the
+  auth routes, with smaller budgets for sign-ups and sign-in attempts).
+- `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` come from the platform-wide limiter on the
+  dashboard API host: 300 requests per 60 seconds per client address, counted across all routes of that host.
+
+`/auth/v1/health` is not counted against the per-address auth budget, so a monitor polling it does not use
+up the sign-in budget of the same address.
+
 A project that went to sleep after a quiet spell is not an error: its first keyed request wakes it
 and is served.
 

@@ -47,7 +47,7 @@ describe('translate', () => {
     [401, 'Invalid API key', undefined, 401, 'no_api_key', 'No API key found in request'],
     [401, 'Invalid or expired access token', undefined, 401, 'bad_jwt', 'invalid JWT: unable to parse or verify signature'],
     [403, 'This route requires the service key and must be called from your server', undefined, 403, 'not_admin', 'User not allowed'],
-    [403, 'This route requires a signed-in user.', undefined, 401, 'no_authorization', 'This endpoint requires a Bearer token'],
+    [403, 'This route requires a signed-in user.', undefined, 401, 'no_authorization', 'This endpoint requires a signed-in user\'s access token as the Bearer token; the anon key is not one'],
     [404, 'Project not found', undefined, 404, 'not_found', 'Project not found'],
     [503, 'Keycloak impersonation is unavailable', undefined, 503, 'unexpected_failure', 'Keycloak impersonation is unavailable'],
   ])('%s "%s" (%s) → %s %s', (status, message, code, wantStatus, wantCode, wantMsg) => {
