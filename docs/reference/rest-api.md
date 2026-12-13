@@ -156,6 +156,17 @@ means `public`. The name must match an exposed schema exactly; anything else ans
   `nosql`, names starting with `_`, `supabase_` or `basefyio`, and the other extension schemas.
 - The basefyio SDK dialect (requests without PostgREST headers) always uses `public`.
 
+### Value formats
+
+By default `numeric` is a string (`"12.50"`), `bigint` a number while it is a safe integer, and
+`date`, `timestamp` and `timestamptz` ISO strings in UTC (`"2026-12-13T00:00:00.000Z"`). A project
+can switch to PostgREST's formats (off by default; Settings → REST value formats, or
+`PATCH /api/projects/:id/rest-value-formats` with `{ "postgrestTypes": true }`, dashboard session,
+team owners and admins; `GET` reads it): `numeric` becomes a JSON number (a value a double cannot hold
+exactly, `NaN` and `Infinity` stay strings), `date` is `"2026-12-13"`, `timestamp`
+`"2026-12-13T10:00:00"` and `timestamptz` `"2026-12-13T10:00:00+00:00"`; arrays of them follow. The
+switch applies to both dialects and takes effect on the next request.
+
 ### Query parameters
 
 | Parameter | Syntax | Notes |

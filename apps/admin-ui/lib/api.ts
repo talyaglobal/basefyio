@@ -1443,6 +1443,16 @@ export const api = {
     tightenDataAccess(projectId: string) {
       return request<{ tightened: boolean }>(`/projects/${projectId}/data-access/tighten`, { method: 'POST' });
     },
+    /** REST answers numeric and date values as PostgREST writes them when on (#442). Off by default. */
+    restValueFormats(projectId: string) {
+      return request<{ postgrestTypes: boolean }>(`/projects/${projectId}/rest-value-formats`);
+    },
+    updateRestValueFormats(projectId: string, postgrestTypes: boolean) {
+      return request<{ postgrestTypes: boolean }>(`/projects/${projectId}/rest-value-formats`, {
+        method: 'PATCH',
+        body: JSON.stringify({ postgrestTypes }),
+      });
+    },
     updateDataAccess(projectId: string, data: Partial<ProjectDataAccess>) {
       return request<ProjectDataAccess>(`/projects/${projectId}/data-access`, {
         method: 'PATCH',

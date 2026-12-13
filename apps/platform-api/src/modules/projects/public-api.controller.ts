@@ -76,7 +76,7 @@ export class PublicApiController {
       }
       // `Prefer: count=none` skips the total, which on a large table costs more than the page (#186).
       const skipCount = /(^|[\s,;])count=none\b/i.test(prefer ?? '');
-      return this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload), skipCount);
+      return this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, false, req), skipCount);
     }
 
     this.assertCompatHeaders(req, accept);
@@ -111,7 +111,7 @@ export class PublicApiController {
   ) {
     const payload = this.getPayload(req);
     if (!this.compat(req)) {
-      return this.publicApi.rpc(payload.projectId, fn, args ?? {}, this.buildCtx(payload));
+      return this.publicApi.rpc(payload.projectId, fn, args ?? {}, this.buildCtx(payload, false, req));
     }
     return this.rpcCompat(req, res, payload, fn, args ?? {}, prefer, accept);
   }
@@ -136,7 +136,7 @@ export class PublicApiController {
       args[k] = Array.isArray(v) ? v[v.length - 1] : v;
     }
     if (!this.compat(req)) {
-      return this.publicApi.rpc(payload.projectId, fn, args, { ...this.buildCtx(payload), readOnly: true });
+      return this.publicApi.rpc(payload.projectId, fn, args, { ...this.buildCtx(payload, false, req), readOnly: true });
     }
     return this.rpcCompat(req, res, payload, fn, args, prefer, accept, true);
   }
@@ -192,7 +192,7 @@ export class PublicApiController {
         table,
         body,
         returnRep,
-        this.buildCtx(payload),
+        this.buildCtx(payload, false, req),
         req.query as Record<string, string>,
         parsePrefer(prefer).resolution,
       );
@@ -230,7 +230,7 @@ export class PublicApiController {
         req.query as Record<string, string>,
         body,
         returnRep,
-        this.buildCtx(payload),
+        this.buildCtx(payload, false, req),
       );
       return this.minimalOr(res, prefer, 204, r);
     }
@@ -263,7 +263,7 @@ export class PublicApiController {
         table,
         req.query as Record<string, string>,
         returnRep,
-        this.buildCtx(payload),
+        this.buildCtx(payload, false, req),
       );
       return this.minimalOr(res, prefer, 204, r);
     }
@@ -296,9 +296,12 @@ export class PublicApiController {
    * The RLS context of a request. A PostgREST request also carries the schema its
    * profile header chose (#264); `assertCompatHeaders` has already refused one that
    * is not exposed. `public` is left implicit, so those requests run exactly as before.
+   * The project's PostgREST value-format switch rides along on every request, compat or not.
    */
   private buildCtx(payload: ApiKeyPayload, compat = false, req?: Request): RlsContext {
     const ctx: RlsContext = { role: payload.dbRole, jwtClaims: payload.jwtClaims, ...(compat ? { compat } : {}) };
+    // Per-project switch (#442), set by DataApiGuard: numeric and date values as PostgREST writes them.
+    if (req && (req as any).restPostgrestTypes === true) ctx.postgrestTypes = true;
     if (compat && req) {
       const choice = this.profile(req);
       if (choice.ok && choice.schema !== 'public') ctx.schema = choice.schema;

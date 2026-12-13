@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { NEW_PROJECT_AUTH_CONFIG } from './project-auth-config.service';
 import { roleTimeoutStatements } from './role-timeouts';
+import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/value-format';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Pool } from 'pg';
@@ -2547,6 +2548,48 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     }
     return restSchemasView(next);
+  }
+
+  /** Settings → API: whether REST answers numeric and date values as PostgREST writes them (#442). */
+  async getRestValueFormats(projectId: string, userId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { id: true, teamId: true, modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    await this.assertTeamMember(project.teamId, userId);
+    return { postgrestTypes: postgrestTypesEnabled(project.modules) };
+  }
+
+  /**
+   * Turns the PostgREST value formats on or off (owners and admins: it changes what every app
+   * reading this project over REST receives). Stored in `modules`, so no column is added; the
+   * API-key cache drops the project on this write, so the next request uses the new format.
+   */
+  async updateRestValueFormats(projectId: string, userId: string, postgrestTypes: unknown) {
+    if (typeof postgrestTypes !== 'boolean') throw new BadRequestException('postgrestTypes must be true or false');
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { id: true, teamId: true, modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const role = await this.assertTeamMember(project.teamId, userId);
+    if (role !== 'OWNER' && role !== 'ADMIN') {
+      throw new ForbiddenException('Only team owners and admins can change the REST value formats');
+    }
+    const before = postgrestTypesEnabled(project.modules);
+    if (before !== postgrestTypes) {
+      const modules = { ...((project.modules as Record<string, unknown> | null) ?? {}) };
+      if (postgrestTypes) modules[REST_POSTGREST_TYPES_KEY] = true;
+      else delete modules[REST_POSTGREST_TYPES_KEY];
+      await this.prisma.project.update({ where: { id: project.id }, data: { modules: modules as any } });
+      await this.activity.append(project.id, {
+        userId,
+        kind: ProjectActivityKind.PROJECT_UPDATED,
+        title: postgrestTypes ? 'REST value formats set to PostgREST' : 'REST value formats set to the default',
+      });
+    }
+    return { postgrestTypes };
   }
 
   async remove(

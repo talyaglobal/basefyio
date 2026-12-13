@@ -328,6 +328,8 @@ export function ProjectSettingsView() {
         onSaved={() => { void refreshProject?.(); }}
       />
 
+      <RestValueFormatsCard projectId={project.id} />
+
       <AiProviderCard projectId={project.id} />
       <NetworkAccessCard projectId={project.id} />
       <CustomDomainsCard projectId={project.id} />
@@ -722,6 +724,67 @@ function cidrEntryProblem(entry: string): string | null {
 }
 
 /** Who may open a direct database connection to this project, and whether it must use TLS. */
+/** #442: numeric and date values in REST answers as PostgREST writes them. Off by default. */
+function RestValueFormatsCard({ projectId }: { projectId: string }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.projects
+      .restValueFormats(projectId)
+      .then((r) => setOn(r.postgrestTypes))
+      .catch(() => setOn(null));
+  }, [projectId]);
+
+  async function change(checked: boolean) {
+    const ok = await confirmDialog({
+      title: checked ? 'Use PostgREST value formats?' : 'Go back to the default value formats?',
+      description:
+        'Every app that reads this project over the REST API receives the new format at once. Check the code that parses numeric and date columns first.',
+      confirmText: checked ? 'Turn on' : 'Turn off',
+    });
+    if (!ok) return;
+    setSaving(true);
+    try {
+      const saved = await api.projects.updateRestValueFormats(projectId, checked);
+      setOn(saved.postgrestTypes);
+      toast.success('REST value formats saved');
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not save REST value formats');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (on === null) return null;
+
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-6" data-tour="project-settings-rest-value-formats">
+      <div>
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          REST value formats
+          {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          When on, the REST API returns <code>numeric</code> as a JSON number and <code>date</code>,{' '}
+          <code>timestamp</code> and <code>timestamptz</code> as the text PostgREST writes (for example{' '}
+          <code>2026-12-13</code> and <code>2026-12-13T10:00:00+00:00</code>). Off keeps the default output.
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="rest-postgrest-types">PostgREST value formats</Label>
+        <Switch
+          id="rest-postgrest-types"
+          checked={on}
+          onCheckedChange={(v) => void change(v)}
+          disabled={saving}
+          aria-label="PostgREST value formats"
+        />
+      </div>
+    </section>
+  );
+}
+
 function NetworkAccessCard({ projectId }: { projectId: string }) {
   const [rule, setRule] = useState<NetworkRestriction | null>(null);
   const [enabled, setEnabled] = useState(false);

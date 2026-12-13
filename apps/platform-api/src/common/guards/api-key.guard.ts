@@ -27,6 +27,7 @@ import { CustomDomainsService } from '../../modules/custom-domains/custom-domain
 import { ApiKeyCacheService, KeyLookup } from './api-key-cache.service';
 import { RedisService } from '../../modules/redis/redis.service';
 import { isRevoked } from '../auth/session-revocation';
+import { postgrestTypesEnabled } from '../../modules/projects/postgrest/value-format';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -39,6 +40,8 @@ const KEY_PROJECT_SELECT = {
   deactivatedAt: true,
   dataApiEnabled: true,
   restExposedSchemas: true,
+  // Per-project switches; the REST API reads `restPostgrestTypes` from it (#442).
+  modules: true,
 } as const;
 
 /** How stale a key's "last used" may get before a request refreshes it. */
@@ -144,6 +147,7 @@ export class ApiKeyGuard implements CanActivate {
       id: project.id,
       dataApiEnabled: project.dataApiEnabled,
       restExposedSchemas: project.restExposedSchemas,
+      restPostgrestTypes: postgrestTypesEnabled(project.modules),
     };
 
     // The service key bypasses RLS, so it must never be accepted from a URL.

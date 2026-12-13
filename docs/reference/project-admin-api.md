@@ -200,6 +200,14 @@ whose channels are all `broadcast:` channels carries no row data and stays allow
 `POST /api/realtime/v1/broadcast`. Streams opened before the switch keep running until they
 reconnect.
 
+### REST value formats
+
+`GET /api/projects/:id/rest-value-formats` (session only, any team member) answers
+`{ postgrestTypes: false }`. `PATCH` with `{ "postgrestTypes": true }` (session only, team owners and
+admins; anything but a boolean is 400) makes the REST API return `numeric` as a JSON number and
+`date` / `timestamp` / `timestamptz` as PostgREST writes them (see the REST API reference, Value
+formats). Off by default; stored as `restPostgrestTypes` in the project's `modules`.
+
 ### Exposed REST schemas
 
 `GET /api/projects/:id/rest-schemas` (session only, any team member) answers

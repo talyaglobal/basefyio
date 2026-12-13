@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { postgrestTypesEnabled } from '../../modules/projects/postgrest/value-format';
 
 export const DATA_API_DISABLED = 'The Data API is disabled for this project';
 
@@ -16,7 +17,7 @@ export const DATA_API_DISABLED = 'The Data API is disabled for this project';
  * read here, as before.
  *
  * Leaves the project's exposed REST schemas on `req.restExposedSchemas` for the
- * PostgREST profile headers.
+ * PostgREST profile headers, and its value-format switch on `req.restPostgrestTypes`.
  */
 @Injectable()
 export class DataApiGuard implements CanActivate {
@@ -27,18 +28,20 @@ export class DataApiGuard implements CanActivate {
     const projectId: unknown = req.apiKeyPayload?.projectId;
     if (typeof projectId !== 'string' || !projectId) throw new ForbiddenException(DATA_API_DISABLED);
     const known = req.apiKeyProject;
-    const row: { dataApiEnabled?: boolean | null; restExposedSchemas?: unknown } | null =
+    const row: { dataApiEnabled?: boolean | null; restExposedSchemas?: unknown; restPostgrestTypes?: boolean; modules?: unknown } | null =
       known && known.id === projectId && typeof known.dataApiEnabled === 'boolean'
         ? known
         : await this.prisma.project.findUnique({
             where: { id: projectId },
-            select: { dataApiEnabled: true, restExposedSchemas: true },
+            select: { dataApiEnabled: true, restExposedSchemas: true, modules: true },
           });
     if (row?.dataApiEnabled === false) throw new ForbiddenException(DATA_API_DISABLED);
     // The schemas a profile header may choose (#264). A copy: the guard's row may
     // be shared with other requests through the key cache. The controller
     // validates them again.
     req.restExposedSchemas = Array.isArray(row?.restExposedSchemas) ? [...row!.restExposedSchemas] : [];
+    // PostgREST value formats (#442), off unless the project turned them on.
+    req.restPostgrestTypes = row?.restPostgrestTypes === true || postgrestTypesEnabled(row?.modules);
     return true;
   }
 }

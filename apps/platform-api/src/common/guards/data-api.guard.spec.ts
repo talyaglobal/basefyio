@@ -33,7 +33,7 @@ describe('DataApiGuard', () => {
     const prisma = {
       project: {
         findUnique: jest.fn(async ({ where, select }: any) => {
-          expect(select).toEqual({ dataApiEnabled: true, restExposedSchemas: true });
+          expect(select).toEqual({ dataApiEnabled: true, restExposedSchemas: true, modules: true });
           return where.id === 'x' ? { dataApiEnabled: true, restExposedSchemas: ['r6s'] } : { dataApiEnabled: true };
         }),
       },
@@ -45,5 +45,31 @@ describe('DataApiGuard', () => {
     const plain: Record<string, unknown> = { apiKeyPayload: { projectId: 'y' } };
     await g.canActivate(context(plain));
     expect(plain.restExposedSchemas).toEqual([]);
+  });
+
+  it('passes the PostgREST value-format switch on, off unless the project set it (#442)', async () => {
+    const prisma = {
+      project: {
+        findUnique: jest.fn(async ({ where }: any) =>
+          where.id === 'on'
+            ? { dataApiEnabled: true, modules: { restPostgrestTypes: true } }
+            : { dataApiEnabled: true, modules: where.id === 'str' ? { restPostgrestTypes: 'yes' } : {} },
+        ),
+      },
+    };
+    const g = new DataApiGuard(prisma as any);
+    for (const [id, want] of [['on', true], ['off', false], ['str', false]] as const) {
+      const req: Record<string, unknown> = { apiKeyPayload: { projectId: id } };
+      await g.canActivate(context(req));
+      expect(req.restPostgrestTypes).toBe(want);
+    }
+    // From the key guard's copy of the row, without a second read.
+    const req: Record<string, unknown> = {
+      apiKeyPayload: { projectId: 'k' },
+      apiKeyProject: { id: 'k', dataApiEnabled: true, restExposedSchemas: [], restPostgrestTypes: true },
+    };
+    await g.canActivate(context(req));
+    expect(req.restPostgrestTypes).toBe(true);
+    expect(prisma.project.findUnique).toHaveBeenCalledTimes(3);
   });
 });

@@ -16,6 +16,7 @@ export interface KeyProject {
   deactivatedAt?: Date | null;
   dataApiEnabled?: boolean | null;
   restExposedSchemas?: unknown;
+  modules?: unknown;
 }
 
 /** What one API key resolves to: its project (null = unknown or revoked key) and, for a secret key, the key row. */

@@ -32,6 +32,7 @@ import {
   pgToPostgrest,
   postgrestBody,
 } from './postgrest/errors';
+import { postgrestTypeParsers } from './postgrest/value-format';
 
 /**
  * A bigint (int8) arrives as a number while it is a safe integer, as it already
@@ -71,6 +72,12 @@ export interface RlsContext {
    * `Content-Profile`, #264), never straight from a header.
    */
   schema?: string;
+  /**
+   * The project's "PostgREST value formats" switch is on (#442): numeric as a JSON number,
+   * date / timestamp / timestamptz as the text PostgREST writes. Off (absent) keeps the
+   * long-standing output.
+   */
+  postgrestTypes?: boolean;
 }
 
 /** How a PostgREST client wants a read answered. */
@@ -1110,7 +1117,7 @@ export class PublicApiService {
     ctx: RlsContext,
     fn: (client: PoolClient) => Promise<T>,
   ): Promise<T> {
-    const pool = await this.getPool(projectId);
+    const pool = await this.getPool(projectId, ctx.postgrestTypes === true);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -1204,8 +1211,10 @@ export class PublicApiService {
     return `"${safe}"`;
   }
 
-  private async getPool(projectId: string): Promise<Pool> {
-    const cached = this.poolCache.get(projectId);
+  private async getPool(projectId: string, postgrestTypes = false): Promise<Pool> {
+    // The switch changes the pool's type parsers, so each format has its own pool.
+    const cacheKey = postgrestTypes ? `${projectId}:postgrest-types` : projectId;
+    const cached = this.poolCache.get(cacheKey);
     if (cached) {
       cached.lastUsed = Date.now();
       return cached.pool;
@@ -1227,12 +1236,12 @@ export class PublicApiService {
       password: project.dbPassword,
       database: project.dbName,
       statement_timeout: 15_000,
-      types: bigintAsNumber as any,
+      types: (postgrestTypes ? postgrestTypeParsers : bigintAsNumber) as any,
       max: 5,
       idleTimeoutMillis: 30_000,
     });
 
-    this.poolCache.set(projectId, { pool, lastUsed: Date.now() });
+    this.poolCache.set(cacheKey, { pool, lastUsed: Date.now() });
     return pool;
   }
 }

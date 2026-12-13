@@ -372,6 +372,26 @@ export class ProjectsController {
     return this.projectsService.updateRestSchemas(id, user.sub, body.exposedSchemas);
   }
 
+  /**
+   * Settings → API: numeric and date values in REST answers as PostgREST writes them (#442).
+   * Off by default. Dashboard session only, like the exposed schemas.
+   */
+  @JwtOnly()
+  @Get(':id/rest-value-formats')
+  async getRestValueFormats(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.projectsService.getRestValueFormats(id, user.sub);
+  }
+
+  @JwtOnly()
+  @Patch(':id/rest-value-formats')
+  async updateRestValueFormats(
+    @Param('id') id: string,
+    @Body('postgrestTypes') postgrestTypes: unknown,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.projectsService.updateRestValueFormats(id, user.sub, postgrestTypes);
+  }
+
   @Scopes('settings:write')
   @Patch(':id/max-rows')
   async setMaxRowsPerTable(

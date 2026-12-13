@@ -214,6 +214,14 @@ const { data } = await supabase.schema('r6s').from('items').select('*')`}</code>
         <code>information_schema</code>, <code>auth</code>, <code>storage</code>, <code>extensions</code>, …) cannot be exposed.
         Realtime events are sent for <code>public</code> tables only.
       </p>
+      <p>
+        <strong>Value formats.</strong> By default <code>numeric</code> comes back as a string and <code>date</code> /{' '}
+        <code>timestamp</code> / <code>timestamptz</code> as ISO strings in UTC. Turn on{' '}
+        <strong>Settings → REST value formats</strong> (or <code>PATCH /api/projects/:id/rest-value-formats</code> with{' '}
+        <code>{`{ "postgrestTypes": true }`}</code>) to get PostgREST&apos;s formats: <code>numeric</code> as a JSON number,{' '}
+        <code>&quot;2026-12-13&quot;</code> for a date and <code>&quot;2026-12-13T10:00:00+00:00&quot;</code> for a timestamptz.
+        It is off by default, so existing apps see no change.
+      </p>
 
       {/* ── SDK Auth ────────────────────────────────── */}
       <h2>SDK Auth Endpoints</h2>
