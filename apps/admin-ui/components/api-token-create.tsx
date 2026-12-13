@@ -199,16 +199,23 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                   auth users, and runs read-only SQL. Nothing that can change data.
                 </p>
               </div>
-              <Button
-                type="button"
-                size="sm"
-                variant={mcpPresetOn ? 'default' : 'outline'}
-                onClick={applyMcpPreset}
-                className="shrink-0"
-              >
-                {mcpPresetOn ? <Check className="mr-1 h-3.5 w-3.5" /> : null}
-                {mcpPresetOn ? 'Preset applied' : 'Use preset'}
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={mcpPresetOn ? 'default' : 'outline'}
+                  onClick={applyMcpPreset}
+                  disabled={mcpPresetOn}
+                >
+                  {mcpPresetOn ? <Check className="mr-1 h-3.5 w-3.5" /> : null}
+                  {mcpPresetOn ? 'Preset applied' : 'Use preset'}
+                </Button>
+                {mcpPresetOn && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setScopes(new Set())}>
+                    Clear
+                  </Button>
+                )}
+              </div>
             </div>
           )}
 

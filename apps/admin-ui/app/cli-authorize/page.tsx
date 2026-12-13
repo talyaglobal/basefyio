@@ -26,6 +26,7 @@ function CliAuthorizeContent() {
   const [port, setPort] = useState<number | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [actionLoading, setActionLoading] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
     // If not authenticated, redirect to login and come back here afterward
@@ -43,6 +44,7 @@ function CliAuthorizeContent() {
       .then((data) => {
         setPort(data.port);
         setStatus('ready');
+        api.auth.getProfile().then((p) => setEmail(p.email ?? null)).catch(() => {});
       })
       .catch(() => {
         // Any failure (expired token, invalid/expired cli_state, network
@@ -77,11 +79,16 @@ function CliAuthorizeContent() {
         window.location.href = offlineUrl;
         return;
       }
-      window.location.href = `http://127.0.0.1:${loopbackPort}/callback?code=${encodeURIComponent(exchangeCode)}`;
+      window.location.href = `http://127.0.0.1:${loopbackPort}/callback?code=${encodeURIComponent(exchangeCode)}${email ? `&email=${encodeURIComponent(email)}` : ''}`;
     } catch {
       setActionLoading(false);
       setStatus('error');
     }
+  }
+
+  function handleSwitchAccount() {
+    clearTokens();
+    window.location.assign(`/login?cli_state=${encodeURIComponent(cliState ?? '')}`);
   }
 
   function handleDeny() {
@@ -127,6 +134,21 @@ function CliAuthorizeContent() {
             </p>
           </div>
         </div>
+
+        {email && (
+          <p className="text-center text-sm">
+            Signed in as <span className="font-medium">{email}</span>
+            <br />
+            <button
+              type="button"
+              onClick={handleSwitchAccount}
+              disabled={actionLoading}
+              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              Not you? Switch account
+            </button>
+          </p>
+        )}
 
         {/* Permissions list */}
         <ul className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">

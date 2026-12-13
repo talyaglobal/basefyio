@@ -58,7 +58,9 @@ export default function McpDocs() {
       <h2>1. Create a token</h2>
       <p>
         In the dashboard open <strong>Account → API Tokens</strong> and choose{" "}
-        <strong>Connect an AI agent</strong>, or <strong>Create Token</strong> for a blank form. Turn on
+        <strong>Connect an AI agent</strong> (the button is on the token list page only), or{" "}
+        <strong>Create Token</strong> for a blank form, where the <strong>Use preset</strong> button on the
+        MCP (read-only) card does the same. Turn on
         only the permissions the agent needs. The <strong>MCP (read-only)</strong> preset selects the read
         permissions for teams, projects, schema, data, SQL, storage and auth users, and nothing that can
         change data. It leaves out <code>secrets:read</code>, so <code>list_s3_keys</code> and{" "}
@@ -73,6 +75,19 @@ export default function McpDocs() {
       </p>
       <pre><code>{`# .env (keep it out of version control)
 BASEFYIO_MCP_TOKEN=bf_pat_...`}</code></pre>
+      <p>
+        On Windows set it for the current session instead (<code>export</code> and{" "}
+        <code>{"${VAR}"}</code> do not work in cmd):
+      </p>
+      <pre><code>{`# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...`}</code></pre>
+      <p>
+        If the client keeps the literal text <code>{"${BASEFYIO_MCP_TOKEN}"}</code> in its config (cmd
+        does), pass the real token in the header yourself and keep that file out of version control.
+      </p>
 
       <h2>3. Add the server to your client</h2>
       <h3>Claude Code</h3>

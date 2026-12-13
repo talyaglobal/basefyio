@@ -55,7 +55,7 @@ function readCliVersion(): string {
  * block window.close() on tabs the script didn't open, so the countdown only
  * ever produced a dead "Close tab" button. The user closes the tab manually.
  */
-function successHtml(): string {
+function successHtml(email: string | null): string {
   const cliVersion = readCliVersion();
   const machine = escapeHtml(
     [
@@ -80,6 +80,7 @@ function successHtml(): string {
     minute: '2-digit',
     hour12: true,
   });
+  const account = email ? escapeHtml(email) : '';
   const when = escapeHtml(`${datePart} at ${timePart}`);
 
   return `<!DOCTYPE html>
@@ -92,7 +93,7 @@ function successHtml(): string {
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
-      margin: 0; padding: 24px;
+      margin: 0; padding: 24px; text-align: center;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
       color: #000; background: #fff;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -130,6 +131,7 @@ function successHtml(): string {
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
       <div><span class="strong">basefyio CLI</span> <span class="muted">${machine}</span></div>
     </div>
+    ${account ? `<div class="row"><div>Account: <span class="strong">${account}</span></div></div>` : ''}
     <div class="row">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
       <div>${when}</div>
@@ -265,7 +267,7 @@ export function startBrowserLogin(): BrowserLoginHandle {
     }
 
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(successHtml());
+    res.end(successHtml(url.searchParams.get('email')?.slice(0, 254) ?? null));
     server.close();
     resolveResult({ exchangeCode: codeParam, nonce, port: actualPort });
   });
