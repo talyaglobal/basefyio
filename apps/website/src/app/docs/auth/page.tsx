@@ -147,8 +147,9 @@ await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@ex
       <p>
         <code>signOut()</code> ends the session on the server too: the refresh token is revoked, so it cannot
         mint new tokens. <code>{`{ scope: 'others' }`}</code> signs out every other device,{" "}
-        <code>{`{ scope: 'global' }`}</code> every session including this one. The local session is cleared even
-        when the server cannot be reached.
+        <code>{`{ scope: 'global' }`}</code> every session including this one. The access tokens of the sessions that
+        end are refused by the REST API and realtime right away, not only when they expire. The local session is
+        cleared even when the server cannot be reached.
       </p>
       <pre><code>{`await bf.auth.signOut()
 await bf.auth.signOut({ scope: 'others' })`}</code></pre>

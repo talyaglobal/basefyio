@@ -25,6 +25,8 @@ import { hashSecretKey, isSecretKey } from '../utils/secret-keys';
 import { MauTracker } from '../../modules/billing/mau-tracker.service';
 import { CustomDomainsService } from '../../modules/custom-domains/custom-domains.service';
 import { ApiKeyCacheService, KeyLookup } from './api-key-cache.service';
+import { RedisService } from '../../modules/redis/redis.service';
+import { isRevoked } from '../auth/session-revocation';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -73,7 +75,20 @@ export class ApiKeyGuard implements CanActivate {
     @Optional() private readonly customDomains?: CustomDomainsService,
     // Per-replica key cache (API_KEY_CACHE); without it every request reads the database.
     @Optional() private readonly keyCache?: ApiKeyCacheService,
+    // Sessions ended by sign-out (#445); without Redis a token stays valid until it expires.
+    @Optional() private readonly redis?: RedisService,
   ) {}
+
+  /** A token of a signed-out session. A Redis failure admits it, as before revocation existed. */
+  private async tokenRevoked(realm: string, claims: Record<string, unknown>): Promise<boolean> {
+    if (!this.redis) return false;
+    try {
+      return await isRevoked(this.redis.durable(), realm, claims);
+    } catch (err: any) {
+      this.logger.warn(`Session revocation check skipped: ${err?.message ?? err}`);
+      return false;
+    }
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
@@ -163,7 +178,9 @@ export class ApiKeyGuard implements CanActivate {
             jwtClaims: undefined,
           });
         }
-        const claims = await this.verifyProjectJwt(token, project.keycloakRealm);
+        const verified = await this.verifyProjectJwt(token, project.keycloakRealm);
+        // A token of a session the user signed out of is refused like an expired one (#445).
+        const claims = verified && !(await this.tokenRevoked(project.keycloakRealm, verified)) ? verified : null;
         if (claims) {
           // Keycloak tokens carry no `role` claim (an anonymous session's
           // neither), so auth.jwt() ->> 'role' read NULL where policies

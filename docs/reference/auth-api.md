@@ -273,7 +273,13 @@ address", or `trustEmail: false` in `PUT /api/projects/:projectId/auth/providers
 
 ### Signing out of the browser session
 
-`POST signout` ends the session's tokens on the server. A social sign-in also leaves a
+`POST signout` ends the session's tokens on the server. When the request carries the user's access
+token (`scope: "local"` without a refresh token, `others` or `global`), the access tokens of the
+sessions it ends are refused at once on the REST API and for new realtime streams (401
+`Invalid or expired access token`) instead of working until they expire; after `global`, every access
+token the user held before the sign-out is refused, and tokens from a new sign-in work. Revoking a
+session or signing a user out from the dashboard does the same. A sign-out with only a refresh token
+ends that session in the auth service; its current access token then expires on its own. A social sign-in also leaves a
 sign-in session in the browser; to end that too, ask for a sign-out URL and send the browser
 there:
 

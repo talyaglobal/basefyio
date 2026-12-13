@@ -31,6 +31,7 @@ import { ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { resolveOAuthRedirect } from './oauth-redirect.util';
 import { GoTrueError } from './supabase-auth-compat.filter';
+import { RevocationStore, revokeSessions, revokeUser } from '../../common/auth/session-revocation';
 import {
   GoTrueFactor,
   GoTrueLinkType,
@@ -134,6 +135,15 @@ export class SupabaseAuthCompatService {
     private readonly verifier: ProjectJwtVerifier,
     private readonly importedPasswords: ImportedPasswordService,
   ) {}
+
+  /** Records what a sign-out ended, so the REST API refuses its tokens too (#445). Never fails the sign-out. */
+  private async recordRevocation(write: (store: RevocationStore) => Promise<void>): Promise<void> {
+    try {
+      await write(this.redis.durable());
+    } catch (err: any) {
+      this.logger.warn(`Could not record a signed-out session: ${err?.message ?? err}`);
+    }
+  }
 
   // ── Keys ────────────────────────────────────────────────────────────────
 
@@ -428,13 +438,20 @@ export class SupabaseAuthCompatService {
     try {
       if (scope === 'local' && sid) {
         await this.keycloak.revokeUserSession(realm, sid);
+        await this.recordRevocation((store) => revokeSessions(store, realm, [sid]));
       } else if (scope === 'others') {
         const sessions = await this.keycloak.listUserSessions(realm, sub);
+        const ended: string[] = [];
         for (const s of sessions) {
-          if (s.id && s.id !== sid) await this.keycloak.revokeUserSession(realm, s.id).catch(() => undefined);
+          if (s.id && s.id !== sid) {
+            await this.keycloak.revokeUserSession(realm, s.id).catch(() => undefined);
+            ended.push(s.id);
+          }
         }
+        await this.recordRevocation((store) => revokeSessions(store, realm, ended));
       } else {
         await this.keycloak.logoutAllUserSessions(realm, sub);
+        await this.recordRevocation((store) => revokeUser(store, realm, sub));
       }
     } catch (err: any) {
       // The client forgets the session either way; a failure here only leaves a Keycloak

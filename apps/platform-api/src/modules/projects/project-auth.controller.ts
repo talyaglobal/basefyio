@@ -43,6 +43,8 @@ import {
 import { assertPolicyBody } from './project-auth-limits';
 import { classifyKeycloakUserError } from './project-signup-validation';
 import { ProjectAuthUsersService } from './project-auth-users.service';
+import { RedisService } from '../redis/redis.service';
+import { RevocationStore, revokeSessions, revokeUser } from '../../common/auth/session-revocation';
 
 const logger = new Logger('ProjectAuth');
 
@@ -200,7 +202,14 @@ export class ProjectAuthController {
     private readonly mfa: ProjectMfaService,
     private readonly passkeys?: ProjectPasskeyService,
     @Optional() private readonly authUsers?: ProjectAuthUsersService,
+    // Ended sessions are recorded so their access tokens stop working on the REST API (#445).
+    @Optional() private readonly redis?: RedisService,
   ) {}
+
+  private async recordRevocation(write: (store: RevocationStore) => Promise<void>): Promise<void> {
+    if (!this.redis) return;
+    await write(this.redis.durable()).catch(() => undefined);
+  }
 
   private usersTable(): ProjectAuthUsersService {
     if (!this.authUsers) throw new BadRequestException('The auth.users table is not available');
@@ -311,6 +320,7 @@ export class ProjectAuthController {
   ) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     const result = await this.keycloak.revokeUserSession(project.keycloakRealm, sessionId);
+    await this.recordRevocation((store) => revokeSessions(store, project.keycloakRealm, [sessionId]));
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.AUTH_USER_UPDATED,
@@ -328,6 +338,7 @@ export class ProjectAuthController {
   ) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     const result = await this.keycloak.logoutAllUserSessions(project.keycloakRealm, userId);
+    await this.recordRevocation((store) => revokeUser(store, project.keycloakRealm, userId));
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.AUTH_USER_UPDATED,
@@ -386,6 +397,7 @@ export class ProjectAuthController {
   ) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     const result = await this.keycloak.revokeUserSession(project.keycloakRealm, sessionId);
+    await this.recordRevocation((store) => revokeSessions(store, project.keycloakRealm, [sessionId]));
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.AUTH_USER_UPDATED,
