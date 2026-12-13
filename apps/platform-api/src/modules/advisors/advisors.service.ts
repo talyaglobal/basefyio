@@ -3,8 +3,12 @@ import type { PoolClient } from 'pg';
 import { ProjectDatabaseService } from '../projects/project-database.service';
 import { StorageService } from '../storage/storage.service';
 import { StorageAccessService } from '../storage/storage-access.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import {
   ADVISOR_RULES,
+  AUTH_BRUTE_FORCE_DISABLED,
+  authPolicyFindings,
   PRIVATE_BUCKET_NO_RULE,
   privateBucketFindings,
   AdvisorCategory,
@@ -42,7 +46,33 @@ export class AdvisorsService {
     private readonly db: ProjectDatabaseService,
     @Optional() private readonly storage?: StorageService,
     @Optional() private readonly storageAccess?: StorageAccessService,
+    @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly keycloak?: KeycloakAdminService,
   ) {}
+
+  /** Platform-side check (#439): sign-in without brute-force protection. Never fails the scan. */
+  async withAuthFindings(projectId: string, report: AdvisorReport): Promise<AdvisorReport> {
+    if (!this.prisma || !this.keycloak) return report;
+    try {
+      const project = await this.prisma.project.findUnique({
+        where: { id: projectId },
+        select: { keycloakRealm: true },
+      });
+      if (!project?.keycloakRealm) return report;
+      const extra = authPolicyFindings(await this.keycloak.getRealmPolicies(project.keycloakRealm));
+      if (!extra.length) return report;
+      const findings = sortFindings([...report.findings, ...extra]);
+      return { ...report, findings, counts: countFindings(findings) };
+    } catch (e: any) {
+      return {
+        ...report,
+        skippedRules: [
+          ...report.skippedRules,
+          { ruleId: AUTH_BRUTE_FORCE_DISABLED, reason: String(e?.message ?? 'failed').slice(0, 200) },
+        ],
+      };
+    }
+  }
 
   /** Platform-side check (#320): private buckets with no access rule. Never fails the scan. */
   async withStorageFindings(projectId: string, userId: string, report: AdvisorReport): Promise<AdvisorReport> {
@@ -81,6 +111,7 @@ export class AdvisorsService {
       // withProjectDb checks that the project is active and the user is on its team.
       report = await this.db.withProjectDb(projectId, userId, (client) => runRules(client, ADVISOR_RULES));
       report = await this.withStorageFindings(projectId, userId, report);
+      report = await this.withAuthFindings(projectId, report);
       this.cache.set(key, { at: Date.now(), report });
       this.evictStale();
       if (report.skippedRules.length) {

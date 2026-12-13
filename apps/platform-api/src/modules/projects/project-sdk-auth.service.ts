@@ -67,6 +67,22 @@ export type OAuthCallbackResult =
 /** The `provider` value of a passkey sign-in on the hosted login (no identity provider). */
 export const PASSKEY_SIGNIN = 'passkey';
 
+/**
+ * The social providers the project owner switches on and off in Auth > Providers. Turning one
+ * off removes it from the realm, so a sign-in that still named it opened the realm's own login
+ * page (#441). Any other name is left to Keycloak as before.
+ */
+export const SWITCHABLE_OAUTH_PROVIDERS = [
+  'google', 'microsoft', 'apple', 'github', 'gitlab', 'linkedin', 'facebook', 'twitter',
+] as const;
+
+export function oauthProviderDisabled(provider: string, cfg: Record<string, unknown> | null | undefined): boolean {
+  if (!(SWITCHABLE_OAUTH_PROVIDERS as readonly string[]).includes(provider)) return false;
+  return cfg?.[`${provider}Enabled`] !== true;
+}
+
+export const OAUTH_PROVIDER_DISABLED_MESSAGE = 'Unsupported provider: provider is not enabled';
+
 const SUBJECT_FIELDS: Record<EmailType, string> = {
   verify: 'verifyEmailSubject',
   reset: 'resetPasswordSubject',
@@ -277,7 +293,7 @@ export class ProjectSdkAuthService {
   }
 
   /** Best effort: a Redis hiccup never fails a sign-in that Keycloak accepted. */
-  private clearFailedSignins(projectId: string, email: string): void {
+  clearFailedSignins(projectId: string, email: string): void {
     try {
       Promise.resolve(this.redis.del(this.failedSigninKey(projectId, email))).catch(() => undefined);
     } catch {
@@ -293,7 +309,11 @@ export class ProjectSdkAuthService {
    * the 429 does not reveal which addresses have accounts, an address without
    * an account gets the same 429 after as many failures (counted here).
    */
-  private async throwIfLockedOut(projectId: string, realm: string, email: string): Promise<void> {
+  /**
+   * Public for the GoTrue facade's `/token`, so both sign-in routes answer a locked account the
+   * same way (#439).
+   */
+  async throwIfLockedOut(projectId: string, realm: string, email: string): Promise<void> {
     let locked = false;
     let waitSeconds = 60;
     try {
@@ -787,6 +807,12 @@ export class ProjectSdkAuthService {
       const cfg = (await this.authConfig.getRaw(projectId)) as { passkeyEnabled?: boolean };
       if (cfg?.passkeyEnabled !== true) {
         throw new BadRequestException('Passkeys are off for this project. The project owner can turn them on in Auth settings.');
+      }
+    }
+    if (!isPasskey) {
+      const cfg = (await this.authConfig.getRaw(projectId)) as Record<string, unknown>;
+      if (oauthProviderDisabled(provider, cfg)) {
+        throw new BadRequestException({ message: OAUTH_PROVIDER_DISABLED_MESSAGE, code: 'provider_disabled' });
       }
     }
     // The only Keycloak URL in this service that a browser opens, so the only

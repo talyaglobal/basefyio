@@ -113,6 +113,11 @@ export function translate(status: number, message: string, code?: string): Trans
   if (status === 404 && /user not found/i.test(m)) {
     return { status: 404, code: 'user_not_found', msg: 'User not found' };
   }
+  if (status === 429) {
+    // GoTrue has one name for every limit; the platform's own codes (too_many_attempts,
+    // rate_limited) would be unknown to supabase-js.
+    return { status, code: 'over_request_rate_limit', msg: m || 'Too many requests' };
+  }
   if (status >= 500) {
     return { status, code: code ?? 'unexpected_failure', msg: m || 'Unexpected failure' };
   }
@@ -145,6 +150,14 @@ export class GoTrueExceptionFilter implements ExceptionFilter {
       this.logger.warn(`${t.status} ${t.code}: ${t.msg}`);
     }
 
+    // A lockout knows when to retry (#439); say so the way any HTTP client understands.
+    if (t.status === 429 && exception instanceof HttpException) {
+      const res = exception.getResponse() as any;
+      const retryAfter = res && typeof res === 'object' ? res.details?.retryAfterSeconds : undefined;
+      if (typeof retryAfter === 'number' && retryAfter > 0) {
+        response.setHeader('Retry-After', String(Math.ceil(retryAfter)));
+      }
+    }
     response.setHeader('X-Supabase-Api-Version', '2024-01-01');
     response.status(t.status).json({
       code: t.code,
