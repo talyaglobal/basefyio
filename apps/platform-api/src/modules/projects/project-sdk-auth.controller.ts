@@ -544,6 +544,12 @@ export class ProjectSdkAuthController {
   private mfaActor(payload: ApiKeyPayload, challengeId?: string) {
     const sub = payload.jwtClaims?.sub;
     if (typeof sub === 'string' && sub) {
+      const anon = payload.jwtClaims?.is_anonymous;
+      if (anon === true || anon === 'true') {
+        throw new ForbiddenException(
+          'Anonymous users cannot enroll multi-factor authentication; upgrade the account first.',
+        );
+      }
       const email = payload.jwtClaims?.email;
       return { userId: sub, email: typeof email === 'string' ? email : undefined };
     }
