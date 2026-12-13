@@ -32,6 +32,15 @@ const READ_AS_TEXT = [
   'time',
   'interval',
   'bytea',
+  // json and jsonb come back parsed, so a JSON string such as "true" or "123"
+  // could no longer be told from the boolean or the number; their text form is
+  // exactly the JSON Postgres stored (#418).
+  'json',
+  'jsonb',
+  // Arrays come back as JavaScript arrays, which have no faithful way back into
+  // an array literal (jsonb[] elements, quotes, NULLs, more dimensions). Their
+  // text form is the literal itself (#418).
+  'array',
 ];
 
 export function readsAsText(dataType: string | undefined): boolean {

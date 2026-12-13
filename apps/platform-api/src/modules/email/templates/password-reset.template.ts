@@ -1,4 +1,4 @@
-import { baseLayout } from './base.template';
+import { baseLayout, ctaButton } from './base.template';
 
 interface PasswordResetData {
   username: string;
@@ -41,7 +41,7 @@ export function passwordResetTemplate(data: PasswordResetData): string {
       </div>
 
       <div class="cta-wrapper" style="text-align: center;">
-        <a href="${data.setPasswordUrl}" class="cta-button" style="margin-bottom: 12px;">Set New Password</a>
+        ${ctaButton(data.setPasswordUrl, 'Set New Password')}
         <div style="margin-top: 12px;">
           <a href="${data.loginUrl}" style="font-size: 14px; color: #2563eb; text-decoration: none;">
             Or sign in with temporary password &rarr;

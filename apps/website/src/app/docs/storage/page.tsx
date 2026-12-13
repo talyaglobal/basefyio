@@ -121,9 +121,16 @@ const { data, error } = await bucket.upload(
       <blockquote>
         A single upload request accepts files up to 500&nbsp;MB by default (a self-hosted install can change
         this with <code>STORAGE_MAX_UPLOAD_MB</code>); a larger file is refused with 413. For bigger files, use
-        <code> uploadResumable()</code>, which sends them in chunks. For folders, see the dashboard&apos;s
+        <code> uploadResumable()</code>, which sends them in chunks and continues from the last chunk the
+        server stored after a dropped connection. For folders, see the dashboard&apos;s
         <strong> Upload folder</strong> action below.
       </blockquote>
+      <p className="text-sm">
+        The TUS protocol endpoint (<code>/storage/v1/upload/resumable</code>) and the S3 path under{" "}
+        <code>/storage/v1/s3</code> are not offered: use <code>uploadResumable()</code> for resumable
+        uploads, or an <a href="#s3-access-keys">S3 access key</a> against the storage host, which accepts
+        S3 multipart uploads.
+      </p>
 
       {/* ── List ────────────────────────────────────── */}
       <h2>Listing files &amp; folders</h2>

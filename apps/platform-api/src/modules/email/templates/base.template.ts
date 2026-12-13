@@ -6,6 +6,30 @@ function betaBadge(): string {
   return `<span class="beta" style="display: inline-block; vertical-align: middle; margin-left: 8px; background: rgba(59, 130, 246, 0.15); color: #1e40af; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px; letter-spacing: 0.4px;">${RELEASE_LABEL}</span>`;
 }
 
+/**
+ * A button every mail client draws as a button (#311): a table cell with its own
+ * colour, a VML shape for Outlook on Windows, and inline styles, since some clients
+ * drop the <style> block that `.cta-button` lives in. `url` and `label` are trusted.
+ */
+export function ctaButton(url: string, label: string): string {
+  return `
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 32px auto;">
+        <tr>
+          <td align="center" bgcolor="#2563eb" style="border-radius: 10px;">
+            <!--[if mso]>
+            <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:48px;v-text-anchor:middle;width:260px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
+              <w:anchorlock/>
+              <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:bold;">${label}</center>
+            </v:roundrect>
+            <![endif]-->
+            <!--[if !mso]><!-->
+            <a href="${url}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">${label}</a>
+            <!--<![endif]-->
+          </td>
+        </tr>
+      </table>`;
+}
+
 /** `footerExtra`: trusted HTML added under the copyright line (e.g. an unsubscribe link). */
 export function baseLayout(content: string, footerExtra = ''): string {
   return `

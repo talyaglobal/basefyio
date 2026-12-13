@@ -9,6 +9,7 @@ jest.mock('resend', () => ({
 import { EmailService } from './email.service';
 import { escapeHtml, htmlToText } from './html-to-text';
 import { inviteTemplate } from './templates/invite.template';
+import { forgotPasswordTemplate } from './templates/forgot-password.template';
 
 /** #302 (invitations in spam) and #311 (a reset mail that never came). */
 function service() {
@@ -77,5 +78,16 @@ describe('forgot password on a Google or GitHub account (#311)', () => {
     expect(sent.subject).toBe('How you sign in to basefyio');
     expect(sent.text).toContain('Your account was created with GitHub');
     expect(sent.text).toContain('(https://app.example.test/login)');
+  });
+});
+
+describe('reset mail button (#311)', () => {
+  it('draws the reset link as a bulletproof button with inline styles and an Outlook shape', () => {
+    const html: string = forgotPasswordTemplate({ displayName: 'Ana', resetUrl: 'https://app.example.test/reset?t=1', expiresInMinutes: 30 });
+    expect(html).toContain('bgcolor="#2563eb"');
+    expect(html).toContain('<v:roundrect');
+    expect(html).toMatch(/<a href="https:\/\/app\.example\.test\/reset\?t=1" target="_blank" style="display: inline-block; background-color: #2563eb;[^"]*">Reset Password<\/a>/);
+    expect(html).not.toContain('class="cta-button"');
+    expect(htmlToText(html)).toContain('Reset Password (https://app.example.test/reset?t=1)');
   });
 });

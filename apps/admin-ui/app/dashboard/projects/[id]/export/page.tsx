@@ -366,6 +366,11 @@ export default function ProjectExportPage() {
           )}
           {starting ? 'Starting...' : 'Start Export'}
         </Button>
+        <p className="text-xs text-muted-foreground">
+          The export window shows its progress and a Download ZIP button when the archive is
+          ready. The finished archive is also listed under Cloud Backups &amp; Restore below, where
+          you can download it again later.
+        </p>
       </section>
 
       {queuedExports.length > 0 && (

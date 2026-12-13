@@ -1,5 +1,6 @@
 import {
   DEFAULT_INFRA_COST_CONFIG,
+  actualMonthlyBillUsd,
   HOURS_PER_MONTH,
   describePeriod,
   mergeInfraCostConfig,
@@ -167,6 +168,33 @@ describe('mergeInfraCostConfig', () => {
     expect(m.computeTiers).toEqual(DEFAULT_INFRA_COST_CONFIG.computeTiers);
     const kept = mergeInfraCostConfig({ computeTiers: [{ name: ' Nano ', vcpu: 0.1, memoryGb: 0.25 }] });
     expect(kept.computeTiers).toEqual([{ name: 'Nano', vcpu: 0.1, memoryGb: 0.25 }]);
+  });
+
+  // #305: the bill is more than one host (more nodes, load balancer, off-site storage).
+  it('keeps valid extra bill items and counts them in the actual monthly bill', () => {
+    const m = mergeInfraCostConfig({
+      server: { monthlyCostUsd: 20, volumeGb: 100 },
+      diskUsdPerGbMonth: 0.05,
+      extraMonthlyCosts: [
+        { label: ' Worker node ', monthlyCostUsd: 30 },
+        { label: 'Load balancer', monthlyCostUsd: 6.5 },
+        { label: '', monthlyCostUsd: 99 },
+        { label: 'Negative', monthlyCostUsd: -4 },
+        { label: 'Not a number', monthlyCostUsd: 'x' },
+        null,
+      ],
+    });
+    expect(m.extraMonthlyCosts).toEqual([
+      { label: 'Worker node', monthlyCostUsd: 30 },
+      { label: 'Load balancer', monthlyCostUsd: 6.5 },
+    ]);
+    expect(actualMonthlyBillUsd(m)).toBe(20 + 100 * 0.05 + 30 + 6.5);
+  });
+
+  it('reads a stored config without extra items as an empty list', () => {
+    const m = mergeInfraCostConfig({ server: { monthlyCostUsd: 17, volumeGb: 300 } });
+    expect(m.extraMonthlyCosts).toEqual([]);
+    expect(actualMonthlyBillUsd(m)).toBeCloseTo(17 + 300 * 0.057, 6);
   });
 });
 

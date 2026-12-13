@@ -1,4 +1,4 @@
-import { baseLayout } from './base.template';
+import { baseLayout, ctaButton } from './base.template';
 
 interface ForgotPasswordData {
   displayName: string;
@@ -18,9 +18,7 @@ export function forgotPasswordTemplate(data: ForgotPasswordData): string {
         Click the button below to choose a new one.
       </p>
 
-      <div class="cta-wrapper">
-        <a href="${data.resetUrl}" class="cta-button">Reset Password</a>
-      </div>
+      ${ctaButton(data.resetUrl, 'Reset Password')}
 
       <div class="info-card">
         <div class="info-card-title">Important</div>

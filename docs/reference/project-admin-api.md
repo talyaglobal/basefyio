@@ -657,7 +657,9 @@ POST /api/projects/import-supabase
 ```
 
 `databasePassword` (optional) lets the importer read the source database directly; without it
-tables are read over the source's REST API. Users are created with the ids they had at the
+tables are read over the source's REST API. The direct read copies json, jsonb and array columns
+(jsonb[] included) as their exact text; over the REST API a JSON null inside them becomes SQL NULL
+and json loses its original spacing. Users are created with the ids they had at the
 source, so `auth.users` references and `auth.uid()` policies keep matching them. Their password
 hashes can only be read from the source database: with `databasePassword` they are kept
 (encrypted) and checked on each user's first sign-in, which then stores the password in the

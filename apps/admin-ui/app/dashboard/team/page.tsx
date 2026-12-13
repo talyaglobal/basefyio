@@ -560,6 +560,14 @@ export default function TeamSettingsPage() {
     try {
       const res = await api.teams.reInvite(activeTeamId, inviteId);
       toast.success(res.message || 'Reminder email sent');
+      // The sent time and the validity window moved: show the new ones.
+      const seq = loadSeq.current;
+      api.teams
+        .listTeamInvites(activeTeamId)
+        .then((pi) => {
+          if (seq === loadSeq.current) setPendingInvites(pi);
+        })
+        .catch(() => {});
     } catch (err: any) {
       toast.error(err.message || 'Failed to send reminder email');
     } finally {
@@ -984,7 +992,11 @@ export default function TeamSettingsPage() {
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {inv.expired ? 'Invite expired. Re-invite to send a new one.' : 'Invite sent'}
+                        {inv.expired
+                          ? 'Invite expired. Re-invite to send a new one.'
+                          : inv.createdAt
+                            ? `Invite sent ${formatDateTime(inv.createdAt)}${inv.expiresAt ? ` · valid until ${formatDateTime(inv.expiresAt)}` : ''}`
+                            : 'Invite sent'}
                       </p>
                     </div>
 

@@ -64,15 +64,17 @@ export default function ForgotPasswordPage() {
               </div>
             </div>
 
+            <p className="text-sm text-muted-foreground">
+              It usually arrives within a minute. If it has not, check your spam or junk folder,
+              then send the link again.
+            </p>
+
             <Button
               variant="outline"
               className="w-full"
-              onClick={() => {
-                setSent(false);
-                setEmail('');
-              }}
+              onClick={() => setSent(false)}
             >
-              Send another link
+              Send the link again
             </Button>
           </div>
         ) : (

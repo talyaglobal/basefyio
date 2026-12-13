@@ -1120,4 +1120,39 @@ describe('SupabaseImportService.insertSingleRow', () => {
     expect(insert.sql).not.toContain('search_normalized');
     expect(insert.values).toEqual([1, 'a@b.c']);
   });
+
+  // #418 (seo_pages, news_articles): "invalid input syntax for type json".
+  it('writes jsonb[] elements as JSON text, not "[object Object]"', async () => {
+    const svc = service();
+    svc.generatedColumnCache = new Map();
+    const client = fakeClient([]);
+    await svc.insertSingleRow(
+      client,
+      'seo_pages',
+      ['id', 'blocks', 'tags', 'grid'],
+      { id: 1, blocks: [{ y: 'q"z' }, [1, 2], 's', null], tags: ['a', 'b,c', null], grid: [[1, 2], [3, 4]] },
+      { id: 'integer', blocks: 'jsonb[]', tags: 'text[]', grid: 'integer[]' },
+      undefined,
+      true,
+    );
+    const insert = client.calls.find((c) => c.sql.startsWith('INSERT'))!;
+    expect(insert.values).toEqual([
+      1,
+      '{"{\\"y\\":\\"q\\\\\\"z\\"}","[1,2]","\\"s\\"",NULL}',
+      '{"a","b,c",NULL}',
+      '{{"1","2"},{"3","4"}}',
+    ]);
+  });
+
+  it('keeps a JSON string a string when the row came from a JSON answer, and passes JSON text through', async () => {
+    const svc = service();
+    svc.generatedColumnCache = new Map();
+    const fromJson = fakeClient([]);
+    await svc.insertSingleRow(fromJson, 't', ['a', 'b', 'c'], { a: 'true', b: 'hello', c: { k: 1 } }, { a: 'jsonb', b: 'json', c: 'jsonb' }, undefined, true);
+    expect(fromJson.calls.find((c) => c.sql.startsWith('INSERT'))!.values).toEqual(['"true"', '"hello"', '{"k":1}']);
+
+    const fromText = fakeClient([]);
+    await svc.insertSingleRow(fromText, 't', ['a', 'b'], { a: '"true"', b: '{"k": 1}' }, { a: 'jsonb', b: 'jsonb' });
+    expect(fromText.calls.find((c) => c.sql.startsWith('INSERT'))!.values).toEqual(['"true"', '{"k": 1}']);
+  });
 });
