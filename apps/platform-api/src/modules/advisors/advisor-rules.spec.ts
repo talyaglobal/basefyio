@@ -10,6 +10,8 @@ import {
   rlsDisabledRule,
   rlsNoPolicyRule,
   securityDefinerSearchPathRule,
+  securityDefinerExposedRule,
+  authPolicyFindings,
   securityDefinerViewRule,
   sortFindings,
   truncateIdent,
@@ -219,6 +221,68 @@ describe('security_definer_search_path', () => {
     const [f] = securityDefinerSearchPathRule.map([{ schema: 'public', name: 'GetUser', args: 'uid uuid, n integer' }]);
     expect(f).toMatchObject({ severity: 'warn', category: 'security', entity: 'public.GetUser(uid uuid, n integer)' });
     expect(f.fixSql).toBe('ALTER FUNCTION public."GetUser"(uid uuid, n integer) SET search_path = public, pg_temp;');
+  });
+});
+
+describe('security_definer_exposed (#440)', () => {
+  it('reports who may call it, and revokes from PUBLIC as well as the API roles', () => {
+    const [f] = securityDefinerExposedRule.map([
+      { schema: 'public', name: 'admin_stats', args: '', callers: ['anon', 'authenticated'] },
+    ]);
+    expect(f).toMatchObject({
+      id: 'security_definer_exposed:public.admin_stats()',
+      severity: 'warn',
+      category: 'security',
+      entity: 'public.admin_stats()',
+    });
+    expect(f.detail).toContain('anon and authenticated');
+    expect(f.detail).toContain('signed-in user');
+    expect(f.fixSql).toBe(
+      'REVOKE EXECUTE ON FUNCTION public.admin_stats() FROM PUBLIC, anon, authenticated;\n' +
+        'GRANT EXECUTE ON FUNCTION public.admin_stats() TO service_role;',
+    );
+  });
+
+  it('reads the grants by role oid, skips trigger functions and needs one API role to match', () => {
+    const sql = securityDefinerExposedRule.sql;
+    expect(sql).toContain('p.prosecdef');
+    expect(sql).toContain("has_function_privilege(r.oid, p.oid, 'EXECUTE')");
+    expect(sql).toContain("'trigger'::regtype");
+    expect(sql).toContain("r.rolname IN ('anon', 'authenticated')");
+  });
+
+  it('parses the callers array from its text form', () => {
+    const [f] = securityDefinerExposedRule.map([{ schema: 'public', name: 'f', args: 'x int', callers: '{anon}' }]);
+    expect(f.detail).toContain('and anon may execute it');
+    expect(f.detail).not.toContain('signed-in user of your app');
+  });
+});
+
+describe('auth_brute_force_disabled (#439)', () => {
+  it('warns only when the protection is off', () => {
+    expect(authPolicyFindings({ bruteForceProtected: true })).toEqual([]);
+    expect(authPolicyFindings(null)).toEqual([]);
+    const [f] = authPolicyFindings({ bruteForceProtected: false });
+    expect(f).toMatchObject({ ruleId: 'auth_brute_force_disabled', severity: 'warn', category: 'security' });
+  });
+
+  it('the service adds it from the realm policies and never fails the scan', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { AdvisorsService } = require('./advisors.service');
+    const empty = { generatedAt: 'x', counts: countFindings([]), findings: [], skippedRules: [] };
+    const prisma = { project: { findUnique: jest.fn().mockResolvedValue({ keycloakRealm: 'kb-p1' }) } };
+    const off = new AdvisorsService({} as any, undefined, undefined, prisma as any, {
+      getRealmPolicies: jest.fn().mockResolvedValue({ bruteForceProtected: false }),
+    } as any);
+    const r = await off.withAuthFindings('p1', empty);
+    expect(r.findings.map((x: any) => x.ruleId)).toEqual(['auth_brute_force_disabled']);
+
+    const down = new AdvisorsService({} as any, undefined, undefined, prisma as any, {
+      getRealmPolicies: jest.fn().mockRejectedValue(new Error('kc down')),
+    } as any);
+    const r2 = await down.withAuthFindings('p1', empty);
+    expect(r2.findings).toEqual([]);
+    expect(r2.skippedRules).toEqual([{ ruleId: 'auth_brute_force_disabled', reason: 'kc down' }]);
   });
 });
 

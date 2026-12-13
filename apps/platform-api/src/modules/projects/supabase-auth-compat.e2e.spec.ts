@@ -367,6 +367,7 @@ const authCfg: Record<string, any> = {
   tokenExpirySeconds: 1800,
   redirectUrls: [APP_URL],
   googleEnabled: true,
+  linkedinEnabled: true,
   mfaEnforceEnrollment: false,
   allowAnonymous: false,
 };
@@ -488,6 +489,31 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
   it('a wrong password is invalid_credentials', async () => {
     const { error } = await supabase.auth.signInWithPassword({ email: 'ada@example.com', password: 'nope' });
     expect(error).toMatchObject({ status: 400, code: 'invalid_credentials', message: 'Invalid login credentials' });
+  });
+
+  it('a locked account answers a steady 429 with Retry-After, like /signin (#439)', async () => {
+    const k: any = keycloak;
+    k.getRealmPolicies = jest.fn(async () => ({ bruteForceProtected: true, waitIncrementSeconds: 60, maxFailureWaitSeconds: 900, failureFactor: 10 }));
+    k.isUserLockedOut = jest.fn(async () => true);
+    try {
+      for (let i = 0; i < 3; i++) {
+        const res = await fetch(`${base}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { apikey: PROJECT.anonKey, 'content-type': 'application/json' },
+          body: JSON.stringify({ email: 'ada@example.com', password: 'nope' }),
+        });
+        expect(res.status).toBe(429);
+        expect(res.headers.get('retry-after')).toBe('60');
+        expect(await res.json()).toMatchObject({ code: 'over_request_rate_limit' });
+      }
+      // Off: no lock, the plain answer.
+      k.getRealmPolicies = jest.fn(async () => ({ bruteForceProtected: false }));
+      const { error } = await supabase.auth.signInWithPassword({ email: 'ada@example.com', password: 'nope' });
+      expect(error).toMatchObject({ status: 400, code: 'invalid_credentials' });
+    } finally {
+      delete k.getRealmPolicies;
+      delete k.isUserLockedOut;
+    }
   });
 
   it('refreshes the session and the new access token verifies', async () => {
@@ -794,6 +820,22 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
     expect(exchangeError).toBeNull();
     expect(session.user!.app_metadata.providers).toEqual(['email', 'google']);
     expect(session.user!.identities!.map((i) => i.provider)).toContain('google');
+  });
+
+  it('a provider the project switched off is 400 provider_disabled, before any page (#441)', async () => {
+    const res = await fetch(`${base}/auth/v1/authorize?provider=github&apikey=${PROJECT.anonKey}`, { redirect: 'manual' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: 'provider_disabled', msg: 'Unsupported provider: provider is not enabled' });
+  });
+
+  it('an unregistered redirect_to never leaves the allowlist (#441)', async () => {
+    const res = await fetch(
+      `${base}/auth/v1/authorize?provider=google&apikey=${PROJECT.anonKey}&redirect_to=${encodeURIComponent('https://evil.example.com/')}`,
+      { redirect: 'manual' },
+    );
+    expect(res.status).toBe(302);
+    const state = JSON.parse(Buffer.from(new URL(res.headers.get('location')!).searchParams.get('state')!, 'base64url').toString());
+    expect(state.redirectTo).not.toContain('evil.example.com');
   });
 
   it('linkedin_oidc is Keycloak\'s linkedin', async () => {

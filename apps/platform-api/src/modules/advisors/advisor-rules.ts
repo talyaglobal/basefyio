@@ -524,11 +524,95 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
   },
 };
 
+/**
+ * (10) A SECURITY DEFINER function the API roles may execute (#440). New functions get EXECUTE
+ * for PUBLIC (Postgres) and for anon and authenticated (the project's default privileges, the
+ * same as Supabase), so every SECURITY DEFINER function is callable as an RPC with its owner's
+ * rights unless it was revoked. The API refuses public-key (anon) calls to such functions, but a
+ * signed-in user (authenticated) can still call them. Trigger functions cannot be called as RPCs
+ * and are left out.
+ */
+export const securityDefinerExposedRule: AdvisorRule = {
+  id: 'security_definer_exposed',
+  category: 'security',
+  title: 'SECURITY DEFINER function callable by API users',
+  sql: `
+SELECT n.nspname AS schema, p.proname AS name, pg_get_function_identity_arguments(p.oid) AS args,
+  coalesce((SELECT array_agg(r.rolname ORDER BY r.rolname) FROM pg_roles r
+     WHERE r.rolname IN ('anon', 'authenticated') AND has_function_privilege(r.oid, p.oid, 'EXECUTE')), '{}') AS callers
+FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE p.prosecdef
+  AND p.prokind = 'f'
+  AND p.prorettype NOT IN ('trigger'::regtype, 'event_trigger'::regtype)
+  AND ${userSchemaPredicate('n')}
+  AND ${notExtensionMember('pg_proc', 'p.oid')}
+  AND EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated')
+    AND has_function_privilege(r.oid, p.oid, 'EXECUTE'))
+ORDER BY 1, 2, 3
+LIMIT ${ADVISOR_ROW_LIMIT}`,
+  map(rows) {
+    return rows.map((r) => {
+      const schema = str(r.schema);
+      const name = str(r.name);
+      const args = str(r.args);
+      const callers = strArray(r.callers).filter(Boolean);
+      const signedIn = callers.includes('authenticated');
+      const who = callers.length > 1 ? 'anon and authenticated' : callers[0] || 'the API roles';
+      return {
+        id: `security_definer_exposed:${schema}.${name}(${args})`,
+        ruleId: 'security_definer_exposed',
+        severity: 'warn',
+        category: 'security',
+        title: 'SECURITY DEFINER function callable by API users',
+        detail:
+          `${schema}.${name}(${args}) runs with its owner's rights, which bypass row-level security, and ${who} may execute it. ` +
+          (signedIn
+            ? 'Any signed-in user of your app can call it through /rpc. If it should only run from your server, revoke it; ' +
+              'if users should call it, make sure it checks auth.uid() itself.'
+            : "The API refuses calls with the public (anon) key to SECURITY DEFINER functions, but the grant still lets the anon role run it."),
+        entity: `${schema}.${name}(${args})`,
+        fixSql:
+          `REVOKE EXECUTE ON FUNCTION ${qualified(schema, name)}(${args}) FROM PUBLIC, anon, authenticated;\n` +
+          `GRANT EXECUTE ON FUNCTION ${qualified(schema, name)}(${args}) TO service_role;`,
+        docsHint:
+          'New functions are executable by anon and authenticated by default. To change that for functions you create from now on: ' +
+          `ALTER DEFAULT PRIVILEGES IN SCHEMA ${quoteIdent(schema)} REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;`,
+      } satisfies AdvisorFinding;
+    });
+  },
+};
+
+/**
+ * (11) The project's sign-in has no brute-force protection (#439). Not a catalog query: the
+ * setting lives in the project's auth realm, so the service passes the policies in.
+ */
+export const AUTH_BRUTE_FORCE_DISABLED = 'auth_brute_force_disabled';
+
+export function authPolicyFindings(policies: { bruteForceProtected: boolean } | null | undefined): AdvisorFinding[] {
+  if (!policies || policies.bruteForceProtected) return [];
+  return [
+    {
+      id: AUTH_BRUTE_FORCE_DISABLED,
+      ruleId: AUTH_BRUTE_FORCE_DISABLED,
+      severity: 'warn',
+      category: 'security',
+      title: 'Brute-force protection is off',
+      detail:
+        'Failed sign-ins never lock an account, so anyone can keep guessing a user\'s password. ' +
+        'With the protection on, an account is locked for a while after repeated failures and sign-in answers 429 with Retry-After until then.',
+      entity: 'auth.policies',
+      fixSql: '-- Not SQL: turn it on in Authentication → Policies → Brute-force protection.',
+      docsHint: 'New projects start with it on (10 failures, then a lock that grows from 60 s up to 15 min).',
+    },
+  ];
+}
+
 export const ADVISOR_RULES: readonly AdvisorRule[] = [
   rlsDisabledRule,
   rlsNoPolicyRule,
   securityDefinerViewRule,
   securityDefinerSearchPathRule,
+  securityDefinerExposedRule,
   unindexedForeignKeyRule,
   unusedIndexRule,
   noPrimaryKeyRule,

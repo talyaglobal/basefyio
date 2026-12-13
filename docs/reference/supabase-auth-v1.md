@@ -107,6 +107,16 @@ supabase-js sends from `options.captchaToken` (`gotrue_meta_security.captcha_tok
 body). A missing, rejected or uncheckable token is 400 `captcha_failed`. Refresh and PKCE
 exchanges are not affected. See [Authentication API](auth-api.md#bot-protection-captcha).
 
+## Failed sign-ins
+
+With brute-force protection on (Authentication → Policies; on for new projects), an account is
+locked after repeated wrong passwords. While it is locked, `token?grant_type=password` answers
+429 `over_request_rate_limit` with a `Retry-After` header, the same as the platform's own
+`/signin`; an address with no account gets the same answer after as many failures, so the 429
+does not reveal which addresses have accounts. With the protection off, no account is ever
+locked. The Advisors panel warns when it is off
+(`auth_brute_force_disabled`).
+
 ## OAuth
 
 `signInWithOAuth({ provider })` opens `GET /api/auth/v1/authorize`. A browser arrives by
@@ -114,6 +124,12 @@ navigation and cannot send the `apikey` header, so the project is named either b
 (supabase-js adds it) or by the base URL `https://api.basefyio.com/api/p/<projectId>`. Provider
 names follow supabase-js: `google`, `github`, `azure` (Microsoft), `apple`, `gitlab`,
 `linkedin_oidc`, `facebook`, `twitter`.
+
+A provider that is switched off under Authentication → Providers answers 400 `provider_disabled`
+("Unsupported provider: provider is not enabled") before any sign-in page opens, matching what
+`/auth/v1/settings` reports. An unregistered `redirect_to` is not refused: the browser is sent to
+the first registered redirect URL instead, and the callback checks the allowlist again, so the
+session never reaches an unregistered address.
 
 ## Multi-factor authentication
 

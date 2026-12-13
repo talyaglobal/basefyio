@@ -20,7 +20,13 @@ import {
 import { RedisService } from '../redis/redis.service';
 import { ProjectJwtVerifier } from '../../common/auth/project-jwt-verifier';
 import { ProjectAuthConfigService } from './project-auth-config.service';
-import { ProjectSdkAuthService, EmailType, OAuthStateExtras } from './project-sdk-auth.service';
+import {
+  ProjectSdkAuthService,
+  EmailType,
+  OAuthStateExtras,
+  OAUTH_PROVIDER_DISABLED_MESSAGE,
+  oauthProviderDisabled,
+} from './project-sdk-auth.service';
 import { ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { resolveOAuthRedirect } from './oauth-redirect.util';
@@ -285,7 +291,18 @@ export class SupabaseAuthCompatService {
     const cfg = await this.authConfig.getOrCreate(projectId);
     const realm = project.keycloakRealm;
 
-    const tokens = await this.passwordGrant(project, email, body.password, clientIp, { totp: body.totp });
+    let tokens: MintedTokens;
+    try {
+      tokens = await this.passwordGrant(project, email, body.password, clientIp, { totp: body.totp });
+    } catch (err) {
+      // The same lockout answer as /signin (#439): when the realm's brute-force protection has
+      // locked the account, a steady 429 with Retry-After instead of "invalid credentials".
+      if (err instanceof UnauthorizedException && err.message === 'Invalid email or password') {
+        await this.sdkAuth.throwIfLockedOut(projectId, realm, email);
+      }
+      throw err;
+    }
+    this.sdkAuth.clearFailedSignins(projectId, email);
     const sub = decodeJwtPayload(tokens.accessToken)?.sub;
     const rep = typeof sub === 'string' ? await this.keycloak.getRealmUserRepresentation(realm, sub) : null;
     if (!rep?.id) throw new GoTrueError(500, 'unexpected_failure', 'Signed in, but the user could not be read');
@@ -886,6 +903,13 @@ export class SupabaseAuthCompatService {
     if (!provider) throw new GoTrueError(400, 'validation_failed', 'Unsupported provider: missing provider');
     if (!SUPPORTED_PROVIDERS.includes(provider)) {
       throw new GoTrueError(400, 'validation_failed', `Unsupported provider: provider is not enabled`);
+    }
+    // A provider the owner switched off answers like GoTrue does, before any page opens (#441).
+    // An unregistered redirect_to is not refused here: like GoTrue, the browser is sent to the
+    // first registered URL instead, and the callback checks the allowlist again.
+    const cfg = (await this.authConfig.getRaw(projectId)) as Record<string, unknown>;
+    if (oauthProviderDisabled(provider, cfg)) {
+      throw new GoTrueError(400, 'provider_disabled', OAUTH_PROVIDER_DISABLED_MESSAGE);
     }
     const extras: OAuthStateExtras = { gotrue: true };
     if (query.code_challenge) {

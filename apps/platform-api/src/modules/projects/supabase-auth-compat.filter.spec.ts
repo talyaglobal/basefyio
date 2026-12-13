@@ -99,6 +99,19 @@ describe('GoTrueExceptionFilter', () => {
     expect(res.body).toMatchObject({ code: 'unexpected_failure', msg: 'Internal server error' });
   });
 
+  it('a sign-in lockout is over_request_rate_limit with Retry-After (#439)', () => {
+    const { HttpException } = jest.requireActual('@nestjs/common');
+    const res = run(
+      new HttpException(
+        { message: 'Too many failed sign-in attempts. Try again in 60 seconds.', code: 'too_many_attempts', details: { retryAfterSeconds: 60 } },
+        429,
+      ),
+    );
+    expect(res.statusCode).toBe(429);
+    expect(res.headers['Retry-After']).toBe('60');
+    expect(res.body).toMatchObject({ code: 'over_request_rate_limit' });
+  });
+
   it('a handler-attached code survives on a plain HttpException', () => {
     const res = run(new UnauthorizedException({ message: 'This sign-in challenge has expired. Sign in again.', code: 'challenge_expired' }));
     expect(res.statusCode).toBe(422);

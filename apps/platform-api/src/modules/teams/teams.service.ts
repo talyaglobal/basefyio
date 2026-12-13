@@ -23,6 +23,21 @@ import {
 } from './role-permissions';
 import { newPublicId } from '../organizations/public-id';
 
+/** How long an organization invite can be accepted after it was (re)sent. */
+export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function inviteExpiresAt(createdAt: Date): Date {
+  return new Date(createdAt.getTime() + INVITE_TTL_MS);
+}
+
+export function isInviteExpired(createdAt: Date, now = Date.now()): boolean {
+  return createdAt.getTime() + INVITE_TTL_MS <= now;
+}
+
+function inviteValidSince(now = Date.now()): Date {
+  return new Date(now - INVITE_TTL_MS);
+}
+
 @Injectable()
 export class TeamsService {
   private readonly logger = new Logger(TeamsService.name);
@@ -230,8 +245,11 @@ export class TeamsService {
     await this.assertPermission(teamId, ownerUserId, 'canInviteMembers');
     await this.quota.assertCanInviteMember(teamId);
 
+    // Emails are matched without regard to case: an account stored as "Info@x.com" is the
+    // same person as "info@x.com", and missing it turned the invite into an email-only one
+    // that the signed-in account never saw (#426).
     const targetUser = await this.prisma.user.findFirst({
-      where: { email: usernameOrEmail.toLowerCase() },
+      where: { email: { equals: usernameOrEmail.trim(), mode: 'insensitive' } },
     });
 
     const team = await this.prisma.team.findUnique({
@@ -257,14 +275,14 @@ export class TeamsService {
       const existingInvite = await this.prisma.teamInvite.findUnique({
         where: { teamId_invitedUserId: { teamId, invitedUserId: targetUser.id } },
       });
-      if (existingInvite?.status === 'PENDING') {
+      if (existingInvite?.status === 'PENDING' && !isInviteExpired(existingInvite.createdAt)) {
         throw new ConflictException('Invite already pending');
       }
 
       if (existingInvite) {
         await this.prisma.teamInvite.update({
           where: { id: existingInvite.id },
-          data: { status: 'PENDING', invitedById: ownerUserId },
+          data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date() },
         });
       } else {
         await this.prisma.teamInvite.create({
@@ -306,19 +324,19 @@ export class TeamsService {
       );
     }
 
-    const email = usernameOrEmail.toLowerCase();
+    const email = usernameOrEmail.trim().toLowerCase();
 
     const existingEmailInvite = await this.prisma.teamInvite.findUnique({
       where: { teamId_invitedEmail: { teamId, invitedEmail: email } },
     });
-    if (existingEmailInvite?.status === 'PENDING') {
+    if (existingEmailInvite?.status === 'PENDING' && !isInviteExpired(existingEmailInvite.createdAt)) {
       throw new ConflictException('Invite already pending for this email');
     }
 
     if (existingEmailInvite) {
       await this.prisma.teamInvite.update({
         where: { id: existingEmailInvite.id },
-        data: { status: 'PENDING', invitedById: ownerUserId },
+        data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date() },
       });
     } else {
       await this.prisma.teamInvite.create({
@@ -351,11 +369,31 @@ export class TeamsService {
     return { message: `Invite sent to ${email}. They will see the invite after signing up.` };
   }
 
+  /**
+   * The invites addressed to this account: the ones bound to its id, and the email-only ones
+   * sent to its own (verified) address that were never linked to it. Nothing else: an invite
+   * is never matched by name, by inviter or by any other field (#426).
+   */
+  private async inviteScopeFor(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+    const email = user?.email?.trim().toLowerCase() || null;
+    const or: Array<Record<string, unknown>> = [{ invitedUserId: userId }];
+    if (email) {
+      or.push({ invitedUserId: null, invitedEmail: { equals: email, mode: 'insensitive' } });
+    }
+    return { email, where: { status: 'PENDING' as const, OR: or } };
+  }
+
   async listPendingInvites(userId: string) {
-    const invites = await this.prisma.teamInvite.findMany({
-      where: { invitedUserId: userId, status: 'PENDING' },
+    const scope = await this.inviteScopeFor(userId);
+    const rows = await this.prisma.teamInvite.findMany({
+      where: { ...scope.where, createdAt: { gt: inviteValidSince() } },
       include: {
         team: { select: { id: true, name: true, slug: true } },
+        invitedUser: { select: { email: true } },
         invitedBy: {
           select: {
             firstName: true,
@@ -367,14 +405,22 @@ export class TeamsService {
       orderBy: { createdAt: 'desc' },
     });
 
+    // A team the account already belongs to has nothing left to accept.
+    const memberships = await this.prisma.teamMember.findMany({
+      where: { userId, teamId: { in: rows.map((r) => r.teamId) } },
+      select: { teamId: true },
+    });
+    const memberOf = new Set(memberships.map((m) => m.teamId));
+    const invites = rows.filter((r) => !memberOf.has(r.teamId));
+
     return invites.map((i) => {
       const inviterFullName = [i.invitedBy.firstName, i.invitedBy.lastName]
         .filter(Boolean)
         .join(' ')
         .trim();
       const inviterDisplayName = inviterFullName || i.invitedBy.email.split('@')[0];
-      const invitedEmail = i.invitedEmail ?? i.invitedBy.email;
-      const expiresAt = new Date(i.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+      // The address the invite was sent to; never the inviter's address.
+      const invitedEmail = i.invitedUser?.email ?? i.invitedEmail ?? scope.email;
       return {
         id: i.id,
         teamId: i.team.id,
@@ -386,7 +432,7 @@ export class TeamsService {
         invitedByEmail: i.invitedBy.email,
         invitedEmail,
         createdAt: i.createdAt,
-        expiresAt,
+        expiresAt: inviteExpiresAt(i.createdAt),
       };
     });
   }
@@ -424,24 +470,45 @@ export class TeamsService {
         id: null,
         email: inv.invitedEmail,
       },
+      expiresAt: inviteExpiresAt(inv.createdAt),
+      expired: isInviteExpired(inv.createdAt),
     }));
   }
 
   async acceptInvite(inviteId: string, userId: string) {
+    // The server decides who may accept: only the account the invite was sent to (by id, or by
+    // its own email for an email-only invite), and only while the invite is still valid.
+    const scope = await this.inviteScopeFor(userId);
     const invite = await this.prisma.teamInvite.findFirst({
-      where: { id: inviteId, invitedUserId: userId, status: 'PENDING' },
+      where: { id: inviteId, ...scope.where },
     });
     if (!invite) throw new NotFoundException('Invite not found');
+    if (isInviteExpired(invite.createdAt)) {
+      throw new BadRequestException('This invite has expired. Ask the organization to send a new one.');
+    }
 
-    await this.prisma.$transaction([
-      this.prisma.teamInvite.update({
+    const alreadyMember = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: invite.teamId, userId } },
+    });
+    if (alreadyMember) {
+      await this.prisma.teamInvite.update({
         where: { id: inviteId },
-        data: { status: 'ACCEPTED' },
-      }),
-      this.prisma.teamMember.create({
+        data: { status: 'ACCEPTED', invitedUserId: invite.invitedUserId ?? userId },
+      });
+      return { message: 'Invite accepted' };
+    }
+
+    // The status condition is repeated in the write, so one invite cannot be accepted twice.
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.teamInvite.updateMany({
+        where: { id: inviteId, status: 'PENDING' },
+        data: { status: 'ACCEPTED', invitedUserId: invite.invitedUserId ?? userId },
+      });
+      if (count === 0) throw new NotFoundException('Invite not found');
+      await tx.teamMember.create({
         data: { teamId: invite.teamId, userId, role: 'MEMBER' },
-      }),
-    ]);
+      });
+    });
 
     this.usageService.incrementMemberCount(invite.teamId).catch(() => {});
     await this.realtime.publish({
@@ -459,8 +526,9 @@ export class TeamsService {
   }
 
   async declineInvite(inviteId: string, userId: string) {
+    const scope = await this.inviteScopeFor(userId);
     const invite = await this.prisma.teamInvite.findFirst({
-      where: { id: inviteId, invitedUserId: userId, status: 'PENDING' },
+      where: { id: inviteId, ...scope.where },
     });
     if (!invite) throw new NotFoundException('Invite not found');
 
@@ -532,6 +600,12 @@ export class TeamsService {
       ? getDisplayName(invite.invitedUser)
       : invite.invitedEmail?.split('@')[0] ?? 'user';
     const isEmailInvite = !invite.invitedUserId;
+
+    // A re-sent invite is valid for a full window again.
+    await this.prisma.teamInvite.update({
+      where: { id: invite.id },
+      data: { createdAt: new Date() },
+    });
 
     this.email
       .sendTeamInvite(targetEmail, targetName, getDisplayName(inviter), team.name, isEmailInvite)

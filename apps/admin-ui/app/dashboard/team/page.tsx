@@ -974,12 +974,18 @@ export default function TeamSettingsPage() {
                         <span className="text-sm font-medium text-muted-foreground truncate">
                           {inv.invitedUser.email || inv.invitedEmail}
                         </span>
-                        <Badge variant="outline" className="text-[10px] h-4 px-1.5">Pending</Badge>
+                        {inv.expired ? (
+                          <Badge variant="destructive" className="text-[10px] h-4 px-1.5">Expired</Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px] h-4 px-1.5">Pending</Badge>
+                        )}
                         {isEmailOnly && (
                           <Badge variant="secondary" className="text-[10px] h-4 px-1.5">Not registered</Badge>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">Invite sent</p>
+                      <p className="text-xs text-muted-foreground">
+                        {inv.expired ? 'Invite expired. Re-invite to send a new one.' : 'Invite sent'}
+                      </p>
                     </div>
 
                     {hasPermission('canInviteMembers') && (

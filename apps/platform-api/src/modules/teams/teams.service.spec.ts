@@ -107,11 +107,16 @@ describe('TeamsService.listTeamInvites / leaveTeam', () => {
     const { service } = makeService('OWNER', [
       { id: 'i1', invitedUserId: null, invitedEmail: 'boran@example.com', invitedUser: null },
       { id: 'i2', invitedUserId: 'u-boran', invitedEmail: null, invitedUser: { id: 'u-boran', email: 'boran@example.com' } },
-      { id: 'i3', invitedUserId: null, invitedEmail: 'new@example.com', invitedUser: null },
+      { id: 'i3', invitedUserId: null, invitedEmail: 'new@example.com', invitedUser: null, createdAt: new Date() },
+      {
+        id: 'i4', invitedUserId: null, invitedEmail: 'old@example.com', invitedUser: null,
+        createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+      },
     ]);
     const list = await service.listTeamInvites('t1', 'u1');
-    expect(list.map((i: any) => i.id)).toEqual(['i3']);
+    expect(list.map((i: any) => i.id)).toEqual(['i3', 'i4']);
     expect(list[0].invitedUser).toEqual({ id: null, email: 'new@example.com' });
+    expect(list.map((i: any) => i.expired)).toEqual([false, true]);
   });
 
   it('lets a member leave, but not the owner', async () => {
@@ -143,5 +148,122 @@ describe('TeamsService.listMembers avatar payload (#150)', () => {
     const out = await makeService([big, 'https://cdn.example/a.png', null]).listMembers('t1', 'u0');
     expect(out.map((m) => m.avatarUrl)).toEqual([null, 'https://cdn.example/a.png', null]);
     expect(JSON.stringify(out).length).toBeLessThan(2000);
+  });
+});
+
+/**
+ * #426: an account sees and accepts only the invites addressed to it (its id, or its own email
+ * for an email-only invite), never an expired one, and the listed "invite email" is the address
+ * the invite went to, never the inviter's.
+ */
+describe('TeamsService invites (#426)', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const inviter = { firstName: 'Faruk', lastName: null, email: 'owner@example.com' };
+
+  function makeService(opts: { userEmail?: string; invite?: any; rows?: any[]; member?: boolean } = {}) {
+    const tx = {
+      teamInvite: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      teamMember: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const prisma: any = {
+      user: { findUnique: jest.fn().mockResolvedValue({ email: opts.userEmail ?? 'invitee@example.com' }) },
+      teamInvite: {
+        findMany: jest.fn().mockResolvedValue(opts.rows ?? []),
+        findFirst: jest.fn().mockResolvedValue(opts.invite ?? null),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      teamMember: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue(opts.member ? { role: 'MEMBER' } : null),
+      },
+      $transaction: jest.fn().mockImplementation(async (fn: any) => fn(tx)),
+    };
+    const usage = { incrementMemberCount: jest.fn().mockResolvedValue(undefined) };
+    const realtime = { publish: jest.fn().mockResolvedValue(undefined) };
+    const service = new TeamsService(prisma, {} as any, {} as any, usage as any, {} as any, realtime as any, {} as any);
+    return { service, prisma, tx };
+  }
+
+  it('lists by the account id or by its own email for unlinked email invites, and never expired ones', async () => {
+    const { service, prisma } = makeService({ userEmail: 'Invitee@Example.com' });
+    await service.listPendingInvites('u1');
+    const where = prisma.teamInvite.findMany.mock.calls[0][0].where;
+    expect(where.status).toBe('PENDING');
+    expect(where.OR).toEqual([
+      { invitedUserId: 'u1' },
+      { invitedUserId: null, invitedEmail: { equals: 'invitee@example.com', mode: 'insensitive' } },
+    ]);
+    const since: Date = where.createdAt.gt;
+    expect(Math.abs(since.getTime() - (Date.now() - 7 * DAY))).toBeLessThan(5000);
+  });
+
+  it("shows the address the invite was sent to, not the inviter's", async () => {
+    const createdAt = new Date();
+    const { service } = makeService({
+      rows: [
+        {
+          id: 'i1', teamId: 't1', createdAt, invitedEmail: null,
+          invitedUser: { email: 'invitee@example.com' },
+          team: { id: 't1', name: 'Acme', slug: 'acme' }, invitedBy: inviter,
+        },
+      ],
+    });
+    const [row] = await service.listPendingInvites('u1');
+    expect(row.invitedEmail).toBe('invitee@example.com');
+    expect(row.invitedByEmail).toBe('owner@example.com');
+    expect(new Date(row.expiresAt).getTime()).toBe(createdAt.getTime() + 7 * DAY);
+  });
+
+  it('hides invites to an organization the account already belongs to', async () => {
+    const { service, prisma } = makeService({
+      rows: [
+        {
+          id: 'i1', teamId: 't1', createdAt: new Date(), invitedEmail: null,
+          invitedUser: { email: 'invitee@example.com' },
+          team: { id: 't1', name: 'Acme', slug: 'acme' }, invitedBy: inviter,
+        },
+      ],
+    });
+    prisma.teamMember.findMany.mockResolvedValue([{ teamId: 't1' }]);
+    await expect(service.listPendingInvites('u1')).resolves.toEqual([]);
+  });
+
+  it('accepts only within the account scope', async () => {
+    const { service, prisma } = makeService();
+    await expect(service.acceptInvite('i-other', 'u1')).rejects.toThrow('Invite not found');
+    const where = prisma.teamInvite.findFirst.mock.calls[0][0].where;
+    expect(where.id).toBe('i-other');
+    expect(where.status).toBe('PENDING');
+    expect(where.OR).toContainEqual({ invitedUserId: 'u1' });
+    expect(JSON.stringify(where)).not.toContain('invitedById');
+  });
+
+  it('refuses an expired invite on accept', async () => {
+    const { service, prisma } = makeService({
+      invite: { id: 'i1', teamId: 't1', invitedUserId: 'u1', createdAt: new Date(Date.now() - 8 * DAY) },
+    });
+    await expect(service.acceptInvite('i1', 'u1')).rejects.toThrow(/expired/);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('links an email-only invite to the accepting account and adds the member once', async () => {
+    const { service, tx } = makeService({
+      invite: { id: 'i1', teamId: 't1', invitedUserId: null, invitedEmail: 'invitee@example.com', createdAt: new Date() },
+    });
+    await expect(service.acceptInvite('i1', 'u1')).resolves.toEqual({ message: 'Invite accepted' });
+    expect(tx.teamInvite.updateMany).toHaveBeenCalledWith({
+      where: { id: 'i1', status: 'PENDING' },
+      data: { status: 'ACCEPTED', invitedUserId: 'u1' },
+    });
+    expect(tx.teamMember.create).toHaveBeenCalledWith({ data: { teamId: 't1', userId: 'u1', role: 'MEMBER' } });
+  });
+
+  it('does not add a membership when the invite was accepted concurrently', async () => {
+    const { service, tx } = makeService({
+      invite: { id: 'i1', teamId: 't1', invitedUserId: 'u1', createdAt: new Date() },
+    });
+    tx.teamInvite.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.acceptInvite('i1', 'u1')).rejects.toThrow('Invite not found');
+    expect(tx.teamMember.create).not.toHaveBeenCalled();
   });
 });

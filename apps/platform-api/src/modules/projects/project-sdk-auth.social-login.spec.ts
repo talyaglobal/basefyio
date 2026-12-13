@@ -70,7 +70,14 @@ function build(opts: { claims?: Record<string, unknown>; tokenFails?: boolean } 
     keycloak,
     logger: { warn: jest.fn(), log: jest.fn(), error: jest.fn(), debug: jest.fn() },
     config: { get: (k: string) => cfg[k] },
-    authConfig: { getRaw: jest.fn(async () => ({ redirectUrls: ['https://app.example.com/auth'] })) },
+    authConfig: {
+      getRaw: jest.fn(async () => ({
+        redirectUrls: ['https://app.example.com/auth'],
+        githubEnabled: true,
+        googleEnabled: true,
+        gitlabEnabled: true,
+      })),
+    },
   });
   svc.getProject = jest.fn(async () => ({ id: 'p1', name: 'P', keycloakRealm: REALM, anonKey: 'anon' }));
   svc.sendEmail = jest.fn(async () => undefined);
@@ -100,6 +107,14 @@ describe('signin/:provider', () => {
     expect(query((await svc.getOAuthRedirectUrl('p1', 'google', APP)).url).get('prompt')).toBe('select_account login');
     expect(query((await svc.getOAuthRedirectUrl('p1', 'github', APP)).url).get('prompt')).toBe('login');
     expect(query((await svc.getOAuthRedirectUrl('p1', 'gitlab', APP)).url).get('prompt')).toBeNull();
+  });
+
+  it('refuses a provider the project switched off, but leaves unknown names to Keycloak (#441)', async () => {
+    const { svc } = build();
+    await expect(svc.getOAuthRedirectUrl('p1', 'facebook', APP)).rejects.toMatchObject({
+      response: { code: 'provider_disabled', message: 'Unsupported provider: provider is not enabled' },
+    });
+    expect(query((await svc.getOAuthRedirectUrl('p1', 'corp-sso', APP)).url).get('kc_idp_hint')).toBe('corp-sso');
   });
 
   it('still refuses an unregistered redirect_to', async () => {

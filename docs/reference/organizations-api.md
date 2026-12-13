@@ -27,10 +27,15 @@ role permissions exactly as the `/api/teams` routes do.
 | POST | `/api/organizations/:id/switch` | make it the caller's active organization (same as `PUT /api/teams/active`) |
 | GET | `/api/organizations/:id/projects` | its projects that are not in the trash, with `status` |
 | GET | `/api/organizations/:id/members` | members and roles |
-| GET | `/api/organizations/:id/invites` | pending invites |
+| GET | `/api/organizations/:id/invites` | pending invites, each with `expiresAt` and `expired` (an invite is valid for 7 days from when it was last sent; a re-invite starts a new window) |
 | GET | `/api/organizations/:id/billing` | the subscription view of `GET /api/billing/subscription`, addressed by public id |
 
 `:id` accepts the public id or, for links that predate it, the organization's uuid.
+
+The signed-in account's own invites are `GET /api/teams/invites` (accept with
+`POST /api/teams/invites/:id/accept`, decline with `…/decline`). It lists only invites addressed to
+that account: sent to its user id, or sent to its own email address before it had an account. An
+expired invite is not listed and cannot be accepted (400); ask the organization to re-invite.
 
 ### Creating one
 
