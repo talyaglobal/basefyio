@@ -246,7 +246,9 @@ Body: { "email": "user@example.com" }`}</code></pre>
 
       <h3>Reset Password</h3>
       <pre><code>{`POST /api/rest/v1/auth/reset-password
-Body: { "otp": "123456", "newPassword": "newsecret123" }`}</code></pre>
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.`}</code></pre>
 
       <h3>Magic Link</h3>
       <pre><code>{`POST /api/rest/v1/auth/magic-link

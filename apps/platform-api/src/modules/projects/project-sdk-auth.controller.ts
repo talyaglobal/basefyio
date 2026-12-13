@@ -175,6 +175,9 @@ export class ProjectSdkAuthController {
     @Body() body: { email: string; captchaToken?: string },
   ) {
     const { projectId } = this.getPayload(req);
+    if (!body || typeof body.email !== 'string' || !body.email.trim()) {
+      throw new BadRequestException('Field "email" is required');
+    }
     await this.assertHuman(req, projectId, body);
     return this.sdkAuth.forgotPassword(projectId, body.email);
   }
@@ -182,10 +185,20 @@ export class ProjectSdkAuthController {
   @Post('reset-password')
   async resetPassword(
     @Req() req: Request,
-    @Body() body: { otp: string; newPassword: string; email?: string },
+    @Body() body: { otp?: string; code?: string; newPassword: string; email?: string },
   ) {
     const { projectId } = this.getPayload(req);
-    return this.sdkAuth.resetPassword(projectId, body.otp, body.newPassword, body.email);
+    const otp = body?.otp ?? body?.code;
+    if (typeof otp !== 'string' || !otp.trim()) {
+      throw new BadRequestException('Field "otp" (the reset code from the email) is required');
+    }
+    if (typeof body.newPassword !== 'string' || !body.newPassword) {
+      throw new BadRequestException('Field "newPassword" is required');
+    }
+    if (body.email !== undefined && typeof body.email !== 'string') {
+      throw new BadRequestException('Field "email" must be a string');
+    }
+    return this.sdkAuth.resetPassword(projectId, otp, body.newPassword, body.email);
   }
 
   @Post('magic-link')

@@ -315,14 +315,19 @@ await bf.auth.resendVerification(email, { captchaToken: token })`}</code></pre>
       <h2 id="jwks">Verify tokens in another service</h2>
       <p>
         Access tokens are JWTs signed by your project&apos;s own auth realm with <strong>RS256</strong>.
-        Any service can check them without calling basefyio, using the project&apos;s public signing keys:
+        Any service can check them without calling basefyio, using the project&apos;s public signing keys.
+        These work for every project:
       </p>
-      <pre><code>{`# Signing keys (public parts only), cached for 10 minutes. Needs the anon key.
-curl "https://api.basefyio.com/api/auth/v1/.well-known/jwks.json" \\
-  -H "apikey: YOUR_ANON_KEY"
+      <pre><code>{`# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration
 
-# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
-https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration`}</code></pre>
+# Its signing keys (public parts only)
+https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs`}</code></pre>
+      <p>
+        If you turned on the Supabase-compatible API for the project, the same keys are also served at{" "}
+        <code>/api/auth/v1/.well-known/jwks.json</code> (send the anon key as <code>apikey</code>). Without
+        that setting this address answers 404, so prefer the realm address above.
+      </p>
       <p>
         The realm name is the one in the redirect URI shown under <strong>Auth → Providers</strong>. Check
         the signature against the key whose <code>kid</code> matches the token header, require{" "}

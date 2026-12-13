@@ -461,7 +461,7 @@ function DangerZone({
     const ok = await confirmDialog({
       title: 'Deactivate project',
       description:
-        'The project is frozen: it stops answering requests and its users cannot sign in. Nothing is deleted, however long it stays deactivated. It frees a slot on your plan, and you can reactivate it anytime (a free slot is required).',
+        'The project is frozen: it stops answering requests and its users cannot sign in. Nothing is deleted, however long it stays deactivated. It still counts toward your plan's project limit, and you can reactivate it anytime.',
       confirmText: 'Deactivate',
       destructive: true,
       requireText: projectName,
@@ -490,7 +490,7 @@ function DangerZone({
           <TriangleAlert className="h-4 w-4" /> Danger zone
         </h2>
         <p className="text-sm text-muted-foreground">
-          Freeze this project to free a plan slot, or delete it.
+          Freeze this project, or delete it to free its plan slot.
         </p>
       </div>
 
@@ -500,7 +500,7 @@ function DangerZone({
           <p className="text-xs text-muted-foreground">
             {paused
               ? 'This project is deactivated. Activate it to let it answer requests again.'
-              : 'Freeze it and free a plan slot. Nothing is deleted; reactivate anytime.'}
+              : 'Freeze it. Nothing is deleted and it keeps its plan slot; reactivate anytime.'}
           </p>
         </div>
         <Button type="button" variant="outline" onClick={paused ? activate : deactivate} disabled={busy !== null || !canManage} title={canManage ? undefined : 'This action needs the Owner or Admin role, or being the project creator.'} className="shrink-0">
