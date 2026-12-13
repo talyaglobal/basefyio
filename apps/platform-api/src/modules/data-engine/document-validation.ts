@@ -11,7 +11,81 @@ type Field = {
   required?: boolean;
   children?: Field[];
   itemSchema?: Field;
+  validationRules?: Rule[];
 };
+
+type Rule = { type?: string; config?: Record<string, unknown>; errorMessage?: string };
+
+/**
+ * Entities created from this moment on have their fields' validation rules enforced on every
+ * write (#447). Rules on older entities were stored but never applied, and apps built on them may
+ * write values the rules would refuse; they keep today's behaviour until their owner opts in.
+ */
+export const RULES_ENFORCED_FROM = new Date('2026-12-14T00:00:00Z');
+
+export function enforcesRules(def: { createdAt?: Date | string | null } | null | undefined): boolean {
+  if (!def?.createdAt) return false;
+  return new Date(def.createdAt).getTime() >= RULES_ENFORCED_FROM.getTime();
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^\+?[0-9\s\-().]+$/;
+
+/** Errors of one value against its field's rules; rules that do not fit the value's type are skipped. */
+function checkRules(path: string, v: unknown, rules: Rule[] | undefined, errors: string[]): void {
+  if (!Array.isArray(rules)) return;
+  for (const rule of rules) {
+    const c = (rule?.config ?? {}) as Record<string, unknown>;
+    const n = typeof c.value === 'number' ? c.value : NaN;
+    let failed: string | null = null;
+    switch (rule?.type) {
+      case 'minLength':
+        if (typeof v === 'string' && [...v].length < n) failed = `"${path}" must be at least ${n} characters`;
+        break;
+      case 'maxLength':
+        if (typeof v === 'string' && [...v].length > n) failed = `"${path}" must be at most ${n} characters`;
+        break;
+      case 'minValue':
+        if (typeof v === 'number' && v < n) failed = `"${path}" must be at least ${n}`;
+        break;
+      case 'maxValue':
+        if (typeof v === 'number' && v > n) failed = `"${path}" must be at most ${n}`;
+        break;
+      case 'regex':
+        if (typeof v === 'string' && typeof c.pattern === 'string') {
+          let re: RegExp | null = null;
+          try {
+            re = new RegExp(c.pattern, 'u');
+          } catch {
+            re = null;
+          }
+          if (re && !re.test(v)) failed = `"${path}" does not match the required pattern`;
+        }
+        break;
+      case 'email':
+        if (typeof v === 'string' && !EMAIL_RE.test(v)) failed = `"${path}" must be an email address`;
+        break;
+      case 'phone':
+        if (typeof v === 'string') {
+          let re = PHONE_RE;
+          if (typeof c.pattern === 'string') {
+            try {
+              re = new RegExp(c.pattern, 'u');
+            } catch {
+              re = PHONE_RE;
+            }
+          }
+          if (!re.test(v)) failed = `"${path}" must be a phone number`;
+        }
+        break;
+    }
+    if (failed) errors.push(typeof rule.errorMessage === 'string' && rule.errorMessage.trim() ? `"${path}": ${rule.errorMessage}` : failed);
+  }
+}
+
+function demandedByRule(f: Field): boolean {
+  return Array.isArray(f.validationRules) && f.validationRules.some((r) => r?.type === 'required');
+}
 
 const STRING_TYPES = new Set(['text', 'longText', 'email', 'phone', 'url', 'date', 'datetime']);
 const NUMBER_TYPES = new Set(['number', 'currency']);
@@ -34,21 +108,30 @@ function checkShape(value: unknown, depth: number): void {
   }
 }
 
-function checkFields(doc: Record<string, unknown>, fields: Field[], partial: boolean, prefix: string, errors: string[]): void {
+function checkFields(
+  doc: Record<string, unknown>,
+  fields: Field[],
+  partial: boolean,
+  prefix: string,
+  errors: string[],
+  rules = false,
+): void {
+  const required = (f: Field) => !!f.required || (rules && demandedByRule(f));
   for (const f of fields) {
     const path = prefix ? `${prefix}.${f.name}` : f.name;
     const v = doc[f.name];
-    if ((v === undefined || v === null) && f.kind === 'object' && f.children?.some((c) => c.required) && !partial) {
-      checkFields({}, f.children, false, path, errors);
+    if ((v === undefined || v === null) && f.kind === 'object' && f.children?.some(required) && !partial) {
+      checkFields({}, f.children!, false, path, errors, rules);
       continue;
     }
     if (v === undefined || v === null) {
-      if (f.required && !partial && f.kind !== 'computed' && f.kind !== 'counter' && f.kind !== 'viewerState') {
+      if (required(f) && !partial && f.kind !== 'computed' && f.kind !== 'counter' && f.kind !== 'viewerState') {
         errors.push(`"${path}" is required`);
       }
-      if (v === null && f.required && partial) errors.push(`"${path}" is required and cannot be null`);
+      if (v === null && required(f) && partial) errors.push(`"${path}" is required and cannot be null`);
       continue;
     }
+    if (rules) checkRules(path, v, f.validationRules, errors);
     if (f.kind === 'scalar' || (!f.kind && f.type)) {
       if (STRING_TYPES.has(f.type ?? '') && typeof v !== 'string') errors.push(`"${path}" must be a string`);
       else if (NUMBER_TYPES.has(f.type ?? '') && (typeof v !== 'number' || !Number.isFinite(v))) errors.push(`"${path}" must be a number`);
@@ -56,7 +139,7 @@ function checkFields(doc: Record<string, unknown>, fields: Field[], partial: boo
       else if (f.type === 'multiLookup' && !Array.isArray(v)) errors.push(`"${path}" must be an array`);
     } else if (f.kind === 'object') {
       if (!isObject(v)) errors.push(`"${path}" must be an object`);
-      else if (f.children?.length) checkFields(v, f.children, partial, path, errors);
+      else if (f.children?.length) checkFields(v, f.children, partial, path, errors, rules);
     } else if (f.kind === 'array') {
       if (!Array.isArray(v)) errors.push(`"${path}" must be an array`);
     }
@@ -67,9 +150,14 @@ function checkFields(doc: Record<string, unknown>, fields: Field[], partial: boo
  * Validate a document before a write: it must be a plain object (not an array),
  * within the size, array and nesting limits, and match the entity's declared
  * fields (required fields and scalar types). `partial` (PATCH) skips the
- * required-field check for fields that are absent.
+ * required-field check for fields that are absent. `enforceRules` also applies each field's
+ * validation rules (see {@link enforcesRules}).
  */
-export function validateDocument(body: unknown, fields: unknown, opts: { partial?: boolean } = {}): void {
+export function validateDocument(
+  body: unknown,
+  fields: unknown,
+  opts: { partial?: boolean; enforceRules?: boolean } = {},
+): void {
   if (!isObject(body)) {
     throw new BadRequestException('Request body must be a JSON object');
   }
@@ -79,7 +167,7 @@ export function validateDocument(body: unknown, fields: unknown, opts: { partial
   checkShape(body, 1);
   if (Array.isArray(fields) && fields.length) {
     const errors: string[] = [];
-    checkFields(body, fields as Field[], !!opts.partial, '', errors);
+    checkFields(body, fields as Field[], !!opts.partial, '', errors, !!opts.enforceRules);
     if (errors.length) {
       throw new BadRequestException({ message: `Validation failed: ${errors.join('; ')}`, errors });
     }

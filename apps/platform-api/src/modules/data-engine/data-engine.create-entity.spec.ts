@@ -1,6 +1,6 @@
 jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { DataEngineService } from './data-engine.service';
+import { DataEngineService, normalizeValidationRule } from './data-engine.service';
 
 /** #173: creating an entity writes nothing when it fails, and a duplicate name is 409. */
 function build(txImpl?: (fn: any) => Promise<unknown>) {
@@ -58,6 +58,33 @@ describe('DataEngineService.createEntityDefinition', () => {
       fields: [{ id: '1', name: 'title', displayName: 'Title', kind: 'scalar', type: 'text', required: true, unique: false, indexed: false, validationRules: [{ id: 'r1', type: 'minLength', config: { value: 3 } }] }],
     });
     expect(prisma.$transaction).toHaveBeenCalled();
+  });
+
+  it('stores the short rule forms as { type, config } so the rule is enforced (#447)', async () => {
+    const { svc, tx } = build() as any;
+    const short = { ruleType: 'maxLength', value: 5 };
+    const params = { type: 'minLength', params: { value: 2 } };
+    await svc.createEntityDefinition('p1', {
+      logicalName: 'n', displayName: 'N',
+      fields: [{ name: 'title', kind: 'scalar', type: 'text', validationRules: [short, params] }],
+    });
+    expect(short).toEqual({ id: 'vr_maxLength', type: 'maxLength', config: { value: 5 } });
+    expect(params).toEqual({ id: 'vr_minLength', type: 'minLength', config: { value: 2 } });
+    const { compileFieldsToJsonSchema } = await import('@basefyio/data-engine');
+    const schema: any = compileFieldsToJsonSchema([{ name: 'title', kind: 'scalar', type: 'text', validationRules: [short, params] }] as any);
+    expect(JSON.stringify(schema)).toContain('"maxLength":5');
+    expect(tx).toBeDefined();
+  });
+
+  it('refuses a rule the engine would not apply, naming it, instead of an internal error (#447)', () => {
+    const at = 'fields[0].validationRules[0]';
+    expect(() => normalizeValidationRule({ type: 'maxLength' }, at)).toThrow(/config\.value must be a whole number/);
+    expect(() => normalizeValidationRule({ type: 'maxLen', config: { value: 5 } }, at)).toThrow(/type must be one of/);
+    expect(() => normalizeValidationRule({ type: 'regex', config: { pattern: '(' } }, at)).toThrow(/not a valid regular expression/);
+    expect(() => normalizeValidationRule('maxLength', at)).toThrow(BadRequestException);
+    const ok = { id: 'r1', type: 'maxValue', config: { value: 10 }, errorMessage: 'too big' };
+    normalizeValidationRule(ok, at);
+    expect(ok).toEqual({ id: 'r1', type: 'maxValue', config: { value: 10 }, errorMessage: 'too big' });
   });
 
   it('answers 409 for a name that already exists', async () => {

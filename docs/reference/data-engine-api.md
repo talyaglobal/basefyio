@@ -78,7 +78,17 @@ Entity definition body:
 `kind` is `scalar`, `object` (with `children`), `array` (with `itemSchema`), `lookup`, `relation`, and others;
 `type` (scalars) is `text`, `longText`, `number`, `currency`, `boolean`, `date`, `datetime`, `email`, `phone`,
 `url`, `json` or `multiLookup`; rule `type` is `required`, `minLength`, `maxLength`, `regex`, `email`, `phone`,
-`minValue`, `maxValue`, `lookupExists` or `customExpression`. The stored definition is
+`minValue`, `maxValue`, `lookupExists` or `customExpression`. A rule is `{ "type", "config" }` (`id` and
+`errorMessage` optional): `minLength`/`maxLength` take `config.value` (a whole number of characters),
+`minValue`/`maxValue` `config.value` (a number), `regex` `config.pattern`. The short forms
+`{ "type": "maxLength", "value": 5 }`, `{ "type": "maxLength", "params": { "value": 5 } }` and `ruleType` for
+`type` are stored as that shape. An unknown rule type or a missing or wrong `value` is a `400` naming the rule,
+for example `fields[0].validationRules[0].config.value must be a whole number of characters`. On entities
+created from 14 December 2026 the rules are enforced on create, bulk insert, replace and update (a PATCH checks
+the fields it sends): `required`, `minLength`, `maxLength` (counted in characters), `minValue`, `maxValue`,
+`regex`, `email` and `phone`; a value that breaks one is a `400` `Validation failed: …` naming the field, with the
+rule's `errorMessage` when it has one. `lookupExists` and `customExpression` are stored, not enforced. Rules on
+entities created before that date are stored but not applied. The stored definition is
 `{ id, logicalName, displayName, storageStrategy, schemaVersion, fields, generatedByAI, description? }`.
 
 Bulk insert: `POST data/:entity/bulk` with `{ "documents": [ ... ] }` (1 to 500 objects). Every document is
