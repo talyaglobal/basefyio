@@ -461,7 +461,7 @@ function DangerZone({
     const ok = await confirmDialog({
       title: 'Deactivate project',
       description:
-        'The project is frozen: it stops answering requests and its users cannot sign in. Nothing is deleted, however long it stays deactivated. It still counts toward your plan's project limit, and you can reactivate it anytime.',
+        'The project is frozen: it stops answering requests and its users cannot sign in. Nothing is deleted, however long it stays deactivated. It still counts toward your project limit, and you can reactivate it anytime.',
       confirmText: 'Deactivate',
       destructive: true,
       requireText: projectName,
