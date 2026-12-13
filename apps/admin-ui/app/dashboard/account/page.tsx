@@ -159,6 +159,9 @@ export default function AccountPage() {
   const signOnMethod = profile?.signOnMethod ?? authProvider;
   const isExternalAuth = signOnMethod !== 'local';
   const canEditIdentity = !isExternalAuth || forcePasswordChange;
+  // Name fields that came from the identity provider are read only; an empty one stays editable.
+  const firstNameLocked = isExternalAuth && !canEditIdentity && Boolean(profile?.firstName);
+  const lastNameLocked = isExternalAuth && !canEditIdentity && Boolean(profile?.lastName);
   const providerLabel =
     ({ google: 'Google', github: 'GitHub' } as Record<string, string>)[signOnMethod] ?? signOnMethod;
   // Both flags exist on the profile; the sign-in email setting is one choice of three.
@@ -420,7 +423,7 @@ export default function AccountPage() {
         {isExternalAuth && !canEditIdentity && (
           <div className="flex items-center justify-between gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
             <span>
-              This account signs in with {providerLabel}. Email and password are managed there. You can still update your first and last name.
+              This account signs in with {providerLabel}. Your name, email and password are managed there.
             </span>
           </div>
         )}
@@ -433,6 +436,9 @@ export default function AccountPage() {
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               placeholder="First name"
+              readOnly={firstNameLocked}
+              aria-readonly={firstNameLocked || undefined}
+              className={firstNameLocked ? 'bg-muted/50 text-muted-foreground' : undefined}
               required
               autoComplete="given-name"
               maxLength={100}
@@ -445,6 +451,9 @@ export default function AccountPage() {
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               placeholder="Last name"
+              readOnly={lastNameLocked}
+              aria-readonly={lastNameLocked || undefined}
+              className={lastNameLocked ? 'bg-muted/50 text-muted-foreground' : undefined}
               autoComplete="family-name"
               maxLength={100}
             />
