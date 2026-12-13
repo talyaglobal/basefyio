@@ -13,6 +13,7 @@ import {
   securityDefinerExposedRule,
   authPolicyFindings,
   securityDefinerViewRule,
+  extensionRelationExposedRule,
   sortFindings,
   truncateIdent,
   unindexedForeignKeyRule,
@@ -185,6 +186,16 @@ describe('security_definer_view (#296)', () => {
     expect(f.fixSql).toContain('REVOKE SELECT ON public.v FROM anon, authenticated;');
   });
 
+  it('is info when no API role can read the view yet, and says what would expose it (#409)', () => {
+    const [f] = securityDefinerViewRule.map([
+      { schema: 'public', view: 'v_secret', rls_tables: ['public.t_secret'], readers: [], supports_invoker: true },
+    ]);
+    expect(f.severity).toBe('info');
+    expect(f.detail).toContain('cannot read it today');
+    expect(f.fixSql).toBe('ALTER VIEW public.v_secret SET (security_invoker = true);');
+    expect(securityDefinerViewRule.sql).not.toContain('HAVING');
+  });
+
   it('reads only views without security_invoker that sit on RLS tables', () => {
     expect(securityDefinerViewRule.sql).toContain("v.relkind = 'v'");
     expect(securityDefinerViewRule.sql).toContain('t.relrowsecurity');
@@ -328,5 +339,34 @@ describe('sorting and counts', () => {
     const sorted = sortFindings(findings);
     expect(sorted.map((f) => f.ruleId)).toEqual(['unindexed_foreign_key', 'rls_disabled', 'rls_enabled_no_policy']);
     expect(countFindings(sorted)).toEqual({ total: 3, error: 1, warn: 1, info: 1, security: 2, performance: 1 });
+  });
+});
+
+describe('extension_relation_exposed (#409, #408)', () => {
+  it('flags an extension view the anon role can read, with a platform note when the role does not own it', () => {
+    const [f] = extensionRelationExposedRule.map([
+      { schema: 'public', name: 'pg_stat_statements', extension: 'pg_stat_statements', owned: false, readers: ['anon', 'authenticated'] },
+    ]);
+    expect(f).toMatchObject({
+      id: 'extension_relation_exposed:public.pg_stat_statements',
+      severity: 'error',
+      category: 'security',
+      entity: 'public.pg_stat_statements',
+    });
+    expect(f.detail).toContain('anon and authenticated');
+    expect(f.fixSql).toContain('owned by the platform');
+  });
+
+  it('gives the REVOKE when the project role owns it', () => {
+    const [f] = extensionRelationExposedRule.map([
+      { schema: 'app', name: 'Ext Table', extension: 'x', owned: 't', readers: '{authenticated}' },
+    ]);
+    expect(f.severity).toBe('warn');
+    expect(f.fixSql).toBe('REVOKE SELECT ON app."Ext Table" FROM PUBLIC, anon, authenticated;');
+  });
+
+  it('reads only extension members and leaves PostGIS reference tables out', () => {
+    expect(extensionRelationExposedRule.sql).toContain("d.deptype = 'e'");
+    expect(extensionRelationExposedRule.sql).toContain("'spatial_ref_sys'");
   });
 });

@@ -50,7 +50,12 @@ export default function AdvisorsDocs() {
           </tr>
           <tr>
             <td>View bypasses row-level security (<code>security_definer_view</code>)</td>
-            <td>A view over a table with row-level security, readable by <code>anon</code> or <code>authenticated</code>, that does not have <code>security_invoker = true</code>. The view runs with its owner&apos;s rights, so the table&apos;s policies are not applied to whoever reads it. The fix is <code>ALTER VIEW … SET (security_invoker = true)</code>; on servers older than PostgreSQL 15 the fix takes the view away from the API roles instead.</td>
+            <td>A view over a table with row-level security that does not have <code>security_invoker = true</code>. The view runs with its owner&apos;s rights, so the table&apos;s policies are not applied to whoever reads it. The fix is <code>ALTER VIEW … SET (security_invoker = true)</code>; on servers older than PostgreSQL 15 the fix takes the view away from the API roles instead.</td>
+            <td>Error when <code>anon</code> can read it, Warning when <code>authenticated</code> can, Info when neither can yet</td>
+          </tr>
+          <tr>
+            <td>Extension table or view readable by API users (<code>extension_relation_exposed</code>)</td>
+            <td>A table or view that an extension created in one of your schemas (for example <code>pg_stat_statements</code> installed in <code>public</code>) and that <code>anon</code> or <code>authenticated</code> may read, so the data API serves it. PostGIS reference tables are left out. The fix revokes the API roles&apos; access; install extensions with <code>WITH SCHEMA extensions</code> to keep them out of the API.</td>
             <td>Error when <code>anon</code> can read it, Warning otherwise</td>
           </tr>
           <tr>
