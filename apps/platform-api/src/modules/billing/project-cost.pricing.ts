@@ -61,7 +61,21 @@ export interface InfraCostConfig {
   computeTiers: ComputeTier[];
   /** Shared-Postgres projects are sized by DB footprint, first match wins. */
   sharedTierByDbSize: SharedTierRule[];
+  /**
+   * Other monthly infrastructure items (more nodes, load balancers, off-site
+   * backup storage, ...). They count in the actual monthly bill only; tier
+   * prices still derive from `server` (#305).
+   */
+  extraMonthlyCosts: ExtraMonthlyCost[];
 }
+
+export interface ExtraMonthlyCost {
+  label: string;
+  monthlyCostUsd: number;
+}
+
+/** Most extra bill items a config keeps. */
+export const MAX_EXTRA_MONTHLY_COSTS = 30;
 
 /**
  * Seeded from the production host (Hetzner CPX31: 4 vCPU / 8 GB, AMD EPYC,
@@ -95,6 +109,7 @@ export const DEFAULT_INFRA_COST_CONFIG: InfraCostConfig = {
     { maxDbGb: 50, tier: 'Large' },
     { maxDbGb: null, tier: 'XL' },
   ],
+  extraMonthlyCosts: [],
 };
 
 export interface BillingPeriod {
@@ -404,6 +419,16 @@ export function mergeInfraCostConfig(stored: unknown): InfraCostConfig {
       )
     : [];
 
+  const extras = Array.isArray(s.extraMonthlyCosts)
+    ? s.extraMonthlyCosts
+        .filter(
+          (e): e is ExtraMonthlyCost =>
+            !!e && typeof e.label === 'string' && e.label.trim().length > 0 && nonNeg(e.monthlyCostUsd, -1) >= 0,
+        )
+        .slice(0, MAX_EXTRA_MONTHLY_COSTS)
+        .map((e) => ({ label: e.label.trim().slice(0, 80), monthlyCostUsd: e.monthlyCostUsd }))
+    : [];
+
   return {
     currency: 'usd',
     markup: pos(s.markup, d.markup),
@@ -420,7 +445,14 @@ export function mergeInfraCostConfig(stored: unknown): InfraCostConfig {
     apiRequestsUsdPerMillion: nonNeg(s.apiRequestsUsdPerMillion, d.apiRequestsUsdPerMillion),
     computeTiers: tiers.length ? tiers : d.computeTiers,
     sharedTierByDbSize: rules.length ? rules : d.sharedTierByDbSize,
+    extraMonthlyCosts: extras,
   };
+}
+
+/** What the infrastructure costs a month: the host, its volume and every extra item. */
+export function actualMonthlyBillUsd(cfg: InfraCostConfig): number {
+  const extras = (cfg.extraMonthlyCosts ?? []).reduce((sum, e) => sum + e.monthlyCostUsd, 0);
+  return round(cfg.server.monthlyCostUsd + cfg.server.volumeGb * cfg.diskUsdPerGbMonth + extras);
 }
 
 /**

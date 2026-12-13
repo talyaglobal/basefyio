@@ -7,6 +7,7 @@ import {
   CostLine,
   CostTotals,
   INFRA_COST_CONFIG_KEY,
+  actualMonthlyBillUsd as actualMonthlyBill,
   InfraCostConfig,
   PeriodProgress,
   ProjectCostReport,
@@ -375,9 +376,7 @@ export class ProjectCostService {
       select: { plan: { select: { priceMonthly: true } } },
     });
     const planRevenueUsd = round2(paying.reduce((sum, p) => sum + p.plan.priceMonthly / 100, 0));
-    const actualMonthlyBillUsd = round2(
-      cfg.server.monthlyCostUsd + cfg.server.volumeGb * cfg.diskUsdPerGbMonth,
-    );
+    const actualMonthlyBillUsd = round2(actualMonthlyBill(cfg));
     // Every project is costed at its full tier, so the sum can pass the real bill: show shares of the bill.
     const billShare = billShareScale(tierEstimateRawUsd, actualMonthlyBillUsd);
     if (billShare < 1) {

@@ -279,6 +279,48 @@ function RatesEditor({
         </div>
       </div>
 
+      <div>
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-medium">Other monthly costs</h3>
+            <p className="text-xs text-muted-foreground">
+              More nodes, load balancers, off-site backup storage and anything else on the bill. They count in the actual monthly bill only; tier prices still derive from the host.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => set('extraMonthlyCosts', [...(draft.extraMonthlyCosts ?? []), { label: 'New item', monthlyCostUsd: 0 }])}
+          >
+            Add item
+          </Button>
+        </div>
+        <div className="mt-2 space-y-2">
+          {(draft.extraMonthlyCosts ?? []).map((x, i) => (
+            <div key={i} className="grid grid-cols-[repeat(2,minmax(0,1fr))_auto] gap-2 items-end">
+              <label className="block min-w-0 text-xs">
+                <span className="text-muted-foreground">Item</span>
+                <Input
+                  value={x.label}
+                  maxLength={80}
+                  onChange={(e) => set('extraMonthlyCosts', (draft.extraMonthlyCosts ?? []).map((y, j) => (j === i ? { ...y, label: e.target.value } : y)))}
+                  className="mt-1 h-8 text-sm"
+                />
+              </label>
+              <NumberField
+                label="Monthly cost (USD)"
+                value={x.monthlyCostUsd}
+                onChange={(n) => set('extraMonthlyCosts', (draft.extraMonthlyCosts ?? []).map((y, j) => (j === i ? { ...y, monthlyCostUsd: n } : y)))}
+              />
+              <Button type="button" variant="ghost" size="sm" onClick={() => set('extraMonthlyCosts', (draft.extraMonthlyCosts ?? []).filter((_, j) => j !== i))}>
+                Remove
+              </Button>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={saving}>
           Cancel
@@ -363,7 +405,7 @@ export function InfraCostsTab() {
 
   const summaryCards = report
     ? [
-        { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), color: 'from-slate-500/20 to-slate-600/10 border-slate-500/20', hint: report.config.server.label },
+        { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), color: 'from-slate-500/20 to-slate-600/10 border-slate-500/20', hint: (report.config.extraMonthlyCosts?.length ?? 0) > 0 ? `${report.config.server.label} + ${report.config.extraMonthlyCosts!.length} other item${report.config.extraMonthlyCosts!.length === 1 ? '' : 's'}` : report.config.server.label },
         { label: 'Share of the bill (projected)', value: formatUsd(report.summary.allocatedRawUsd), color: 'from-blue-500/20 to-blue-600/10 border-blue-500/20', hint: report.summary.billShare < 1 ? `Tier estimate ${formatUsd(report.summary.tierEstimateRawUsd)}; each project shown at ${Math.round(report.summary.billShare * 100)}% of its tier so the total fits the bill` : `${Math.round(report.summary.recoveryRatio * 100)}% of the bill` },
         { label: `Priced ×${report.config.markup}`, value: formatUsd(report.summary.allocatedPricedUsd), color: 'from-violet-500/20 to-violet-600/10 border-violet-500/20', hint: 'what customers see' },
         { label: 'Plan revenue', value: formatUsd(report.summary.planRevenueUsd), color: 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20', hint: `List price of ${report.summary.payingTeams} paying teams, same as Overview · ${report.summary.teams} teams with ${report.summary.projects} projects below` },

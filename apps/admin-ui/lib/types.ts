@@ -362,6 +362,8 @@ export interface PendingInvite {
   id: string;
   invitedEmail?: string | null;
   invitedUser: { id: string | null; email: string | null };
+  /** When the invite email was last sent (a re-invite moves it). */
+  createdAt?: string;
   /** When the invite stops being acceptable; a re-invite starts a new window. */
   expiresAt?: string;
   expired?: boolean;
@@ -2147,6 +2149,8 @@ export interface InfraCostConfig {
   apiRequestsUsdPerMillion: number;
   computeTiers: ComputeTier[];
   sharedTierByDbSize: SharedTierRule[];
+  /** Other monthly infrastructure items; they count in the actual bill only. Missing on older APIs. */
+  extraMonthlyCosts?: { label: string; monthlyCostUsd: number }[];
 }
 
 /** Management line: our raw cost next to the customer price. */
