@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 import * as nodemailer from 'nodemailer';
 import { smtpTransportOptions } from './smtp-options';
+import { RelayRouter } from './mail-relay';
 import {
   getTsmartsendDomain,
   sendViaTsmartsend,
@@ -46,6 +47,10 @@ export class EmailService implements OnModuleInit {
   private smtp: nodemailer.Transporter | null = null;
   /** Set when the transport is tsmartsend: platform mail goes to its HTTP API with this key. */
   private tsmartsend: TsmartsendTarget | null = null;
+  /** Optional second route for recipients the primary route cannot reach (MAIL_RELAY_*). */
+  private relay: nodemailer.Transporter | null = null;
+  private relayRouter: RelayRouter | null = null;
+  private relayFrom: string | null = null;
   private readonly trackingPolicy: 'off' | 'keep';
   private readonly fromEmail: string;
   private readonly replyTo: string;
@@ -88,6 +93,24 @@ export class EmailService implements OnModuleInit {
         this.deliverability = { state: 'not-configured' };
         this.logger.warn('No mail provider API key is set — emails will not be sent');
       }
+    }
+    const relayHost = (this.config.get<string>('mail.relay.host') || '').trim();
+    if (relayHost) {
+      const mode = String(this.config.get<string>('mail.relay.security') || 'starttls');
+      const user = this.config.get<string>('mail.relay.user') || '';
+      this.relay = nodemailer.createTransport({
+        host: relayHost,
+        port: Number(this.config.get<number>('mail.relay.port')) || (mode === 'tls' ? 465 : 587),
+        secure: mode === 'tls',
+        requireTLS: mode === 'starttls',
+        ...(user ? { auth: { user, pass: this.config.get<string>('mail.relay.password') || '' } } : {}),
+        connectionTimeout: 15_000,
+        greetingTimeout: 15_000,
+        socketTimeout: 30_000,
+      } as nodemailer.TransportOptions);
+      this.relayRouter = new RelayRouter({ mode: this.config.get<string>('mail.relay.for') || 'microsoft' });
+      this.relayFrom = this.config.get<string>('mail.relay.from') || null;
+      this.logger.log(`[EMAIL] Relay route on (${relayHost}) for: ${this.config.get<string>('mail.relay.for') || 'microsoft'}`);
     }
     this.fromEmail = this.config.get<string>('mail.from') || this.config.get<string>('resend.fromEmail')!;
     this.replyTo = this.config.get<string>('resend.replyTo')!;
@@ -565,6 +588,11 @@ export class EmailService implements OnModuleInit {
     from?: string;
     headers?: Record<string, string>;
   }) {
+    if (this.relay && this.relayRouter && (await this.relayRouter.shouldRelay(params.to))) {
+      const sent = await this.sendRelay(params);
+      if (sent) return sent;
+      // The relay failed: try the primary route rather than lose the mail.
+    }
     if (this.smtp) return this.sendSmtp(params);
     if (this.tsmartsend) return this.sendTsmartsend(params);
     if (!this.resend) {
@@ -663,6 +691,33 @@ export class EmailService implements OnModuleInit {
       ) {
         this.markFailing(error.message);
       }
+      return null;
+    }
+  }
+
+  private async sendRelay(params: {
+    to: string;
+    subject: string;
+    html: string;
+    from?: string;
+    headers?: Record<string, string>;
+  }) {
+    try {
+      const info = await this.relay!.sendMail({
+        from: this.relayFrom || params.from || this.fromEmail,
+        to: params.to,
+        replyTo: this.replyTo,
+        subject: params.subject,
+        html: params.html,
+        text: htmlToText(params.html),
+        ...(params.headers ? { headers: params.headers } : {}),
+      });
+      this.metrics?.increment('email_sent');
+      this.logger.log(`[EMAIL] ✓ Sent via relay: "${params.subject}" → ${params.to} (${info?.messageId || 'no id'})`);
+      return info;
+    } catch (error: any) {
+      this.logger.error(`[EMAIL] ✗ Relay refused: "${params.subject}" → ${params.to}: ${error?.code || ''} ${error?.message || error}`);
+      this.metrics?.increment('email_send_failed');
       return null;
     }
   }

@@ -332,6 +332,19 @@ export default () => {
     tracking: (process.env.MAIL_TRACKING || 'off').trim().toLowerCase() === 'keep' ? 'keep' : 'off',
     /** Sender for SMTP; empty = RESEND_FROM_EMAIL. Same format: `Name <address>`. */
     from: process.env.MAIL_FROM || '',
+    /**
+     * Optional second route (MAIL_RELAY_HOST): an SMTP relay on another network for recipients the primary
+     * route cannot reach. MAIL_RELAY_FOR: `microsoft` (default) | `all` | a comma list of domains / `@suffix`.
+     */
+    relay: {
+      host: process.env.MAIL_RELAY_HOST || '',
+      port: parseInt(process.env.MAIL_RELAY_PORT || '587', 10),
+      user: process.env.MAIL_RELAY_USER || '',
+      password: process.env.MAIL_RELAY_PASSWORD || '',
+      security: (process.env.MAIL_RELAY_SECURE || 'starttls').trim().toLowerCase(),
+      from: process.env.MAIL_RELAY_FROM || '',
+      for: process.env.MAIL_RELAY_FOR || 'microsoft',
+    },
     smtp: {
       host: process.env.SMTP_HOST || '',
       port: parseInt(process.env.SMTP_PORT || '587', 10),
