@@ -118,3 +118,81 @@ private let queryAllowed: CharacterSet = {
 
 /// Percent-encode one query component so that `+`, `&`, `=`, `,` inside a value survive.
 func encode(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: queryAllowed) ?? s }
+
+// MARK: - Raw paths (used by Functions)
+
+private final class TaskBox: @unchecked Sendable {
+    var task: Task<Void, Never>?
+}
+
+extension HTTPLayer {
+    /// Build a request for a raw call. Order of precedence, lowest to highest: client-wide headers, the inferred
+    /// `Content-Type`, per-call headers, then the session bearer (only when the call set no `Authorization`).
+    /// `apikey` is set last, so nothing can override it.
+    func rawRequest(
+        url: URL, method: String, headers callHeaders: [String: String],
+        body: (data: Data, contentType: String)?, timeout: TimeInterval
+    ) async -> URLRequest {
+        var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.httpMethod = method
+        for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
+        if let body {
+            request.httpBody = body.data
+            request.setValue(body.contentType, forHTTPHeaderField: "Content-Type")
+        }
+        for (k, v) in callHeaders { request.setValue(v, forHTTPHeaderField: k) }
+        if !callHeaders.keys.contains(where: { $0.lowercased() == "authorization" }),
+           let token = await tokenProvider(), !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        request.setValue(apiKey, forHTTPHeaderField: "apikey")
+        return request
+    }
+
+    /// Send a request and return the answer whatever its status. Transport errors are thrown as they are.
+    func sendRaw(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return (data, http)
+    }
+
+    /// Return as soon as the response headers arrive; the body follows as chunks. Where Foundation has no
+    /// `bytes(for:)` (Linux) the body arrives as one chunk. Failures while reading are passed through `mapError`.
+    func streamRaw(
+        _ request: URLRequest, mapError: @escaping @Sendable (Error) -> Error
+    ) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>, cancel: @Sendable () -> Void) {
+        #if canImport(FoundationNetworking)
+        let (data, http) = try await sendRaw(request)
+        let stream = AsyncThrowingStream<Data, Error> { cont in
+            if !data.isEmpty { cont.yield(data) }
+            cont.finish()
+        }
+        return (http, stream, {})
+        #else
+        let (bytes, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        let taskBox = TaskBox()
+        let stream = AsyncThrowingStream<Data, Error> { cont in
+            let task = Task {
+                do {
+                    var buffer = Data()
+                    for try await byte in bytes {
+                        buffer.append(byte)
+                        if byte == 10 || buffer.count >= 8192 {
+                            cont.yield(buffer)
+                            buffer = Data()
+                        }
+                    }
+                    if !buffer.isEmpty { cont.yield(buffer) }
+                    cont.finish()
+                } catch {
+                    cont.finish(throwing: mapError(error))
+                }
+            }
+            cont.onTermination = { _ in task.cancel() }
+            taskBox.task = task
+        }
+        return (http, stream, { taskBox.task?.cancel() })
+        #endif
+    }
+}

@@ -33,6 +33,9 @@ public final class BasefyioClient: @unchecked Sendable {
         self.projectId = projectId
     }
 
+    /// Calls to the project's Functions. Needs no `projectId`: the key identifies the project.
+    public var functions: FunctionsClient { FunctionsClient(http) }
+
     /// Start a query on `table`.
     public func from(_ table: String) -> Query { Query(http, table) }
 

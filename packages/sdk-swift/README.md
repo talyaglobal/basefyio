@@ -32,13 +32,45 @@ try await bf.auth.signIn(email: "ada@example.com", password: "a long password")
 try await bf.storage().from("avatars").upload(path: "me/photo.png", data: pngData, contentType: "image/png")
 ```
 
+## Functions
+
+Call a project's Functions at `/functions/v1/{name}`. No project id is needed, the key identifies the project. **The call needs Functions to be enabled for the project; the feature is rolling out, so until then every call is answered with a `functions_disabled` relay error.**
+
+```swift
+struct Order: Encodable, Sendable { let id: Int }
+struct Receipt: Decodable { let url: String }
+
+do {
+    let receipt: Receipt = try await bf.functions.invoke("make-receipt", as: Receipt.self, body: .json(Order(id: 7)))
+    print(receipt.url)
+} catch let e as FunctionsError {
+    switch e.kind {
+    case .relay:     print("platform said", e.code ?? "?", e.message)      // e.g. function_not_found, rate_limited
+    case .http:      print("function answered", e.response!.status, e.response!.text ?? "")   // the function's own error
+    case .transport: print("no answer:", e.message, e.isCancellation ? "(cancelled)" : "")
+    }
+}
+
+// Read a streamed answer (server-sent events pass through unparsed)
+for try await chunk in try await bf.functions.stream("chat", body: .text("hello")) {
+    print(String(decoding: chunk, as: UTF8.self), terminator: "")
+}
+```
+
+- `invoke` returns a `FunctionResponse` (`status`, `headers` with `header(_:)` for a case-insensitive lookup, `data`, `text`, `decode`, and `value`, which is parsed JSON for `application/json`, a string for `text/*` and bytes otherwise). The generic `invoke(_:as:decoder:)` decodes the 2xx body for you. A mistyped name (empty, `.`/`..` segment, `?` or `#`) throws a `BasefyioError` before any request is sent.
+- Bodies: `.json(Encodable)`, `.text(String)`, `.data(Data, contentType:)`. A `Content-Type` in `headers` wins. `apikey` is always sent and cannot be overridden; the signed-in user's token is sent as `Authorization` unless you pass your own.
+- `method` defaults to `POST`; `GET`, `PUT`, `PATCH` and `DELETE` work too. `query` adds query parameters.
+- Errors are `FunctionsError` with `kind` `.relay` (the platform answered, `x-bf-relay-error` or `x-relay-error` is set), `.http` (the function's own non-2xx answer, `response` is intact) or `.transport` (no answer). `error.basefyioError` converts to the package's usual error. Cancelling the task cancels the request and throws `.transport` with `isCancellation == true`.
+- `invoke` times out after 150 s (override with `timeout:`). There are no automatic retries.
+- `stream` returns a `FunctionStream` (an `AsyncSequence` of `Data`) once the headers arrive; `timeout` covers that wait only. Breaking out of the loop, cancelling the task or dropping the stream cancels the request. Chunks end at a line feed. On Linux, where Foundation has no `bytes(for:)`, the body arrives as one chunk at the end.
+
 ## Errors
 
 Every failure is a `BasefyioError` with `message`, `status` (nil for a network failure), `code` and `details`. Mistakes in a query chain (an unknown operator, a negative limit) are kept and thrown by `execute()`, before any request is sent.
 
 ## What it covers
 
-Auth (`signUp`, `signIn` with a `captchaToken`, `signOut`, `getUser`, `refresh`, `setAccessToken`), table queries (filters, `inList`, `or`, text search, `order`, `limit`, `range`, `single`), `rpc`, `sql` with bound values, and storage (buckets, upload, download, list, remove, signed and public URLs). Realtime and passkeys are not in this client yet.
+Auth (`signUp`, `signIn` with a `captchaToken`, `signOut`, `getUser`, `refresh`, `setAccessToken`), table queries (filters, `inList`, `or`, text search, `order`, `limit`, `range`, `single`), `rpc`, `sql` with bound values, Functions (`invoke`, `stream`), and storage (buckets, upload, download, list, remove, signed and public URLs). Realtime and passkeys are not in this client yet.
 
 ## Tests
 
