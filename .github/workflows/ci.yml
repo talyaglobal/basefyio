@@ -86,6 +86,9 @@ jobs:
       # Types, specs included. jest no longer type-checks (isolatedModules), which took the suite
       # from 50 minutes to a few; this step takes about ten seconds and fails on any type error.
       - name: Typecheck (src and specs)
+        # tsc over the whole API needs more than node's default 2 GB heap on the runner.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run typecheck
 
       - name: Unit + integration tests
