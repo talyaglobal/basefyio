@@ -27,6 +27,8 @@ These rules apply to every request that computes an embedding for a project: sto
 search (the query is embedded too) and re-embed here, and the platform-computed vectors of the
 Data Engine (record jobs, text search, re-embed).
 
+- **Custom endpoint: own key only.** The platform's provider keys are used only with the platform's own
+  endpoint for that provider. A project that sets its own `baseUrl` uses its own key, or none.
 - **Own key: unlimited on every plan.** A project that set its own provider key
   (`POST .../embeddings/api-key`), or its own endpoint, is never gated and never limited here; its
   provider bills it directly.
@@ -115,7 +117,7 @@ object the dashboard shows, so an application can display it to its own users.
 | DELETE | `/api/projects/:projectId/embeddings/enable` | session | disable (tables are kept) |
 | POST | `/api/projects/:projectId/embeddings/api-key` | session | `{ "apiKey": "sk-…" }` or `{ "apiKey": null }` — a per-project key for the selected provider; tried with one small embedding request before it is stored (400 and nothing saved when the provider refuses it) |
 | GET | `/api/projects/:projectId/embeddings/providers` | session | the providers a project may choose from, their default models, and which platform keys exist |
-| PUT | `/api/projects/:projectId/embeddings/provider` | session | `{ provider?, model?, baseUrl?, apiKey?, reembed? }` — switch the project's provider/model/endpoint. The project key belongs to one vendor: switching vendor removes it (`keyCleared: true` in the answer) unless the new vendor's `apiKey` is sent with the switch, in which case it is tried and saved with it |
+| PUT | `/api/projects/:projectId/embeddings/provider` | session | `{ provider?, model?, baseUrl?, apiKey?, reembed? }` — switch the project's provider/model/endpoint. The project key belongs to one vendor: switching vendor removes it (`keyCleared: true` in the answer) unless the new vendor's `apiKey` is sent with the switch, in which case it is tried and saved with it. A custom `baseUrl` always uses the project's own key and never the platform's: for a provider that needs a key, the change is declined with `400` ("A custom endpoint needs its own API key…") unless an `apiKey` comes with it or the project already holds a key for that provider |
 | POST | `/api/projects/:projectId/embeddings/reembed` | session | re-embed every stored vector with the current provider; returns the job `{ status, done, total, model, updatedAt, finishedAt, error }` |
 | GET | `/api/projects/:projectId/ai/disclosure` | session | the disclosure object |
 
