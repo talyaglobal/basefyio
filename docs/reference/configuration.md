@@ -143,6 +143,8 @@ Postgres. See [image pinning](../ops/image-pinning.md).
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | empty | yes / yes | GitHub sign-in for the dashboard. |
 | `GITHUB_TEAMS_CLIENT_ID` / `GITHUB_TEAMS_CLIENT_SECRET` | empty | yes / yes | OAuth app for the team-level GitHub integration (connecting repositories), separate from sign-in. Use the app's **client ID** (`Ov23…` or `Iv1.…`), never its numeric App ID: GitHub answers an authorize link with an unknown client ID with a "Page not found" page, and a numeric value counts as not configured. The app's callback URL must be `<PUBLIC_API_URL>/api/team-integrations/github/callback`. The secret also signs the connect link's `state` (valid one hour), so the callback accepts only links this API issued. |
 | `VERCEL_CLIENT_ID` / `VERCEL_CLIENT_SECRET` | empty | yes / yes | OAuth app for the team-level Vercel integration; the integration is unavailable without it. |
+| `BUILDFYIO_API_URL` | `https://api.buildfyio.com/v1` | no / no | Base URL of the Buildfyio REST API used by the project Buildfyio integration. Server configuration only; a request can never choose the host. |
+| `BUILDFYIO_APP_URL` | `https://buildfyio.com` | no / no | Buildfyio dashboard origin, used for the integration's "View" link. |
 
 ## Object storage
 

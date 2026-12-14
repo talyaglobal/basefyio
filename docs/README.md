@@ -51,6 +51,7 @@ documented route stops existing.
 | [reference/api-tokens.md](./reference/api-tokens.md) | account API tokens (`bf_pat_…`) and their scopes |
 | [integrations/codefyio-adapter.md](./integrations/codefyio-adapter.md) | the Codefyio IDE adapter at `/_codefyio/*` |
 | [integrations/tsmart.md](./integrations/tsmart.md) | platform-to-platform project feed |
+| [integrations/buildfyio.md](./integrations/buildfyio.md) | project Buildfyio integration: deployments and env sync |
 
 ## Tools
 
