@@ -2,7 +2,23 @@ import { ForbiddenException, HttpException, HttpStatus, Injectable, Logger, NotF
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiProviderName } from './ai-provider';
-import { AI_PRICE_VERSION, billedMicros, costMicros, priceFor } from './ai-pricing';
+import { AI_PRICE_VERSION, billedMicros, costMicros, embeddingPriceFor, ModelPrice, priceFor } from './ai-pricing';
+import type { EmbeddingProviderId } from '../embedding/providers/embedding-provider';
+
+/** A provider and model that may serve a platform-key embedding call (the primary, and a fallback if any). */
+export interface EmbeddingCandidate {
+  provider: EmbeddingProviderId;
+  model: string;
+}
+
+/**
+ * Embedding providers whose platform-key calls are always metered, whatever AI_PLATFORM_METERING_ENABLED
+ * says: we pay for them per token and they exist on the platform only to be resold (owner, 2026-12-14).
+ */
+export const ALWAYS_METERED_EMBEDDING_PROVIDERS: ReadonlySet<EmbeddingProviderId> = new Set(['openrouter']);
+
+/** Billing floor on the provider's cost (owner, 2026-12-14: platform AI is billed at 2x cost, never less). */
+export const MIN_MARKUP = 2;
 
 export interface AiUsageSummary {
   enabled: boolean;
@@ -26,8 +42,11 @@ const MICROS_PER_USD = 1_000_000;
  * reached its monthly cap or the model has no known price, and every platform-key call is recorded
  * with the provider's own token counts. A project that brings its own key is never metered or capped.
  *
- * This service only measures and limits. Putting the amount on an invoice is a separate, owner-approved
- * step: nothing here touches payments.
+ * Embeddings on a platform key are metered the same way (assertEmbeddingAllowed / recordEmbedding), and
+ * always when the provider is OpenRouter, even with the switch off.
+ *
+ * This service only measures and limits. AiUsageInvoicingService puts the billed amount on a Stripe invoice
+ * once a month; a team whose AI invoice failed to pay is refused here until it is paid.
  */
 @Injectable()
 export class AiUsageService {
@@ -42,11 +61,16 @@ export class AiUsageService {
     return String(this.config.get('AI_PLATFORM_METERING_ENABLED') ?? '').toLowerCase() === 'true';
   }
 
-  /** Billing multiplier on the provider's price (default 2, clamped to 1..10). */
+  /** Billing multiplier on the provider's price (default 2, clamped to 2..10: never below twice the cost). */
   markup(): number {
-    const raw = Number(this.config.get('AI_PLATFORM_MARKUP') ?? 2);
-    if (!Number.isFinite(raw)) return 2;
-    return Math.min(10, Math.max(1, raw));
+    const raw = Number(this.config.get('AI_PLATFORM_MARKUP') ?? MIN_MARKUP);
+    if (!Number.isFinite(raw)) return MIN_MARKUP;
+    return Math.min(10, Math.max(MIN_MARKUP, raw));
+  }
+
+  /** Whether platform-key embedding calls served by these providers must be metered. */
+  embeddingMetered(providers: Array<{ provider: EmbeddingProviderId }>): boolean {
+    return this.enabled() || providers.some((p) => ALWAYS_METERED_EMBEDDING_PROVIDERS.has(p.provider));
   }
 
   /** Monthly cap per team on platform-key AI, in USD billed (default 20; 0 refuses every platform call). */
@@ -65,6 +89,35 @@ export class AiUsageService {
     if (!teamId) throw this.refuse('ai_team_required', 'Platform AI needs a team to bill.');
     if (!priceFor(provider, model)) {
       throw this.refuse('ai_model_not_priced', `The ${provider} model "${model}" is not available on the platform key.`);
+    }
+    await this.assertWithinCap(teamId);
+  }
+
+  /**
+   * Throws 402 when a platform-key embedding call may not run: no team to bill, a candidate model without a
+   * price (fail closed), an unpaid AI invoice, or the monthly cap reached. A no-op while metering is off,
+   * unless a candidate is always metered (OpenRouter).
+   */
+  async assertEmbeddingAllowed(teamId: string | null, candidates: EmbeddingCandidate[]): Promise<void> {
+    if (candidates.length === 0 || !this.embeddingMetered(candidates)) return;
+    if (!teamId) throw this.refuse('ai_team_required', 'Platform embeddings need a team to bill.');
+    for (const c of candidates) {
+      if (!embeddingPriceFor(c.provider, c.model)) {
+        throw this.refuse(
+          'ai_model_not_priced',
+          `The ${c.provider} embedding model "${c.model}" is not available on the platform key. Add your own provider key in the project's AI settings.`,
+        );
+      }
+    }
+    await this.assertWithinCap(teamId);
+  }
+
+  private async assertWithinCap(teamId: string): Promise<void> {
+    if (await this.hasUnpaidInvoice(teamId)) {
+      throw this.refuse(
+        'ai_invoice_unpaid',
+        'The last invoice for platform AI could not be charged. Update the card in Billing, or add your own provider key in the project\'s AI settings.',
+      );
     }
     const capMicros = BigInt(Math.round(this.capUsd() * MICROS_PER_USD));
     const used = await this.billedThisMonth(teamId);
@@ -87,20 +140,58 @@ export class AiUsageService {
     outputTokens: number;
   }): Promise<void> {
     if (!this.enabled() || !input.teamId) return;
-    const price = priceFor(input.provider, input.model);
+    await this.write({ ...input, teamId: input.teamId }, priceFor(input.provider, input.model));
+  }
+
+  /**
+   * Records one finished platform-key embedding call: input tokens as the provider reported them (the caller
+   * falls back to an estimate), no output tokens. Never throws.
+   */
+  async recordEmbedding(input: {
+    teamId: string | null;
+    projectId?: string | null;
+    userId?: string | null;
+    provider: EmbeddingProviderId;
+    model: string;
+    inputTokens: number;
+  }): Promise<void> {
+    if (!input.teamId || !this.embeddingMetered([input])) return;
+    const price = embeddingPriceFor(input.provider, input.model);
+    if (!price) {
+      // assertEmbeddingAllowed refuses unpriced candidates, so this means a caller skipped it.
+      this.logger.error(`Unpriced platform embedding ${input.provider}/${input.model} for team ${input.teamId} was not billed`);
+      return;
+    }
+    await this.write({ ...input, teamId: input.teamId, outputTokens: 0 }, price);
+  }
+
+  private async write(
+    input: {
+      teamId: string;
+      projectId?: string | null;
+      userId?: string | null;
+      provider: string;
+      model: string;
+      inputTokens: number;
+      outputTokens: number;
+    },
+    price: ModelPrice | null,
+  ): Promise<void> {
     if (!price) return;
     try {
-      const cost = costMicros(price, input.inputTokens, input.outputTokens);
+      const inputTokens = Math.max(0, Math.round(input.inputTokens));
+      const outputTokens = Math.max(0, Math.round(input.outputTokens));
+      const cost = costMicros(price, inputTokens, outputTokens);
       const markup = this.markup();
       await this.prisma.aiUsageEvent.create({
         data: {
           teamId: input.teamId,
           projectId: input.projectId ?? null,
           userId: input.userId ?? null,
-          provider: input.provider,
-          model: input.model,
-          inputTokens: input.inputTokens,
-          outputTokens: input.outputTokens,
+          provider: input.provider.slice(0, 16),
+          model: input.model.slice(0, 80),
+          inputTokens,
+          outputTokens,
           costMicros: cost,
           billedMicros: billedMicros(cost, markup),
           markup,
@@ -150,6 +241,11 @@ export class AiUsageService {
       _sum: { billedMicros: true },
     });
     return agg._sum.billedMicros ?? 0n;
+  }
+
+  private async hasUnpaidInvoice(teamId: string): Promise<boolean> {
+    const n = await this.prisma.aiUsageInvoice.count({ where: { teamId, status: 'payment_failed' } });
+    return n > 0;
   }
 
   private refuse(code: string, message: string): HttpException {

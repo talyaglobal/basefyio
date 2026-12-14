@@ -44,7 +44,7 @@ export class RagSearchAdapter implements ToolAdapter {
     const threshold =
       typeof input.threshold === 'number' ? input.threshold : DEFAULT_THRESHOLD;
 
-    const vector = await this.embedding.generateEmbedding(query);
+    const vector = await this.embedding.generateEmbedding(query, 'query', { projectId: ctx.projectId });
     if (!vector) {
       this.logger.warn(`rag_search: embedding returned null for run ${ctx.runId}`);
       return { output: { results: [] } };

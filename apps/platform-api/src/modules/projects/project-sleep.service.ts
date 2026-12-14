@@ -22,6 +22,8 @@ import { ProjectActivityKind, ProjectActivityService } from './project-activity.
  * it fourteen days later. Falling quiet must never start a countdown to
  * deletion.
  *
+ * Only projects of free organizations are ever swept; paid plans are exempt.
+ *
  * Two things decide that a project is quiet, and it has to be both:
  *
  *   1. no API request has been counted (`ProjectUsage.lastRequestAt`), and
@@ -215,7 +217,13 @@ export class ProjectSleepService {
         from projects p
         left join project_usage u on u.project_id = p.id
         left join activity a on a.project_id = p.id
+        left join subscriptions sub on sub.team_id = p.team_id
+        left join plans pl on pl.id = sub.plan_id
        where p.status = 'ACTIVE'
+         -- Only free organizations go quiet-to-sleep; a team on a paid plan keeps
+         -- its projects running however little they are used. A team with no
+         -- subscription row counts as free.
+         and coalesce(pl.name, 'free') = 'free'
          and p.created_at < ${youngerThan}
          and greatest(p.created_at, ${signalSince}, coalesce(u.last_request_at, 'epoch'), coalesce(a.at, 'epoch')) < ${quietSince}
        order by last_seen asc

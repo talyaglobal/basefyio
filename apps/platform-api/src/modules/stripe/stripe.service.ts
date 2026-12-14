@@ -115,6 +115,72 @@ export class StripeService implements OnModuleInit {
     });
   }
 
+  /**
+   * One Stripe invoice for a team's platform AI usage: a single line, charged automatically to `paymentMethodId`.
+   * Idempotent on `ref` (our ai_usage_invoices.id): a retry finds the invoice an earlier attempt made (by its
+   * metadata) instead of making a second one, and the create calls carry idempotency keys derived from it.
+   * Pending invoice items of the customer are left alone (not swept onto this invoice).
+   */
+  async createAiUsageInvoice(opts: {
+    ref: string;
+    customerId: string;
+    paymentMethodId: string;
+    amountCents: number;
+    description: string;
+    metadata: Record<string, string>;
+  }): Promise<{ invoiceId: string; invoiceItemId: string | null; status: string | null }> {
+    this.assertEnabled();
+    if (!Number.isInteger(opts.amountCents) || opts.amountCents <= 0) {
+      throw new Error(`AI usage invoice amount must be a positive number of cents, got ${opts.amountCents}`);
+    }
+    const metadata = { ...opts.metadata, type: 'ai_usage', ai_usage_invoice_id: opts.ref };
+
+    const recent = await this.stripe.invoices.list({ customer: opts.customerId, limit: 50 });
+    let invoice: Stripe.Invoice | undefined = recent.data.find((i) => i.metadata?.ai_usage_invoice_id === opts.ref);
+    if (!invoice) {
+      invoice = await this.stripe.invoices.create(
+        {
+          customer: opts.customerId,
+          currency: 'usd',
+          collection_method: 'charge_automatically',
+          auto_advance: true,
+          default_payment_method: opts.paymentMethodId,
+          pending_invoice_items_behavior: 'exclude',
+          description: opts.description,
+          metadata,
+        },
+        { idempotencyKey: `ai-usage-invoice-${opts.ref}` },
+      );
+    }
+
+    let itemId: string | null = null;
+    if (invoice.status === 'draft') {
+      const lines = await this.stripe.invoices.listLineItems(invoice.id!, { limit: 10 });
+      const existing = lines.data.find((l) => l.metadata?.ai_usage_invoice_id === opts.ref);
+      if (existing) {
+        itemId = (existing as any).invoice_item ?? null;
+      } else {
+        const item = await this.stripe.invoiceItems.create(
+          {
+            customer: opts.customerId,
+            invoice: invoice.id!,
+            amount: opts.amountCents,
+            currency: 'usd',
+            description: opts.description,
+            metadata,
+          },
+          { idempotencyKey: `ai-usage-item-${opts.ref}` },
+        );
+        itemId = item.id;
+      }
+      invoice = await this.stripe.invoices.finalizeInvoice(invoice.id!, { auto_advance: true });
+    }
+    this.logger.log(
+      `AI usage invoice ${invoice.id} (${invoice.status}) for customer ${opts.customerId}: $${(opts.amountCents / 100).toFixed(2)}`,
+    );
+    return { invoiceId: invoice.id!, invoiceItemId: itemId, status: invoice.status ?? null };
+  }
+
   async getDefaultPaymentMethod(customerId: string): Promise<Stripe.PaymentMethod | null> {
     this.assertEnabled();
     const customer = await this.stripe.customers.retrieve(customerId, {
