@@ -1,9 +1,9 @@
-# Buildfyio project integration
+# Buildfyio integration
 
 A project can be linked to one Buildfyio project. The dashboard's **Integrations** page then
 shows the Buildfyio project's recent deployments and can push the basefyio project's connection
-variables to it. The connection is project-level only; there is no team-level Buildfyio
-connection.
+variables to it. The token can be the project's own or the team's Buildfyio connection
+(Team → Integrations); the project's own token always wins.
 
 ## Token
 
@@ -20,6 +20,27 @@ The user pastes a Buildfyio API token (`bfy_...`, created in Buildfyio under
 - Connecting checks the token with `GET /auth/me`, that the chosen workspace is one of its
   `orgs`, and that the chosen project is in that workspace's project list.
 
+## Team connection
+
+A team can store one Buildfyio API token (`teams.buildfyio_token`, same field-crypto encryption;
+`teams.buildfyio_user` keeps the account email for display). Migration
+`20261217120000_team_buildfyio_integration` (two nullable columns).
+
+Under `/api/team-integrations/:teamId`:
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/buildfyio/status` | `{ connected, user? }`, never the token. Team members. |
+| POST | `/buildfyio/connect` | `{ token }`, checked with `GET /auth/me` first. `canManageIntegrations`. |
+| DELETE | `/buildfyio` | Clears the token. `canManageIntegrations`. |
+| GET | `/buildfyio/projects` | `{ orgs, orgId, projects }` with the team token; `?orgId=`. Team members. |
+
+Project fallback: the project routes resolve the token as *project token, else team token*.
+Connecting a project without a typed token keeps its stored token, or links through the team
+connection and stores **no** token on the project. So disconnecting the team only unlinks the
+projects that used it (their status reads `connected: false`); projects with their own token are
+untouched. The project status carries `tokenSource: 'project' | 'team'`.
+
 ## Configuration
 
 | Variable | Default | Use |
@@ -34,8 +55,8 @@ Under `/api/projects/:projectId/integrations`, dashboard session or platform tok
 
 | Method | Path | Notes |
 |---|---|---|
-| PUT | `/buildfyio` | `{ orgId, projectId, token? }`; without `token` the stored one is reused (switch project) |
-| GET | `/buildfyio` | `{ connected, orgId, projectId, projectName, framework, gitRepoFullName, productionBranch, dashboardUrl }` |
+| PUT | `/buildfyio` | `{ orgId, projectId, token? }`; without `token` the stored one is reused (switch project), else the team connection |
+| GET | `/buildfyio` | `{ connected, orgId, projectId, projectName, framework, gitRepoFullName, productionBranch, dashboardUrl, tokenSource }` |
 | DELETE | `/buildfyio` | Clears the token, workspace and project ids |
 | GET | `/buildfyio/projects` | `{ orgs, orgId, projects }`; `?orgId=` picks the workspace |
 | GET | `/buildfyio/deployments` | Latest 20: `{ id, status, env, url, commitMessage, commitSha, branch, createdAt }` |
