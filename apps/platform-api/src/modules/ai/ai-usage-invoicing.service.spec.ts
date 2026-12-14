@@ -94,7 +94,7 @@ function ev(id: string, teamId: string, micros: bigint, createdAt = DEC): Ev {
 }
 
 function service(db: ReturnType<typeof fakeDb>, stripe: ReturnType<typeof fakeStripe>, env: Record<string, string> = {}) {
-  const svc = new AiUsageInvoicingService({ get: (k: string) => env[k] } as any, db.prisma, stripe as any);
+  const svc = new AiUsageInvoicingService({ get: (k: string) => ({ AI_USAGE_INVOICING_ENABLED: 'true', ...env })[k] } as any, db.prisma, stripe as any);
   jest.spyOn((svc as any).logger, 'warn').mockImplementation(() => undefined);
   jest.spyOn((svc as any).logger, 'error').mockImplementation(() => undefined);
   return svc;
@@ -190,5 +190,16 @@ describe('AiUsageInvoicingService.run', () => {
       await recordAiUsageInvoiceOutcome(db.prisma, { id: 'in_9', metadata: { type: 'ai_usage', ai_usage_invoice_id: 'inv9' } }, 'payment_failed'),
     ).toBe(true);
     expect(db.invoices[0].status).toBe('payment_failed');
+  });
+});
+
+describe('AiUsageInvoicingService switch', () => {
+  it('invoices nothing while AI_USAGE_INVOICING_ENABLED is not true', async () => {
+    const db = fakeDb([ev('e1', 't1', 5_000_000n)], { t1: 'cus_1' });
+    const stripe = fakeStripe();
+    const svc = service(db, stripe, { AI_USAGE_INVOICING_ENABLED: 'false' });
+    const r = await svc.run(NOW);
+    expect(r.invoiced).toBe(0);
+    expect(db.invoices.length).toBe(0);
   });
 });
