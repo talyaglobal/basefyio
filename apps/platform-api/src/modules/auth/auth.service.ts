@@ -951,13 +951,18 @@ return 0
           .catch(() => {});
       }
       if (user?.id) {
-        await this.prisma.user.update({
-          where: { id: user.id },
-          data: {
-            lastLoginFingerprint: loginFingerprint,
-            lastLoginAt: new Date(),
-          },
-        });
+        // Bookkeeping only: the password is already verified, so a failed write must not fail the sign-in.
+        try {
+          await this.prisma.user.update({
+            where: { id: user.id },
+            data: {
+              lastLoginFingerprint: loginFingerprint,
+              lastLoginAt: new Date(),
+            },
+          });
+        } catch (error) {
+          this.logger.warn(`Could not record the last sign-in: ${(error as Error)?.message ?? error}`);
+        }
       }
 
       let forcePasswordChange = false;
