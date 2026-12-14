@@ -6,7 +6,7 @@ import { CreditCard, Check, AlertTriangle, Circle, XCircle } from 'lucide-react'
 // `/pure` does not inject the third-party script on import; it loads only when
 // loadStripe() is called, which happens the first time the card form opens (#151).
 import { loadStripe } from '@stripe/stripe-js/pure';
-import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { toast } from 'sonner';
 import { api, type DowngradePreview, type SavedCards } from '@/lib/api';
 import { useDashboard, orgPath } from '../layout';
@@ -278,7 +278,9 @@ function CardForm({
     setError(null);
 
     try {
-      const cardElement = elements.getElement(CardElement);
+      // Split fields (number, expiry, CVC): confirming with the number element
+      // picks up the other two from the same Elements group.
+      const cardElement = elements.getElement(CardNumberElement);
       if (!cardElement) throw new Error('Card element not found');
 
       // Confirm against a freshly created SetupIntent. If Stripe reports the
@@ -350,8 +352,27 @@ function CardForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="rounded-lg border bg-background p-4">
-        <CardElement options={{ style: cardStyle, hidePostalCode: true }} />
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium">Card number</label>
+          <div className="rounded-lg border bg-background px-3 py-3">
+            <CardNumberElement options={{ style: cardStyle, showIcon: true, placeholder: '1234 1234 1234 1234' }} />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Expiration date</label>
+            <div className="rounded-lg border bg-background px-3 py-3">
+              <CardExpiryElement options={{ style: cardStyle }} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Security code</label>
+            <div className="rounded-lg border bg-background px-3 py-3">
+              <CardCvcElement options={{ style: cardStyle, placeholder: 'CVC' }} />
+            </div>
+          </div>
+        </div>
       </div>
       {offerMakeDefault && !autoRetryOnSuccess && (
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
