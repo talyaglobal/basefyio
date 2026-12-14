@@ -1,6 +1,6 @@
 # Design guards
 
-Automated checks that keep the old visual patterns out of the code. They run in the `Design guards` job of `.github/workflows/ci.yml` on every push and pull request. Everything runs from the repository root and needs no install.
+Automated checks that keep the old visual patterns out of the code. They run in `.github/workflows/ci.yml` on every push and pull request. The design lint, the token checks and the evidence redaction tests run in the `Design guards` job, from the repository root, with no install. The guided tours check and its tests run in the `Admin UI — typecheck` job, because the check transpiles the tour files with the dashboard's `typescript` package.
 
 ## What runs
 

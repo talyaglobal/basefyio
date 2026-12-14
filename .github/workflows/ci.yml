@@ -144,10 +144,8 @@ jobs:
         run: node scripts/design-lint.mjs
       - name: Design lint tests
         run: node --test scripts/design-lint.test.mjs
-      - name: Guided tours check (preserved anchors)
-        run: node apps/admin-ui/scripts/check-tours.js
-      - name: Guided tours check tests
-        run: node --test apps/admin-ui/scripts/check-tours.test.mjs
+      # The guided tours check needs the dashboard's typescript package, so it runs with its tests
+      # in the "Admin UI — typecheck" job, which installs the dashboard's dependencies.
       - name: Evidence redaction tests
         run: node --test scripts/evidence/test/redact.test.mjs
       - name: Design token contrast (every text pair)
