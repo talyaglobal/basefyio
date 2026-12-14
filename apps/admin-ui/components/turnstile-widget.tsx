@@ -41,13 +41,21 @@ function loadScript(): Promise<void> {
 export function TurnstileWidget({
   siteKey,
   onToken,
+  action,
+  onError,
 }: {
   siteKey: string;
   onToken: (token: string | null) => void;
+  /** Turnstile `action`; the server checks it where it expects one (sign-in: `login`). */
+  action?: string;
+  /** The widget could not load or failed: the caller can explain what to do instead. */
+  onError?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   useEffect(() => {
     let widgetId: string | undefined;
@@ -57,17 +65,24 @@ export function TurnstileWidget({
         if (cancelled || !ref.current || !window.turnstile) return;
         widgetId = window.turnstile.render(ref.current, {
           sitekey: siteKey,
+          ...(action ? { action } : {}),
           callback: (t: string) => onTokenRef.current(t),
           'expired-callback': () => onTokenRef.current(null),
-          'error-callback': () => onTokenRef.current(null),
+          'error-callback': () => {
+            onTokenRef.current(null);
+            onErrorRef.current?.();
+          },
         });
       })
-      .catch(() => onTokenRef.current(null));
+      .catch(() => {
+        onTokenRef.current(null);
+        onErrorRef.current?.();
+      });
     return () => {
       cancelled = true;
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
     };
-  }, [siteKey]);
+  }, [siteKey, action]);
 
   return <div ref={ref} className="min-h-[65px]" />;
 }

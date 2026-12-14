@@ -38,6 +38,37 @@ describe('TurnstileService', () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('network')) as never;
     await expect(new TurnstileService().assertHuman('x')).resolves.toBeUndefined();
   });
+  it('sign-in accepts only a token from the sign-in widget (action "login"); sign-up checks no action (#419)', async () => {
+    process.env.TURNSTILE_SITE_KEY = 'site';
+    process.env.TURNSTILE_SECRET_KEY = 'secret';
+    global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: true, action: '' }) }) as never;
+    const err = await new TurnstileService().assertHuman('signup-token', undefined, 'sign-in').catch((e) => e);
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect(err.getResponse()).toMatchObject({ code: 'captcha_failed' });
+    await expect(new TurnstileService().assertHuman('signup-token')).resolves.toBeUndefined();
+    global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: true, action: 'login' }) }) as never;
+    await expect(new TurnstileService().assertHuman('login-token', undefined, 'sign-in')).resolves.toBeUndefined();
+  });
+
+  it('repeated fail-opens raise one warning in the console alert feed; a single one does not (#419)', async () => {
+    process.env.TURNSTILE_SITE_KEY = 'site';
+    process.env.TURNSTILE_SECRET_KEY = 'secret';
+    global.fetch = jest.fn().mockRejectedValue(new Error('network')) as never;
+    const alerts = { raise: jest.fn(async () => undefined) };
+    const moduleRef = { get: jest.fn(() => alerts) };
+    const s = new TurnstileService(moduleRef as any);
+    await expect(s.assertHuman('x', undefined, 'sign-in')).resolves.toBeUndefined();
+    await expect(s.assertHuman('x', undefined, 'sign-in')).resolves.toBeUndefined();
+    expect(alerts.raise).not.toHaveBeenCalled();
+    await expect(s.assertHuman('x', undefined, 'sign-in')).resolves.toBeUndefined();
+    expect(alerts.raise).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'turnstile_fail_open', severity: 'warning' }),
+    );
+    // No alerts service available (bare service): still fails open, never throws.
+    const bare = new TurnstileService();
+    for (let i = 0; i < 4; i++) await expect(bare.assertHuman('x')).resolves.toBeUndefined();
+  });
+
   describe('#344: a valid token behind the cluster load balancer', () => {
     beforeEach(() => {
       process.env.TURNSTILE_SITE_KEY = 'site';

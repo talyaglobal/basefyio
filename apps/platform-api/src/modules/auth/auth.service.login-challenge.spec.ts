@@ -13,8 +13,8 @@ jest.mock('../redis/redis.service', () => ({ RedisService: class {} }));
 jest.mock('./keycloak-admin.service', () => ({ KeycloakAdminService: class {} }));
 jest.mock('../organizations/organizations-core.service', () => ({ OrganizationsCoreService: class {} }));
 
-import { BadRequestException } from '@nestjs/common';
-import { of } from 'rxjs';
+import { BadRequestException, HttpException } from '@nestjs/common';
+import { Observable, of } from 'rxjs';
 import { AuthService } from './auth.service';
 
 const payload = Buffer.from(JSON.stringify({ sub: 'u1' })).toString('base64url');
@@ -34,7 +34,19 @@ type Row = {
   captchaExpiresAt: Date | null;
 };
 
-function build(opts: { row?: Partial<Row>; turnstile?: 'off' | 'pass' | 'refuse'; grant?: 'ok' | 'wrong'; hasOtp?: boolean } = {}) {
+/** The refusal while a challenge is due: a stable code, whatever the human text says. */
+const CAPTCHA = { response: { code: 'CAPTCHA_REQUIRED' } };
+
+function build(
+  opts: {
+    row?: Partial<Row>;
+    turnstile?: 'off' | 'pass' | 'refuse';
+    grant?: 'ok' | 'wrong';
+    hasOtp?: boolean;
+    grantDelayMs?: number;
+    redis?: 'ok' | 'down';
+  } = {},
+) {
   const row: Row = {
     email: 'user@example.com',
     failedAttempts: 0,
@@ -70,8 +82,33 @@ function build(opts: { row?: Partial<Row>; turnstile?: 'off' | 'pass' | 'refuse'
         apply(args.data);
         return { ...row };
       }),
+      updateMany: jest.fn(async (args: { where: Record<string, any>; data: Record<string, any> }) => {
+        const w = args.where;
+        if ('captchaAnswer' in w && row.captchaAnswer !== w.captchaAnswer) return { count: 0 };
+        if (w.captchaExpiresAt?.gt && !(row.captchaExpiresAt && row.captchaExpiresAt > w.captchaExpiresAt.gt)) {
+          return { count: 0 };
+        }
+        apply(args.data);
+        return { count: 1 };
+      }),
     },
   };
+  // Redis SET NX EX and the compare-and-delete release, like the real server.
+  const store = new Map<string, string>();
+  const redisClient = {
+    set: jest.fn(async (key: string, value: string, ..._args: unknown[]) => {
+      if (opts.redis === 'down') throw new Error('ECONNREFUSED');
+      if (store.has(key)) return null;
+      store.set(key, value);
+      return 'OK';
+    }),
+    eval: jest.fn(async (_script: string, _n: number, key: string, token: string) => {
+      if (store.get(key) !== token) return 0;
+      store.delete(key);
+      return 1;
+    }),
+  };
+  const redis = { getClient: () => redisClient };
   const keycloak = {
     getPlatformUserEnabledById: jest.fn(async () => true),
     getPlatformUserSignInMethodsById: jest.fn(async () => ({ signOnMethod: 'local', hasPasswordAuth: true })),
@@ -79,9 +116,21 @@ function build(opts: { row?: Partial<Row>; turnstile?: 'off' | 'pass' | 'refuse'
   };
   const http = {
     post: jest.fn(() => {
-      if (opts.grant === 'wrong') {
-        throw { response: { status: 401, data: { error: 'invalid_grant', error_description: 'Invalid user credentials' } } };
+      const fail = { response: { status: 401, data: { error: 'invalid_grant', error_description: 'Invalid user credentials' } } };
+      if (opts.grantDelayMs) {
+        // An observable that answers later, like a real HTTP call: lets parallel requests overlap.
+        return new Observable((sub) => {
+          const t = setTimeout(() => {
+            if (opts.grant === 'wrong') sub.error(fail);
+            else {
+              sub.next({ data: TOKENS });
+              sub.complete();
+            }
+          }, opts.grantDelayMs);
+          return () => clearTimeout(t);
+        });
       }
+      if (opts.grant === 'wrong') throw fail;
       return of({ data: TOKENS });
     }),
   };
@@ -103,8 +152,8 @@ function build(opts: { row?: Partial<Row>; turnstile?: 'off' | 'pass' | 'refuse'
             }
           }),
         };
-  const svc: AuthService = new (AuthService as any)(config, http, keycloak, prisma, email, {}, {}, {}, mfa, turnstile);
-  return { svc, row, prisma, http, turnstile };
+  const svc: AuthService = new (AuthService as any)(config, http, keycloak, prisma, email, {}, redis, {}, mfa, turnstile);
+  return { svc, row, prisma, http, turnstile, store, redisClient };
 }
 
 const META = { ipAddress: '203.0.113.9', userAgent: 'ua' };
@@ -115,7 +164,7 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
     for (let i = 1; i <= 3; i++) {
       await expect(svc.login('user@example.com', 'nope', META)).rejects.toThrow('Invalid credentials');
     }
-    await expect(svc.login('user@example.com', 'nope', META)).rejects.toThrow('CAPTCHA_REQUIRED');
+    await expect(svc.login('user@example.com', 'nope', META)).rejects.toMatchObject(CAPTCHA);
     expect(row.consecutiveFailed).toBe(4);
     expect(row.lockedUntil).toBeNull();
   });
@@ -148,7 +197,7 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
 
     it('at the threshold, without a token: CAPTCHA_REQUIRED, the password is not checked and nothing is counted', async () => {
       const { svc, http, row } = build({ turnstile: 'pass', row: { failedAttempts: 4, consecutiveFailed: 4 } });
-      await expect(svc.login('user@example.com', 'pw', META)).rejects.toThrow('CAPTCHA_REQUIRED');
+      await expect(svc.login('user@example.com', 'pw', META)).rejects.toMatchObject(CAPTCHA);
       expect(http.post).not.toHaveBeenCalled();
       expect(row.failedAttempts).toBe(4);
     });
@@ -158,7 +207,7 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
         turnstile: 'pass',
         row: { consecutiveFailed: 4, captchaQuestion: '2 + 2 = ?', captchaAnswer: '4', captchaExpiresAt: new Date(Date.now() + 60_000) },
       });
-      await expect(svc.login('user@example.com', 'pw', META, '4')).rejects.toThrow('CAPTCHA_REQUIRED');
+      await expect(svc.login('user@example.com', 'pw', META, '4')).rejects.toMatchObject(CAPTCHA);
       expect(http.post).not.toHaveBeenCalled();
     });
 
@@ -183,7 +232,7 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
 
     it('a valid token with a wrong password counts one more failure and asks for a new check', async () => {
       const { svc, row } = build({ turnstile: 'pass', grant: 'wrong', row: { failedAttempts: 4, consecutiveFailed: 4 } });
-      await expect(svc.login('user@example.com', 'nope', META, undefined, undefined, 'tok')).rejects.toThrow('CAPTCHA_REQUIRED');
+      await expect(svc.login('user@example.com', 'nope', META, undefined, undefined, 'tok')).rejects.toMatchObject(CAPTCHA);
       expect(row).toMatchObject({ failedAttempts: 5, consecutiveFailed: 5 });
     });
 
@@ -195,6 +244,32 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
       expect(turnstile!.assertHuman).not.toHaveBeenCalled();
     });
 
+    it('two-factor account at the threshold: the check is asked for first, before the code', async () => {
+      const { svc, turnstile } = build({ turnstile: 'pass', hasOtp: true, row: { consecutiveFailed: 4 } });
+      await expect(svc.login('user@example.com', 'pw', META)).rejects.toMatchObject(CAPTCHA);
+      expect(turnstile!.assertHuman).not.toHaveBeenCalled();
+    });
+
+    it('two-factor account at the threshold signs in with code plus token', async () => {
+      const { svc, turnstile, http, row } = build({ turnstile: 'pass', hasOtp: true, row: { failedAttempts: 4, consecutiveFailed: 4 } });
+      await expect(svc.login('user@example.com', 'pw', META, undefined, '123 456', 'tok')).resolves.toMatchObject({
+        accessToken: TOKENS.access_token,
+      });
+      expect(turnstile!.assertHuman).toHaveBeenCalledWith('tok', '203.0.113.9', 'sign-in');
+      expect(new URLSearchParams((http.post.mock.calls[0] as unknown as [string, string])[1]).get('totp')).toBe('123456');
+      expect(row).toMatchObject({ failedAttempts: 0, consecutiveFailed: 0 });
+    });
+
+    it('a login page from before this release reads `code` and prints `message`: the message says to reload', async () => {
+      const { svc } = build({ turnstile: 'pass', grant: 'wrong', row: { consecutiveFailed: 3 } });
+      const err = await svc.login('user@example.com', 'nope', META).catch((e) => e);
+      expect(err.getStatus()).toBe(401);
+      expect(err.getResponse()).toMatchObject({
+        code: 'CAPTCHA_REQUIRED',
+        message: 'Too many failed sign-in attempts. Reload this page to complete the human check.',
+      });
+    });
+
     it('getLoginCaptcha names Turnstile and its site key, and writes nothing', async () => {
       const { svc, prisma } = build({ turnstile: 'pass', row: { consecutiveFailed: 4 } });
       expect(await svc.getLoginCaptcha(' User@Example.com ')).toEqual({ required: true, provider: 'turnstile', siteKey: 'site-key' });
@@ -203,6 +278,55 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
       );
       expect(prisma.loginSecurityState.update).not.toHaveBeenCalled();
       expect(prisma.loginSecurityState.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('one password check per email at a time', () => {
+    it('parallel wrong passwords: at most THRESHOLD reach the password check without a challenge', async () => {
+      const THRESHOLD = 4;
+      const { svc, http, row } = build({ turnstile: 'pass', grant: 'wrong', grantDelayMs: 5 });
+      const outcomes: string[] = [];
+      // Ten waves of 25 simultaneous guesses, no Turnstile token on any of them.
+      for (let wave = 0; wave < 10; wave++) {
+        const results = await Promise.allSettled(
+          Array.from({ length: 25 }, () => svc.login('user@example.com', 'guess', META)),
+        );
+        for (const r of results) {
+          const e = (r as PromiseRejectedResult).reason;
+          outcomes.push(e?.getResponse?.().code ?? e?.message ?? String(e));
+        }
+        await new Promise((res) => setTimeout(res, 10)); // let the in-flight check finish
+      }
+      expect(http.post.mock.calls.length).toBeLessThanOrEqual(THRESHOLD);
+      expect(row.failedAttempts).toBe(http.post.mock.calls.length); // every check counted, nothing else
+      expect(outcomes).toContain('SIGN_IN_IN_PROGRESS');
+      expect(outcomes).toContain('CAPTCHA_REQUIRED');
+    });
+
+    it('a request that finds the guard taken gets 429, counts nothing and never reaches Keycloak', async () => {
+      const { svc, http, row, store } = build({ grant: 'wrong' });
+      store.set('platform_login_inflight:' + require('crypto').createHash('sha256').update('user@example.com').digest('hex'), 'other');
+      const err = await svc.login(' USER@example.com', 'nope', META).catch((e) => e);
+      expect(err).toBeInstanceOf(HttpException);
+      expect(err.getStatus()).toBe(429);
+      expect(err.getResponse()).toMatchObject({ code: 'SIGN_IN_IN_PROGRESS' });
+      expect(http.post).not.toHaveBeenCalled();
+      expect(row.failedAttempts).toBe(0);
+      expect(store.get([...store.keys()][0])).toBe('other'); // someone else's guard is left alone
+    });
+
+    it('the guard is set with NX and an expiry, and released after success and after failure', async () => {
+      for (const grant of ['ok', 'wrong'] as const) {
+        const { svc, store, redisClient } = build({ grant });
+        await svc.login('user@example.com', 'pw', META).catch(() => undefined);
+        expect(redisClient.set).toHaveBeenCalledWith(expect.stringMatching(/^platform_login_inflight:[0-9a-f]{64}$/), expect.any(String), 'EX', 30, 'NX');
+        expect(store.size).toBe(0);
+      }
+    });
+
+    it('Redis down: sign-in still works (the counters and the per-IP limit still apply)', async () => {
+      const { svc } = build({ redis: 'down' });
+      await expect(svc.login('user@example.com', 'pw', META)).resolves.toMatchObject({ accessToken: TOKENS.access_token });
     });
   });
 
@@ -225,7 +349,7 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
 
     it('no question issued yet: CAPTCHA_REQUIRED, no password check', async () => {
       const { svc, http } = build({ row: { consecutiveFailed: 4 } });
-      await expect(svc.login('user@example.com', 'pw', META, '7')).rejects.toThrow('CAPTCHA_REQUIRED');
+      await expect(svc.login('user@example.com', 'pw', META, '7')).rejects.toMatchObject(CAPTCHA);
       expect(http.post).not.toHaveBeenCalled();
     });
 
@@ -238,11 +362,19 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
 
     it('a right answer is single use: it cannot be replayed with another password', async () => {
       const { svc, row, http } = build({ grant: 'wrong', row: { ...fresh, failedAttempts: 4 } });
-      await expect(svc.login('user@example.com', 'guess1', META, '7')).rejects.toThrow('CAPTCHA_REQUIRED');
+      await expect(svc.login('user@example.com', 'guess1', META, '7')).rejects.toMatchObject(CAPTCHA);
       expect(http.post).toHaveBeenCalledTimes(1);
       expect(row).toMatchObject({ failedAttempts: 5, captchaAnswer: null });
-      await expect(svc.login('user@example.com', 'guess2', META, '7')).rejects.toThrow('CAPTCHA_REQUIRED');
+      await expect(svc.login('user@example.com', 'guess2', META, '7')).rejects.toMatchObject(CAPTCHA);
       expect(http.post).toHaveBeenCalledTimes(1);
+    });
+
+    it('the question is spent with a conditional update: a second use of the same answer fails', async () => {
+      const { svc, prisma } = build({ row: { ...fresh } });
+      await expect(svc.login('user@example.com', 'pw', META, '7')).resolves.toBeDefined();
+      expect(prisma.loginSecurityState.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ email: 'user@example.com', captchaAnswer: '7' }) }),
+      );
     });
 
     it('a right answer and the right password sign in and reset the counters', async () => {

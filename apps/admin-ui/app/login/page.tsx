@@ -68,6 +68,8 @@ function LoginForm() {
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileNonce, setTurnstileNonce] = useState(0);
+  // The widget could not load (script blocked, network, Cloudflare error): say what to do instead.
+  const [turnstileFailed, setTurnstileFailed] = useState(false);
   const [handingOff, setHandingOff] = useState(false);
   // Two-factor (#196): the code step, and the setup a team requires.
   const [totpRequired, setTotpRequired] = useState(false);
@@ -165,8 +167,11 @@ function LoginForm() {
     } catch (err: any) {
       const rawMessage = String(err?.message || '');
       const normalizedMessage = rawMessage.toUpperCase();
-      if (turnstileSiteKey) {
+      // The token is single use, so a new check is rendered after a refusal. Not after the
+      // two-factor prompt: the server has not spent the token yet, it goes with the code.
+      if (turnstileSiteKey && err?.code !== 'MFA_REQUIRED') {
         setTurnstileToken(null);
+        setTurnstileFailed(false);
         setTurnstileNonce((n) => n + 1);
       }
 
@@ -190,6 +195,7 @@ function LoginForm() {
         setCaptchaAnswer('');
         setTurnstileSiteKey(null);
         setTurnstileToken(null);
+        setTurnstileFailed(false);
         toast.error('Your account is temporarily locked after too many failed attempts. Please wait 30 minutes and try again.');
         return;
       }
@@ -249,6 +255,12 @@ function LoginForm() {
       setLoading(false);
     }
   }
+
+  // The social buttons this page actually renders, for the "human check could not load" hint.
+  const shownProviderNames = [
+    ...(providers.includes('google') ? ['Google'] : []),
+    ...(providers.includes('github') ? ['GitHub'] : []),
+  ];
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -387,7 +399,25 @@ function LoginForm() {
               <p id="login-human-check" className="text-sm font-medium leading-none">
                 Human check
               </p>
-              <TurnstileWidget key={turnstileNonce} siteKey={turnstileSiteKey} onToken={setTurnstileToken} />
+              <TurnstileWidget
+                key={turnstileNonce}
+                siteKey={turnstileSiteKey}
+                action="login"
+                onToken={(t) => {
+                  setTurnstileToken(t);
+                  if (t) setTurnstileFailed(false);
+                }}
+                onError={() => setTurnstileFailed(true)}
+              />
+              {turnstileFailed && (
+                <p id="login-human-check-error" role="alert" className="text-xs text-destructive">
+                  The human check could not load.{' '}
+                  <Link href="/forgot-password" className="font-medium text-primary hover:underline">
+                    Reset your password
+                  </Link>
+                  {shownProviderNames.length > 0 ? ` or sign in with ${shownProviderNames.join(' or ')}.` : '.'}
+                </p>
+              )}
             </div>
           )}
 
@@ -439,6 +469,7 @@ function LoginForm() {
             type="button"
             className="w-full"
             disabled={loading || (totpRequired && !totp.trim()) || (!!turnstileSiteKey && !turnstileToken)}
+            aria-describedby={turnstileSiteKey && turnstileFailed ? 'login-human-check-error' : undefined}
             onClick={() => {
               void submitLogin();
             }}

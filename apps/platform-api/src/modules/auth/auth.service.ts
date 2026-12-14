@@ -316,38 +316,119 @@ export class AuthService {
   }
 
   /**
-   * The challenge an account must pass once it has CAPTCHA_AFTER_CONSECUTIVE_FAILED
-   * failed sign-ins in a row (#419). Enforced here, never only in the browser:
-   * with Turnstile configured a fresh, single-use Turnstile token is required;
-   * without it (self-hosted, no keys) the arithmetic question, spent on every check.
-   * A missing or wrong answer is not a password guess (the password is never
-   * checked), so it is not counted towards the lock either.
+   * The refusal while the challenge is due (#419). `code` is what the current
+   * login page reads. `message` is what a login page loaded before this release
+   * prints when it finds no arithmetic question to show (it tests `code`, asks
+   * GET /auth/captcha, then toasts the message): a sentence telling the user to
+   * reload, never the bare code.
    */
-  private async assertLoginChallenge(
-    normalizedEmail: string,
+  private captchaRequired(): UnauthorizedException {
+    return new UnauthorizedException({
+      statusCode: 401,
+      code: 'CAPTCHA_REQUIRED',
+      message: this.loginUsesTurnstile
+        ? 'Too many failed sign-in attempts. Reload this page to complete the human check.'
+        : 'CAPTCHA_REQUIRED',
+    });
+  }
+
+  /**
+   * Step 1 of the challenge an account must pass once it has
+   * CAPTCHA_AFTER_CONSECUTIVE_FAILED failed sign-ins in a row (#419): is an
+   * answer present at all? Nothing is spent here, so it runs before the
+   * two-factor step and the user solves the check first, types a fresh code last.
+   */
+  private assertLoginChallengePresent(
     security: { captchaQuestion?: string | null; captchaAnswer?: string | null; captchaExpiresAt?: Date | null },
+    captchaAnswer: string | undefined,
+    turnstileToken: string | undefined,
+  ): void {
+    if (this.loginUsesTurnstile) {
+      if (!turnstileToken?.trim()) throw this.captchaRequired();
+      return;
+    }
+    const isExpired = !security.captchaExpiresAt || security.captchaExpiresAt.getTime() < Date.now();
+    if (isExpired || !security.captchaQuestion || !security.captchaAnswer || !captchaAnswer?.trim()) {
+      throw this.captchaRequired();
+    }
+  }
+
+  /**
+   * Step 2, right before the password check: verify and spend the answer.
+   * Enforced here, never only in the browser: with Turnstile configured a
+   * single-use token issued by the sign-in widget (action `login`); without it
+   * (self-hosted, no keys) the arithmetic question, spent by a conditional
+   * update so two requests cannot both use it. A missing or wrong answer is not
+   * a password guess (the password is never checked), so it is never counted.
+   */
+  private async verifyLoginChallenge(
+    normalizedEmail: string,
     captchaAnswer: string | undefined,
     turnstileToken: string | undefined,
     ip: string | undefined,
   ): Promise<void> {
     if (this.loginUsesTurnstile) {
-      if (!turnstileToken?.trim()) throw new UnauthorizedException('CAPTCHA_REQUIRED');
       await this.turnstile!.assertHuman(turnstileToken, ip, 'sign-in');
       return;
     }
-
-    const isExpired = !security.captchaExpiresAt || security.captchaExpiresAt.getTime() < Date.now();
-    if (isExpired || !security.captchaQuestion || !security.captchaAnswer) {
-      throw new UnauthorizedException('CAPTCHA_REQUIRED');
-    }
-    // One answer, one check: a solved question cannot be replayed with other passwords.
-    await this.prisma.loginSecurityState.update({
+    const answer = (captchaAnswer ?? '').trim();
+    const spent = await this.prisma.loginSecurityState.updateMany({
+      where: { email: normalizedEmail, captchaAnswer: answer, captchaExpiresAt: { gt: new Date() } },
+      data: { captchaQuestion: null, captchaAnswer: null, captchaExpiresAt: null },
+    });
+    if (spent.count === 1) return;
+    // Wrong (or already spent): the question is spent too, the next try gets a new one.
+    await this.prisma.loginSecurityState.updateMany({
       where: { email: normalizedEmail },
       data: { captchaQuestion: null, captchaAnswer: null, captchaExpiresAt: null },
     });
-    if (!captchaAnswer || captchaAnswer.trim() !== security.captchaAnswer) {
-      throw new UnauthorizedException('Invalid captcha answer');
+    throw new UnauthorizedException('Invalid captcha answer');
+  }
+
+  /** How long one email's sign-in may hold the in-flight guard; it expires by itself after this. */
+  private static readonly LOGIN_GUARD_TTL_SECONDS = 30;
+  private static readonly LOGIN_GUARD_RELEASE = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+return 0
+`;
+
+  /**
+   * One password check per email at a time (#419). The counters are read at
+   * the start of a sign-in and incremented only after Keycloak answers, so
+   * parallel requests used to all see "below the threshold, not locked" and
+   * all reach the password check unchallenged. A Redis key (SET NX EX) is
+   * taken before the counters are read and released in `finally`; it expires
+   * by itself if this pod dies. A request that finds it taken gets a 429 and
+   * counts nothing. If Redis itself fails the sign-in goes on without the
+   * guard (logged): the per-IP rate limit and the counters still apply, and a
+   * Redis hiccup must not stop people signing in.
+   */
+  private async acquireLoginGuard(normalizedEmail: string): Promise<(() => Promise<void>) | null> {
+    const key = `platform_login_inflight:${createHash('sha256').update(normalizedEmail).digest('hex')}`;
+    const token = randomBytes(12).toString('hex');
+    let client: ReturnType<RedisService['getClient']>;
+    let taken: unknown;
+    try {
+      client = this.redis.getClient();
+      taken = await client.set(key, token, 'EX', AuthService.LOGIN_GUARD_TTL_SECONDS, 'NX');
+    } catch (err) {
+      this.logger.warn(`Sign-in guard unavailable, continuing without it: ${(err as Error).message}`);
+      return null;
     }
+    if (taken !== 'OK') {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          code: 'SIGN_IN_IN_PROGRESS',
+          message: 'Another sign-in for this account is in progress. Please wait a moment and try again.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    return async () => {
+      // Only our own key: if it expired and another request took it, leave that one alone.
+      await client.eval(AuthService.LOGIN_GUARD_RELEASE, 1, key, token).catch(() => undefined);
+    };
   }
 
   async getLoginCaptcha(email: string): Promise<{
@@ -636,6 +717,23 @@ export class AuthService {
     totp?: string,
     turnstileToken?: string,
   ) {
+    const release = await this.acquireLoginGuard(this.normalizeEmail(email));
+    try {
+      return await this.loginGuarded(email, password, meta, captchaAnswer, totp, turnstileToken);
+    } finally {
+      if (release) await release();
+    }
+  }
+
+  /** The sign-in itself, run while this email holds the in-flight guard (see acquireLoginGuard). */
+  private async loginGuarded(
+    email: string,
+    password: string,
+    meta: { ipAddress?: string; userAgent?: string } | undefined,
+    captchaAnswer: string | undefined,
+    totp: string | undefined,
+    turnstileToken: string | undefined,
+  ) {
     const normalizedEmail = this.normalizeEmail(email);
     // The two-factor fields ride on this one lookup: an account with no
     // authenticator and no team policy costs nothing more (pinned by
@@ -682,21 +780,25 @@ export class AuthService {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const clientId = this.config.get<string>('keycloak.adminClientId');
 
+    // Past the threshold an answer must be present before anything else is asked (nothing spent yet).
+    const challengeDue = security.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED;
+    if (challengeDue) this.assertLoginChallengePresent(security, captchaAnswer, turnstileToken);
+
     const mfaState: LoginMfaState = this.mfa
       ? await this.mfa.resolveLoginMfa(existingUser ? { ...existingUser, teamMembers: [] } : null)
       : { hasOtp: false, required: false, requiredBy: [] };
     const code = totp?.replace(/\s+/g, '') || undefined;
     if (mfaState.hasOtp && !code) {
       // Asked before the grant so the missing code is not counted as a failed sign-in,
-      // and before the challenge so a single-use challenge is not spent on this step.
+      // and before the challenge is verified so a single-use answer is not spent on this step.
       throw new UnauthorizedException({
         code: 'MFA_REQUIRED',
         message: 'Enter the 6-digit code from your authenticator app.',
       });
     }
 
-    if (security.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
-      await this.assertLoginChallenge(normalizedEmail, security, captchaAnswer, turnstileToken, meta?.ipAddress);
+    if (challengeDue) {
+      await this.verifyLoginChallenge(normalizedEmail, captchaAnswer, turnstileToken, meta?.ipAddress);
     }
 
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
@@ -837,7 +939,7 @@ export class AuthService {
         throw new UnauthorizedException('Account is locked after 10 failed attempts');
       }
       if (failure.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
-        throw new UnauthorizedException('CAPTCHA_REQUIRED');
+        throw this.captchaRequired();
       }
       throw new UnauthorizedException('Invalid credentials');
     }
