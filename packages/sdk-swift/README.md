@@ -2,10 +2,29 @@
 
 A client for one basefyio project: table queries, end-user sign-in and file storage. Foundation only (no dependencies), `async/await`, for iOS 15+, macOS 12+, tvOS 15+ and watchOS 8+.
 
+## Installation
+
+Swift Package Manager needs `Package.swift` at the root of a repository, so the package is published from a mirror: <https://github.com/talyaglobal/basefyio-swift>.
+
 ```swift
 // Package.swift
-.package(url: "https://github.com/talyaglobal/basefyio", branch: "main")   // product "Basefyio" lives in packages/sdk-swift
+dependencies: [
+    .package(url: "https://github.com/talyaglobal/basefyio-swift", branch: "main"),
+],
+targets: [
+    .target(name: "MyApp", dependencies: [
+        .product(name: "Basefyio", package: "basefyio-swift"),
+    ]),
+]
 ```
+
+In Xcode: File, Add Package Dependencies, paste `https://github.com/talyaglobal/basefyio-swift`, then add the `Basefyio` library to your target.
+
+Versioned releases (`from: "x.y.z"`) start with the first tag; until then, track `main`.
+
+The source of truth is `packages/sdk-swift` in <https://github.com/talyaglobal/basefyio>. The mirror is a read-only split of that directory: file issues and pull requests in the main repository, not in the mirror.
+
+## Usage
 
 ```swift
 import Basefyio
@@ -71,6 +90,10 @@ Every failure is a `BasefyioError` with `message`, `status` (nil for a network f
 ## What it covers
 
 Auth (`signUp`, `signIn` with a `captchaToken`, `signOut`, `getUser`, `refresh`, `setAccessToken`), table queries (filters, `inList`, `or`, text search, `order`, `limit`, `range`, `single`), `rpc`, `sql` with bound values, Functions (`invoke`, `stream`), and storage (buckets, upload, download, list, remove, signed and public URLs). Realtime and passkeys are not in this client yet.
+
+## Maintainers: the mirror
+
+`scripts/ops/sync-swift-mirror.sh` (in the main repository) publishes this directory to the mirror: a subtree split of `packages/sdk-swift` pushed as a fast-forward of `main`, never forced. Nobody commits to the mirror directly. Files the mirror needs, such as `.github/workflows/ci.yml` here, live in this directory. A release tag (`x.y.z`, no leading `v`) is created with `--tag` only after the mirror's CI has passed for that exact commit. Use `--dry-run` first.
 
 ## Tests
 
