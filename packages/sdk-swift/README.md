@@ -81,7 +81,26 @@ for try await chunk in try await bf.functions.stream("chat", body: .text("hello"
 - `method` defaults to `POST`; `GET`, `PUT`, `PATCH` and `DELETE` work too. `query` adds query parameters.
 - Errors are `FunctionsError` with `kind` `.relay` (the platform answered, `x-bf-relay-error` or `x-relay-error` is set), `.http` (the function's own non-2xx answer, `response` is intact) or `.transport` (no answer). `error.basefyioError` converts to the package's usual error. Cancelling the task cancels the request and throws `.transport` with `isCancellation == true`.
 - `invoke` times out after 150 s (override with `timeout:`). There are no automatic retries.
-- `stream` returns a `FunctionStream` (an `AsyncSequence` of `Data`) once the headers arrive; `timeout` covers that wait only. Breaking out of the loop, cancelling the task or dropping the stream cancels the request. Each chunk is a piece of data exactly as URLSession delivers it, so a token stream without line feeds arrives piece by piece; macOS, iOS and Linux use the same path. A stream cut short (cancellation, lost connection) throws a `.transport` `FunctionsError` and never ends as if complete. The stream runs on a private `URLSession` built from a copy of your session's configuration, so a session you pass in lends its configuration (protocol classes, proxies, cookies, cache) but not its own delegate. A blank `Authorization` in `headers` is ignored, and a call with no body sends no `Content-Type`.
+- `stream` returns a `FunctionStream` (an `AsyncSequence` of `Data`) once the headers arrive; `timeout` covers that wait only. Breaking out of the loop, cancelling the task or dropping the stream cancels the request. Each chunk is a piece of data exactly as URLSession delivers it: the client never waits for a line feed or a full buffer, and the same code runs on macOS, iOS and Linux (see "Apple platforms" below for what the operating system itself holds back). A stream cut short (cancellation, lost connection) throws a `.transport` `FunctionsError` and never ends as if complete. The stream runs on a private `URLSession` built from a copy of your session's configuration, so a session you pass in lends its configuration (protocol classes, proxies, cookies, cache) but not its own delegate. A blank `Authorization` in `headers` is ignored, and a call with no body sends no `Content-Type`.
+
+### Apple platforms: small bodies of some content types arrive late
+
+Measured on macOS 15 (arm64) against a loopback HTTP server and against a `URLProtocol`, and reproduced with a plain
+`URLSessionDataDelegate` that uses none of this client's code: Foundation holds the whole response, headers included,
+for a response whose `Content-Type` it sniffs, until 512 bytes of body have arrived or the body ends. A first chunk of up
+to 506 bytes followed by a chunk of 5 bytes (511 in all) was held; 512 bytes were delivered at once.
+
+| Response `Content-Type` | Delivered at once on macOS |
+| --- | --- |
+| `text/event-stream`, `application/json`, `application/octet-stream`, `application/x-ndjson`, `text/csv`, `text/markdown`, `text/x-custom` | yes |
+| `text/plain` with `X-Content-Type-Options: nosniff` | yes |
+| `text/plain`, `text/plain; charset=utf-8`, `text/html`, `application/xml`, `image/png`, no `Content-Type` | no, held until 512 bytes or the end |
+
+While a response is held `stream` has not returned yet, so its `timeout` is running, and no chunk reaches your code.
+No holding was seen on Linux (the contract test streams a small `text/plain` body there and passes in CI). The client
+cannot change this; a function that streams short tokens to Apple clients should answer with `text/event-stream` or
+`application/octet-stream`, or add `X-Content-Type-Options: nosniff`. Not measured: iOS, tvOS and watchOS devices,
+HTTP/2, TLS, and the effect of a gateway or proxy in between.
 
 ## Errors
 

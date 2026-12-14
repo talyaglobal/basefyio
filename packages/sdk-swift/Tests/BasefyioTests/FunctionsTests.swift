@@ -87,6 +87,18 @@ private func ok(_ text: String = "{}", type: String = "application/json") -> FnP
 private func sent() -> URLRequest { FnProtocol.requests.last!.request }
 private func sentBody() -> Data { FnProtocol.requests.last!.body }
 
+/// Runs `body` and cancels it after `seconds`, so a stream that stops delivering fails a test in seconds
+/// instead of waiting for the 150 s default. The cancelled consumer throws a `.transport` cancellation error.
+private func within<T: Sendable>(_ seconds: TimeInterval = 5, _ body: @escaping @Sendable () async throws -> T) async throws -> T {
+    let work = Task { try await body() }
+    let watchdog = Task {
+        try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        work.cancel()
+    }
+    defer { watchdog.cancel() }
+    return try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
+}
+
 private struct Greeting: Codable, Equatable, Sendable { var name: String; var n: Int? }
 private struct Snake: Decodable { var userName: String }
 
@@ -371,7 +383,7 @@ final class FunctionsTests: XCTestCase {
 
     func testStreamYieldsTheFirstChunkBeforeTheBodyIsComplete() async throws {
         let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
-        let stream = try await c.functions.stream("f", body: .text("go"))
+        let stream = try await c.functions.stream("f", body: .text("go"), timeout: 5)
         XCTAssertEqual(sent().httpMethod, "POST")
         XCTAssertEqual(sent().value(forHTTPHeaderField: "apikey"), "anon-key")
         var it = stream.makeAsyncIterator()
@@ -387,7 +399,7 @@ final class FunctionsTests: XCTestCase {
     func testStreamNon2xxIsReadToTheEndAndRaisedAsRelayOrHttp() async throws {
         var c = try fnClient(.reply(429, ["x-bf-relay-error": "true"], Data(#"{"code":"rate_limited","message":"slow down"}"#.utf8)))
         do {
-            _ = try await c.functions.stream("f")
+            _ = try await c.functions.stream("f", timeout: 5)
             XCTFail("expected a throw")
         } catch let e as FunctionsError {
             XCTAssertEqual(e.kind, .relay)
@@ -395,7 +407,7 @@ final class FunctionsTests: XCTestCase {
         }
         c = try fnClient(.reply(500, ["Content-Type": "text/plain"], Data("own failure".utf8)))
         do {
-            _ = try await c.functions.stream("f")
+            _ = try await c.functions.stream("f", timeout: 5)
             XCTFail("expected a throw")
         } catch let e as FunctionsError {
             XCTAssertEqual(e.kind, .http)
@@ -406,7 +418,7 @@ final class FunctionsTests: XCTestCase {
     func testStreamTransportFailureIsTransport() async throws {
         let c = try fnClient(.fail(.cannotConnectToHost))
         do {
-            _ = try await c.functions.stream("f")
+            _ = try await c.functions.stream("f", timeout: 5)
             XCTFail("expected a throw")
         } catch let e as FunctionsError {
             XCTAssertEqual(e.kind, .transport)
@@ -453,7 +465,7 @@ final class FunctionsTests: XCTestCase {
 
     func testBreakingOutOfAStreamStopsTheRequestEvenWhileTheStreamIsHeld() async throws {
         let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
-        let s = try await c.functions.stream("f")
+        let s = try await c.functions.stream("f", timeout: 5)
         for try await _ in s { break }
         let stopped = await waitStopped()
         XCTAssertTrue(stopped, "break must stop the request while `s` is still in scope")
@@ -463,7 +475,7 @@ final class FunctionsTests: XCTestCase {
     func testDroppingAStreamStopsTheRequest() async throws {
         let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
         do {
-            let s = try await c.functions.stream("f")
+            let s = try await c.functions.stream("f", timeout: 5)
             var it = s.makeAsyncIterator()
             _ = try await it.next()
         }
@@ -473,7 +485,7 @@ final class FunctionsTests: XCTestCase {
 
     func testCancellingTheConsumerTaskStopsTheRequest() async throws {
         let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
-        let s = try await c.functions.stream("f")
+        let s = try await c.functions.stream("f", timeout: 5)
         let task = Task { () -> FunctionsError? in
             do { for try await _ in s {}; return nil } catch { return error as? FunctionsError }
         }
@@ -491,31 +503,37 @@ final class FunctionsTests: XCTestCase {
         withExtendedLifetime(s) {}
     }
 
+    /// Contract: chunks arrive as they are sent, without a line feed and without waiting for a buffer to fill.
+    /// The content type is `application/octet-stream` on purpose: Apple's URL loading holds the response of a
+    /// small `text/plain` body (and of a few other sniffed types) until 512 bytes have arrived, which is a
+    /// platform behaviour that this test is not about (see the README, "Apple platforms").
     func testChunksWithoutLineFeedsArriveOneByOneBeforeTheLastIsSent() async throws {
-        let c = try fnClient(.chunks(200, ["Content-Type": "text/plain"], first: Data("tok1 ".utf8)))
-        let stream = try await c.functions.stream("f")
-        var it = stream.makeAsyncIterator()
-        var lastSent = false
-        let one = try await it.next()
-        XCTAssertEqual(one.map { String(decoding: $0, as: UTF8.self) }, "tok1 ")
-        XCTAssertFalse(lastSent, "the first chunk must arrive before the last is sent")
-        try await Task.sleep(nanoseconds: 100_000_000)
-        FnProtocol.live?.deliver(Data("tok2 ".utf8))
-        let two = try await it.next()
-        XCTAssertEqual(two.map { String(decoding: $0, as: UTF8.self) }, "tok2 ")
-        XCTAssertFalse(lastSent)
-        try await Task.sleep(nanoseconds: 100_000_000)
-        lastSent = true
-        FnProtocol.live?.releaseRest(Data("tok3".utf8))
-        let three = try await it.next()
-        XCTAssertEqual(three.map { String(decoding: $0, as: UTF8.self) }, "tok3")
-        let end = try await it.next()
-        XCTAssertNil(end)
+        let c = try fnClient(.chunks(200, ["Content-Type": "application/octet-stream"], first: Data("tok1 ".utf8)))
+        try await within(5) {
+            let stream = try await c.functions.stream("f", timeout: 5)
+            var it = stream.makeAsyncIterator()
+            var lastSent = false
+            let one = try await it.next()
+            XCTAssertEqual(one.map { String(decoding: $0, as: UTF8.self) }, "tok1 ")
+            XCTAssertFalse(lastSent, "the first chunk must arrive before the last is sent")
+            try await Task.sleep(nanoseconds: 100_000_000)
+            FnProtocol.live?.deliver(Data("tok2 ".utf8))
+            let two = try await it.next()
+            XCTAssertEqual(two.map { String(decoding: $0, as: UTF8.self) }, "tok2 ")
+            XCTAssertFalse(lastSent)
+            try await Task.sleep(nanoseconds: 100_000_000)
+            lastSent = true
+            FnProtocol.live?.releaseRest(Data("tok3".utf8))
+            let three = try await it.next()
+            XCTAssertEqual(three.map { String(decoding: $0, as: UTF8.self) }, "tok3")
+            let end = try await it.next()
+            XCTAssertNil(end)
+        }
     }
 
     func testStreamCutByConnectionLossThrowsTransport() async throws {
         let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
-        let stream = try await c.functions.stream("f")
+        let stream = try await c.functions.stream("f", timeout: 5)
         var it = stream.makeAsyncIterator()
         _ = try await it.next()
         FnProtocol.live?.failRest(.networkConnectionLost)
@@ -530,7 +548,7 @@ final class FunctionsTests: XCTestCase {
 
     func testStreamCutByCancellationOfTheConsumerThrowsCancellation() async throws {
         let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
-        let stream = try await c.functions.stream("f")
+        let stream = try await c.functions.stream("f", timeout: 5)
         let task = Task { () -> (Int, FunctionsError?) in
             var n = 0
             do { for try await _ in stream { n += 1 }; return (n, nil) } catch { return (n, error as? FunctionsError) }
