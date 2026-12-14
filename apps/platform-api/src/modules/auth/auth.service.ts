@@ -387,48 +387,83 @@ export class AuthService {
 
   /** How long one email's sign-in may hold the in-flight guard; it expires by itself after this. */
   private static readonly LOGIN_GUARD_TTL_SECONDS = 30;
+  /** How long a request waits for a taken guard before answering 429 (well under the expiry). */
+  private static readonly LOGIN_GUARD_WAIT_MS = 2500;
+  /** A Redis call slower than this is given up on and the sign-in continues unguarded. */
+  private static readonly LOGIN_GUARD_REDIS_TIMEOUT_MS = 500;
   private static readonly LOGIN_GUARD_RELEASE = `
 if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
 return 0
 `;
 
   /**
-   * One password check per email at a time (#419). The counters are read at
-   * the start of a sign-in and incremented only after Keycloak answers, so
-   * parallel requests used to all see "below the threshold, not locked" and
-   * all reach the password check unchallenged. A Redis key (SET NX EX) is
-   * taken before the counters are read and released in `finally`; it expires
-   * by itself if this pod dies. A request that finds it taken gets a 429 and
-   * counts nothing. If Redis itself fails the sign-in goes on without the
-   * guard (logged): the per-IP rate limit and the counters still apply, and a
-   * Redis hiccup must not stop people signing in.
+   * One password check per email at a time (#419). The guard (Redis SET NX EX)
+   * covers only what must be serialised: the re-read of the counters that
+   * decides, the Keycloak password check and the counter update. Everything
+   * that can refuse a request without checking a password (account lookups,
+   * the two-factor prompt, the human check) runs before it, so a flood of junk
+   * challenge answers never holds it. A request that finds it taken polls with
+   * jitter for up to LOGIN_GUARD_WAIT_MS, then gets a 429 and counts nothing.
+   * The release is fired, not awaited; the key expires by itself if a pod dies.
+   * Redis slow or down: after LOGIN_GUARD_REDIS_TIMEOUT_MS the sign-in goes on
+   * unguarded (logged), so a Redis problem never stops people signing in.
    */
-  private async acquireLoginGuard(normalizedEmail: string): Promise<(() => Promise<void>) | null> {
+  private async acquireLoginGuard(normalizedEmail: string): Promise<(() => void) | null> {
     const key = `platform_login_inflight:${createHash('sha256').update(normalizedEmail).digest('hex')}`;
     const token = randomBytes(12).toString('hex');
     let client: ReturnType<RedisService['getClient']>;
-    let taken: unknown;
     try {
       client = this.redis.getClient();
-      taken = await client.set(key, token, 'EX', AuthService.LOGIN_GUARD_TTL_SECONDS, 'NX');
     } catch (err) {
       this.logger.warn(`Sign-in guard unavailable, continuing without it: ${(err as Error).message}`);
       return null;
     }
-    if (taken !== 'OK') {
-      throw new HttpException(
-        {
-          statusCode: HttpStatus.TOO_MANY_REQUESTS,
-          code: 'SIGN_IN_IN_PROGRESS',
-          message: 'Another sign-in for this account is in progress. Please wait a moment and try again.',
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-    return async () => {
+    const release = () => {
       // Only our own key: if it expired and another request took it, leave that one alone.
-      await client.eval(AuthService.LOGIN_GUARD_RELEASE, 1, key, token).catch(() => undefined);
+      void Promise.resolve()
+        .then(() => client.eval(AuthService.LOGIN_GUARD_RELEASE, 1, key, token))
+        .catch(() => undefined);
     };
+    const deadline = Date.now() + AuthService.LOGIN_GUARD_WAIT_MS;
+    for (;;) {
+      const attempt = client.set(key, token, 'EX', AuthService.LOGIN_GUARD_TTL_SECONDS, 'NX');
+      let timer: NodeJS.Timeout | undefined;
+      let taken: unknown;
+      try {
+        taken = await Promise.race([
+          attempt,
+          new Promise((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error(`no answer in ${AuthService.LOGIN_GUARD_REDIS_TIMEOUT_MS} ms`)),
+              AuthService.LOGIN_GUARD_REDIS_TIMEOUT_MS,
+            );
+          }),
+        ]);
+      } catch (err) {
+        // A SET that lands after we gave up must not leave a key nobody releases.
+        Promise.resolve(attempt)
+          .then((late) => {
+            if (late === 'OK') release();
+          })
+          .catch(() => undefined);
+        this.logger.warn(`Sign-in guard unavailable, continuing without it: ${(err as Error).message}`);
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      if (taken === 'OK') return release;
+      if (Date.now() >= deadline) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.TOO_MANY_REQUESTS,
+            code: 'SIGN_IN_IN_PROGRESS',
+            message: 'Another sign-in for this account is in progress. Please wait a moment and try again.',
+          },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      await new Promise((r) => setTimeout(r, 80 + randomInt(0, 120)));
+    }
   }
 
   async getLoginCaptcha(email: string): Promise<{
@@ -717,23 +752,6 @@ return 0
     totp?: string,
     turnstileToken?: string,
   ) {
-    const release = await this.acquireLoginGuard(this.normalizeEmail(email));
-    try {
-      return await this.loginGuarded(email, password, meta, captchaAnswer, totp, turnstileToken);
-    } finally {
-      if (release) await release();
-    }
-  }
-
-  /** The sign-in itself, run while this email holds the in-flight guard (see acquireLoginGuard). */
-  private async loginGuarded(
-    email: string,
-    password: string,
-    meta: { ipAddress?: string; userAgent?: string } | undefined,
-    captchaAnswer: string | undefined,
-    totp: string | undefined,
-    turnstileToken: string | undefined,
-  ) {
     const normalizedEmail = this.normalizeEmail(email);
     // The two-factor fields ride on this one lookup: an account with no
     // authenticator and no team policy costs nothing more (pinned by
@@ -767,6 +785,8 @@ return 0
         }
       }
     }
+    // Unguarded read: decides what is asked of this request before any password is checked.
+    // The decision is taken again under the guard (see below), so it is only a pre-check.
     const security = await this.prisma.loginSecurityState.upsert({
       where: { email: normalizedEmail },
       create: { email: normalizedEmail },
@@ -797,8 +817,11 @@ return 0
       });
     }
 
+    // Verified once, here, before the guard: a refused answer never holds it and is never counted.
+    let challengePassed = false;
     if (challengeDue) {
       await this.verifyLoginChallenge(normalizedEmail, captchaAnswer, turnstileToken, meta?.ipAddress);
+      challengePassed = true;
     }
 
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
@@ -826,38 +849,81 @@ return 0
       };
     };
 
+    let data!: {
+      access_token: string;
+      refresh_token: string;
+      id_token?: string;
+      expires_in: number;
+      token_type: string;
+    };
+    const release = await this.acquireLoginGuard(normalizedEmail);
     try {
-      let data: {
-        access_token: string;
-        refresh_token: string;
-        id_token?: string;
-        expires_in: number;
-        token_type: string;
-      };
+      // Under the guard: decide again on the counters left by the previous check of this email.
+      const current = await this.prisma.loginSecurityState.findUnique({
+        where: { email: normalizedEmail },
+        select: { consecutiveFailed: true, lockedUntil: true },
+      });
+      if (current?.lockedUntil && current.lockedUntil > new Date()) {
+        throw new UnauthorizedException('Account is locked after too many failed attempts');
+      }
+      if ((current?.consecutiveFailed ?? 0) >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED && !challengePassed) {
+        throw this.captchaRequired(); // became due while this request waited: nothing counted
+      }
+
       try {
-        data = await requestToken(email);
-      } catch (grantErr) {
-        const outcome = this.mfa ? await this.mfa.handleGrantError(grantErr, email, mfaState).catch(() => null) : null;
-        if (outcome?.kind === 'enrollment_required') throw this.mfaEnrollmentRequired(outcome.enrollUrl, mfaState);
-        if (outcome?.kind !== 'retry') throw new UnauthorizedException('Invalid credentials');
         try {
           data = await requestToken(email);
-        } catch {
-          throw new UnauthorizedException('Invalid credentials');
+        } catch (grantErr) {
+          const outcome = this.mfa ? await this.mfa.handleGrantError(grantErr, email, mfaState).catch(() => null) : null;
+          if (outcome?.kind === 'enrollment_required') throw this.mfaEnrollmentRequired(outcome.enrollUrl, mfaState);
+          if (outcome?.kind !== 'retry') throw new UnauthorizedException('Invalid credentials');
+          try {
+            data = await requestToken(email);
+          } catch {
+            throw new UnauthorizedException('Invalid credentials');
+          }
         }
-      }
 
-      if (this.mfa && existingUser) {
-        // A member whose team requires two-factor and who has none yet gets no
-        // tokens: they are sent to set it up (and Keycloak is told to insist).
-        const outcome = await this.mfa.afterLoginSuccess(normalizedEmail, mfaState, {
-          id: existingUser.id,
-          email: normalizedEmail,
-          mfaEnrolledAt: existingUser.mfaEnrolledAt ?? null,
+        if (this.mfa && existingUser) {
+          // A member whose team requires two-factor and who has none yet gets no
+          // tokens: they are sent to set it up (and Keycloak is told to insist).
+          const outcome = await this.mfa.afterLoginSuccess(normalizedEmail, mfaState, {
+            id: existingUser.id,
+            email: normalizedEmail,
+            mfaEnrolledAt: existingUser.mfaEnrolledAt ?? null,
+          });
+          if (outcome?.kind === 'enrollment_required') throw this.mfaEnrollmentRequired(outcome.enrollUrl, mfaState);
+        }
+
+        await this.prisma.loginSecurityState.update({
+          where: { email: normalizedEmail },
+          data: {
+            failedAttempts: 0,
+            consecutiveFailed: 0,
+            lockedUntil: null,
+            captchaQuestion: null,
+            captchaAnswer: null,
+            captchaExpiresAt: null,
+          },
         });
-        if (outcome?.kind === 'enrollment_required') throw this.mfaEnrollmentRequired(outcome.enrollUrl, mfaState);
+      } catch (e) {
+        // Not a failed sign-in: the password was right and a second factor is needed.
+        if (isMfaLoginSignal(e)) throw e;
+        const failure = await this.registerFailedLogin(normalizedEmail);
+        if (failure.locked) {
+          throw new UnauthorizedException('Account is locked after 10 failed attempts');
+        }
+        if (failure.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
+          throw this.captchaRequired();
+        }
+        throw new UnauthorizedException('Invalid credentials');
       }
+    } finally {
+      release?.();
+    }
 
+    // Signed in: the rest needs no guard.
+    {
       const user = await this.prisma.user.findUnique({
         where: { email },
         select: {
@@ -894,18 +960,6 @@ return 0
         });
       }
 
-      await this.prisma.loginSecurityState.update({
-        where: { email: normalizedEmail },
-        data: {
-          failedAttempts: 0,
-          consecutiveFailed: 0,
-          lockedUntil: null,
-          captchaQuestion: null,
-          captchaAnswer: null,
-          captchaExpiresAt: null,
-        },
-      });
-
       let forcePasswordChange = false;
       try {
         const userId = this.decodeJwtSubject(data.access_token);
@@ -931,17 +985,6 @@ return 0
         tokenType: data.token_type,
         forcePasswordChange,
       };
-    } catch (e) {
-      // Not a failed sign-in: the password was right and a second factor is needed.
-      if (isMfaLoginSignal(e)) throw e;
-      const failure = await this.registerFailedLogin(normalizedEmail);
-      if (failure.locked) {
-        throw new UnauthorizedException('Account is locked after 10 failed attempts');
-      }
-      if (failure.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
-        throw this.captchaRequired();
-      }
-      throw new UnauthorizedException('Invalid credentials');
     }
   }
 

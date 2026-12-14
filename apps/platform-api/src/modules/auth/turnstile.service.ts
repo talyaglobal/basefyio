@@ -121,7 +121,7 @@ export class TurnstileService {
       json = (await res.json()) as typeof json;
     } catch (err) {
       this.logger.warn(`Turnstile verification unavailable, letting the request through: ${(err as Error).message}`);
-      await this.recordFailOpen(action, (err as Error).message);
+      this.recordFailOpen(action, (err as Error).message);
       return;
     }
     const expectedAction = EXPECTED_WIDGET_ACTION[action];
@@ -166,7 +166,7 @@ export class TurnstileService {
    * but repeated fail-opens mean the check is not running: tell the operator in
    * the console alert feed (deduplicated there to one open alert per hour).
    */
-  private async recordFailOpen(action: TurnstileAction, reason: string): Promise<void> {
+  private recordFailOpen(action: TurnstileAction, reason: string): void {
     const now = Date.now();
     this.failOpens = this.failOpens.filter((t) => now - t < FAIL_OPEN_WINDOW_MS);
     this.failOpens.push(now);
@@ -178,7 +178,8 @@ export class TurnstileService {
       alerts = undefined;
     }
     if (!alerts) return;
-    await alerts
+    // Not awaited: recording the alert must never slow down the request it describes.
+    void alerts
       .raise({
         kind: 'turnstile_fail_open',
         severity: 'warning',

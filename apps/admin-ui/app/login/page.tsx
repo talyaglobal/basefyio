@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -142,17 +142,29 @@ function LoginForm() {
       .catch(() => {});
   }, [router, searchParams]);
 
+  // Set synchronously, so a fast double Enter cannot send a second request before `loading` re-renders.
+  const submittingRef = useRef(false);
+
   async function submitLogin() {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setLoading(true);
 
     try {
-      const tokens = await api.auth.login(
-        email,
-        password,
-        captchaRequired ? captchaAnswer : undefined,
-        totpRequired ? totp.replace(/\s+/g, '') : undefined,
-        turnstileSiteKey && turnstileToken ? turnstileToken : undefined,
-      );
+      const challengeAnswer = captchaRequired ? captchaAnswer : undefined;
+      const challengeToken = turnstileSiteKey && turnstileToken ? turnstileToken : undefined;
+      const send = () =>
+        api.auth.login(email, password, challengeAnswer, totpRequired ? totp.replace(/\s+/g, '') : undefined, challengeToken);
+      let tokens: Awaited<ReturnType<typeof send>>;
+      try {
+        tokens = await send();
+      } catch (first: any) {
+        // Another sign-in of this account was still running: try once more after a moment.
+        // Not with a challenge answer: the server has already spent it.
+        if (first?.code !== 'SIGN_IN_IN_PROGRESS' || challengeAnswer || challengeToken) throw first;
+        await new Promise((r) => setTimeout(r, 1000));
+        tokens = await send();
+      }
       setTokens(tokens);
       startProactiveRefresh();
       if (tokens.forcePasswordChange) {
@@ -252,6 +264,7 @@ function LoginForm() {
 
       toast.error(rawMessage || 'Login failed');
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
@@ -264,6 +277,7 @@ function LoginForm() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || submittingRef.current) return;
     if (turnstileSiteKey && !turnstileToken) {
       toast.error('Complete the human check first.');
       return;

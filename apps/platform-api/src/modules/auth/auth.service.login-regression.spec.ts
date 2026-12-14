@@ -128,10 +128,12 @@ describe('AuthService.login — common path (no two-factor involved)', () => {
       'keycloak.getPlatformUserEnabledById',
       'keycloak.getPlatformUserSignInMethodsById',
       'prisma.loginSecurityState.upsert',
+      // #419: the counters are read again under the per-email guard, and reset right after the grant.
+      'prisma.loginSecurityState.findUnique',
       'http.post',
+      'prisma.loginSecurityState.update',
       'prisma.user.findUnique',
       'prisma.user.update',
-      'prisma.loginSecurityState.update',
       'keycloak.getPlatformUserForcePasswordChangeById',
     ]);
 
@@ -183,6 +185,7 @@ describe('AuthService.login — common path (no two-factor involved)', () => {
       'keycloak.getPlatformUserEnabledById',
       'keycloak.getPlatformUserSignInMethodsById',
       'prisma.loginSecurityState.upsert',
+      'prisma.loginSecurityState.findUnique',
       'http.post',
       'prisma.loginSecurityState.update',
     ]);
