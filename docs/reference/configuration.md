@@ -409,7 +409,7 @@ the provider defaults to `disabled`; start the stack with explicit service names
 
 | Variable | Default | Dev / prod | Meaning |
 |---|---|---|---|
-| `AI_ENABLED` | `true` | yes / yes | `false` switches off every feature that sends data to a hosted model: the dashboard assistant, project agents, platform and per-project embeddings, SQL statement embedding, retrieval, recommendations and the marketing tools. Every hosted-model key reads as empty and every embedding provider refuses, so nothing reaches OpenAI, Anthropic, Cohere, fal.ai, ElevenLabs or a remote Ollama. |
+| `AI_ENABLED` | `true` | yes / yes | `false` switches off every feature that sends data to a hosted model: the dashboard assistant, project agents, platform and per-project embeddings, SQL statement embedding, retrieval, recommendations and the marketing tools. Every hosted-model key reads as empty and every embedding provider refuses, so nothing reaches OpenAI, Anthropic, Cohere, OpenRouter, Google, Voyage, Mistral, fal.ai, ElevenLabs or a remote Ollama. |
 | `REST_SUPABASE_COMPAT` | `auto` | yes / yes | Whether `/api/rest/v1` answers PostgREST clients (supabase-js, postgrest-js) in their wire format. `auto` detects them by their headers, `off` gives every caller the basefyio envelope, `always` gives everyone the PostgREST format. |
 | `STORAGE_URL_SIGNING_SECRET` | unset | yes / yes | Key for the signed download and upload URLs of `/api/storage/v1`. Unset, each project signs with a key derived from its service key and a warning is logged. Changing it invalidates every signed URL already handed out. |
 | `STORAGE_SIGNED_URL_MAX_SECONDS` | `31536000` | yes / yes | Longest lifetime a signed storage URL may be given. |
@@ -423,7 +423,7 @@ the provider defaults to `disabled`; start the stack with explicit service names
 | `AI_PLATFORM_MARKUP` | `2` | no / no | Multiplier on the provider's price for the amount billed per platform-key call (clamped to 1–10). |
 | `AI_PLATFORM_TEAM_MONTHLY_CAP_USD` | `20` | no / no | Billed USD a team may use on platform-key AI per calendar month (UTC). At the cap platform calls are refused with HTTP 402; `0` refuses all of them. |
 | `EMBEDDING_ENABLED` | on | no / no | `false` disables all embedding and vector search without removing the module. |
-| `EMBEDDING_PROVIDER` | `openai` | yes / yes | Provider for the platform vector store: `openai`, `ollama` or `cohere`. |
+| `EMBEDDING_PROVIDER` | `openai` | yes / yes | Provider for the platform vector store: `openai`, `ollama`, `cohere`, `openrouter`, `google`, `voyage` or `mistral`. |
 | `EMBEDDING_MODEL` | provider default (`text-embedding-3-small`, `nomic-embed-text`, `embed-v4.0`) | yes / yes | Model id at the provider. |
 | `EMBEDDING_BASE_URL` | provider default | yes / yes | Custom endpoint (an OpenAI-compatible gateway, a remote Ollama). |
 | `EMBEDDING_DIMENSIONS` | model default | yes / yes | Request-side output width for models that support it. Stores are `vector(1536)`: narrower vectors are zero-padded, wider models refused. |
@@ -438,6 +438,10 @@ the provider defaults to `disabled`; start the stack with explicit service names
 | `OLLAMA_BASE_URL` | unset (agent runner: `http://localhost:11434/v1`) | yes / yes | Ollama host; a trailing `/v1` is tolerated. |
 | `OLLAMA_API_KEY` | unset | yes / yes | Bearer token for an Ollama behind an authenticating proxy. |
 | `COHERE_API_KEY` | unset | yes / yes | Platform Cohere key. |
+| `OPENROUTER_API_KEY` | unset | yes / yes | Platform OpenRouter key (embeddings; default model `openai/text-embedding-3-small`). |
+| `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) | unset | yes / yes | Platform Google Gemini key (embeddings; default model `gemini-embedding-001`, requested at 1536 dimensions). |
+| `VOYAGE_API_KEY` | unset | yes / yes | Platform Voyage AI key (embeddings; default model `voyage-3.5`). |
+| `MISTRAL_API_KEY` | unset | yes / yes | Platform Mistral AI key (embeddings; default model `mistral-embed`). |
 | `NEBIUS_API_BASE_URL` | unset | no / no | Base URL for agents configured with the `nebius-private` provider. |
 
 See [embeddings-api.md](./embeddings-api.md).

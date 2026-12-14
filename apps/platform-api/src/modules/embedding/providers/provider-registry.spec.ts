@@ -154,3 +154,32 @@ describe('createProvider / endpointFor', () => {
     expect(endpointFor({ provider: 'cohere', baseUrl: 'https://gw/' })).toBe('https://gw');
   });
 });
+
+describe('new providers', () => {
+  it.each([
+    ['openrouter', 'openai/text-embedding-3-small', 'OPENROUTER_API_KEY', 'https://openrouter.ai/api/v1'],
+    ['google', 'gemini-embedding-001', 'GOOGLE_API_KEY', 'https://generativelanguage.googleapis.com/v1beta'],
+    ['voyage', 'voyage-3.5', 'VOYAGE_API_KEY', 'https://api.voyageai.com/v1'],
+    ['mistral', 'mistral-embed', 'MISTRAL_API_KEY', 'https://api.mistral.ai/v1'],
+  ] as const)('%s: defaults, key env var, endpoint and platform key', (id, model, envVar, endpoint) => {
+    const entry = PROVIDER_CATALOGUE[id];
+    expect(entry.defaultModel).toBe(model);
+    expect(entry.keyEnvVar).toBe(envVar);
+    expect(entry.requiresApiKey).toBe(true);
+    expect(endpointFor({ provider: id })).toBe(endpoint);
+    expect(modelTag(id, model)).toBe(`${id}/${model}`);
+
+    const s = resolvePlatformSettings(config({ 'embedding.provider': id, [`embedding.${id}.apiKey`]: 'k' }));
+    expect(s.primary).toMatchObject({ provider: id, model, apiKey: 'k' });
+    expect(s.keys[id]).toBe('k');
+
+    expect(() => createProvider({ provider: id })).toThrow(`platform ${envVar}`);
+    const p = createProvider({ provider: id, apiKey: 'k' });
+    expect(p.id).toBe(id);
+    expect(p.endpoint).toBe(endpoint);
+  });
+
+  it('openrouter disclosure says the model vendor processes the text', () => {
+    expect(PROVIDER_CATALOGUE.openrouter.disclosure.retention).toMatch(/vendor/);
+  });
+});

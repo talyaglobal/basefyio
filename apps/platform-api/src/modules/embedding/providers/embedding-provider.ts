@@ -8,12 +8,23 @@
  * `EmbeddingProviderService.fitDimensions`).
  */
 
-export type EmbeddingProviderId = 'openai' | 'ollama' | 'cohere';
+export type EmbeddingProviderId =
+  | 'openai'
+  | 'ollama'
+  | 'cohere'
+  | 'openrouter'
+  | 'google'
+  | 'voyage'
+  | 'mistral';
 
 export const EMBEDDING_PROVIDER_IDS: readonly EmbeddingProviderId[] = [
   'openai',
   'ollama',
   'cohere',
+  'openrouter',
+  'google',
+  'voyage',
+  'mistral',
 ];
 
 export function isEmbeddingProviderId(value: unknown): value is EmbeddingProviderId {
@@ -79,7 +90,7 @@ export interface EmbeddingProviderConfig {
   model?: string | null;
   baseUrl?: string | null;
   apiKey?: string | null;
-  /** Request-side output width for models that support it (OpenAI v3, Cohere v4). */
+  /** Request-side output width for models that support it (OpenAI v3, Cohere v4, Gemini, Voyage 3.5). */
   dimensions?: number | null;
 }
 

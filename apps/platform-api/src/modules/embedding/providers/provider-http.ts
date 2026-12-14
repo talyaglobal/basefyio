@@ -7,6 +7,27 @@ import {
 } from './embedding-provider';
 import { isPrivateHost } from './provider-registry';
 
+/**
+ * Retry policy for transient failures (HTTP 429 and 5xx). Honors `Retry-After`
+ * (capped) and otherwise backs off exponentially with a little jitter. Tests set
+ * `baseDelayMs` to 0 through `httpRetryPolicy`.
+ */
+export const httpRetryPolicy = { maxRetries: 2, baseDelayMs: 400, maxDelayMs: 5000 };
+
+const sleep = (ms: number) => (ms > 0 ? new Promise<void>((r) => setTimeout(r, ms)) : Promise.resolve());
+
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
+function retryDelayMs(attempt: number, retryAfterHeader: string | null | undefined): number {
+  const { baseDelayMs, maxDelayMs } = httpRetryPolicy;
+  const retryAfter = Number(retryAfterHeader);
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(maxDelayMs, retryAfter * 1000);
+  if (baseDelayMs <= 0) return 0;
+  return Math.min(maxDelayMs, baseDelayMs * 2 ** attempt) + Math.floor(Math.random() * 100);
+}
+
 export interface JsonResponse<T> {
   status: number;
   body: T;
@@ -19,6 +40,31 @@ export interface JsonResponse<T> {
  * message carries the provider's own text when it sent any.
  */
 export async function postJson<T>(
+  provider: EmbeddingProviderId,
+  url: string,
+  body: unknown,
+  headers: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<JsonResponse<T>> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await postJsonOnce<T>(provider, url, body, headers, signal);
+    } catch (err) {
+      const retryable =
+        err instanceof EmbeddingProviderError &&
+        err.status !== undefined &&
+        isRetryableStatus(err.status) &&
+        attempt < httpRetryPolicy.maxRetries &&
+        !signal?.aborted;
+      if (!retryable) throw err;
+      await sleep(retryDelayMs(attempt, (err as RetryableError).retryAfter));
+    }
+  }
+}
+
+type RetryableError = EmbeddingProviderError & { retryAfter?: string | null };
+
+async function postJsonOnce<T>(
   provider: EmbeddingProviderId,
   url: string,
   body: unknown,
@@ -67,7 +113,7 @@ export async function postJson<T>(
 
   if (!res.ok) {
     const providerMessage = extractMessage(parsed) ?? text.slice(0, 300);
-    throw new EmbeddingProviderError(
+    const failure: RetryableError = new EmbeddingProviderError(
       provider,
       res.status,
       kindForStatus(res.status),
@@ -75,6 +121,8 @@ export async function postJson<T>(
         ? `${provider} returned HTTP ${res.status}: ${providerMessage}`
         : `${provider} returned HTTP ${res.status}`,
     );
+    failure.retryAfter = res.headers?.get?.('retry-after') ?? null;
+    throw failure;
   }
 
   if (parsed === null) {

@@ -1,5 +1,6 @@
 import { CohereEmbeddingProvider } from './cohere.provider';
 import { EmbeddingProviderError } from './embedding-provider';
+import { httpRetryPolicy } from './provider-http';
 
 const fetchMock = jest.fn();
 
@@ -19,6 +20,7 @@ function okFor(texts: string[], tokens = 7) {
 }
 
 beforeEach(() => {
+  httpRetryPolicy.baseDelayMs = 0;
   fetchMock.mockReset();
   (global as any).fetch = fetchMock;
 });

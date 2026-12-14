@@ -375,7 +375,7 @@ model Project {
   pgvectorEnabledAt DateTime? @map("pgvector_enabled_at")
   /// Per-project OpenAI API key for embeddings. Falls back to platform-level key if null.
   embeddingApiKey   String?   @map("embedding_api_key")
-  /// Embedding provider override for this project (openai | ollama | cohere). Null = platform EMBEDDING_PROVIDER.
+  /// Embedding provider override for this project (openai | ollama | cohere | openrouter | google | voyage | mistral). Null = platform EMBEDDING_PROVIDER.
   embeddingProvider     String? @map("embedding_provider") @db.VarChar(32)
   /// Model id at the provider. Null = the provider's default model.
   embeddingModel        String? @map("embedding_model") @db.VarChar(120)

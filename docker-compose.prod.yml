@@ -581,6 +581,10 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
       COHERE_API_KEY: ${COHERE_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
       PLATFORM_REGION: ${PLATFORM_REGION:-}
       # Marketing agency (Claude copy, fal.ai visuals, ElevenLabs voice, Pubbler)
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

@@ -589,7 +589,7 @@ describe('TenantEmbeddingService disclosure and status', () => {
     expect(cat.platformProvider).toBe('openai');
     expect(cat.platformModel).toBe('text-embedding-3-small');
     expect(cat.hostRegion).toEqual({ code: 'DE', label: 'Germany' });
-    expect(cat.providers.map((p) => p.id)).toEqual(['openai', 'ollama', 'cohere']);
+    expect(cat.providers.map((p) => p.id)).toEqual(['openai', 'ollama', 'cohere', 'openrouter', 'google', 'voyage', 'mistral']);
     expect(cat.providers.find((p) => p.id === 'cohere')).toMatchObject({ platformKeyAvailable: true, requiresApiKey: true });
     expect(cat.providers.find((p) => p.id === 'ollama')).toMatchObject({ platformKeyAvailable: false, requiresApiKey: false, selfHosted: true, dataRegion: { code: 'DE' } });
     expect(JSON.stringify(cat)).not.toContain('sk-platform');

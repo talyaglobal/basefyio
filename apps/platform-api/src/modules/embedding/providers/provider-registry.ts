@@ -24,6 +24,24 @@ import {
   CohereEmbeddingProvider,
 } from './cohere.provider';
 
+import {
+  OPENROUTER_DEFAULT_ENDPOINT,
+  OPENROUTER_DEFAULT_MODEL,
+  MISTRAL_DEFAULT_ENDPOINT,
+  MISTRAL_DEFAULT_MODEL,
+  OpenAiCompatibleEmbeddingProvider,
+} from './openai-compatible.provider';
+import {
+  GOOGLE_DEFAULT_ENDPOINT,
+  GOOGLE_DEFAULT_MODEL,
+  GoogleEmbeddingProvider,
+} from './google.provider';
+import {
+  VOYAGE_DEFAULT_ENDPOINT,
+  VOYAGE_DEFAULT_MODEL,
+  VoyageEmbeddingProvider,
+} from './voyage.provider';
+
 export interface ProviderDisclosureText {
   /** Where the provider processes the text. `SELF_HOSTED` is replaced by the host region at runtime. */
   dataRegion: { code: string; label: string };
@@ -109,6 +127,78 @@ export const PROVIDER_CATALOGUE: Record<EmbeddingProviderId, ProviderCatalogueEn
       selfHosted: false,
     },
   },
+  openrouter: {
+    id: 'openrouter',
+    name: 'OpenRouter',
+    defaultModel: OPENROUTER_DEFAULT_MODEL,
+    defaultEndpoint: OPENROUTER_DEFAULT_ENDPOINT,
+    requiresApiKey: true,
+    keyEnvVar: 'OPENROUTER_API_KEY',
+    supportsBaseUrl: true,
+    intentSensitive: false,
+    disclosure: {
+      dataRegion: { code: 'US', label: 'United States (OpenRouter; the model vendor may process it elsewhere)' },
+      retention:
+        'Text is sent to OpenRouter, which routes it to the vendor that runs the model you chose (for example OpenAI or Google). That vendor processes the text under its own terms. OpenRouter states it does not store prompt content unless logging is enabled on the account.',
+      policyUrl: 'https://openrouter.ai/privacy',
+      usedForTraining: false,
+      selfHosted: false,
+    },
+  },
+  google: {
+    id: 'google',
+    name: 'Google Gemini',
+    defaultModel: GOOGLE_DEFAULT_MODEL,
+    defaultEndpoint: GOOGLE_DEFAULT_ENDPOINT,
+    requiresApiKey: true,
+    keyEnvVar: 'GOOGLE_API_KEY',
+    supportsBaseUrl: true,
+    intentSensitive: true,
+    disclosure: {
+      dataRegion: { code: 'US', label: 'United States' },
+      retention:
+        'Text is processed by the Google Gemini API. Google states that content sent through paid API usage is not used to improve its products; on the free tier it may be. Use a billing-enabled key to be covered by the paid terms.',
+      policyUrl: 'https://ai.google.dev/gemini-api/terms',
+      usedForTraining: false,
+      selfHosted: false,
+    },
+  },
+  voyage: {
+    id: 'voyage',
+    name: 'Voyage AI',
+    defaultModel: VOYAGE_DEFAULT_MODEL,
+    defaultEndpoint: VOYAGE_DEFAULT_ENDPOINT,
+    requiresApiKey: true,
+    keyEnvVar: 'VOYAGE_API_KEY',
+    supportsBaseUrl: true,
+    intentSensitive: true,
+    disclosure: {
+      dataRegion: { code: 'US', label: 'United States' },
+      retention:
+        'Text sent to the Voyage AI API is processed on Voyage infrastructure. Voyage states that API data is not used to train its models unless you opt in.',
+      policyUrl: 'https://www.voyageai.com/privacy',
+      usedForTraining: false,
+      selfHosted: false,
+    },
+  },
+  mistral: {
+    id: 'mistral',
+    name: 'Mistral AI',
+    defaultModel: MISTRAL_DEFAULT_MODEL,
+    defaultEndpoint: MISTRAL_DEFAULT_ENDPOINT,
+    requiresApiKey: true,
+    keyEnvVar: 'MISTRAL_API_KEY',
+    supportsBaseUrl: true,
+    intentSensitive: false,
+    disclosure: {
+      dataRegion: { code: 'FR', label: 'European Union (France)' },
+      retention:
+        'Text sent to the Mistral AI API is processed on Mistral infrastructure in the EU. Mistral states that API inputs are not used to train its models and are kept for a limited period for abuse monitoring.',
+      policyUrl: 'https://mistral.ai/terms',
+      usedForTraining: false,
+      selfHosted: false,
+    },
+  },
 };
 
 export const DEFAULT_PROVIDER: EmbeddingProviderId = 'openai';
@@ -186,6 +276,18 @@ export function createProvider(cfg: EmbeddingProviderConfig): EmbeddingProvider 
       return new OllamaEmbeddingProvider(model, cfg.baseUrl, cfg.apiKey);
     case 'cohere':
       return new CohereEmbeddingProvider(model, cfg.apiKey!, cfg.baseUrl, cfg.dimensions);
+    case 'openrouter':
+      return new OpenAiCompatibleEmbeddingProvider('openrouter', model, cfg.apiKey!, cfg.baseUrl || OPENROUTER_DEFAULT_ENDPOINT, cfg.dimensions, {
+        'HTTP-Referer': 'https://basefy.io',
+        'X-Title': 'basefyio',
+      });
+    case 'mistral':
+      // mistral-embed has a fixed width; no `dimensions` parameter is sent.
+      return new OpenAiCompatibleEmbeddingProvider('mistral', model, cfg.apiKey!, cfg.baseUrl || MISTRAL_DEFAULT_ENDPOINT, null);
+    case 'google':
+      return new GoogleEmbeddingProvider(model, cfg.apiKey!, cfg.baseUrl, cfg.dimensions);
+    case 'voyage':
+      return new VoyageEmbeddingProvider(model, cfg.apiKey!, cfg.baseUrl, cfg.dimensions);
   }
 }
 
@@ -235,6 +337,10 @@ export function resolvePlatformSettings(config: ConfigReader): PlatformEmbedding
     openai: str('openai.apiKey') || null,
     ollama: str('embedding.ollama.apiKey') || null,
     cohere: str('embedding.cohere.apiKey') || null,
+    openrouter: str('embedding.openrouter.apiKey') || null,
+    google: str('embedding.google.apiKey') || null,
+    voyage: str('embedding.voyage.apiKey') || null,
+    mistral: str('embedding.mistral.apiKey') || null,
   };
   const ollamaBase = str('embedding.ollama.baseUrl') || null;
 
