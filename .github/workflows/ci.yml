@@ -187,6 +187,41 @@ jobs:
       - name: Tests
         run: pytest -q
 
+  test-sdk-dart:
+    name: Dart SDK — format, analyze, tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/sdk-dart
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Install dependencies
+        run: dart pub get
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        run: dart analyze
+      - name: Tests
+        run: dart test
+
+  test-sdk-swift:
+    name: Swift SDK — build and tests
+    # macOS, not Linux: the streaming client uses URLSession.bytes(for:), which swift-corelibs-foundation
+    # does not provide, so on Linux the streaming tests would exercise a one-chunk fallback instead.
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: packages/sdk-swift
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build
+      - name: Tests
+        run: swift test
+
   e2e-critical:
     name: Dashboard — critical flows (Playwright, against E2E_BASE_URL)
     runs-on: ubuntu-latest
