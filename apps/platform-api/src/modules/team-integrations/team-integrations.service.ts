@@ -10,6 +10,8 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { BuildfyioService } from '../integrations/buildfyio.service';
+import { openBuildfyioToken, sealBuildfyioToken } from '../integrations/buildfyio-token';
 
 export interface TeamGitHubStatus {
   connected: boolean;
@@ -27,6 +29,12 @@ export interface TeamVercelStatus {
   oauthConfigured: boolean;
 }
 
+export interface TeamBuildfyioStatus {
+  connected: boolean;
+  /** The Buildfyio account the token belongs to (email, else its first workspace). */
+  user?: string;
+}
+
 @Injectable()
 export class TeamIntegrationsService {
   private readonly logger = new Logger(TeamIntegrationsService.name);
@@ -35,6 +43,7 @@ export class TeamIntegrationsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly http: HttpService,
+    private readonly buildfyio: BuildfyioService,
   ) {}
 
   // ── Helpers ──────────────────────────────────────────────────
@@ -600,5 +609,76 @@ export class TeamIntegrationsService {
     } catch (err: any) {
       this.providerError('Vercel', err);
     }
+  }
+
+  // ── Buildfyio ─────────────────────────────────────────────────
+  // Token-based only (no OAuth). The token is checked against Buildfyio, stored encrypted
+  // (field-crypto, `enc:v1:`) and never returned. Projects of the team that have no token
+  // of their own use it (IntegrationsService.resolveBuildfyioToken).
+
+  private teamBuildfyioToken(team: { buildfyioToken: string | null }): string | null {
+    return openBuildfyioToken(team.buildfyioToken, this.logger);
+  }
+
+  async connectBuildfyioWithToken(
+    teamId: string,
+    token: string,
+  ): Promise<{ connected: boolean; user: string | null }> {
+    await this.getTeamOrThrow(teamId);
+    const value = typeof token === 'string' ? token.trim() : '';
+    if (!value) {
+      throw new BadRequestException('A Buildfyio API token is required');
+    }
+    if (value.length > 512) {
+      throw new BadRequestException('Invalid Buildfyio token');
+    }
+
+    // Same check as the project flow: GET /auth/me (401/403 -> "Invalid Buildfyio token").
+    const me = await this.buildfyio.validateToken(value);
+    const user = me.email || me.orgs[0]?.name || null;
+
+    await this.prisma.team.update({
+      where: { id: teamId },
+      data: {
+        buildfyioToken: sealBuildfyioToken(value),
+        buildfyioUser: user,
+      },
+    });
+
+    this.logger.log(`Buildfyio connected for team ${teamId}${user ? ` as ${user}` : ''}`);
+    return { connected: true, user };
+  }
+
+  async getBuildfyioStatus(teamId: string): Promise<TeamBuildfyioStatus> {
+    const team = await this.getTeamOrThrow(teamId);
+    const connected = !!this.teamBuildfyioToken(team);
+    return {
+      connected,
+      user: connected ? team.buildfyioUser ?? undefined : undefined,
+    };
+  }
+
+  async disconnectBuildfyio(teamId: string): Promise<void> {
+    await this.getTeamOrThrow(teamId);
+    await this.prisma.team.update({
+      where: { id: teamId },
+      data: { buildfyioToken: null, buildfyioUser: null },
+    });
+  }
+
+  /** The workspaces the team token reaches and the projects of one of them. */
+  async listBuildfyioProjects(teamId: string, orgId?: string) {
+    const team = await this.getTeamOrThrow(teamId);
+    const token = this.teamBuildfyioToken(team);
+    if (!token) {
+      throw new BadRequestException('Buildfyio not connected for this team');
+    }
+    const me = await this.buildfyio.validateToken(token);
+    if (orgId && !me.orgs.some((o) => o.id === orgId)) {
+      throw new BadRequestException('This Buildfyio token has no access to that workspace');
+    }
+    const chosen = orgId || me.orgs[0]?.id || null;
+    const projects = chosen ? await this.buildfyio.fetchProjects(token, chosen) : [];
+    return { orgs: me.orgs, orgId: chosen, projects };
   }
 }

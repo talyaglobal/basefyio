@@ -186,6 +186,10 @@ model Team {
   vercelOAuthTeamId String? @map("vercel_oauth_team_id")
   vercelOAuthUser   String? @map("vercel_oauth_user")
 
+  // Buildfyio (team-level API token, AES-256-GCM via field-crypto: `enc:v1:`)
+  buildfyioToken String? @map("buildfyio_token")
+  buildfyioUser  String? @map("buildfyio_user")
+
   personalForUser            User?                       @relation("PersonalTeam", fields: [personalForUserId], references: [id])
   activeForUsers             User[]                      @relation("ActiveTeam")
   members                    TeamMember[]

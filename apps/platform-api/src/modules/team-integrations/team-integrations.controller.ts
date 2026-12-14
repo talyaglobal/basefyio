@@ -192,4 +192,58 @@ export class TeamIntegrationsController {
     await this.teams.assertMember(teamId, user.sub);
     return this.service.listVercelProjects(teamId);
   }
+
+  // ── Buildfyio ───────────────────────────────────────────────
+
+  @Get(':teamId/buildfyio/status')
+
+  @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+
+  @Scopes('integrations:read')
+  async getBuildfyioStatus(@Param('teamId') teamId: string, @CurrentUser() user: JwtPayload) {
+    await this.teams.assertMember(teamId, user.sub);
+    return this.service.getBuildfyioStatus(teamId);
+  }
+
+  @Post(':teamId/buildfyio/connect')
+
+  @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+
+  @Scopes('integrations:write')
+  async connectBuildfyio(
+    @Param('teamId') teamId: string,
+    @Body('token') token: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.teams.assertPermission(teamId, user.sub, 'canManageIntegrations');
+    return this.service.connectBuildfyioWithToken(teamId, token);
+  }
+
+  @Delete(':teamId/buildfyio')
+
+  @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+
+  @Scopes('integrations:write')
+  async disconnectBuildfyio(
+    @Param('teamId') teamId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.teams.assertPermission(teamId, user.sub, 'canManageIntegrations');
+    return this.service.disconnectBuildfyio(teamId);
+  }
+
+  /** Workspaces and projects reachable with the team's stored token (never returned). */
+  @Get(':teamId/buildfyio/projects')
+
+  @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+
+  @Scopes('integrations:read')
+  async listBuildfyioProjects(
+    @Param('teamId') teamId: string,
+    @Query('orgId') orgId: string | undefined,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.teams.assertMember(teamId, user.sub);
+    return this.service.listBuildfyioProjects(teamId, orgId);
+  }
 }

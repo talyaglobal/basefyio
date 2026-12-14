@@ -18,11 +18,14 @@ const PROJECT = {
   buildfyioProjectId: null as string | null,
 };
 
-function build(project: Partial<typeof PROJECT> = {}): any {
+function build(project: Partial<typeof PROJECT> = {}, teamToken: string | null = null): any {
   const svc = Object.create(IntegrationsService.prototype) as any;
   svc.logger = { log: jest.fn(), warn: jest.fn() };
   svc.getProjectWithAccess = jest.fn().mockResolvedValue({ ...PROJECT, ...project });
-  svc.prisma = { project: { update: jest.fn(async () => ({})) } };
+  svc.prisma = {
+    project: { update: jest.fn(async () => ({})) },
+    team: { findUnique: jest.fn(async () => ({ buildfyioToken: teamToken })) },
+  };
   svc.activity = { append: jest.fn(async () => undefined) };
   svc.config = { get: (k: string) => ({ publicApiUrl: 'https://api.example.com' } as any)[k] };
   svc.buildfyio = {
@@ -40,7 +43,7 @@ describe('Buildfyio integration (IntegrationsService)', () => {
   it('stores the token encrypted, never in clear', async () => {
     const svc = build();
     const out = await svc.connectBuildfyio('p1', 'u1', { token: 'bfy_secret', orgId: 'org_1', projectId: 'prj_1' });
-    expect(out).toEqual({ connected: true, orgId: 'org_1', projectId: 'prj_1', projectName: 'Web' });
+    expect(out).toEqual({ connected: true, orgId: 'org_1', projectId: 'prj_1', projectName: 'Web', tokenSource: 'project' });
     const data = svc.prisma.project.update.mock.calls[0][0].data;
     expect(isEncrypted(data.buildfyioToken)).toBe(true);
     expect(data.buildfyioToken).not.toContain('bfy_secret');
@@ -102,5 +105,78 @@ describe('Buildfyio integration (IntegrationsService)', () => {
   it('sync refuses a project that is not connected', async () => {
     const svc = build();
     await expect(svc.syncEnvToBuildfyio('p1', 'u1')).rejects.toThrow('Buildfyio is not connected for this project');
+  });
+
+});
+
+describe('Buildfyio team connection fallback (IntegrationsService)', () => {
+  const teamSealed = () => encryptField('bfy_team') as string;
+
+  it('connects with the team token when the project has none, without copying it', async () => {
+    const svc = build({}, teamSealed());
+    const out = await svc.connectBuildfyio('p1', 'u1', { orgId: 'org_1', projectId: 'prj_1' });
+    expect(svc.buildfyio.validateToken).toHaveBeenCalledWith('bfy_team');
+    expect(svc.prisma.team.findUnique.mock.calls[0][0].where).toEqual({ id: 't1' });
+    const data = svc.prisma.project.update.mock.calls[0][0].data;
+    expect(data).toEqual({ buildfyioToken: null, buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' });
+    expect(out).toMatchObject({ connected: true, tokenSource: 'team' });
+    expect(JSON.stringify(out)).not.toContain('bfy_team');
+  });
+
+  it('a typed token becomes the project token even when the team is connected', async () => {
+    const svc = build({}, teamSealed());
+    const out = await svc.connectBuildfyio('p1', 'u1', { token: 'bfy_own', orgId: 'org_1', projectId: 'prj_1' });
+    expect(svc.buildfyio.validateToken).toHaveBeenCalledWith('bfy_own');
+    expect(decryptField(svc.prisma.project.update.mock.calls[0][0].data.buildfyioToken)).toBe('bfy_own');
+    expect(out.tokenSource).toBe('project');
+  });
+
+  it('the project token wins over the team token everywhere', async () => {
+    const svc = build(
+      { buildfyioToken: encryptField('bfy_own') as string, buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' },
+      teamSealed(),
+    );
+    const status = await svc.getBuildfyioStatus('p1', 'u1');
+    expect(status).toMatchObject({ connected: true, tokenSource: 'project' });
+    expect(svc.buildfyio.listProjects).toHaveBeenCalledWith('bfy_own', 'org_1');
+    await svc.getBuildfyioDeployments('p1', 'u1');
+    expect(svc.buildfyio.getDeployments).toHaveBeenCalledWith('bfy_own', 'org_1', 'prj_1');
+    await svc.syncEnvToBuildfyio('p1', 'u1');
+    expect(svc.buildfyio.upsertEnvVars.mock.calls[0][0]).toBe('bfy_own');
+    await svc.listBuildfyioProjects('p1', 'u1');
+    expect(svc.buildfyio.validateToken).toHaveBeenCalledWith('bfy_own');
+    expect(svc.prisma.team.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('a project linked through the team uses the team token for status, deployments, env and lookups', async () => {
+    const svc = build({ buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' }, teamSealed());
+    const status = await svc.getBuildfyioStatus('p1', 'u1');
+    expect(status).toMatchObject({ connected: true, tokenSource: 'team', projectName: 'Web' });
+    expect(JSON.stringify(status)).not.toContain('bfy_team');
+    await svc.getBuildfyioDeployments('p1', 'u1');
+    expect(svc.buildfyio.getDeployments).toHaveBeenCalledWith('bfy_team', 'org_1', 'prj_1');
+    await svc.syncEnvToBuildfyio('p1', 'u1');
+    expect(svc.buildfyio.upsertEnvVars.mock.calls[0][0]).toBe('bfy_team');
+    const list = await svc.listBuildfyioProjects('p1', 'u1');
+    expect(svc.buildfyio.validateToken).toHaveBeenCalledWith('bfy_team');
+    expect(list.orgId).toBe('org_1');
+  });
+
+  it('after the team disconnects, a team-linked project reads as not connected; one with its own token is unaffected', async () => {
+    const teamLinked = build({ buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' }, null);
+    expect(await teamLinked.getBuildfyioStatus('p1', 'u1')).toEqual({ connected: false });
+    expect(await teamLinked.getBuildfyioDeployments('p1', 'u1')).toEqual([]);
+    await expect(teamLinked.syncEnvToBuildfyio('p1', 'u1')).rejects.toThrow('Buildfyio is not connected for this project');
+
+    const own = build({ buildfyioToken: encryptField('bfy_own') as string, buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' }, null);
+    expect(await own.getBuildfyioStatus('p1', 'u1')).toMatchObject({ connected: true, tokenSource: 'project' });
+  });
+
+  it('without a project token or a team connection a token is still required', async () => {
+    const svc = build({}, null);
+    await expect(svc.connectBuildfyio('p1', 'u1', { orgId: 'org_1', projectId: 'prj_1' })).rejects.toThrow(
+      'A Buildfyio API token is required',
+    );
+    await expect(svc.listBuildfyioProjects('p1', 'u1')).rejects.toThrow('A Buildfyio API token is required');
   });
 });

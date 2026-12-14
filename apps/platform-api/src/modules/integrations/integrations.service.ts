@@ -10,7 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { GitHubService } from './github.service';
 import { VercelService } from './vercel.service';
 import { BuildfyioEnvVar, BuildfyioService } from './buildfyio.service';
-import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
+import { openBuildfyioToken, sealBuildfyioToken } from './buildfyio-token';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -384,30 +384,32 @@ export class IntegrationsService {
   }
 
   // ── Buildfyio ───────────────────────────────────────
-  // Project-level API token only (no team connection). The token is stored encrypted
-  // (field-crypto, `enc:v1:`) and never returned to the browser.
+  // A project uses its own API token when it has one; otherwise its team's Buildfyio
+  // connection (Team -> Integrations). Tokens are stored encrypted (field-crypto, `enc:v1:`)
+  // and never returned to the browser. A project linked through the team connection stores
+  // no token of its own, so disconnecting the team never touches projects with their own.
 
   private storedBuildfyioToken(project: { buildfyioToken: string | null }): string | null {
-    const raw = project.buildfyioToken;
-    if (!raw) return null;
-    try {
-      const plain = decryptField(raw);
-      // Without the key decryptField hands the ciphertext back; never send that as a token.
-      return plain && !isEncrypted(plain) ? plain : null;
-    } catch {
-      this.logger.warn('Stored Buildfyio token could not be decrypted');
-      return null;
-    }
+    return openBuildfyioToken(project.buildfyioToken, this.logger);
   }
 
-  private encryptBuildfyioToken(token: string): string {
-    try {
-      return encryptField(token) as string;
-    } catch {
-      throw new BadRequestException(
-        'Buildfyio tokens cannot be stored on this server: credential encryption is not configured (DB_CRED_ENC_KEY).',
-      );
-    }
+  private async teamBuildfyioToken(teamId: string): Promise<string | null> {
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      select: { buildfyioToken: true },
+    });
+    return openBuildfyioToken(team?.buildfyioToken, this.logger);
+  }
+
+  /** The token a project acts with: its own first, then its team's connection. */
+  private async resolveBuildfyioToken(project: {
+    teamId: string;
+    buildfyioToken: string | null;
+  }): Promise<{ token: string; source: 'project' | 'team' } | null> {
+    const own = this.storedBuildfyioToken(project);
+    if (own) return { token: own, source: 'project' };
+    const team = await this.teamBuildfyioToken(project.teamId);
+    return team ? { token: team, source: 'team' } : null;
   }
 
   async connectBuildfyio(
@@ -417,10 +419,16 @@ export class IntegrationsService {
   ) {
     const project = await this.getProjectWithAccess(projectId, userId);
 
-    const token = data.token?.trim() || this.storedBuildfyioToken(project);
-    if (!token) {
+    // A typed token becomes the project's own; without one the stored project token is
+    // kept, and failing that the team connection is used (no token copied to the project).
+    const typed = data.token?.trim();
+    const resolved = typed
+      ? { token: typed, source: 'project' as const }
+      : await this.resolveBuildfyioToken(project);
+    if (!resolved) {
       throw new BadRequestException('A Buildfyio API token is required');
     }
+    const token = resolved.token;
 
     const orgId = BuildfyioService.assertId(data.orgId, 'workspace id');
     const bfProjectId = BuildfyioService.assertId(data.projectId, 'project id');
@@ -438,23 +446,29 @@ export class IntegrationsService {
     await this.prisma.project.update({
       where: { id: projectId },
       data: {
-        buildfyioToken: this.encryptBuildfyioToken(token),
+        buildfyioToken: resolved.source === 'project' ? sealBuildfyioToken(token) : null,
         buildfyioOrgId: orgId,
         buildfyioProjectId: bfProjectId,
       },
     });
 
-    this.logger.log(`Buildfyio connected: ${bfProjectId} -> project ${projectId}`);
+    this.logger.log(`Buildfyio connected (${resolved.source} token): ${bfProjectId} -> project ${projectId}`);
 
     await this.activity.append(projectId, {
       userId,
       kind: ProjectActivityKind.INTEGRATION_BUILDFYIO_CONNECTED,
       title: 'Buildfyio connected',
-      detail: `Buildfyio project ${bp.name}`,
-      metadata: { buildfyioOrgId: orgId, buildfyioProjectId: bfProjectId },
+      detail: `Buildfyio project ${bp.name}${resolved.source === 'team' ? ' (team connection)' : ''}`,
+      metadata: { buildfyioOrgId: orgId, buildfyioProjectId: bfProjectId, tokenSource: resolved.source },
     });
 
-    return { connected: true, orgId, projectId: bfProjectId, projectName: bp.name };
+    return {
+      connected: true,
+      orgId,
+      projectId: bfProjectId,
+      projectName: bp.name,
+      tokenSource: resolved.source,
+    };
   }
 
   async disconnectBuildfyio(projectId: string, userId: string) {
@@ -482,11 +496,14 @@ export class IntegrationsService {
 
   async getBuildfyioStatus(projectId: string, userId: string) {
     const project = await this.getProjectWithAccess(projectId, userId);
-    const token = this.storedBuildfyioToken(project);
-
-    if (!token || !project.buildfyioOrgId || !project.buildfyioProjectId) {
+    if (!project.buildfyioOrgId || !project.buildfyioProjectId) {
       return { connected: false };
     }
+    const resolved = await this.resolveBuildfyioToken(project);
+    if (!resolved) {
+      return { connected: false };
+    }
+    const token = resolved.token;
 
     const projects = await this.buildfyio.listProjects(token, project.buildfyioOrgId);
     const bp = projects.find((p) => p.id === project.buildfyioProjectId);
@@ -500,6 +517,8 @@ export class IntegrationsService {
       gitRepoFullName: bp?.gitRepoFullName || null,
       productionBranch: bp?.productionBranch || null,
       dashboardUrl: this.buildfyio.dashboardUrl(bp?.slug),
+      /** `team`: the project has no token of its own and uses its team's connection. */
+      tokenSource: resolved.source,
       // The stored access token is never returned (see getGitHubStatus).
     };
   }
@@ -507,11 +526,11 @@ export class IntegrationsService {
   /**
    * The workspaces a token reaches and the projects of one of them, for the connect picker.
    * `token` comes from the X-Buildfyio-Token header (kept out of URLs and access logs);
-   * without it the project's stored token is used.
+   * without it the project's stored token is used, then its team's connection.
    */
   async listBuildfyioProjects(projectId: string, userId: string, token?: string, orgId?: string) {
     const project = await this.getProjectWithAccess(projectId, userId);
-    const resolved = token?.trim() || this.storedBuildfyioToken(project);
+    const resolved = token?.trim() || (await this.resolveBuildfyioToken(project))?.token;
     if (!resolved) {
       throw new BadRequestException('A Buildfyio API token is required');
     }
@@ -527,16 +546,20 @@ export class IntegrationsService {
 
   async getBuildfyioDeployments(projectId: string, userId: string) {
     const project = await this.getProjectWithAccess(projectId, userId);
-    const token = this.storedBuildfyioToken(project);
-    if (!token || !project.buildfyioOrgId || !project.buildfyioProjectId) {
+    if (!project.buildfyioOrgId || !project.buildfyioProjectId) {
       return [];
     }
+    const token = (await this.resolveBuildfyioToken(project))?.token;
+    if (!token) return [];
     return this.buildfyio.getDeployments(token, project.buildfyioOrgId, project.buildfyioProjectId);
   }
 
   async syncEnvToBuildfyio(projectId: string, userId: string) {
     const project = await this.getProjectWithAccess(projectId, userId);
-    const token = this.storedBuildfyioToken(project);
+    const token =
+      project.buildfyioOrgId && project.buildfyioProjectId
+        ? (await this.resolveBuildfyioToken(project))?.token
+        : null;
 
     if (!token || !project.buildfyioOrgId || !project.buildfyioProjectId) {
       throw new BadRequestException('Buildfyio is not connected for this project');
