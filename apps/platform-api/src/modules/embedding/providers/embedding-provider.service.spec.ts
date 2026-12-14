@@ -254,6 +254,80 @@ describe('EmbeddingProviderService.describeProject / forProject', () => {
   });
 });
 
+describe('EmbeddingProviderService.describeProject with a project endpoint', () => {
+  const keys: Record<string, string> = {
+    'openai.apiKey': 'sk-platform',
+    'embedding.cohere.apiKey': 'co-platform',
+    'embedding.openrouter.apiKey': 'or-platform',
+    'embedding.google.apiKey': 'g-platform',
+    'embedding.voyage.apiKey': 'v-platform',
+    'embedding.mistral.apiKey': 'm-platform',
+    'embedding.ollama.apiKey': 'ol-platform',
+    'embedding.ollama.baseUrl': 'https://ollama.platform.example',
+  };
+  const keyed = ['openai', 'cohere', 'openrouter', 'google', 'voyage', 'mistral'] as const;
+
+  it.each(keyed)('%s: a project endpoint without a project key gets no key', (provider) => {
+    const svc = new EmbeddingProviderService(config(keys));
+    const desc = svc.describeProject({ embeddingProvider: provider, embeddingBaseUrl: 'https://gw.customer.example/v1' });
+    expect(desc.config.apiKey).toBeNull();
+    expect(desc.keySource).toBe('none');
+    expect(desc.endpointIsPlatformHost).toBe(false);
+    expect(() => svc.forProject({ embeddingProvider: provider, embeddingBaseUrl: 'https://gw.customer.example/v1' })).toThrow(
+      BadRequestException,
+    );
+  });
+
+  it.each(keyed)('%s: a project endpoint uses the project key', (provider) => {
+    const svc = new EmbeddingProviderService(config(keys));
+    const desc = svc.describeProject({
+      embeddingProvider: provider,
+      embeddingBaseUrl: 'https://gw.customer.example/v1',
+      embeddingApiKey: ' own-key ',
+    });
+    expect(desc.config.apiKey).toBe('own-key');
+    expect(desc.keySource).toBe('project');
+  });
+
+  it.each(keyed)('%s: the vendor endpoint still uses the platform key when the project has none', (provider) => {
+    const svc = new EmbeddingProviderService(config(keys));
+    const desc = svc.describeProject({ embeddingProvider: provider, embeddingBaseUrl: '  ' });
+    expect(desc.config.apiKey).toBe(keys[provider === 'openai' ? 'openai.apiKey' : `embedding.${provider}.apiKey`]);
+    expect(desc.keySource).toBe('platform');
+    expect(desc.endpointIsPlatformHost).toBe(true);
+  });
+
+  it('Ollama: a project endpoint never gets the platform Ollama key; the platform Ollama host does', () => {
+    const svc = new EmbeddingProviderService(config(keys));
+    const own = svc.describeProject({ embeddingProvider: 'ollama', embeddingBaseUrl: 'https://ollama.customer.example' });
+    expect(own.config).toMatchObject({ baseUrl: 'https://ollama.customer.example', apiKey: null });
+    expect(own.keySource).toBe('none');
+
+    const platformHost = svc.describeProject({ embeddingProvider: 'ollama' });
+    expect(platformHost.config).toMatchObject({ baseUrl: 'https://ollama.platform.example', apiKey: 'ol-platform' });
+    expect(platformHost.keySource).toBe('platform');
+
+    const withOwnKey = svc.describeProject({
+      embeddingProvider: 'ollama',
+      embeddingBaseUrl: 'https://ollama.customer.example',
+      embeddingApiKey: 'ol-own',
+    });
+    expect(withOwnKey.config.apiKey).toBe('ol-own');
+    expect(withOwnKey.keySource).toBe('project');
+  });
+
+  it('Ollama: a request to a project endpoint carries no Authorization header', async () => {
+    const svc = new EmbeddingProviderService(config(keys));
+    fetchMock.mockResolvedValue(ollamaOk(3));
+    const resolved = svc.forProject({ embeddingProvider: 'ollama', embeddingBaseUrl: 'https://ollama.customer.example' });
+    await svc.probe(resolved, { fresh: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const headers = (fetchMock.mock.calls[0][1]?.headers ?? {}) as Record<string, string>;
+    expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain('authorization');
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('ol-platform');
+  });
+});
+
 describe('EmbeddingProviderService.platform', () => {
   it('returns null without a key and does not throw', () => {
     const svc = new EmbeddingProviderService(config());

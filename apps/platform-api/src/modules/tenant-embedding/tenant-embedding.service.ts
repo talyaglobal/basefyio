@@ -676,6 +676,13 @@ export class TenantEmbeddingService {
     const keyAfter =
       givenKey !== undefined ? givenKey : vendorBefore === vendorAfter ? project.embeddingApiKey ?? null : null;
     const keyCleared = !!project.embeddingApiKey && keyAfter === null && givenKey === undefined;
+    // A custom endpoint is only ever used with the project's own key (the platform's keys stay
+    // on the platform's endpoints), so refuse it here, before any request is made.
+    if (providerId && baseUrl && PROVIDER_CATALOGUE[providerId].requiresApiKey && !keyAfter?.trim()) {
+      throw new BadRequestException(
+        `A custom endpoint needs its own API key. Send your ${PROVIDER_CATALOGUE[providerId].name} key with this change, or remove the base URL to use the default endpoint.`,
+      );
+    }
     const candidateFields = { ...fieldsWithoutKey, embeddingApiKey: keyAfter };
     const candidate = this.resolveProvider(candidateFields);
     let probed: { dimensions: number; model: string };

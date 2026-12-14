@@ -218,13 +218,16 @@ export class EmbeddingProviderService {
 
     const provider = p.embeddingProvider as EmbeddingProviderConfig['provider'];
     const entry = PROVIDER_CATALOGUE[provider];
-    const platformKey = s.keys[provider];
+    const projectBaseUrl = p.embeddingBaseUrl?.trim() || null;
+    // The platform's key belongs to the platform's own endpoint for this provider. A project
+    // endpoint is used with the project's own key, or with none.
+    const platformKey = projectBaseUrl ? null : s.keys[provider];
+    const apiKey = projectKey ?? platformKey ?? null;
     const config: EmbeddingProviderConfig = {
       provider,
       model: p.embeddingModel?.trim() || entry.defaultModel,
-      baseUrl:
-        p.embeddingBaseUrl?.trim() || (provider === 'ollama' ? this.platformOllamaBase() : null),
-      apiKey: projectKey ?? platformKey,
+      baseUrl: projectBaseUrl || (provider === 'ollama' ? this.platformOllamaBase() : null),
+      apiKey,
       dimensions: null,
     };
     return {
@@ -233,7 +236,7 @@ export class EmbeddingProviderService {
       source: 'project',
       keySource: projectKey ? 'project' : platformKey ? 'platform' : 'none',
       fallback: null,
-      endpointIsPlatformHost: !p.embeddingBaseUrl?.trim(),
+      endpointIsPlatformHost: !projectBaseUrl,
     };
   }
 
