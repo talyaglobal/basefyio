@@ -4,10 +4,17 @@
  * variable: '--font-bf-sans' / '--font-bf-mono', or through fonts.css.
  */
 
+/*
+ * Every scope paints its own ink and ground. Without this a nested .bf-scope.dark (or a forced
+ * light scope inside a dark page) would switch the variables but keep the colour its parent
+ * resolved, leaving light ink on a light ground.
+ */
 .bf-scope {
   font-family: var(--font-bf-sans, 'Schibsted Grotesk'), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
   font-synthesis: none;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
 }
 
 /* Mono: code, commands, paths, keys, IDs. Ligatures off so `!=`, `>=`, `->` stay as typed. */
@@ -27,8 +34,11 @@
   font-size: inherit;
 }
 
-/* Tabular numerals only where columns of numbers line up. */
-.bf-scope :is(table, .tabular-nums) {
+/*
+ * Tabular numerals only where digits must line up: numeric table cells (Td numeric, which adds
+ * .tabular-nums) and number inputs. Captions, text cells and prose keep proportional figures.
+ */
+.bf-scope :is(.tabular-nums, input[type='number']) {
   font-variant-numeric: tabular-nums;
 }
 

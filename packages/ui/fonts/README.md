@@ -1,11 +1,15 @@
 # Fonts
 
-| File | Family | Size |
-|---|---|---|
-| `SchibstedGrotesk-Variable.woff2` | Schibsted Grotesk, upright | 57,108 B |
-| `SchibstedGrotesk-Italic-Variable.woff2` | Schibsted Grotesk, italic | 61,124 B |
-| `JetBrainsMono-Variable.woff2` | JetBrains Mono, upright | 36,916 B |
-| `JetBrainsMono-Italic-Variable.woff2` | JetBrains Mono, italic | 38,980 B |
+| File | Family | Size | SHA-256 |
+|---|---|---|---|
+| `SchibstedGrotesk-Variable.woff2` | Schibsted Grotesk, upright | 57,208 B | `937aa5f7788e4441b86c7865c4bdf9e547dc32ac6d950b4030286b59ee532c9b` |
+| `SchibstedGrotesk-Italic-Variable.woff2` | Schibsted Grotesk, italic | 61,108 B | `d4bc35cf6269e4cbb24da29b33593ec7e66f053bf81789cf5ef4e268c2e20233` |
+| `JetBrainsMono-Variable.woff2` | JetBrains Mono, upright | 36,916 B | `9f1f82240167d4d4233ca857a24c857d8ac8ca668b00275a41b7539566b2847d` |
+| `JetBrainsMono-Italic-Variable.woff2` | JetBrains Mono, italic | 38,980 B | `ab289295dfe3a7898ac2a12795bdf92ee9ccba6e065e51f108d4f7b223a7002a` |
+
+The two Schibsted Grotesk files are byte-for-byte reproducible with the commands below
+(`SOURCE_DATE_EPOCH` fixes the `head` timestamp). The JetBrains Mono files were built before
+that variable was set, so a rebuild differs from them in `head.modified` only.
 
 Both families are under the SIL Open Font License 1.1: `LICENSE-SchibstedGrotesk.txt`,
 `LICENSE-JetBrainsMono.txt` (the upstream `OFL.txt` files, unchanged).
@@ -34,6 +38,12 @@ The variable TTFs of the [google/fonts](https://github.com/google/fonts) reposit
   case ccmp dlig dnom frac kern liga locl mark mkmk numr ordn pnum sups tnum zero`; JetBrains
   Mono keeps `aalt calt case ccmp frac locl mark ordn sinf subs sups zero`, which is everything
   it has upstream (a monospace font has no `tnum`, `pnum`, `kern` or `mkmk`).
+- **Schibsted Grotesk `tnum` changes the digits only.** Upstream, its `tnum` lookup also swaps
+  period, comma, colon, semicolon, `#` and `%` for forms on the digit width (1300 units), so
+  tabular text read "50 , 000" and "5 . 5 . 2". `tnum_digits_only.py` (in this folder) removes
+  those six substitutions before subsetting and keeps the ten digit ones; nothing else changes.
+  Tabular numerals are still used only on numeric table cells and number inputs.
+  The licence declares no Reserved Font Name, so the modified font keeps its name.
 
 ## Commands
 
@@ -44,17 +54,27 @@ BASE="U+0020-007E,U+00A0-00FF,U+0100-017F,U+02B0-02FF,U+0300-036F,U+2000-206F,U+
 CUR_ALL="U+20A0-20CF"
 CUR_SCHIBSTED="U+20A0-20B9,U+20BB-20CF"   # without U+20BA
 
-build() { # <upstream ttf> <output woff2> <unicodes>
-  python -I -m fontTools.varLib.instancer "$1" wght=400:700 -o "/tmp/${2%.woff2}.ttf"
-  python -I -m fontTools.subset "/tmp/${2%.woff2}.ttf" --unicodes="$3" \
+export SOURCE_DATE_EPOCH=1797206400   # 2026-12-14T00:00:00Z, written into head.modified
+
+build() { # <upstream ttf> <output woff2> <unicodes> [tnum]
+  T="/tmp/${2%.woff2}"
+  # 1. Limit the weight axis.
+  python -I -m fontTools.varLib.instancer "$1" wght=400:700 -o "$T.ttf"
+  # 2. Schibsted Grotesk only: tnum changes the ten digits, nothing else.
+  if [ "$4" = tnum ]; then python -I tnum_digits_only.py "$T.ttf" "$T-tnum.ttf"; mv "$T-tnum.ttf" "$T.ttf"; fi
+  # 3. Subset and compress.
+  python -I -m fontTools.subset "$T.ttf" --unicodes="$3" \
     --layout-features='*' --flavor=woff2 --output-file="$2"
 }
 
-build "SchibstedGrotesk[wght].ttf"        SchibstedGrotesk-Variable.woff2        "$BASE,$CUR_SCHIBSTED"
-build "SchibstedGrotesk-Italic[wght].ttf" SchibstedGrotesk-Italic-Variable.woff2 "$BASE,$CUR_SCHIBSTED"
+build "SchibstedGrotesk[wght].ttf"        SchibstedGrotesk-Variable.woff2        "$BASE,$CUR_SCHIBSTED" tnum
+build "SchibstedGrotesk-Italic[wght].ttf" SchibstedGrotesk-Italic-Variable.woff2 "$BASE,$CUR_SCHIBSTED" tnum
 build "JetBrainsMono[wght].ttf"           JetBrainsMono-Variable.woff2           "$BASE,$CUR_ALL"
 build "JetBrainsMono-Italic[wght].ttf"    JetBrainsMono-Italic-Variable.woff2    "$BASE,$CUR_ALL"
 ```
+
+Step 2 prints `tnum lookup 31: kept 10 (eight five four nine one seven six three two zero),
+removed colon comma numbersign percent period semicolon` for each Schibsted file.
 
 ## Check
 
@@ -68,6 +88,12 @@ for f in sys.argv[1:]:
     print(f, sorted(feats), all(ord(c) in cmap for c in 'İıŞşĞğ'), 0x20BA in cmap, [(a.minValue, a.maxValue) for a in t['fvar'].axes])
 " *.woff2
 ```
+
+`tnum` on digits only, shaped with HarfBuzz (uharfbuzz; it reads TTF, so decompress the woff2
+first with `TTFont(f); t.flavor = None; t.save(...)`): at `wght` 400 and 600 the ten digits share
+one advance (1300 units upright, 1299/1300 italic), and `.` `,` `:` `;` `#` `%` have the same
+glyph and advance with `tnum` on as without it. `liga`, `frac`, `case`, `sups`, `ordn`, `zero`,
+`kern` and the Turkish letters shape as before.
 
 ## Loading
 
