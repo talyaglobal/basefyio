@@ -222,6 +222,22 @@ jobs:
       - name: Tests
         run: swift test
 
+  test-sdk-swift-linux:
+    name: Swift SDK — build and tests (Linux)
+    # The package did not compile on Linux until 2026-12-14 and nothing was checking it. The macOS job
+    # above stays the one that exercises streaming; this one only guards that Linux keeps building.
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    defaults:
+      run:
+        working-directory: packages/sdk-swift
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build
+      - name: Tests
+        run: swift test
+
   e2e-critical:
     name: Dashboard — critical flows (Playwright, against E2E_BASE_URL)
     runs-on: ubuntu-latest
