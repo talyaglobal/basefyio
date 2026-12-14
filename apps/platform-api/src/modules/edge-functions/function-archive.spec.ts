@@ -1,4 +1,5 @@
-import { gzipSync } from 'zlib';
+import { createHash } from 'crypto';
+import { gunzipSync, gzipSync } from 'zlib';
 import { ArchiveError, normaliseEntryPath, validateFunctionArchive } from './function-archive';
 import { ARCHIVE_LIMITS } from './edge-functions.constants';
 import { HELLO, paxRecord, tarOf, tgzOf } from './edge-functions.fakespec';
@@ -88,6 +89,97 @@ describe('validateFunctionArchive', () => {
     it('refuses traversal hidden in a GNU long name', () => {
       const tgz = tgzOf([INDEX, { name: '././@LongLink', type: 'L', body: '../../outside.ts\0' }, { name: 'innocent.ts', body: 'x' }]);
       expect(codeOf(() => validateFunctionArchive(tgz))).toBe('ARCHIVE_PATH');
+    });
+  });
+
+  describe('headers that real extractors read differently (T9)', () => {
+    // A PAX `size` record makes bsdtar and Python tarfile skip 0 bytes, so the 512 "data" bytes of
+    // index.ts are read by them as the next header: a symlink evil -> /etc/passwd.
+    const symlinkHeader = tarOf([{ name: 'evil', type: '2', linkname: '/etc/passwd' }]).subarray(0, 512);
+    const smuggle = () =>
+      tgzOf([{ name: 'PaxHeader/index.ts', type: 'x', body: paxRecord('size', '0') }, { name: 'index.ts', body: symlinkHeader }]);
+
+    it('refuses a PAX size record (a symlink smuggled as file data)', () => {
+      expect(codeOf(() => validateFunctionArchive(smuggle()))).toBe('ARCHIVE_UNSUPPORTED_HEADER');
+    });
+
+    it.each([['linkpath', '/etc/passwd'], ['GNU.sparse.size', '0'], ['hdrcharset', 'BINARY'], ['SCHILY.realsize', '0'], ['unknown.key', 'x']])(
+      'refuses the PAX record %s',
+      (key, value) => {
+        const tgz = tgzOf([{ name: 'PaxHeader/index.ts', type: 'x', body: paxRecord(key, value) }, INDEX]);
+        expect(codeOf(() => validateFunctionArchive(tgz))).toBe('ARCHIVE_UNSUPPORTED_HEADER');
+      },
+    );
+
+    it('refuses a global PAX header that sets a path or a size', () => {
+      for (const [key, value] of [['path', 'safe.ts'], ['size', '0']]) {
+        const tgz = tgzOf([{ name: 'pax_global_header', type: 'g', body: paxRecord(key, value) }, INDEX]);
+        expect(codeOf(() => validateFunctionArchive(tgz))).toBe('ARCHIVE_UNSUPPORTED_HEADER');
+      }
+    });
+
+    it.each([
+      ['GNU long name, then PAX path', 'L', 'x'],
+      ['PAX path, then GNU long name', 'x', 'L'],
+    ])('refuses two names for one entry (%s)', (_label, first, second) => {
+      const named = (type: string, path: string) =>
+        type === 'L' ? { name: '././@LongLink', type: 'L', body: `${path}\0` } : { name: 'PaxHeader/x', type: 'x', body: paxRecord('path', path) };
+      const tgz = tgzOf([INDEX, named(first, '../../evil.ts'), named(second, 'safe.ts'), { name: 'placeholder', body: 'pwn\n' }]);
+      expect(codeOf(() => validateFunctionArchive(tgz))).toBe('ARCHIVE_UNSUPPORTED_HEADER');
+    });
+
+    it('refuses two PAX path records for one entry', () => {
+      const tgz = tgzOf([
+        INDEX,
+        { name: 'PaxHeader/x', type: 'x', body: paxRecord('path', '../../evil.ts') },
+        { name: 'PaxHeader/x', type: 'x', body: paxRecord('path', 'safe.ts') },
+        { name: 'placeholder', body: 'x' },
+      ]);
+      expect(codeOf(() => validateFunctionArchive(tgz))).toBe('ARCHIVE_UNSUPPORTED_HEADER');
+    });
+
+    it('accepts the metadata records tar tools write (times, owners, macOS xattrs) and strips them from the stored archive', () => {
+      const meta = ['mtime', 'atime', 'ctime', 'uid', 'gid', 'uname', 'gname', 'LIBARCHIVE.xattr.com.apple.provenance', 'SCHILY.dev', 'SCHILY.ino', 'SCHILY.nlink']
+        .map((k) => paxRecord(k, '1'))
+        .join('');
+      const tgz = tgzOf([{ name: 'PaxHeader/index.ts', type: 'x', body: meta }, INDEX]);
+      const v = validateFunctionArchive(tgz);
+      expect(v.files).toEqual([{ path: 'index.ts', size: INDEX.body.length }]);
+      expect(gunzipSync(v.stored.bytes).includes(Buffer.from('LIBARCHIVE'))).toBe(false);
+    });
+  });
+
+  describe('stored archive: re-packed from the validated entries only', () => {
+    it('holds exactly the validated files with their bytes and no other entry', () => {
+      const long = `lib/${'b'.repeat(150)}/c.ts`;
+      const tgz = tgzOf([
+        { name: './', type: '5' },
+        { name: './index.ts', body: 'export default {};\n' },
+        { name: 'g', type: 'g', body: paxRecord('comment', 'hi') },
+        { name: 'PaxHeader/x', type: 'x', body: paxRecord('path', long) },
+        { name: 'short', body: 'long body' },
+      ]);
+      const v = validateFunctionArchive(tgz);
+      const again = validateFunctionArchive(v.stored.bytes);
+      expect(again.files).toEqual(v.files);
+      expect(again.files.map((f) => f.path)).toEqual(['index.ts', long]);
+      const tar = gunzipSync(v.stored.bytes);
+      expect(tar.includes(Buffer.from('export default {};\n'))).toBe(true);
+      expect(tar.includes(Buffer.from('long body'))).toBe(true);
+      expect(tar.includes(Buffer.from('comment'))).toBe(false);
+      expect(v.stored.size).toBe(v.stored.bytes.length);
+      expect(v.stored.sha256).toBe(createHash('sha256').update(v.stored.bytes).digest('hex'));
+    });
+
+    it('keeps a path that has no ustar split (a segment over 100 bytes) through a PAX path record', () => {
+      const long = `lib/${'a'.repeat(120)}.ts`;
+      const tgz = tgzOf([INDEX, { name: 'PaxHeader/x', type: 'x', body: paxRecord('path', long) }, { name: 'short.ts', body: 'x' }]);
+      expect(validateFunctionArchive(validateFunctionArchive(tgz).stored.bytes).files.map((f) => f.path)).toEqual(['index.ts', long]);
+    });
+
+    it('is the same bytes for the same files (re-packing is idempotent)', () => {
+      const v = validateFunctionArchive(HELLO);
+      expect(validateFunctionArchive(v.stored.bytes).stored.sha256).toBe(v.stored.sha256);
     });
   });
 

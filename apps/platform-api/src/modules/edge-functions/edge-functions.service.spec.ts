@@ -1,10 +1,13 @@
+import { createHash } from 'crypto';
+import { gunzipSync } from 'zlib';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, NotFoundException } from '@nestjs/common';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { EdgeFunctionsService } from './edge-functions.service';
 import { FUNCTIONS_BUCKET, KEEP_VERSIONS } from './edge-functions.constants';
 import { FunctionRuntime, NullFunctionRuntime, RUNTIME_NOT_AVAILABLE_LOG } from './function-runtime';
-import { HELLO, fakePrisma, gateDeps, tgzOf } from './edge-functions.fakespec';
+import { HELLO, fakePrisma, gateDeps, paxRecord, tgzOf } from './edge-functions.fakespec';
+import { validateFunctionArchive } from './function-archive';
 
 function fakeStorage() {
   const objects = new Map<string, number>();
@@ -149,6 +152,28 @@ describe('EdgeFunctionsService', () => {
       expect(err.getResponse().code).toBe('ARCHIVE_PATH');
       expect(storage.putPlatformObjectStream).not.toHaveBeenCalled();
       expect(prisma.edgeFunction.rows).toHaveLength(0);
+    });
+
+    it('stores the re-packed archive, not the upload, and records its sha256 and size (T9)', async () => {
+      const { svc, prisma, storage } = setup();
+      let stored = Buffer.alloc(0);
+      storage.putPlatformObjectStream.mockImplementationOnce(async (_b: string, _k: string, stream: NodeJS.ReadableStream) => {
+        const chunks: Buffer[] = [];
+        for await (const c of stream as any) chunks.push(c as Buffer);
+        stored = Buffer.concat(chunks);
+      });
+      const upload = tgzOf([
+        { name: 'PaxHeader/index.ts', type: 'x', body: paxRecord('LIBARCHIVE.xattr.com.apple.provenance', 'AQ') },
+        { name: 'index.ts', body: 'export default {};\n' },
+      ]);
+      await svc.deploy('proj-a', 'hello', upload, {}, 'owner-a');
+
+      expect(stored.equals(upload)).toBe(false);
+      expect(gunzipSync(stored).includes(Buffer.from('LIBARCHIVE'))).toBe(false);
+      const row = prisma.edgeFunctionVersion.rows[0];
+      expect(row.sourceSha256).toBe(createHash('sha256').update(stored).digest('hex'));
+      expect(row.sourceSize).toBe(stored.length);
+      expect(validateFunctionArchive(stored).files).toEqual([{ path: 'index.ts', size: 19 }]);
     });
 
     it('a storage failure deploys nothing', async () => {

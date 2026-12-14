@@ -361,7 +361,7 @@ export class EdgeFunctionsService {
     const sourceKey = `${projectId}/${fn.id}/${versionId}.tar.gz`;
     try {
       await this.storage.ensurePlatformBucket(FUNCTIONS_BUCKET);
-      await this.storage.putPlatformObjectStream(FUNCTIONS_BUCKET, sourceKey, Readable.from(archive), 'application/gzip');
+      await this.storage.putPlatformObjectStream(FUNCTIONS_BUCKET, sourceKey, Readable.from(validated.stored.bytes), 'application/gzip');
     } catch (err: any) {
       this.logger.error(`Function artefact upload failed for project ${projectId}: ${err?.message ?? err}`);
       throw new ServiceUnavailableException('The upload could not be stored. Nothing was deployed; try again.');
@@ -382,8 +382,9 @@ export class EdgeFunctionsService {
             projectId,
             number: (last?.number ?? 0) + 1,
             sourceKey,
-            sourceSha256: validated.sha256,
-            sourceSize: validated.packedSize,
+            // The stored artefact is the re-packed archive, never the upload (T9).
+            sourceSha256: validated.stored.sha256,
+            sourceSize: validated.stored.size,
             fileCount: validated.fileCount,
             unpackedSize: validated.unpackedSize,
             entrypoint: validated.entrypoint,
@@ -407,7 +408,7 @@ export class EdgeFunctionsService {
         slug,
         versionId: version.id,
         versionNumber: version.number,
-        sourceSha256: validated.sha256,
+        sourceSha256: validated.stored.sha256,
         entrypoint: validated.entrypoint,
       })
       .catch((err: any) => ({ status: 'FAILED' as const, log: `The build could not be started: ${err?.message ?? err}` }));

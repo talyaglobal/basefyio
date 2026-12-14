@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { gunzipSync } from 'zlib';
+import { gunzipSync, gzipSync } from 'zlib';
 import { ARCHIVE_LIMITS, ENTRYPOINTS } from './edge-functions.constants';
 
 /**
@@ -12,6 +12,13 @@ import { ARCHIVE_LIMITS, ENTRYPOINTS } from './edge-functions.constants';
  * unpacked, an unpacked / packed ratio above 200 (a bomb, not source code) and a
  * packed size above 10 MB. Inflation is bounded by `maxOutputLength`, so a bomb
  * stops at the cap instead of filling memory.
+ *
+ * Header records that change how an extractor reads the stream (a PAX `size`, `linkpath`, sparse or
+ * charset record, any unknown key, a global `path`, or two names for one entry) are refused: bsdtar,
+ * GNU tar and Python's tarfile honour them, and an archive they read differently could carry a symlink
+ * or a `..` path past this check (T9). On top of that the stored artefact is never the upload: it is
+ * re-packed from the entries accepted here (plain ustar, files only, mode 0644, no metadata), so what
+ * Stage 2 unpacks is exactly what was validated.
  */
 
 export type ArchiveErrorCode =
@@ -25,7 +32,8 @@ export type ArchiveErrorCode =
   | 'ARCHIVE_PATH'
   | 'ARCHIVE_DUPLICATE'
   | 'ARCHIVE_NO_ENTRYPOINT'
-  | 'ARCHIVE_EMPTY';
+  | 'ARCHIVE_EMPTY'
+  | 'ARCHIVE_UNSUPPORTED_HEADER';
 
 export class ArchiveError extends Error {
   constructor(
@@ -52,9 +60,11 @@ export interface ValidatedArchive {
   fileCount: number;
   unpackedSize: number;
   entrypoint: string;
-  /** sha256 of the packed bytes, hex. */
+  /** sha256 of the uploaded bytes, hex. */
   sha256: string;
   packedSize: number;
+  /** The archive to store: re-packed from the validated files only. Its sha256 and size describe the artefact. */
+  stored: { bytes: Buffer; sha256: string; size: number };
 }
 
 export type ArchiveLimits = {
@@ -93,8 +103,23 @@ function checksumOk(header: Buffer): boolean {
   return sum === parseInt(stored, 8);
 }
 
-/** PAX records: "<len> <key>=<value>\n" repeated. Only `path` matters here. */
-function paxPath(data: Buffer): string | null {
+/**
+ * PAX keys that only carry metadata the re-packed archive drops anyway. Every other key (`size`,
+ * `linkpath`, `GNU.sparse.*`, `hdrcharset`, `SCHILY.realsize`, unknown ones) can change how an
+ * extractor reads the entry or the stream, so it is refused.
+ */
+const PAX_METADATA_KEYS = new Set(['mtime', 'atime', 'ctime', 'uid', 'gid', 'uname', 'gname', 'comment', 'charset', 'LIBARCHIVE.creationtime', 'SCHILY.dev', 'SCHILY.ino', 'SCHILY.nlink', 'SCHILY.fflags']);
+const PAX_METADATA_PREFIXES = ['LIBARCHIVE.xattr.', 'SCHILY.xattr.'];
+
+function unsupported(message: string): ArchiveError {
+  return new ArchiveError('ARCHIVE_UNSUPPORTED_HEADER', message);
+}
+
+/**
+ * PAX records: "<len> <key>=<value>\n" repeated. Returns the `path` record (null without one); refuses
+ * a key outside the metadata allowlist, and `path` in a global header or twice in one header.
+ */
+function paxPath(data: Buffer, global: boolean): string | null {
   let offset = 0;
   let path: string | null = null;
   while (offset < data.length) {
@@ -106,7 +131,14 @@ function paxPath(data: Buffer): string | null {
     }
     const record = data.subarray(space + 1, offset + len - 1).toString('utf8');
     const eq = record.indexOf('=');
-    if (eq > 0 && record.slice(0, eq) === 'path') path = record.slice(eq + 1);
+    if (eq <= 0) throw new ArchiveError('ARCHIVE_CORRUPT', 'The archive has an unreadable extended header.');
+    const key = record.slice(0, eq);
+    if (key === 'path' && !global) {
+      if (path !== null) throw unsupported('The archive gives one entry two names; it was refused.');
+      path = record.slice(eq + 1);
+    } else if (!PAX_METADATA_KEYS.has(key) && !PAX_METADATA_PREFIXES.some((p) => key.startsWith(p))) {
+      throw unsupported(`The archive uses the extended header record ${JSON.stringify(key.slice(0, 64))}, which is not supported. Pack it with a plain tar.`);
+    }
     offset += len;
   }
   return path;
@@ -162,6 +194,7 @@ export function validateFunctionArchive(packed: Buffer, limits: ArchiveLimits = 
   }
 
   const files: ArchiveFile[] = [];
+  const contents: Buffer[] = [];
   const seen = new Set<string>();
   let unpacked = 0;
   let entries = 0;
@@ -190,9 +223,13 @@ export function validateFunctionArchive(packed: Buffer, limits: ArchiveLimits = 
     if (type === 'x' || type === 'g' || type === 'L') {
       if (size > 64 * 1024) throw new ArchiveError('ARCHIVE_CORRUPT', 'The archive has an oversized extended header.');
       const data = tar.subarray(dataStart, dataEnd);
-      if (type === 'x') nextPath = paxPath(data) ?? nextPath;
-      if (type === 'L') nextPath = readString(data, 0, data.length);
-      continue; // 'g' (global) carries nothing a function needs
+      // One name per entry: extractors disagree on which of two wins (GNU 'L' versus PAX 'path').
+      const name = type === 'L' ? readString(data, 0, data.length) : paxPath(data, type === 'g');
+      if (name !== null) {
+        if (nextPath !== null) throw unsupported('The archive gives one entry two names; it was refused.');
+        nextPath = name;
+      }
+      continue; // the rest of an 'x' or 'g' header is metadata the stored archive drops
     }
 
     const ustar = readString(header, 257, 6).startsWith('ustar');
@@ -215,6 +252,7 @@ export function validateFunctionArchive(packed: Buffer, limits: ArchiveLimits = 
     if (seen.has(path)) throw new ArchiveError('ARCHIVE_DUPLICATE', `The archive contains ${JSON.stringify(path)} twice.`);
     seen.add(path);
     files.push({ path, size });
+    contents.push(tar.subarray(dataStart, dataEnd));
     if (files.length > limits.maxFiles) {
       throw new ArchiveError('ARCHIVE_TOO_MANY_FILES', `The archive holds more than ${limits.maxFiles} files.`);
     }
@@ -231,6 +269,7 @@ export function validateFunctionArchive(packed: Buffer, limits: ArchiveLimits = 
     throw new ArchiveError('ARCHIVE_NO_ENTRYPOINT', `The archive needs an entrypoint at its root: ${ENTRYPOINTS[0]}.`);
   }
 
+  const stored = repack(files, contents);
   return {
     files,
     fileCount: files.length,
@@ -238,5 +277,66 @@ export function validateFunctionArchive(packed: Buffer, limits: ArchiveLimits = 
     entrypoint,
     sha256: createHash('sha256').update(packed).digest('hex'),
     packedSize: packed.length,
+    stored: { bytes: stored, sha256: createHash('sha256').update(stored).digest('hex'), size: stored.length },
   };
+}
+
+// ── canonical re-pack ─────────────────────────────────────────────────────────
+
+function writeHeader(name: Buffer, prefix: Buffer, size: number, type: '0' | 'x'): Buffer {
+  const h = Buffer.alloc(BLOCK, 0);
+  name.copy(h, 0);
+  h.write('0000644\0', 100, 'ascii');
+  h.write('0000000\0', 108, 'ascii');
+  h.write('0000000\0', 116, 'ascii');
+  h.write(size.toString(8).padStart(11, '0') + '\0', 124, 'ascii');
+  h.write('00000000000\0', 136, 'ascii');
+  h.write('        ', 148, 'ascii');
+  h.write(type, 156, 'ascii');
+  h.write('ustar\0', 257, 'ascii');
+  h.write('00', 263, 'ascii');
+  prefix.copy(h, 345);
+  let sum = 0;
+  for (let i = 0; i < BLOCK; i++) sum += h[i];
+  h.write(sum.toString(8).padStart(6, '0') + '\0 ', 148, 'ascii');
+  return h;
+}
+
+function padded(data: Buffer): Buffer[] {
+  const pad = (BLOCK - (data.length % BLOCK)) % BLOCK;
+  return pad ? [data, Buffer.alloc(pad, 0)] : [data];
+}
+
+/** ustar name / prefix for a path, or null when it needs a PAX path record. */
+function splitUstar(path: string): { name: Buffer; prefix: Buffer } | null {
+  const whole = Buffer.from(path, 'utf8');
+  if (whole.length <= 100) return { name: whole, prefix: Buffer.alloc(0) };
+  for (let i = path.indexOf('/'); i !== -1; i = path.indexOf('/', i + 1)) {
+    const prefix = Buffer.from(path.slice(0, i), 'utf8');
+    const name = Buffer.from(path.slice(i + 1), 'utf8');
+    if (prefix.length <= 155 && name.length <= 100 && name.length > 0) return { name, prefix };
+  }
+  return null;
+}
+
+/**
+ * A plain tar.gz holding only the validated files, in upload order, with fixed mode, owner and
+ * time. Directories are implied by the paths; nothing else (links, metadata, xattrs) is written.
+ */
+function repack(files: ArchiveFile[], contents: Buffer[]): Buffer {
+  const parts: Buffer[] = [];
+  files.forEach((f, i) => {
+    let split = splitUstar(f.path);
+    if (!split) {
+      const body = ` path=${f.path}\n`;
+      let len = Buffer.byteLength(body) + 1;
+      while (String(len).length + Buffer.byteLength(body) !== len) len = String(len).length + Buffer.byteLength(body);
+      const record = Buffer.from(`${len}${body}`, 'utf8');
+      parts.push(writeHeader(Buffer.from('PaxHeader/entry'), Buffer.alloc(0), record.length, 'x'), ...padded(record));
+      split = { name: Buffer.from(`entry-${i}`), prefix: Buffer.alloc(0) };
+    }
+    parts.push(writeHeader(split.name, split.prefix, f.size, '0'), ...padded(contents[i]));
+  });
+  parts.push(Buffer.alloc(BLOCK * 2, 0));
+  return gzipSync(Buffer.concat(parts));
 }
