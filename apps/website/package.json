@@ -18,6 +18,7 @@
     "start": "next start",
     "lint": "next lint",
     "seo:check": "node scripts/check-seo-links.mjs",
+    "plans:check": "node scripts/check-plan-facts.mjs",
     "seo:new": "node scripts/new-content.mjs",
     "new:post": "node scripts/new-content.mjs blog",
     "new:compare": "node scripts/new-content.mjs compare",

@@ -7,6 +7,7 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { aboutPageSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { docsUrl } from "@/lib/public-hosts";
+import { PLAN } from "@/lib/content/plan-facts";
 
 const TITLE = "About basefyio";
 const DESCRIPTION =
@@ -49,8 +50,8 @@ export default async function AboutPage() {
           <li>Name: basefyio (website: basefyio.com)</li>
           <li>Made by: Talya Smart</li>
           <li>Licenses: server and dashboard AGPL-3.0-or-later, SDK and CLI MIT</li>
-          <li>Default Free plan: 5 projects, 1 GB database, 2 GB file storage, $0</li>
-          <li>Paid plans: Pro $25 per month, Business $99 per month</li>
+          <li>Free plan: {PLAN.free.price}, {PLAN.free.projects}, {PLAN.free.database}, {PLAN.free.fileStorage} (limits apply per team)</li>
+          <li>Paid plans: Pro {PLAN.pro.perMonth}, Business {PLAN.business.perMonth}</li>
           <li>Status: beta</li>
           {/* TODO(owner): founding year, team size and office location are not in the repo; add them here once confirmed. */}
         </ul>
