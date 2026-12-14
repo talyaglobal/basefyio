@@ -160,24 +160,8 @@ describe('AiUsageService embeddings', () => {
     expect(aggregate).not.toHaveBeenCalled();
   });
 
-  it('leaves OpenAI/Cohere embeddings untouched while only chat metering is on (production state)', async () => {
-    const { svc, create } = make({ AI_PLATFORM_METERING_ENABLED: 'true', AI_PLATFORM_TEAM_MONTHLY_CAP_USD: '0' }, 999_999_999n);
-    expect(svc.embeddingMetered([{ provider: 'openai' }])).toBe(false);
-    await expect(svc.assertEmbeddingAllowed(null, [{ provider: 'cohere', model: 'embed-v4.0' }])).resolves.toBeUndefined();
-    await expect(svc.assertEmbeddingAllowed('t1', [oaSmall])).resolves.toBeUndefined();
-    await svc.recordEmbedding({ teamId: 't1', projectId: 'p1', ...oaSmall, inputTokens: 1_000_000 });
-    expect(create).not.toHaveBeenCalled();
-  });
-
-  it('meters embeddings on the platform key only with AI_EMBEDDING_METERING_ENABLED=true as well', () => {
-    expect(make({ AI_EMBEDDING_METERING_ENABLED: 'true' }).svc.embeddingMetered([{ provider: 'openai' }])).toBe(false);
-    expect(
-      make({ AI_PLATFORM_METERING_ENABLED: 'true', AI_EMBEDDING_METERING_ENABLED: 'true' }).svc.embeddingMetered([{ provider: 'openai' }]),
-    ).toBe(true);
-  });
-
   it('refuses an unpriced embedding model, primary or fallback (fail closed)', async () => {
-    const { svc } = make({ AI_PLATFORM_METERING_ENABLED: 'true', AI_EMBEDDING_METERING_ENABLED: 'true' });
+    const { svc } = make({ AI_PLATFORM_METERING_ENABLED: 'true' });
     await expect(svc.assertEmbeddingAllowed('t1', [{ provider: 'cohere', model: 'embed-v4.0' }])).rejects.toMatchObject({ status: 402 });
     await expect(svc.assertEmbeddingAllowed('t1', [orSmall, { provider: 'openrouter', model: 'x/unknown' }])).rejects.toMatchObject({ status: 402 });
     await expect(svc.assertEmbeddingAllowed('t1', [orSmall])).resolves.toBeUndefined();
