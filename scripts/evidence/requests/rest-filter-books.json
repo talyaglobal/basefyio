@@ -1,0 +1,15 @@
+{
+  "id": "rest-filter-books",
+  "title": "Filter books by genre and stock, newest first",
+  "source": "GET /api/rest/v1/{table}",
+  "request": {
+    "method": "GET",
+    "path": "/rest/v1/books",
+    "query": { "select": "id,title,price_cents,published_year", "genre": "eq.fiction", "in_stock": "eq.true", "order": "published_year.desc", "limit": "5" },
+    "headers": { "apikey": "<anon-key>" }
+  },
+  "display": {
+    "curl": "auto",
+    "basefyio-js": "const { data, error } = await basefyio\n  .from('books')\n  .select('id, title, price_cents, published_year')\n  .eq('genre', 'fiction')\n  .eq('in_stock', true)\n  .order('published_year', { ascending: false })\n  .limit(5);"
+  }
+}
