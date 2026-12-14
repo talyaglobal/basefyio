@@ -42,8 +42,8 @@ const MICROS_PER_USD = 1_000_000;
  * reached its monthly cap or the model has no known price, and every platform-key call is recorded
  * with the provider's own token counts. A project that brings its own key is never metered or capped.
  *
- * Embeddings on a platform key are metered the same way (assertEmbeddingAllowed / recordEmbedding), and
- * always when the provider is OpenRouter, even with the switch off.
+ * Embeddings on a platform key are metered the same way (assertEmbeddingAllowed / recordEmbedding) only when
+ * AI_EMBEDDING_METERING_ENABLED=true as well (default off), and always when the provider is OpenRouter.
  *
  * This service only measures and limits. AiUsageInvoicingService puts the billed amount on a Stripe invoice
  * once a month; a team whose AI invoice failed to pay is refused here until it is paid.
@@ -68,9 +68,14 @@ export class AiUsageService {
     return Math.min(10, Math.max(MIN_MARKUP, raw));
   }
 
+  /** Embedding metering has its own switch (default off), so turning on chat metering never changes embeddings. */
+  embeddingMeteringEnabled(): boolean {
+    return this.enabled() && String(this.config.get('AI_EMBEDDING_METERING_ENABLED') ?? '').toLowerCase() === 'true';
+  }
+
   /** Whether platform-key embedding calls served by these providers must be metered. */
   embeddingMetered(providers: Array<{ provider: EmbeddingProviderId }>): boolean {
-    return this.enabled() || providers.some((p) => ALWAYS_METERED_EMBEDDING_PROVIDERS.has(p.provider));
+    return this.embeddingMeteringEnabled() || providers.some((p) => ALWAYS_METERED_EMBEDDING_PROVIDERS.has(p.provider));
   }
 
   /** Monthly cap per team on platform-key AI, in USD billed (default 20; 0 refuses every platform call). */
