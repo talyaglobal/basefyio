@@ -22,7 +22,7 @@ export const DOCS_NAV_ITEMS: DocsNavItem[] = [
   { href: "/docs/auth", label: "Authentication", icon: "key", keywords: ["signup", "signin", "login", "password", "oauth", "google", "github", "magic link", "verify email", "reset password", "users", "session"] },
   { href: "/docs/storage", label: "Storage", icon: "harddrive", keywords: ["files", "buckets", "upload", "download", "folder", "public", "signed url", "s3", "objects", "avatars", "assets"] },
   { href: "/docs/flows", label: "Flows", icon: "code", keywords: ["automation", "workflow", "trigger", "actions", "http request", "webhook", "runs", "background jobs"] },
-  { href: "/docs/ai", label: "AI / Embeddings", icon: "bot", keywords: ["embeddings", "vector", "pgvector", "semantic search", "rag", "retrieval", "openai", "ollama", "cohere", "namespace"] },
+  { href: "/docs/ai", label: "AI / Embeddings", icon: "bot", keywords: ["embeddings", "vector", "pgvector", "semantic search", "rag", "retrieval", "openai", "ollama", "cohere", "openrouter", "gemini", "voyage", "mistral", "namespace"] },
   { href: "/docs/integrations", label: "Integrations", icon: "link", keywords: ["github", "vercel", "deployments", "commits", "environment variables", "sync env", "repository"] },
   { href: "/docs/branches", label: "Branches", icon: "database", keywords: ["preview branch", "staging", "copy", "schema", "migration", "pull request", "environment"] },
   { href: "/docs/backups", label: "Backups & PITR", icon: "harddrive", keywords: ["backup", "restore", "point in time", "pitr", "recovery", "wal", "snapshot", "undo"] },

@@ -386,7 +386,7 @@ export default () => {
   embedding: {
     /** Set to "false" to disable all embedding / vector search without removing the module. */
     enabled: AI && process.env.EMBEDDING_ENABLED !== 'false',
-    /** Embedding provider for the platform store: openai (default) | ollama | cohere. */
+    /** Embedding provider for the platform store: openai (default) | ollama | cohere | openrouter | google | voyage | mistral. */
     provider: process.env.EMBEDDING_PROVIDER || 'openai',
     /** Model id at the provider. Empty = the provider's default (text-embedding-3-small for OpenAI). */
     model: process.env.EMBEDDING_MODEL || '',
@@ -425,6 +425,18 @@ export default () => {
     },
     cohere: {
       apiKey: aiKey(process.env.COHERE_API_KEY),
+    },
+    openrouter: {
+      apiKey: aiKey(process.env.OPENROUTER_API_KEY),
+    },
+    google: {
+      apiKey: aiKey(process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY),
+    },
+    voyage: {
+      apiKey: aiKey(process.env.VOYAGE_API_KEY),
+    },
+    mistral: {
+      apiKey: aiKey(process.env.MISTRAL_API_KEY),
     },
   },
 

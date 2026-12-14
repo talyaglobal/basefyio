@@ -26,7 +26,7 @@ export default function AiDocs() {
       <p>
         Store text as <strong>vectors</strong> in your project&apos;s own database (pgvector) and
         search it by meaning instead of keywords. Vectors are produced by an{" "}
-        <strong>embedding provider</strong> — OpenAI by default, or Ollama (self-hosted) or Cohere
+        <strong>embedding provider</strong> — OpenAI by default, or OpenRouter, Google Gemini, Voyage AI, Mistral AI, Cohere or Ollama (self-hosted)
         — chosen for the platform and overridable per project. On top of that, <strong>retrieval</strong>{" "}
         indexes files that already live in your storage buckets so an application can search and
         cite them.

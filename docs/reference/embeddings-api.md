@@ -1,9 +1,16 @@
 # Embeddings API
 
 Store text as vectors in the project's own database (pgvector) and search it semantically.
-Vectors are produced by an embedding provider — OpenAI by default, or Ollama (self-hosted) or
-Cohere — chosen for the platform by the operator and overridable per project. Everything a
+Vectors are produced by an embedding provider — OpenAI by default, or OpenRouter, Google Gemini,
+Voyage AI, Mistral AI, Cohere or Ollama (self-hosted) — chosen for the platform by the operator and overridable per project. Everything a
 customer needs to know about where their text goes is exposed by the disclosure routes.
+
+Default models: OpenAI `text-embedding-3-small`; OpenRouter `openai/text-embedding-3-small` (any
+embedding model OpenRouter lists, e.g. `openai/text-embedding-3-large`, `google/gemini-embedding-001`,
+`qwen/qwen3-embedding-8b`, `baai/bge-m3`; OpenRouter forwards the text to the vendor that runs the model);
+Google `gemini-embedding-001` (requested at 1536 dimensions); Voyage `voyage-3.5`; Mistral `mistral-embed`
+(1024 dimensions, stored zero-padded); Cohere `embed-v4.0`; Ollama `nomic-embed-text`. Transient HTTP 429 and
+5xx answers from a provider are retried twice with backoff before the failure is reported.
 
 ## Which API?
 
@@ -120,7 +127,7 @@ the `reembed` route) up to `EMBEDDING_REEMBED_MAX_ROWS`.
 Platform-wide settings: `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_BASE_URL`,
 `EMBEDDING_DIMENSIONS`, `EMBEDDING_FALLBACK_*` (a second provider used when the first fails
 with an auth, quota or connectivity error), `OPENAI_API_KEY`, `OLLAMA_BASE_URL`,
-`COHERE_API_KEY`, `PLATFORM_REGION`, `EMBEDDING_MAX_DAILY_TOKENS`,
+`COHERE_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_API_KEY`, `VOYAGE_API_KEY`, `MISTRAL_API_KEY`, `PLATFORM_REGION`, `EMBEDDING_MAX_DAILY_TOKENS`,
 `EMBEDDING_PROJECT_MAX_DAILY_TOKENS` — see
 [configuration.md](./configuration.md).
 

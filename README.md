@@ -260,7 +260,7 @@ see [docs/reference/configuration.md](./docs/reference/configuration.md) for pas
 
 ### Embeddings
 
-Embeddings can be produced by OpenAI (default), a self-hosted Ollama server or Cohere. Set `EMBEDDING_PROVIDER`
+Embeddings can be produced by OpenAI (default), OpenRouter, Google Gemini, Voyage AI, Mistral AI, Cohere or a self-hosted Ollama server. Set `EMBEDDING_PROVIDER`
 and `EMBEDDING_MODEL` for the platform, or pick a provider per project on the project's AI / Embeddings page.
 Models narrower than the store's 1536 dimensions are stored zero-padded (cosine distance is unchanged); wider
 models are refused. Switching a project's model re-embeds its existing vectors after confirmation.
