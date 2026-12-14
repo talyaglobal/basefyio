@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08",
+  "generatedAt": "2026-12-14",
   "dashboard": [
     "/",
     "/auth/handoff",
@@ -11,6 +11,7 @@
     "/dashboard/account/api-tokens",
     "/dashboard/account/api-tokens/[id]/edit",
     "/dashboard/account/api-tokens/new",
+    "/dashboard/account/mcp",
     "/dashboard/admin",
     "/dashboard/admin/gamification",
     "/dashboard/admin/go-to-market",
