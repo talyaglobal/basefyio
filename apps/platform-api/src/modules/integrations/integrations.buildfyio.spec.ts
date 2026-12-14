@@ -1,0 +1,106 @@
+// Set a 32-byte key before importing (field-crypto reads the env lazily and caches it).
+process.env.DB_CRED_ENC_KEY = Buffer.from('0123456789abcdef0123456789abcdef').toString('base64');
+
+import { BadRequestException } from '@nestjs/common';
+import { IntegrationsService } from './integrations.service';
+import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
+
+const PROJECT = {
+  id: 'p1',
+  teamId: 't1',
+  dbUser: 'kb_user_p1',
+  dbPassword: 'db-pass',
+  dbName: 'kb_p1',
+  anonKey: 'bf_anon',
+  serviceKey: 'bf_service',
+  buildfyioToken: null as string | null,
+  buildfyioOrgId: null as string | null,
+  buildfyioProjectId: null as string | null,
+};
+
+function build(project: Partial<typeof PROJECT> = {}): any {
+  const svc = Object.create(IntegrationsService.prototype) as any;
+  svc.logger = { log: jest.fn(), warn: jest.fn() };
+  svc.getProjectWithAccess = jest.fn().mockResolvedValue({ ...PROJECT, ...project });
+  svc.prisma = { project: { update: jest.fn(async () => ({})) } };
+  svc.activity = { append: jest.fn(async () => undefined) };
+  svc.config = { get: (k: string) => ({ publicApiUrl: 'https://api.example.com' } as any)[k] };
+  svc.buildfyio = {
+    validateToken: jest.fn(async () => ({ email: 'dev@example.com', orgs: [{ id: 'org_1', slug: 'acme', name: 'Acme', role: 'owner' }] })),
+    fetchProjects: jest.fn(async () => [{ id: 'prj_1', slug: 'web', name: 'Web', framework: 'nextjs', gitRepoFullName: null, productionBranch: 'main', updatedAt: null }]),
+    listProjects: jest.fn(async () => [{ id: 'prj_1', slug: 'web', name: 'Web', framework: 'nextjs', gitRepoFullName: null, productionBranch: 'main', updatedAt: null }]),
+    dashboardUrl: jest.fn((slug: string) => `https://buildfyio.com/dashboard/projects/${slug}`),
+    upsertEnvVars: jest.fn(async () => ({ created: 6, updated: 0 })),
+    getDeployments: jest.fn(async () => []),
+  };
+  return svc;
+}
+
+describe('Buildfyio integration (IntegrationsService)', () => {
+  it('stores the token encrypted, never in clear', async () => {
+    const svc = build();
+    const out = await svc.connectBuildfyio('p1', 'u1', { token: 'bfy_secret', orgId: 'org_1', projectId: 'prj_1' });
+    expect(out).toEqual({ connected: true, orgId: 'org_1', projectId: 'prj_1', projectName: 'Web' });
+    const data = svc.prisma.project.update.mock.calls[0][0].data;
+    expect(isEncrypted(data.buildfyioToken)).toBe(true);
+    expect(data.buildfyioToken).not.toContain('bfy_secret');
+    expect(decryptField(data.buildfyioToken)).toBe('bfy_secret');
+    expect(data).toMatchObject({ buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' });
+    expect(JSON.stringify(out)).not.toContain('bfy_secret');
+  });
+
+  it('refuses a workspace the token cannot reach and a project outside it', async () => {
+    const svc = build();
+    await expect(
+      svc.connectBuildfyio('p1', 'u1', { token: 'bfy_x', orgId: 'org_other', projectId: 'prj_1' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      svc.connectBuildfyio('p1', 'u1', { token: 'bfy_x', orgId: 'org_1', projectId: 'prj_missing' }),
+    ).rejects.toThrow('Buildfyio project not found in that workspace');
+    expect(svc.prisma.project.update).not.toHaveBeenCalled();
+  });
+
+  it('reuses the stored token when switching project without a new one', async () => {
+    const svc = build({ buildfyioToken: encryptField('bfy_stored') as string, buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_0' });
+    await svc.connectBuildfyio('p1', 'u1', { orgId: 'org_1', projectId: 'prj_1' });
+    expect(svc.buildfyio.validateToken).toHaveBeenCalledWith('bfy_stored');
+  });
+
+  it('status never returns the stored token', async () => {
+    const svc = build({ buildfyioToken: encryptField('bfy_secret') as string, buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' });
+    const status = await svc.getBuildfyioStatus('p1', 'u1');
+    expect(status).toMatchObject({
+      connected: true,
+      orgId: 'org_1',
+      projectId: 'prj_1',
+      projectName: 'Web',
+      dashboardUrl: 'https://buildfyio.com/dashboard/projects/web',
+    });
+    expect(status).not.toHaveProperty('token');
+    expect(JSON.stringify(status)).not.toContain('bfy_secret');
+    expect(svc.buildfyio.listProjects).toHaveBeenCalledWith('bfy_secret', 'org_1');
+  });
+
+  it('syncs the six variables with the credentials marked secret', async () => {
+    const svc = build({ buildfyioToken: encryptField('bfy_secret') as string, buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' });
+    const out = await svc.syncEnvToBuildfyio('p1', 'u1');
+    expect(out).toMatchObject({ synced: true, created: 6, updated: 0 });
+    const [token, orgId, projectId, vars] = svc.buildfyio.upsertEnvVars.mock.calls[0];
+    expect([token, orgId, projectId]).toEqual(['bfy_secret', 'org_1', 'prj_1']);
+    const byKey = Object.fromEntries(vars.map((v: any) => [v.key, v]));
+    expect(Object.keys(byKey).sort()).toEqual(
+      ['BASEFYIO_SERVICE_ROLE_KEY', 'DATABASE_URL', 'DIRECT_URL', 'NEXT_PUBLIC_BASEFYIO_ANON_KEY', 'NEXT_PUBLIC_BASEFYIO_URL', 'PROJECT_ID'],
+    );
+    expect(byKey.BASEFYIO_SERVICE_ROLE_KEY).toMatchObject({ value: 'bf_service', secret: true });
+    expect(byKey.DATABASE_URL.secret).toBe(true);
+    expect(byKey.DIRECT_URL.secret).toBe(true);
+    expect(byKey.NEXT_PUBLIC_BASEFYIO_ANON_KEY).toMatchObject({ value: 'bf_anon', secret: false });
+    expect(byKey.NEXT_PUBLIC_BASEFYIO_URL.value).toBe('https://api.example.com/api/proxy');
+    expect(byKey.PROJECT_ID.value).toBe('p1');
+  });
+
+  it('sync refuses a project that is not connected', async () => {
+    const svc = build();
+    await expect(svc.syncEnvToBuildfyio('p1', 'u1')).rejects.toThrow('Buildfyio is not connected for this project');
+  });
+});

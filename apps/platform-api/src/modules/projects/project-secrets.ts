@@ -18,6 +18,7 @@ export const PROJECT_SECRET_FIELDS = [
   'dbReadonlyPassword',
   'githubToken',
   'vercelToken',
+  'buildfyioToken',
   'embeddingApiKey',
 ] as const;
 

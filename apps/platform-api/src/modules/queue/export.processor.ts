@@ -544,6 +544,7 @@ export class ExportProcessor extends WorkerHost {
       dbReadonlyPassword,
       githubToken,
       vercelToken,
+      buildfyioToken,
       serviceKey,
       ...safeProject
     } = project as typeof project & { dbReadonlyPassword?: string | null };
@@ -564,7 +565,7 @@ export class ExportProcessor extends WorkerHost {
           projectSlug: project.slug,
           // The dump keeps table privileges (#318); older archives were dumped with --no-acl.
           databaseAcl: true,
-          redacted: ['dbPassword', 'dbReadonlyPassword', 'githubToken', 'vercelToken', 'serviceKey'],
+          redacted: ['dbPassword', 'dbReadonlyPassword', 'githubToken', 'vercelToken', 'buildfyioToken', 'serviceKey'],
         },
         null,
         2,
