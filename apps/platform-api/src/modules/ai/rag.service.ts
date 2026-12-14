@@ -46,7 +46,9 @@ export class RagService {
     if (!context.projectId) return '';
 
     try {
-      const embedding = await this.embeddingService.generateEmbedding(userQuery);
+      const embedding = await this.embeddingService.generateEmbedding(userQuery, 'query', {
+        projectId: context.projectId,
+      });
       if (!embedding) return '';
 
       const results = await this.vectorStore.findSimilar(embedding, {

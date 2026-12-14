@@ -47,7 +47,7 @@ export class RecommendationService {
   ): Promise<RecommendedQuery[]> {
     if (!(await this.hasProjectAccess(userId, projectId))) return [];
 
-    const embedding = await this.embeddingService.generateEmbedding(referenceQuery);
+    const embedding = await this.embeddingService.generateEmbedding(referenceQuery, 'query', { projectId, userId });
     if (!embedding) return [];
 
     const similar = await this.vectorStore.findSimilar(embedding, {
@@ -108,7 +108,7 @@ export class RecommendationService {
   ): Promise<RecommendedPattern[]> {
     if (!(await this.hasTeamAccess(userId, teamId))) return [];
 
-    const embedding = await this.embeddingService.generateEmbedding(referenceQuery);
+    const embedding = await this.embeddingService.generateEmbedding(referenceQuery, 'query', { teamId, userId });
     if (!embedding) return [];
 
     const similar = await this.vectorStore.findSimilar(embedding, {

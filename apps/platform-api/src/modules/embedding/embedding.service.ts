@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -9,12 +9,24 @@ import { VectorStoreService } from './vector-store.service';
 import { EMBEDDING_QUEUE } from '../queue/queue.module';
 import {
   EmbeddingProviderService,
+  meteredCandidates,
   type EmbedOutcome,
   type ResolvedProvider,
 } from './providers/embedding-provider.service';
 import { PROVIDER_CATALOGUE } from './providers/provider-registry';
 import { EmbeddingProviderError, type EmbedIntent } from './providers/embedding-provider';
 import type { EmbedJob, EmbeddingJobPayload, EntityType } from './types';
+import { AiUsageService, ALWAYS_METERED_EMBEDDING_PROVIDERS } from '../ai/ai-usage.service';
+
+/**
+ * Whose usage a platform-store embedding is: the team billed for it. A projectId is resolved to its team.
+ * Required whenever platform embeddings are metered; an unscoped call is then refused (returns null).
+ */
+export interface EmbeddingBillingScope {
+  teamId?: string | null;
+  projectId?: string | null;
+  userId?: string | null;
+}
 
 const CACHE_TTL_SECONDS = 86_400; // 24 hours
 /**
@@ -41,6 +53,7 @@ export class EmbeddingService {
     private readonly vectorStore: VectorStoreService,
     @InjectQueue(EMBEDDING_QUEUE) private readonly queue: Queue,
     private readonly providers: EmbeddingProviderService,
+    @Optional() private readonly usage?: AiUsageService,
   ) {
     this.enabled = config.get<boolean>('embedding.enabled') ?? true;
     this.maxDailyTokens = config.get<number>('embedding.maxDailyTokens') ?? 1_000_000;
@@ -89,7 +102,7 @@ export class EmbeddingService {
       if (existing && existing.embeddingModel === this.tag) return existing.id;
     }
 
-    const embedded = await this.embedOne(content, 'document');
+    const embedded = await this.embedOne(content, 'document', { teamId: opts?.teamId, projectId: opts?.projectId });
     if (!embedded) return null;
 
     return this.persistEmbedding(
@@ -136,12 +149,24 @@ export class EmbeddingService {
       }
     });
 
-    // Process in batches
-    for (let i = 0; i < toEmbed.length; i += batchSize) {
-      const chunk = toEmbed.slice(i, i + batchSize);
-      const texts = chunk.map((c) => c.job.content);
+    // One provider call bills one team: batch per team (or per project when the job names no team).
+    const groups = new Map<string, typeof toEmbed>();
+    for (const item of toEmbed) {
+      const key = item.job.teamId ? `t:${item.job.teamId}` : `p:${item.job.projectId ?? ''}`;
+      const list = groups.get(key) ?? [];
+      list.push(item);
+      groups.set(key, list);
+    }
+    const chunks: Array<typeof toEmbed> = [];
+    for (const list of groups.values()) {
+      for (let i = 0; i < list.length; i += batchSize) chunks.push(list.slice(i, i + batchSize));
+    }
 
-      const embedded = await this.generateEmbeddingBatch(texts);
+    for (const chunk of chunks) {
+      const texts = chunk.map((c) => c.job.content);
+      const scope = { teamId: chunk[0].job.teamId, projectId: chunk[0].job.projectId };
+
+      const embedded = await this.generateEmbeddingBatch(texts, scope);
       if (!embedded) continue;
 
       for (let j = 0; j < chunk.length; j++) {
@@ -188,14 +213,19 @@ export class EmbeddingService {
    * Callers embedding a search query keep the default intent; stored content
    * passes 'document' (some providers embed the two differently).
    */
-  async generateEmbedding(text: string, intent: EmbedIntent = 'query'): Promise<number[] | null> {
-    const out = await this.embedOne(text, intent);
+  async generateEmbedding(
+    text: string,
+    intent: EmbedIntent = 'query',
+    scope?: EmbeddingBillingScope,
+  ): Promise<number[] | null> {
+    const out = await this.embedOne(text, intent, scope);
     return out?.vector ?? null;
   }
 
   private async embedOne(
     text: string,
     intent: EmbedIntent,
+    scope?: EmbeddingBillingScope,
   ): Promise<{ vector: number[]; tag: string } | null> {
     if (!this.resolved) return null;
 
@@ -214,7 +244,7 @@ export class EmbeddingService {
       return null;
     }
 
-    const out = await this.embedTexts([text], intent);
+    const out = await this.embedTexts([text], intent, scope);
     if (!out) return null;
     const vector = out.vectors[0];
 
@@ -232,6 +262,7 @@ export class EmbeddingService {
 
   private async generateEmbeddingBatch(
     texts: string[],
+    scope?: EmbeddingBillingScope,
   ): Promise<{ vectors: number[][]; tag: string } | null> {
     if (!this.resolved || texts.length === 0) return null;
 
@@ -240,7 +271,7 @@ export class EmbeddingService {
       return null;
     }
 
-    const out = await this.embedTexts(texts, 'document');
+    const out = await this.embedTexts(texts, 'document', scope);
     if (!out) return null;
 
     if (!out.usedFallback) {
@@ -265,8 +296,34 @@ export class EmbeddingService {
    * One provider round-trip with failover and width fitting. Returns null on
    * any failure — every caller treats a missing vector as "degrade quietly".
    */
-  private async embedTexts(texts: string[], intent: EmbedIntent): Promise<EmbedOutcome | null> {
+  private async embedTexts(
+    texts: string[],
+    intent: EmbedIntent,
+    scope?: EmbeddingBillingScope,
+  ): Promise<EmbedOutcome | null> {
     if (!this.resolved) return null;
+    // The platform store always runs on the platform's key: meter it against the caller's team.
+    const candidates = meteredCandidates(this.resolved);
+    const metered =
+      candidates.length > 0 &&
+      (this.usage
+        ? this.usage.embeddingMetered(candidates)
+        : candidates.some((c) => ALWAYS_METERED_EMBEDDING_PROVIDERS.has(c.provider)));
+    let teamId: string | null = null;
+    if (metered) {
+      if (!this.usage) {
+        this.logger.warn('Platform embedding refused: metering is required but not available');
+        return null;
+      }
+      try {
+        teamId = await this.teamFor(scope);
+        await this.usage.assertEmbeddingAllowed(teamId, candidates);
+      } catch (err: any) {
+        // Every caller degrades quietly on null; the 402 reason is logged, not thrown.
+        this.logger.warn(`Platform embedding refused for team ${teamId ?? '(none)'}: ${err?.response?.error ?? err?.message}`);
+        return null;
+      }
+    }
     try {
       const out = await this.providers.embed(this.resolved, texts, {
         intent,
@@ -275,6 +332,16 @@ export class EmbeddingService {
       const tokens =
         out.tokenCount ?? Math.ceil(texts.reduce((n, t) => n + t.length, 0) / 4);
       await this.trackTokenUsage(tokens);
+      if (metered && candidates.some((c) => c.provider === out.provider)) {
+        await this.usage!.recordEmbedding({
+          teamId,
+          projectId: scope?.projectId ?? null,
+          userId: scope?.userId ?? null,
+          provider: out.provider,
+          model: out.model,
+          inputTokens: tokens,
+        });
+      }
       return out;
     } catch (err: any) {
       const misconfigured =
@@ -291,6 +358,14 @@ export class EmbeddingService {
       }
       return null;
     }
+  }
+
+  /** The team billed for a scoped call: given, or the team of the project. */
+  private async teamFor(scope?: EmbeddingBillingScope): Promise<string | null> {
+    if (scope?.teamId) return scope.teamId;
+    if (!scope?.projectId) return null;
+    const row = await this.prisma.project.findUnique({ where: { id: scope.projectId }, select: { teamId: true } });
+    return row?.teamId ?? null;
   }
 
   /** Width of the platform vector column, read once from the catalog. */
