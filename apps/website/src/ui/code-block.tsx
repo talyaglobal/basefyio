@@ -1,0 +1,74 @@
+import type { ReactNode } from "react";
+import { CopyButton } from "./copy-button";
+import { cx } from "./cx";
+import { highlight, type CodeLanguage } from "./highlight";
+
+const LANGUAGE_NAME: Record<CodeLanguage, string> = {
+  sql: "SQL",
+  typescript: "TypeScript",
+  tsx: "TSX",
+  javascript: "JavaScript",
+  bash: "bash",
+  json: "JSON",
+  http: "HTTP",
+  text: "Text",
+};
+
+export interface CodeBlockProps {
+  code: string;
+  lang: CodeLanguage;
+  /** The title row: a file name, "Request", "Response". Defaults to the language name. */
+  title?: ReactNode;
+  /** Show the copy button (default). Turn off for output the reader would not paste. */
+  copy?: boolean;
+  /** Hide the title row entirely. Also hides the copy button. */
+  bare?: boolean;
+  className?: string;
+}
+
+/**
+ * A block of code, highlighted on the server at render time with shiki. Colours come only from
+ * the --syntax-* variables, so the block follows its light or dark scope with no second render
+ * and no client JavaScript; the copy button is the only client island. Long lines scroll
+ * sideways; nothing wraps. No window dots, no typing animation, no line numbers.
+ */
+export async function CodeBlock({ code, lang, title, copy = true, bare = false, className }: CodeBlockProps) {
+  const lines = await highlight(code, lang);
+  const label = title ?? LANGUAGE_NAME[lang];
+
+  return (
+    <div className={cx("min-w-0 overflow-hidden rounded-[8px] border border-border bg-subtle", className)}>
+      {bare ? null : (
+        <div className="flex h-9 items-center justify-between gap-3 border-b border-border pl-4 pr-1.5">
+          <span className="min-w-0 truncate text-body-sm font-medium text-muted-foreground">{label}</span>
+          {copy ? <CopyButton text={code.replace(/\n+$/, "")} subject={LANGUAGE_NAME[lang]} /> : null}
+        </div>
+      )}
+      {/* Focusable so a keyboard can scroll long lines; a named group, since a bare pre cannot carry a
+          label. The ring is drawn inside: the rounded frame clips anything outside it. */}
+      <pre
+        className="overflow-x-auto px-4 py-3 text-code text-foreground focus-visible:outline-offset-[-2px]"
+        tabIndex={0}
+        role="group"
+        aria-label={typeof label === "string" ? label : LANGUAGE_NAME[lang]}
+      >
+        <code>
+          {lines.map((line, i) => (
+            <span key={i}>
+              {i > 0 ? "\n" : null}
+              {line.map((t, j) =>
+                t.color || t.italic ? (
+                  <span key={j} style={{ color: t.color, fontStyle: t.italic ? "italic" : undefined }}>
+                    {t.content}
+                  </span>
+                ) : (
+                  t.content
+                ),
+              )}
+            </span>
+          ))}
+        </code>
+      </pre>
+    </div>
+  );
+}

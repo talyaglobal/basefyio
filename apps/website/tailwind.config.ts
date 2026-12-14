@@ -10,6 +10,8 @@ const config: Config = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    // The new primitives (src/ui), used only inside .bf-scope.
+    "./src/ui/**/*.{ts,tsx}",
     "./src/content/**/*.{md,mdx}",
   ],
   theme: {
