@@ -34,8 +34,29 @@ export function isNonPublicIp(ip: string | undefined | null): boolean {
   return l === '::1' || l === '::' || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('fe80');
 }
 
+/** Which form the check guards; it only changes the wording of the error messages. */
+export type TurnstileAction = 'sign-up' | 'sign-in';
+
+const WORDING: Record<TurnstileAction, { button: string; unavailable: string; refused: string; logConfig: string }> = {
+  'sign-up': {
+    button: 'Sign up',
+    unavailable:
+      'Email sign-up is briefly unavailable on our side. Please try again in a few minutes, or sign up with Google or GitHub.',
+    refused: 'sign-up',
+    logConfig: 'Every email sign-up is refused until it is fixed.',
+  },
+  'sign-in': {
+    button: 'Sign in',
+    unavailable:
+      'The human check is briefly unavailable on our side. Please try again in a few minutes, reset your password, or sign in with Google or GitHub.',
+    refused: 'sign-in',
+    logConfig: 'Password sign-in after repeated failures is refused until it is fixed.',
+  },
+};
+
 /**
- * Cloudflare Turnstile check for sign-up. It is off until both TURNSTILE_SITE_KEY and
+ * Cloudflare Turnstile check for sign-up, and for sign-in once an account has
+ * repeated failed attempts (#419). It is off until both TURNSTILE_SITE_KEY and
  * TURNSTILE_SECRET_KEY are set. If Cloudflare itself cannot be reached the request is let
  * through (fail open): a Cloudflare outage must not stop customers from signing up, and the
  * per-IP rate limit still applies. A token Cloudflare refuses is always refused.
@@ -57,8 +78,9 @@ export class TurnstileService {
     return this.siteKey !== null;
   }
 
-  async assertHuman(token: string | undefined, ip?: string): Promise<void> {
+  async assertHuman(token: string | undefined, ip?: string, action: TurnstileAction = 'sign-up'): Promise<void> {
     if (!this.enabled) return;
+    const w = WORDING[action];
     const response = typeof token === 'string' ? token.trim() : '';
     if (!response) {
       throw new BadRequestException({
@@ -90,23 +112,22 @@ export class TurnstileService {
       // request through, and never blame the visitor.
       this.logger.error(
         `Turnstile siteverify rejected our configuration (${codes.join(', ')}): check that TURNSTILE_SECRET_KEY ` +
-          'belongs to the same widget as TURNSTILE_SITE_KEY. Every email sign-up is refused until it is fixed.',
+          `belongs to the same widget as TURNSTILE_SITE_KEY. ${w.logConfig}`,
       );
       throw new ServiceUnavailableException({
-        message:
-          'Email sign-up is briefly unavailable on our side. Please try again in a few minutes, or sign up with Google or GitHub.',
+        message: w.unavailable,
         code: 'captcha_unavailable',
       });
     }
-    this.logger.warn(`Turnstile refused a sign-up token: ${codes.join(', ') || 'no error code'}`);
+    this.logger.warn(`Turnstile refused a ${w.refused} token: ${codes.join(', ') || 'no error code'}`);
     if (codes.includes('timeout-or-duplicate')) {
       throw new BadRequestException({
-        message: 'The human check expired. It has been refreshed; please press Sign up again.',
+        message: `The human check expired. It has been refreshed; please press ${w.button} again.`,
         code: 'captcha_expired',
       });
     }
     throw new BadRequestException({
-      message: 'The human check failed. Please complete it again and press Sign up.',
+      message: `The human check failed. Please complete it again and press ${w.button}.`,
       code: 'captcha_failed',
     });
   }

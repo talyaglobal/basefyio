@@ -171,21 +171,25 @@ describe('AuthService.login — common path (no two-factor involved)', () => {
   });
 
   it('a wrong password still registers one failure and answers "Invalid credentials"', async () => {
-    const { svc, calls, keycloak } = build({ grantFails: true });
+    const { svc, calls, keycloak, prisma } = build({ grantFails: true });
 
     await expect(svc.login('user@example.com', 'nope')).rejects.toThrow(
       new UnauthorizedException('Invalid credentials'),
     );
 
+    // One atomic increment, no read first (#419: parallel guesses must all count).
     expect(calls).toEqual([
       'prisma.user.findUnique',
       'keycloak.getPlatformUserEnabledById',
       'keycloak.getPlatformUserSignInMethodsById',
       'prisma.loginSecurityState.upsert',
       'http.post',
-      'prisma.loginSecurityState.findUnique',
       'prisma.loginSecurityState.update',
     ]);
+    expect((prisma.loginSecurityState.update.mock.calls[0] as unknown as [unknown])[0]).toMatchObject({
+      where: { email: 'user@example.com' },
+      data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
+    });
     expect(keycloak.getUserCredentials).not.toHaveBeenCalled();
   });
 });

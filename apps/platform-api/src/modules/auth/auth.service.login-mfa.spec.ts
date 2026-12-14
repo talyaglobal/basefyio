@@ -94,6 +94,7 @@ describe('AuthService.login with two-factor authentication (#196)', () => {
     await expect(svc.login('a@b.c', 'pw')).rejects.toMatchObject({ response: { code: 'MFA_REQUIRED' } });
     expect(http.post).not.toHaveBeenCalled();
     expect(prisma.loginSecurityState.findUnique).not.toHaveBeenCalled();
+    expect(prisma.loginSecurityState.update).not.toHaveBeenCalled();
   });
 
   it('sends the code to Keycloak and signs in', async () => {
@@ -106,7 +107,9 @@ describe('AuthService.login with two-factor authentication (#196)', () => {
   it('a wrong code is an ordinary failed sign-in', async () => {
     const { svc, prisma } = build({ hasOtp: true, grant: 'wrong' });
     await expect(svc.login('a@b.c', 'pw', undefined, undefined, '000000')).rejects.toThrow('Invalid credentials');
-    expect(prisma.loginSecurityState.findUnique).toHaveBeenCalled();
+    expect(prisma.loginSecurityState.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } } }),
+    );
   });
 
   it('a stored team requirement is ignored: a member without an authenticator signs in (2FA is optional)', async () => {

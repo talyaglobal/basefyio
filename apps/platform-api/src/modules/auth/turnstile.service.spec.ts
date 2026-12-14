@@ -90,5 +90,18 @@ describe('TurnstileService', () => {
       expect(err).toBeInstanceOf(BadRequestException);
       expect(err.getResponse()).toMatchObject({ code: 'captcha_failed' });
     });
+
+    it('speaks of sign-in on the sign-in form and keeps the sign-up wording by default (#419)', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: false, 'error-codes': ['invalid-input-response'] }) }) as never;
+      const signIn = await new TurnstileService().assertHuman('forged', undefined, 'sign-in').catch((e) => e);
+      expect(signIn.getResponse()).toMatchObject({ code: 'captcha_failed', message: expect.stringContaining('press Sign in') });
+      const signUp = await new TurnstileService().assertHuman('forged').catch((e) => e);
+      expect(signUp.getResponse()).toMatchObject({ message: expect.stringContaining('press Sign up') });
+
+      global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: false, 'error-codes': ['invalid-input-secret'] }) }) as never;
+      const down = await new TurnstileService().assertHuman('tok', undefined, 'sign-in').catch((e) => e);
+      expect(down).toBeInstanceOf(ServiceUnavailableException);
+      expect(down.getResponse().message).not.toMatch(/sign-up/i);
+    });
   });
 });

@@ -13,6 +13,12 @@ export class LoginDto {
   @IsOptional()
   captchaAnswer?: string;
 
+  /** Cloudflare Turnstile token, required after repeated failed sign-ins when Turnstile is configured (#419). */
+  @IsString()
+  @IsOptional()
+  @MaxLength(4096)
+  turnstileToken?: string;
+
   /** The code from the account's authenticator app, when it has one (#196). */
   @IsString()
   @IsOptional()

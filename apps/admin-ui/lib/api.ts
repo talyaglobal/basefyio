@@ -750,11 +750,17 @@ export const api = {
         body: JSON.stringify({ email }),
       });
     },
-    login(email: string, password: string, captchaAnswer?: string, totp?: string) {
+    login(email: string, password: string, captchaAnswer?: string, totp?: string, turnstileToken?: string) {
       return request<AuthTokens>('/auth/login', {
         method: 'POST',
-        // `totp` only when asked for, so the common request body stays as it was.
-        body: JSON.stringify({ email, password, captchaAnswer, ...(totp ? { totp } : {}) }),
+        // `totp` and `turnstileToken` only when asked for, so the common request body stays as it was.
+        body: JSON.stringify({
+          email,
+          password,
+          captchaAnswer,
+          ...(totp ? { totp } : {}),
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
       });
     },
     mfaStatus() {
@@ -779,7 +785,13 @@ export const api = {
       );
     },
     getCaptcha(email: string) {
-      return request<{ required: boolean; question?: string; expiresInSeconds?: number }>(
+      return request<{
+        required: boolean;
+        provider?: 'turnstile' | 'question';
+        siteKey?: string;
+        question?: string;
+        expiresInSeconds?: number;
+      }>(
         `/auth/captcha?email=${encodeURIComponent(email)}`,
       );
     },

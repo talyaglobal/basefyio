@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Database } from 'lucide-react';
+import { TurnstileWidget } from '@/components/turnstile-widget';
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -62,6 +63,11 @@ function LoginForm() {
   const [captchaRequired, setCaptchaRequired] = useState(false);
   const [captchaQuestion, setCaptchaQuestion] = useState('');
   const [captchaAnswer, setCaptchaAnswer] = useState('');
+  // After repeated failed sign-ins the server asks for a Cloudflare Turnstile check (#419).
+  // Its token is single use, so the widget is re-rendered after every submit.
+  const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileNonce, setTurnstileNonce] = useState(0);
   const [handingOff, setHandingOff] = useState(false);
   // Two-factor (#196): the code step, and the setup a team requires.
   const [totpRequired, setTotpRequired] = useState(false);
@@ -143,6 +149,7 @@ function LoginForm() {
         password,
         captchaRequired ? captchaAnswer : undefined,
         totpRequired ? totp.replace(/\s+/g, '') : undefined,
+        turnstileSiteKey && turnstileToken ? turnstileToken : undefined,
       );
       setTokens(tokens);
       startProactiveRefresh();
@@ -158,6 +165,10 @@ function LoginForm() {
     } catch (err: any) {
       const rawMessage = String(err?.message || '');
       const normalizedMessage = rawMessage.toUpperCase();
+      if (turnstileSiteKey) {
+        setTurnstileToken(null);
+        setTurnstileNonce((n) => n + 1);
+      }
 
       if (err?.code === 'MFA_REQUIRED') {
         if (totpRequired) toast.error('Enter the code from your authenticator app.');
@@ -177,6 +188,8 @@ function LoginForm() {
         setCaptchaRequired(false);
         setCaptchaQuestion('');
         setCaptchaAnswer('');
+        setTurnstileSiteKey(null);
+        setTurnstileToken(null);
         toast.error('Your account is temporarily locked after too many failed attempts. Please wait 30 minutes and try again.');
         return;
       }
@@ -184,6 +197,12 @@ function LoginForm() {
       if (err?.code === 'CAPTCHA_REQUIRED' || normalizedMessage.includes('CAPTCHA_REQUIRED')) {
         try {
           const captcha = await api.auth.getCaptcha(email);
+          if (captcha.required && captcha.provider === 'turnstile' && captcha.siteKey) {
+            setCaptchaRequired(false);
+            setTurnstileSiteKey(captcha.siteKey);
+            toast.error('Too many failed attempts. Complete the human check, then sign in again.');
+            return;
+          }
           if (captcha.required && captcha.question) {
             setCaptchaRequired(true);
             setCaptchaQuestion(captcha.question);
@@ -233,6 +252,10 @@ function LoginForm() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (turnstileSiteKey && !turnstileToken) {
+      toast.error('Complete the human check first.');
+      return;
+    }
     void submitLogin();
   }
 
@@ -359,6 +382,15 @@ function LoginForm() {
             />
           </div>
 
+          {turnstileSiteKey && (
+            <div className="space-y-2" role="group" aria-labelledby="login-human-check">
+              <p id="login-human-check" className="text-sm font-medium leading-none">
+                Human check
+              </p>
+              <TurnstileWidget key={turnstileNonce} siteKey={turnstileSiteKey} onToken={setTurnstileToken} />
+            </div>
+          )}
+
           {captchaRequired && (
             <div className="space-y-2">
               <Label htmlFor="captcha">Captcha: {captchaQuestion}</Label>
@@ -406,7 +438,7 @@ function LoginForm() {
           <Button
             type="button"
             className="w-full"
-            disabled={loading || (totpRequired && !totp.trim())}
+            disabled={loading || (totpRequired && !totp.trim()) || (!!turnstileSiteKey && !turnstileToken)}
             onClick={() => {
               void submitLogin();
             }}

@@ -28,6 +28,7 @@ import { getDisplayName, nameFromOAuthClaims } from '../../common/utils/display-
 import { escapeLike } from '../../common/utils/escape-like';
 import { OrganizationsCoreService } from '../organizations/organizations-core.service';
 import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
+import { TurnstileService } from './turnstile.service';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { decodeOAuthState, encodeOAuthState, platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
 
@@ -150,6 +151,9 @@ export class AuthService {
     // Optional so a module that builds AuthService without it keeps working;
     // the login then behaves as before (no second factor asked).
     @Optional() private readonly mfa?: PlatformMfaService,
+    // Optional for the same reason: without it the sign-in challenge after
+    // repeated failures is the built-in arithmetic question (#419).
+    @Optional() private readonly turnstile?: TurnstileService,
   ) {
     const accessKey = this.config.get<string>('minio.accessKey') || 'kolaybase';
     const secretKey = this.config.get<string>('minio.secretKey') || 'kolaybase_secret';
@@ -270,51 +274,106 @@ export class AuthService {
   }
 
   private generateCaptcha(): { question: string; answer: string } {
-    const a = Math.floor(Math.random() * 9) + 1;
-    const b = Math.floor(Math.random() * 9) + 1;
+    const a = randomInt(1, 10);
+    const b = randomInt(1, 10);
     return {
       question: `${a} + ${b} = ?`,
       answer: String(a + b),
     };
   }
 
+  /**
+   * Counts one failed sign-in. The increment is done by the database in one
+   * statement (#419): a read-then-write let parallel guesses overwrite each
+   * other's count, so a burst of wrong passwords counted as one and never
+   * reached the challenge or the lock.
+   */
   private async registerFailedLogin(email: string): Promise<{
     failedAttempts: number;
     consecutiveFailed: number;
     locked: boolean;
   }> {
-    const state = await this.prisma.loginSecurityState.findUnique({
+    const state = await this.prisma.loginSecurityState.update({
       where: { email },
+      data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
       select: { failedAttempts: true, consecutiveFailed: true },
     });
-    const failedAttempts = (state?.failedAttempts ?? 0) + 1;
-    const consecutiveFailed = (state?.consecutiveFailed ?? 0) + 1;
+    const failedAttempts = state?.failedAttempts ?? 0;
+    const consecutiveFailed = state?.consecutiveFailed ?? 0;
     const locked = failedAttempts >= AuthService.MAX_FAILED_ATTEMPTS;
-    await this.prisma.loginSecurityState.update({
-      where: { email },
-      data: {
-        failedAttempts,
-        consecutiveFailed,
-        lockedUntil: locked ? new Date(Date.now() + AuthService.ACCOUNT_LOCK_MS) : null,
-      },
-    });
+    if (locked) {
+      await this.prisma.loginSecurityState.update({
+        where: { email },
+        data: { lockedUntil: new Date(Date.now() + AuthService.ACCOUNT_LOCK_MS) },
+      });
+    }
     return { failedAttempts, consecutiveFailed, locked };
   }
 
-  async getLoginCaptcha(email: string): Promise<{ required: boolean; question?: string; expiresInSeconds?: number }> {
+  /** True when sign-in after repeated failures asks for Cloudflare Turnstile rather than the arithmetic question. */
+  private get loginUsesTurnstile(): boolean {
+    return !!this.turnstile?.enabled;
+  }
+
+  /**
+   * The challenge an account must pass once it has CAPTCHA_AFTER_CONSECUTIVE_FAILED
+   * failed sign-ins in a row (#419). Enforced here, never only in the browser:
+   * with Turnstile configured a fresh, single-use Turnstile token is required;
+   * without it (self-hosted, no keys) the arithmetic question, spent on every check.
+   * A missing or wrong answer is not a password guess (the password is never
+   * checked), so it is not counted towards the lock either.
+   */
+  private async assertLoginChallenge(
+    normalizedEmail: string,
+    security: { captchaQuestion?: string | null; captchaAnswer?: string | null; captchaExpiresAt?: Date | null },
+    captchaAnswer: string | undefined,
+    turnstileToken: string | undefined,
+    ip: string | undefined,
+  ): Promise<void> {
+    if (this.loginUsesTurnstile) {
+      if (!turnstileToken?.trim()) throw new UnauthorizedException('CAPTCHA_REQUIRED');
+      await this.turnstile!.assertHuman(turnstileToken, ip, 'sign-in');
+      return;
+    }
+
+    const isExpired = !security.captchaExpiresAt || security.captchaExpiresAt.getTime() < Date.now();
+    if (isExpired || !security.captchaQuestion || !security.captchaAnswer) {
+      throw new UnauthorizedException('CAPTCHA_REQUIRED');
+    }
+    // One answer, one check: a solved question cannot be replayed with other passwords.
+    await this.prisma.loginSecurityState.update({
+      where: { email: normalizedEmail },
+      data: { captchaQuestion: null, captchaAnswer: null, captchaExpiresAt: null },
+    });
+    if (!captchaAnswer || captchaAnswer.trim() !== security.captchaAnswer) {
+      throw new UnauthorizedException('Invalid captcha answer');
+    }
+  }
+
+  async getLoginCaptcha(email: string): Promise<{
+    required: boolean;
+    provider?: 'turnstile' | 'question';
+    siteKey?: string;
+    question?: string;
+    expiresInSeconds?: number;
+  }> {
     const normalizedEmail = this.normalizeEmail(email);
     if (!normalizedEmail) {
       throw new BadRequestException('Email is required');
     }
 
-    const state = await this.prisma.loginSecurityState.upsert({
+    // A read: asking whether a challenge is due must not create rows for any address sent here.
+    const state = await this.prisma.loginSecurityState.findUnique({
       where: { email: normalizedEmail },
-      create: { email: normalizedEmail },
-      update: {},
+      select: { consecutiveFailed: true },
     });
 
-    if (state.consecutiveFailed < AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
+    if ((state?.consecutiveFailed ?? 0) < AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
       return { required: false };
+    }
+
+    if (this.loginUsesTurnstile) {
+      return { required: true, provider: 'turnstile', siteKey: this.turnstile!.siteKey! };
     }
 
     const captcha = this.generateCaptcha();
@@ -330,6 +389,7 @@ export class AuthService {
 
     return {
       required: true,
+      provider: 'question',
       question: captcha.question,
       expiresInSeconds: Math.floor(AuthService.CAPTCHA_TTL_MS / 1000),
     };
@@ -574,6 +634,7 @@ export class AuthService {
     meta?: { ipAddress?: string; userAgent?: string },
     captchaAnswer?: string,
     totp?: string,
+    turnstileToken?: string,
   ) {
     const normalizedEmail = this.normalizeEmail(email);
     // The two-factor fields ride on this one lookup: an account with no
@@ -618,33 +679,6 @@ export class AuthService {
       throw new UnauthorizedException('Account is locked after too many failed attempts');
     }
 
-    const needsCaptcha =
-      security.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED;
-    if (needsCaptcha) {
-      const isExpired =
-        !security.captchaExpiresAt || security.captchaExpiresAt.getTime() < Date.now();
-      if (isExpired || !security.captchaQuestion || !security.captchaAnswer) {
-        const captcha = this.generateCaptcha();
-        await this.prisma.loginSecurityState.update({
-          where: { email: normalizedEmail },
-          data: {
-            captchaQuestion: captcha.question,
-            captchaAnswer: captcha.answer,
-            captchaExpiresAt: new Date(Date.now() + AuthService.CAPTCHA_TTL_MS),
-          },
-        });
-        throw new UnauthorizedException('CAPTCHA_REQUIRED');
-      }
-
-      if (!captchaAnswer || captchaAnswer.trim() !== security.captchaAnswer) {
-        const failure = await this.registerFailedLogin(normalizedEmail);
-        if (failure.locked) {
-          throw new UnauthorizedException('Account is locked after 10 failed attempts');
-        }
-        throw new UnauthorizedException('Invalid captcha answer');
-      }
-    }
-
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const clientId = this.config.get<string>('keycloak.adminClientId');
 
@@ -653,11 +687,16 @@ export class AuthService {
       : { hasOtp: false, required: false, requiredBy: [] };
     const code = totp?.replace(/\s+/g, '') || undefined;
     if (mfaState.hasOtp && !code) {
-      // Asked before the grant so the missing code is not counted as a failed sign-in.
+      // Asked before the grant so the missing code is not counted as a failed sign-in,
+      // and before the challenge so a single-use challenge is not spent on this step.
       throw new UnauthorizedException({
         code: 'MFA_REQUIRED',
         message: 'Enter the 6-digit code from your authenticator app.',
       });
+    }
+
+    if (security.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
+      await this.assertLoginChallenge(normalizedEmail, security, captchaAnswer, turnstileToken, meta?.ipAddress);
     }
 
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
