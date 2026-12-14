@@ -166,7 +166,7 @@ jobs:
               -t ghcr.io/$OWNER/basefyio-ui:$SHA \
               --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="$STRIPE_PK" \
               --build-arg NEXT_PUBLIC_RELEASE_STAGE="${RELEASE_STAGE_VALUE:-beta}" \
-              apps/admin-ui
+              -f apps/admin-ui/Dockerfile .
             docker tag ghcr.io/$OWNER/basefyio-ui:$SHA ghcr.io/$OWNER/basefyio-ui:latest
 
             echo "=== Building Website ==="
