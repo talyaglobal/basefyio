@@ -6,6 +6,7 @@ import { EdgeFunctionsController } from './edge-functions.controller';
 import { FunctionSecretsController } from './function-secrets.controller';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { EdgeFunctionsService } from './edge-functions.service';
+import { EdgeFunctionsCleanupService } from './edge-functions-cleanup.service';
 import { FunctionSecretsService } from './function-secrets.service';
 import { FUNCTION_RUNTIME, NullFunctionRuntime } from './function-runtime';
 
@@ -20,10 +21,12 @@ import { FUNCTION_RUNTIME, NullFunctionRuntime } from './function-runtime';
   providers: [
     EdgeFunctionsGatesService,
     EdgeFunctionsService,
+    EdgeFunctionsCleanupService,
     FunctionSecretsService,
     // Stage 2 adds the router driver, chosen when EDGE_RUNTIME_URL is set.
     { provide: FUNCTION_RUNTIME, useClass: NullFunctionRuntime },
   ],
-  exports: [EdgeFunctionsGatesService],
+  // The cleanup is what the project teardown calls; it never touches the tables itself.
+  exports: [EdgeFunctionsGatesService, EdgeFunctionsCleanupService],
 })
 export class EdgeFunctionsModule {}

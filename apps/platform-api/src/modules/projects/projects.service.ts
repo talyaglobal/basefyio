@@ -25,6 +25,7 @@ import { hostname } from 'os';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
+import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
 import { QuotaService, QuotaExceededException } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
 import { buildProjectResources, type ProjectResources } from './project-resources';
@@ -216,6 +217,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     @Optional() private readonly bootTasks?: BootTaskService,
     @Optional() private readonly storage?: StorageService,
     @Optional() private readonly s3Keys?: S3KeysService,
+    @Optional() private readonly edgeFunctionsCleanup?: EdgeFunctionsCleanupService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
@@ -3353,6 +3355,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     await this.dropDatabaseUser(project.dbUser).catch(() => {});
     await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
 
+    await this.removeFunctionsData(project.id);
+
     // Read before the delete: the activity rows cascade away with the project.
     const reason = await lastTrashReason(this.prisma, project.id);
     await this.prisma.project.delete({ where: { id: project.id } });
@@ -3378,6 +3382,15 @@ export class ProjectsService implements OnApplicationBootstrap {
    * those rows must still delete the realm under its real (stripped) name,
    * otherwise the disabled realm leaks in Keycloak forever.
    */
+  /**
+   * Functions rows (secrets, functions, versions) have no foreign key to the project and their
+   * artefacts live in a platform bucket: remove them before the project row. Throws on failure, so
+   * the project stays in the trash and the hourly purge retries.
+   */
+  private async removeFunctionsData(projectId: string): Promise<void> {
+    await this.edgeFunctionsCleanup?.removeProjectData(projectId);
+  }
+
   private async deleteProjectRealm(realmName: string): Promise<void> {
     const candidates = [...new Set([realmName, realmName.replace(/(_del\d+)+$/, '')])];
     for (const name of candidates) {
@@ -3413,6 +3426,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     await this.dropDatabase(project.dbName).catch(() => {});
     await this.dropDatabaseUser(project.dbUser).catch(() => {});
     await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+    await this.removeFunctionsData(id);
 
     await this.prisma.project.delete({ where: { id } });
 
@@ -3453,6 +3467,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         await this.dropDatabase(project.dbName).catch(() => {});
         await this.dropDatabaseUser(project.dbUser).catch(() => {});
         await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+        await this.removeFunctionsData(project.id);
 
         const reason = await lastTrashReason(this.prisma, project.id);
         await this.prisma.project.delete({ where: { id: project.id } });
