@@ -1,7 +1,10 @@
 import type { Config } from "tailwindcss";
 import typography from "@tailwindcss/typography";
+import uiPreset from "@basefyio/ui/tailwind-preset";
 
 const config: Config = {
+  // Adds the basefyio token names (new names only; nothing below is overridden).
+  presets: [uiPreset],
   darkMode: ["class"],
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",

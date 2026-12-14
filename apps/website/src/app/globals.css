@@ -1,3 +1,7 @@
+/* basefyio tokens and base styles, scoped to .bf-scope: no effect outside it. */
+@import "@basefyio/ui/tokens-scoped.css";
+@import "@basefyio/ui/base.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
