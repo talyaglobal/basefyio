@@ -81,6 +81,47 @@ class HttpLayer {
     throw errorFromResponse(response);
   }
 
+  /// A raw send path for modules that need the answer as it is (Functions): any body, no throw on a
+  /// non-2xx status, the body not read yet. It returns when the response headers arrive; [timeout]
+  /// covers that wait only. `apikey` is always the project key and cannot be overridden; an explicit
+  /// `Authorization` in [extraHeaders] wins over the session token. A transport failure or a timeout
+  /// is thrown as the original error ([TimeoutException] included) for the caller to classify.
+  Future<http.StreamedResponse> sendRaw(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    List<int>? bodyBytes,
+    String? contentType,
+    Map<String, String>? extraHeaders,
+    Duration? timeout,
+  }) async {
+    var uri = Uri.parse('$baseUrl$path');
+    if (query != null && query.isNotEmpty) {
+      uri = uri.replace(queryParameters: query);
+    }
+    final request = http.Request(method, uri);
+    request.headers.addAll(headers);
+    if (bodyBytes != null) {
+      if (contentType != null) request.headers['Content-Type'] = contentType;
+      request.bodyBytes = bodyBytes;
+    }
+    var callerAuth = false;
+    extraHeaders?.forEach((name, value) {
+      final lower = name.toLowerCase();
+      if (lower == 'apikey') return;
+      if (lower == 'authorization') callerAuth = true;
+      request.headers[name] = value;
+    });
+    request.headers['apikey'] = apiKey;
+    if (!callerAuth) {
+      final token = await tokenProvider();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    return client.send(request).timeout(timeout ?? this.timeout);
+  }
+
   /// Send a request and decode the JSON body (null when there is none).
   Future<Object?> json(String method, String path,
       {Map<String, String>? query,

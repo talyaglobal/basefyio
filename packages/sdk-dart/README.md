@@ -1,6 +1,6 @@
 # basefyio for Dart and Flutter
 
-A client for one basefyio project: table queries, end-user sign-in and file storage. Works in Dart and in Flutter on every platform, the web included (it uses `package:http` and no `dart:io`).
+A client for one basefyio project: table queries, end-user sign-in and file storage and Functions. Works in Dart and in Flutter on every platform, the web included (it uses `package:http` and no `dart:io`).
 
 ```yaml
 dependencies:
@@ -34,6 +34,35 @@ await bf.auth.signIn('ada@example.com', 'a long password');
 // Storage
 await bf.storage.from('avatars').upload('me/photo.png', bytes, contentType: 'image/png');
 ```
+
+## Functions
+
+Call a project's Functions with `bf.functions`. It needs no `projectId`, and it needs Functions to be enabled for the project (the feature is rolling out, so a project without it answers with a `functions_disabled` relay error).
+
+```dart
+try {
+  final res = await bf.functions.invoke('send-welcome', body: {'userId': 'u1'});
+  print(res.status);
+  print(res.data); // decoded JSON for application/json, a String for text/*, bytes otherwise
+} on FunctionsException catch (e) {
+  switch (e.kind) {
+    case FunctionsErrorKind.relay: // the platform answered, not the function
+      print('platform error ${e.code}: ${e.message}');
+    case FunctionsErrorKind.http: // the function's own non-2xx answer, body intact
+      print('function said ${e.status}: ${e.response!.text}');
+    case FunctionsErrorKind.transport: // no answer: network failure or timeout
+      print('no answer: ${e.message}');
+  }
+}
+
+// Read a streamed answer (for example server-sent events) as it arrives
+final stream = await bf.functions.invokeStream('chat', body: {'prompt': 'hi'});
+await for (final chunk in stream.stream) {
+  print(utf8.decode(chunk));
+}
+```
+
+`body` is sent as JSON for a map, a list or an encodable value, as `text/plain` for a `String`, and as `application/octet-stream` for bytes (`List<int>`); no body means no `Content-Type`. Pass `method:`, `query:`, `headers:` and `timeout:` (default 150 s) as needed. A `Content-Type` or `Authorization` you pass wins over the inferred one; `apikey` cannot be overridden. Calls are never retried.
 
 ## Errors
 
