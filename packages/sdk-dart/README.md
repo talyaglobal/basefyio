@@ -37,7 +37,7 @@ await bf.storage.from('avatars').upload('me/photo.png', bytes, contentType: 'ima
 
 ## Functions
 
-Call a project's Functions with `bf.functions`. It needs no `projectId`, and it needs Functions to be enabled for the project (the feature is rolling out, so a project without it answers with a `functions_disabled` relay error).
+Call a project's Functions with `bf.functions`. It needs no `projectId`, and Functions is not available on projects yet; this client API ships ahead of it. Until the gateway is live, a call fails with the API's ordinary 404 (kind `http`).
 
 ```dart
 try {
@@ -62,7 +62,7 @@ await for (final chunk in stream.stream) {
 }
 ```
 
-`body` is sent as JSON for a map, a list or an encodable value, as `text/plain` for a `String`, and as `application/octet-stream` for bytes (`List<int>`); no body means no `Content-Type`. Pass `method:`, `query:`, `headers:` and `timeout:` (default 150 s) as needed. A `Content-Type` or `Authorization` you pass wins over the inferred one; `apikey` cannot be overridden. Calls are never retried.
+`body` is sent as JSON for a map, a list or an encodable value, as `text/plain` for a `String`, and as `application/octet-stream` for typed byte data (`Uint8List` and other `TypedData`); any other list, `[1, 2, 3]` included, is JSON; no body means no `Content-Type`. Pass `method:`, `query:`, `headers:` and `timeout:` (default 150 s) as needed. A `Content-Type` or `Authorization` you pass wins over the inferred one; `apikey` cannot be overridden. Calls are never retried.
 
 ## Errors
 

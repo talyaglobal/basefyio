@@ -84,7 +84,7 @@ class HttpLayer {
   /// A raw send path for modules that need the answer as it is (Functions): any body, no throw on a
   /// non-2xx status, the body not read yet. It returns when the response headers arrive; [timeout]
   /// covers that wait only. `apikey` is always the project key and cannot be overridden; an explicit
-  /// `Authorization` in [extraHeaders] wins over the session token. A transport failure or a timeout
+  /// non-blank `Authorization` in [extraHeaders] wins over the session token (a blank one is ignored). A transport failure or a timeout
   /// is thrown as the original error ([TimeoutException] included) for the caller to classify.
   Future<http.StreamedResponse> sendRaw(
     String method,
@@ -104,12 +104,19 @@ class HttpLayer {
     if (bodyBytes != null) {
       if (contentType != null) request.headers['Content-Type'] = contentType;
       request.bodyBytes = bodyBytes;
+    } else {
+      // No body, no Content-Type, even a client-wide one. One set on the call itself is sent below.
+      request.headers.remove('content-type');
     }
     var callerAuth = false;
     extraHeaders?.forEach((name, value) {
       final lower = name.toLowerCase();
       if (lower == 'apikey') return;
-      if (lower == 'authorization') callerAuth = true;
+      if (lower == 'authorization') {
+        // An empty or blank value is ignored: the session token is sent as usual.
+        if (value.trim().isEmpty) return;
+        callerAuth = true;
+      }
       request.headers[name] = value;
     });
     request.headers['apikey'] = apiKey;

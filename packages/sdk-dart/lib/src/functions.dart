@@ -95,10 +95,17 @@ class FunctionsClient {
 
   /// Call a function and read the whole answer.
   ///
-  /// [name] may carry a sub-path (`hello/world`). [body]: null sends no body; a `List<int>` (bytes)
+  /// [name] may carry a sub-path (`hello/world`). [body]: null sends no body (and no `Content-Type`,
+  /// even a client-wide one); typed byte data ([Uint8List] and other [TypedData], or a [ByteBuffer])
   /// is sent as `application/octet-stream`; a [String] as `text/plain; charset=utf-8`; anything else
-  /// is JSON-encoded. A `Content-Type` in [headers] wins over the inferred one. [timeout] covers the
-  /// whole call and defaults to 150 s. Throws [FunctionsException] on a non-2xx answer or no answer,
+  /// is JSON-encoded, including every other [List] (`[1, 2, 3]` is a JSON array, not bytes). A
+  /// `Content-Type` in [headers] wins over the inferred one and is sent even without a body. An
+  /// empty or blank `Authorization` in [headers] is ignored.
+  ///
+  /// [timeout] covers the whole call and defaults to 150 s. Limit: on a timeout the call fails with a
+  /// transport [FunctionsException], but the underlying request keeps running until the server ends
+  /// it, because the `package:http` range this package supports (`^1.2.0`) cannot abort a request
+  /// (abortable requests need 1.5.0, which needs Dart 3.4). Throws [FunctionsException] on a non-2xx answer or no answer,
   /// and [ArgumentError] for a malformed [name] or an unsupported [method].
   Future<FunctionResponse> invoke(
     String name, {
@@ -172,8 +179,13 @@ class FunctionsClient {
     }
     List<int>? bytes;
     String? contentType;
-    if (body is List<int>) {
-      bytes = body;
+    if (body is TypedData || body is ByteBuffer) {
+      final view = body is ByteBuffer
+          ? body.asUint8List()
+          : (body as TypedData)
+              .buffer
+              .asUint8List(body.offsetInBytes, body.lengthInBytes);
+      bytes = view;
       contentType = 'application/octet-stream';
     } else if (body is String) {
       bytes = utf8.encode(body);
@@ -231,9 +243,8 @@ class FunctionsClient {
         if (body is Map) {
           final m = body['message'] ?? body['error'];
           if (m != null && '$m'.isNotEmpty) message = '$m';
-          if (body['code'] != null && '${body['code']}'.isNotEmpty) {
-            code = '${body['code']}';
-          }
+          final c = body['code']; // missing or null: no code (never "null")
+          if (c != null && '$c'.isNotEmpty) code = '$c';
           if (body['details'] != null && '${body['details']}'.isNotEmpty) {
             details = '${body['details']}';
           }

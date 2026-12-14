@@ -479,6 +479,164 @@ void main() {
       await controller.close();
     });
   });
+
+  group('contract clarifications', () {
+    test('only typed byte data is octet-stream; every other list is JSON',
+        () async {
+      final seen = Seen();
+      final bf = client(seen, (_) async => ok());
+      await bf.functions.invoke('f', body: [1, 2, 3]);
+      expect(seen.last.headers['content-type'], startsWith('application/json'));
+      expect(jsonDecode(seen.last.body), [1, 2, 3]);
+      await bf.functions.invoke('f', body: <int>[]);
+      expect(seen.last.headers['content-type'], startsWith('application/json'));
+      expect(seen.last.body, '[]');
+      await bf.functions.invoke('f', body: Uint8List.fromList([1, 2, 3]));
+      expect(seen.last.headers['content-type'], 'application/octet-stream');
+      expect(seen.last.bodyBytes, [1, 2, 3]);
+      await bf.functions.invoke('f', body: Int32List.fromList([1, 2]));
+      expect(seen.last.headers['content-type'], 'application/octet-stream');
+      expect(seen.last.bodyBytes, [1, 0, 0, 0, 2, 0, 0, 0]);
+      await bf.functions.invoke('f', body: Uint8List.fromList([9]).buffer);
+      expect(seen.last.headers['content-type'], 'application/octet-stream');
+      expect(seen.last.bodyBytes, [9]);
+      // A view into a larger buffer sends only the view.
+      final big = Uint8List.fromList([0, 1, 2, 3, 4]);
+      await bf.functions.invoke('f', body: Uint8List.sublistView(big, 1, 4));
+      expect(seen.last.bodyBytes, [1, 2, 3]);
+    });
+
+    BasefyioClient withClientContentType(Seen seen) => BasefyioClient(
+          url: 'https://example.test',
+          key: 'anon-key',
+          headers: {'Content-Type': 'application/json'},
+          httpClient: MockClient((req) async {
+            seen.requests.add(req);
+            return ok();
+          }),
+        );
+
+    test('no body sends no Content-Type even with a client-wide one', () async {
+      final seen = Seen();
+      final bf = withClientContentType(seen);
+      await bf.functions.invoke('f');
+      expect(seen.last.headers.containsKey('content-type'), isFalse);
+      await bf.functions.invoke('f', method: 'GET');
+      expect(seen.last.headers.containsKey('content-type'), isFalse);
+    });
+
+    test('a Content-Type on the call is sent even without a body', () async {
+      final seen = Seen();
+      final bf = withClientContentType(seen);
+      await bf.functions.invoke('f', headers: {'Content-Type': 'text/x-a'});
+      expect(seen.last.headers['content-type'], 'text/x-a');
+    });
+
+    for (final blank in ['', '   ']) {
+      test('a blank per-call Authorization ("$blank") is ignored, signed in',
+          () async {
+        final seen = Seen();
+        final bf = client(seen, (_) async => ok());
+        bf.auth.setAccessToken('user-token');
+        await bf.functions.invoke('f', headers: {'Authorization': blank});
+        expect(seen.last.headers['authorization'], 'Bearer user-token');
+      });
+
+      test('a blank per-call Authorization ("$blank") is ignored, signed out',
+          () async {
+        final seen = Seen();
+        final bf = client(seen, (_) async => ok());
+        await bf.functions.invoke('f', headers: {'authorization': blank});
+        expect(seen.last.headers.containsKey('authorization'), isFalse);
+      });
+    }
+
+    http.Response relay(String body) => http.Response(body, 400, headers: {
+          'x-bf-relay-error': 'true',
+          'content-type': 'application/json'
+        });
+
+    test('a missing or null relay code is null, never "null"', () async {
+      for (final body in [
+        '{"message":"m"}',
+        '{"code":null,"message":"m"}',
+      ]) {
+        final bf = client(Seen(), (_) async => relay(body));
+        final e = await failure(bf.functions.invoke('f'));
+        expect(e.kind, FunctionsErrorKind.relay);
+        expect(e.code, isNull);
+        expect(e.message, 'm');
+      }
+    });
+
+    test('a numeric relay code becomes its string form', () async {
+      final bf =
+          client(Seen(), (_) async => relay('{"code":4291,"message":"slow"}'));
+      final e = await failure(bf.functions.invoke('f'));
+      expect(e.code, '4291');
+    });
+
+    http.StreamedResponse sse(Stream<List<int>> body) =>
+        http.StreamedResponse(body, 200,
+            headers: {'content-type': 'text/event-stream'});
+
+    test('chunks without a line feed arrive one by one', () async {
+      final controller = StreamController<List<int>>();
+      final bf = BasefyioClient(
+        url: 'https://example.test',
+        key: 'anon-key',
+        httpClient:
+            MockClient.streaming((req, _) async => sse(controller.stream)),
+      );
+      final r = await bf.functions.invokeStream('f');
+      final got = <String>[];
+      final sub = r.stream.listen((c) => got.add(utf8.decode(c)));
+      for (final piece in ['Hel', 'lo', ' wor', 'ld']) {
+        controller.add(utf8.encode(piece));
+        await Future<void>.delayed(Duration.zero);
+        expect(got.last, piece);
+      }
+      expect(got, ['Hel', 'lo', ' wor', 'ld']);
+      final done = sub.asFuture<void>();
+      await controller.close();
+      await done;
+    });
+
+    test('a stream that fails mid-way raises a transport error, not an end',
+        () async {
+      final controller = StreamController<List<int>>();
+      final bf = BasefyioClient(
+        url: 'https://example.test',
+        key: 'anon-key',
+        httpClient:
+            MockClient.streaming((req, _) async => sse(controller.stream)),
+      );
+      final r = await bf.functions.invokeStream('f');
+      final got = <String>[];
+      final errors = <Object>[];
+      var ended = false;
+      final finished = Completer<void>();
+      r.stream.listen((c) => got.add(utf8.decode(c)), onError: errors.add,
+          onDone: () {
+        ended = true;
+        finished.complete();
+      });
+      controller.add(utf8.encode('one'));
+      await Future<void>.delayed(Duration.zero);
+      controller.addError(http.ClientException('connection lost'));
+      await Future<void>.delayed(Duration.zero);
+      expect(got, ['one']);
+      expect(errors, hasLength(1));
+      expect(errors.single, isA<FunctionsException>());
+      expect((errors.single as FunctionsException).kind,
+          FunctionsErrorKind.transport);
+      await controller.close();
+      await finished.future;
+      expect(ended, isTrue);
+      // The error arrived before the end: the stream did not simply finish.
+      expect(errors, isNotEmpty);
+    });
+  });
 }
 
 class _Point {
