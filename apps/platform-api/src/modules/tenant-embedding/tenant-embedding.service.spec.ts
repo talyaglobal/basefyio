@@ -819,3 +819,133 @@ describe('TenantEmbeddingService platform-key plan gate (shared with Data Engine
     expect(embeddingsCreate).not.toHaveBeenCalled();
   });
 });
+
+describe('TenantEmbeddingService project endpoints and the platform keys', () => {
+  const platformKeys = {
+    'openai.apiKey': 'sk-platform',
+    'embedding.cohere.apiKey': 'co-platform',
+    'embedding.openrouter.apiKey': 'or-platform',
+    'embedding.google.apiKey': 'g-platform',
+    'embedding.voyage.apiKey': 'v-platform',
+    'embedding.mistral.apiKey': 'm-platform',
+    'embedding.ollama.apiKey': 'ol-platform',
+    'embedding.ollama.baseUrl': 'https://ollama.platform.example',
+  };
+  const PLATFORM_KEY_VALUES = ['sk-platform', 'co-platform', 'or-platform', 'g-platform', 'v-platform', 'm-platform', 'ol-platform'];
+  const ENDPOINT = 'https://gw.customer.example/v1';
+
+  /** Nothing that left the process (fetch or the OpenAI client) carried a platform key. */
+  const expectNoPlatformKeySent = () => {
+    const sent = JSON.stringify([fetchMock.mock.calls, (OpenAI as unknown as jest.Mock).mock.calls]);
+    for (const key of PLATFORM_KEY_VALUES) expect(sent).not.toContain(key);
+  };
+
+  beforeEach(() => {
+    (OpenAI as unknown as jest.Mock).mockClear();
+    poolQuery.mockImplementation(storeWith({ vectors: 0 }));
+  });
+
+  it.each(['openai', 'openrouter', 'mistral', 'voyage', 'cohere', 'google'] as const)(
+    'setProvider refuses a %s endpoint without a key before any request',
+    async (provider) => {
+      const svc = service({}, { config: platformKeys });
+      const err = await svc.setProvider('p1', { provider, baseUrl: ENDPOINT }).catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.message).toMatch(/custom endpoint needs its own API key/i);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(embeddingsCreate).not.toHaveBeenCalled();
+      expect(OpenAI).not.toHaveBeenCalled();
+      expect(svc.prismaMock.project.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it('setProvider does not reuse a stored key of another vendor for a project endpoint', async () => {
+    const svc = service({ embeddingApiKey: 'sk-old' }, { config: platformKeys });
+    const err = await svc.setProvider('p1', { provider: 'cohere', baseUrl: ENDPOINT }).catch((e) => e);
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect(err.message).toMatch(/custom endpoint needs its own API key/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('setProvider probes a project endpoint with the key sent in the same request', async () => {
+    const svc = service({}, { config: platformKeys });
+    const probe = jest.spyOn(svc.providersMock, 'probe').mockResolvedValue({ dimensions: 1536, model: 'm' });
+    await svc.setProvider('p1', { provider: 'mistral', baseUrl: ENDPOINT, apiKey: 'm-own' });
+    expect(probe.mock.calls[0][0].config).toMatchObject({ baseUrl: ENDPOINT, apiKey: 'm-own' });
+    expect(probe.mock.calls[0][0].keySource).toBe('project');
+  });
+
+  it('setProvider keeps the stored key of the same vendor for a project endpoint', async () => {
+    const svc = service({ embeddingProvider: 'cohere', embeddingApiKey: 'co-own' }, { config: platformKeys });
+    const probe = jest.spyOn(svc.providersMock, 'probe').mockResolvedValue({ dimensions: 1536, model: 'm' });
+    await svc.setProvider('p1', { provider: 'cohere', baseUrl: ENDPOINT });
+    expect(probe.mock.calls[0][0].config).toMatchObject({ baseUrl: ENDPOINT, apiKey: 'co-own' });
+  });
+
+  it('setProvider lets Ollama use a project endpoint without a key, and sends no key there', async () => {
+    fetchMock.mockResolvedValue(ollamaResponse(1, 768));
+    const svc = service({}, { config: platformKeys });
+    await svc.setProvider('p1', { provider: 'ollama', baseUrl: 'https://ollama.customer.example' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://ollama.customer.example/api/embed');
+    const headers = (fetchMock.mock.calls[0][1]?.headers ?? {}) as Record<string, string>;
+    expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain('authorization');
+    expectNoPlatformKeySent();
+  });
+
+  it.each(['cohere', 'mistral', 'google', 'voyage'] as const)(
+    'a stored %s endpoint without a key fails with the missing-key error and sends nothing',
+    async (provider) => {
+      poolQuery.mockResolvedValue({ rows: [] });
+      const svc = service({ embeddingProvider: provider, embeddingBaseUrl: ENDPOINT }, { config: platformKeys });
+      for (const call of [
+        () => svc.storeBatch('p1', [{ content: 'a' }]),
+        () => svc.search('p1', { query: 'a' }),
+      ]) {
+        const err = await call().catch((e) => e);
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect(err.message).toMatch(/API key configured/);
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+      expectNoPlatformKeySent();
+    },
+  );
+
+  it('a stored OpenAI endpoint without a key never builds a client with the platform key', async () => {
+    poolQuery.mockResolvedValue({ rows: [] });
+    embeddingsCreate.mockResolvedValue(embedResponse(1));
+    const svc = service({ embeddingProvider: 'openai', embeddingBaseUrl: ENDPOINT }, { config: platformKeys });
+    const err = await svc.search('p1', { query: 'a' }).catch((e) => e);
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect(embeddingsCreate).not.toHaveBeenCalled();
+    expectNoPlatformKeySent();
+  });
+
+  it('status and disclosure of a stored endpoint without a key report no key and send nothing', async () => {
+    const svc = service({ embeddingProvider: 'cohere', embeddingBaseUrl: ENDPOINT }, { config: platformKeys });
+    const status = await svc.getStatus('p1');
+    expect(status).toMatchObject({ keySource: 'none', hasApiKey: false, dimensions: null });
+    const d = await svc.getDisclosure('p1');
+    expect(d.status).toBe('no_api_key');
+    expect(d.provider.keySource).toBe('none');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expectNoPlatformKeySent();
+  });
+
+  it('a stored Ollama endpoint embeds without the platform Ollama key', async () => {
+    poolQuery.mockResolvedValue({ rows: [] });
+    fetchMock.mockResolvedValue(ollamaResponse(1, 1536));
+    const svc = service(
+      { embeddingProvider: 'ollama', embeddingBaseUrl: 'https://ollama.customer.example' },
+      { config: platformKeys },
+    );
+    await svc.search('p1', { query: 'a' });
+    expect(fetchMock).toHaveBeenCalled();
+    for (const [url, init] of fetchMock.mock.calls) {
+      expect(String(url)).toMatch(/^https:\/\/ollama\.customer\.example\//);
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      expect(Object.keys(headers).map((h) => h.toLowerCase())).not.toContain('authorization');
+    }
+    expectNoPlatformKeySent();
+  });
+});
