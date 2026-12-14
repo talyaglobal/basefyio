@@ -15,10 +15,11 @@ on:
 
 jobs:
   macos:
-    name: macOS (Swift 6 toolchain)
-    # macos-15 is the newest image family that ships Xcode 16 (Swift 6). macOS is the platform where
-    # URLSession.bytes(for:) exists, so the streaming tests run for real here.
-    runs-on: macos-15
+    name: macOS (current toolchain)
+    # macOS is the platform the package ships for: this job runs the suite against Apple's Foundation and
+    # URLSession. macos-latest, not a pinned image: GitHub retires macOS images about once a year and a
+    # retired label cancels the job before it starts.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain

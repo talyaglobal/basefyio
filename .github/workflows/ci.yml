@@ -209,9 +209,10 @@ jobs:
 
   test-sdk-swift:
     name: Swift SDK — build and tests
-    # macOS, not Linux: the streaming client uses URLSession.bytes(for:), which swift-corelibs-foundation
-    # does not provide, so on Linux the streaming tests would exercise a one-chunk fallback instead.
-    runs-on: macos-14
+    # macOS is the platform the package ships for: this job runs the suite against Apple's Foundation and
+    # URLSession. macos-latest, not a pinned image: GitHub retires macOS images about once a year and a
+    # retired label cancels the job before it starts (macos-14 did on 2026-12-14).
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: packages/sdk-swift
