@@ -1,3 +1,8 @@
+# Build from the repository root (context "."), like the website and the API:
+#   docker build -f apps/admin-ui/Dockerfile .
+# The dashboard depends on packages/ui through "file:../../packages/ui", and a file
+# outside the build context cannot be copied.
+#
 # The image this release follows (normally :latest pinned by digest, passed by
 # .github/workflows/build-app-images.yml). Its .next/static, which already holds the
 # chunks of the builds before it, is merged into this image so browsers still running
@@ -14,12 +19,20 @@ RUN mkdir -p /app/.next/static
 FROM ${PREVIOUS_IMAGE} AS previous
 
 FROM base AS deps
-COPY package.json package-lock.json* ./
-RUN npm ci || npm install
+# Install exactly what package-lock.json pins (npm ci, no fallback to npm install).
+# The stage mirrors the repo layout so the lockfile's "file:../../packages/ui" entry
+# matches; npm links it, and the link is replaced by a real copy so the next stage does
+# not carry a dangling symlink. packages/ui is plain CSS, JSON and CommonJS: no build step.
+WORKDIR /repo/apps/admin-ui
+COPY packages/ui /repo/packages/ui
+COPY apps/admin-ui/package.json apps/admin-ui/package-lock.json ./
+RUN npm ci \
+  && rm -rf node_modules/@basefyio/ui \
+  && cp -R /repo/packages/ui node_modules/@basefyio/ui
 
 FROM base AS build
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY --from=deps /repo/apps/admin-ui/node_modules ./node_modules
+COPY apps/admin-ui/ .
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 # Which stage the product is in; "beta" shows the badge next to every mark.
@@ -30,6 +43,7 @@ ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ARG BUILD_SHA=
 ENV BUILD_SHA=$BUILD_SHA
 RUN mkdir -p public
+# npm run build runs the prebuild checks (English UI, tours, a11y names, contrast classes) first.
 RUN npm run build
 # Keep the previous releases' hashed assets (last 5 builds or 7 days, whichever is more).
 COPY --from=previous /app/.next/static /tmp/previous-static

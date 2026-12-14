@@ -1,0 +1,16 @@
+{
+  "id": "rest-error-unknown-table",
+  "title": "What a request for a table that does not exist returns",
+  "source": "GET /api/rest/v1/{table}",
+  "expectStatus": 400,
+  "request": {
+    "method": "GET",
+    "path": "/rest/v1/no_such_table",
+    "query": { "select": "*" },
+    "headers": { "apikey": "<anon-key>" }
+  },
+  "display": {
+    "curl": "auto",
+    "basefyio-js": "const { data, error } = await basefyio\n  .from('no_such_table')\n  .select('*');"
+  }
+}

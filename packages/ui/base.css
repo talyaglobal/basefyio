@@ -1,0 +1,66 @@
+/*
+ * basefyio base styles for new work. Everything is under .bf-scope; nothing here is global.
+ * Needs tokens-scoped.css (the variables) and the fonts, either through next/font with
+ * variable: '--font-bf-sans' / '--font-bf-mono', or through fonts.css.
+ */
+
+/*
+ * Every scope paints its own ink and ground. Without this a nested .bf-scope.dark (or a forced
+ * light scope inside a dark page) would switch the variables but keep the colour its parent
+ * resolved, leaving light ink on a light ground.
+ */
+.bf-scope {
+  font-family: var(--font-bf-sans, 'Schibsted Grotesk'), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  font-synthesis: none;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+}
+
+/* Mono: code, commands, paths, keys, IDs. Ligatures off so `!=`, `>=`, `->` stay as typed. */
+.bf-scope :is(code, kbd, samp, pre),
+.bf-scope .font-bf-mono {
+  font-family: var(--font-bf-mono, 'JetBrains Mono'), ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono',
+    monospace;
+  font-variant-ligatures: none;
+}
+
+/* Inline code sits at 0.96em of the surrounding text; code blocks use the named "code" size. */
+.bf-scope :is(code, kbd, samp) {
+  font-size: 0.96em;
+}
+
+.bf-scope pre :is(code, kbd, samp) {
+  font-size: inherit;
+}
+
+/*
+ * Tabular numerals only where digits must line up: numeric table cells (Td numeric, which adds
+ * .tabular-nums) and number inputs. Captions, text cells and prose keep proportional figures.
+ */
+.bf-scope :is(.tabular-nums, input[type='number']) {
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-scope::selection,
+.bf-scope ::selection {
+  background-color: hsl(var(--selected));
+  color: hsl(var(--foreground));
+}
+
+.bf-scope:focus-visible,
+.bf-scope :focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-scope,
+  .bf-scope *,
+  .bf-scope *::before,
+  .bf-scope *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

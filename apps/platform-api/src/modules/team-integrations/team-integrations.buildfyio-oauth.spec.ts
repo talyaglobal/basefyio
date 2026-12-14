@@ -80,7 +80,9 @@ describe('Buildfyio OAuth: connect-url', () => {
     // The state is sealed: no team id, user id or verifier readable in it.
     const stateText = Buffer.from(q.state, 'base64url').toString('utf8');
     expect(isEncrypted(stateText)).toBe(true);
-    expect(stateText).not.toContain('t1');
+    // Quoted, as the ids would stand in readable JSON: a bare 't1' can turn up by chance in the ciphertext.
+    expect(stateText).not.toContain('"t1"');
+    expect(stateText).not.toContain('"u1"');
     expect(url.toString()).not.toContain('verifier');
   });
 

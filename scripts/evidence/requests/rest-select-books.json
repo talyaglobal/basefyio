@@ -1,0 +1,15 @@
+{
+  "id": "rest-select-books",
+  "title": "Read the first three books",
+  "source": "GET /api/rest/v1/{table}",
+  "request": {
+    "method": "GET",
+    "path": "/rest/v1/books",
+    "query": { "select": "id,title,genre,price_cents", "order": "id.asc", "limit": "3" },
+    "headers": { "apikey": "<anon-key>" }
+  },
+  "display": {
+    "curl": "auto",
+    "basefyio-js": "const { data, error } = await basefyio\n  .from('books')\n  .select('id, title, genre, price_cents')\n  .order('id')\n  .limit(3);"
+  }
+}

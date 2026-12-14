@@ -1,0 +1,136 @@
+# Evidence pipeline
+
+The site and the docs never show product output that a person typed by hand. Every response
+shown next to a code sample is recorded from a real request, and every dashboard screenshot is
+captured by a script. Nothing under `apps/website/content/evidence/` is edited by hand: a
+change there is made by changing a request definition and recording again.
+
+## Add a request definition
+
+One JSON file per example in `scripts/evidence/requests/`, named `<id>.json`:
+
+```json
+{
+  "id": "rest-select-books",
+  "title": "Read the first three books",
+  "source": "GET /api/rest/v1/{table}",
+  "expectStatus": 200,
+  "mutates": false,
+  "request": {
+    "method": "GET",
+    "path": "/rest/v1/books",
+    "query": { "select": "id,title", "limit": "3" },
+    "headers": { "apikey": "<anon-key>" },
+    "body": null
+  },
+  "display": {
+    "curl": "auto",
+    "basefyio-js": "const { data } = await basefyio.from('books').select('id, title').limit(3);"
+  }
+}
+```
+
+- `path` is relative to `<project-url>`, which is the API base (`https://api.basefyio.com/api`).
+- Placeholders in headers, query and body: `<anon-key>`, `<service-key>`, `<user-jwt>`. They
+  are replaced by the real value when the request is sent, and never in what readers see.
+- `display.curl: "auto"` builds the curl command from the request. `display.basefyio-js` is code
+  you write; it is shown with the response, so keep it equal to what the request does.
+- `expectStatus` defaults to "any 2xx". Set it for an error example (for instance 400 for an
+  unknown table). A response with another status is never written.
+- A request that is not GET or HEAD, or has `"mutates": true`, runs only with `--allow-writes`
+  and only against the seeded demo project.
+
+## Record
+
+Run from the repository root, with Node 20 or newer and no installs:
+
+```bash
+export BASEFYIO_API_URL=https://api.basefyio.com      # origin; "/api" is added
+export BASEFYIO_ANON_KEY=...                           # the demo project's anon key
+export BASEFYIO_PROJECT_ID=...                         # optional; redacted wherever it shows up
+export BASEFYIO_SERVICE_KEY=...                        # only for definitions using <service-key>
+export BASEFYIO_USER_JWT=...                           # only for definitions using <user-jwt>
+export BASEFYIO_EVIDENCE_REDACT=value1,value2          # optional extra values to scrub
+
+node scripts/evidence/record.mjs                       # all definitions
+node scripts/evidence/record.mjs --only rest-select-books
+node scripts/evidence/record.mjs --dry-run             # sends, prints, writes nothing
+node scripts/evidence/record.mjs --check               # see below
+```
+
+Other options: `--requests <dir>`, `--out <dir>` (defaults: `scripts/evidence/requests`,
+`apps/website/content/evidence`), `--pace <ms>` (pause between requests, default 600),
+`--allow-writes`. Credentials come only from the environment; they are never written to disk,
+logged or echoed. Requests run one after another with a pause, no retries.
+
+Each output file holds: `id`, `title`, `request` and `display` (placeholders only), `response`
+(`status`, allow-listed `headers`, `body`), `recordedAt`, `platformVersion` and
+`platformVersionSource` (read from `GET /api/health`; falls back to
+`apps/platform-api/package.json` and says so), and `source`.
+
+## What is redacted
+
+Headers are an allow-list: `content-type`, `content-range`, `x-max-rows`, `cache-control`,
+`preference-applied`, `retry-after`, `location`. Everything else (`set-cookie`,
+`authorization`, `server`, ...) is dropped.
+
+In headers and body (keys and values), these are replaced:
+
+- every supplied secret, also URL-encoded, JSON-escaped, base64 (all three alignments, so a Basic-auth header is covered) and hex: `<anon-key>`, `<service-key>`, `<user-jwt>`
+- the API URL and host, and the project id: `<project-url>`, `<project-host>`, `<project-id>`
+- JWT-shaped strings (`<jwt>`), platform key shapes (`<api-key>`), connection strings
+- e-mail addresses that are not `@example.com` (become `redacted@example.com`)
+- IP addresses and internal host names (`*.svc`, `*.cluster.local`, `localhost`, old internal names)
+
+Then a last gate scans the finished file. If a secret, a run of 12 or more of its characters,
+or any of the shapes above is still present, the recorder writes nothing and exits 1. It also
+refuses a response above 64 KiB and a status that is not the expected one. A redaction that
+fires is reported by kind and count, never by value: a response that needed redaction usually
+means the demo data is wrong, so fix the data.
+
+## `--check`
+
+Sends every request again and compares it with the stored file: the status and the set of key
+paths of the body must match. Values (ids, timestamps, row counts) may differ. It also fails if
+the stored request or display forms no longer equal the definition. It writes nothing and exits
+1 on any mismatch. `--check` and `--dry-run` never send a mutating request (not GET/HEAD, or
+`"mutates": true`), even with `--allow-writes`: such a definition is reported as `skipped`. Run it in CI or before a release; re-record on purpose when the API changes.
+
+## Screenshots
+
+```bash
+export E2E_BASE_URL=https://app.basefyio.com
+export E2E_EMAIL=... E2E_PASSWORD=...        # the e2e account (see e2e/README.md)
+export E2E_PROJECT_ID=...                    # the seeded demo project (mandatory for the demo project)
+(cd e2e && npm ci && npm run install:browsers)   # once; uses the e2e package's Playwright
+node scripts/evidence/screenshots.mjs --out <folder> [--only tables,sql] [--themes light,dark]
+```
+
+Routes come from `scripts/evidence/screenshot-routes.json`. The script signs in, opens each
+route, and writes `<name>-light.png` and `<name>-dark.png` at 1440x900, device scale factor 2,
+plus `manifest.json` (route, theme, viewport, capturedAt, platform version). Nothing is blurred
+or masked. A page that shows an e-mail address (other than `@example.com`), a key, a JWT, a
+connection string, an IP address (v4 or v6), an internal host name, the run's own project id or API host, or a long token-like string that is not on the allow-list is
+not saved and the run exits 1. The allow-list is a JSON array of exact strings
+(`--allow <file>`) or `EVIDENCE_ALLOW_TEXT` (comma separated). Allow only seeded demo values.
+Note that the project overview shows the project's anon key; capture it only for the demo
+project, and rotate the key if it is ever published.
+
+Seeding the demo project is described in `scripts/evidence/SEEDING.md`.
+
+The page scan reads every frame, open shadow roots and ::before/::after content. A page with a canvas, or a frame from another origin, is refused because its pixels cannot be scanned.
+
+## Tests and known limits
+
+Unit tests (use the file form; the directory form fails on Node 26):
+`node --test scripts/evidence/test/redact.test.mjs`.
+
+- A recorded file is kept as is when a re-record returns an identical document (only `recordedAt`
+  differs). Response headers such as `content-range` and body key order follow the server, so a
+  data change still produces a diff.
+- Besides shapes and the supplied secrets (plain, percent-, base64-, base64url- and hex-encoded,
+  split or reversed), a string value under a key named like a credential (`password`, `secret`,
+  `*token`, `apikey`, `authorization`, `cookie`) is replaced by `<redacted>`.
+- Not covered: a fragment of a key shorter than 12 characters (for example the first 10
+  characters quoted in an error message) is not detected; a closed shadow root cannot be read by
+  the screenshot scan; text in an image is never read. Review new evidence files before commit.

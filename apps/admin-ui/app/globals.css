@@ -1,6 +1,8 @@
 /* app/globals.css — basefyio design system v2
    Drop-in replacement for the :root / .dark blocks. Colors are HSL triplets,
    consumed as hsl(var(--token)) or hsl(var(--token) / <alpha>). */
+/* basefyio tokens scoped to .bf-scope (nothing uses that class yet): no effect outside it. */
+@import "@basefyio/ui/tokens-scoped.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

@@ -140,7 +140,8 @@ jobs:
             file: apps/platform-api/Dockerfile
             build_args: ''
           - name: ui
-            context: apps/admin-ui
+            # Root context: the dashboard depends on packages/ui (file:../../packages/ui).
+            context: .
             file: apps/admin-ui/Dockerfile
             # The publishable key is added in the build step: the secrets
             # context is not available inside strategy.matrix.

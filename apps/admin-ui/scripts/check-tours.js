@@ -10,7 +10,8 @@ const fs = require('fs');
 const path = require('path');
 const ts = require('typescript');
 
-const ROOT = path.resolve(__dirname, '..');
+// CHECK_TOURS_ROOT lets scripts/check-tours.test.mjs run this guard against a fixture tree.
+const ROOT = process.env.CHECK_TOURS_ROOT ? path.resolve(process.env.CHECK_TOURS_ROOT) : path.resolve(__dirname, '..');
 const TOURS = path.join(ROOT, 'lib', 'tours');
 const AREAS = ['chrome', 'workspace', 'project-data', 'project-services'];
 const SOURCE_DIRS = ['app', 'components'];
@@ -58,6 +59,62 @@ function walk(dir, files = []) {
     }
   }
   return files;
+}
+
+/**
+ * Blanks comments (// and block comments) while keeping every newline, so line numbers stay right.
+ * An anchor that exists only inside a comment is not rendered, and must not satisfy a tour step.
+ * String literals are skipped, so "image/*" or "https://x" do not open a comment. A ' or " string
+ * ends at the end of its line, which bounds the damage of an apostrophe in JSX text.
+ */
+/** End index of a regex literal that starts at src[i] === '/', or 0 when this slash is not one. */
+function regexEnd(src, i, outSoFar) {
+  const prev = outSoFar.trimEnd();
+  const last = prev[prev.length - 1];
+  if (last !== undefined && !'(,=:[!&|?{};'.includes(last) && !/(?:^|[^\w$])(?:return|typeof|case)$/.test(prev)) return 0;
+  let j = i + 1;
+  let inClass = false;
+  while (j < src.length && src[j] !== '\n') {
+    if (src[j] === '\\') j += 2;
+    else if (src[j] === '[') (inClass = true), j++;
+    else if (src[j] === ']') (inClass = false), j++;
+    else if (src[j] === '/' && !inClass) return j + 1;
+    else j++;
+  }
+  return 0;
+}
+
+function stripComments(src) {
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  const inStr = new Uint8Array(n + 1); // 1 where the character is inside a string or template literal
+  while (i < n) {
+    const c = src[i];
+    const d = src[i + 1];
+    if (c === '/' && d === '/') {
+      while (i < n && src[i] !== '\n') (out += ' '), i++;
+    } else if (c === '/' && d === '*') {
+      const end = src.indexOf('*/', i + 2);
+      const stop = end === -1 ? n : end + 2;
+      for (; i < stop; i++) out += src[i] === '\n' ? '\n' : ' ';
+    } else if (c === '/' && regexEnd(src, i, out) > 0) {
+      const j = regexEnd(src, i, out);
+      out += src.slice(i, j);
+      inStr.fill(1, i, j);
+      i = j;
+    } else if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1;
+      while (j < n && src[j] !== c && (c === '`' || src[j] !== '\n')) j += src[j] === '\\' ? 2 : 1;
+      out += src.slice(i, j + 1);
+      inStr.fill(1, i, j + 1);
+      i = j + 1;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return { text: out, inStr };
 }
 
 function lineOf(content, index) {
@@ -108,13 +165,14 @@ function addSource(anchor, file, line) {
 
 for (const dir of SOURCE_DIRS) {
   for (const file of walk(path.join(ROOT, dir))) {
-    const content = fs.readFileSync(file, 'utf8');
+    const { text: content, inStr } = stripComments(fs.readFileSync(file, 'utf8'));
     const r = rel(file);
     const found = [];
 
     const attr = /\bdata-tour=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
     let m;
     while ((m = attr.exec(content)) !== null) {
+      if (inStr[m.index]) continue; // data-tour="..." written inside another string is not an attribute
       const line = lineOf(content, m.index);
       if (m[1] !== undefined || m[2] !== undefined) {
         found.push({ anchor: m[1] ?? m[2], line });
@@ -141,6 +199,7 @@ for (const dir of SOURCE_DIRS) {
     const field = /\btourAnchor\s*:\s*["']([^"']+)["']/g;
     let fields = 0;
     while ((m = field.exec(content)) !== null) {
+      if (inStr[m.index]) continue;
       fields += 1;
       found.push({ anchor: m[1], line: lineOf(content, m.index) });
     }
@@ -310,6 +369,14 @@ if (match && typeof match.matchTours === 'function') {
         }
       }
     }
+  }
+}
+
+// ── 3c. Anchors the redesign must keep (plan 4.4), even when no tour uses them yet ──
+const PRESERVED_FILE = path.join(__dirname, 'preserved-anchors.json');
+if (fs.existsSync(PRESERVED_FILE)) {
+  for (const a of JSON.parse(fs.readFileSync(PRESERVED_FILE, 'utf8')).anchors) {
+    if (!sourceAnchors.has(a)) err(`preserved anchor "${a}" (scripts/preserved-anchors.json) is no longer in app/ or components/`);
   }
 }
 

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 // The website keeps an identical copy (checked at the bottom), so testing this one covers
 // both. No static import of the website copy: the admin-ui Docker build type-checks this
-// file with only apps/admin-ui in its context.
+// file with only apps/admin-ui copied into its build stage.
 import * as ui from '../version-skew';
 
 function memoryStorage(initial: Record<string, string> = {}) {

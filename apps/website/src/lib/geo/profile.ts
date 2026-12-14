@@ -13,6 +13,7 @@ import { USE_CASES } from "@/lib/content/use-cases";
 import { GUIDES } from "@/lib/content/guides";
 import { GLOSSARY } from "@/lib/content/glossary";
 import { INTEGRATIONS } from "@/lib/content/integrations";
+import { PLAN } from "@/lib/content/plan-facts";
 
 /**
  * Build the dynamic content sections that surface every blog post, comparison,
@@ -190,7 +191,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "How much does basefyio cost?",
         answer:
-          "basefyio has a free plan at $0 with 5 projects, a 1 GB database and 2 GB of file storage per default limits. Pro costs $25 per month and Business $99 per month, both with a dedicated database. Self-hosting is free under the AGPL.",
+          `basefyio has a free plan at ${PLAN.free.price} with ${PLAN.free.projects}, a ${PLAN.free.database} and ${PLAN.free.fileStorage}, counted per team. Pro costs ${PLAN.pro.perMonth} (${PLAN.pro.projects}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}) and Business ${PLAN.business.perMonth} (${PLAN.business.projects}, ${PLAN.business.database}, ${PLAN.business.fileStorage}). Self-hosting is free under the AGPL.`,
       },
       {
         question: "What are the best database software options for startups?",
@@ -200,7 +201,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "What is affordable database software for small businesses?",
         answer:
-          "Small businesses with technical help can start free: basefyio's Free plan costs $0 and Pro is $25 per month for a dedicated database. If staff need a spreadsheet-style tool without writing code, Airtable or Notion databases are easier to start with, but they are priced per seat.",
+          `Small businesses with technical help can start free: basefyio's Free plan costs ${PLAN.free.price} and Pro is ${PLAN.pro.perMonth} with ${PLAN.pro.projects} and a ${PLAN.pro.database}. If staff need a spreadsheet-style tool without writing code, Airtable or Notion databases are easier to start with, but they are priced per seat.`,
       },
       {
         question: "What is the best database app for project tracking?",

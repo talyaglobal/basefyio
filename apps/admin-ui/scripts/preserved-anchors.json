@@ -1,0 +1,28 @@
+{
+  "_comment": "Anchors that exist in the source but are not (yet) used by a tour. Plan 4.4: the redesign keeps them. Remove an entry only on purpose.",
+  "anchors": [
+    "project-database-tab-schemas",
+    "project-database-tab-columns",
+    "project-database-tab-enums",
+    "project-database-tab-roles",
+    "project-integrations-buildfyio",
+    "project-shell-nav-overview",
+    "project-shell-nav-database",
+    "project-shell-nav-advisors",
+    "project-shell-nav-api-explorer",
+    "project-shell-nav-realtime",
+    "project-shell-nav-backup",
+    "project-shell-nav-branches",
+    "project-shell-nav-integrations",
+    "project-shell-nav-flows",
+    "project-shell-nav-embeddings",
+    "project-shell-nav-settings",
+    "team-integrations-buildfyio",
+    "shell-ai-v2",
+    "project-settings-domains",
+    "project-settings-rest-value-formats",
+    "project-settings-network",
+    "project-settings-ai",
+    "project-integrations-github-migrations"
+  ]
+}

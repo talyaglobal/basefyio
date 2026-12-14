@@ -1,0 +1,43 @@
+{
+  "readAt": "2026-12-14",
+  "source": "https://api.basefyio.com/api/billing/plans",
+  "scope": "Limits apply per team (organization), not per project. Storage is binary gigabytes (1 GB = 1024 MB). A null limit means no limit.",
+  "plans": {
+    "free": {
+      "displayName": "Free",
+      "priceUsdPerMonth": 0,
+      "maxProjects": 2,
+      "maxTeamMembers": 2,
+      "databaseGb": 1,
+      "fileStorageGb": 1,
+      "apiRequestsPerMonth": 50000,
+      "egressGbPerMonth": 1,
+      "monthlyActiveUsers": 50000,
+      "prioritySupport": false
+    },
+    "pro": {
+      "displayName": "Pro",
+      "priceUsdPerMonth": 20,
+      "maxProjects": 10,
+      "maxTeamMembers": 10,
+      "databaseGb": 30,
+      "fileStorageGb": 30,
+      "apiRequestsPerMonth": 1000000,
+      "egressGbPerMonth": 50,
+      "monthlyActiveUsers": 100000,
+      "prioritySupport": false
+    },
+    "business": {
+      "displayName": "Business",
+      "priceUsdPerMonth": 100,
+      "maxProjects": 100,
+      "maxTeamMembers": 100,
+      "databaseGb": 300,
+      "fileStorageGb": 300,
+      "apiRequestsPerMonth": 10000000,
+      "egressGbPerMonth": 500,
+      "monthlyActiveUsers": null,
+      "prioritySupport": true
+    }
+  }
+}

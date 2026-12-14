@@ -52,6 +52,7 @@ const STATIC_ROUTES = [
   "/terms",
   "/kvkk",
   "/cli-connect",
+  "/status",
 ];
 
 const issues = [];

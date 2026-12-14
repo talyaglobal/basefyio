@@ -126,6 +126,32 @@ jobs:
       # The static-history merge the ui and website Dockerfiles run (skew protection).
       - name: Static history merge tests
         run: node --test scripts/merge-static-history.test.mjs
+      # The tour guard itself: a step that loses its anchor (or keeps it only in a comment) must fail.
+      - name: Guided tours check tests
+        run: node --test scripts/check-tours.test.mjs
+
+  # Design guards (docs/ops/design-guards.md). Plain Node scripts that read the tree from the
+  # repository root and need no install, so a broken app install cannot hide them.
+  design-guards:
+    name: Design guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Design lint (strict paths and the ratchet)
+        run: node scripts/design-lint.mjs
+      - name: Design lint tests
+        run: node --test scripts/design-lint.test.mjs
+      # The guided tours check needs the dashboard's typescript package, so it runs with its tests
+      # in the "Admin UI — typecheck" job, which installs the dashboard's dependencies.
+      - name: Evidence redaction tests
+        run: node --test scripts/evidence/test/redact.test.mjs
+      - name: Design token contrast (every text pair)
+        run: node packages/ui/scripts/check-contrast.mjs
+      - name: Design token files are generated from tokens.json
+        run: node packages/ui/scripts/build-tokens.mjs --check
 
   typecheck-website:
     name: Website — typecheck
