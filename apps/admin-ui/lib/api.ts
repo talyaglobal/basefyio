@@ -100,6 +100,9 @@ import type {
   TeamInvite,
   TeamMember,
   TeamVercelStatus,
+  BuildfyioDeployment,
+  BuildfyioIntegration,
+  BuildfyioProjectList,
   UserInfo,
   ManagementTeam,
   ManagementUser,
@@ -2808,6 +2811,40 @@ export const api = {
     syncVercelEnv(projectId: string) {
       return request<{ synced: boolean; created: number; updated: number; keys: string[] }>(
         `/projects/${projectId}/integrations/vercel/sync-env`,
+        { method: 'POST' },
+      );
+    },
+    getBuildfyio(projectId: string) {
+      return request<BuildfyioIntegration>(`/projects/${projectId}/integrations/buildfyio`);
+    },
+    /** `token` omitted: the project's stored token is used (switching project). */
+    connectBuildfyio(projectId: string, data: { token?: string; orgId: string; projectId: string }) {
+      return request<BuildfyioIntegration>(`/projects/${projectId}/integrations/buildfyio`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+    },
+    disconnectBuildfyio(projectId: string) {
+      return request<{ connected: false }>(`/projects/${projectId}/integrations/buildfyio`, {
+        method: 'DELETE',
+      });
+    },
+    /** The token goes in a header, never in the URL; omitted, the stored token is used. */
+    listBuildfyioProjects(projectId: string, opts: { token?: string; orgId?: string } = {}) {
+      const params = new URLSearchParams();
+      if (opts.orgId) params.set('orgId', opts.orgId);
+      const qs = params.toString();
+      return request<BuildfyioProjectList>(
+        `/projects/${projectId}/integrations/buildfyio/projects${qs ? `?${qs}` : ''}`,
+        opts.token ? { headers: { 'X-Buildfyio-Token': opts.token } } : {},
+      );
+    },
+    getBuildfyioDeployments(projectId: string) {
+      return request<BuildfyioDeployment[]>(`/projects/${projectId}/integrations/buildfyio/deployments`);
+    },
+    syncBuildfyioEnv(projectId: string) {
+      return request<{ synced: boolean; created: number; updated: number; keys: string[] }>(
+        `/projects/${projectId}/integrations/buildfyio/sync-env`,
         { method: 'POST' },
       );
     },

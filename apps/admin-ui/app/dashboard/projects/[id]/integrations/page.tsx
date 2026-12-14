@@ -27,6 +27,8 @@ import {
   Link2,
   Settings,
   Upload,
+  Rocket,
+  KeyRound,
 } from 'lucide-react';
 import {
   Dialog,
@@ -37,6 +39,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type {
+  BuildfyioDeployment,
+  BuildfyioIntegration,
+  BuildfyioOrg,
+  BuildfyioProject,
   GitHubIntegration,
   GitHubCommit,
   GitHubRepo,
@@ -72,6 +78,34 @@ function deployStateBadge(state: string) {
     case 'READY': return 'default';
     case 'ERROR': return 'destructive';
     default: return 'secondary';
+  }
+}
+
+function buildfyioStatusColor(status: string) {
+  switch (status) {
+    case 'ready': return 'text-emerald-500';
+    case 'failed': return 'text-red-500';
+    case 'building':
+    case 'deploying': return 'text-amber-500';
+    case 'queued': return 'text-blue-500';
+    case 'cancelled': return 'text-gray-400';
+    default: return 'text-muted-foreground';
+  }
+}
+
+function buildfyioStatusBadge(status: string) {
+  switch (status) {
+    case 'ready': return 'default';
+    case 'failed': return 'destructive';
+    default: return 'secondary';
+  }
+}
+
+function safeHostname(url: string) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
   }
 }
 
@@ -910,6 +944,415 @@ function VercelCard({
   );
 }
 
+// ── Buildfyio Card ───────────────────────────────
+// Project-level API token only: the token is sent once, stored encrypted on the server
+// and never read back.
+
+function BuildfyioCard({ projectId }: { projectId: string }) {
+  const [status, setStatus] = useState<BuildfyioIntegration | null>(null);
+  const [deployments, setDeployments] = useState<BuildfyioDeployment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [connecting, setConnecting] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [changing, setChanging] = useState(false);
+
+  const [token, setToken] = useState('');
+  const [orgs, setOrgs] = useState<BuildfyioOrg[]>([]);
+  const [selectedOrg, setSelectedOrg] = useState('');
+  const [projects, setProjects] = useState<BuildfyioProject[]>([]);
+  const [selectedProject, setSelectedProject] = useState('');
+  const [fetchingProjects, setFetchingProjects] = useState(false);
+  const [listError, setListError] = useState('');
+
+  const [showEnvModal, setShowEnvModal] = useState(false);
+  const [syncingEnv, setSyncingEnv] = useState(false);
+
+  useEffect(() => {
+    loadStatus();
+  }, [projectId]);
+
+  async function loadStatus() {
+    setLoading(true);
+    try {
+      const s = await api.integrations.getBuildfyio(projectId);
+      setStatus(s);
+      if (s.connected) {
+        const d = await api.integrations.getBuildfyioDeployments(projectId);
+        setDeployments(d);
+      }
+    } catch {
+      setStatus({ connected: false });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function resetPicker() {
+    setOrgs([]);
+    setSelectedOrg('');
+    setProjects([]);
+    setSelectedProject('');
+    setListError('');
+  }
+
+  /** Without a typed token (switching project) the server uses the stored one. */
+  async function loadProjects(orgId?: string) {
+    setFetchingProjects(true);
+    setListError('');
+    try {
+      const res = await api.integrations.listBuildfyioProjects(projectId, {
+        token: token.trim() || undefined,
+        orgId,
+      });
+      setOrgs(res.orgs);
+      setSelectedOrg(res.orgId || '');
+      setProjects(res.projects);
+      setSelectedProject('');
+      if (res.orgs.length === 0) setListError('This token has no Buildfyio workspace.');
+    } catch (err: any) {
+      setProjects([]);
+      setListError(err?.message || 'Failed to load Buildfyio projects');
+    } finally {
+      setFetchingProjects(false);
+    }
+  }
+
+  async function handleConnect() {
+    if (!selectedOrg || !selectedProject) return;
+    setConnecting(true);
+    try {
+      await api.integrations.connectBuildfyio(projectId, {
+        token: token.trim() || undefined,
+        orgId: selectedOrg,
+        projectId: selectedProject,
+      });
+      const proj = projects.find((p) => p.id === selectedProject);
+      toast.success(`Connected to ${proj?.name || selectedProject}`);
+      setToken('');
+      resetPicker();
+      setChanging(false);
+      await loadStatus();
+      setShowEnvModal(true);
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  async function handleSyncEnv() {
+    setSyncingEnv(true);
+    try {
+      const result = await api.integrations.syncBuildfyioEnv(projectId);
+      toast.success(
+        `Environment variables synced: ${result.created} created, ${result.updated} updated`,
+      );
+      setShowEnvModal(false);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to sync environment variables');
+    } finally {
+      setSyncingEnv(false);
+    }
+  }
+
+  function handleStartChange() {
+    setChanging(true);
+    setToken('');
+    resetPicker();
+    loadProjects(status?.orgId);
+  }
+
+  async function handleDisconnect() {
+    setDisconnecting(true);
+    try {
+      await api.integrations.disconnectBuildfyio(projectId);
+      setStatus({ connected: false });
+      setDeployments([]);
+      toast.success('Buildfyio disconnected');
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setDisconnecting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="rounded-xl border bg-card p-6">
+        <div className="flex items-center gap-3">
+          <Rocket className="h-5 w-5" />
+          <span className="font-semibold">Buildfyio</span>
+        </div>
+        <div className="mt-4 flex justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border bg-card" data-tour="project-integrations-buildfyio">
+      <div className="flex items-center justify-between p-6 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600">
+            <Rocket className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h2 className="font-semibold">Buildfyio</h2>
+            <p className="text-xs text-muted-foreground">
+              {status?.connected ? (status.projectName || status.projectId) : 'Not connected'}
+            </p>
+          </div>
+        </div>
+        {status?.connected && !changing && (
+          <div className="flex items-center gap-2">
+            {status.dashboardUrl && (
+              <a
+                href={status.dashboardUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ExternalLink className="h-3 w-3" />
+                View
+              </a>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => setShowEnvModal(true)} className="h-8">
+              <Upload className="h-3.5 w-3.5 mr-1" />
+              Sync Env
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleStartChange} className="h-8">
+              <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              Change
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleDisconnect}
+              disabled={disconnecting}
+              className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 h-8"
+            >
+              <Unplug className="h-3.5 w-3.5 mr-1" />
+              {disconnecting ? 'Disconnecting...' : 'Disconnect'}
+            </Button>
+          </div>
+        )}
+        {changing && (
+          <Button variant="ghost" size="sm" onClick={() => setChanging(false)} className="h-8">
+            <ArrowLeft className="h-3.5 w-3.5 mr-1" />
+            Cancel
+          </Button>
+        )}
+      </div>
+
+      <Separator />
+
+      {status?.connected && !changing ? (
+        <div className="p-6 pt-4 space-y-4">
+          {status.gitRepoFullName && (
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-1.5">
+                <Github className="h-3.5 w-3.5" />
+                <span>{status.gitRepoFullName}</span>
+              </div>
+              {status.productionBranch && (
+                <div className="flex items-center gap-1.5">
+                  <GitBranch className="h-3.5 w-3.5" />
+                  <span>{status.productionBranch}</span>
+                </div>
+              )}
+            </div>
+          )}
+          {deployments.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Recent Deployments
+              </p>
+              <div className="space-y-1">
+                {deployments.slice(0, 5).map((d) => (
+                  <a
+                    key={d.id}
+                    href={d.url || undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex items-start gap-3 rounded-lg p-2 -mx-2 transition-colors ${d.url ? 'hover:bg-muted/50 cursor-pointer' : 'cursor-default'}`}
+                  >
+                    <Circle className={`h-3 w-3 mt-1.5 shrink-0 fill-current ${buildfyioStatusColor(d.status)}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm truncate">{d.commitMessage || 'No commit message'}</p>
+                        <Badge variant={buildfyioStatusBadge(d.status) as any} className="text-[10px] h-4 shrink-0">
+                          {d.status}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                        {d.env && <span>{d.env}</span>}
+                        {d.branch && <><span>&middot;</span><span>{d.branch}</span></>}
+                        <span>&middot;</span>
+                        <span>{timeAgo(d.createdAt)}</span>
+                        {d.url && (
+                          <>
+                            <span>&middot;</span>
+                            <span className="hover:underline">{safeHostname(d.url)}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-4">No deployments found</p>
+          )}
+        </div>
+      ) : (
+        <div className="p-6 pt-4 space-y-4">
+          {!changing && (
+            <div className="space-y-2">
+              <Label htmlFor="buildfyio-token">Buildfyio API token</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="buildfyio-token"
+                  type="password"
+                  autoComplete="off"
+                  value={token}
+                  onChange={(e) => {
+                    setToken(e.target.value);
+                    resetPicker();
+                  }}
+                  placeholder="bfy_..."
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => loadProjects()}
+                  disabled={!token.trim() || fetchingProjects}
+                  className="shrink-0"
+                >
+                  {fetchingProjects ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4 mr-1.5" />}
+                  {fetchingProjects ? '' : 'Load projects'}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Create a token in Buildfyio under Settings &rarr; API tokens with the <code>read</code> and{' '}
+                <code>env:write</code> permissions. It is stored encrypted and never shown again.
+              </p>
+            </div>
+          )}
+
+          {listError && <p className="text-xs text-red-500">{listError}</p>}
+
+          {changing && fetchingProjects && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading projects...
+            </div>
+          )}
+
+          {orgs.length > 1 && (
+            <div className="space-y-2">
+              <Label>Workspace</Label>
+              <Combobox
+                options={orgs.map((o): ComboboxOption => ({ value: o.id, label: o.name, description: o.slug }))}
+                value={selectedOrg}
+                onValueChange={(v) => {
+                  if (v && v !== selectedOrg) loadProjects(v);
+                }}
+                placeholder="Select a workspace"
+                searchPlaceholder="Search workspaces..."
+                emptyText="No workspaces found."
+              />
+            </div>
+          )}
+
+          {orgs.length > 0 && !fetchingProjects && (
+            projects.length > 0 ? (
+              <>
+                <div className="space-y-2">
+                  <Label>Project</Label>
+                  <Combobox
+                    options={projects.map((p): ComboboxOption => ({
+                      value: p.id,
+                      label: p.name,
+                      description: p.framework || p.gitRepoFullName || undefined,
+                    }))}
+                    value={selectedProject}
+                    onValueChange={setSelectedProject}
+                    placeholder="Select a project"
+                    searchPlaceholder="Search projects..."
+                    emptyText="No projects found."
+                  />
+                </div>
+                <Button
+                  onClick={handleConnect}
+                  disabled={!selectedProject || connecting}
+                  className="w-full"
+                >
+                  {connecting ? (
+                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? 'Switching...' : 'Connecting...'}</>
+                  ) : (
+                    <><Rocket className="h-4 w-4 mr-2" />{changing ? 'Switch Project' : 'Connect Project'}</>
+                  )}
+                </Button>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">This workspace has no projects yet.</p>
+            )
+          )}
+
+          {changing && (
+            <p className="text-xs text-muted-foreground text-center">
+              Currently connected to <span className="font-medium">{status?.projectName || status?.projectId}</span>. Select a new project to switch.
+            </p>
+          )}
+
+          {!changing && orgs.length === 0 && !listError && (
+            <p className="text-xs text-muted-foreground">
+              Link a Buildfyio project to see its deployments and push this project&apos;s environment variables to it.
+            </p>
+          )}
+        </div>
+      )}
+
+      <Dialog open={showEnvModal} onOpenChange={setShowEnvModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Save Environment Variables</DialogTitle>
+            <DialogDescription>
+              Would you like to sync your basefyio project&apos;s environment variables
+              to the connected Buildfyio project? This will create or update the following
+              variables for all environments (production, preview, development):
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm font-mono space-y-1">
+            <p>NEXT_PUBLIC_BASEFYIO_URL</p>
+            <p>NEXT_PUBLIC_BASEFYIO_ANON_KEY</p>
+            <p className="text-amber-600 dark:text-amber-400">BASEFYIO_SERVICE_ROLE_KEY</p>
+            <p>DATABASE_URL</p>
+            <p>DIRECT_URL</p>
+            <p>PROJECT_ID</p>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            The service key and the database URLs are saved as secret variables on Buildfyio.
+          </p>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setShowEnvModal(false)} disabled={syncingEnv}>
+              Skip
+            </Button>
+            <Button onClick={handleSyncEnv} disabled={syncingEnv}>
+              {syncingEnv ? (
+                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Syncing...</>
+              ) : (
+                <><Upload className="h-4 w-4 mr-2" />Sync Variables</>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 // ── Main Page ──────────────────────────────────────────────────
 
 export default function IntegrationsPage() {
@@ -1012,6 +1455,7 @@ export default function IntegrationsPage() {
             teamId={effectiveTeamId || ''}
             teamVercel={teamVercel}
           />
+          <BuildfyioCard projectId={id} />
         </div>
       )}
     </div>

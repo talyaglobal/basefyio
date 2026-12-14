@@ -15,6 +15,51 @@ export interface VercelIntegration {
   teamId?: string;
 }
 
+export interface BuildfyioIntegration {
+  connected: boolean;
+  orgId?: string;
+  projectId?: string;
+  projectName?: string;
+  framework?: string | null;
+  gitRepoFullName?: string | null;
+  productionBranch?: string | null;
+  dashboardUrl?: string | null;
+}
+
+export interface BuildfyioOrg {
+  id: string;
+  slug: string;
+  name: string;
+  role: string | null;
+}
+
+export interface BuildfyioProject {
+  id: string;
+  slug: string;
+  name: string;
+  framework: string | null;
+  gitRepoFullName: string | null;
+  productionBranch: string | null;
+  updatedAt: string | null;
+}
+
+export interface BuildfyioProjectList {
+  orgs: BuildfyioOrg[];
+  orgId: string | null;
+  projects: BuildfyioProject[];
+}
+
+export interface BuildfyioDeployment {
+  id: string;
+  status: string;
+  env: string | null;
+  url: string | null;
+  commitMessage: string | null;
+  commitSha: string | null;
+  branch: string | null;
+  createdAt: string;
+}
+
 export interface TeamGitHubStatus {
   connected: boolean;
   expired?: boolean;
