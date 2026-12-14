@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 import { downloadCsv } from '@/lib/csv-download';
 import { api } from '@/lib/api';
+import { rowsForJson } from '@/lib/result-json';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { countOf } from '@/lib/utils';
 import type { SqlResult } from '@/lib/types';
@@ -468,7 +469,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
 
   function copyResultAsJson() {
     if (!result) return;
-    navigator.clipboard.writeText(JSON.stringify(result.rows ?? [], null, 2));
+    navigator.clipboard.writeText(JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2));
     toast.success('Result copied as JSON');
   }
 

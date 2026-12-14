@@ -359,6 +359,9 @@ project never reaches the database at the expense of everyone else:
   `api_burst`; by default Free 50 req/s with a burst of 100, Pro 200/400, Business 500/1000).
   Every response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`.
   Over the limit the API answers `429` with `code: "rate_limited"` and `Retry-After`.
+  Responses can also carry `X-RateLimit-*` headers: those come from the separate platform-wide per-address
+  limiter of the dashboard API host (300 requests per 60 s) and are not the project budget; see
+  [errors.md](errors.md) ("Two header families").
 - **Per-process concurrency**: each API process serves a bounded number of requests at once;
   the next ones wait briefly in line (at most 1.5 s, visible as `X-Admission-Wait-Ms`), and when
   the line is full the request is shed at once with `503`, `code: "overloaded"` and

@@ -6,6 +6,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import * as XLSX from 'xlsx';
 import { downloadCsv } from '@/lib/csv-download';
 import { api } from '@/lib/api';
+import { rowsForJson } from '@/lib/result-json';
 import type { DataQueryCapabilities, DataQueryResult, SavedDataQueryItem } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -351,7 +352,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
 
   function copyResultAsJson() {
     if (!result) return;
-    navigator.clipboard.writeText(JSON.stringify(result.rows ?? [], null, 2));
+    navigator.clipboard.writeText(JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2));
     toast.success('Result copied as JSON');
   }
 
@@ -880,7 +881,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
 
           {viewMode === 'json' ? (
             <pre className="max-h-[52vh] overflow-auto rounded-md border bg-muted/30 p-4 font-mono text-xs">
-              {JSON.stringify(result.rows ?? [], null, 2)}
+              {JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2)}
             </pre>
           ) : result.fields?.length ? (
             <div className="overflow-auto rounded-md border">
