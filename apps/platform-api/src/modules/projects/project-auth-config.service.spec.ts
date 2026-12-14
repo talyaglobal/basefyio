@@ -151,3 +151,30 @@ describe('ProjectAuthConfigService.update redirect URLs', () => {
     expect(prisma.projectAuthConfig.update.mock.calls.pop()[0].data.redirectUrls).toEqual(urls);
   });
 });
+
+describe('ProjectAuthConfigService.update echoing a read result', () => {
+  const row = { allowAnonymous: false, smtpPass: 'stored-secret' };
+  const prisma: any = {
+    projectAuthConfig: {
+      findUnique: jest.fn().mockResolvedValue(row),
+      update: jest.fn().mockImplementation(({ data }) => Promise.resolve({ ...row, ...data })),
+    },
+  };
+  const svc = new ProjectAuthConfigService(prisma, { append: jest.fn() } as any);
+
+  it('drops computed fields and keeps masked secrets unchanged', async () => {
+    await svc.update('p', {
+      allowAnonymous: true,
+      captchaSecretKeySet: false,
+      smtpPass: '••••••••',
+      githubClientSecret: '••••••••',
+    });
+    const data = prisma.projectAuthConfig.update.mock.calls.pop()[0].data;
+    expect(data).toEqual({ allowAnonymous: true });
+  });
+
+  it('still writes a real new secret', async () => {
+    await svc.update('p', { smtpHost: 'h', smtpUser: 'u', smtpPass: 'new-secret', emailProvider: 'smtp' });
+    expect(prisma.projectAuthConfig.update.mock.calls.pop()[0].data.smtpPass).toBe('new-secret');
+  });
+});

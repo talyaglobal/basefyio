@@ -4,6 +4,22 @@ import { assertPasswordMinLength } from './project-auth-limits';
 
 const CAPTCHA_PROVIDER_NAMES = ['turnstile', 'hcaptcha'];
 const MASK = '••••••••';
+
+/** Fields the read endpoint computes; they are not columns and can never be written. */
+const READ_ONLY_FIELDS = ['captchaSecretKeySet'];
+
+/**
+ * A client may send back what it read: computed fields are dropped (they made Prisma fail with a
+ * 500), and a masked secret means "unchanged", so it must never overwrite the stored value.
+ */
+export function stripReadOnlyAndMasked(data: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(data ?? {})) {
+    if (READ_ONLY_FIELDS.includes(k) || v === MASK) continue;
+    out[k] = v;
+  }
+  return out;
+}
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   ProjectActivityKind,
@@ -69,6 +85,7 @@ export class ProjectAuthConfigService {
     userId?: string,
   ) {
     await this.getOrCreate(projectId);
+    data = stripReadOnlyAndMasked(data);
 
     if (data.minPasswordLength !== undefined) {
       data = { ...data, minPasswordLength: assertPasswordMinLength(data.minPasswordLength) };
