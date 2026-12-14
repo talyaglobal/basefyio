@@ -83,6 +83,11 @@ jobs:
       - name: Rebrand env gate (no KOLAYBASE_* outside allowlist)
         run: npm run lint:rebrand
 
+      # Types, specs included. jest no longer type-checks (isolatedModules), which took the suite
+      # from 50 minutes to a few; this step takes about ten seconds and fails on any type error.
+      - name: Typecheck (src and specs)
+        run: npm run typecheck
+
       - name: Unit + integration tests
         # The heap of a jest worker only grows, so the suite runs in two workers and a worker that
         # holds too much is replaced (apps/platform-api/jest.config.js: maxWorkers, workerIdleMemoryLimit).
