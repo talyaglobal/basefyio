@@ -7,11 +7,13 @@ import {
   Param,
   Body,
   Query,
+  Headers,
   UseGuards,
 } from '@nestjs/common';
 import { IntegrationsService } from './integrations.service';
 import { ConnectGitHubDto } from './dto/connect-github.dto';
 import { ConnectVercelDto } from './dto/connect-vercel.dto';
+import { ConnectBuildfyioDto } from './dto/connect-buildfyio.dto';
 import { RepoMigrationsSelectionDto } from './dto/repo-migrations.dto';
 import { RepoMigrationsService } from './repo-migrations.service';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
@@ -208,5 +210,69 @@ export class IntegrationsController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.service.syncEnvToVercel(projectId, user.sub);
+  }
+
+  // ── Buildfyio ───────────────────────────────────────
+
+  @Scopes('integrations:write')
+  @Put('buildfyio')
+  async connectBuildfyio(
+    @Param('projectId') projectId: string,
+    @Body() body: ConnectBuildfyioDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.connectBuildfyio(projectId, user.sub, {
+      token: body.token,
+      orgId: body.orgId,
+      projectId: body.projectId,
+    });
+  }
+
+  @Scopes('integrations:write')
+  @Delete('buildfyio')
+  async disconnectBuildfyio(
+    @Param('projectId') projectId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.disconnectBuildfyio(projectId, user.sub);
+  }
+
+  @Scopes('integrations:read')
+  @Get('buildfyio')
+  async getBuildfyioStatus(
+    @Param('projectId') projectId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.getBuildfyioStatus(projectId, user.sub);
+  }
+
+  /** The token travels in the X-Buildfyio-Token header, never in the URL. */
+  @Scopes('integrations:read')
+  @Get('buildfyio/projects')
+  async listBuildfyioProjects(
+    @Param('projectId') projectId: string,
+    @Headers('x-buildfyio-token') token: string | undefined,
+    @Query('orgId') orgId: string | undefined,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.listBuildfyioProjects(projectId, user.sub, token, orgId);
+  }
+
+  @Scopes('integrations:read')
+  @Get('buildfyio/deployments')
+  async getBuildfyioDeployments(
+    @Param('projectId') projectId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.getBuildfyioDeployments(projectId, user.sub);
+  }
+
+  @Scopes('integrations:write')
+  @Post('buildfyio/sync-env')
+  async syncEnvToBuildfyio(
+    @Param('projectId') projectId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.syncEnvToBuildfyio(projectId, user.sub);
   }
 }

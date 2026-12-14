@@ -368,6 +368,11 @@ model Project {
   vercelProjectId String? @map("vercel_project_id")
   vercelTeamId    String? @map("vercel_team_id")
 
+  // Buildfyio Integration (project-level API token, AES-256-GCM via field-crypto: `enc:v1:`)
+  buildfyioToken     String? @map("buildfyio_token")
+  buildfyioOrgId     String? @map("buildfyio_org_id")
+  buildfyioProjectId String? @map("buildfyio_project_id")
+
   // Tenant Embedding / pgvector
   /// Whether pgvector extension + embedding tables have been provisioned in this project's DB.
   pgvectorEnabled   Boolean   @default(false) @map("pgvector_enabled")

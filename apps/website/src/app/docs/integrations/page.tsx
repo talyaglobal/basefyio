@@ -3,7 +3,7 @@ import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
 import { getPublicApiUrl } from "@/lib/site-url";
 
 const pageDescription =
-  "basefyio Integrations: connect a project to GitHub and Vercel, see commits and deployments, and sync your project's environment variables to Vercel.";
+  "basefyio Integrations: connect a project to GitHub, Vercel and Buildfyio, see commits and deployments, and sync your project's environment variables to Vercel or Buildfyio.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return withAbsoluteSiteUrls("/docs/integrations", {
@@ -23,10 +23,10 @@ export default function IntegrationsDocs() {
     <div>
       <h1>Integrations</h1>
       <p>
-        Connect a project to the tools you ship with. Two providers are supported today:{" "}
-        <strong>GitHub</strong> and <strong>Vercel</strong>. Each connection belongs to a single
-        project, or you can connect a provider once for your whole <strong>team</strong> and reuse
-        it across projects.
+        Connect a project to the tools you ship with. Three providers are supported today:{" "}
+        <strong>GitHub</strong>, <strong>Vercel</strong> and <strong>Buildfyio</strong>. Each
+        connection belongs to a single project; GitHub and Vercel can also be connected once for
+        your whole <strong>team</strong> and reused across projects.
       </p>
 
       <h2>Providers</h2>
@@ -37,6 +37,7 @@ export default function IntegrationsDocs() {
         <tbody>
           <tr><td><strong>GitHub</strong></td><td>Link a repository and branch to the project, then see its recent commits and branches in the dashboard.</td></tr>
           <tr><td><strong>Vercel</strong></td><td>Link a Vercel project, see its deployments, and <strong>sync your basefyio environment variables</strong> to it in one click.</td></tr>
+          <tr><td><strong>Buildfyio</strong></td><td>Link a Buildfyio project with an API token, see its deployments, and <strong>sync your basefyio environment variables</strong> to it in one click.</td></tr>
         </tbody>
       </table>
 
@@ -45,10 +46,11 @@ export default function IntegrationsDocs() {
       <ul>
         <li><strong>GitHub</strong> — use the team&apos;s GitHub connection or provide a token, select a repository, then pick a branch (defaults to <code>main</code>). <strong>Disconnect</strong> removes the link.</li>
         <li><strong>Vercel</strong> — use the team&apos;s Vercel connection or provide a token, then select a Vercel project. <strong>Save Environment Variables</strong> pushes the variables below to that project; <strong>Disconnect</strong> removes the link.</li>
+        <li><strong>Buildfyio</strong> — paste a Buildfyio API token (created in Buildfyio under <strong>Settings &rarr; API tokens</strong> with the <code>read</code> and <code>env:write</code> permissions), press <strong>Load projects</strong>, pick the workspace and project, then <strong>Connect Project</strong>. The token is stored encrypted and is never shown again. <strong>Sync Env</strong> pushes the variables below; <strong>Change</strong> switches project with the stored token; <strong>Disconnect</strong> removes the link and the token.</li>
         <li><strong>Team connections</strong> — a team can connect GitHub (OAuth or a personal access token) and Vercel once, and each project then picks the team connection instead of its own token. The connection lives in the organization&apos;s <strong>Members</strong> page, under <strong>Integrations</strong>; a project&apos;s Integrations page links there. Pressing <strong>Cancel</strong> on GitHub&apos;s screen brings you back with a &ldquo;connection was cancelled&rdquo; note and changes nothing.</li>
       </ul>
 
-      <h3>Variables synced to Vercel</h3>
+      <h3>Variables synced to Vercel and Buildfyio</h3>
       <table>
         <thead>
           <tr><th>Variable</th><th>Value</th></tr>
@@ -63,7 +65,9 @@ export default function IntegrationsDocs() {
       </table>
       <p className="text-sm">
         Existing variables with the same name are updated; the response reports how many were
-        created and updated.
+        created and updated. On Buildfyio each variable is written to the production, preview and
+        development targets, and the service key and both database URLs are saved as secret
+        variables.
       </p>
 
       <h2>REST API</h2>
@@ -88,6 +92,12 @@ export default function IntegrationsDocs() {
           <tr><td>GET</td><td><code>/vercel/projects</code></td><td>List Vercel projects (<code>?token=&amp;teamId=</code>)</td></tr>
           <tr><td>GET</td><td><code>/vercel/deployments</code></td><td>Recent deployments</td></tr>
           <tr><td>POST</td><td><code>/vercel/sync-env</code></td><td>Push the variables above to the linked Vercel project</td></tr>
+          <tr><td>PUT</td><td><code>/buildfyio</code></td><td>Connect <code>{`{ orgId, projectId, token? }`}</code> (<code>token</code> may be left out to switch project with the stored one)</td></tr>
+          <tr><td>GET</td><td><code>/buildfyio</code></td><td>Connection status (never includes the token)</td></tr>
+          <tr><td>DELETE</td><td><code>/buildfyio</code></td><td>Disconnect and delete the stored token</td></tr>
+          <tr><td>GET</td><td><code>/buildfyio/projects</code></td><td>Workspaces and projects the token reaches (<code>?orgId=</code>; token in the <code>X-Buildfyio-Token</code> header, else the stored one)</td></tr>
+          <tr><td>GET</td><td><code>/buildfyio/deployments</code></td><td>Recent deployments</td></tr>
+          <tr><td>POST</td><td><code>/buildfyio/sync-env</code></td><td>Push the variables above to the linked Buildfyio project</td></tr>
         </tbody>
       </table>
       <pre><code>{`# Connect a GitHub repository, then read its latest commits
@@ -100,7 +110,7 @@ curl -s ${apiUrl}/api/projects/$PROJECT_ID/integrations/github/commits \\
       <h2>Notes</h2>
       <ul>
         <li>Connecting needs a token with access to the repository or Vercel project, or a team connection that already has one.</li>
-        <li>Syncing writes your <strong>service key</strong> into Vercel; only link a Vercel project you trust with it.</li>
+        <li>Syncing writes your <strong>service key</strong> into Vercel or Buildfyio; only link a project you trust with it.</li>
         <li>Integrations are managed from the dashboard session; they are not available with a project API key.</li>
       </ul>
     </div>

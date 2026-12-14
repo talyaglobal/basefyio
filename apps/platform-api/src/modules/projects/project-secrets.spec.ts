@@ -19,6 +19,7 @@ const SECRETS = {
   dbReadonlyPassword: 'Readonly-Pass-456!xyz',
   githubToken: 'ghp_secret',
   vercelToken: 'vercel_secret',
+  buildfyioToken: 'bfy_secret',
   embeddingApiKey: 'sk-embed-secret',
 };
 const EXTRA_ROLE_PASSWORD = 'Extra-Role-Pass-789!xyz';
@@ -79,7 +80,7 @@ describe('stripProjectSecrets / projectCreationResponse', () => {
     const out = projectCreationResponse(row());
     expect(out.dbPassword).toBe(SECRETS.dbPassword);
     expect(out.serviceKey).toBe(SECRETS.serviceKey);
-    for (const f of ['dbReadonlyPassword', 'githubToken', 'vercelToken', 'embeddingApiKey']) {
+    for (const f of ['dbReadonlyPassword', 'githubToken', 'vercelToken', 'buildfyioToken', 'embeddingApiKey']) {
       expect(out).not.toHaveProperty(f);
     }
   });

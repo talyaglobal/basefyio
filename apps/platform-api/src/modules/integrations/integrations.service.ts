@@ -9,6 +9,8 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GitHubService } from './github.service';
 import { VercelService } from './vercel.service';
+import { BuildfyioEnvVar, BuildfyioService } from './buildfyio.service';
+import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -29,6 +31,7 @@ export class IntegrationsService {
     private readonly vercel: VercelService,
     private readonly activity: ProjectActivityService,
     private readonly config: ConfigService,
+    private readonly buildfyio: BuildfyioService,
   ) {}
 
   private async getProjectWithAccess(projectId: string, userId: string) {
@@ -190,6 +193,54 @@ export class IntegrationsService {
     return this.github.getBranches(token, owner, repo);
   }
 
+  /** The variables an app needs to talk to this project; pushed by the Vercel and Buildfyio syncs. */
+  private projectEnvVars(project: {
+    id: string;
+    dbUser: string;
+    dbPassword: string;
+    dbName: string;
+    anonKey: string;
+    serviceKey: string;
+  }): Record<string, string> {
+    const projectId = project.id;
+    const publicApiUrl =
+      this.config.get<string>('publicApiUrl') || 'http://localhost:4000';
+    const publicBaseUrl = publicApiUrl.replace(/\/+$/, '');
+
+    const { host: poolerHost, port: poolerPort } = getPgbouncerClientEndpoints(this.config);
+    const { host: directHost, port: directPort } = getPostgresDirectClientEndpoints(
+      this.config,
+      poolerHost,
+      poolerPort,
+    );
+    const pooledUrl = buildPostgresUri(
+      poolerHost,
+      poolerPort,
+      project.dbUser,
+      project.dbPassword,
+      project.dbName,
+    );
+    const directUrl = buildPostgresUri(
+      directHost,
+      directPort,
+      project.dbUser,
+      project.dbPassword,
+      project.dbName,
+    );
+    const restBaseUrl = `${publicBaseUrl}/api/proxy`;
+
+    const vars: Record<string, string> = {
+      NEXT_PUBLIC_BASEFYIO_URL: restBaseUrl,
+      NEXT_PUBLIC_BASEFYIO_ANON_KEY: project.anonKey,
+      BASEFYIO_SERVICE_ROLE_KEY: project.serviceKey,
+      DATABASE_URL: pooledUrl,
+      DIRECT_URL: directUrl,
+      PROJECT_ID: projectId,
+    };
+
+    return vars;
+  }
+
   // ── Vercel ──────────────────────────────────────────
 
   async connectVercel(
@@ -313,40 +364,7 @@ export class IntegrationsService {
       throw new BadRequestException('Vercel is not connected for this project');
     }
 
-    const publicApiUrl =
-      this.config.get<string>('publicApiUrl') || 'http://localhost:4000';
-    const publicBaseUrl = publicApiUrl.replace(/\/+$/, '');
-
-    const { host: poolerHost, port: poolerPort } = getPgbouncerClientEndpoints(this.config);
-    const { host: directHost, port: directPort } = getPostgresDirectClientEndpoints(
-      this.config,
-      poolerHost,
-      poolerPort,
-    );
-    const pooledUrl = buildPostgresUri(
-      poolerHost,
-      poolerPort,
-      project.dbUser,
-      project.dbPassword,
-      project.dbName,
-    );
-    const directUrl = buildPostgresUri(
-      directHost,
-      directPort,
-      project.dbUser,
-      project.dbPassword,
-      project.dbName,
-    );
-    const restBaseUrl = `${publicBaseUrl}/api/proxy`;
-
-    const vars: Record<string, string> = {
-      NEXT_PUBLIC_BASEFYIO_URL: restBaseUrl,
-      NEXT_PUBLIC_BASEFYIO_ANON_KEY: project.anonKey,
-      BASEFYIO_SERVICE_ROLE_KEY: project.serviceKey,
-      DATABASE_URL: pooledUrl,
-      DIRECT_URL: directUrl,
-      PROJECT_ID: projectId,
-    };
+    const vars = this.projectEnvVars(project);
 
     const result = await this.vercel.upsertEnvVars(
       project.vercelToken,
@@ -359,6 +377,190 @@ export class IntegrationsService {
       userId,
       kind: ProjectActivityKind.INTEGRATION_VERCEL_CONNECTED,
       title: 'Vercel env vars synced',
+      detail: `${result.created} created, ${result.updated} updated`,
+    });
+
+    return { synced: true, ...result, keys: Object.keys(vars) };
+  }
+
+  // ── Buildfyio ───────────────────────────────────────
+  // Project-level API token only (no team connection). The token is stored encrypted
+  // (field-crypto, `enc:v1:`) and never returned to the browser.
+
+  private storedBuildfyioToken(project: { buildfyioToken: string | null }): string | null {
+    const raw = project.buildfyioToken;
+    if (!raw) return null;
+    try {
+      const plain = decryptField(raw);
+      // Without the key decryptField hands the ciphertext back; never send that as a token.
+      return plain && !isEncrypted(plain) ? plain : null;
+    } catch {
+      this.logger.warn('Stored Buildfyio token could not be decrypted');
+      return null;
+    }
+  }
+
+  private encryptBuildfyioToken(token: string): string {
+    try {
+      return encryptField(token) as string;
+    } catch {
+      throw new BadRequestException(
+        'Buildfyio tokens cannot be stored on this server: credential encryption is not configured (DB_CRED_ENC_KEY).',
+      );
+    }
+  }
+
+  async connectBuildfyio(
+    projectId: string,
+    userId: string,
+    data: { token?: string; orgId: string; projectId: string },
+  ) {
+    const project = await this.getProjectWithAccess(projectId, userId);
+
+    const token = data.token?.trim() || this.storedBuildfyioToken(project);
+    if (!token) {
+      throw new BadRequestException('A Buildfyio API token is required');
+    }
+
+    const orgId = BuildfyioService.assertId(data.orgId, 'workspace id');
+    const bfProjectId = BuildfyioService.assertId(data.projectId, 'project id');
+
+    const me = await this.buildfyio.validateToken(token);
+    if (!me.orgs.some((o) => o.id === orgId)) {
+      throw new BadRequestException('This Buildfyio token has no access to that workspace');
+    }
+    const projects = await this.buildfyio.fetchProjects(token, orgId);
+    const bp = projects.find((p) => p.id === bfProjectId);
+    if (!bp) {
+      throw new BadRequestException('Buildfyio project not found in that workspace');
+    }
+
+    await this.prisma.project.update({
+      where: { id: projectId },
+      data: {
+        buildfyioToken: this.encryptBuildfyioToken(token),
+        buildfyioOrgId: orgId,
+        buildfyioProjectId: bfProjectId,
+      },
+    });
+
+    this.logger.log(`Buildfyio connected: ${bfProjectId} -> project ${projectId}`);
+
+    await this.activity.append(projectId, {
+      userId,
+      kind: ProjectActivityKind.INTEGRATION_BUILDFYIO_CONNECTED,
+      title: 'Buildfyio connected',
+      detail: `Buildfyio project ${bp.name}`,
+      metadata: { buildfyioOrgId: orgId, buildfyioProjectId: bfProjectId },
+    });
+
+    return { connected: true, orgId, projectId: bfProjectId, projectName: bp.name };
+  }
+
+  async disconnectBuildfyio(projectId: string, userId: string) {
+    await this.getProjectWithAccess(projectId, userId);
+
+    await this.prisma.project.update({
+      where: { id: projectId },
+      data: {
+        buildfyioToken: null,
+        buildfyioOrgId: null,
+        buildfyioProjectId: null,
+      },
+    });
+
+    this.logger.log(`Buildfyio disconnected from project ${projectId}`);
+
+    await this.activity.append(projectId, {
+      userId,
+      kind: ProjectActivityKind.INTEGRATION_BUILDFYIO_DISCONNECTED,
+      title: 'Buildfyio disconnected',
+    });
+
+    return { connected: false };
+  }
+
+  async getBuildfyioStatus(projectId: string, userId: string) {
+    const project = await this.getProjectWithAccess(projectId, userId);
+    const token = this.storedBuildfyioToken(project);
+
+    if (!token || !project.buildfyioOrgId || !project.buildfyioProjectId) {
+      return { connected: false };
+    }
+
+    const projects = await this.buildfyio.listProjects(token, project.buildfyioOrgId);
+    const bp = projects.find((p) => p.id === project.buildfyioProjectId);
+
+    return {
+      connected: true,
+      orgId: project.buildfyioOrgId,
+      projectId: project.buildfyioProjectId,
+      projectName: bp?.name || project.buildfyioProjectId,
+      framework: bp?.framework || null,
+      gitRepoFullName: bp?.gitRepoFullName || null,
+      productionBranch: bp?.productionBranch || null,
+      dashboardUrl: this.buildfyio.dashboardUrl(bp?.slug),
+      // The stored access token is never returned (see getGitHubStatus).
+    };
+  }
+
+  /**
+   * The workspaces a token reaches and the projects of one of them, for the connect picker.
+   * `token` comes from the X-Buildfyio-Token header (kept out of URLs and access logs);
+   * without it the project's stored token is used.
+   */
+  async listBuildfyioProjects(projectId: string, userId: string, token?: string, orgId?: string) {
+    const project = await this.getProjectWithAccess(projectId, userId);
+    const resolved = token?.trim() || this.storedBuildfyioToken(project);
+    if (!resolved) {
+      throw new BadRequestException('A Buildfyio API token is required');
+    }
+    const me = await this.buildfyio.validateToken(resolved);
+    if (orgId && !me.orgs.some((o) => o.id === orgId)) {
+      throw new BadRequestException('This Buildfyio token has no access to that workspace');
+    }
+    const selected = orgId || project.buildfyioOrgId || me.orgs[0]?.id || null;
+    const chosen = selected && me.orgs.some((o) => o.id === selected) ? selected : me.orgs[0]?.id || null;
+    const projects = chosen ? await this.buildfyio.fetchProjects(resolved, chosen) : [];
+    return { orgs: me.orgs, orgId: chosen, projects };
+  }
+
+  async getBuildfyioDeployments(projectId: string, userId: string) {
+    const project = await this.getProjectWithAccess(projectId, userId);
+    const token = this.storedBuildfyioToken(project);
+    if (!token || !project.buildfyioOrgId || !project.buildfyioProjectId) {
+      return [];
+    }
+    return this.buildfyio.getDeployments(token, project.buildfyioOrgId, project.buildfyioProjectId);
+  }
+
+  async syncEnvToBuildfyio(projectId: string, userId: string) {
+    const project = await this.getProjectWithAccess(projectId, userId);
+    const token = this.storedBuildfyioToken(project);
+
+    if (!token || !project.buildfyioOrgId || !project.buildfyioProjectId) {
+      throw new BadRequestException('Buildfyio is not connected for this project');
+    }
+
+    const vars = this.projectEnvVars(project);
+    const secretKeys = new Set(['BASEFYIO_SERVICE_ROLE_KEY', 'DATABASE_URL', 'DIRECT_URL']);
+    const list: BuildfyioEnvVar[] = Object.entries(vars).map(([key, value]) => ({
+      key,
+      value,
+      secret: secretKeys.has(key),
+    }));
+
+    const result = await this.buildfyio.upsertEnvVars(
+      token,
+      project.buildfyioOrgId,
+      project.buildfyioProjectId,
+      list,
+    );
+
+    await this.activity.append(projectId, {
+      userId,
+      kind: ProjectActivityKind.INTEGRATION_BUILDFYIO_ENV_SYNCED,
+      title: 'Buildfyio env vars synced',
       detail: `${result.created} created, ${result.updated} updated`,
     });
 

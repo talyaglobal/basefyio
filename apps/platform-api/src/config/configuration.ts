@@ -451,6 +451,12 @@ export default () => {
     vercelClientSecret: process.env.VERCEL_CLIENT_SECRET || '',
   },
 
+  /** Buildfyio integration: server config only, never taken from a request (SSRF). */
+  buildfyio: {
+    apiUrl: (process.env.BUILDFYIO_API_URL || 'https://api.buildfyio.com/v1').replace(/\/+$/, ''),
+    appUrl: (process.env.BUILDFYIO_APP_URL || 'https://buildfyio.com').replace(/\/+$/, ''),
+  },
+
   stripe: {
     secretKey: process.env.STRIPE_SECRET_KEY || '',
     publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '', // payment probe only
