@@ -15,8 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { McpSetupBlocks, holdsMcpScope } from '@/components/mcp-setup';
-import { KeyRound, Plus, Copy, Loader2, RefreshCw, Trash2, Check, Pencil, Search, Bot } from 'lucide-react';
+import Link from 'next/link';
+import { holdsMcpScope } from '@/components/mcp-setup';
+import { KeyRound, Plus, Copy, Loader2, RefreshCw, Trash2, Check, Pencil, Search } from 'lucide-react';
 import { formatDate } from '@/lib/format';
 
 function fmtDate(ts?: string | null) {
@@ -138,14 +139,6 @@ export function ApiTokens() {
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
-          <Button
-            variant="outline"
-            onClick={() => router.push('/dashboard/account/api-tokens/new?preset=mcp')}
-            title="Create a read-only token and get the MCP client setup"
-            data-tour="api-tokens-connect-agent"
-          >
-            <Bot className="mr-1 h-4 w-4" /> Connect an AI agent
-          </Button>
           <Button onClick={() => router.push('/dashboard/account/api-tokens/new')} data-tour="api-tokens-create">
             <Plus className="mr-1 h-4 w-4" /> Create Token
           </Button>
@@ -322,7 +315,12 @@ function SecretModal({ token, onClose }: { token: CreatedApiToken | null; onClos
           </Button>
         </div>
         {/* A rolled secret replaces the old one in every client, so the setup is offered again. */}
-        {token && holdsMcpScope(token.scopes) && <McpSetupBlocks />}
+        {token && holdsMcpScope(token.scopes) && (
+          <p className="text-xs text-muted-foreground">
+            Using this token with an AI agent? Get the setup and a ready prompt on the{' '}
+            <Link href="/dashboard/account/mcp" className="underline">MCP page</Link>.
+          </p>
+        )}
         <DialogFooter>
           <Button onClick={onClose}>Done</Button>
         </DialogFooter>

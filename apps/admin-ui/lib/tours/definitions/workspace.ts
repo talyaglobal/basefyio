@@ -248,12 +248,6 @@ export const DEFINITIONS: TourDef[] = [
     ready: 'api-tokens-table',
     steps: [
       {
-        anchor: 'api-tokens-connect-agent',
-        title: 'Connect an AI agent',
-        text: 'Create a read-only token and get the setup steps for an MCP client.',
-        align: 'end',
-      },
-      {
         anchor: 'api-tokens-create',
         title: 'Create Token',
         text: 'Create a token and choose exactly which permissions it has.',
@@ -278,6 +272,24 @@ export const DEFINITIONS: TourDef[] = [
         title: 'Token actions',
         text: 'Edit a token, replace its secret with a new one, or revoke it.',
         side: 'left',
+      },
+    ],
+  },
+  {
+    id: 'mcp',
+    ready: 'mcp-create',
+    steps: [
+      {
+        anchor: 'mcp-create',
+        title: 'Create an agent token',
+        text: 'Pick read only or read and write, then create the token your AI agent will use.',
+        side: 'bottom',
+      },
+      {
+        anchor: 'mcp-copy-prompt',
+        title: 'Copy prompt',
+        text: 'Paste this into your AI agent and it connects itself to your projects.',
+        align: 'end',
       },
     ],
   },

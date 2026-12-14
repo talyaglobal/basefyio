@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Cookies from 'js-cookie';
 import {
   ShieldCheck,
+  Bot,
   Box,
   Check,
   ChevronDown,
@@ -77,13 +78,20 @@ const ALL_NAV_ITEMS: NavItem[] = [
     icon: UserCircle,
     isActive: (p) =>
       p.startsWith('/dashboard/profile') ||
-      (p.startsWith('/dashboard/account') && !p.startsWith('/dashboard/account/api-tokens')),
+      (p.startsWith('/dashboard/account') && !p.startsWith('/dashboard/account/api-tokens') &&
+        !p.startsWith('/dashboard/account/mcp')),
   },
   {
     href: '/dashboard/account/api-tokens',
     label: 'API Tokens',
     icon: KeyRound,
     isActive: (p) => p.startsWith('/dashboard/account/api-tokens'),
+  },
+  {
+    href: '/dashboard/account/mcp',
+    label: 'MCP',
+    icon: Bot,
+    isActive: (p) => p.startsWith('/dashboard/account/mcp'),
   },
   {
     href: '/dashboard/feedbacks',

@@ -8,6 +8,7 @@ export const ROUTES: TourRoute[] = [
   { id: 'blueprint-detail', kind: 'page', routes: ['/dashboard/blueprints/[id]'] },
   { id: 'account', kind: 'page', routes: ['/dashboard/account'] },
   { id: 'api-tokens', kind: 'page', routes: ['/dashboard/account/api-tokens'] },
+  { id: 'mcp', kind: 'page', routes: ['/dashboard/account/mcp'] },
   {
     id: 'api-token-form',
     kind: 'page',

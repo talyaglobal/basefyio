@@ -773,6 +773,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             {[
               { href: orgUi && activeTeam && !showsAllOrganizations(viewTeamId, teams.length) ? orgPath(activeTeam, '/billing') : '/dashboard/billing', label: 'Billing', Icon: CreditCard },
               { href: '/dashboard/account/api-tokens', label: 'API Tokens', Icon: KeyRound },
+              { href: '/dashboard/account/mcp', label: 'MCP', Icon: Bot },
               { href: '/dashboard/blueprints', label: 'Sheet to App', Icon: FileSpreadsheet },
               { href: '/dashboard/feedbacks', label: 'Feedbacks', Icon: MessageSquareText },
             ].map(({ href, label, Icon }) => (
