@@ -47,6 +47,7 @@ import type {
   GitHubCommit,
   GitHubRepo,
   GitHubBranch,
+  TeamBuildfyioStatus,
   TeamGitHubStatus,
   TeamVercelStatus,
   VercelIntegration,
@@ -945,10 +946,17 @@ function VercelCard({
 }
 
 // ── Buildfyio Card ───────────────────────────────
-// Project-level API token only: the token is sent once, stored encrypted on the server
-// and never read back.
+// A project's own API token, or its team's Buildfyio connection when it has none (the
+// project token wins). A typed token is sent once, stored encrypted on the server and
+// never read back; the team token never reaches the browser.
 
-function BuildfyioCard({ projectId }: { projectId: string }) {
+function BuildfyioCard({
+  projectId,
+  teamBuildfyio,
+}: {
+  projectId: string;
+  teamBuildfyio: TeamBuildfyioStatus | null;
+}) {
   const [status, setStatus] = useState<BuildfyioIntegration | null>(null);
   const [deployments, setDeployments] = useState<BuildfyioDeployment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -967,9 +975,17 @@ function BuildfyioCard({ projectId }: { projectId: string }) {
   const [showEnvModal, setShowEnvModal] = useState(false);
   const [syncingEnv, setSyncingEnv] = useState(false);
 
+  // With a team connection the picker uses it unless the user chooses a project token.
+  const [useOwnToken, setUseOwnToken] = useState(false);
+  const teamMode = !!teamBuildfyio?.connected && !useOwnToken;
+
   useEffect(() => {
     loadStatus();
   }, [projectId]);
+
+  useEffect(() => {
+    if (!loading && !status?.connected && !changing && teamMode) loadProjects();
+  }, [loading, status?.connected, changing, teamMode]);
 
   async function loadStatus() {
     setLoading(true);
@@ -995,13 +1011,13 @@ function BuildfyioCard({ projectId }: { projectId: string }) {
     setListError('');
   }
 
-  /** Without a typed token (switching project) the server uses the stored one. */
+  /** Without a typed token the server uses the project's stored token, then the team's. */
   async function loadProjects(orgId?: string) {
     setFetchingProjects(true);
     setListError('');
     try {
       const res = await api.integrations.listBuildfyioProjects(projectId, {
-        token: token.trim() || undefined,
+        token: teamMode ? undefined : token.trim() || undefined,
         orgId,
       });
       setOrgs(res.orgs);
@@ -1022,7 +1038,7 @@ function BuildfyioCard({ projectId }: { projectId: string }) {
     setConnecting(true);
     try {
       await api.integrations.connectBuildfyio(projectId, {
-        token: token.trim() || undefined,
+        token: teamMode ? undefined : token.trim() || undefined,
         orgId: selectedOrg,
         projectId: selectedProject,
       });
@@ -1149,6 +1165,15 @@ function BuildfyioCard({ projectId }: { projectId: string }) {
 
       {status?.connected && !changing ? (
         <div className="p-6 pt-4 space-y-4">
+          {status.tokenSource === 'team' && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20 px-3 py-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                Using your team&apos;s Buildfyio connection
+                {teamBuildfyio?.user && <> (<strong>{teamBuildfyio.user}</strong>)</>}
+              </span>
+            </div>
+          )}
           {status.gitRepoFullName && (
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-1.5">
@@ -1208,7 +1233,35 @@ function BuildfyioCard({ projectId }: { projectId: string }) {
         </div>
       ) : (
         <div className="p-6 pt-4 space-y-4">
-          {!changing && (
+          {!changing && teamMode && (
+            <div className="space-y-2">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20 px-3 py-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Using your team&apos;s Buildfyio connection
+                  {teamBuildfyio?.user && <> (<strong>{teamBuildfyio.user}</strong>)</>}
+                </span>
+              </div>
+              {fetchingProjects && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading projects...
+                </div>
+              )}
+              <button
+                type="button"
+                className="text-xs text-muted-foreground underline-offset-2 hover:underline hover:text-foreground"
+                onClick={() => {
+                  setUseOwnToken(true);
+                  resetPicker();
+                }}
+              >
+                Use a project API token instead
+              </button>
+            </div>
+          )}
+
+          {!changing && !teamMode && (
             <div className="space-y-2">
               <Label htmlFor="buildfyio-token">Buildfyio API token</Label>
               <div className="flex gap-2">
@@ -1237,6 +1290,19 @@ function BuildfyioCard({ projectId }: { projectId: string }) {
                 Create a token in Buildfyio under Settings &rarr; API tokens with the <code>read</code> and{' '}
                 <code>env:write</code> permissions. It is stored encrypted and never shown again.
               </p>
+              {teamBuildfyio?.connected && (
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground underline-offset-2 hover:underline hover:text-foreground"
+                  onClick={() => {
+                    setUseOwnToken(false);
+                    setToken('');
+                    resetPicker();
+                  }}
+                >
+                  Use your team&apos;s Buildfyio connection instead
+                </button>
+              )}
             </div>
           )}
 
@@ -1364,6 +1430,7 @@ export default function IntegrationsPage() {
   const [projectTeamId, setProjectTeamId] = useState<string | null>(null);
   const [teamGitHub, setTeamGitHub] = useState<TeamGitHubStatus | null>(null);
   const [teamVercel, setTeamVercel] = useState<TeamVercelStatus | null>(null);
+  const [teamBuildfyio, setTeamBuildfyio] = useState<TeamBuildfyioStatus | null>(null);
   const [loadingTeam, setLoadingTeam] = useState(true);
 
   useEffect(() => {
@@ -1389,14 +1456,19 @@ export default function IntegrationsPage() {
     Promise.all([
       api.teamIntegrations.getGitHubStatus(effectiveTeamId),
       api.teamIntegrations.getVercelStatus(effectiveTeamId),
+      api.teamIntegrations
+        .getBuildfyioStatus(effectiveTeamId)
+        .catch((): TeamBuildfyioStatus => ({ connected: false })),
     ])
-      .then(([gh, vc]) => {
+      .then(([gh, vc, bf]) => {
         setTeamGitHub(gh);
         setTeamVercel(vc);
+        setTeamBuildfyio(bf);
       })
       .catch(() => {
         setTeamGitHub({ connected: false, oauthConfigured: false });
         setTeamVercel({ connected: false, oauthConfigured: false });
+        setTeamBuildfyio({ connected: false });
       })
       .finally(() => setLoadingTeam(false));
   }, [effectiveTeamId]);
@@ -1423,6 +1495,10 @@ export default function IntegrationsPage() {
               <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-full border ${teamVercel?.connected ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <VercelLogo className="h-3 w-3" />
                 {teamVercel?.connected ? teamVercel.user : 'Vercel not connected'}
+              </div>
+              <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-full border ${teamBuildfyio?.connected ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30' : 'border-muted-foreground/30 text-muted-foreground'}`}>
+                <Rocket className="h-3 w-3" />
+                {teamBuildfyio?.connected ? teamBuildfyio.user || 'Buildfyio connected' : 'Buildfyio not connected'}
               </div>
             </div>
           </div>
@@ -1455,7 +1531,7 @@ export default function IntegrationsPage() {
             teamId={effectiveTeamId || ''}
             teamVercel={teamVercel}
           />
-          <BuildfyioCard projectId={id} />
+          <BuildfyioCard projectId={id} teamBuildfyio={teamBuildfyio} />
         </div>
       )}
     </div>

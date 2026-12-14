@@ -100,6 +100,7 @@ import type {
   TeamInvite,
   TeamMember,
   TeamVercelStatus,
+  TeamBuildfyioStatus,
   BuildfyioDeployment,
   BuildfyioIntegration,
   BuildfyioProjectList,
@@ -2895,6 +2896,25 @@ export const api = {
     },
     listVercelProjects(teamId: string) {
       return request<VercelProject[]>(`/team-integrations/${teamId}/vercel/projects`);
+    },
+    getBuildfyioStatus(teamId: string) {
+      return request<TeamBuildfyioStatus>(`/team-integrations/${teamId}/buildfyio/status`);
+    },
+    /** The token is sent once, stored encrypted by the API and never returned. */
+    connectBuildfyio(teamId: string, token: string) {
+      return request<{ connected: boolean; user: string | null }>(`/team-integrations/${teamId}/buildfyio/connect`, {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      });
+    },
+    disconnectBuildfyio(teamId: string) {
+      return request<void>(`/team-integrations/${teamId}/buildfyio`, {
+        method: 'DELETE',
+      });
+    },
+    listBuildfyioProjects(teamId: string, orgId?: string) {
+      const qs = orgId ? `?orgId=${encodeURIComponent(orgId)}` : '';
+      return request<BuildfyioProjectList>(`/team-integrations/${teamId}/buildfyio/projects${qs}`);
     },
   },
 

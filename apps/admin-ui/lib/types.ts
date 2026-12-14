@@ -24,6 +24,8 @@ export interface BuildfyioIntegration {
   gitRepoFullName?: string | null;
   productionBranch?: string | null;
   dashboardUrl?: string | null;
+  /** `team`: the project has no Buildfyio token of its own and uses its team's connection. */
+  tokenSource?: 'project' | 'team';
 }
 
 export interface BuildfyioOrg {
@@ -122,6 +124,12 @@ export interface TeamVercelStatus {
   user?: string;
   teamId?: string;
   oauthConfigured: boolean;
+}
+
+export interface TeamBuildfyioStatus {
+  connected: boolean;
+  /** The Buildfyio account of the team token (email, else its first workspace). */
+  user?: string;
 }
 
 export interface GitHubCommit {

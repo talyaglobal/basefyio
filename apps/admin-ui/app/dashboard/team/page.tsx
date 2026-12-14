@@ -7,7 +7,7 @@ import { integrationErrorMessage } from '@/lib/oauth-errors';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { getDisplayName } from '@/lib/display-name';
-import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, ProjectListItem } from '@/lib/types';
+import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, TeamBuildfyioStatus, ProjectListItem } from '@/lib/types';
 import { useActiveTeam, useOrgNoun, orgPath } from '../layout';
 import { ActiveTeamNote } from '@/components/active-team-note';
 import { parseJwt, getAccessToken } from '@/lib/auth';
@@ -37,6 +37,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Rocket,
   Save,
   Shield,
   Trash2,
@@ -70,16 +71,22 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
   const [connectingVercel, setConnectingVercel] = useState(false);
   const [disconnectingGitHub, setDisconnectingGitHub] = useState(false);
   const [disconnectingVercel, setDisconnectingVercel] = useState(false);
+  const [buildfyioStatus, setBuildfyioStatus] = useState<TeamBuildfyioStatus | null>(null);
+  const [buildfyioToken, setBuildfyioToken] = useState('');
+  const [connectingBuildfyio, setConnectingBuildfyio] = useState(false);
+  const [disconnectingBuildfyio, setDisconnectingBuildfyio] = useState(false);
 
   async function loadStatuses() {
     setLoading(true);
     try {
-      const [gh, vc] = await Promise.all([
+      const [gh, vc, bf] = await Promise.all([
         api.teamIntegrations.getGitHubStatus(teamId),
         api.teamIntegrations.getVercelStatus(teamId),
+        api.teamIntegrations.getBuildfyioStatus(teamId).catch(() => ({ connected: false }) as TeamBuildfyioStatus),
       ]);
       setGithubStatus(gh);
       setVercelStatus(vc);
+      setBuildfyioStatus(bf);
     } catch (err: any) {
       toast.error('Failed to load integration status');
     } finally {
@@ -149,13 +156,43 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
     }
   }
 
+  async function handleConnectBuildfyio() {
+    const token = buildfyioToken.trim();
+    if (!token) return;
+    setConnectingBuildfyio(true);
+    try {
+      const res = await api.teamIntegrations.connectBuildfyio(teamId, token);
+      setBuildfyioToken('');
+      toast.success(res.user ? `Buildfyio connected as ${res.user}` : 'Buildfyio connected');
+      loadStatuses();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to connect Buildfyio');
+    } finally {
+      setConnectingBuildfyio(false);
+    }
+  }
+
+  async function handleDisconnectBuildfyio() {
+    if (!(await confirmDialog({ title: 'Disconnect Buildfyio', description: "Disconnect Buildfyio from this team? Projects linked through the team connection stop working until they are reconnected; projects with their own Buildfyio token are not affected.", confirmText: 'Disconnect', destructive: true }))) return;
+    setDisconnectingBuildfyio(true);
+    try {
+      await api.teamIntegrations.disconnectBuildfyio(teamId);
+      toast.success('Buildfyio disconnected');
+      loadStatuses();
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setDisconnectingBuildfyio(false);
+    }
+  }
+
   return (
     <div id="integrations" className="space-y-4 scroll-mt-4" data-tour="team-integrations">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">Integrations</h2>
           <p className="text-sm text-muted-foreground">
-            Connect GitHub and Vercel at the team level. Projects can then use these connections without individual tokens.
+            Connect GitHub, Vercel and Buildfyio at the team level. Projects can then use these connections without individual tokens.
           </p>
         </div>
         <Button variant="outline" size="icon" onClick={loadStatuses} disabled={loading} aria-label="Refresh integrations" title="Refresh integrations">
@@ -274,6 +311,78 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
                   <><VercelLogo className="h-3.5 w-3.5 mr-2" />Connect with Vercel</>
                 )}
               </Button>
+            ))}
+          </div>
+
+          {/* Buildfyio Card */}
+          <div className="rounded-xl border bg-card p-5 space-y-4" data-tour="team-integrations-buildfyio">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 shrink-0">
+                <Rocket className="h-5 w-5 text-white" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold">Buildfyio</span>
+                  {buildfyioStatus?.connected ? (
+                    <Badge variant="success" className="text-[10px] h-4">Connected</Badge>
+                  ) : (
+                    <Badge variant="secondary" className="text-[10px] h-4">Not connected</Badge>
+                  )}
+                </div>
+                {buildfyioStatus?.connected && buildfyioStatus.user && (
+                  <p className="text-xs text-muted-foreground truncate mt-0.5">{buildfyioStatus.user}</p>
+                )}
+              </div>
+            </div>
+
+            {canManage && (buildfyioStatus?.connected ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 border-red-200 dark:border-red-900"
+                onClick={handleDisconnectBuildfyio}
+                disabled={disconnectingBuildfyio}
+              >
+                <Unplug className="h-3.5 w-3.5 mr-2" />
+                {disconnectingBuildfyio ? 'Disconnecting...' : 'Disconnect Buildfyio'}
+              </Button>
+            ) : (
+              <form
+                className="space-y-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleConnectBuildfyio();
+                }}
+              >
+                <Label htmlFor="team-buildfyio-token" className="text-xs">Buildfyio API token</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="team-buildfyio-token"
+                    type="password"
+                    autoComplete="off"
+                    value={buildfyioToken}
+                    onChange={(e) => setBuildfyioToken(e.target.value)}
+                    placeholder="bfy_..."
+                    className="h-8"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    className="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white"
+                    disabled={!buildfyioToken.trim() || connectingBuildfyio}
+                  >
+                    {connectingBuildfyio ? (
+                      <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Connecting...</>
+                    ) : (
+                      <><Rocket className="h-3.5 w-3.5 mr-2" />Connect</>
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Create a token in Buildfyio under Settings &rarr; API tokens with the <code>read</code> and{' '}
+                  <code>env:write</code> permissions. It is stored encrypted and never shown again.
+                </p>
+              </form>
             ))}
           </div>
         </div>
