@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
+import { HubIntro } from "@/components/seo/hub-intro";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
@@ -32,6 +33,15 @@ export default async function GuidesIndex() {
           <h1 className="text-4xl font-bold tracking-tight">{TITLE}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{DESCRIPTION}</p>
         </header>
+
+        <HubIntro
+          base={base}
+          path="/guides"
+          name="basefyio guides"
+          description={DESCRIPTION}
+          paragraphs={["These guides answer practical questions about choosing and running a backend: which database software fits a small team, what to look for in self-hosting, and how recovery and security work.", "Each guide starts with a direct answer, then gives the reasoning, a comparison where it helps, and sources for claims about other products.", "Guides are dated and updated when the facts change."]}
+          items={all.map((g) => ({ name: g.title, url: `${base}/guides/${g.slug}` }))}
+        />
         <div className="grid gap-6 sm:grid-cols-2">
           {all.map((g) => (
             <Link

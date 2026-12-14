@@ -10,8 +10,12 @@ import type { FaqItem } from "@/lib/seo/json-ld";
  * /guides/best-backend-database-for-startups is a hand-built page and is
  * listed on the index through STATIC_GUIDES.
  */
+export type GuideTable = { headers: string[]; rows: string[][] };
+
 export type GuideSection = {
   heading: string;
+  /** Optional comparison table, rendered after the paragraphs and bullets. */
+  table?: GuideTable;
   paragraphs?: string[];
   bullets?: string[];
 };
@@ -494,6 +498,238 @@ export const GUIDES: Guide[] = [
     related: [
       ["Security docs", "/docs/security"],
       ["Authentication docs", "/docs/auth"],
+    ],
+  },
+
+  {
+    slug: "affordable-database-software-for-small-business",
+    title: "Affordable database software for small businesses",
+    description:
+      "What affordable database software looks like for a small business, with real prices for basefyio, Airtable, Notion, ClickUp and Supabase.",
+    updated: "2026-12-14",
+    answer:
+      "For a small business, affordable database software means a free or flat-priced plan you can start on without a per-seat bill. basefyio costs $0 on its Free plan and $25 per month on Pro, flat rather than per user. Airtable and Notion are easier for non-technical staff but charge per seat.",
+    sections: [
+      {
+        heading: "What to weigh",
+        bullets: [
+          "Pricing model: per seat prices grow with headcount, flat monthly prices do not.",
+          "Who will use it: staff who live in spreadsheets want Airtable or Notion; developers building an internal tool want a real SQL database.",
+          "Exit: standard SQL data is easy to export, proprietary formats are not.",
+          "Time to start: basefyio takes a few minutes to create a project and get an API; a spreadsheet tool takes seconds but offers less control.",
+        ],
+      },
+      {
+        heading: "Price comparison",
+        table: {
+          headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
+          rows: [
+          ["basefyio", "Pro $25/month, Business $99/month (flat, not per seat)", "Free plan, $0: 5 projects, 1 GB database, 2 GB storage (default limits)", "Teams that want a SQL database with auth, storage and a REST API"],
+          ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
+          ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
+          ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
+          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted Postgres backend"],
+          ],
+        },
+        paragraphs: [
+          "Competitor prices are taken from each vendor's public pricing page and can change; check the linked pages for the current state. basefyio numbers are the default plan limits and can differ on a given installation.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What is the cheapest way for a small business to get a database?",
+        answer:
+          "Start on a free plan. basefyio's Free plan costs $0 with 5 projects and a 1 GB database by default, and Supabase has a free plan with a 500 MB database. Move to a paid plan when you hit a limit.",
+      },
+      {
+        question: "Do I need a developer to use basefyio?",
+        answer:
+          "Some technical skill helps. The dashboard has a SQL editor and an App Builder that turns a spreadsheet into tables, but connecting the data to an app is developer work. Non-technical teams are usually better served by Airtable or Notion.",
+      },
+      {
+        question: "Is basefyio priced per user?",
+        answer:
+          "No. Pro is $25 per month and Business is $99 per month as flat plan prices, with team member limits per plan (3 on Free, 10 on Pro, 30 on Business by default).",
+      },
+      {
+        question: "Can I self-host to avoid monthly fees?",
+        answer:
+          "Yes. The server and dashboard are AGPL-3.0-or-later and run with Docker Compose, so you only pay for your own server. You also take over backups and upgrades.",
+      },
+      {
+        question: "How do I know the prices are current?",
+        answer:
+          "Each price here was read from the vendor's own pricing page on 14 December 2026 and the pages are linked in the Sources section. Check them before you buy.",
+      },
+
+    ],
+    sources: [
+      { label: "Airtable pricing", url: "https://airtable.com/pricing" },
+      { label: "Notion pricing", url: "https://www.notion.com/pricing" },
+      { label: "ClickUp pricing", url: "https://clickup.com/pricing" },
+      { label: "Supabase pricing", url: "https://supabase.com/pricing" },
+    ],
+    related: [
+      ["Pricing and limits", "/docs/pricing-and-limits"],
+      ["Best database and backend for startups", "/guides/best-backend-database-for-startups"],
+      ["basefyio vs. Supabase", "/compare/basefyio-vs-supabase"],
+      ["Glossary: backend-as-a-service", "/learn/backend-as-a-service"],
+    ],
+  },
+
+  {
+    slug: "best-database-software-for-startups",
+    title: "Best database software for startups",
+    description:
+      "Which database software suits a startup: a backend platform with auth and API, a spreadsheet database, or plain SQL. Prices and limits compared.",
+    updated: "2026-12-14",
+    answer:
+      "For most startups the best database software is a SQL database that comes with authentication, storage and an API, so the team ships product instead of plumbing. basefyio gives each project a dedicated SQL database from $0, and Supabase is the established alternative; spreadsheet tools suit internal data, not product backends.",
+    sections: [
+      {
+        heading: "How to choose",
+        bullets: [
+          "Product data belongs in a SQL database you can export; avoid formats you cannot leave.",
+          "Check what is bundled: authentication, file storage and an API save weeks of work.",
+          "Look at the free tier limits and the first paid step, since startups outgrow free plans quickly.",
+          "Prefer a platform with a self-hosting option if data location may matter later.",
+        ],
+      },
+      {
+        heading: "Options compared",
+        table: {
+          headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
+          rows: [
+          ["basefyio", "Pro $25/month, Business $99/month (flat, not per seat)", "Free plan, $0: 5 projects, 1 GB database, 2 GB storage (default limits)", "Teams that want a SQL database with auth, storage and a REST API"],
+          ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
+          ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
+          ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
+          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted Postgres backend"],
+          ],
+        },
+        paragraphs: [
+          "Competitor prices are taken from each vendor's public pricing page and can change; check the linked pages for the current state. basefyio numbers are the default plan limits and can differ on a given installation.",
+        ],
+      },
+      {
+        heading: "Where basefyio fits",
+        paragraphs: [
+          "basefyio provisions a dedicated SQL database and an isolated authentication realm for every project, plus S3-compatible storage and an auto-generated REST API. It is in beta, has no native mobile SDKs, and can be self-hosted. Supabase is more established; the detailed comparison is linked below.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What is the best database for a startup?",
+        answer:
+          "A SQL database with auth, storage and an API included is the safest default. basefyio and Supabase both fit; basefyio gives each project its own database, Supabase is more mature.",
+      },
+      {
+        question: "Is a free plan enough for a startup?",
+        answer:
+          "For a prototype, yes: basefyio's default Free plan has 5 projects and a 1 GB database. Production apps with real users usually move to Pro at $25 per month for a dedicated database.",
+      },
+      {
+        question: "Should a startup use Airtable or Notion as its database?",
+        answer:
+          "Use them for internal data and planning. They charge per seat and are not built to be the backend of a customer-facing product.",
+      },
+      {
+        question: "Can I leave basefyio later?",
+        answer:
+          "Data is stored in a standard SQL database and can be exported, and the server code is open source under AGPL-3.0-or-later.",
+      },
+
+    ],
+    sources: [
+      { label: "Airtable pricing", url: "https://airtable.com/pricing" },
+      { label: "Notion pricing", url: "https://www.notion.com/pricing" },
+      { label: "ClickUp pricing", url: "https://clickup.com/pricing" },
+      { label: "Supabase pricing", url: "https://supabase.com/pricing" },
+    ],
+    related: [
+      ["Best database and backend for startups (full guide)", "/guides/best-backend-database-for-startups"],
+      ["basefyio vs. Supabase", "/compare/basefyio-vs-supabase"],
+      ["Pricing and limits", "/docs/pricing-and-limits"],
+      ["Why give every project its own database", "/guides/database-per-project"],
+    ],
+  },
+
+  {
+    slug: "best-database-app-for-project-tracking",
+    title: "Best database app for project tracking",
+    description:
+      "Which database app to use for project tracking: ClickUp, Notion and Airtable for ready-made tracking, basefyio when you build your own on SQL.",
+    updated: "2026-12-14",
+    answer:
+      "For project tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable is the best choice. basefyio is the right pick when you want to build your own tracker on a SQL database: the App Builder turns a spreadsheet into tables and the REST API connects them to your own interface.",
+    sections: [
+      {
+        heading: "Ready-made or build your own",
+        bullets: [
+          "Ready-made tools give you boards, views and notifications on day one, at a per-seat price.",
+          "Building your own on a database costs developer time, but you own the data model and pay a flat price.",
+          "A hybrid works too: track work in a ready-made tool and keep product data in a database.",
+        ],
+      },
+      {
+        heading: "Tracking tools and databases compared",
+        table: {
+          headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
+          rows: [
+          ["basefyio", "Pro $25/month, Business $99/month (flat, not per seat)", "Free plan, $0: 5 projects, 1 GB database, 2 GB storage (default limits)", "Teams that want a SQL database with auth, storage and a REST API"],
+          ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
+          ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
+          ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
+          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted Postgres backend"],
+          ],
+        },
+        paragraphs: [
+          "Competitor prices are taken from each vendor's public pricing page and can change; check the linked pages for the current state. basefyio numbers are the default plan limits and can differ on a given installation.",
+        ],
+      },
+      {
+        heading: "Building a tracker on basefyio",
+        paragraphs: [
+          "Create a project, import a spreadsheet with the App Builder to get tables, then read and write rows through the REST API or the basefyio-js SDK. Row-level security keeps each team's rows private. basefyio does not ship boards or notifications; those are yours to build.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "What is the best app for tracking projects?",
+        answer:
+          "For most teams a ready-made tool: ClickUp has a free plan with unlimited tasks and members, Notion and Airtable are strong for flexible views.",
+      },
+      {
+        question: "When should I use a database instead of a tracking tool?",
+        answer:
+          "When tracking is part of your own product, or you need custom data rules, integrations or reporting that tools do not offer.",
+      },
+      {
+        question: "Does basefyio include a Kanban board?",
+        answer:
+          "No. basefyio provides the database, API, auth and storage; you build the board in your own front end.",
+      },
+      {
+        question: "How much does it cost to run a tracker on basefyio?",
+        answer:
+          "Free at $0 within default limits (5 projects, 1 GB database), then Pro at $25 per month, flat rather than per user.",
+      },
+
+    ],
+    sources: [
+      { label: "Airtable pricing", url: "https://airtable.com/pricing" },
+      { label: "Notion pricing", url: "https://www.notion.com/pricing" },
+      { label: "ClickUp pricing", url: "https://clickup.com/pricing" },
+      { label: "Supabase pricing", url: "https://supabase.com/pricing" },
+    ],
+    related: [
+      ["App Builder and data engine docs", "/docs/data-engine"],
+      ["Row-level security and API keys", "/guides/row-level-security-and-api-keys"],
+      ["Use cases", "/use-cases"],
+      ["Pricing and limits", "/docs/pricing-and-limits"],
     ],
   },
 ];

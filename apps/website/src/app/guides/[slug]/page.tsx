@@ -85,6 +85,28 @@ export default async function GuidePage(props: Params) {
             {s.paragraphs?.map((p) => (
               <p key={p} className="mb-3 text-muted-foreground">{p}</p>
             ))}
+            {s.table && (
+              <div className="mb-4 overflow-x-auto rounded-xl border border-border">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/50 text-left">
+                      {s.table.headers.map((h) => (
+                        <th key={h} className="px-4 py-3 font-semibold">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {s.table.rows.map((row) => (
+                      <tr key={row[0]} className="border-b border-border last:border-0">
+                        {row.map((cell, i) => (
+                          <td key={i} className={i === 0 ? "px-4 py-3 font-medium" : "px-4 py-3 text-muted-foreground"}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
             {s.bullets && (
               <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
                 {s.bullets.map((b) => (

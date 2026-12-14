@@ -39,6 +39,22 @@ export default async function AboutPage() {
           and the whole platform can run on your own infrastructure.
         </p>
 
+        <p className="mt-3 text-muted-foreground">
+          The product&apos;s website is basefyio.com. It is not related to sites
+          with similar names such as basefy.io.
+        </p>
+
+        <h2 className="mt-10 text-2xl font-semibold tracking-tight">Facts at a glance</h2>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-muted-foreground">
+          <li>Name: basefyio (website: basefyio.com)</li>
+          <li>Made by: Talya Smart</li>
+          <li>Licenses: server and dashboard AGPL-3.0-or-later, SDK and CLI MIT</li>
+          <li>Default Free plan: 5 projects, 1 GB database, 2 GB file storage, $0</li>
+          <li>Paid plans: Pro $25 per month, Business $99 per month</li>
+          <li>Status: beta</li>
+          {/* TODO(owner): founding year, team size and office location are not in the repo; add them here once confirmed. */}
+        </ul>
+
         <h2 className="mt-10 text-2xl font-semibold tracking-tight">What it is</h2>
         <p className="mt-3 text-muted-foreground">
           basefyio is a multi-tenant platform: one installation manages many

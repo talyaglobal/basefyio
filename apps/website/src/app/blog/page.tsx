@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
+import { HubIntro } from "@/components/seo/hub-intro";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
@@ -50,6 +51,15 @@ export default async function BlogIndex() {
           <h1 className="text-4xl font-bold tracking-tight">{TITLE}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{DESCRIPTION}</p>
         </header>
+
+        <HubIntro
+          base={base}
+          path="/blog"
+          name="basefyio Blog"
+          description={DESCRIPTION}
+          paragraphs={["The blog holds tutorials and engineering notes from the basefyio team: REST APIs, row-level security, multi-tenancy, self-hosting and release notes.", "Each post shows its author and date, and starts with the point it makes.", "Newest posts come first."]}
+          items={posts.map((p) => ({ name: p.title, url: `${base}/blog/${p.slug}` }))}
+        />
 
         {posts.length === 0 ? (
           <p className="text-muted-foreground">No posts yet — check back soon.</p>

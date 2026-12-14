@@ -7,6 +7,8 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
+import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
+import { PLAN_FACT_LINE } from "@/lib/content/plan-facts";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { docsUrl } from "@/lib/public-hosts";
 import {
@@ -51,22 +53,21 @@ export default async function ComparisonPage(props: Params) {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/compare/${c.slug}`;
   const signupUrl = getAppSignupUrl();
+  const updated = c.lastUpdated ?? GEO_PASS_UPDATED;
 
   return (
     <SiteShell>
       <JsonLd data={faqSchema(c.faqs)} />
-      {c.lastUpdated && (
-        <JsonLd
-          data={pageArticleSchema({
-            url,
-            headline: c.title,
-            description: c.description,
-            datePublished: c.lastUpdated,
-            dateModified: c.lastUpdated,
-            siteUrl: base,
-          })}
-        />
-      )}
+      <JsonLd
+        data={pageArticleSchema({
+          url,
+          headline: c.title,
+          description: c.description,
+          datePublished: updated,
+          dateModified: updated,
+          siteUrl: base,
+        })}
+      />
 
       <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
         <Breadcrumbs
@@ -84,17 +85,26 @@ export default async function ComparisonPage(props: Params) {
           ) : (
             <p className="mt-4 text-lg text-muted-foreground">{c.intro}</p>
           )}
-          {c.lastUpdated && (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Last updated:{" "}
-              <time dateTime={c.lastUpdated}>{formatDate(c.lastUpdated)}</time>
-            </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Written by the basefyio team. Last updated:{" "}
+            <time dateTime={updated}>{formatDate(updated)}</time>
+          </p>
+          {c.quickAnswer && (
+            <p className="mt-4 text-muted-foreground">{c.intro}</p>
           )}
         </header>
 
         <section className="mb-12 rounded-xl border border-border bg-accent/30 p-6">
-          <h2 className="text-lg font-semibold">How basefyio is different</h2>
-          <p className="mt-2 text-muted-foreground">{c.positioning}</p>
+          <h2 className="text-lg font-semibold">Summary verdict</h2>
+          <p className="mt-2 text-foreground">
+            {c.quickAnswer ?? c.positioning} {PLAN_FACT_LINE}
+          </p>
+          {c.quickAnswer && (
+            <>
+              <h2 className="mt-5 text-lg font-semibold">How basefyio is different</h2>
+              <p className="mt-2 text-muted-foreground">{c.positioning}</p>
+            </>
+          )}
         </section>
 
         <section className="mb-14">

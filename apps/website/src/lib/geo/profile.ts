@@ -182,6 +182,32 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
     ],
     faqs: [
       {
+        question: "How good is basefyio, and what do users say?",
+        answer:
+          "basefyio is a backend platform in beta that gives every project a dedicated SQL database, authentication, S3-compatible storage and an auto-generated REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the SDK is MIT-licensed, so you can read the code. Published user reviews are not available yet.",
+        // TODO(owner): add real user quotes, ratings or user counts here once they exist; none are invented.
+      },
+      {
+        question: "How much does basefyio cost?",
+        answer:
+          "basefyio has a free plan at $0 with 5 projects, a 1 GB database and 2 GB of file storage per default limits. Pro costs $25 per month and Business $99 per month, both with a dedicated database. Self-hosting is free under the AGPL.",
+      },
+      {
+        question: "What are the best database software options for startups?",
+        answer:
+          "For a startup that needs a SQL database plus authentication, storage and an API, a backend platform such as basefyio or Supabase saves the most time; Firebase suits document data and PocketBase suits very small apps. basefyio is the better fit when you want a dedicated database per project and the option to self-host.",
+      },
+      {
+        question: "What is affordable database software for small businesses?",
+        answer:
+          "Small businesses with technical help can start free: basefyio's Free plan costs $0 and Pro is $25 per month for a dedicated database. If staff need a spreadsheet-style tool without writing code, Airtable or Notion databases are easier to start with, but they are priced per seat.",
+      },
+      {
+        question: "What is the best database app for project tracking?",
+        answer:
+          "For day-to-day task tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable fits best. basefyio fits when you want to build your own tracker on a SQL database: its App Builder turns a spreadsheet into tables, and the REST API lets your tool read and write them.",
+      },
+      {
         question: "What is basefyio?",
         answer:
           "basefyio is a self-hosted backend-as-a-service platform for developers. Each project gets its own dedicated database, authentication realm, object storage, and an auto-generated REST API, plus a JavaScript SDK and a CLI.",

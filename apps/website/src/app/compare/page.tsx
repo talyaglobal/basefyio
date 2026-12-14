@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, GitCompare } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
+import { HubIntro } from "@/components/seo/hub-intro";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
@@ -41,6 +42,15 @@ export default async function CompareIndex() {
           <h1 className="text-4xl font-bold tracking-tight">{TITLE}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{DESCRIPTION}</p>
         </header>
+
+        <HubIntro
+          base={base}
+          path="/compare"
+          name="Compare basefyio"
+          description={DESCRIPTION}
+          paragraphs={["These pages compare basefyio with other backend platforms, one platform per page. Each page has a feature table, a short verdict, and a list of when the other platform is the better pick.", "Competitor details come from their public pages, with sources listed at the bottom of each comparison. Where basefyio is the weaker choice, the page says so.", "The default Free plan of basefyio includes 5 projects and a 1 GB database per project; Pro costs $25 per month."]}
+          items={COMPARISONS.map((c) => ({ name: c.title, url: `${base}/compare/${c.slug}` }))}
+        />
 
         <div className="grid gap-6 sm:grid-cols-2">
           {COMPARISONS.map((c) => (

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Plug } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
+import { HubIntro } from "@/components/seo/hub-intro";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
@@ -41,6 +42,15 @@ export default async function IntegrationsIndex() {
           <h1 className="text-4xl font-bold tracking-tight">{TITLE}</h1>
           <p className="mt-3 text-lg text-muted-foreground">{DESCRIPTION}</p>
         </header>
+
+        <HubIntro
+          base={base}
+          path="/integrations"
+          name="Integrations"
+          description={DESCRIPTION}
+          paragraphs={["Each guide shows how to use the basefyio-js SDK with one framework or runtime, from install to the first query.", "Every guide uses the same three steps: create a project, copy its URL and anon key, then call the REST API through the SDK.", "Pick your framework below. If yours is missing, the SDK works in any JavaScript or TypeScript runtime."]}
+          items={INTEGRATIONS.map((i) => ({ name: i.title, url: `${base}/integrations/${i.slug}` }))}
+        />
 
         <div className="grid gap-6 sm:grid-cols-2">
           {INTEGRATIONS.map((i) => (

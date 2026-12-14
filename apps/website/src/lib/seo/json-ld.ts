@@ -16,6 +16,8 @@ export function organizationSchema(url: string): Thing {
     "@id": `${url}/#organization`,
     name: SITE.name,
     legalName: SITE.legalName,
+    // The product's domain is basefyio.com; spelled out so engines do not confuse it with similarly named sites.
+    alternateName: ["basefyio.com"],
     url,
     logo: `${url}/logo.svg`,
     // Official profiles found in the repo (SITE.twitter, README). TODO: add LinkedIn,
@@ -227,5 +229,51 @@ export function aboutPageSchema(url: string, siteUrl: string): Thing {
     isPartOf: { "@id": `${siteUrl}/#website` },
     about: { "@id": `${siteUrl}/#organization` },
     inLanguage: SITE.lang,
+  };
+}
+
+export type CollectionPageInput = {
+  url: string;
+  name: string;
+  description: string;
+  siteUrl: string;
+  /** ISO date of the last meaningful change. */
+  dateModified?: string;
+  items: ItemListEntry[];
+};
+
+/** CollectionPage for hub/index pages: the page plus the list of items it collects. */
+export function collectionPageSchema(input: CollectionPageInput): Thing {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": `${input.url}#webpage`,
+    url: input.url,
+    name: input.name,
+    description: input.description,
+    isPartOf: { "@id": `${input.siteUrl}/#website` },
+    publisher: { "@id": `${input.siteUrl}/#organization` },
+    inLanguage: SITE.lang,
+    ...(input.dateModified ? { dateModified: input.dateModified } : {}),
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: input.items.map((item, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: item.name,
+        url: item.url,
+      })),
+    },
+  };
+}
+
+export type TechArticleInput = PageArticleInput & { about?: string };
+
+/** TechArticle (glossary pages), authored by the site's Organization. */
+export function techArticleSchema(input: TechArticleInput): Thing {
+  return {
+    ...pageArticleSchema(input),
+    "@type": "TechArticle",
+    ...(input.about ? { about: { "@type": "DefinedTerm", name: input.about } } : {}),
   };
 }
