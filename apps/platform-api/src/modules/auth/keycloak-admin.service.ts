@@ -13,6 +13,12 @@ import { v4 as uuid } from 'uuid';
 import { randomBytes } from 'crypto';
 import axios from 'axios';
 import { realmSmtpServer } from '../email/smtp-options';
+import {
+  guardKeycloakAdminClient,
+  installKeycloakGuard,
+  isKeycloakUnavailable,
+  keycloakAdminRequestOptions,
+} from '../../common/auth/keycloak-resilience';
 
 export interface ProjectClients {
   anonKey: string;
@@ -284,7 +290,11 @@ export class KeycloakAdminService implements OnModuleInit {
   private readonly logger = new Logger(KeycloakAdminService.name);
   private client!: KcAdminClient;
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(private readonly config: ConfigService) {
+    // Every axios call to Keycloak (this service's and HttpService's default instance) gets a
+    // timeout and the circuit breaker.
+    installKeycloakGuard(axios, config);
+  }
 
   /**
    * Who wants to hear about a realm user being created, changed or deleted through this
@@ -330,6 +340,11 @@ export class KeycloakAdminService implements OnModuleInit {
         if (status && status >= 400 && status < 500) {
           throw err;
         }
+        // Nor a Keycloak that did not answer in time or whose circuit is open: retrying only
+        // holds the caller longer. A refused connection is still retried.
+        if (isKeycloakUnavailable(err) && err.reason !== 'unreachable') {
+          throw err;
+        }
         if (attempt < maxAttempts) {
           const delay = baseDelayMs * Math.pow(2, attempt - 1);
           this.logger.warn(
@@ -344,9 +359,12 @@ export class KeycloakAdminService implements OnModuleInit {
   }
 
   async onModuleInit() {
-    this.client = new KcAdminClient({
-      baseUrl: this.config.get<string>('keycloak.url'),
-    });
+    this.client = guardKeycloakAdminClient(
+      new KcAdminClient({
+        baseUrl: this.config.get<string>('keycloak.url'),
+        requestOptions: keycloakAdminRequestOptions(),
+      }),
+    );
     await this.authenticate();
     this.logger.log('Keycloak admin client initialized');
     await this.ensureSignInClientFullTokens();
@@ -769,6 +787,7 @@ export class KeycloakAdminService implements OnModuleInit {
     try {
       await this.withRetry('ensureAuth', () => this.authenticate());
     } catch (err: any) {
+      if (isKeycloakUnavailable(err)) throw err;
       this.logger.error('Failed to re-authenticate with Keycloak', err);
       throw new InternalServerErrorException(
         `Keycloak authentication failed: ${err.message || 'unknown error'}`,

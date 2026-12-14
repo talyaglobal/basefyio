@@ -37,6 +37,7 @@ import {
   mapOAuthError,
   withFragmentParams,
 } from './oauth-return.util';
+import { installKeycloakGuard, rethrowIfKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 
 export type EmailType = 'verify' | 'reset' | 'welcome' | 'invite' | 'magic_link' | 'change_email' | 'reauth';
 
@@ -129,7 +130,9 @@ export class ProjectSdkAuthService {
     private readonly importedPasswords: ImportedPasswordService,
     // Monthly active users: every session the realm issues or refreshes counts (fire-and-forget).
     @Optional() private readonly mau?: MauTracker,
-  ) {}
+  ) {
+    installKeycloakGuard(this.http?.axiosRef, this.config);
+  }
 
   private getRealmAnonClientId(realmName: string): string {
     return `${realmName}-anon`;
@@ -1160,7 +1163,9 @@ export class ProjectSdkAuthService {
         lastName: data.family_name,
         isAnonymous: data.is_anonymous === true || data.is_anonymous === 'true',
       };
-    } catch {
+    } catch (err) {
+      // No answer from Keycloak is not a verdict on the token: 503, never a 401 and never a user.
+      rethrowIfKeycloakUnavailable(err);
       throw new UnauthorizedException('Invalid or expired access token');
     }
   }
@@ -1233,6 +1238,8 @@ export class ProjectSdkAuthService {
         tokenType: data.token_type,
       };
     } catch (err: any) {
+      // Keycloak did not answer: a 503, not "invalid credentials", and no self-heal attempts.
+      rethrowIfKeycloakUnavailable(err);
       const kcError: string = err?.response?.data?.error ?? '';
       const kcDesc: string = err?.response?.data?.error_description ?? '';
 
@@ -1327,7 +1334,8 @@ export class ProjectSdkAuthService {
                 expiresIn: d.expires_in,
                 tokenType: d.token_type,
               };
-            } catch {
+            } catch (retryErr) {
+              rethrowIfKeycloakUnavailable(retryErr);
               /* fall through to invalid-credentials below */
             }
           }
@@ -1385,7 +1393,8 @@ export class ProjectSdkAuthService {
         expiresIn: data.expires_in,
         ...(typeof data.id_token === 'string' ? { idToken: data.id_token as string } : {}),
       };
-    } catch {
+    } catch (err) {
+      rethrowIfKeycloakUnavailable(err);
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
   }

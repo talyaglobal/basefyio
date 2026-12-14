@@ -28,6 +28,7 @@ import { ApiKeyCacheService, KeyLookup } from './api-key-cache.service';
 import { RedisService } from '../../modules/redis/redis.service';
 import { isRevoked } from '../auth/session-revocation';
 import { postgrestTypesEnabled } from '../../modules/projects/postgrest/value-format';
+import { keycloakJwksFetcher } from '../auth/keycloak-resilience';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -537,6 +538,8 @@ export class ApiKeyGuard implements CanActivate {
       rateLimit: true,
       jwksRequestsPerMinute: 10,
       timeout: 5000,
+      // Bounded by the Keycloak breaker; serves the last fetched keys while Keycloak does not answer.
+      fetcher: keycloakJwksFetcher(),
     });
 
     this.jwksByRealm.set(realm, client);

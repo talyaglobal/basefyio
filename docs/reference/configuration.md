@@ -135,6 +135,11 @@ Postgres. See [image pinning](../ops/image-pinning.md).
 | `KEYCLOAK_ADMIN_PASSWORD` | `admin` | yes / yes (required) | Its password. |
 | `KEYCLOAK_ADMIN_CLIENT_ID` | `admin-cli` | fixed / fixed | Client used for that admin login. |
 | `KEYCLOAK_HEALTH_URL` | unset (`<KEYCLOAK_URL>/health/ready`) | yes / yes | Readiness URL the health check probes. Keycloak 25 and newer answer on the management port: `http://keycloak:9000/health/ready` (set by `deploy/compose/keycloak-26.yml`). |
+| `KEYCLOAK_TIMEOUT_AUTH_MS` | `8000` | no / no | Longest wait for Keycloak on sign-in paths (token, refresh, userinfo, logout). A call that gets no answer by then fails with 503 `auth_service_unavailable`. |
+| `KEYCLOAK_TIMEOUT_ADMIN_MS` | `10000` | no / no | The same for Keycloak admin API calls (realms, clients, users). |
+| `KEYCLOAK_TIMEOUT_JWKS_MS` | `5000` | no / no | The same for fetching a realm's signing keys. While Keycloak does not answer, access tokens are checked against the keys fetched last. |
+| `KEYCLOAK_JWKS_STALE_MAX_MS` | `86400000` | no / no | How old those last fetched keys may be and still be used while Keycloak does not answer. |
+| `KEYCLOAK_BREAKER_ENABLED` | `true` | no / no | Circuit breaker on Keycloak calls: after `KEYCLOAK_BREAKER_FAILURES` (5) timeouts or connection errors within `KEYCLOAK_BREAKER_WINDOW_MS` (30000), calls fail at once with 503 and `Retry-After` for `KEYCLOAK_BREAKER_COOLDOWN_MS` (15000), then one call probes Keycloak. At most `KEYCLOAK_BREAKER_MAX_INFLIGHT` (64) calls per class (sign-in, admin, keys) wait on Keycloak at a time. `false` turns the breaker and that cap off; the timeouts stay. |
 | `KEYCLOAK_REALM_SMTP` | `false` | yes / yes | `true` with `MAIL_TRANSPORT=smtp`: the API writes the SMTP server into every realm at start-up and into each new realm, so Keycloak's own mail (password reset and verification links of its login pages) can leave. |
 | `KEYCLOAK_IMAGE` | `quay.io/keycloak/keycloak:24.0` | compose / compose | Keycloak image; `scripts/install.sh` pins it per release (`deploy/components.env`). |
 | `KEYCLOAK_POST_LOGOUT_REDIRECT_URIS` | empty | no / no | Extra post-logout redirect URIs (comma- or space-separated) added to the dashboard's Keycloak client. |

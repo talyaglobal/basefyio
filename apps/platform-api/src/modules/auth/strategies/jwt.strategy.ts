@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
 import { passportJwtSecret } from 'jwks-rsa';
+import { keycloakJwksFetcher } from '../../../common/auth/keycloak-resilience';
 import { JwtPayload } from '../../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../../prisma/prisma.service';
 
@@ -37,6 +38,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         cache: true,
         rateLimit: true,
         jwksRequestsPerMinute: 10,
+        // Bounded by the Keycloak breaker (5 s); serves the last fetched keys while Keycloak does not answer.
+        fetcher: keycloakJwksFetcher(),
         jwksUri: `${keycloakUrl}/realms/master/protocol/openid-connect/certs`,
       }),
       algorithms: ['RS256'],

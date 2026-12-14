@@ -13,6 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { encodeOAuthState } from './oauth-redirect';
+import { installKeycloakGuard, rethrowIfKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 
 /** The Keycloak required action that walks a user through authenticator setup. */
 export const CONFIGURE_TOTP = 'CONFIGURE_TOTP';
@@ -65,7 +66,9 @@ export class PlatformMfaService {
     private readonly keycloak: KeycloakAdminService,
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
-  ) {}
+  ) {
+    installKeycloakGuard(this.http?.axiosRef, this.config);
+  }
 
   // ── Login-time decisions ──
 
@@ -393,7 +396,8 @@ export class PlatformMfaService {
         }),
       );
       return true;
-    } catch {
+    } catch (err) {
+      rethrowIfKeycloakUnavailable(err);
       return false;
     }
   }

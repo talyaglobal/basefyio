@@ -4,6 +4,12 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import * as jwt from 'jsonwebtoken';
 import { JwksClient } from 'jwks-rsa';
+import {
+  installKeycloakGuard,
+  isKeycloakUnavailable,
+  keycloakJwksFetcher,
+  keycloakResilienceSettings,
+} from './keycloak-resilience';
 
 /**
  * Verifies the access tokens a project's realm issues, and serves that realm's
@@ -33,7 +39,9 @@ export class ProjectJwtVerifier {
   constructor(
     private readonly config: ConfigService,
     private readonly http: HttpService,
-  ) {}
+  ) {
+    installKeycloakGuard(this.http?.axiosRef, this.config);
+  }
 
   /** The clients whose tokens count as a user of the realm. */
   static allowedClients(realm: string): string[] {
@@ -101,7 +109,20 @@ export class ProjectJwtVerifier {
     if (cached && Date.now() - cached.fetchedAt < ProjectJwtVerifier.JWKS_TTL_MS) {
       return { keys: cached.keys };
     }
-    const { data } = await firstValueFrom(this.http.get(this.jwksUri(realm), { timeout: 5000 }));
+    let data: any;
+    try {
+      ({ data } = await firstValueFrom(this.http.get(this.jwksUri(realm), { timeout: 5000 })));
+    } catch (err) {
+      // Keycloak not answering: the last key set fetched (public keys only) rather than an error.
+      if (
+        isKeycloakUnavailable(err) &&
+        cached &&
+        Date.now() - cached.fetchedAt <= keycloakResilienceSettings().jwksStaleMaxMs
+      ) {
+        return { keys: cached.keys };
+      }
+      throw err;
+    }
     const keys = (Array.isArray(data?.keys) ? data.keys : [])
       .filter((k: any) => k && (k.use === undefined || k.use === 'sig') && k.kty)
       .map((k: any) => {
@@ -135,6 +156,8 @@ export class ProjectJwtVerifier {
       rateLimit: true,
       jwksRequestsPerMinute: 10,
       timeout: 5000,
+      // Bounded by the Keycloak breaker; serves the last fetched keys while Keycloak does not answer.
+      fetcher: keycloakJwksFetcher(),
     });
     this.jwksByRealm.set(realm, client);
     return client;

@@ -39,9 +39,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message = 'Internal server error';
     }
 
-    // A handler that knows when to retry (a sign-in lockout) says so in details.
+    // A handler that knows when to retry (a sign-in lockout, an unavailable dependency) says so in details.
     const retryAfter = (details as { retryAfterSeconds?: unknown } | undefined)?.retryAfterSeconds;
-    if (status === HttpStatus.TOO_MANY_REQUESTS && typeof retryAfter === 'number' && retryAfter > 0) {
+    if (
+      (status === HttpStatus.TOO_MANY_REQUESTS || status === HttpStatus.SERVICE_UNAVAILABLE) &&
+      typeof retryAfter === 'number' &&
+      retryAfter > 0
+    ) {
       response.setHeader('Retry-After', String(Math.ceil(retryAfter)));
     }
 

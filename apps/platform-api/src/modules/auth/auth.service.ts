@@ -31,6 +31,7 @@ import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
 import { TurnstileService } from './turnstile.service';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { decodeOAuthState, encodeOAuthState, platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
+import { installKeycloakGuard, isKeycloakUnavailable, rethrowIfKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
@@ -155,6 +156,7 @@ export class AuthService {
     // repeated failures is the built-in arithmetic question (#419).
     @Optional() private readonly turnstile?: TurnstileService,
   ) {
+    installKeycloakGuard(this.http?.axiosRef, this.config);
     const accessKey = this.config.get<string>('minio.accessKey') || 'kolaybase';
     const secretKey = this.config.get<string>('minio.secretKey') || 'kolaybase_secret';
     this.minioClient = new Minio.Client({
@@ -874,12 +876,15 @@ return 0
         try {
           data = await requestToken(email);
         } catch (grantErr) {
+          // Keycloak did not answer: not a wrong password, so neither a 401 nor a counted failure.
+          rethrowIfKeycloakUnavailable(grantErr);
           const outcome = this.mfa ? await this.mfa.handleGrantError(grantErr, email, mfaState).catch(() => null) : null;
           if (outcome?.kind === 'enrollment_required') throw this.mfaEnrollmentRequired(outcome.enrollUrl, mfaState);
           if (outcome?.kind !== 'retry') throw new UnauthorizedException('Invalid credentials');
           try {
             data = await requestToken(email);
-          } catch {
+          } catch (retryErr) {
+            rethrowIfKeycloakUnavailable(retryErr);
             throw new UnauthorizedException('Invalid credentials');
           }
         }
@@ -907,8 +912,9 @@ return 0
           },
         });
       } catch (e) {
-        // Not a failed sign-in: the password was right and a second factor is needed.
-        if (isMfaLoginSignal(e)) throw e;
+        // Not a failed sign-in: the password was right and a second factor is needed,
+        // or Keycloak did not answer and the password was never checked.
+        if (isMfaLoginSignal(e) || isKeycloakUnavailable(e)) throw e;
         const failure = await this.registerFailedLogin(normalizedEmail);
         if (failure.locked) {
           throw new UnauthorizedException('Account is locked after 10 failed attempts');
@@ -1026,7 +1032,8 @@ return 0
         }),
       );
       return true;
-    } catch {
+    } catch (err) {
+      rethrowIfKeycloakUnavailable(err);
       return false;
     }
   }
@@ -1702,6 +1709,7 @@ return 0
         redirectTo,
       };
     } catch (err: any) {
+      rethrowIfKeycloakUnavailable(err);
       throw new InternalServerErrorException('OAuth authentication failed');
     }
   }
@@ -1740,7 +1748,10 @@ return 0
         idToken: data.id_token,
         expiresIn: data.expires_in,
       };
-    } catch {
+    } catch (err) {
+      // A Keycloak that did not answer says nothing about the token: 503, so the
+      // dashboard keeps its session and retries instead of signing the user out.
+      rethrowIfKeycloakUnavailable(err);
       try {
         const data = await tryRefresh(adminClientId);
         this.touchLastLogin(data.access_token);
@@ -1750,7 +1761,8 @@ return 0
           idToken: data.id_token,
           expiresIn: data.expires_in,
         };
-      } catch {
+      } catch (fallbackErr) {
+        rethrowIfKeycloakUnavailable(fallbackErr);
         throw new UnauthorizedException('Invalid or expired refresh token');
       }
     }
