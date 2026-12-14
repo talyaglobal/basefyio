@@ -8,10 +8,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BuildfyioService } from '../integrations/buildfyio.service';
 import { openBuildfyioToken, sealBuildfyioToken } from '../integrations/buildfyio-token';
+import { BuildfyioTeamTokenService } from '../integrations/buildfyio-team-token.service';
+import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
 
 export interface TeamGitHubStatus {
   connected: boolean;
@@ -33,6 +35,20 @@ export interface TeamBuildfyioStatus {
   connected: boolean;
   /** The Buildfyio account the token belongs to (email, else its first workspace). */
   user?: string;
+  /** How the connection was made; a token stored before OAuth existed counts as 'token'. */
+  method?: 'oauth' | 'token';
+  /** Buildfyio ended the OAuth grant (revoked, or the refresh token expired): sign in again. */
+  reason?: 'reconnect_required';
+  /** "Connect with Buildfyio" is available (BUILDFYIO_OAUTH_CLIENT_ID is set). */
+  oauthConfigured: boolean;
+}
+
+/** What the Buildfyio OAuth `state` carries, encrypted: never readable or forgeable in the URL. */
+interface BuildfyioOAuthState {
+  teamId: string;
+  userId: string;
+  verifier: string;
+  returnUrl: string;
 }
 
 @Injectable()
@@ -44,6 +60,7 @@ export class TeamIntegrationsService {
     private readonly config: ConfigService,
     private readonly http: HttpService,
     private readonly buildfyio: BuildfyioService,
+    private readonly buildfyioTokens: BuildfyioTeamTokenService,
   ) {}
 
   // ── Helpers ──────────────────────────────────────────────────
@@ -612,12 +629,160 @@ export class TeamIntegrationsService {
   }
 
   // ── Buildfyio ─────────────────────────────────────────────────
-  // Token-based only (no OAuth). The token is checked against Buildfyio, stored encrypted
-  // (field-crypto, `enc:v1:`) and never returned. Projects of the team that have no token
-  // of their own use it (IntegrationsService.resolveBuildfyioToken).
+  // Two ways in: "Connect with Buildfyio" (OAuth 2.1 + PKCE, public client, refresh tokens that
+  // rotate) or a pasted API token. Tokens are stored encrypted (field-crypto, `enc:v1:`) and never
+  // returned. Projects of the team without a token of their own use the connection
+  // (IntegrationsService.resolveBuildfyioToken); BuildfyioTeamTokenService refreshes it.
 
-  private teamBuildfyioToken(team: { buildfyioToken: string | null }): string | null {
-    return openBuildfyioToken(team.buildfyioToken, this.logger);
+  /** How long a Buildfyio connect link is accepted: the sign-in and consent screens. */
+  private static readonly BUILDFYIO_STATE_TTL_MS = 15 * 60_000;
+
+  /**
+   * The OAuth `state` is the PKCE verifier, team, user and return address sealed with AES-256-GCM
+   * (field-crypto): the verifier never appears in a URL in clear, and a state cannot be forged or
+   * edited to name another team. It expires after BUILDFYIO_STATE_TTL_MS.
+   */
+  private encodeBuildfyioState(data: BuildfyioOAuthState): string {
+    let sealed: string;
+    try {
+      sealed = encryptField(JSON.stringify({ ...data, kind: 'buildfyio', iat: Date.now() })) as string;
+    } catch {
+      throw new BadRequestException(
+        'Buildfyio sign-in is not available on this server: credential encryption is not configured (DB_CRED_ENC_KEY).',
+      );
+    }
+    return Buffer.from(sealed, 'utf8').toString('base64url');
+  }
+
+  private decodeBuildfyioState(state: string | undefined): BuildfyioOAuthState | null {
+    try {
+      if (!state || state.length > 4096) return null;
+      const sealed = Buffer.from(state, 'base64url').toString('utf8');
+      if (!isEncrypted(sealed)) return null;
+      const plain = decryptField(sealed);
+      if (!plain || isEncrypted(plain)) return null; // no key on this server
+      const data = JSON.parse(plain);
+      if (data?.kind !== 'buildfyio') return null;
+      const age = Date.now() - Number(data.iat);
+      if (!(age >= 0 && age <= TeamIntegrationsService.BUILDFYIO_STATE_TTL_MS)) return null;
+      if (![data.teamId, data.userId, data.verifier, data.returnUrl].every((v) => typeof v === 'string' && v)) {
+        return null;
+      }
+      return { teamId: data.teamId, userId: data.userId, verifier: data.verifier, returnUrl: data.returnUrl };
+    } catch {
+      return null;
+    }
+  }
+
+  getBuildfyioOAuthConfigured(): boolean {
+    return this.buildfyioTokens.oauthConfigured;
+  }
+
+  /**
+   * The Buildfyio authorize URL for this team: PKCE S256 challenge in the URL, the verifier only
+   * inside the sealed state. The caller has checked canManageIntegrations for `userId`.
+   */
+  async getBuildfyioConnectUrl(teamId: string, userId: string): Promise<string> {
+    if (!this.buildfyioTokens.oauthConfigured) {
+      throw new BadRequestException(
+        'Buildfyio sign-in is not configured on this server. Use an API token instead.',
+      );
+    }
+    await this.getTeamOrThrow(teamId);
+    const verifier = randomBytes(32).toString('base64url');
+    const challenge = createHash('sha256').update(verifier).digest('base64url');
+    const state = this.encodeBuildfyioState({
+      teamId,
+      userId,
+      verifier,
+      returnUrl: `${this.appUrl}/dashboard/team#integrations`,
+    });
+    return this.buildfyioTokens.authorizeUrl(state, challenge);
+  }
+
+  /**
+   * Buildfyio sends the browser back here with `code` and `state` (or `error`). Returns where to
+   * send it next: the team page with `buildfyio_connected=1` or `buildfyio_error=<reason>`.
+   * `authorize` re-checks that the user who started the flow may still manage integrations.
+   */
+  async handleBuildfyioCallback(
+    code: string | undefined,
+    state: string | undefined,
+    error: string | undefined,
+    authorize: (teamId: string, userId: string) => Promise<void>,
+  ): Promise<string> {
+    const fallbackUrl = `${this.appUrl}/dashboard/team`;
+    const decoded = this.decodeBuildfyioState(state);
+    if (!decoded) {
+      this.logger.warn('Buildfyio callback: missing, expired or invalid state');
+      return this.withQuery(`${fallbackUrl}#integrations`, 'buildfyio_error=invalid_state');
+    }
+    const back = (query: string) =>
+      this.withQuery(this.safeReturn(decoded.returnUrl, `${fallbackUrl}#integrations`), query);
+
+    if (error) return back(`buildfyio_error=${error === 'access_denied' ? 'cancelled' : 'oauth_failed'}`);
+    if (!code) return back('buildfyio_error=no_code');
+    if (!this.buildfyioTokens.oauthConfigured) return back('buildfyio_error=not_configured');
+
+    const { teamId, userId } = decoded;
+    try {
+      await this.getTeamOrThrow(teamId);
+      await authorize(teamId, userId);
+    } catch {
+      return back('buildfyio_error=forbidden');
+    }
+
+    let set;
+    try {
+      set = await this.buildfyioTokens.exchangeCode(code, decoded.verifier);
+    } catch (err: any) {
+      this.logger.error(`Buildfyio code exchange failed for team ${teamId}: ${err?.message ?? err}`);
+      return back('buildfyio_error=oauth_failed');
+    }
+
+    let user: string | null;
+    try {
+      const me = await this.buildfyio.validateToken(set.accessToken);
+      user = me.email || me.orgs[0]?.name || null;
+    } catch (err: any) {
+      this.logger.error(`Buildfyio callback: /auth/me failed for team ${teamId}: ${err?.message ?? err}`);
+      await this.buildfyioTokens.revoke(set.refreshToken ?? set.accessToken);
+      return back('buildfyio_error=oauth_failed');
+    }
+
+    try {
+      const previous = await this.buildfyioTokens.withTeamLock(teamId, async (tx) => {
+        const before = await tx.team.findUnique({
+          where: { id: teamId },
+          select: { buildfyioToken: true, buildfyioRefreshToken: true, buildfyioAuthMethod: true },
+        });
+        await tx.team.update({
+          where: { id: teamId },
+          data: { ...this.buildfyioTokens.sealTokenSet(set), buildfyioUser: user },
+        });
+        return before;
+      });
+      await this.revokeStoredBuildfyioGrant(previous);
+    } catch (err: any) {
+      this.logger.error(`Buildfyio callback: storing the connection failed for team ${teamId}: ${err?.message ?? err}`);
+      await this.buildfyioTokens.revoke(set.refreshToken ?? set.accessToken);
+      return back('buildfyio_error=oauth_failed');
+    }
+
+    this.logger.log(`Buildfyio connected with OAuth for team ${teamId}${user ? ` as ${user}` : ''} (by ${userId})`);
+    return back('buildfyio_connected=1');
+  }
+
+  /** Ends a replaced or removed OAuth grant on Buildfyio. Best effort; pasted tokens are the user's. */
+  private async revokeStoredBuildfyioGrant(
+    row: { buildfyioToken: string | null; buildfyioRefreshToken: string | null; buildfyioAuthMethod: string | null } | null,
+  ): Promise<void> {
+    if (!row || row.buildfyioAuthMethod !== 'oauth') return;
+    // Revoking the refresh token ends the whole grant, its access token included.
+    const refresh = openBuildfyioToken(row.buildfyioRefreshToken, this.logger);
+    const access = openBuildfyioToken(row.buildfyioToken, this.logger);
+    if (refresh) await this.buildfyioTokens.revoke(refresh);
+    else if (access) await this.buildfyioTokens.revoke(access);
   }
 
   async connectBuildfyioWithToken(
@@ -637,13 +802,24 @@ export class TeamIntegrationsService {
     const me = await this.buildfyio.validateToken(value);
     const user = me.email || me.orgs[0]?.name || null;
 
-    await this.prisma.team.update({
-      where: { id: teamId },
-      data: {
-        buildfyioToken: sealBuildfyioToken(value),
-        buildfyioUser: user,
-      },
+    const previous = await this.buildfyioTokens.withTeamLock(teamId, async (tx) => {
+      const before = await tx.team.findUnique({
+        where: { id: teamId },
+        select: { buildfyioToken: true, buildfyioRefreshToken: true, buildfyioAuthMethod: true },
+      });
+      await tx.team.update({
+        where: { id: teamId },
+        data: {
+          buildfyioToken: sealBuildfyioToken(value),
+          buildfyioUser: user,
+          buildfyioRefreshToken: null,
+          buildfyioTokenExpiresAt: null,
+          buildfyioAuthMethod: 'token',
+        },
+      });
+      return before;
     });
+    await this.revokeStoredBuildfyioGrant(previous);
 
     this.logger.log(`Buildfyio connected for team ${teamId}${user ? ` as ${user}` : ''}`);
     return { connected: true, user };
@@ -651,34 +827,62 @@ export class TeamIntegrationsService {
 
   async getBuildfyioStatus(teamId: string): Promise<TeamBuildfyioStatus> {
     const team = await this.getTeamOrThrow(teamId);
-    const connected = !!this.teamBuildfyioToken(team);
-    return {
-      connected,
-      user: connected ? team.buildfyioUser ?? undefined : undefined,
-    };
+    const oauthConfigured = this.buildfyioTokens.oauthConfigured;
+    const method: 'oauth' | 'token' = team.buildfyioAuthMethod === 'oauth' ? 'oauth' : 'token';
+    const connected = !!openBuildfyioToken(team.buildfyioToken, this.logger);
+    if (!connected && method === 'oauth') {
+      // The OAuth grant ended (revoked in Buildfyio, or unused for 30 days): ask for a reconnect.
+      return {
+        connected: false,
+        reason: 'reconnect_required',
+        method,
+        user: team.buildfyioUser ?? undefined,
+        oauthConfigured,
+      };
+    }
+    return connected
+      ? { connected, method, user: team.buildfyioUser ?? undefined, oauthConfigured }
+      : { connected, oauthConfigured };
   }
 
   async disconnectBuildfyio(teamId: string): Promise<void> {
     await this.getTeamOrThrow(teamId);
-    await this.prisma.team.update({
-      where: { id: teamId },
-      data: { buildfyioToken: null, buildfyioUser: null },
+    const previous = await this.buildfyioTokens.withTeamLock(teamId, async (tx) => {
+      const before = await tx.team.findUnique({
+        where: { id: teamId },
+        select: { buildfyioToken: true, buildfyioRefreshToken: true, buildfyioAuthMethod: true },
+      });
+      await tx.team.update({
+        where: { id: teamId },
+        data: {
+          buildfyioToken: null,
+          buildfyioUser: null,
+          buildfyioRefreshToken: null,
+          buildfyioTokenExpiresAt: null,
+          buildfyioAuthMethod: null,
+        },
+      });
+      return before;
     });
+    // After the columns are cleared, so a Buildfyio outage never keeps a team connected.
+    await this.revokeStoredBuildfyioGrant(previous);
   }
 
   /** The workspaces the team token reaches and the projects of one of them. */
   async listBuildfyioProjects(teamId: string, orgId?: string) {
-    const team = await this.getTeamOrThrow(teamId);
-    const token = this.teamBuildfyioToken(team);
-    if (!token) {
+    await this.getTeamOrThrow(teamId);
+    const out = await this.buildfyioTokens.withTeamToken(teamId, async (token) => {
+      const me = await this.buildfyio.validateToken(token);
+      if (orgId && !me.orgs.some((o) => o.id === orgId)) {
+        throw new BadRequestException('This Buildfyio token has no access to that workspace');
+      }
+      const chosen = orgId || me.orgs[0]?.id || null;
+      const projects = chosen ? await this.buildfyio.fetchProjects(token, chosen) : [];
+      return { orgs: me.orgs, orgId: chosen, projects };
+    });
+    if (!out) {
       throw new BadRequestException('Buildfyio not connected for this team');
     }
-    const me = await this.buildfyio.validateToken(token);
-    if (orgId && !me.orgs.some((o) => o.id === orgId)) {
-      throw new BadRequestException('This Buildfyio token has no access to that workspace');
-    }
-    const chosen = orgId || me.orgs[0]?.id || null;
-    const projects = chosen ? await this.buildfyio.fetchProjects(token, chosen) : [];
-    return { orgs: me.orgs, orgId: chosen, projects };
+    return out.value;
   }
 }

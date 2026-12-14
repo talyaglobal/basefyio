@@ -468,6 +468,8 @@ export default () => {
   buildfyio: {
     apiUrl: (process.env.BUILDFYIO_API_URL || 'https://api.buildfyio.com/v1').replace(/\/+$/, ''),
     appUrl: (process.env.BUILDFYIO_APP_URL || 'https://buildfyio.com').replace(/\/+$/, ''),
+    /** Public OAuth client registered on Buildfyio (PKCE, no secret). Empty: "Connect with Buildfyio" is off. */
+    oauthClientId: (process.env.BUILDFYIO_OAUTH_CLIENT_ID || '').trim(),
   },
 
   stripe: {

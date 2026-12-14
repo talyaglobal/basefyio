@@ -9,7 +9,8 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GitHubService } from './github.service';
 import { VercelService } from './vercel.service';
-import { BuildfyioEnvVar, BuildfyioService } from './buildfyio.service';
+import { BuildfyioEnvVar, BuildfyioService, BuildfyioUnauthorizedException } from './buildfyio.service';
+import { BuildfyioTeamTokenService } from './buildfyio-team-token.service';
 import { openBuildfyioToken, sealBuildfyioToken } from './buildfyio-token';
 import {
   ProjectActivityKind,
@@ -32,6 +33,7 @@ export class IntegrationsService {
     private readonly activity: ProjectActivityService,
     private readonly config: ConfigService,
     private readonly buildfyio: BuildfyioService,
+    private readonly buildfyioTeamTokens: BuildfyioTeamTokenService,
   ) {}
 
   private async getProjectWithAccess(projectId: string, userId: string) {
@@ -393,23 +395,33 @@ export class IntegrationsService {
     return openBuildfyioToken(project.buildfyioToken, this.logger);
   }
 
-  private async teamBuildfyioToken(teamId: string): Promise<string | null> {
-    const team = await this.prisma.team.findUnique({
-      where: { id: teamId },
-      select: { buildfyioToken: true },
-    });
-    return openBuildfyioToken(team?.buildfyioToken, this.logger);
-  }
-
-  /** The token a project acts with: its own first, then its team's connection. */
+  /**
+   * The token a project acts with: its own first, then its team's connection. The team token
+   * comes from BuildfyioTeamTokenService.getTeamToken, which refreshes an OAuth access token
+   * that is about to expire (the one place that reads the team token).
+   */
   private async resolveBuildfyioToken(project: {
     teamId: string;
     buildfyioToken: string | null;
   }): Promise<{ token: string; source: 'project' | 'team' } | null> {
     const own = this.storedBuildfyioToken(project);
     if (own) return { token: own, source: 'project' };
-    const team = await this.teamBuildfyioToken(project.teamId);
+    const team = await this.buildfyioTeamTokens.getTeamToken(project.teamId);
     return team ? { token: team, source: 'team' } : null;
+  }
+
+  /**
+   * Runs a Buildfyio call with a resolved token. With the team's OAuth connection a 401 refreshes
+   * the access token once and retries; a project's own token is used as is.
+   */
+  private callBuildfyio<T>(
+    teamId: string,
+    resolved: { token: string; source: 'project' | 'team' },
+    fn: (token: string) => Promise<T>,
+  ): Promise<T> {
+    return resolved.source === 'team'
+      ? this.buildfyioTeamTokens.retryOnUnauthorized(teamId, resolved.token, fn)
+      : fn(resolved.token);
   }
 
   async connectBuildfyio(
@@ -428,16 +440,16 @@ export class IntegrationsService {
     if (!resolved) {
       throw new BadRequestException('A Buildfyio API token is required');
     }
-    const token = resolved.token;
-
     const orgId = BuildfyioService.assertId(data.orgId, 'workspace id');
     const bfProjectId = BuildfyioService.assertId(data.projectId, 'project id');
 
-    const me = await this.buildfyio.validateToken(token);
-    if (!me.orgs.some((o) => o.id === orgId)) {
-      throw new BadRequestException('This Buildfyio token has no access to that workspace');
-    }
-    const projects = await this.buildfyio.fetchProjects(token, orgId);
+    const { token, projects } = await this.callBuildfyio(project.teamId, resolved, async (t) => {
+      const me = await this.buildfyio.validateToken(t);
+      if (!me.orgs.some((o) => o.id === orgId)) {
+        throw new BadRequestException('This Buildfyio token has no access to that workspace');
+      }
+      return { token: t, projects: await this.buildfyio.fetchProjects(t, orgId) };
+    });
     const bp = projects.find((p) => p.id === bfProjectId);
     if (!bp) {
       throw new BadRequestException('Buildfyio project not found in that workspace');
@@ -503,9 +515,14 @@ export class IntegrationsService {
     if (!resolved) {
       return { connected: false };
     }
-    const token = resolved.token;
-
-    const projects = await this.buildfyio.listProjects(token, project.buildfyioOrgId);
+    const orgId = project.buildfyioOrgId;
+    // A status view degrades to the stored ids when Buildfyio cannot be read (as listProjects).
+    const projects = await this.callBuildfyio(project.teamId, resolved, (t) =>
+      this.buildfyio.fetchProjects(t, orgId),
+    ).catch((err: any) => {
+      this.logger.warn(`Failed to fetch Buildfyio projects: ${err?.message}`);
+      return [];
+    });
     const bp = projects.find((p) => p.id === project.buildfyioProjectId);
 
     return {
@@ -530,18 +547,23 @@ export class IntegrationsService {
    */
   async listBuildfyioProjects(projectId: string, userId: string, token?: string, orgId?: string) {
     const project = await this.getProjectWithAccess(projectId, userId);
-    const resolved = token?.trim() || (await this.resolveBuildfyioToken(project))?.token;
+    const typed = token?.trim();
+    const resolved = typed
+      ? { token: typed, source: 'project' as const }
+      : await this.resolveBuildfyioToken(project);
     if (!resolved) {
       throw new BadRequestException('A Buildfyio API token is required');
     }
-    const me = await this.buildfyio.validateToken(resolved);
-    if (orgId && !me.orgs.some((o) => o.id === orgId)) {
-      throw new BadRequestException('This Buildfyio token has no access to that workspace');
-    }
-    const selected = orgId || project.buildfyioOrgId || me.orgs[0]?.id || null;
-    const chosen = selected && me.orgs.some((o) => o.id === selected) ? selected : me.orgs[0]?.id || null;
-    const projects = chosen ? await this.buildfyio.fetchProjects(resolved, chosen) : [];
-    return { orgs: me.orgs, orgId: chosen, projects };
+    return this.callBuildfyio(project.teamId, resolved, async (t) => {
+      const me = await this.buildfyio.validateToken(t);
+      if (orgId && !me.orgs.some((o) => o.id === orgId)) {
+        throw new BadRequestException('This Buildfyio token has no access to that workspace');
+      }
+      const selected = orgId || project.buildfyioOrgId || me.orgs[0]?.id || null;
+      const chosen = selected && me.orgs.some((o) => o.id === selected) ? selected : me.orgs[0]?.id || null;
+      const projects = chosen ? await this.buildfyio.fetchProjects(t, chosen) : [];
+      return { orgs: me.orgs, orgId: chosen, projects };
+    });
   }
 
   async getBuildfyioDeployments(projectId: string, userId: string) {
@@ -549,21 +571,29 @@ export class IntegrationsService {
     if (!project.buildfyioOrgId || !project.buildfyioProjectId) {
       return [];
     }
-    const token = (await this.resolveBuildfyioToken(project))?.token;
-    if (!token) return [];
-    return this.buildfyio.getDeployments(token, project.buildfyioOrgId, project.buildfyioProjectId);
+    const resolved = await this.resolveBuildfyioToken(project);
+    if (!resolved) return [];
+    const { buildfyioOrgId: orgId, buildfyioProjectId: bfProjectId } = project;
+    return this.callBuildfyio(project.teamId, resolved, (t) =>
+      this.buildfyio.getDeployments(t, orgId, bfProjectId),
+    ).catch((err) => {
+      // A rejected token shows no deployments, as before (the status says what is wrong).
+      if (err instanceof BuildfyioUnauthorizedException) return [];
+      throw err;
+    });
   }
 
   async syncEnvToBuildfyio(projectId: string, userId: string) {
     const project = await this.getProjectWithAccess(projectId, userId);
-    const token =
+    const resolved =
       project.buildfyioOrgId && project.buildfyioProjectId
-        ? (await this.resolveBuildfyioToken(project))?.token
+        ? await this.resolveBuildfyioToken(project)
         : null;
 
-    if (!token || !project.buildfyioOrgId || !project.buildfyioProjectId) {
+    if (!resolved || !project.buildfyioOrgId || !project.buildfyioProjectId) {
       throw new BadRequestException('Buildfyio is not connected for this project');
     }
+    const { buildfyioOrgId: orgId, buildfyioProjectId: bfProjectId } = project;
 
     const vars = this.projectEnvVars(project);
     const secretKeys = new Set(['BASEFYIO_SERVICE_ROLE_KEY', 'DATABASE_URL', 'DIRECT_URL']);
@@ -573,11 +603,9 @@ export class IntegrationsService {
       secret: secretKeys.has(key),
     }));
 
-    const result = await this.buildfyio.upsertEnvVars(
-      token,
-      project.buildfyioOrgId,
-      project.buildfyioProjectId,
-      list,
+    // Upserting is idempotent, so a retry after a 401 refresh writes the same values again.
+    const result = await this.callBuildfyio(project.teamId, resolved, (t) =>
+      this.buildfyio.upsertEnvVars(t, orgId, bfProjectId, list),
     );
 
     await this.activity.append(projectId, {

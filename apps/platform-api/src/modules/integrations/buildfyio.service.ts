@@ -54,6 +54,17 @@ export interface BuildfyioEnvVar {
 
 export const BUILDFYIO_ENV_TARGETS = ['production', 'preview', 'development'] as const;
 
+/**
+ * Buildfyio answered 401: the token is unknown, revoked or expired. Same message and status as
+ * before (400 "Invalid Buildfyio token"); the type lets a team OAuth connection refresh its
+ * access token once and retry (BuildfyioTeamTokenService.retryOnUnauthorized).
+ */
+export class BuildfyioUnauthorizedException extends BadRequestException {
+  constructor() {
+    super('Invalid Buildfyio token');
+  }
+}
+
 /** Ids are path segments of the Buildfyio API; anything else is refused before a request is made. */
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -138,7 +149,8 @@ export class BuildfyioService {
       return { email: data?.email ?? null, orgs };
     } catch (err: any) {
       const status = err?.response?.status;
-      if (status === 401 || status === 403) {
+      if (status === 401) throw new BuildfyioUnauthorizedException();
+      if (status === 403) {
         throw new BadRequestException('Invalid Buildfyio token');
       }
       this.logger.warn(`Buildfyio token check failed: ${this.errorReason(err)}`);
@@ -170,7 +182,7 @@ export class BuildfyioService {
         }));
     } catch (err: any) {
       const status = err?.response?.status;
-      if (status === 401) throw new BadRequestException('Invalid Buildfyio token');
+      if (status === 401) throw new BuildfyioUnauthorizedException();
       if (status === 403) {
         throw new BadRequestException(
           `This Buildfyio token cannot read the workspace's projects: ${this.errorReason(err)}`,
@@ -217,6 +229,7 @@ export class BuildfyioService {
       }));
     } catch (err: any) {
       if (err instanceof BadRequestException) throw err;
+      if (err?.response?.status === 401) throw new BuildfyioUnauthorizedException();
       this.logger.warn(`Failed to fetch Buildfyio deployments: ${this.errorReason(err)}`);
       return [];
     }
@@ -252,6 +265,7 @@ export class BuildfyioService {
       );
       existing = Array.isArray(res.data) ? res.data : [];
     } catch (err: any) {
+      if (err?.response?.status === 401) throw new BuildfyioUnauthorizedException();
       const reason = this.errorReason(err);
       this.logger.warn(`Buildfyio env list failed for ${projectId}: ${reason}`);
       throw new BadGatewayException(`Buildfyio rejected the request: ${reason}`);

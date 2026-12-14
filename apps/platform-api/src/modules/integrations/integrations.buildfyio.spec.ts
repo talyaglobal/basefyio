@@ -3,6 +3,9 @@ process.env.DB_CRED_ENC_KEY = Buffer.from('0123456789abcdef0123456789abcdef').to
 
 import { BadRequestException } from '@nestjs/common';
 import { IntegrationsService } from './integrations.service';
+import { of } from 'rxjs';
+import { BuildfyioTeamTokenService } from './buildfyio-team-token.service';
+import { BuildfyioUnauthorizedException } from './buildfyio.service';
 import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
 
 const PROJECT = {
@@ -36,6 +39,7 @@ function build(project: Partial<typeof PROJECT> = {}, teamToken: string | null =
     upsertEnvVars: jest.fn(async () => ({ created: 6, updated: 0 })),
     getDeployments: jest.fn(async () => []),
   };
+  svc.buildfyioTeamTokens = new BuildfyioTeamTokenService(svc.prisma, svc.config, {} as any);
   return svc;
 }
 
@@ -81,7 +85,7 @@ describe('Buildfyio integration (IntegrationsService)', () => {
     });
     expect(status).not.toHaveProperty('token');
     expect(JSON.stringify(status)).not.toContain('bfy_secret');
-    expect(svc.buildfyio.listProjects).toHaveBeenCalledWith('bfy_secret', 'org_1');
+    expect(svc.buildfyio.fetchProjects).toHaveBeenCalledWith('bfy_secret', 'org_1');
   });
 
   it('syncs the six variables with the credentials marked secret', async () => {
@@ -138,7 +142,7 @@ describe('Buildfyio team connection fallback (IntegrationsService)', () => {
     );
     const status = await svc.getBuildfyioStatus('p1', 'u1');
     expect(status).toMatchObject({ connected: true, tokenSource: 'project' });
-    expect(svc.buildfyio.listProjects).toHaveBeenCalledWith('bfy_own', 'org_1');
+    expect(svc.buildfyio.fetchProjects).toHaveBeenCalledWith('bfy_own', 'org_1');
     await svc.getBuildfyioDeployments('p1', 'u1');
     expect(svc.buildfyio.getDeployments).toHaveBeenCalledWith('bfy_own', 'org_1', 'prj_1');
     await svc.syncEnvToBuildfyio('p1', 'u1');
@@ -178,5 +182,47 @@ describe('Buildfyio team connection fallback (IntegrationsService)', () => {
       'A Buildfyio API token is required',
     );
     await expect(svc.listBuildfyioProjects('p1', 'u1')).rejects.toThrow('A Buildfyio API token is required');
+  });
+});
+
+describe('Buildfyio: a project on the team OAuth connection', () => {
+  function oauthTeam(expiresInMs: number) {
+    const row: Record<string, any> = {
+      buildfyioToken: encryptField('bfy_old') as string,
+      buildfyioRefreshToken: encryptField('rt_old') as string,
+      buildfyioTokenExpiresAt: new Date(Date.now() + expiresInMs),
+      buildfyioAuthMethod: 'oauth',
+    };
+    const svc = build({ buildfyioOrgId: 'org_1', buildfyioProjectId: 'prj_1' });
+    svc.prisma.team = {
+      findUnique: jest.fn(async () => ({ ...row })),
+      update: jest.fn(async ({ data }: any) => Object.assign(row, data)),
+    };
+    svc.prisma.$executeRaw = jest.fn(async () => 0);
+    svc.prisma.$transaction = jest.fn(async (fn: any) => fn(svc.prisma));
+    const post = jest.fn(() => of({ data: { access_token: 'bfy_new', expires_in: 3600, refresh_token: 'rt_new' } }));
+    const config: any = { get: (k: string) => (k === 'buildfyio.oauthClientId' ? 'bfy_client' : undefined) };
+    svc.buildfyioTeamTokens = new BuildfyioTeamTokenService(svc.prisma, config, { post } as any);
+    return { svc, row, post };
+  }
+
+  it('uses a refreshed token when the stored one is about to expire', async () => {
+    const { svc, row, post } = oauthTeam(10_000);
+    await svc.getBuildfyioDeployments('p1', 'u1');
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(svc.buildfyio.getDeployments).toHaveBeenCalledWith('bfy_new', 'org_1', 'prj_1');
+    expect(decryptField(row.buildfyioRefreshToken)).toBe('rt_new');
+  });
+
+  it('refreshes once and retries the env sync when Buildfyio answers 401', async () => {
+    const { svc, post } = oauthTeam(30 * 60_000);
+    svc.buildfyio.upsertEnvVars = jest.fn(async (token: string) => {
+      if (token === 'bfy_old') throw new BuildfyioUnauthorizedException();
+      return { created: 6, updated: 0 };
+    });
+    const out = await svc.syncEnvToBuildfyio('p1', 'u1');
+    expect(out).toMatchObject({ synced: true, created: 6 });
+    expect(svc.buildfyio.upsertEnvVars.mock.calls.map((c: any[]) => c[0])).toEqual(['bfy_old', 'bfy_new']);
+    expect(post).toHaveBeenCalledTimes(1);
   });
 });

@@ -15,7 +15,7 @@ describe('TeamIntegrationsService.getGitHubStatus', () => {
       },
     };
     const config: any = { get: () => undefined };
-    return new TeamIntegrationsService(prisma, config, { get } as any, {} as any);
+    return new TeamIntegrationsService(prisma, config, { get } as any, {} as any, {} as any);
   }
 
   it('flags a token GitHub answers 401 to as expired', async () => {
@@ -58,7 +58,7 @@ describe('TeamIntegrationsService GitHub connect flow', () => {
       ...cfg,
     };
     const config: any = { get: (k: string) => values[k] };
-    return { svc: new TeamIntegrationsService(prisma, config, { post, get } as any, {} as any), prisma };
+    return { svc: new TeamIntegrationsService(prisma, config, { post, get } as any, {} as any, {} as any), prisma };
   }
 
   const stateOf = (url: string) => new URL(url).searchParams.get('state')!;

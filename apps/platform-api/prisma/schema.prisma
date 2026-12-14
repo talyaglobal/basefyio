@@ -187,8 +187,13 @@ model Team {
   vercelOAuthUser   String? @map("vercel_oauth_user")
 
   // Buildfyio (team-level API token, AES-256-GCM via field-crypto: `enc:v1:`)
-  buildfyioToken String? @map("buildfyio_token")
-  buildfyioUser  String? @map("buildfyio_user")
+  buildfyioToken          String?   @map("buildfyio_token")
+  buildfyioUser           String?   @map("buildfyio_user")
+  // Buildfyio OAuth (team-level): rotating refresh token (field-crypto), access-token expiry and
+  // how the connection was made ('oauth' | 'token'; null = a pasted token from before OAuth).
+  buildfyioRefreshToken   String?   @map("buildfyio_refresh_token")
+  buildfyioTokenExpiresAt DateTime? @map("buildfyio_token_expires_at")
+  buildfyioAuthMethod     String?   @map("buildfyio_auth_method")
 
   personalForUser            User?                       @relation("PersonalTeam", fields: [personalForUserId], references: [id])
   activeForUsers             User[]                      @relation("ActiveTeam")

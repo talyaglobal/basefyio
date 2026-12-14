@@ -4,6 +4,7 @@ process.env.DB_CRED_ENC_KEY = Buffer.from('0123456789abcdef0123456789abcdef').to
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { TeamIntegrationsService } from './team-integrations.service';
 import { TeamIntegrationsController } from './team-integrations.controller';
+import { BuildfyioTeamTokenService } from '../integrations/buildfyio-team-token.service';
 import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
 
 const ORGS = [{ id: 'org_1', slug: 'acme', name: 'Acme', role: 'owner' }];
@@ -18,7 +19,9 @@ function makeService(team: Record<string, any> = {}) {
       findUnique: jest.fn(async () => row),
       update: jest.fn(async () => ({})),
     },
+    $executeRaw: jest.fn(async () => 0),
   };
+  prisma.$transaction = jest.fn(async (fn: any) => fn(prisma));
   const buildfyio: any = {
     validateToken: jest.fn(async (token: string) => {
       if (token !== 'bfy_good') throw new BadRequestException('Invalid Buildfyio token');
@@ -27,7 +30,8 @@ function makeService(team: Record<string, any> = {}) {
     fetchProjects: jest.fn(async () => PROJECTS),
   };
   const config: any = { get: () => undefined };
-  const svc = new TeamIntegrationsService(prisma, config, {} as any, buildfyio);
+  const tokens = new BuildfyioTeamTokenService(prisma, config, {} as any);
+  const svc = new TeamIntegrationsService(prisma, config, {} as any, buildfyio, tokens);
   return { svc, prisma, buildfyio };
 }
 
@@ -43,6 +47,7 @@ describe('TeamIntegrationsService Buildfyio', () => {
     expect(data.buildfyioToken).not.toContain('bfy_good');
     expect(decryptField(data.buildfyioToken)).toBe('bfy_good');
     expect(data.buildfyioUser).toBe('dev@example.com');
+    expect(data).toMatchObject({ buildfyioAuthMethod: 'token', buildfyioRefreshToken: null, buildfyioTokenExpiresAt: null });
   });
 
   it('refuses an invalid or empty token without storing anything', async () => {
@@ -55,20 +60,26 @@ describe('TeamIntegrationsService Buildfyio', () => {
   it('status reports the connection and never the token', async () => {
     const { svc } = makeService({ buildfyioToken: encryptField('bfy_good'), buildfyioUser: 'dev@example.com' });
     const status = await svc.getBuildfyioStatus('t1');
-    expect(status).toEqual({ connected: true, user: 'dev@example.com' });
+    expect(status).toEqual({ connected: true, method: 'token', user: 'dev@example.com', oauthConfigured: false });
     expect(JSON.stringify(status)).not.toContain('bfy_good');
     expect(JSON.stringify(status)).not.toContain('enc:v1:');
   });
 
   it('status is not connected without a token', async () => {
     const { svc } = makeService();
-    expect(await svc.getBuildfyioStatus('t1')).toEqual({ connected: false, user: undefined });
+    expect(await svc.getBuildfyioStatus('t1')).toEqual({ connected: false, oauthConfigured: false });
   });
 
   it('disconnect clears the token and the account name', async () => {
     const { svc, prisma } = makeService({ buildfyioToken: encryptField('bfy_good') });
     await svc.disconnectBuildfyio('t1');
-    expect(prisma.team.update.mock.calls[0][0].data).toEqual({ buildfyioToken: null, buildfyioUser: null });
+    expect(prisma.team.update.mock.calls[0][0].data).toEqual({
+      buildfyioToken: null,
+      buildfyioUser: null,
+      buildfyioRefreshToken: null,
+      buildfyioTokenExpiresAt: null,
+      buildfyioAuthMethod: null,
+    });
   });
 
   it('lists workspaces and projects with the stored team token', async () => {

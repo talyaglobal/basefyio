@@ -205,6 +205,35 @@ export class TeamIntegrationsController {
     return this.service.getBuildfyioStatus(teamId);
   }
 
+  /** "Connect with Buildfyio": the authorize URL (PKCE S256; the verifier stays in the sealed state). */
+  @Get(':teamId/buildfyio/connect-url')
+
+  @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+
+  @Scopes('integrations:read')
+  async getBuildfyioConnectUrl(
+    @Param('teamId') teamId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.teams.assertPermission(teamId, user.sub, 'canManageIntegrations');
+    const url = await this.service.getBuildfyioConnectUrl(teamId, user.sub);
+    return { url };
+  }
+
+  @Get('buildfyio/callback')
+  async buildfyioCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') error: string | undefined,
+    @Res() res: Response,
+  ) {
+    // The user who started the flow must still be allowed to change the team's integrations.
+    const redirectUrl = await this.service.handleBuildfyioCallback(code, state, error, (teamId, userId) =>
+      this.teams.assertPermission(teamId, userId, 'canManageIntegrations').then(() => undefined),
+    );
+    return res.redirect(redirectUrl);
+  }
+
   @Post(':teamId/buildfyio/connect')
 
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
