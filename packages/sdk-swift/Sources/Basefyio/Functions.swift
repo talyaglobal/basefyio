@@ -38,18 +38,27 @@ public struct FunctionStream: AsyncSequence, Sendable {
 
     let inner: AsyncThrowingStream<Data, Error>
     let canceller: Canceller
+    let state: StreamState
 
     public struct AsyncIterator: AsyncIteratorProtocol {
         var inner: AsyncThrowingStream<Data, Error>.AsyncIterator
         // Held for its deinit: when this iterator goes away the request is cancelled, even if the stream
         // value itself is still in scope.
         let canceller: Canceller
+        let state: StreamState
 
-        public mutating func next() async throws -> Data? { try await inner.next() }
+        /// The next piece of the body, or nil once the server has finished it. A stream that is cut short (the
+        /// task was cancelled, or the stream was cancelled underneath) throws a `.transport` `FunctionsError`
+        /// instead of ending as if the body were complete.
+        public mutating func next() async throws -> Data? {
+            if let chunk = try await inner.next() { return chunk }
+            if state.completed && !Task.isCancelled { return nil }
+            throw FunctionsError(kind: .transport, message: "The stream was cancelled before its body was complete", isCancellation: true)
+        }
     }
 
     public func makeAsyncIterator() -> AsyncIterator {
-        AsyncIterator(inner: inner.makeAsyncIterator(), canceller: Canceller(canceller.action))
+        AsyncIterator(inner: inner.makeAsyncIterator(), canceller: Canceller(canceller.action), state: state)
     }
 }
 
@@ -194,10 +203,16 @@ public struct FunctionsClient: Sendable {
     /// or `.http`. A failure while reading ends the stream with a `.transport` error. Ending iteration early
     /// or cancelling the task cancels the request.
     ///
-    /// Chunks end at a line feed (or at 8 KiB), so a server-sent event arrives as soon as its line is complete.
-    /// On Linux, where Foundation has no `bytes(for:)`, the body is delivered as one chunk after it has been
-    /// read in full (there the timeout covers that whole read). `timeout` (default 150 s) covers the wait for
-    /// the response headers only; once they have arrived the body may stay silent for as long as it likes.
+    /// Each chunk is one piece of data exactly as URLSession delivers it: the stream never waits for a line
+    /// feed or for a buffer to fill, so a token stream without line feeds arrives piece by piece. The same code
+    /// path runs on Apple platforms and on Linux. A stream that is cut short (task cancellation, connection
+    /// loss) throws a `.transport` `FunctionsError`; it never ends as if the body were complete.
+    ///
+    /// The request runs on a private URLSession made from a copy of the client's session configuration, with a
+    /// delegate attached. A session you passed to `BasefyioClient` therefore lends its configuration (protocol
+    /// classes, proxies, cookies, cache) but not its own delegate or delegate queue.
+    /// `timeout` (default 150 s) covers the wait for the response headers only; once they have arrived the body
+    /// may stay silent for as long as it likes.
     public func stream(
         _ name: String,
         method: String = "POST",
@@ -210,24 +225,23 @@ public struct FunctionsClient: Sendable {
         // wait for headers is raced against our own timer below.
         let request = try await buildRequest(name, method, body, headers, query, Self.streamIdleTimeout)
         let headerTimeout = timeout ?? Self.defaultTimeout
-        let http: HTTPURLResponse
-        let chunks: AsyncThrowingStream<Data, Error>
-        let cancel: @Sendable () -> Void
+        let raw: RawStream
         do {
-            (http, chunks, cancel) = try await withHeaderTimeout(headerTimeout) {
+            raw = try await withHeaderTimeout(headerTimeout) {
                 try await self.http.streamRaw(request, mapError: { Self.transportError($0) })
             }
         } catch {
             throw Self.transportError(error)
         }
-        if (200..<300).contains(http.statusCode) { return FunctionStream(inner: chunks, canceller: .init(cancel)) }
+        let body = FunctionStream(inner: raw.chunks, canceller: .init(raw.cancel), state: raw.state)
+        if (200..<300).contains(raw.response.statusCode) { return body }
         var data = Data()
         do {
-            for try await chunk in chunks { data.append(chunk) }
+            for try await chunk in body { data.append(chunk) }
         } catch {
             throw Self.transportError(error)
         }
-        throw Self.failure(Self.response(http, data))
+        throw Self.failure(Self.response(raw.response, data))
     }
 
     // MARK: - Internals
@@ -293,9 +307,18 @@ public struct FunctionsClient: Sendable {
             let body = (try? JSONSerialization.jsonObject(with: response.data)) as? JSON
             let message = (body?["message"] as? String).flatMap { $0.isEmpty ? nil : $0 }
                 ?? "Function relay error (status \(response.status))"
-            return FunctionsError(kind: .relay, message: message, code: body?["code"].map { "\($0)" }, status: response.status, response: response)
+            return FunctionsError(kind: .relay, message: message, code: Self.relayCode(body?["code"]), status: response.status, response: response)
         }
         return FunctionsError(kind: .http, message: parsed.message, code: parsed.code, status: response.status, response: response)
+    }
+
+    /// A missing or null `code` is nil, a string stays as it is, a number becomes its string form.
+    private static func relayCode(_ value: Any?) -> String? {
+        switch value {
+        case let string as String: return string
+        case let number as NSNumber: return "\(number)"
+        default: return nil
+        }
     }
 
     static func transportError(_ error: Error) -> FunctionsError {

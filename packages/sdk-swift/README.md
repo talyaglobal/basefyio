@@ -34,7 +34,7 @@ try await bf.storage().from("avatars").upload(path: "me/photo.png", data: pngDat
 
 ## Functions
 
-Call a project's Functions at `/functions/v1/{name}`. No project id is needed, the key identifies the project. **The call needs Functions to be enabled for the project; the feature is rolling out, so until then every call is answered with a `functions_disabled` relay error.**
+Call a project's Functions at `/functions/v1/{name}`. No project id is needed, the key identifies the project. **Functions is not available on projects yet: this client API ships ahead of it, and until the gateway is live a call fails with the API's ordinary 404 (`kind` `.http`).**
 
 ```swift
 struct Order: Encodable, Sendable { let id: Int }
@@ -62,7 +62,7 @@ for try await chunk in try await bf.functions.stream("chat", body: .text("hello"
 - `method` defaults to `POST`; `GET`, `PUT`, `PATCH` and `DELETE` work too. `query` adds query parameters.
 - Errors are `FunctionsError` with `kind` `.relay` (the platform answered, `x-bf-relay-error` or `x-relay-error` is set), `.http` (the function's own non-2xx answer, `response` is intact) or `.transport` (no answer). `error.basefyioError` converts to the package's usual error. Cancelling the task cancels the request and throws `.transport` with `isCancellation == true`.
 - `invoke` times out after 150 s (override with `timeout:`). There are no automatic retries.
-- `stream` returns a `FunctionStream` (an `AsyncSequence` of `Data`) once the headers arrive; `timeout` covers that wait only. Breaking out of the loop, cancelling the task or dropping the stream cancels the request. Chunks end at a line feed. On Linux, where Foundation has no `bytes(for:)`, the body arrives as one chunk at the end.
+- `stream` returns a `FunctionStream` (an `AsyncSequence` of `Data`) once the headers arrive; `timeout` covers that wait only. Breaking out of the loop, cancelling the task or dropping the stream cancels the request. Each chunk is a piece of data exactly as URLSession delivers it, so a token stream without line feeds arrives piece by piece; macOS, iOS and Linux use the same path. A stream cut short (cancellation, lost connection) throws a `.transport` `FunctionsError` and never ends as if complete. The stream runs on a private `URLSession` built from a copy of your session's configuration, so a session you pass in lends its configuration (protocol classes, proxies, cookies, cache) but not its own delegate. A blank `Authorization` in `headers` is ignored, and a call with no body sends no `Content-Type`.
 
 ## Errors
 

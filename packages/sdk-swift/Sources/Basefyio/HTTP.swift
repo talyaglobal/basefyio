@@ -121,10 +121,6 @@ func encode(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacte
 
 // MARK: - Raw paths (used by Functions)
 
-private final class TaskBox: @unchecked Sendable {
-    var task: Task<Void, Never>?
-}
-
 extension HTTPLayer {
     /// Build a request for a raw call. Order of precedence, lowest to highest: client-wide headers, the inferred
     /// `Content-Type`, per-call headers, then the session bearer (only when the call set no `Authorization`).
@@ -135,14 +131,22 @@ extension HTTPLayer {
     ) async -> URLRequest {
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = method
-        for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
+        // With no body no Content-Type goes out, even a client-wide one; a per-call Content-Type is always sent.
+        for (k, v) in headers where body != nil || k.lowercased() != "content-type" { request.setValue(v, forHTTPHeaderField: k) }
         if let body {
             request.httpBody = body.data
             request.setValue(body.contentType, forHTTPHeaderField: "Content-Type")
         }
-        for (k, v) in callHeaders { request.setValue(v, forHTTPHeaderField: k) }
-        if !callHeaders.keys.contains(where: { $0.lowercased() == "authorization" }),
-           let token = await tokenProvider(), !token.isEmpty {
+        var callerAuthorization = false
+        for (k, v) in callHeaders {
+            if k.lowercased() == "authorization" {
+                // An empty or blank per-call Authorization is ignored: the session token is sent as usual.
+                if v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }
+                callerAuthorization = true
+            }
+            request.setValue(v, forHTTPHeaderField: k)
+        }
+        if !callerAuthorization, let token = await tokenProvider(), !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         request.setValue(apiKey, forHTTPHeaderField: "apikey")
@@ -156,43 +160,119 @@ extension HTTPLayer {
         return (data, http)
     }
 
-    /// Return as soon as the response headers arrive; the body follows as chunks. Where Foundation has no
-    /// `bytes(for:)` (Linux) the body arrives as one chunk. Failures while reading are passed through `mapError`.
+    /// Return as soon as the response headers arrive; the body follows as chunks, each piece of data exactly as
+    /// URLSession delivers it (no waiting for a line end or for a buffer to fill). Failures while reading are
+    /// passed through `mapError`.
+    ///
+    /// The request runs on a private URLSession built from a copy of this client's session configuration, with
+    /// a delegate attached, because a delegate cannot be added to a session that already exists. A session the
+    /// caller passed in therefore contributes its configuration (protocol classes, proxies, cookie storage,
+    /// cache, timeouts) but not its own delegate or delegate queue.
     func streamRaw(
         _ request: URLRequest, mapError: @escaping @Sendable (Error) -> Error
-    ) async throws -> (HTTPURLResponse, AsyncThrowingStream<Data, Error>, cancel: @Sendable () -> Void) {
-        #if canImport(FoundationNetworking)
-        let (data, http) = try await sendRaw(request)
-        let stream = AsyncThrowingStream<Data, Error> { cont in
-            if !data.isEmpty { cont.yield(data) }
-            cont.finish()
-        }
-        return (http, stream, {})
-        #else
-        let (bytes, response) = try await session.bytes(for: request)
-        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-        let taskBox = TaskBox()
-        let stream = AsyncThrowingStream<Data, Error> { cont in
-            let task = Task {
-                do {
-                    var buffer = Data()
-                    for try await byte in bytes {
-                        buffer.append(byte)
-                        if byte == 10 || buffer.count >= 8192 {
-                            cont.yield(buffer)
-                            buffer = Data()
-                        }
-                    }
-                    if !buffer.isEmpty { cont.yield(buffer) }
-                    cont.finish()
-                } catch {
-                    cont.finish(throwing: mapError(error))
-                }
+    ) async throws -> RawStream {
+        var bodyContinuation: AsyncThrowingStream<Data, Error>.Continuation!
+        let chunks = AsyncThrowingStream<Data, Error> { bodyContinuation = $0 }
+        let state = StreamState()
+        let delegate = StreamDelegate(body: bodyContinuation, state: state, mapError: mapError)
+        let streamSession = URLSession(configuration: session.configuration, delegate: delegate, delegateQueue: nil)
+        let task = streamSession.dataTask(with: request)
+        delegate.task = task
+        bodyContinuation.onTermination = { _ in delegate.cancel() }
+        let http: HTTPURLResponse = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<HTTPURLResponse, Error>) in
+                delegate.install(cont)
+                task.resume()
             }
-            cont.onTermination = { _ in task.cancel() }
-            taskBox.task = task
+        } onCancel: {
+            delegate.cancel()
         }
-        return (http, stream, { taskBox.task?.cancel() })
-        #endif
+        return RawStream(response: http, chunks: chunks, state: state, cancel: { delegate.cancel() })
+    }
+}
+
+struct RawStream: Sendable {
+    let response: HTTPURLResponse
+    let chunks: AsyncThrowingStream<Data, Error>
+    let state: StreamState
+    let cancel: @Sendable () -> Void
+}
+
+/// Whether the body of a stream ended because the server finished it.
+final class StreamState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    var completed: Bool { lock.lock(); defer { lock.unlock() }; return done }
+    func markCompleted() { lock.lock(); done = true; lock.unlock() }
+}
+
+/// Hands the response headers to one waiting continuation and every piece of body data to the stream.
+private final class StreamDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var headers: CheckedContinuation<HTTPURLResponse, Error>?
+    private var headersDone = false
+    private var cancelled = false
+    private let body: AsyncThrowingStream<Data, Error>.Continuation
+    private let state: StreamState
+    private let mapError: @Sendable (Error) -> Error
+    var task: URLSessionTask?
+
+    init(body: AsyncThrowingStream<Data, Error>.Continuation, state: StreamState, mapError: @escaping @Sendable (Error) -> Error) {
+        self.body = body
+        self.state = state
+        self.mapError = mapError
+    }
+
+    func install(_ cont: CheckedContinuation<HTTPURLResponse, Error>) {
+        lock.lock()
+        let already = cancelled
+        if !already { headers = cont }
+        lock.unlock()
+        if already { cont.resume(throwing: URLError(.cancelled)) }
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+        task?.cancel()
+    }
+
+    private func resumeHeaders(_ result: Result<HTTPURLResponse, Error>) {
+        lock.lock()
+        let cont = headers
+        headers = nil
+        headersDone = true
+        lock.unlock()
+        cont?.resume(with: result)
+    }
+
+    func urlSession(
+        _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+        completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
+    ) {
+        if let http = response as? HTTPURLResponse {
+            resumeHeaders(.success(http))
+            completionHandler(.allow)
+        } else {
+            resumeHeaders(.failure(URLError(.badServerResponse)))
+            completionHandler(.cancel)
+        }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        body.yield(data)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error {
+            resumeHeaders(.failure(error))
+            body.finish(throwing: mapError(error))
+        } else {
+            // A 2xx-less answer with no headers cannot complete without error, so headers are already out.
+            state.markCompleted()
+            body.finish()
+        }
+        session.finishTasksAndInvalidate()
     }
 }

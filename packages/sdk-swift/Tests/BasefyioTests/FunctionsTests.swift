@@ -1,3 +1,7 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import XCTest
 @testable import Basefyio
 
@@ -51,6 +55,12 @@ final class FnProtocol: URLProtocol {
         let r = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!
         client?.urlProtocol(self, didReceive: r, cacheStoragePolicy: .notAllowed)
     }
+
+    /// One more piece of body, the body staying open.
+    func deliver(_ data: Data) { client?.urlProtocol(self, didLoad: data) }
+
+    /// The connection drops in the middle of the body.
+    func failRest(_ code: URLError.Code) { client?.urlProtocol(self, didFailWithError: URLError(code)) }
 
     func releaseRest(_ data: Data) {
         client?.urlProtocol(self, didLoad: data)
@@ -366,12 +376,12 @@ final class FunctionsTests: XCTestCase {
         XCTAssertEqual(sent().value(forHTTPHeaderField: "apikey"), "anon-key")
         var it = stream.makeAsyncIterator()
         let first = try await it.next()
-        XCTAssertEqual(first.map { String(decoding: $0, as: UTF8.self) }, "data: one\n")
+        XCTAssertEqual(first.map { String(decoding: $0, as: UTF8.self) }, "data: one\n\n")
         // The body is still open here: finish it now.
         FnProtocol.live?.releaseRest(Data("data: two\n\n".utf8))
         var rest = Data()
         while let chunk = try await it.next() { rest.append(chunk) }
-        XCTAssertEqual(String(decoding: rest, as: UTF8.self), "\ndata: two\n\n")
+        XCTAssertEqual(String(decoding: rest, as: UTF8.self), "data: two\n\n")
     }
 
     func testStreamNon2xxIsReadToTheEndAndRaisedAsRelayOrHttp() async throws {
@@ -428,7 +438,7 @@ final class FunctionsTests: XCTestCase {
         FnProtocol.live?.releaseRest(Data("data: two\n\n".utf8))
         var rest = Data()
         while let chunk = try await it.next() { rest.append(chunk) }
-        XCTAssertEqual(String(decoding: rest, as: UTF8.self), "\ndata: two\n\n")
+        XCTAssertEqual(String(decoding: rest, as: UTF8.self), "data: two\n\n")
     }
 
     // MARK: Stream cancellation
@@ -464,10 +474,8 @@ final class FunctionsTests: XCTestCase {
     func testCancellingTheConsumerTaskStopsTheRequest() async throws {
         let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
         let s = try await c.functions.stream("f")
-        let task = Task { () -> Int in
-            var n = 0
-            do { for try await _ in s { n += 1 } } catch {}
-            return n
+        let task = Task { () -> FunctionsError? in
+            do { for try await _ in s {}; return nil } catch { return error as? FunctionsError }
         }
         while true {
             try await Task.sleep(nanoseconds: 5_000_000)
@@ -475,10 +483,105 @@ final class FunctionsTests: XCTestCase {
         }
         try await Task.sleep(nanoseconds: 50_000_000)
         task.cancel()
-        _ = await task.value
+        let e = await task.value
+        XCTAssertEqual(e?.kind, .transport, "a cancelled stream must throw, not end normally")
+        XCTAssertEqual(e?.isCancellation, true)
         let stopped = await waitStopped()
         XCTAssertTrue(stopped, "cancelling the consumer must stop the request")
         withExtendedLifetime(s) {}
+    }
+
+    func testChunksWithoutLineFeedsArriveOneByOneBeforeTheLastIsSent() async throws {
+        let c = try fnClient(.chunks(200, ["Content-Type": "text/plain"], first: Data("tok1 ".utf8)))
+        let stream = try await c.functions.stream("f")
+        var it = stream.makeAsyncIterator()
+        var lastSent = false
+        let one = try await it.next()
+        XCTAssertEqual(one.map { String(decoding: $0, as: UTF8.self) }, "tok1 ")
+        XCTAssertFalse(lastSent, "the first chunk must arrive before the last is sent")
+        try await Task.sleep(nanoseconds: 100_000_000)
+        FnProtocol.live?.deliver(Data("tok2 ".utf8))
+        let two = try await it.next()
+        XCTAssertEqual(two.map { String(decoding: $0, as: UTF8.self) }, "tok2 ")
+        XCTAssertFalse(lastSent)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        lastSent = true
+        FnProtocol.live?.releaseRest(Data("tok3".utf8))
+        let three = try await it.next()
+        XCTAssertEqual(three.map { String(decoding: $0, as: UTF8.self) }, "tok3")
+        let end = try await it.next()
+        XCTAssertNil(end)
+    }
+
+    func testStreamCutByConnectionLossThrowsTransport() async throws {
+        let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
+        let stream = try await c.functions.stream("f")
+        var it = stream.makeAsyncIterator()
+        _ = try await it.next()
+        FnProtocol.live?.failRest(.networkConnectionLost)
+        do {
+            while try await it.next() != nil {}
+            XCTFail("a cut stream must not end normally")
+        } catch let e as FunctionsError {
+            XCTAssertEqual(e.kind, .transport)
+            XCTAssertFalse(e.isCancellation)
+        }
+    }
+
+    func testStreamCutByCancellationOfTheConsumerThrowsCancellation() async throws {
+        let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
+        let stream = try await c.functions.stream("f")
+        let task = Task { () -> (Int, FunctionsError?) in
+            var n = 0
+            do { for try await _ in stream { n += 1 }; return (n, nil) } catch { return (n, error as? FunctionsError) }
+        }
+        try await Task.sleep(nanoseconds: 150_000_000)
+        task.cancel()
+        let (n, e) = await task.value
+        XCTAssertEqual(n, 1)
+        XCTAssertEqual(e?.kind, .transport)
+        XCTAssertEqual(e?.isCancellation, true)
+        withExtendedLifetime(stream) {}
+    }
+
+    // MARK: Contract clarifications
+
+    func testEmptyOrBlankPerCallAuthorizationIsIgnored() async throws {
+        let c = try fnClient(ok())
+        _ = try await c.functions.invoke("f", headers: ["Authorization": "  "])
+        XCTAssertNil(sent().value(forHTTPHeaderField: "Authorization"))
+        c.auth.setAccessToken("user-token")
+        for value in ["", "   ", "\t"] {
+            _ = try await c.functions.invoke("f", headers: ["authorization": value])
+            XCTAssertEqual(sent().value(forHTTPHeaderField: "Authorization"), "Bearer user-token", "value: \(value.debugDescription)")
+        }
+    }
+
+    func testRelayCodeMissingNullOrNumeric() async throws {
+        let relay = ["x-bf-relay-error": "true"]
+        var c = try fnClient(.reply(502, relay, Data(#"{"message":"no code"}"#.utf8)))
+        var e = await fail(c)
+        XCTAssertEqual(e?.kind, .relay)
+        XCTAssertNil(e?.code)
+        XCTAssertEqual(e?.message, "no code")
+        c = try fnClient(.reply(502, relay, Data(#"{"code":null,"message":"null code"}"#.utf8)))
+        e = await fail(c)
+        XCTAssertNil(e?.code)
+        XCTAssertEqual(e?.basefyioError.code, nil)
+        c = try fnClient(.reply(502, relay, Data(#"{"code":1042,"message":"numeric"}"#.utf8)))
+        e = await fail(c)
+        XCTAssertEqual(e?.code, "1042")
+    }
+
+    func testNoBodyMeansNoContentTypeEvenWithAClientWideOne() async throws {
+        let c = try fnClient(ok(), headers: ["Content-Type": "application/xml", "X-Keep": "yes"])
+        _ = try await c.functions.invoke("f")
+        XCTAssertNil(sent().value(forHTTPHeaderField: "Content-Type"))
+        XCTAssertEqual(sent().value(forHTTPHeaderField: "X-Keep"), "yes")
+        _ = try await c.functions.invoke("f", headers: ["content-type": "text/csv"])
+        XCTAssertEqual(sent().value(forHTTPHeaderField: "Content-Type"), "text/csv")
+        _ = try await c.functions.invoke("f", body: .text("x"))
+        XCTAssertEqual(sent().value(forHTTPHeaderField: "Content-Type"), "text/plain; charset=utf-8")
     }
 
     func testFunctionsNeedsNoProjectId() throws {

@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Add `client.functions`: `invoke` (raw and decoded), `stream`, `FunctionBody`, `FunctionResponse` and `FunctionsError`
-  (`relay`, `http` and `transport` kinds). Needs Functions to be enabled for the project.
+  (`relay`, `http` and `transport` kinds). Functions is not available on projects yet; until the gateway is live a call fails with an ordinary 404 (`http`).
   `FunctionResponse.value` gives parsed JSON, text or bytes from the `Content-Type`. `stream` returns a `FunctionStream`
   whose timeout covers the wait for headers only and which cancels the request when iteration ends or the stream is dropped.
+- `stream` yields each piece of data as URLSession delivers it (no waiting for a line feed), on every platform including
+  Linux; a stream cut short throws a `transport` error. Fix: the package now builds and its tests run on Linux
+  (`FoundationNetworking` imports). A blank per-call `Authorization` is ignored, a relay error without `code` has a nil
+  code, and a call without a body sends no `Content-Type`.

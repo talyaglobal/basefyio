@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// What the sign-up, sign-in and refresh routes return.
 public struct Tokens: Equatable {
