@@ -531,6 +531,27 @@ final class FunctionsTests: XCTestCase {
         }
     }
 
+#if !canImport(Darwin)
+    /// Foundation on Linux is not Apple's: a small `text/plain` first chunk is delivered at once, not held until
+    /// 512 bytes arrive. This pins the Linux side of the README's "Apple platforms" note; it is not compiled on
+    /// Apple platforms, where that response is held (see the note).
+    func testSmallTextPlainChunkIsNotHeldOnLinux() async throws {
+        let c = try fnClient(.chunks(200, ["Content-Type": "text/plain"], first: Data("tok1 ".utf8)))
+        try await within(5) {
+            let stream = try await c.functions.stream("f", timeout: 5)
+            var it = stream.makeAsyncIterator()
+            let one = try await it.next()
+            XCTAssertEqual(one.map { String(decoding: $0, as: UTF8.self) }, "tok1 ", "arrives before the rest is sent")
+            try await Task.sleep(nanoseconds: 100_000_000)
+            FnProtocol.live?.releaseRest(Data("tok2".utf8))
+            let two = try await it.next()
+            XCTAssertEqual(two.map { String(decoding: $0, as: UTF8.self) }, "tok2")
+            let end = try await it.next()
+            XCTAssertNil(end)
+        }
+    }
+#endif
+
     func testStreamCutByConnectionLossThrowsTransport() async throws {
         let c = try fnClient(.chunks(200, ["Content-Type": "text/event-stream"], first: Data("data: one\n\n".utf8)))
         let stream = try await c.functions.stream("f", timeout: 5)

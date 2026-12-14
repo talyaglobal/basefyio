@@ -206,19 +206,20 @@ public struct FunctionsClient: Sendable {
     /// Each chunk is one piece of data exactly as URLSession delivers it: the client never waits for a line
     /// feed or for a buffer to fill, and the same code runs on Apple platforms and on Linux.
     ///
-    /// Apple platforms add one behaviour of their own, measured on macOS 15 for a loopback HTTP server and for a
-    /// `URLProtocol`, with a bare `URLSessionDataDelegate` behaving the same as this client. Foundation holds
-    /// the whole response (the headers as well as the body) for a response whose `Content-Type` it sniffs
+    /// Apple platforms add one behaviour of their own. On macOS 15, for a loopback HTTP server and for a
+    /// `URLProtocol`, and equally for a bare `URLSessionDataDelegate` that uses none of this client's code,
+    /// Foundation holds the whole response (headers as well as body) when it sniffs the `Content-Type`
     /// (`text/plain`, with or without a charset, `text/html`, `application/xml`, `image/png`, or no
     /// `Content-Type` at all) until 512 bytes of body have arrived or the body ends. Until then this call does
     /// not return and `timeout` keeps running. A response sent as `text/event-stream`, `application/json`,
     /// `application/octet-stream`, `application/x-ndjson`, `text/csv` or `text/markdown`, or as `text/plain`
-    /// with `X-Content-Type-Options: nosniff`, is delivered at once. The Linux test suite, which streams a small `text/plain` body, passes in CI, so no
-    /// holding was seen there. To get a
-    /// short token stream piece by piece on Apple platforms, have the function answer with a type that is
-    /// delivered at once, or add `X-Content-Type-Options: nosniff`.
+    /// with `X-Content-Type-Options: nosniff`, is delivered at once. No such holding was seen on Linux, and
+    /// `testSmallTextPlainChunkIsNotHeldOnLinux` asserts it there. To get a short token stream piece by piece
+    /// on Apple platforms, have the function answer with a type that is delivered at once, or add
+    /// `X-Content-Type-Options: nosniff`.
     ///
-    /// A stream that is cut short (task cancellation, connection loss) throws a `.transport` `FunctionsError`; it never ends as if the body were complete.
+    /// A stream that is cut short (task cancellation, connection loss) throws a `.transport` `FunctionsError`;
+    /// it never ends as if the body were complete.
     ///
     /// The request runs on a private URLSession made from a copy of the client's session configuration, with a
     /// delegate attached. A session you passed to `BasefyioClient` therefore lends its configuration (protocol
