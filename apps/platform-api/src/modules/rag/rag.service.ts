@@ -309,7 +309,7 @@ export class RagService {
     const limit = query.limit ?? 8;
     const threshold = query.threshold ?? 0.45;
 
-    const embedding = await this.embedding.generateEmbedding(query.q, 'query', { projectId, userId });
+    const embedding = await this.embedding.generateEmbedding(query.q);
     if (!embedding) return [];
 
     const results = await this.vectorStore.findSimilar(embedding, {

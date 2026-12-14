@@ -635,38 +635,10 @@ model AiUsageEvent {
   markup       Decimal  @db.Decimal(6, 3)
   priceVersion String   @map("price_version") @db.VarChar(32)
   createdAt    DateTime @default(now()) @map("created_at")
-  /// The monthly AI invoice this event was billed on (ai_usage_invoices.id). Null = not billed yet.
-  invoiceId    String?  @map("invoice_id")
 
   @@index([teamId, createdAt])
   @@index([projectId, createdAt])
-  @@index([invoiceId])
   @@map("ai_usage_events")
-}
-
-/// One Stripe invoice per team and closed month for platform-key AI (chat and embeddings).
-/// The unique (team_id, period) is the guard that keeps a rerun from billing a month twice.
-model AiUsageInvoice {
-  id                  String   @id @default(uuid())
-  teamId              String   @map("team_id")
-  /// Closed calendar month (UTC) the invoice was made for, "YYYY-MM". Unbilled events of earlier months ride along.
-  period              String   @db.VarChar(7)
-  /// claimed (events reserved, Stripe not yet done) | open (finalized, Stripe collects) | paid | payment_failed
-  status              String   @default("claimed") @db.VarChar(16)
-  billedMicros        BigInt   @map("billed_micros")
-  /// billedMicros rounded up to a cent.
-  amountCents         Int      @map("amount_cents")
-  eventCount          Int      @map("event_count")
-  stripeCustomerId    String   @map("stripe_customer_id")
-  stripeInvoiceId     String?  @unique @map("stripe_invoice_id")
-  stripeInvoiceItemId String?  @map("stripe_invoice_item_id")
-  lastError           String?  @map("last_error") @db.VarChar(500)
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
-
-  @@unique([teamId, period])
-  @@index([status])
-  @@map("ai_usage_invoices")
 }
 
 /// Who may open a direct database connection (through the pooler) to this project, and whether

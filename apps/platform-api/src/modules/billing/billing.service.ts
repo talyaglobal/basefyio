@@ -10,7 +10,6 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { recordAiUsageInvoiceOutcome } from '../ai/ai-usage-invoicing.service';
 import { StripeService } from '../stripe/stripe.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { RedisService } from '../redis/redis.service';
@@ -940,10 +939,6 @@ export class BillingService implements OnModuleInit {
   /** Handle Stripe webhook: invoice.paid */
   async handleInvoicePaid(stripeInvoice: any) {
     const customerId = stripeInvoice.customer;
-    // Platform AI usage invoice: mark it paid (this lifts the AI block), then record it like any paid invoice.
-    if (await recordAiUsageInvoiceOutcome(this.prisma, stripeInvoice, 'paid')) {
-      this.logger.log(`AI usage invoice ${stripeInvoice.id} paid`);
-    }
 
     const sub = await this.prisma.subscription.findFirst({
       where: { stripeCustomerId: customerId },
@@ -982,13 +977,6 @@ export class BillingService implements OnModuleInit {
   /** Handle Stripe webhook: invoice.payment_failed */
   async handleInvoicePaymentFailed(stripeInvoice: any) {
     const customerId = stripeInvoice.customer;
-    // Platform AI usage invoice: platform AI is refused until it is paid (AiUsageService). It must not
-    // become an unpaid plan invoice: the recurring charge reuses open/unpaid rows, and firstFailureAt
-    // would freeze the whole account over an AI bill. Stripe keeps retrying it on its own.
-    if (await recordAiUsageInvoiceOutcome(this.prisma, stripeInvoice, 'payment_failed')) {
-      this.logger.warn(`AI usage invoice ${stripeInvoice.id} failed to pay; platform AI paused for its team`);
-      return;
-    }
 
     const sub = await this.prisma.subscription.findFirst({
       where: { stripeCustomerId: customerId },

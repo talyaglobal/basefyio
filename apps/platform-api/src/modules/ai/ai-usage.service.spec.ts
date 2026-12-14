@@ -1,22 +1,12 @@
 import { AiUsageService } from './ai-usage.service';
-import {
-  AI_PRICES,
-  AI_PRICE_VERSION,
-  billedMicros,
-  costMicros,
-  EMBEDDING_PRICES,
-  embeddingPriceFor,
-  priceFor,
-} from './ai-pricing';
+import { billedMicros, costMicros, priceFor } from './ai-pricing';
 
-function make(env: Record<string, string> = {}, used = 0n, unpaidInvoices = 0) {
+function make(env: Record<string, string> = {}, used = 0n) {
   const create = jest.fn(async () => ({}));
   const aggregate = jest.fn(async () => ({ _sum: { billedMicros: used, costMicros: used / 2n }, _count: { _all: 3 } }));
-  const count = jest.fn(async () => unpaidInvoices);
-  const prisma: any = { aiUsageEvent: { create, aggregate }, aiUsageInvoice: { count } };
+  const prisma: any = { aiUsageEvent: { create, aggregate } };
   const svc = new AiUsageService({ get: (k: string) => env[k] } as any, prisma);
-  jest.spyOn((svc as any).logger, 'error').mockImplementation(() => undefined);
-  return { svc, create, aggregate, count };
+  return { svc, create, aggregate };
 }
 
 describe('ai pricing', () => {
@@ -88,7 +78,7 @@ describe('AiUsageService', () => {
     const data = (create.mock.calls[0] as any[])[0].data;
     expect(data).toMatchObject({ teamId: 't1', projectId: 'p1', inputTokens: 1000, outputTokens: 500, costMicros: 450n, billedMicros: 900n });
     expect(Number(data.markup)).toBe(2);
-    expect(data.priceVersion).toBe(AI_PRICE_VERSION);
+    expect(data.priceVersion).toBe('2026-12-01');
   });
 
   it('a failed write never breaks the answer', async () => {
@@ -99,9 +89,8 @@ describe('AiUsageService', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('clamps a silly markup into 2..10 (never below twice the cost)', () => {
-    expect(make({ AI_PLATFORM_MARKUP: '0' }).svc.markup()).toBe(2);
-    expect(make({ AI_PLATFORM_MARKUP: '1.5' }).svc.markup()).toBe(2);
+  it('clamps a silly markup into 1..10', () => {
+    expect(make({ AI_PLATFORM_MARKUP: '0' }).svc.markup()).toBe(1);
     expect(make({ AI_PLATFORM_MARKUP: '99' }).svc.markup()).toBe(10);
     expect(make({ AI_PLATFORM_MARKUP: 'abc' }).svc.markup()).toBe(2);
   });
@@ -110,75 +99,5 @@ describe('AiUsageService', () => {
     const { svc } = make({ AI_PLATFORM_METERING_ENABLED: 'true' }, 2_500_000n);
     const s = await svc.summary('t1');
     expect(s).toMatchObject({ enabled: true, billedUsd: 2.5, costUsd: 1.25, calls: 3, markup: 2 });
-  });
-});
-
-describe('margin guard: platform AI is billed at least twice what it costs us', () => {
-  const all = [
-    ...Object.values(AI_PRICES).flatMap((m) => Object.entries(m)),
-    ...Object.values(EMBEDDING_PRICES).flatMap((m) => Object.entries(m ?? {})),
-  ];
-
-  it.each(all)('%s: billed >= 2 x listed cost at the lowest allowed markup', (_model, price) => {
-    const svc = make({ AI_PLATFORM_MARKUP: '0' }).svc; // clamps to the floor
-    for (const [inTok, outTok] of [[1, 0], [7, 3], [1000, 500], [123_457, 0], [2_000_000, 10_000]]) {
-      const cost = costMicros(price, inTok, outTok);
-      const billed = billedMicros(cost, svc.markup());
-      // True provider cost in micro-dollars, at the published rate (fees are covered by `input` >= listedInput).
-      const listedIn = price.listedInput ?? price.input;
-      const trueCost = inTok * listedIn + outTok * price.output;
-      expect(Number(billed)).toBeGreaterThanOrEqual(2 * trueCost);
-      expect(billed).toBeGreaterThanOrEqual(2n * cost);
-    }
-  });
-
-  it('the OpenRouter cost basis covers its credit-purchase fee (8% business plan) on the highest listed rate', () => {
-    const p = embeddingPriceFor('openrouter', 'openai/text-embedding-3-small')!;
-    expect(p.listedInput).toBeGreaterThanOrEqual(0.022);
-    expect(p.input).toBeGreaterThanOrEqual(p.listedInput! * 1.08);
-  });
-});
-
-describe('AiUsageService embeddings', () => {
-  const orSmall = { provider: 'openrouter' as const, model: 'openai/text-embedding-3-small' };
-  const oaSmall = { provider: 'openai' as const, model: 'text-embedding-3-small' };
-
-  it('meters OpenRouter even with the switch off (never served for free)', async () => {
-    const { svc, create } = make({}, 0n);
-    expect(svc.embeddingMetered([orSmall])).toBe(true);
-    await expect(svc.assertEmbeddingAllowed(null, [orSmall])).rejects.toMatchObject({ status: 402 });
-    await svc.recordEmbedding({ teamId: 't1', projectId: 'p1', ...orSmall, inputTokens: 1_000_000 });
-    const data = (create.mock.calls[0] as any[])[0].data;
-    expect(data).toMatchObject({ provider: 'openrouter', inputTokens: 1_000_000, outputTokens: 0, costMicros: 24_200n, billedMicros: 48_400n });
-  });
-
-  it('leaves OpenAI direct embeddings alone while the switch is off', async () => {
-    const { svc, create, aggregate } = make();
-    await svc.assertEmbeddingAllowed(null, [oaSmall]);
-    await svc.recordEmbedding({ teamId: 't1', ...oaSmall, inputTokens: 10 });
-    expect(create).not.toHaveBeenCalled();
-    expect(aggregate).not.toHaveBeenCalled();
-  });
-
-  it('refuses an unpriced embedding model, primary or fallback (fail closed)', async () => {
-    const { svc } = make({ AI_PLATFORM_METERING_ENABLED: 'true' });
-    await expect(svc.assertEmbeddingAllowed('t1', [{ provider: 'cohere', model: 'embed-v4.0' }])).rejects.toMatchObject({ status: 402 });
-    await expect(svc.assertEmbeddingAllowed('t1', [orSmall, { provider: 'openrouter', model: 'x/unknown' }])).rejects.toMatchObject({ status: 402 });
-    await expect(svc.assertEmbeddingAllowed('t1', [orSmall])).resolves.toBeUndefined();
-  });
-
-  it('refuses at the monthly cap and while an AI invoice is unpaid', async () => {
-    await expect(make({ AI_PLATFORM_TEAM_MONTHLY_CAP_USD: '1' }, 1_000_000n).svc.assertEmbeddingAllowed('t1', [orSmall])).rejects.toMatchObject({ status: 402 });
-    const unpaid = make({}, 0n, 1);
-    await expect(unpaid.svc.assertEmbeddingAllowed('t1', [orSmall])).rejects.toMatchObject({ response: { error: 'ai_invoice_unpaid' } });
-    await expect(
-      make({ AI_PLATFORM_METERING_ENABLED: 'true' }, 0n, 1).svc.assertAllowed('t1', 'openai', 'gpt-4o-mini'),
-    ).rejects.toMatchObject({ status: 402 });
-  });
-
-  it('a tiny call still costs at least one micro-dollar', async () => {
-    const { svc, create } = make();
-    await svc.recordEmbedding({ teamId: 't1', ...orSmall, inputTokens: 3 });
-    expect((create.mock.calls[0] as any[])[0].data).toMatchObject({ costMicros: 1n, billedMicros: 2n });
   });
 });

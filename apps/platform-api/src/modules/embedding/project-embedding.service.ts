@@ -7,13 +7,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { aiEnabled, AI_DISABLED_MESSAGE } from '../../common/utils/ai-switch';
 import {
   EmbeddingProviderService,
-  meteredCandidates,
   type EmbedOutcome,
   type ProjectEmbeddingFields,
   type ProviderDescription,
@@ -23,21 +21,6 @@ import { EmbeddingProviderError, type EmbedIntent } from './providers/embedding-
 import { PROVIDER_CATALOGUE } from './providers/provider-registry';
 import { EmbeddingBudgetService, estimateTokens, nextUtcMidnight } from './embedding-budget.service';
 import { EntitlementService } from '../entitlement/entitlement.service';
-import { AiUsageService, ALWAYS_METERED_EMBEDDING_PROVIDERS, type EmbeddingCandidate } from '../ai/ai-usage.service';
-
-/**
- * 402 for a platform-key embedding call that must be metered when no metering service is wired
- * (OpenRouter is never served for free).
- */
-export function assertMeteringAvailable(usage: AiUsageService | undefined, candidates: EmbeddingCandidate[]): void {
-  if (usage) return;
-  if (candidates.some((c) => ALWAYS_METERED_EMBEDDING_PROVIDERS.has(c.provider))) {
-    throw new HttpException(
-      { statusCode: HttpStatus.PAYMENT_REQUIRED, error: 'ai_metering_unavailable', message: 'Platform embeddings are not available right now.' },
-      HttpStatus.PAYMENT_REQUIRED,
-    );
-  }
-}
 
 /** 403 AI_DISABLED: the installation switched every model call off. */
 export function aiDisabledError(): ForbiddenException {
@@ -115,7 +98,6 @@ export class ProjectEmbeddingService {
     private readonly budget: EmbeddingBudgetService,
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementService,
-    @Optional() private readonly usage?: AiUsageService,
   ) {}
 
   /** The embedding fields of an active project; 404 when there is none. */
@@ -169,19 +151,11 @@ export class ProjectEmbeddingService {
     if (texts.length === 0) {
       return { vectors: [], tokenCount: 0, perItemTokens: 0, tag: resolved.tag, nativeDimensions: 0 };
     }
-    // Own key: never gated, never limited, never billed. Platform key: plan (403), daily budget (429),
-    // then the team's AI metering (402: unpriced model, unpaid AI invoice or monthly cap).
+    // Own key: never gated, never limited. Platform key: plan (403), then daily budget (429).
     const platform = paidByPlatform(resolved);
-    const candidates = platform ? meteredCandidates(resolved) : [];
-    let teamId: string | null = null;
     if (platform) {
       await this.assertPlatformKeyAllowed(project, resolved);
       await this.budget.assertWithinBudget(project.id, 'platform', estimateTokens(texts));
-      if (candidates.length > 0) {
-        teamId = await this.teamOf(project);
-        assertMeteringAvailable(this.usage, candidates);
-        await this.usage?.assertEmbeddingAllowed(teamId, candidates);
-      }
     }
 
     let out: EmbedOutcome;
@@ -195,17 +169,7 @@ export class ProjectEmbeddingService {
     }
 
     // Bill what the provider reports; estimate when it reports nothing.
-    const tokens = out.tokenCount ?? estimateTokens(texts);
-    if (platform) await this.budget.record(project.id, tokens, 'platform');
-    if (platform && candidates.some((c) => c.provider === out.provider)) {
-      await this.usage?.recordEmbedding({
-        teamId,
-        projectId: project.id,
-        provider: out.provider,
-        model: out.model,
-        inputTokens: tokens,
-      });
-    }
+    if (platform) await this.budget.record(project.id, out.tokenCount ?? estimateTokens(texts), 'platform');
     return {
       vectors: out.vectors,
       tokenCount: out.tokenCount,

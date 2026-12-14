@@ -7,7 +7,6 @@ import {
   EmbeddingProvider,
   EmbeddingProviderConfig,
   EmbeddingProviderError,
-  EmbeddingProviderId,
   ProviderErrorKind,
 } from './embedding-provider';
 import {
@@ -51,8 +50,6 @@ export interface EmbedOptions {
 }
 
 export interface EmbedOutcome extends EmbedResult {
-  /** Provider that actually served the call (the fallback's when failover was used); `model` is its model. */
-  provider: EmbeddingProviderId;
   usedFallback: boolean;
   padded: boolean;
   nativeDimensions: number;
@@ -65,28 +62,6 @@ const FAILOVER_KINDS: ReadonlySet<ProviderErrorKind> = new Set([
   'unavailable',
   'unknown',
 ]);
-
-/**
- * The provider/model pairs that may serve a platform-paid call and cost us per token: the primary when it
- * runs on the platform's key, and the fallback when one is configured with a platform key. A self-hosted
- * provider (Ollama, even behind a proxy token) costs nothing per token and is not listed.
- */
-export function meteredCandidates(
-  resolved: Pick<ProviderDescription, 'config' | 'keySource' | 'fallback'>,
-): Array<{ provider: EmbeddingProviderId; model: string }> {
-  const out: Array<{ provider: EmbeddingProviderId; model: string }> = [];
-  if (resolved.keySource === 'platform' && PROVIDER_CATALOGUE[resolved.config.provider].requiresApiKey) {
-    out.push({
-      provider: resolved.config.provider,
-      model: resolved.config.model?.trim() || PROVIDER_CATALOGUE[resolved.config.provider].defaultModel,
-    });
-  }
-  const fb = resolved.fallback;
-  if (fb && fb.apiKey && PROVIDER_CATALOGUE[fb.provider].requiresApiKey) {
-    out.push({ provider: fb.provider, model: fb.model?.trim() || PROVIDER_CATALOGUE[fb.provider].defaultModel });
-  }
-  return out;
-}
 
 /** One short text is enough to learn a model's width and prove the credentials. */
 const PROBE_TEXT = 'basefyio embedding probe';
@@ -318,8 +293,6 @@ export class EmbeddingProviderService {
     }
     return {
       ...result,
-      provider: usedFallback && fallback ? fallback.id : resolved.provider.id,
-      model: usedFallback && fallback ? fallback.model : resolved.provider.model,
       vectors: fitted.vectors,
       padded: fitted.padded,
       nativeDimensions,

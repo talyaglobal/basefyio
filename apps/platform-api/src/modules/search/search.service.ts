@@ -60,10 +60,7 @@ export class SearchService {
       limit: number;
     },
   ): Promise<SimilarityResult[]> {
-    const embedding = await this.embeddingService.generateEmbedding(query, 'query', {
-      teamId: opts.teamId,
-      projectId: opts.projectId,
-    });
+    const embedding = await this.embeddingService.generateEmbedding(query);
     if (!embedding) return [];
 
     return this.vectorStore.findSimilar(embedding, {

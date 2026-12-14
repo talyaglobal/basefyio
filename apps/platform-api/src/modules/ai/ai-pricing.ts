@@ -1,5 +1,4 @@
 import type { AiProviderName } from './ai-provider';
-import type { EmbeddingProviderId } from '../embedding/providers/embedding-provider';
 
 /**
  * What a provider charges per call, used to meter AI that runs on the platform's own keys.
@@ -16,10 +15,8 @@ import type { EmbeddingProviderId } from '../embedding/providers/embedding-provi
  * None of those pages carries a date, so re-check them and bump `AI_PRICE_VERSION` when a price changes (it is
  * stored on each event, so old events keep the price they were billed at). A model that is not in the table
  * is never billed and never served on a platform key: platform mode fails closed.
- *
- * 2026-12-14: embedding prices added (EMBEDDING_PRICES below).
  */
-export const AI_PRICE_VERSION = '2026-12-14';
+export const AI_PRICE_VERSION = '2026-12-01';
 
 export interface ModelPrice {
   /** USD per 1M input tokens. */
@@ -28,11 +25,6 @@ export interface ModelPrice {
   output: number;
   /** Higher rates for a request whose prompt is longer than `abovePromptTokens`. */
   longPrompt?: { abovePromptTokens: number; input: number; output: number };
-  /**
-   * The rate the provider publishes, when `input` deliberately sits above it (fees we pay on top, such as
-   * OpenRouter's credit-purchase fee). Only documentation and the margin test read it.
-   */
-  listedInput?: number;
 }
 
 export const AI_PRICES: Record<AiProviderName, Record<string, ModelPrice>> = {
@@ -51,36 +43,6 @@ export const AI_PRICES: Record<AiProviderName, Record<string, ModelPrice>> = {
     },
   },
 };
-
-/**
- * Embedding prices, USD per 1M input tokens (embeddings have no output tokens).
- *
- * OpenAI direct: https://developers.openai.com/api/docs/pricing (text-embedding-3-small $0.02, -large $0.13).
- *
- * OpenRouter (checked 2026-12-14): https://openrouter.ai/openai/text-embedding-3-small and
- * https://openrouter.ai/api/v1/embeddings/models list openai/text-embedding-3-small at $0.02 / 1M from OpenAI
- * and Azure, and $0.022 / 1M from Azure in the EU. OpenRouter passes inference through without markup but
- * charges a fee when credits are bought: 5.5% by card on the standard plan (minimum $0.80), 8% on the business
- * plan (https://openrouter.ai/docs/faq, https://openrouter.ai/pricing). So our true cost per token can be up to
- * $0.022 x 1.08. The stored cost basis is the highest listed rate plus 10% (0.022 x 1.10 = $0.0242), which
- * covers the business-plan fee and leaves room for card currency conversion; with the default markup of 2 a
- * team pays at least twice what the call really cost us. Buy OpenRouter credits in large top-ups: the $0.80
- * minimum fee on a $5 top-up would be 16%.
- */
-export const EMBEDDING_PRICES: Partial<Record<EmbeddingProviderId, Record<string, ModelPrice>>> = {
-  openai: {
-    'text-embedding-3-small': { input: 0.02, output: 0, listedInput: 0.02 },
-    'text-embedding-3-large': { input: 0.13, output: 0, listedInput: 0.13 },
-  },
-  openrouter: {
-    'openai/text-embedding-3-small': { input: 0.0242, output: 0, listedInput: 0.022 },
-  },
-};
-
-/** Price of an embedding model, or null when it is not sold on the platform key (fail closed). */
-export function embeddingPriceFor(provider: EmbeddingProviderId, model: string): ModelPrice | null {
-  return EMBEDDING_PRICES[provider]?.[model] ?? null;
-}
 
 export function priceFor(provider: AiProviderName, model: string): ModelPrice | null {
   return AI_PRICES[provider]?.[model] ?? null;

@@ -8,7 +8,6 @@ import { SchemaIndexerService } from './schema-indexer.service';
 import { EmbeddingProviderService } from './providers/embedding-provider.service';
 import { EmbeddingBudgetService } from './embedding-budget.service';
 import { ProjectEmbeddingService } from './project-embedding.service';
-import { AiUsageService } from '../ai/ai-usage.service';
 
 @Global()
 @Module({
@@ -21,8 +20,6 @@ import { AiUsageService } from '../ai/ai-usage.service';
     SchemaIndexerService,
     EmbeddingBudgetService,
     ProjectEmbeddingService,
-    // Metering and caps of platform-key AI (chat and embeddings); global so AiModule shares this instance.
-    AiUsageService,
   ],
   exports: [
     EmbeddingProviderService,
@@ -31,7 +28,6 @@ import { AiUsageService } from '../ai/ai-usage.service';
     SchemaIndexerService,
     EmbeddingBudgetService,
     ProjectEmbeddingService,
-    AiUsageService,
   ],
 })
 export class EmbeddingModule {}

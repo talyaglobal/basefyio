@@ -8,8 +8,8 @@ import { AiSchemaService } from './ai-schema.service';
 import { AiSqlValidatorService } from './ai-sql-validator.service';
 import { ProjectAiConfigService } from './project-ai-config.service';
 import { ProjectAiConfigController } from './project-ai-config.controller';
+import { AiUsageService } from './ai-usage.service';
 import { AiUsageController } from './ai-usage.controller';
-import { AiUsageInvoicingService } from './ai-usage-invoicing.service';
 
 @Module({
   // ProjectsModule exports ProjectDatabaseService, the checked read path into a
@@ -18,8 +18,7 @@ import { AiUsageInvoicingService } from './ai-usage-invoicing.service';
   imports: [ProjectsModule, FeaturesModule],
   controllers: [AiController, ProjectAiConfigController, AiUsageController],
   // EmbeddingModule is @Global() so EmbeddingService and VectorStoreService
-  // are available without an explicit import here. AiUsageService is provided (once) by EmbeddingModule,
-  // because platform-key embeddings are metered too.
-  providers: [AiService, RagService, AiSchemaService, AiSqlValidatorService, ProjectAiConfigService, AiUsageInvoicingService],
+  // are available without an explicit import here.
+  providers: [AiService, RagService, AiSchemaService, AiSqlValidatorService, ProjectAiConfigService, AiUsageService],
 })
 export class AiModule {}
