@@ -1,6 +1,6 @@
 # Design guards
 
-Automated checks that keep the old visual patterns out of the code. They run in the `Admin UI — typecheck` job of `.github/workflows/ci.yml` on every push and pull request. Everything runs from the repository root and needs no install.
+Automated checks that keep the old visual patterns out of the code. They run in the `Design guards` job of `.github/workflows/ci.yml` on every push and pull request. Everything runs from the repository root and needs no install.
 
 ## What runs
 
