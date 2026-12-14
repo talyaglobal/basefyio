@@ -130,6 +130,12 @@ export interface TeamBuildfyioStatus {
   connected: boolean;
   /** The Buildfyio account of the team token (email, else its first workspace). */
   user?: string;
+  /** How the team connected: "Connect with Buildfyio" (OAuth) or a pasted API token. */
+  method?: 'oauth' | 'token';
+  /** Buildfyio ended the OAuth grant (revoked, or unused for 30 days): sign in again. */
+  reason?: 'reconnect_required';
+  /** "Connect with Buildfyio" is available on this server. */
+  oauthConfigured?: boolean;
 }
 
 export interface GitHubCommit {

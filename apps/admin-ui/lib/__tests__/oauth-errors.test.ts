@@ -18,4 +18,10 @@ describe('oauth error messages (#309)', () => {
     expect(integrationErrorMessage('GitHub', 'invalid_state').message).toMatch(/expired/);
     expect(integrationErrorMessage('Vercel', 'oauth_failed').message).toBe('Vercel connection failed: oauth failed');
   });
+
+  it('covers the Buildfyio sign-in codes', () => {
+    expect(integrationErrorMessage('Buildfyio', 'cancelled')).toEqual({ message: 'Buildfyio connection was cancelled.', cancelled: true });
+    expect(integrationErrorMessage('Buildfyio', 'not_configured').message).toMatch(/API token instead/);
+    expect(integrationErrorMessage('Buildfyio', 'forbidden').message).toMatch(/permission/);
+  });
 });

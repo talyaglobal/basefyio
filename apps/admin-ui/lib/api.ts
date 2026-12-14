@@ -2900,6 +2900,10 @@ export const api = {
     getBuildfyioStatus(teamId: string) {
       return request<TeamBuildfyioStatus>(`/team-integrations/${teamId}/buildfyio/status`);
     },
+    /** "Connect with Buildfyio": the Buildfyio sign-in URL (OAuth with PKCE) to send the browser to. */
+    getBuildfyioConnectUrl(teamId: string) {
+      return request<{ url: string }>(`/team-integrations/${teamId}/buildfyio/connect-url`);
+    },
     /** The token is sent once, stored encrypted by the API and never returned. */
     connectBuildfyio(teamId: string, token: string) {
       return request<{ connected: boolean; user: string | null }>(`/team-integrations/${teamId}/buildfyio/connect`, {

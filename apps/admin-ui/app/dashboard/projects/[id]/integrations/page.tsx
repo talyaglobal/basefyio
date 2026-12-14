@@ -1498,7 +1498,11 @@ export default function IntegrationsPage() {
               </div>
               <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-full border ${teamBuildfyio?.connected ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <Rocket className="h-3 w-3" />
-                {teamBuildfyio?.connected ? teamBuildfyio.user || 'Buildfyio connected' : 'Buildfyio not connected'}
+                {teamBuildfyio?.connected
+                  ? teamBuildfyio.user || 'Buildfyio connected'
+                  : teamBuildfyio?.reason === 'reconnect_required'
+                    ? 'Buildfyio needs a reconnect'
+                    : 'Buildfyio not connected'}
               </div>
             </div>
           </div>

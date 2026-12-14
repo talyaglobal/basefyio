@@ -74,6 +74,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
   const [buildfyioStatus, setBuildfyioStatus] = useState<TeamBuildfyioStatus | null>(null);
   const [buildfyioToken, setBuildfyioToken] = useState('');
   const [connectingBuildfyio, setConnectingBuildfyio] = useState(false);
+  const [redirectingBuildfyio, setRedirectingBuildfyio] = useState(false);
   const [disconnectingBuildfyio, setDisconnectingBuildfyio] = useState(false);
 
   async function loadStatuses() {
@@ -156,6 +157,18 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
     }
   }
 
+  /** "Connect with Buildfyio": a full-page redirect to the Buildfyio sign-in and consent screen. */
+  async function handleConnectBuildfyioOAuth() {
+    setRedirectingBuildfyio(true);
+    try {
+      const { url } = await api.teamIntegrations.getBuildfyioConnectUrl(teamId);
+      window.location.href = url;
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to start Buildfyio connection');
+      setRedirectingBuildfyio(false);
+    }
+  }
+
   async function handleConnectBuildfyio() {
     const token = buildfyioToken.trim();
     if (!token) return;
@@ -185,6 +198,50 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
       setDisconnectingBuildfyio(false);
     }
   }
+
+  const buildfyioReconnect = !buildfyioStatus?.connected && buildfyioStatus?.reason === 'reconnect_required';
+  const buildfyioOAuth = !!buildfyioStatus?.oauthConfigured;
+
+  // The pasted-token form: the only way in when OAuth is not configured, else behind a disclosure.
+  const buildfyioTokenForm = (
+    <form
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleConnectBuildfyio();
+      }}
+    >
+      <Label htmlFor="team-buildfyio-token" className="text-xs">Buildfyio API token</Label>
+      <div className="flex gap-2">
+        <Input
+          id="team-buildfyio-token"
+          type="password"
+          autoComplete="off"
+          value={buildfyioToken}
+          onChange={(e) => setBuildfyioToken(e.target.value)}
+          placeholder="bfy_..."
+          className="h-8"
+        />
+        <Button
+          type="submit"
+          size="sm"
+          variant={buildfyioOAuth ? 'outline' : 'default'}
+          className={buildfyioOAuth ? 'shrink-0' : 'shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white'}
+          disabled={!buildfyioToken.trim() || connectingBuildfyio}
+        >
+          {connectingBuildfyio ? (
+            <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Connecting...</>
+          ) : (
+            <><Rocket className="h-3.5 w-3.5 mr-2" />Connect</>
+          )}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Create a token in Buildfyio under Settings &rarr; API tokens with the <code>read</code> and{' '}
+        <code>env:write</code> permissions. It is stored encrypted and never shown again.
+      </p>
+    </form>
+  );
 
   return (
     <div id="integrations" className="space-y-4 scroll-mt-4" data-tour="team-integrations">
@@ -325,12 +382,19 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
                   <span className="font-semibold">Buildfyio</span>
                   {buildfyioStatus?.connected ? (
                     <Badge variant="success" className="text-[10px] h-4">Connected</Badge>
+                  ) : buildfyioReconnect ? (
+                    <Badge variant="warning" className="text-[10px] h-4">Reconnect needed</Badge>
                   ) : (
                     <Badge variant="secondary" className="text-[10px] h-4">Not connected</Badge>
                   )}
                 </div>
-                {buildfyioStatus?.connected && buildfyioStatus.user && (
+                {(buildfyioStatus?.connected || buildfyioReconnect) && buildfyioStatus?.user && (
                   <p className="text-xs text-muted-foreground truncate mt-0.5">{buildfyioStatus.user}</p>
+                )}
+                {buildfyioStatus?.connected && (
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {buildfyioStatus.method === 'oauth' ? 'Connected with OAuth' : 'Connected with an API token'}
+                  </p>
                 )}
               </div>
             </div>
@@ -346,43 +410,47 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
                 <Unplug className="h-3.5 w-3.5 mr-2" />
                 {disconnectingBuildfyio ? 'Disconnecting...' : 'Disconnect Buildfyio'}
               </Button>
-            ) : (
-              <form
-                className="space-y-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleConnectBuildfyio();
-                }}
-              >
-                <Label htmlFor="team-buildfyio-token" className="text-xs">Buildfyio API token</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="team-buildfyio-token"
-                    type="password"
-                    autoComplete="off"
-                    value={buildfyioToken}
-                    onChange={(e) => setBuildfyioToken(e.target.value)}
-                    placeholder="bfy_..."
-                    className="h-8"
-                  />
+            ) : buildfyioOAuth ? (
+              <div className="space-y-3">
+                {buildfyioReconnect && (
+                  <p className="text-xs text-muted-foreground">
+                    Buildfyio ended this connection (it was revoked or not used for 30 days). Sign in again to restore it.
+                  </p>
+                )}
+                <Button
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                  size="sm"
+                  onClick={handleConnectBuildfyioOAuth}
+                  disabled={redirectingBuildfyio}
+                >
+                  {redirectingBuildfyio ? (
+                    <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Redirecting...</>
+                  ) : (
+                    <><Rocket className="h-3.5 w-3.5 mr-2" />{buildfyioReconnect ? 'Reconnect with Buildfyio' : 'Connect with Buildfyio'}</>
+                  )}
+                </Button>
+                <details className="group">
+                  <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+                    Use an API token instead
+                  </summary>
+                  <div className="pt-2">
+                    {buildfyioTokenForm}
+                  </div>
+                </details>
+                {buildfyioReconnect && (
                   <Button
-                    type="submit"
+                    variant="ghost"
                     size="sm"
-                    className="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white"
-                    disabled={!buildfyioToken.trim() || connectingBuildfyio}
+                    className="w-full text-xs text-muted-foreground"
+                    onClick={handleDisconnectBuildfyio}
+                    disabled={disconnectingBuildfyio}
                   >
-                    {connectingBuildfyio ? (
-                      <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Connecting...</>
-                    ) : (
-                      <><Rocket className="h-3.5 w-3.5 mr-2" />Connect</>
-                    )}
+                    {disconnectingBuildfyio ? 'Removing...' : 'Remove this connection'}
                   </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Create a token in Buildfyio under Settings &rarr; API tokens with the <code>read</code> and{' '}
-                  <code>env:write</code> permissions. It is stored encrypted and never shown again.
-                </p>
-              </form>
+                )}
+              </div>
+            ) : (
+              buildfyioTokenForm
             ))}
           </div>
         </div>
@@ -455,8 +523,10 @@ export default function TeamSettingsPage() {
     const githubError = searchParams.get('github_error');
     const vercelConnected = searchParams.get('vercel_connected');
     const vercelError = searchParams.get('vercel_error');
+    const buildfyioConnected = searchParams.get('buildfyio_connected');
+    const buildfyioError = searchParams.get('buildfyio_error');
 
-    const report = (provider: 'GitHub' | 'Vercel', code: string) => {
+    const report = (provider: 'GitHub' | 'Vercel' | 'Buildfyio', code: string) => {
       const { message, cancelled } = integrationErrorMessage(provider, code);
       if (cancelled) toast.info(message);
       else toast.error(message);
@@ -472,6 +542,12 @@ export default function TeamSettingsPage() {
       router.replace('/dashboard/team#integrations');
     } else if (vercelError) {
       report('Vercel', vercelError);
+      router.replace('/dashboard/team#integrations');
+    } else if (buildfyioConnected === '1') {
+      toast.success('Buildfyio connected successfully!');
+      router.replace('/dashboard/team#integrations');
+    } else if (buildfyioError) {
+      report('Buildfyio', buildfyioError);
       router.replace('/dashboard/team#integrations');
     }
   }, [searchParams]);

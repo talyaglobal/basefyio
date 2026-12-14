@@ -11,9 +11,16 @@ export function oauthLoginErrorMessage(raw: string): { message: string; cancelle
   return { message: v || 'Sign-in failed', cancelled: false };
 }
 
-/** `github_error=` / `vercel_error=` codes from the team integrations callback. */
-export function integrationErrorMessage(provider: 'GitHub' | 'Vercel', code: string): { message: string; cancelled: boolean } {
+/** `github_error=` / `vercel_error=` / `buildfyio_error=` codes from the team integrations callback. */
+export function integrationErrorMessage(
+  provider: 'GitHub' | 'Vercel' | 'Buildfyio',
+  code: string,
+): { message: string; cancelled: boolean } {
   switch (code) {
+    case 'forbidden':
+      return { message: `You no longer have permission to manage this team's integrations, so ${provider} was not connected.`, cancelled: false };
+    case 'not_configured':
+      return { message: `${provider} sign-in is not available on this server. Use an API token instead.`, cancelled: false };
     case 'cancelled':
       return { message: `${provider} connection was cancelled.`, cancelled: true };
     case 'invalid_state':

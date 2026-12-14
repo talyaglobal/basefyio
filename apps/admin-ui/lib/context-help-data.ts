@@ -145,7 +145,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
     steps: [
       'Link a GitHub repository to version-control your schema migrations.',
       'Connect Vercel to auto-deploy when you push to your branch.',
-      'Connect Buildfyio with an API token to see its deployments and sync environment variables.',
+      'Connect Buildfyio (through the team connection or an API token) to see its deployments and sync environment variables.',
       'Check the status of each integration in the cards below.',
     ],
     docPath: '/docs/integrations',
