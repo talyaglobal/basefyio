@@ -439,8 +439,9 @@ services:
 
   admin-ui:
     build:
-      context: ./apps/admin-ui
-      dockerfile: Dockerfile
+      # Root context: the dashboard depends on packages/ui (file:../../packages/ui).
+      context: .
+      dockerfile: apps/admin-ui/Dockerfile
       args:
         NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
         NEXT_PUBLIC_RELEASE_STAGE: ${RELEASE_STAGE:-beta}

@@ -57,8 +57,8 @@ How (a) works:
 Knobs (environment of the merge step, rarely needed): `SKEW_KEEP_BUILDS` (5), `SKEW_KEEP_DAYS`
 (7), `SKEW_MAX_BUILDS` (40).
 
-The merge script exists in `apps/admin-ui/scripts` and `apps/website/scripts` (each app is its
-own Docker build context); `node --test scripts/merge-static-history.test.mjs` in apps/admin-ui
+The merge script exists in `apps/admin-ui/scripts` and `apps/website/scripts` (both images build
+from the repository root, but each build stage copies only its own app); `node --test scripts/merge-static-history.test.mjs` in apps/admin-ui
 checks that both copies are identical and that a produced layout still holds the previous
 build's chunks. CI runs it.
 

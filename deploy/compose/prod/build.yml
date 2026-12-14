@@ -12,7 +12,8 @@ services:
       dockerfile: apps/platform-api/Dockerfile
   admin-ui:
     build:
-      context: ./apps/admin-ui
+      context: .
+      dockerfile: apps/admin-ui/Dockerfile
       args:
         NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
         NEXT_PUBLIC_RELEASE_STAGE: ${RELEASE_STAGE:-beta}

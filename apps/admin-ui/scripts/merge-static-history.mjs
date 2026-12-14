@@ -11,8 +11,9 @@
 // build does not already have. Files of expired builds are simply not copied, so
 // the image does not grow without bound.
 //
-// The same file lives in apps/admin-ui/scripts and apps/website/scripts (each app
-// is its own Docker build context); a test asserts the two copies are identical.
+// The same file lives in apps/admin-ui/scripts and apps/website/scripts (both images
+// build from the repository root, but each copies only its own app folder); a test
+// asserts the two copies are identical.
 // See docs/ops/next-skew-protection.md.
 //
 // Usage:

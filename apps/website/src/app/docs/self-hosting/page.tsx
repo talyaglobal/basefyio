@@ -157,7 +157,7 @@ done
 # Option B — build locally
 docker build -t ghcr.io/$GHCR_OWNER/basefyio-postgres:latest docker/postgres
 docker build -t ghcr.io/$GHCR_OWNER/basefyio-api:latest      -f apps/platform-api/Dockerfile .
-docker build -t ghcr.io/$GHCR_OWNER/basefyio-ui:latest       apps/admin-ui
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-ui:latest       -f apps/admin-ui/Dockerfile .
 docker build -t ghcr.io/$GHCR_OWNER/basefyio-website:latest  --build-arg NEXT_PUBLIC_SITE_URL=https://example.com -f apps/website/Dockerfile .`}</code></pre>
 
       <p>

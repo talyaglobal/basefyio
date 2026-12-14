@@ -1,6 +1,6 @@
 {
   "name": "@basefyio/admin-ui",
-  "version": "5.5.4",
+  "version": "5.5.5",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -25,6 +25,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@basefyio/ui": "file:../../packages/ui",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",

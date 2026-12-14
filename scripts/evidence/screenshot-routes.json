@@ -1,0 +1,13 @@
+{
+  "$comment": "Dashboard routes captured for the site and the docs. {projectId} is filled from E2E_PROJECT_ID; the files carry the template, never the id.",
+  "routes": [
+    { "name": "overview", "path": "/dashboard/projects/{projectId}" },
+    { "name": "tables", "path": "/dashboard/projects/{projectId}/tables" },
+    { "name": "sql", "path": "/dashboard/projects/{projectId}/sql" },
+    { "name": "auth", "path": "/dashboard/projects/{projectId}/auth" },
+    { "name": "storage", "path": "/dashboard/projects/{projectId}/storage" },
+    { "name": "realtime", "path": "/dashboard/projects/{projectId}/realtime" },
+    { "name": "api-explorer", "path": "/dashboard/projects/{projectId}/api-explorer" },
+    { "name": "logs", "path": "/dashboard/projects/{projectId}/logs" }
+  ]
+}

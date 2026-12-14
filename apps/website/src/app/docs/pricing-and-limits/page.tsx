@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
+import { PLAN_TABLE_ROWS } from "@/lib/content/plan-facts";
 
 const pageDescription =
   "What a basefyio project gets and what it costs: plan limits, how storage is billed, compute, region, Enterprise, and what happens at each limit and in each rollout mode.";
@@ -16,14 +17,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const PLAN_ROWS: Array<[string, string, string, string, string]> = [
-  ["Price per month", "$0", "$20", "$100", "Custom"],
-  ["Projects", "2", "10", "100", "Agreed with you"],
-  ["Database size", "1 GB", "30 GB", "300 GB", "Agreed with you"],
-  ["File storage", "1 GB", "30 GB", "300 GB", "Agreed with you"],
-  ["Team members", "2", "10", "100", "Agreed with you"],
-  ["Egress per month", "1 GB", "50 GB", "500 GB", "Agreed with you"],
-  ["API requests per month", "50,000", "1,000,000", "10,000,000", "Agreed with you"],
-  ["Monthly active users", "50,000", "100,000", "Unlimited", "Agreed with you"],
+  ...PLAN_TABLE_ROWS.map(([label, free, pro, business]): [string, string, string, string, string] => [
+    label,
+    free,
+    pro,
+    business,
+    label === "Price per month" ? "Custom" : "Agreed with you",
+  ]),
   ["Compute", "Shared", "Shared today", "Shared today", "Agreed with you"],
   ["Embeddings on the platform's key", "—", "1,000,000 tokens / project / day", "1,000,000 tokens / project / day", "1,000,000 tokens / project / day"],
 ];

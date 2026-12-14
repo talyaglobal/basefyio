@@ -23,15 +23,18 @@ FROM base AS deps
 # Install exactly what package-lock.json pins (npm ci). `npm install` without the
 # lockfile resolved the newest versions on every build, and a package published
 # minutes earlier once failed the deploy with a registry 404.
-# The stage mirrors the repo layout so the lockfile's "file:../../packages/geo"
-# entry matches; npm links it, and the link is replaced by a real copy so the
-# next stage does not carry a dangling symlink.
+# The stage mirrors the repo layout so the lockfile's "file:../../packages/geo" and
+# "file:../../packages/ui" entries match; npm links them, and each link is replaced by
+# a real copy so the next stage does not carry a dangling symlink. packages/ui is
+# plain CSS, JSON and CommonJS: it has no build step.
 WORKDIR /repo/apps/website
 COPY --from=geo /geo /repo/packages/geo
+COPY packages/ui /repo/packages/ui
 COPY apps/website/package.json apps/website/package-lock.json ./
 RUN npm ci --ignore-scripts \
-  && rm -rf node_modules/@basefyio/geo \
-  && cp -R /repo/packages/geo node_modules/@basefyio/geo
+  && rm -rf node_modules/@basefyio/geo node_modules/@basefyio/ui \
+  && cp -R /repo/packages/geo node_modules/@basefyio/geo \
+  && cp -R /repo/packages/ui node_modules/@basefyio/ui
 
 FROM base AS build
 COPY --from=deps /repo/apps/website/node_modules ./node_modules

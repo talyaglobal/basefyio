@@ -1,4 +1,19 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const { version: RELEASE_VERSION } = require('./package.json');
+
+// @basefyio/ui is a "file:../../packages/ui" dependency. A local `npm install` links it
+// (a symlink to the repository's packages/ui), and Turbopack only reads files under its
+// root, so a linked install moves the root up to the repository. The Docker image
+// replaces the link with a real copy and keeps the default root, so its standalone
+// output stays at .next/standalone/server.js.
+const uiIsLinked = (() => {
+  try {
+    return fs.lstatSync(path.join(__dirname, 'node_modules/@basefyio/ui')).isSymbolicLink();
+  } catch {
+    return false;
+  }
+})();
 
 // One id per build, shared by Next.js (generateBuildId: the App Router hard-navigates
 // when the server's id differs from the page's) and by the version check
@@ -12,6 +27,7 @@ const BUILD_ID = process.env.BUILD_SHA.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 6
 const nextConfig = {
   reactStrictMode: true,
   output: 'standalone',
+  ...(uiIsLinked ? { turbopack: { root: path.join(__dirname, '../..') } } : {}),
   generateBuildId: async () => BUILD_ID,
   env: {
     NEXT_PUBLIC_BUILD_ID: BUILD_ID,

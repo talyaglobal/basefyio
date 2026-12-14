@@ -10,3 +10,5 @@ ddbba076acb6fcd1193f05becb22bb69155dd5ed:apps/website/src/lib/seo/json-ld.ts:gen
 # Made-up token and key in the flows secret-masking spec (it checks that such values are masked), checked 2026-12-11.
 3e783e88d4ec257d9280acdc9570b6baf1d2b026:apps/platform-api/src/modules/flows/flow-http-pinning.spec.ts:generic-api-key:126
 3e783e88d4ec257d9280acdc9570b6baf1d2b026:apps/platform-api/src/modules/flows/flow-http-pinning.spec.ts:generic-api-key:152
+# Made-up JWT in the evidence redaction test (header {"alg":"HS256"}, payload {"sub":"12345"}, signature "signature"; it checks that such values are redacted), checked 2026-12-15.
+bf9626dd3c3b45a727a1ba188d7e9de6a6a4c209:scripts/evidence/test/redact.test.mjs:jwt:31

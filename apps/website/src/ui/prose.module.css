@@ -1,0 +1,99 @@
+/*
+ * Long text: docs pages, legal pages, blog posts. 16/26, about 68 characters a line.
+ * Element styles only; components inside Prose (CodeBlock, Table, Callout) bring their own.
+ */
+
+.prose {
+  max-width: 36rem;
+  font-size: 1rem;
+  line-height: 1.625rem;
+  color: hsl(var(--foreground));
+  overflow-wrap: break-word;
+}
+
+.lg {
+  max-width: 38rem;
+  font-size: 1.0625rem;
+  line-height: 1.75rem;
+}
+
+.prose > * + * {
+  margin-top: 1rem;
+}
+
+.prose > :where(h2) {
+  margin-top: 3rem;
+  font-size: 1.375rem;
+  line-height: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.prose > :where(h3) {
+  margin-top: 2rem;
+  font-size: 1.0625rem;
+  line-height: 1.625rem;
+  font-weight: 600;
+}
+
+.prose > :where(h2, h3) + * {
+  margin-top: 0.5rem;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose :where(ul, ol) {
+  padding-left: 1.5rem;
+}
+
+.prose :where(ul) {
+  list-style: disc;
+}
+
+.prose :where(ol) {
+  list-style: decimal;
+}
+
+.prose :where(li + li) {
+  margin-top: 0.25rem;
+}
+
+.prose :where(li)::marker {
+  color: hsl(var(--faint));
+}
+
+.prose :where(strong) {
+  font-weight: 600;
+}
+
+.prose :where(a:not([class])) {
+  color: hsl(var(--link));
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 2px;
+}
+
+.prose :where(a:not([class])):hover {
+  text-decoration-thickness: 2px;
+}
+
+.prose :where(:not(pre) > code:not([class])) {
+  border-radius: 4px;
+  background-color: hsl(var(--muted));
+  padding: 0.1em 0.3em;
+}
+
+.prose :where(blockquote) {
+  border-left: 2px solid hsl(var(--border-strong));
+  padding-left: 1rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.prose :where(hr) {
+  border: 0;
+  border-top: 1px solid hsl(var(--border));
+  margin-block: 2rem;
+}

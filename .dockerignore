@@ -7,3 +7,8 @@
 **/.env.*
 **/npm-debug.log*
 *.zip
+
+# Carried over from apps/admin-ui/.dockerignore: the dashboard image builds from the
+# repository root (node_modules, .next, .env and .env.local are covered above).
+apps/admin-ui/out
+apps/admin-ui/*.log

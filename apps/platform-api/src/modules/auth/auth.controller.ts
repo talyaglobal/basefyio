@@ -74,7 +74,7 @@ export class AuthController {
     return this.authService.login(dto.email, dto.password, {
       ipAddress,
       userAgent,
-    }, dto.captchaAnswer, dto.totp);
+    }, dto.captchaAnswer, dto.totp, dto.turnstileToken);
   }
 
   @Get('captcha')
