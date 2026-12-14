@@ -145,6 +145,7 @@ Postgres. See [image pinning](../ops/image-pinning.md).
 | `VERCEL_CLIENT_ID` / `VERCEL_CLIENT_SECRET` | empty | yes / yes | OAuth app for the team-level Vercel integration; the integration is unavailable without it. |
 | `BUILDFYIO_API_URL` | `https://api.buildfyio.com/v1` | no / no | Base URL of the Buildfyio REST API used by the project Buildfyio integration. Server configuration only; a request can never choose the host. |
 | `BUILDFYIO_APP_URL` | `https://buildfyio.com` | no / no | Buildfyio dashboard origin, used for the integration's "View" link. |
+| `BUILDFYIO_OAUTH_CLIENT_ID` | empty | no / no | Public OAuth client registered on Buildfyio (PKCE, no secret) for the team "Connect with Buildfyio" button; redirect URI `${PUBLIC_API_URL}/api/team-integrations/buildfyio/callback`. Empty: only the API token option is offered. |
 
 ## Object storage
 
