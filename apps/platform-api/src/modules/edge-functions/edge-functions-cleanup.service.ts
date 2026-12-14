@@ -3,15 +3,31 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { FUNCTIONS_BUCKET } from './edge-functions.constants';
 
+export interface FunctionsCleanupResult {
+  secrets: number;
+  versions: number;
+  functions: number;
+  objects: number;
+}
+
 /**
  * Removes everything Functions keeps for a project: its secrets, functions, versions and every
  * artefact under `<projectId>/` in the functions bucket. The tables have no foreign key to the
  * project, so the project teardown calls this before it deletes the project row (T4, T10).
  *
  * It runs whatever the gates say: rows written while Functions was on must go even after it is
- * switched off. Rows go first (the secrets are the sensitive part), then the objects, found by
- * prefix so a retry finds whatever a failed run left. Any failure throws, so the teardown keeps
- * the project in the trash and the hourly purge tries again.
+ * switched off. The rows decide what happens:
+ *
+ * - No row in any of the three tables (every project while the gates are off): nothing else runs.
+ *   Object storage is not called, so a storage outage cannot hold up such a project's delete.
+ * - Function or version rows: the artefacts go first, found by prefix, and only then the rows.
+ *   A deploy creates the function row before it uploads, and a function row is only ever
+ *   soft-deleted outside this method, so any artefact has a row that keeps pointing here until
+ *   the artefacts are gone. If storage fails half-way the rows stay, the error is thrown, the
+ *   teardown keeps the project in the trash, and the hourly purge's next run lists the prefix
+ *   again and finishes.
+ * - Only secrets (no function ever deployed, so no artefact can exist): the rows go, storage is
+ *   not called.
  */
 @Injectable()
 export class EdgeFunctionsCleanupService {
@@ -22,29 +38,45 @@ export class EdgeFunctionsCleanupService {
     private readonly storage: StorageService,
   ) {}
 
-  async removeProjectData(projectId: string): Promise<{ secrets: number; versions: number; functions: number; objects: number }> {
+  async removeProjectData(projectId: string): Promise<FunctionsCleanupResult> {
     if (!projectId) throw new Error('removeProjectData needs a project id');
+    const where = { where: { projectId } };
+    const [functionRows, versionRows, secretRows] = await Promise.all([
+      this.prisma.edgeFunction.count(where),
+      this.prisma.edgeFunctionVersion.count(where),
+      this.prisma.projectFunctionSecret.count(where),
+    ]);
+    if (!functionRows && !versionRows && !secretRows) {
+      return { secrets: 0, versions: 0, functions: 0, objects: 0 };
+    }
+
+    // Artefacts before rows: a failure here leaves the rows that make the next attempt look again.
+    let objects = 0;
+    if (functionRows || versionRows) objects = await this.removeArtefacts(projectId);
+
     const [secrets, versions, functions] = await this.prisma.$transaction([
-      this.prisma.projectFunctionSecret.deleteMany({ where: { projectId } }),
-      this.prisma.edgeFunctionVersion.deleteMany({ where: { projectId } }),
-      this.prisma.edgeFunction.deleteMany({ where: { projectId } }),
+      this.prisma.projectFunctionSecret.deleteMany(where),
+      this.prisma.edgeFunctionVersion.deleteMany(where),
+      this.prisma.edgeFunction.deleteMany(where),
     ]);
 
+    const out = { secrets: secrets.count, versions: versions.count, functions: functions.count, objects };
+    this.logger.log(
+      `Functions data of project ${projectId} removed: ${out.functions} function(s), ${out.versions} version(s), ${out.secrets} secret(s), ${out.objects} object(s)`,
+    );
+    return out;
+  }
+
+  /** Delete every object under `<projectId>/`; throws on any storage failure. */
+  private async removeArtefacts(projectId: string): Promise<number> {
     let keys: string[];
     try {
       keys = (await this.storage.listPlatformObjects(FUNCTIONS_BUCKET, `${projectId}/`)).map((o) => o.name);
     } catch (err: any) {
-      if (err?.code === 'NoSuchBucket') keys = []; // Functions never stored anything on this server
-      else throw err;
+      if (err?.code === 'NoSuchBucket') return 0; // nothing was ever stored on this server
+      throw err;
     }
     for (const key of keys) await this.storage.removePlatformObject(FUNCTIONS_BUCKET, key);
-
-    const out = { secrets: secrets.count, versions: versions.count, functions: functions.count, objects: keys.length };
-    if (out.secrets || out.versions || out.functions || out.objects) {
-      this.logger.log(
-        `Functions data of project ${projectId} removed: ${out.functions} function(s), ${out.versions} version(s), ${out.secrets} secret(s), ${out.objects} object(s)`,
-      );
-    }
-    return out;
+    return keys.length;
   }
 }

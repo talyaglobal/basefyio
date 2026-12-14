@@ -3377,20 +3377,21 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /**
-   * Delete a project's Keycloak realm, tolerating legacy trash rows whose
-   * column carries an "_del" archived suffix the realm itself never had —
-   * those rows must still delete the realm under its real (stripped) name,
-   * otherwise the disabled realm leaks in Keycloak forever.
-   */
-  /**
    * Functions rows (secrets, functions, versions) have no foreign key to the project and their
-   * artefacts live in a platform bucket: remove them before the project row. Throws on failure, so
-   * the project stays in the trash and the hourly purge retries.
+   * artefacts live in a platform bucket: remove them before the project row. A project without
+   * Functions rows costs three count queries and never reaches object storage. For one with rows,
+   * a failure throws, so the project stays in the trash and the hourly purge retries.
    */
   private async removeFunctionsData(projectId: string): Promise<void> {
     await this.edgeFunctionsCleanup?.removeProjectData(projectId);
   }
 
+  /**
+   * Delete a project's Keycloak realm, tolerating legacy trash rows whose
+   * column carries an "_del" archived suffix the realm itself never had —
+   * those rows must still delete the realm under its real (stripped) name,
+   * otherwise the disabled realm leaks in Keycloak forever.
+   */
   private async deleteProjectRealm(realmName: string): Promise<void> {
     const candidates = [...new Set([realmName, realmName.replace(/(_del\d+)+$/, '')])];
     for (const name of candidates) {

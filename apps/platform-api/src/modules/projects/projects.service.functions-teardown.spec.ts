@@ -1,3 +1,4 @@
+import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
 import { ProjectsService } from './projects.service';
 
 /**
@@ -5,7 +6,7 @@ import { ProjectsService } from './projects.service';
  * artefacts sit in a platform bucket, so every path that deletes a project row must remove them
  * first through EdgeFunctionsCleanupService (T4, T10).
  */
-function build(opts: { cleanupFails?: boolean } = {}) {
+function build(opts: { cleanupFails?: boolean; realCleanup?: { storage: any } } = {}) {
   const project = {
     id: 'p1',
     name: 'Shop',
@@ -32,8 +33,15 @@ function build(opts: { cleanupFails?: boolean } = {}) {
     },
     team: { findUnique: jest.fn().mockResolvedValue({ name: 'Team' }) },
     projectDeletionRecord: { create: jest.fn().mockResolvedValue({}) },
+    // No Functions rows: what every project looks like while the gates are off.
+    edgeFunction: { count: jest.fn().mockResolvedValue(0), deleteMany: jest.fn() },
+    edgeFunctionVersion: { count: jest.fn().mockResolvedValue(0), deleteMany: jest.fn() },
+    projectFunctionSecret: { count: jest.fn().mockResolvedValue(0), deleteMany: jest.fn() },
+    $transaction: jest.fn(),
   };
-  const cleanup = {
+  const cleanup = opts.realCleanup
+    ? new EdgeFunctionsCleanupService(prisma as any, opts.realCleanup.storage)
+    : {
     removeProjectData: jest.fn(async () => {
       order.push('functions.cleanup');
       if (opts.cleanupFails) throw new Error('minio down');
@@ -100,5 +108,27 @@ describe('ProjectsService: a deleted project takes its Functions data with it', 
     const purge = build({ cleanupFails: true });
     await (purge.svc as any).purgeDeletedProjectsPastRetention();
     expect(purge.prisma.project.delete).not.toHaveBeenCalled();
+  });
+
+  it('a project without Functions data is deleted on every path without any object-storage call', async () => {
+    // Storage that fails every call: a project that never used Functions must not notice.
+    const down = () => jest.fn().mockRejectedValue(new Error('minio down'));
+    const storage = { listPlatformObjects: down(), removePlatformObject: down(), ensurePlatformBucket: down(), putPlatformObjectStream: down() };
+    const storageCalls = () => Object.values(storage).reduce((n, m) => n + m.mock.calls.length, 0);
+
+    const teardown = build({ realCleanup: { storage } });
+    await (teardown.svc as any).performPermanentTeardown(teardown.project, 'u1');
+    expect(teardown.prisma.project.delete).toHaveBeenCalledTimes(1);
+
+    const purge = build({ realCleanup: { storage } });
+    await (purge.svc as any).purgeDeletedProjectsPastRetention();
+    expect(purge.prisma.project.delete).toHaveBeenCalledTimes(1);
+
+    const force = build({ realCleanup: { storage } });
+    await force.svc.forceDelete('p1');
+    expect(force.prisma.project.delete).toHaveBeenCalledTimes(1);
+
+    expect(storageCalls()).toBe(0);
+    for (const b of [teardown, purge, force]) expect(b.prisma.$transaction).not.toHaveBeenCalled();
   });
 });
