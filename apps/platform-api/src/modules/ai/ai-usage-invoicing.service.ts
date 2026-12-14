@@ -80,11 +80,6 @@ export class AiUsageInvoicingService {
     private readonly stripe: StripeService,
   ) {}
 
-  /** Off unless AI_USAGE_INVOICING_ENABLED=true: nothing is invoiced (cron or direct call) until the owner switches it on. */
-  invoicingEnabled(): boolean {
-    return String(this.config.get('AI_USAGE_INVOICING_ENABLED') ?? '').toLowerCase() === 'true';
-  }
-
   /** Smallest amount put on an invoice; below it the usage carries over (default USD 0.50). */
   minMicros(): bigint {
     const raw = Number(this.config.get('AI_INVOICE_MIN_USD') ?? 0.5);
@@ -111,7 +106,7 @@ export class AiUsageInvoicingService {
   async run(now = new Date()): Promise<AiInvoicingRun> {
     const period = closedPeriod(now);
     const out: AiInvoicingRun = { period, invoiced: 0, carriedOver: 0, noPaymentMethod: 0, failed: 0 };
-    if (this.running || !this.invoicingEnabled() || !this.stripe.isEnabled()) return out;
+    if (this.running || !this.stripe.isEnabled()) return out;
     this.running = true;
     try {
       // 1. Finish what an earlier run reserved but did not get through Stripe.
