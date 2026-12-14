@@ -3,7 +3,7 @@ import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common'
 import { Job, Queue } from 'bullmq';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { ConfigService } from '@nestjs/config';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { createReadStream, createWriteStream } from 'fs';
 import { Client } from 'pg';
 import { join } from 'path';
@@ -257,7 +257,7 @@ export class ExportProcessor extends WorkerHost {
       const targetBucket = isAuto ? this.autoBackupBucket : this.exportBucket;
       const objectKey = `${project.id}/${job.id}-${filename}`;
 
-      await this.createZipArchive(tempRoot, zipPath);
+      await this.createZipArchive(tempRoot, zipPath, job.data.includeDatabase);
       await this.storage.ensurePlatformBucket(targetBucket);
 
       // Optional encryption at rest for the nightly archive (BACKUP_ENCRYPT_LOCAL=true
@@ -573,7 +573,7 @@ export class ExportProcessor extends WorkerHost {
     );
   }
 
-  private async createZipArchive(rootDir: string, outputPath: string) {
+  private async createZipArchive(rootDir: string, outputPath: string, includeDatabase = false) {
     await this.storage.ensurePlatformBucket(this.exportBucket);
     const output = createWriteStream(outputPath);
     const archive = archiver('zip', { zlib: { level: 9 } });
@@ -591,10 +591,22 @@ export class ExportProcessor extends WorkerHost {
     const storagePath = join(rootDir, 'storage');
     const metadataPath = join(rootDir, 'metadata');
 
-    try {
-      const dumpContents = await readFile(databasePath);
-      archive.append(dumpContents, { name: 'database/dump.sql' });
-    } catch {}
+    // Stream the dump from disk. Reading it whole (readFile) fails above 2 GiB, and the failure used to be
+    // swallowed, so a large database produced a backup without any database in it (found 2026-12-14).
+    if (includeDatabase) {
+      let dumpExists = true;
+      try {
+        await access(databasePath);
+      } catch {
+        dumpExists = false;
+      }
+      if (!dumpExists) throw new Error('The database dump is missing from the export; refusing to write a backup without it');
+      archive.file(databasePath, { name: 'database/dump.sql' });
+    } else {
+      try {
+        archive.append(await readFile(databasePath), { name: 'database/dump.sql' });
+      } catch {}
+    }
 
     // Row counts taken under the dump's snapshot; the restore drill compares against them.
     try {

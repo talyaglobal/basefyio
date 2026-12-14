@@ -352,3 +352,30 @@ describe('ExportProcessor.exportDatabase — row security', () => {
     expect(failed.detail.length).toBeLessThanOrEqual('pg_dump failed: '.length + 301);
   });
 });
+
+describe('ExportProcessor.createZipArchive — the database dump is never left out', () => {
+  const storage = { ensurePlatformBucket: jest.fn(async () => undefined) };
+  const make = () => {
+    const p: any = makeProcessor();
+    p.storage = storage;
+    p.exportBucket = 'exports';
+    return p;
+  };
+
+  it('puts database/dump.sql in the archive, streamed from disk', async () => {
+    const { mkdir, writeFile, stat } = await import('fs/promises');
+    await mkdir(join(dir, 'root', 'database'), { recursive: true });
+    await writeFile(join(dir, 'root', 'database', 'dump.sql'), 'SELECT 1;\n'.repeat(1000));
+    const out = join(dir, 'out.zip');
+    await make().createZipArchive(join(dir, 'root'), out, true);
+    expect((await stat(out)).size).toBeGreaterThan(0);
+    // The zip's central directory lists entry names in plain text.
+    expect((await readFile(out)).includes('database/dump.sql')).toBe(true);
+  });
+
+  it('refuses to write a backup when the database was requested but the dump is missing', async () => {
+    const { mkdir } = await import('fs/promises');
+    await mkdir(join(dir, 'root'), { recursive: true });
+    await expect(make().createZipArchive(join(dir, 'root'), join(dir, 'out.zip'), true)).rejects.toThrow(/dump is missing/);
+  });
+});
