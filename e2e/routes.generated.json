@@ -2,6 +2,7 @@
   "generatedAt": "2026-12-15",
   "dashboard": [
     "/",
+    "/%5Fmd",
     "/auth/handoff",
     "/changelog",
     "/changelog/[slug]",

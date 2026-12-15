@@ -27,6 +27,16 @@ const SIZE_CLASS: Record<FontSizeName, string> = {
   "site-h1": "text-site-h1",
   "display-sm": "text-display-sm",
   display: "text-display",
+  "md-headline-small": "text-md-headline-small",
+  "md-title-large": "text-md-title-large",
+  "md-title-medium": "text-md-title-medium",
+  "md-title-small": "text-md-title-small",
+  "md-body-large": "text-md-body-large",
+  "md-body-medium": "text-md-body-medium",
+  "md-body-small": "text-md-body-small",
+  "md-label-large": "text-md-label-large",
+  "md-label-medium": "text-md-label-medium",
+  "md-label-small": "text-md-label-small",
 };
 
 interface Sample {
