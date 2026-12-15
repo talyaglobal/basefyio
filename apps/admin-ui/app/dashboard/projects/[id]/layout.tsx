@@ -236,6 +236,12 @@ export default function ProjectLayout({
     [sidebarExpanded, sidebarWidth],
   );
 
+  // Menu links load their route when the pointer or focus reaches them, so the click only waits for data.
+  const prefetchLink = useCallback(
+    (e: React.SyntheticEvent<HTMLAnchorElement>) => router.prefetch(new URL(e.currentTarget.href).pathname),
+    [router],
+  );
+
   const refreshProject = useCallback(async () => {
     if (!id) return;
     try {
@@ -416,7 +422,7 @@ export default function ProjectLayout({
                     : pathname.startsWith(href);
 
                 return (
-                  <Link prefetch={false}
+                  <Link prefetch={false} onMouseEnter={prefetchLink} onFocus={prefetchLink}
                     key={item.label}
                     href={href}
                     data-tour={item.tourAnchor}
@@ -470,7 +476,7 @@ export default function ProjectLayout({
             )}
 
             <div className="mx-2 mt-2 space-y-0.5">
-              <Link prefetch={false}
+              <Link prefetch={false} onMouseEnter={prefetchLink} onFocus={prefetchLink}
                 href={`${basePath}/logs`}
                 data-tour="project-shell-nav-logs"
                 className={cn(
@@ -516,7 +522,7 @@ export default function ProjectLayout({
                     : pathname.startsWith(href);
 
                 return (
-                  <Link prefetch={false}
+                  <Link prefetch={false} onMouseEnter={prefetchLink} onFocus={prefetchLink}
                     key={item.label}
                     href={href}
                     data-tour={item.tourAnchor}
@@ -534,7 +540,7 @@ export default function ProjectLayout({
               })}
             </nav>
             <div className="mt-auto flex w-full flex-col items-center gap-2 border-t px-1.5 py-2">
-              <Link prefetch={false}
+              <Link prefetch={false} onMouseEnter={prefetchLink} onFocus={prefetchLink}
                 href={`${basePath}/logs`}
                 data-tour="project-shell-nav-logs"
                 title="Project logs"

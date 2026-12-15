@@ -177,10 +177,6 @@ export function ProjectSettingsView() {
             Connection page.
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={() => void confirmLeave().then((ok) => ok && router.back())} className="shrink-0">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back
-        </Button>
       </div>
 
       <form onSubmit={handleSave} className="space-y-8">

@@ -348,9 +348,6 @@ export default function AccountPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label="Back to dashboard" onClick={() => router.push('/dashboard')}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
         <div>
           <h1 className="text-display text-foreground">Account</h1>
           <p className="text-sm text-muted-foreground">

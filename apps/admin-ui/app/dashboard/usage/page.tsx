@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { useDashboard } from '../layout';
+import { useDashboard, useViewTeam } from '../layout';
+import { OrganizationChooser } from '@/components/organization-chooser';
+import { showsAllOrganizations } from '@/lib/billing-summary';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { UsageMeter } from '@/components/usage-meter';
 import { enforcementSentence } from '@/lib/plan-resources';
@@ -37,7 +39,8 @@ interface LimitMetric {
 const bytesOrNull = (v: string | null) => (v ? parseInt(v, 10) : null);
 
 export default function UsagePage() {
-  const { activeTeamId, refreshKey } = useDashboard();
+  const { activeTeamId, refreshKey, teams } = useDashboard();
+  const { viewTeamId } = useViewTeam();
   const [usage, setUsage] = useState<Usage | null>(null);
   const [plan, setPlan] = useState<PlanLimits | null>(null);
   const [limits, setLimits] = useState<{ exempt: boolean; metrics: LimitMetric[] } | null>(null);
@@ -63,6 +66,8 @@ export default function UsagePage() {
     };
   }, [activeTeamId, refreshKey]);
 
+  // All organizations: ask which one first, like Billing.
+  if (showsAllOrganizations(viewTeamId, teams.length)) return <OrganizationChooser section="usage" />;
   if (loading) return <PageSkeleton />;
 
   return (

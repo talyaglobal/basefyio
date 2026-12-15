@@ -247,9 +247,6 @@ export default function ProfilePage() {
     <div className="mx-auto max-w-2xl space-y-8">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Button aria-label="Back to dashboard" variant="ghost" size="icon" onClick={() => router.push('/dashboard')}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
         <div>
           <h1 className="text-display text-foreground">Profile Settings</h1>
           <p className="text-sm text-muted-foreground">

@@ -152,12 +152,6 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
       <div className="flex items-center gap-3">
-        <button aria-label="Back to API tokens"
-          onClick={() => router.push('/dashboard/account/api-tokens')}
-          className="rounded-lg p-1.5 hover:bg-accent transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </button>
         <div>
           <h1 className="flex items-center gap-2 text-display text-foreground">
             <KeyRound className="h-5 w-5 text-primary" /> {isEdit ? 'Edit API token' : 'Create API token'}

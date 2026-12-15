@@ -629,19 +629,31 @@ export function AiAssistantV2() {
         : pathname.includes('/connect') ? 'connect'
         : pathname.includes('/logs') ? 'logs'
         : 'project-detail';
-      setContext((p) => (p.projectId === projectId && p.page === subPage) ? p : { projectId, page: subPage });
-      Promise.all([
-        api.projects.get(projectId).catch(() => null),
-        api.projects.tables(projectId).catch(() => []),
-      ]).then(([project, tables]) =>
-        setContext((p) => ({ ...p, projectName: project?.name, tables: (tables as any[]).map((t: any) => t.name) })),
-      );
+      setContext((p) => (p.projectId === projectId && p.page === subPage) ? p : { ...(p.projectId === projectId ? p : {}), projectId, page: subPage });
     } else if (pathname === '/dashboard/projects') {
       setContext({ page: 'projects' });
     } else {
       setContext({ page: 'dashboard' });
     }
   }, [pathname]);
+
+  // The assistant's project name and table list are read once per project, after the page's own
+  // requests, not on every menu click (they used to compete with the page for the connection).
+  const contextProjectId = context.projectId;
+  useEffect(() => {
+    if (!contextProjectId) return;
+    let cancelled = false;
+    const t = setTimeout(() => {
+      Promise.all([
+        api.projects.get(contextProjectId).catch(() => null),
+        api.projects.tables(contextProjectId).catch(() => []),
+      ]).then(([project, tables]) => {
+        if (cancelled) return;
+        setContext((p) => ({ ...p, projectName: project?.name, tables: (tables as any[]).map((t: any) => t.name) }));
+      });
+    }, 2500);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [contextProjectId]);
 
   useEffect(() => {
     if (context.page === 'projects' && activeTeamId) {

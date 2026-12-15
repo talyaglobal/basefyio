@@ -246,9 +246,6 @@ export default function ProjectLogsPage() {
             available.
           </p>
         </div>
-        <Button variant="outline" size="sm" className="shrink-0" asChild>
-          <Link href={`/dashboard/projects/${project.id}`}>Back to overview</Link>
-        </Button>
       </header>
 
       <section ref={topRef} className="scroll-mt-4 rounded-lg border bg-card p-5">

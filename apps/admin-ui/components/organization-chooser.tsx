@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
-import { ArrowRight, Building2, CreditCard, Users } from 'lucide-react';
+import { ArrowRight, Building2, CreditCard, Gauge, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { Team } from '@/lib/types';
 import { customerPlanLabel } from '@/lib/plan-label';
@@ -40,7 +40,7 @@ const ROLE: Record<Team['role'], { label: string; variant: 'gold' | 'info' | 'ne
   MEMBER: { label: 'Member', variant: 'neutral' },
 };
 
-export function OrganizationChooser({ section }: { section: 'organization' | 'billing' }) {
+export function OrganizationChooser({ section }: { section: 'organization' | 'billing' | 'usage' }) {
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const { teams, setViewTeamId, setActiveTeamId, profile } = useDashboard();
@@ -61,7 +61,7 @@ export function OrganizationChooser({ section }: { section: 'organization' | 'bi
     Cookies.set('basefyio_active_team', team.id, { expires: 365, path: '/' });
     setViewTeamId(team.id);
     setActiveTeamId(team.id);
-    if (orgUi && team.publicId) {
+    if (orgUi && team.publicId && section !== 'usage') {
       // Stay on the same section (members, settings, billing) of the chosen organization.
       const sub = pathname.startsWith('/dashboard/org/')
         ? pathname.replace(/^\/dashboard\/org\/[^/]+/, '')
@@ -78,11 +78,13 @@ export function OrganizationChooser({ section }: { section: 'organization' | 'bi
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex items-start gap-4">
-        <IconTile icon={isBilling ? CreditCard : Building2} tone="brand" size="lg" />
+        <IconTile icon={section === 'usage' ? Gauge : isBilling ? CreditCard : Building2} tone="brand" size="lg" />
         <div className="min-w-0 space-y-1">
           <h1 className="text-display text-foreground">{orgUi ? 'Choose an organization' : 'Choose a team'}</h1>
           <p className="max-w-2xl text-body text-muted-foreground">
-            {isBilling
+            {section === 'usage'
+              ? `Usage is measured per ${lower}. Pick the one whose usage you want to see.`
+              : isBilling
               ? `Plans, cards and invoices are kept per ${lower}. Pick the one whose billing you want to open.`
               : `Members, roles and settings belong to one ${lower}. Pick the one you want to open.`}{' '}
             The {lower} menu in the top bar follows your choice.
