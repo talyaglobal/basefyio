@@ -21,7 +21,7 @@ export const TabsTrigger = ({ className, ...p }: React.ComponentProps<typeof Tab
     'whitespace-nowrap font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background',
     v === 'underline'
       ? '-mb-px h-control-lg border-b-2 border-transparent px-0.5 text-body-sm text-muted-foreground hover:border-border-strong hover:text-foreground data-[state=active]:border-brand data-[state=active]:text-brand-text'
-      : 'h-control-xs rounded-xs px-2.5 text-body-sm text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-brand-text',
+      : 'h-control-xs rounded-xs px-2.5 text-body-sm text-muted-foreground hover:text-foreground data-[state=active]:bg-background data-[state=active]:text-brand-text data-[state=active]:shadow-soft-sm',
     className)} {...p} />;
 };
 export const TabsContent = TabsPrimitive.Content;

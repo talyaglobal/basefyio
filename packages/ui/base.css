@@ -72,3 +72,11 @@
 .bf-scope :is(input, select, textarea).border {
   box-shadow: var(--shadow-soft-sm);
 }
+
+/* Soft controls: outline buttons and chips lift like fields; checkboxes and radios keep a clear edge. */
+.bf-scope :is(button, a, label, [role='button']).border.border-input {
+  box-shadow: var(--shadow-soft-sm);
+}
+.bf-scope :is(input[type='checkbox'], input[type='radio']) {
+  border-color: hsl(var(--faint));
+}
