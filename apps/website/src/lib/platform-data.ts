@@ -134,7 +134,7 @@ export function formatUsdRate(n: number): string {
 
 // ── Changelog ───────────────────────────────────────────────────────────────
 
-export type ChangelogEntry = { slug: string; date: string; title: string; version?: string; summary?: string };
+export type ChangelogEntry = { slug: string; date: string; title: string; version?: string; summary?: string; kind?: "feature" | "bugfix" | "improvement" | "breaking" };
 
 export type ChangelogReading = { entries: ChangelogEntry[]; origin: string; readAt: string };
 
@@ -150,6 +150,19 @@ export async function getChangelog(): Promise<ChangelogReading | null> {
   );
   if (!entries) return null;
   return { entries, origin: getAppPortalUrl(), readAt: new Date().toISOString() };
+}
+
+/** One release with its Markdown body (`GET /api/changelog/:slug` of the dashboard app); null when it does not exist or nothing answers. */
+export async function getChangelogEntry(slug: string): Promise<(ChangelogEntry & { body: string }) | null> {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
+  const origins = Array.from(new Set([getAppPortalUrl(), PRODUCTION_APP_URL]));
+  return fetchFirstJson<ChangelogEntry & { body: string }>(
+    `changelog-${slug}`,
+    origins.map((o) => `${o}/api/changelog/${slug}`),
+    { next: { revalidate: 60 } },
+    UPSTREAM_BUDGET_MS,
+    (v) => typeof v?.slug === "string" && typeof v?.body === "string",
+  );
 }
 
 /** The newest entry that names a version. */

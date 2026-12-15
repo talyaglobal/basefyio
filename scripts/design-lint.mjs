@@ -255,7 +255,7 @@ export function scanText(file, source, config = defaultConfig) {
     if (RE.gradientClass.test(base) || RE.colourStop.test(base)) add('gradient', index, tok);
     if (base === 'bg-clip-text') add('clip-text', index, tok);
     if (/^backdrop-blur/.test(base) || /^blur-/.test(base)) add('blur', index, tok);
-    else if (base === 'blur') {
+    else if (base === 'blur' && !/^\(\s*var\(\s*--scrim-haze\s*\)/.test(text.slice(index + 4))) {
       // A lone "blur" string is usually an event name (addEventListener('blur')); count it only in class context.
       const around = text.slice(Math.max(0, index - 40), index);
       const quoted = /['"`]$/.test(around) && /^['"`]/.test(text.slice(index + 4));
@@ -290,7 +290,7 @@ export function scanText(file, source, config = defaultConfig) {
     for (const m of text.matchAll(re)) if (!test || test(m)) add(rule, m.index, m[0]);
   };
   decl('gradient', /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/g);
-  decl('blur', /\bblur\(/g);
+  decl('blur', /\bblur\((?!\s*var\(\s*--scrim-haze\s*\))/g);
   decl('shadow', /\bbox-shadow\s*:\s*([^;}\n]+)/g, (m) => !/^\s*(?:none|inherit|initial|unset|var\(\s*--shadow-(?:float|soft|soft-sm|raised|brand|window)\s*\))\s*!?(?:important)?\s*$/.test(m[1]));
   decl('shadow', /\bboxShadow\s*:\s*([^,}\n]+)/g, (m) => !/^\s*['"`]?\s*(?:none|inherit|var\(\s*--shadow-(?:float|soft|soft-sm|raised|brand|window)\s*\))\s*['"`]?\s*$/.test(m[1]));
   decl('shadow', /\bdrop-shadow\(/g);

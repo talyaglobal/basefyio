@@ -8,9 +8,9 @@
       "file": "overview-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 63238,
-      "capturedAt": "2026-12-15T11:48:19.145Z",
-      "platformVersion": "5.5.8"
+      "bytes": 74870,
+      "capturedAt": "2026-12-15T16:57:21.341Z",
+      "platformVersion": "5.7.10"
     },
     {
       "name": "tables",
@@ -18,9 +18,9 @@
       "file": "tables-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 65388,
-      "capturedAt": "2026-12-15T11:48:29.481Z",
-      "platformVersion": "5.5.8"
+      "bytes": 74752,
+      "capturedAt": "2026-12-15T16:57:31.660Z",
+      "platformVersion": "5.7.10"
     },
     {
       "name": "sql",
@@ -28,9 +28,9 @@
       "file": "sql-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 58668,
-      "capturedAt": "2026-12-15T11:48:42.112Z",
-      "platformVersion": "5.5.8"
+      "bytes": 66956,
+      "capturedAt": "2026-12-15T16:57:44.390Z",
+      "platformVersion": "5.7.10"
     },
     {
       "name": "overview",
@@ -38,9 +38,9 @@
       "file": "overview-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 62452,
-      "capturedAt": "2026-12-15T11:48:50.469Z",
-      "platformVersion": "5.5.8"
+      "bytes": 67662,
+      "capturedAt": "2026-12-15T16:57:52.697Z",
+      "platformVersion": "5.7.10"
     },
     {
       "name": "tables",
@@ -48,9 +48,9 @@
       "file": "tables-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 65696,
-      "capturedAt": "2026-12-15T11:49:00.885Z",
-      "platformVersion": "5.5.8"
+      "bytes": 66512,
+      "capturedAt": "2026-12-15T16:58:03.092Z",
+      "platformVersion": "5.7.10"
     },
     {
       "name": "sql",
@@ -58,9 +58,9 @@
       "file": "sql-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 58176,
-      "capturedAt": "2026-12-15T11:49:13.570Z",
-      "platformVersion": "5.5.8"
+      "bytes": 59746,
+      "capturedAt": "2026-12-15T16:58:15.703Z",
+      "platformVersion": "5.7.10"
     }
   ]
 }

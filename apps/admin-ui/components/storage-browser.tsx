@@ -1682,7 +1682,7 @@ function ObjectBrowser({
       )}
 
       {moveSources && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !moving && setMoveSources(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => !moving && setMoveSources(null)}>
           <div className="w-full max-w-md rounded-lg border bg-card p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-base font-semibold">Move {moveSources.length} item(s)</h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -1730,7 +1730,7 @@ function ObjectBrowser({
       )}
 
       {conflict && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => resolveConflict('cancel')}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => resolveConflict('cancel')}>
           <div className="w-full max-w-md rounded-lg border bg-card p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-base font-semibold">Name already exists</h3>
             <p className="mt-1 text-xs text-muted-foreground">{conflict.title}</p>
@@ -1845,7 +1845,7 @@ function FilePreviewDialog({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Preview of ${label}`}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Preview of ${label}`}>
       <div className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-lg border bg-background" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b px-4 py-3">
           <h3 className="min-w-0 flex-1 text-sm font-semibold break-all">{label}</h3>

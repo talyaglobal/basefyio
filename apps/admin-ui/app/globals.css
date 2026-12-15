@@ -267,3 +267,17 @@ html [data-sonner-toast] {
   box-shadow: var(--shadow-float);
   font-size: 0.8125rem;
 }
+
+/* Feedback label: gold text that softly glints between two gold tones. */
+.feedback-shine {
+  color: hsl(var(--gold-hover));
+  text-shadow: 0 0 10px hsl(var(--gold) / 0.35);
+  animation: feedback-shine 2.4s ease-in-out infinite;
+}
+@keyframes feedback-shine {
+  0%, 100% { color: hsl(var(--gold-hover)); text-shadow: 0 0 6px hsl(var(--gold) / 0.2); }
+  50% { color: hsl(var(--gold)); text-shadow: 0 0 14px hsl(var(--gold) / 0.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-shine { animation: none; }
+}

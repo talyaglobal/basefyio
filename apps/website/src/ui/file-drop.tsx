@@ -166,13 +166,13 @@ export function FileDrop({
         {fileInput}
         <div
           className={cx(
-            "flex items-center gap-3 rounded-[8px] border bg-background py-3 pl-3 pr-2 shadow-raised transition-colors duration-fast ease-site",
+            "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[8px] border bg-background py-3 pl-3 pr-2 shadow-raised transition-colors duration-fast ease-site",
             "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
             dragging ? "border-link bg-brand-subtle" : invalid ? "border-danger" : "border-border-strong",
           )}
         >
           <Glyph name="blog" size={24} className="text-brand-text" />
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 basis-32 flex-col">
             <p className="truncate text-body font-medium text-foreground" title={value.name}>
               {value.name}
             </p>
@@ -181,7 +181,7 @@ export function FileDrop({
               <span className="tabular-nums">{formatBytes(value.size)}</span>
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button size="sm" variant="secondary" disabled={disabled} onClick={() => input.current?.click()}>
               Replace<span className="sr-only"> {value.name}</span>
             </Button>
