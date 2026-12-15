@@ -11,6 +11,7 @@ import { StorageClient } from './modules/storage.js';
 import { CollectionManager, CollectionClient } from './modules/collection.js';
 import { DataEngineClient, EntityClient } from './modules/data-engine.js';
 import { RealtimeClient } from './modules/realtime.js';
+import { FunctionsClient } from './modules/functions.js';
 
 export class BasefyioClient {
   readonly auth: AuthClient;
@@ -18,6 +19,8 @@ export class BasefyioClient {
   readonly collections: CollectionManager;
   readonly data: DataEngineClient;
   readonly realtime: RealtimeClient;
+  /** Call the project's Functions: `bf.functions.invoke('hello', { body })`. */
+  readonly functions: FunctionsClient;
 
   private db: DatabaseClient;
   private http: BasefyioFetchClient;
@@ -58,6 +61,7 @@ export class BasefyioClient {
     this.storage = new StorageClient(this.http, this.projectId, options.cdnUrl);
     this.collections = new CollectionManager(this.http, this.projectId);
     this.data = new DataEngineClient(this.http, this.projectId);
+    this.functions = new FunctionsClient(baseUrl, apiKey, options.headers ?? {}, () => this.auth.getAccessToken());
     // RealtimeClient appends /api itself, so hand it the origin even when apiUrl already ends in /api.
     this.realtime = new RealtimeClient(apiUrl.replace(/\/api$/, ''), apiKey, {
       tokenAccessor: () => this.auth.getAccessToken(),

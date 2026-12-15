@@ -283,6 +283,46 @@ platform's own database** with built-in local-development credentials, so it onl
 development machine where that database is reachable that way. Against the hosted service or a
 production installation it prints “Could not fetch logs”.
 
+### Functions
+
+```
+basefyio functions new <name> [--dir <path>]
+basefyio functions deploy [name] [--auth key|user|public] [--no-verify-jwt] [--no-activate]
+                          [--dir <path>] [--project <id>] [--json]
+basefyio functions list | versions <name> | delete <name> [--force]
+basefyio functions rollback <name> <version>
+basefyio functions invoke <name> [--data <json|string>] [--method POST] [--header k:v]... [--key anon|service]
+basefyio functions logs <name> [--tail] [--invocation <id>] [--limit <n>]
+basefyio functions secrets list
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets unset NAME
+basefyio functions secrets import --env-file <path>
+```
+
+`fn` is an alias of `functions`. Functions must be enabled for the project; when the server answers
+404 with no body the CLI says "Functions is not enabled on this server". Every error shows the
+server's `code` and `message`.
+
+- `new` writes `basefyio/functions/<name>/index.ts` with `export default { async fetch(req, env) { ... } }`.
+- `deploy` packs the function directory (entrypoint `index.ts` at its root) as a plain ustar
+  `.tar.gz` with no symbolic links (a link is an error), leaves out `node_modules`, `.git` and
+  `.env*` files, and uploads it as a new version (`POST /api/projects/:id/functions/:slug/deploy`).
+  Without `--dir` it looks in `basefyio/functions/<name>`, then `supabase/functions/<name>`.
+  `--dir` accepts an existing `supabase/functions/<name>` tree; the function's `verify_jwt = false`
+  in `supabase/config.toml` (`[functions.<name>]`) becomes `--auth public`. `--no-verify-jwt` is an
+  alias of `--auth public`; `--auth` wins over both. `--no-activate` builds the version without
+  switching traffic; `rollback` activates any READY version. Limits: 1,000 files, 50 MB unpacked,
+  10 MB packed.
+- `invoke` calls `{api}/api/functions/v1/<name>` with the project's `BASEFYIO_ANON_KEY` (or
+  `BASEFYIO_SERVICE_KEY` with `--key service`) from the linked `.env`; it never uses the dashboard
+  token, so a function in `user` mode needs a user token (use the SDK). Valid JSON in `--data` is sent as JSON,
+  anything else as text. A platform answer (`x-bf-relay-error`) is shown with its `code`; a
+  function's own non-2xx answer is shown as the function's.
+- `logs --tail` polls every 2 seconds.
+- `secrets` here are stored on the server, encrypted, and read by functions as environment
+  variables; values are never printed back. `import` skips names the platform reserves
+  (`BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`) and reports them. The `secrets` command below still edits the local `.env`.
+
 ### Secrets
 
 ```
@@ -291,7 +331,7 @@ basefyio secrets set <key> <value>
 basefyio secrets unset <key>
 ```
 
-These edit the linked project's local `.env` file only — nothing is sent to the platform. `list`
+These edit the linked project's local `.env` file only — nothing is sent to the platform. For secrets that functions read on the server, use `basefyio functions secrets`. `list`
 masks the values of keys containing `PASSWORD`, `SECRET`, `KEY` or `TOKEN`.
 
 ### Storage

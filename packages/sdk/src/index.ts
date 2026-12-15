@@ -107,3 +107,19 @@ export type {
   StoragePolicy,
   SetStoragePolicyInput,
 } from './modules/storage.js';
+
+export {
+  FunctionsClient,
+  FunctionsError,
+  FunctionsRelayError,
+  FunctionsHttpError,
+  FunctionsTransportError,
+  DEFAULT_FUNCTIONS_TIMEOUT_MS,
+} from './modules/functions.js';
+export type {
+  FunctionInvokeOptions,
+  FunctionsHttpMethod,
+  FunctionsErrorKind,
+  FunctionsResult,
+  FunctionsStreamResult,
+} from './modules/functions.js';

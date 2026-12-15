@@ -513,11 +513,148 @@ program
     await logsCommand(options);
   });
 
+// ── Functions ───────────────────────────────────────────────
+
+const fns = program
+  .command('functions')
+  .alias('fn')
+  .description('Create, deploy and call Functions (TypeScript functions that run on the server)');
+
+fns
+  .command('new <name>')
+  .description('Scaffold basefyio/functions/<name>/index.ts')
+  .option('--dir <path>', 'Directory to create instead of basefyio/functions/<name>')
+  .action(async (name, options) => {
+    const { functionsNew } = await import('./commands/functions.js');
+    await functionsNew(name, options);
+  });
+
+fns
+  .command('deploy [name]')
+  .description('Pack a function directory and deploy it as a new version')
+  .option('--auth <mode>', 'Who may call it: key (project key), user (signed-in user) or public')
+  .option('--no-verify-jwt', 'Same as --auth public')
+  .option('--no-activate', 'Upload and build the version without switching traffic to it')
+  .option('--dir <path>', 'Function directory (also an existing supabase/functions/<name>; its verify_jwt is read from supabase/config.toml)')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print the result as JSON')
+  .action(async (name, options) => {
+    const { functionsDeploy } = await import('./commands/functions.js');
+    await functionsDeploy(name, options);
+  });
+
+fns
+  .command('list')
+  .description("List the project's functions")
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (options) => {
+    const { functionsList } = await import('./commands/functions.js');
+    await functionsList(options);
+  });
+
+fns
+  .command('delete <name>')
+  .description('Delete a function and all its versions')
+  .option('--force', 'Do not ask for confirmation')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .action(async (name, options) => {
+    const { functionsDelete } = await import('./commands/functions.js');
+    await functionsDelete(name, options);
+  });
+
+fns
+  .command('versions <name>')
+  .description("List a function's versions")
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, options) => {
+    const { functionsVersions } = await import('./commands/functions.js');
+    await functionsVersions(name, options);
+  });
+
+fns
+  .command('rollback <name> <version>')
+  .description('Make an earlier (READY) version the active one')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .action(async (name, version, options) => {
+    const { functionsRollback } = await import('./commands/functions.js');
+    await functionsRollback(name, version, options);
+  });
+
+fns
+  .command('invoke <name>')
+  .description("Call a function with the project's anon key (or --key service) from the linked .env")
+  .option('--data <json|string>', 'Request body: valid JSON is sent as JSON, anything else as text')
+  .option('--method <method>', 'GET, POST, PUT, PATCH or DELETE (default POST)')
+  .option('--header <k:v>', 'Extra header; repeatable', (v: string, all: string[] = []) => [...all, v])
+  .option('--key <anon|service>', 'Which project key to call with (default anon)')
+  .option('--json', 'Print status, headers and body as JSON')
+  .action(async (name, options) => {
+    const { functionsInvoke } = await import('./commands/functions.js');
+    await functionsInvoke(name, options);
+  });
+
+fns
+  .command('logs <name>')
+  .description("Show a function's log lines")
+  .option('--tail', 'Keep polling every 2 seconds')
+  .option('--invocation <id>', 'Only the lines of one invocation')
+  .option('--limit <n>', 'Lines per request (default 200)')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'One JSON object per line')
+  .action(async (name, options) => {
+    const { functionsLogs } = await import('./commands/functions.js');
+    await functionsLogs(name, options);
+  });
+
+const fnSecrets = fns
+  .command('secrets')
+  .description('Secrets that functions read from their environment (stored on the server, values never shown)');
+
+fnSecrets
+  .command('list')
+  .description('List secret names')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (options) => {
+    const { functionsSecretsList } = await import('./commands/functions.js');
+    await functionsSecretsList(options);
+  });
+
+fnSecrets
+  .command('set <pairs...>')
+  .description('Set secrets: NAME=value [NAME=value ...]')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .action(async (pairs, options) => {
+    const { functionsSecretsSet } = await import('./commands/functions.js');
+    await functionsSecretsSet(pairs, options);
+  });
+
+fnSecrets
+  .command('unset <name>')
+  .description('Remove a secret')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .action(async (name, options) => {
+    const { functionsSecretsUnset } = await import('./commands/functions.js');
+    await functionsSecretsUnset(name, options);
+  });
+
+fnSecrets
+  .command('import')
+  .description('Set every variable of a dotenv file as a function secret')
+  .requiredOption('--env-file <path>', 'The dotenv file to read')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .action(async (options) => {
+    const { functionsSecretsImport } = await import('./commands/functions.js');
+    await functionsSecretsImport(options);
+  });
+
 // ── Secrets / env ───────────────────────────────────────────
 
 const secrets = program
   .command('secrets')
-  .description('Manage local .env variables for the linked project');
+  .description('Manage local .env variables for the linked project (for function secrets: basefyio functions secrets)');
 
 secrets.command('list')
   .description('List all variables (sensitive values masked)')

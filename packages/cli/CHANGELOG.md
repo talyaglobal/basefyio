@@ -2,6 +2,18 @@
 
 All notable changes to `basefyio-cli` are documented here.
 
+## 2.5.0
+
+### Added
+
+- **`functions` commands** (alias `fn`): `new`, `deploy`, `list`, `versions`, `rollback`, `delete`,
+  `invoke`, `logs [--tail]` and `secrets list|set|unset|import`. `deploy` packs the directory as a
+  plain `.tar.gz` (no symbolic links, no `.env` files) and `--dir` reads an existing
+  `supabase/functions/<name>` tree, including `verify_jwt = false` from `supabase/config.toml`
+  (`--no-verify-jwt` is an alias of `--auth public`). `invoke` uses the project key from the
+  linked `.env`. Needs Functions to be enabled for the project.
+- `secrets` (local `.env`) now points to `functions secrets` for server-side function secrets.
+
 ## 2.4.4
 
 ### Fixed
