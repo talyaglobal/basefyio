@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
-import { BetaBadge } from '@/components/beta-badge';
-import { Logo } from '@/components/ui/logo';
+import { AuthShell } from '@/components/auth-shell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -281,17 +280,7 @@ function SignupForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 py-8">
-      <div className="w-full max-w-lg space-y-6 rounded-lg border bg-card p-8">
-        <div className="flex flex-col items-start gap-2">
-          <h1 className="flex items-center gap-2 text-foreground">
-            <Logo height={24} title="basefyio" />
-            <BetaBadge />
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {step === 'form' ? 'Create your account' : 'Check your email'}
-          </p>
-        </div>
+    <AuthShell wide title={step === 'form' ? 'Create your account' : 'Check your email'}>
 
         {step === 'otp' ? (
           <>
@@ -436,7 +425,7 @@ function SignupForm() {
                     <span className="w-full border-t" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="bg-card px-2 text-muted-foreground">or</span>
+                    <span className="bg-background px-2 text-muted-foreground">or</span>
                   </div>
                 </div>
               </div>
@@ -535,7 +524,6 @@ function SignupForm() {
             </p>
           </>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }
