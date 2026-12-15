@@ -190,6 +190,18 @@ Behaviour is described in [storage-api.md](./storage-api.md).
 | `STORAGE_TRANSFORM_MAX_CONCURRENT` | `4` | no / no | Transforms at once per process (503 with `Retry-After` beyond). |
 | `STORAGE_TRANSFORM_CACHE_SECONDS` | `3600` | no / no | `Cache-Control: max-age` on rendered images. |
 
+## Functions
+
+Not available yet: the control plane exists, but no runtime runs function code. Every functions route stays
+closed until all four switches are on: `EDGE_FUNCTIONS_ENABLED`, the runtime flag `features.edge_functions`
+(root console), the project's `modules.edge_functions` set to `true`, and a plan whose `features` grants
+`edge_functions: true`. Function secrets need `DB_CRED_ENC_KEY`; without it a write is refused.
+
+| Variable | Default | Compose (dev / prod) | Purpose |
+|---|---|---|---|
+| `EDGE_FUNCTIONS_ENABLED` | off | no / no | `true` opens the functions routes on this server. Off, they answer 404 and the dashboard hides Functions. |
+| `EDGE_RUNTIME_URL` | empty | no / no | URL of the function router. Empty means no runtime on this server: a deploy is stored and its build is marked failed ("runtime not available"). |
+
 ## Redis
 
 | Variable | Default | Compose (dev / prod) | Purpose |

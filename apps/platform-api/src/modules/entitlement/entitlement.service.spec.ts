@@ -144,3 +144,38 @@ describe('EntitlementService — platform-key embeddings (Pro and above, legacy 
     await expect(s.teamCanUsePlatformEmbeddings('t1')).resolves.toBe(true);
   });
 });
+
+describe('EntitlementService — default-deny keys (Functions)', () => {
+  const key = EntitlementKey.EDGE_FUNCTIONS;
+
+  it.each([
+    ['no features map', null],
+    ['an empty features map', {}],
+    ['the grandfathered legacy plan, until the owner decides (N8)', { grandfathered: true }],
+    ['an explicit false', { [key]: false }],
+    ['a truthy non-boolean', { [key]: 'true' }],
+  ])('denies on %s', async (_label, features) => {
+    const svc = new EntitlementService(makePrisma({ teamId: 't1' }, withFeatures(features)));
+    await expect(svc.can('p1', key)).resolves.toBe(false);
+    await expect(svc.assertCan('p1', key)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.resolve('p1')).resolves.toMatchObject({ [key]: false });
+  });
+
+  it('allows only on an explicit true', async () => {
+    const svc = new EntitlementService(makePrisma({ teamId: 't1' }, withFeatures({ [key]: true })));
+    await expect(svc.can('p1', key)).resolves.toBe(true);
+    await expect(svc.assertCan('p1', key)).resolves.toBeUndefined();
+    await expect(svc.resolve('p1')).resolves.toMatchObject({ [key]: true });
+  });
+
+  it('denies when the team has no subscription', async () => {
+    const svc = new EntitlementService(makePrisma({ teamId: 't1' }, null));
+    await expect(svc.can('p1', key)).resolves.toBe(false);
+  });
+
+  it('leaves the default-allow keys as they were', async () => {
+    const svc = new EntitlementService(makePrisma({ teamId: 't1' }, withFeatures(null)));
+    await expect(svc.can('p1', EntitlementKey.FLOWS)).resolves.toBe(true);
+    await expect(svc.can('p1', EntitlementKey.PROJECT_BRANCHES)).resolves.toBe(true);
+  });
+});

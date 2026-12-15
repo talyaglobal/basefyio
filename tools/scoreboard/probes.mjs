@@ -383,9 +383,16 @@ export const CATEGORIES = [
     rival: 88,
     checks: [
       check('customer code can be deployed and run', 4, () => {
-        if (exists('apps/platform-api/src/modules/edge-functions')) return yes('edge-functions module');
-        const f = marker(/Deno\.serve|EdgeFunction|isolated-vm|workerd/, API);
-        return f.n ? yes(f.where) : no('not built — no runtime for customer code');
+        // A module directory or a model name is not a runtime. Running needs a driver that reaches
+        // a runtime (the router driver) and the runtime image itself; the null driver runs nothing.
+        const EF = ['apps/platform-api/src/modules/edge-functions'];
+        const driver = marker(/kind = 'router' as const/, EF);
+        if (driver.n && exists('apps/fn-runtime') && exists('apps/fn-router')) return yes(`${driver.where} + apps/fn-runtime`);
+        const controlPlane = marker(/validateFunctionArchive\(/, EF);
+        if (controlPlane.n) {
+          return part(0.2, `control plane only: uploads are validated and stored, but no runtime runs them (null driver) — ${controlPlane.where}`);
+        }
+        return no('not built — no runtime for customer code');
       }),
       check('runs sandboxed', 2, () => no('not built')),
       check('triggered by HTTP, schedule and database events', 2, () => {

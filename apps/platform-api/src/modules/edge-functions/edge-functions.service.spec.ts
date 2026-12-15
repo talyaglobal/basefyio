@@ -1,0 +1,297 @@
+import { createHash } from 'crypto';
+import { gunzipSync } from 'zlib';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, NotFoundException } from '@nestjs/common';
+import { EntitlementService } from '../entitlement/entitlement.service';
+import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { EdgeFunctionsService } from './edge-functions.service';
+import { FUNCTIONS_BUCKET, KEEP_VERSIONS } from './edge-functions.constants';
+import { FunctionRuntime, NullFunctionRuntime, RUNTIME_NOT_AVAILABLE_LOG } from './function-runtime';
+import { HELLO, fakePrisma, gateDeps, paxRecord, tgzOf } from './edge-functions.fakespec';
+import { validateFunctionArchive } from './function-archive';
+
+function fakeStorage() {
+  const objects = new Map<string, number>();
+  return {
+    objects,
+    ensurePlatformBucket: jest.fn(async () => undefined),
+    putPlatformObjectStream: jest.fn(async (bucket: string, key: string, stream: NodeJS.ReadableStream) => {
+      let n = 0;
+      for await (const chunk of stream as any) n += (chunk as Buffer).length;
+      objects.set(`${bucket}/${key}`, n);
+    }),
+    removePlatformObject: jest.fn(async (bucket: string, key: string) => {
+      objects.delete(`${bucket}/${key}`);
+    }),
+  };
+}
+
+const READY_RUNTIME: FunctionRuntime = {
+  kind: 'router',
+  available: () => true,
+  build: async (r) => ({ status: 'READY', log: 'built', bundleKey: `${r.projectId}/${r.functionId}/${r.versionId}.js`, bundleSha256: 'b'.repeat(64) }),
+};
+
+type Opts = {
+  closed?: 'server' | 'kill_switch';
+  modules?: Record<string, unknown>;
+  planFeatures?: Record<string, unknown>;
+  runtime?: FunctionRuntime;
+};
+
+function setup(opts: Opts = {}) {
+  const prisma = fakePrisma({ modules: opts.modules, planFeatures: opts.planFeatures });
+  const { config, flags } = gateDeps({ server: opts.closed === 'server', kill_switch: opts.closed === 'kill_switch' });
+  const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+  const storage = fakeStorage();
+  const svc = new EdgeFunctionsService(prisma, gates, storage as any, opts.runtime ?? new NullFunctionRuntime());
+  return { prisma, storage, svc };
+}
+
+/** Every verb of the control plane, as one caller on one project. */
+function verbs(svc: EdgeFunctionsService, projectId: string, userId: string | undefined, slug = 'hello') {
+  return {
+    list: () => svc.list(projectId, userId),
+    get: () => svc.get(projectId, slug, userId),
+    create: () => svc.create(projectId, { slug }, userId),
+    update: () => svc.update(projectId, slug, { name: 'Renamed' }, userId),
+    remove: () => svc.remove(projectId, slug, userId),
+    deploy: () => svc.deploy(projectId, slug, HELLO, {}, userId),
+    assertCanDeploy: () => svc.assertCanDeploy(projectId, userId),
+    versions: () => svc.versions(projectId, slug, userId),
+    activate: () => svc.activate(projectId, slug, 1, userId),
+  };
+}
+const READ_VERBS = ['list', 'get', 'versions'] as const;
+const WRITE_VERBS = ['create', 'update', 'remove', 'deploy', 'assertCanDeploy', 'activate'] as const;
+const ALL_VERBS = [...READ_VERBS, ...WRITE_VERBS];
+
+describe('EdgeFunctionsService', () => {
+  describe('gate matrix: every verb is closed when any one gate is', () => {
+    it.each(['server', 'kill_switch'] as const)('%s off → 404 on every verb, before any lookup', async (closed) => {
+      const { svc, prisma, storage } = setup({ closed });
+      const v = verbs(svc, 'proj-a', 'owner-a');
+      for (const name of ALL_VERBS) {
+        await expect(v[name]()).rejects.toBeInstanceOf(NotFoundException);
+      }
+      expect(prisma.project.findFirst).not.toHaveBeenCalled();
+      expect(storage.putPlatformObjectStream).not.toHaveBeenCalled();
+      expect(prisma.edgeFunction.rows).toHaveLength(0);
+    });
+
+    it.each([
+      ['project switch absent', { modules: {} }],
+      ['project switch false', { modules: { edge_functions: false } }],
+      ['plan without the key', { planFeatures: {} }],
+      ['plan with the key false', { planFeatures: { edge_functions: false } }],
+    ])('%s → 403 on every verb', async (_label, opts) => {
+      const { svc, prisma, storage } = setup(opts as Opts);
+      const v = verbs(svc, 'proj-a', 'owner-a');
+      for (const name of ALL_VERBS) {
+        await expect(v[name]()).rejects.toBeInstanceOf(ForbiddenException);
+      }
+      expect(storage.putPlatformObjectStream).not.toHaveBeenCalled();
+      expect(prisma.edgeFunction.rows).toHaveLength(0);
+    });
+
+    it('capability hides the feature for each closed gate and opens with all four', async () => {
+      for (const [opts, blockedBy] of [
+        [{ closed: 'server' }, 'server'],
+        [{ closed: 'kill_switch' }, 'kill_switch'],
+        [{ modules: {} }, 'project'],
+        [{ planFeatures: {} }, 'plan'],
+      ] as const) {
+        const { svc } = setup(opts as Opts);
+        await expect(svc.capability('proj-a', 'owner-a')).resolves.toEqual({ available: false, blockedBy, runtime: null });
+      }
+      await expect(setup().svc.capability('proj-a', 'owner-a')).resolves.toEqual({ available: true, blockedBy: null, runtime: 'none' });
+    });
+
+    it('capability needs team membership once the server is open', async () => {
+      await expect(setup().svc.capability('proj-b', 'owner-a')).rejects.toBeInstanceOf(ForbiddenException);
+      // With the server closed it says so without looking up the project.
+      await expect(setup({ closed: 'server' }).svc.capability('proj-b', 'owner-a')).resolves.toMatchObject({ available: false });
+    });
+  });
+
+  describe('deploy with no runtime on the server (Stage 1)', () => {
+    it('stores the artefact, writes a FAILED version and activates nothing', async () => {
+      const { svc, prisma, storage } = setup();
+      const out = await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+
+      expect(storage.ensurePlatformBucket).toHaveBeenCalledWith(FUNCTIONS_BUCKET);
+      const [bucket, key] = storage.putPlatformObjectStream.mock.calls[0];
+      expect(bucket).toBe(FUNCTIONS_BUCKET);
+      expect(key).toMatch(new RegExp(`^proj-a/${out.function.id}/[0-9a-f-]{36}\\.tar\\.gz$`));
+      expect(storage.objects.get(`${bucket}/${key}`)).toBe(HELLO.length);
+
+      expect(out.version).toMatchObject({ number: 1, status: 'FAILED', active: false, buildLog: RUNTIME_NOT_AVAILABLE_LOG, entrypoint: 'index.ts', fileCount: 1 });
+      expect(out.function).toMatchObject({ slug: 'hello', name: 'hello', authMode: 'key', activeVersion: null, path: '/functions/v1/hello' });
+      expect(prisma.edgeFunctionVersion.rows).toHaveLength(1);
+      expect(prisma.edgeFunctionVersion.rows[0].sourceKey).toBe(key);
+
+      // No route exposes an object key.
+      expect(JSON.stringify(out)).not.toContain(key);
+      expect(JSON.stringify(await svc.versions('proj-a', 'hello', 'owner-a'))).not.toContain(key);
+    });
+
+    it('numbers versions per function and refuses to activate a FAILED one', async () => {
+      const { svc } = setup();
+      await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      const second = await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      expect(second.version.number).toBe(2);
+      await expect(svc.activate('proj-a', 'hello', 2, 'owner-a')).rejects.toBeInstanceOf(ConflictException);
+      await expect(svc.activate('proj-a', 'hello', 9, 'owner-a')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(svc.activate('proj-a', 'hello', 'x', 'owner-a')).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('an invalid archive is refused before anything is stored', async () => {
+      const { svc, prisma, storage } = setup();
+      const err = await svc.deploy('proj-a', 'hello', tgzOf([{ name: '../evil.ts', body: 'x' }]), {}, 'owner-a').catch((e) => e);
+      expect(err).toBeInstanceOf(HttpException);
+      expect(err.getStatus()).toBe(400);
+      expect(err.getResponse().code).toBe('ARCHIVE_PATH');
+      expect(storage.putPlatformObjectStream).not.toHaveBeenCalled();
+      expect(prisma.edgeFunction.rows).toHaveLength(0);
+    });
+
+    it('stores the re-packed archive, not the upload, and records its sha256 and size (T9)', async () => {
+      const { svc, prisma, storage } = setup();
+      let stored = Buffer.alloc(0);
+      storage.putPlatformObjectStream.mockImplementationOnce(async (_b: string, _k: string, stream: NodeJS.ReadableStream) => {
+        const chunks: Buffer[] = [];
+        for await (const c of stream as any) chunks.push(c as Buffer);
+        stored = Buffer.concat(chunks);
+      });
+      const upload = tgzOf([
+        { name: 'PaxHeader/index.ts', type: 'x', body: paxRecord('LIBARCHIVE.xattr.com.apple.provenance', 'AQ') },
+        { name: 'index.ts', body: 'export default {};\n' },
+      ]);
+      await svc.deploy('proj-a', 'hello', upload, {}, 'owner-a');
+
+      expect(stored.equals(upload)).toBe(false);
+      expect(gunzipSync(stored).includes(Buffer.from('LIBARCHIVE'))).toBe(false);
+      const row = prisma.edgeFunctionVersion.rows[0];
+      expect(row.sourceSha256).toBe(createHash('sha256').update(stored).digest('hex'));
+      expect(row.sourceSize).toBe(stored.length);
+      expect(validateFunctionArchive(stored).files).toEqual([{ path: 'index.ts', size: 19 }]);
+    });
+
+    it('a storage failure deploys nothing', async () => {
+      const { svc, prisma, storage } = setup();
+      storage.putPlatformObjectStream.mockRejectedValueOnce(new Error('minio down'));
+      await expect(svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a')).rejects.toMatchObject({ status: 503 });
+      expect(prisma.edgeFunctionVersion.rows).toHaveLength(0);
+    });
+  });
+
+  describe('versions with a runtime that builds (the Stage 2 contract)', () => {
+    it('activates a READY version unless activate=false, and rolls back by activating an older one', async () => {
+      const { svc } = setup({ runtime: READY_RUNTIME });
+      const one = await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      expect(one.function.activeVersion).toBe(1);
+      const two = await svc.deploy('proj-a', 'hello', HELLO, { activate: false }, 'owner-a');
+      expect(two.version).toMatchObject({ number: 2, status: 'READY', active: false });
+      expect(two.function.activeVersion).toBe(1);
+      await expect(svc.activate('proj-a', 'hello', 2, 'owner-a')).resolves.toMatchObject({ activeVersion: 2 });
+      await expect(svc.activate('proj-a', 'hello', 1, 'owner-a')).resolves.toMatchObject({ activeVersion: 1 });
+    });
+
+    it(`keeps the newest ${KEEP_VERSIONS} versions and never prunes the active one`, async () => {
+      const { svc, prisma, storage } = setup({ runtime: READY_RUNTIME });
+      await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a'); // v1 active
+      for (let i = 0; i < KEEP_VERSIONS + 2; i++) await svc.deploy('proj-a', 'hello', HELLO, { activate: false }, 'owner-a');
+      const numbers = prisma.edgeFunctionVersion.rows.map((r: any) => r.number).sort((a: number, b: number) => a - b);
+      expect(numbers[0]).toBe(1); // active, kept
+      expect(numbers).toHaveLength(KEEP_VERSIONS + 1);
+      expect(storage.removePlatformObject).toHaveBeenCalled();
+      expect(storage.objects.size).toBe(KEEP_VERSIONS + 1);
+    });
+  });
+
+  describe('CRUD', () => {
+    it('creates, reads, updates and soft-deletes; the same slug can be created again', async () => {
+      const { svc, prisma } = setup();
+      await svc.create('proj-a', { slug: 'hello', authMode: 'user' }, 'owner-a');
+      await expect(svc.create('proj-a', { slug: 'hello' }, 'owner-a')).rejects.toBeInstanceOf(ConflictException);
+      await expect(svc.get('proj-a', 'hello', 'owner-a')).resolves.toMatchObject({ authMode: 'user' });
+      await expect(svc.update('proj-a', 'hello', { enabled: false, authMode: 'public' }, 'owner-a')).resolves.toMatchObject({ enabled: false, authMode: 'public' });
+      await expect(svc.update('proj-a', 'hello', { authMode: 'root' }, 'owner-a')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(svc.remove('proj-a', 'hello', 'owner-a')).resolves.toEqual({ deleted: true });
+      await expect(svc.get('proj-a', 'hello', 'owner-a')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(svc.list('proj-a', 'owner-a')).resolves.toEqual([]);
+      const again = await svc.create('proj-a', { slug: 'hello' }, 'owner-a');
+      expect(again).toMatchObject({ slug: 'hello', authMode: 'key', enabled: true, activeVersion: null });
+      expect(prisma.edgeFunction.rows).toHaveLength(1);
+    });
+
+    it.each(['', 'Hello', '-x', 'a/b', 'a'.repeat(64), 'capability', 'secrets', '../x'])('refuses the slug %j', async (slug) => {
+      const { svc } = setup();
+      await expect(svc.create('proj-a', { slug }, 'owner-a')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(svc.deploy('proj-a', slug, HELLO, {}, 'owner-a')).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('access', () => {
+    it('a member without the credentials permission can read but not change', async () => {
+      const { svc } = setup();
+      await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      const v = verbs(svc, 'proj-a', 'member-a');
+      for (const name of READ_VERBS) await expect(v[name]()).resolves.toBeDefined();
+      for (const name of WRITE_VERBS) await expect(v[name]()).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('no caller is refused', async () => {
+      const { svc } = setup();
+      for (const name of ALL_VERBS) await expect(verbs(svc, 'proj-a', undefined)[name]()).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('an unknown project is 404', async () => {
+      const { svc } = setup();
+      await expect(svc.list('nope', 'owner-a')).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('cross-project isolation, every verb', () => {
+    it("no verb reaches another team's project", async () => {
+      const { svc, prisma } = setup();
+      await svc.deploy('proj-b', 'hello', HELLO, {}, 'owner-b');
+      const before = JSON.stringify(prisma.edgeFunction.rows) + JSON.stringify(prisma.edgeFunctionVersion.rows);
+      const v = verbs(svc, 'proj-b', 'owner-a');
+      for (const name of ALL_VERBS) await expect(v[name]()).rejects.toBeInstanceOf(ForbiddenException);
+      expect(JSON.stringify(prisma.edgeFunction.rows) + JSON.stringify(prisma.edgeFunctionVersion.rows)).toBe(before);
+    });
+
+    it("a slug that exists only in another project is not found through one's own project", async () => {
+      const { svc } = setup();
+      await svc.deploy('proj-b', 'only-b', HELLO, {}, 'owner-b');
+      const v = verbs(svc, 'proj-a', 'owner-a', 'only-b');
+      for (const name of ['get', 'update', 'remove', 'versions', 'activate'] as const) {
+        await expect(v[name]()).rejects.toBeInstanceOf(NotFoundException);
+      }
+      await expect(svc.list('proj-a', 'owner-a')).resolves.toEqual([]);
+    });
+
+    it('the same slug in two projects is two functions with separate versions and artefact paths', async () => {
+      const { svc, storage } = setup();
+      const b = await svc.deploy('proj-b', 'hello', HELLO, {}, 'owner-b');
+      const a = await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      expect(a.function.id).not.toBe(b.function.id);
+      expect(a.version.number).toBe(1);
+      const keys = storage.putPlatformObjectStream.mock.calls.map((c: any[]) => c[1] as string);
+      expect(keys[0].startsWith('proj-b/')).toBe(true);
+      expect(keys[1].startsWith('proj-a/')).toBe(true);
+      await expect(svc.versions('proj-a', 'hello', 'owner-a')).resolves.toHaveLength(1);
+      await svc.remove('proj-a', 'hello', 'owner-a');
+      await expect(svc.get('proj-b', 'hello', 'owner-b')).resolves.toMatchObject({ slug: 'hello' });
+    });
+
+    it("activating cannot point a function at another function's version", async () => {
+      const { svc, prisma } = setup({ runtime: READY_RUNTIME });
+      await svc.deploy('proj-b', 'hello', HELLO, {}, 'owner-b');
+      await svc.create('proj-a', { slug: 'hello' }, 'owner-a');
+      await expect(svc.activate('proj-a', 'hello', 1, 'owner-a')).rejects.toBeInstanceOf(NotFoundException);
+      const a = prisma.edgeFunction.rows.find((r: any) => r.projectId === 'proj-a');
+      expect(a.activeVersionId).toBeNull();
+    });
+  });
+});
