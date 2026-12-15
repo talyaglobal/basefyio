@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -58,6 +59,7 @@ function FunctionsList({ projectId }: { projectId: string }) {
       setItems((prev) => prev ?? []);
     }
   }, [projectId]);
+  useLiveArea({ project: projectId }, ['functions', 'function-secrets'], load);
 
   useEffect(() => {
     void load();

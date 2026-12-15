@@ -1,5 +1,7 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
+import { getAccessToken, parseJwt } from '@/lib/auth';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -60,6 +62,8 @@ export function ApiTokens() {
       setLoading(false);
     }
   }, []);
+  const me = useMemo(() => parseJwt(getAccessToken() ?? '')?.sub ?? '', []);
+  useLiveArea({ user: me }, ['account'], load);
 
   useEffect(() => {
     load();

@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_INTERCEPTOR, APP_GUARD } from '@nestjs/core';
+import { LiveChangeInterceptor } from './common/realtime/live-change.interceptor';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ProxyThrottlerGuard } from './common/guards/proxy-throttler.guard';
 import { UsageTrackingMiddleware } from './common/middleware/usage-tracking.middleware';
@@ -195,6 +196,7 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     MetricsCollectorService,
     { provide: APP_INTERCEPTOR, useClass: AuditLogInterceptor },
     { provide: APP_INTERCEPTOR, useClass: MetricsInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: LiveChangeInterceptor },
     { provide: APP_GUARD, useClass: ProxyThrottlerGuard },
   ],
 })

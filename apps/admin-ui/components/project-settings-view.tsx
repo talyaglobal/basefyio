@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { MoveToTrashDialog, TRASH_RETENTION_HOURS } from '@/components/move-to-trash-dialog';
 import { useCallback, useEffect, useState } from 'react';
@@ -942,6 +943,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
       setConfig(null);
     }
   }, [projectId]);
+  useLiveArea({ project: projectId }, ['ai-config'], load);
 
   useEffect(() => {
     void load();
