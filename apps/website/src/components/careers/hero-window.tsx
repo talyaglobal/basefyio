@@ -30,7 +30,7 @@ export function HeroWindow({ changelog, changelogUrl }: { changelog: ChangelogRe
               key={entry.slug}
               className="flex items-baseline gap-3 border-b border-border px-3 py-2.5 last:border-b-0"
             >
-              <code className="w-20 shrink-0 text-body-sm text-brand-text">{entry.version ? `v${padVersion(entry.version)}` : "—"}</code>
+              <code className="w-28 shrink-0 whitespace-nowrap text-body-sm text-brand-text">{entry.version ? `v${padVersion(entry.version)}` : "—"}</code>
               <span className="min-w-0 flex-1 truncate text-body text-foreground" title={entry.title}>
                 {entry.title}
               </span>
