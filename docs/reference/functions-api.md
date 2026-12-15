@@ -169,7 +169,7 @@ one runs answers 409 `DEPLOY_IN_PROGRESS`; the 61st in an hour answers 429
 ## Calling a function
 
 ```
-ALL /api/functions/v1/<name>[/sub/path][?query]
+<any method> /api/functions/v1/<name>[/sub/path][?query]
 ```
 
 Any method, any sub-path and query string reach the function (`/hello/a/b?x=1` arrives with that

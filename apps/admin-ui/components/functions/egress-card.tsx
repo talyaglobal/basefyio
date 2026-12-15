@@ -104,15 +104,17 @@ export function EgressCard({ projectId }: { projectId: string }) {
                 <Badge variant="neutral" className="gap-1.5">
                   <code className="text-mono-sm">{h === '*' ? '* (any public host)' : h}</code>
                   {!anyHost && (
-                    <button
+                    <Button
                       type="button"
-                      className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="size-4 rounded-sm"
                       onClick={() => void remove(h)}
                       disabled={saving}
                       aria-label={`Remove ${h}`}
                     >
                       <X className="size-3" aria-hidden />
-                    </button>
+                    </Button>
                   )}
                 </Badge>
               </li>
