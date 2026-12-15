@@ -132,7 +132,10 @@ export class PlatformHealthService {
     }
 
     const missing = shared.filter((p) => !present.has(p.dbName));
-    if (missing.length === 0) return;
+    if (missing.length === 0) {
+      await this.alerts.resolve('project_database_missing');
+      return;
+    }
     await this.alerts.raise({
       kind: 'project_database_missing',
       severity: 'critical',
@@ -161,7 +164,10 @@ export class PlatformHealthService {
       }
       if (!exists) missing.push(p);
     }
-    if (missing.length === 0) return;
+    if (missing.length === 0) {
+      await this.alerts.resolve('project_realm_missing');
+      return;
+    }
     await this.alerts.raise({
       kind: 'project_realm_missing',
       severity: 'critical',
@@ -209,7 +215,10 @@ export class PlatformHealthService {
     const broken = [...failures.entries()]
       .filter(([id, n]) => n >= BACKUP_FAILURE_STREAK && byId.has(id))
       .map(([id, n]) => ({ project: byId.get(id) as LiveProject, nights: n }));
-    if (broken.length === 0) return;
+    if (broken.length === 0) {
+      await this.alerts.resolve('project_backup_failing');
+      return;
+    }
 
     const worst = Math.max(...broken.map((b) => b.nights));
     await this.alerts.raise({

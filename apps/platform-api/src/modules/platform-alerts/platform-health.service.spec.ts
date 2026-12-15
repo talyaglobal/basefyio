@@ -49,7 +49,11 @@ function setup(opts: {
       return (opts.realms ?? []).includes(realm);
     },
   };
-  const alerts = { raise: async (a: any) => void raised.push(a) };
+  const resolved: string[] = [];
+  const alerts = {
+    raise: async (a: any) => void raised.push(a),
+    resolve: async (k: string) => void resolved.push(k),
+  };
   const svc = new PlatformHealthService(prisma as any, config as any, keycloak as any, alerts as any);
   // The database check opens a real pool; stub it out with the given list.
   (svc as any).checkDatabases = async (projects: any[]) => {
@@ -64,14 +68,14 @@ function setup(opts: {
       metadata: { projects: missing.map((p) => ({ id: p.id, slug: p.slug, dbName: p.dbName })) },
     });
   };
-  return { svc, raised };
+  return { svc, raised, resolved };
 }
 
 const kinds = (raised: any[]) => raised.map((a) => a.kind).sort();
 
 describe('PlatformHealthService', () => {
   it('says nothing when every project has its database, realm and backups', async () => {
-    const { svc, raised } = setup({
+    const { svc, raised, resolved } = setup({
       projects: [project({ slug: 'a', dbName: 'kb_a', keycloakRealm: 'kb-a' })],
       databases: ['kb_a'],
       realms: ['kb-a'],
@@ -79,6 +83,8 @@ describe('PlatformHealthService', () => {
     });
     await svc.runDailyCheck();
     expect(raised).toEqual([]);
+    // A clean run closes the alerts an earlier run raised.
+    expect(resolved.sort()).toEqual(['project_backup_failing', 'project_realm_missing']);
   });
 
   it('raises one alert naming every project whose database is gone', async () => {
