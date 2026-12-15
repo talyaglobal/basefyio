@@ -134,3 +134,12 @@ not wake it. Open realtime streams receive an `event: closed` frame
 it again from the dashboard (`POST /projects/:id/reactivate`); the dashboard itself keeps working
 while it is held. Projects deactivated before this change keep the old behaviour (a request wakes
 them) until they are deactivated again.
+
+## Function relay errors
+
+A call to `/api/functions/v1/<name>` that the platform (not the function) ends answers
+`{ "code", "message" }` with the headers `x-bf-relay-error: true`, `x-relay-error: true` and
+`sb-error-code`. Codes: `unauthorized` (401), `forbidden` and `functions_disabled` (403),
+`function_not_found` (404), `payload_too_large` (413), `rate_limited` and `quota_exceeded` (429),
+`function_crashed` (502), `runtime_unavailable` (503), `function_timeout` (504). Details and the
+control-plane codes (`DEPLOY_IN_PROGRESS`, `ARCHIVE_*`, …) are in [functions-api.md](./functions-api.md).
