@@ -206,6 +206,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   // Sync active team when the route project belongs to a different team
   useEffect(() => {
     if (!routeProject) return;
+    // Opening a project picks its organization: the switcher names it everywhere from here on.
+    if (viewTeamId === 'all') setViewTeamId(routeProject.teamId);
     if (routeProject.teamId === activeTeamIdRef.current) return;
     (async () => {
       try {
@@ -216,7 +218,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         /* keep header label even if team switch fails */
       }
     })();
-  }, [routeProject, onTeamChange]);
+  }, [routeProject, onTeamChange, viewTeamId, setViewTeamId]);
 
   const activeTeam = teams.find((t) => t.id === activeTeamId);
 
@@ -226,8 +228,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   const routeTeam = routeProject
     ? teams.find((t) => t.id === routeProject.teamId) ?? null
     : null;
+  const onProjectPath = !!currentProjectIdFromPath;
   const headerTeamLabel = routeTeam
     ? routeTeam.name
+    : viewTeamId === 'all' && onProjectPath && activeTeam
+      ? activeTeam.name
     : viewTeamId === 'all'
       ? `All ${nouns}`
       : activeTeam?.name || `Select ${lower}`;

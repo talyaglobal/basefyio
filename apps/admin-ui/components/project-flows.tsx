@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -128,6 +129,7 @@ export function ProjectFlows({ projectId }: { projectId: string }) {
       setLoading(false);
     }
   }, [projectId]);
+  useLiveArea({ project: projectId }, ['flows'], load);
 
   useEffect(() => {
     load();

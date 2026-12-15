@@ -615,8 +615,8 @@ these is passed by either compose file today; use an override.
 | `BACKUP_TABLE_COUNTS` | on | no / no | Record per-table row counts, taken from the dump's own snapshot, in each archive. |
 | `BACKUP_COUNT_MAX_TABLES` | `300` | no / no | Tables counted per archive. |
 | `BACKUP_COUNT_TIMEOUT_MS` | `20000` | no / no | Time allowed per table count. |
-| `BACKUP_VERIFY_ENABLED` | on | no / no | Weekly restore drill (Sundays 05:00, server time); manual runs work regardless. |
-| `BACKUP_VERIFY_PROJECTS_PER_RUN` | `1` | no / no | Projects drilled per weekly run. |
+| `BACKUP_VERIFY_ENABLED` | on | no / no | Daily restore drill (05:00, server time); manual runs work regardless. |
+| `BACKUP_VERIFY_PROJECTS_PER_RUN` | `4` | no / no | Projects drilled per daily run. |
 | `BACKUP_VERIFY_PROJECT_IDS` | unset | no / no | Comma-separated project ids to drill instead of the rotation. |
 | `BACKUP_VERIFY_MAX_ARCHIVE_MB` | `1024` | no / no | Larger archives are skipped. |
 | `BACKUP_VERIFY_TIMEOUT_MS` | `1800000` | no / no | Time allowed per drill. |

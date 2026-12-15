@@ -8,7 +8,7 @@ files into something you can rely on:
 
 - **Off-site copies** — every artifact encrypted and copied to a bucket you own,
   somewhere else. Off until configured.
-- **Restore verification** — a weekly drill that rebuilds the newest nightly
+- **Restore verification** — a daily drill that rebuilds the newest nightly
   archive into a throwaway database and proves it restores. On by default.
 - **Preview branches** — disposable copies of a project's database for trying a
   change against real structure.
@@ -187,8 +187,8 @@ variables and an example cron line.
 
 ## Restore verification
 
-A backup nobody has restored is a hope. Every **Sunday at 05:00 UTC** the API
-picks the project that has gone longest without a verdict (among those with a
+A backup nobody has restored is a hope. Every **day at 05:00 UTC** the API
+picks the four projects that have gone longest without a verdict (among those with a
 nightly archive younger than 48 hours and under the size cap) and:
 
 1. downloads its newest archive and streams `database/dump.sql` and
@@ -220,9 +220,9 @@ and **Verify now** runs the drill immediately for that project
 
 | variable | default | meaning |
 |---|---|---|
-| `BACKUP_VERIFY_ENABLED` | `true` | Kill switch for the weekly drill (manual runs still work) |
+| `BACKUP_VERIFY_ENABLED` | `true` | Kill switch for the daily drill (manual runs still work) |
 | `BACKUP_VERIFY_PROJECT_IDS` | — | Comma-separated project ids to drill instead of the rotation |
-| `BACKUP_VERIFY_PROJECTS_PER_RUN` | `1` | Projects per weekly run |
+| `BACKUP_VERIFY_PROJECTS_PER_RUN` | `4` | Projects per daily run |
 | `BACKUP_VERIFY_MAX_ARCHIVE_MB` | `256` | Larger archives are skipped; among the rest the smallest goes first |
 | `BACKUP_VERIFY_MAX_DISK_PERCENT` | `85` | Skipped when the drill would push the data volume above this usage |
 | `BACKUP_VERIFY_TIMEOUT_MS` | `1800000` | Whole-run bound; the drill is marked failed and cleaned up |

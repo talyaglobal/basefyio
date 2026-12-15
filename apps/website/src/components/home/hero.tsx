@@ -12,7 +12,10 @@ import { Section } from "@/ui/section";
 import { Stage } from "@/ui/stage";
 import { StatusPill, type ServiceState } from "@/ui/status-pill";
 import { Tabs } from "@/ui/tabs";
+import { heroShotsReady } from "@/lib/shots";
+import { Window } from "@/ui/window";
 import { RestView, SqlEditorView, TableEditorView } from "./hero-editor";
+import { ProductShot } from "./product-shot";
 
 export interface HeroProps {
   /** The newest changelog entry with a version, or null when the changelog did not answer. */
@@ -39,6 +42,15 @@ export function serviceState(status: PublicStatus | null): { state: ServiceState
   }
 }
 
+/** A real capture of the live dashboard (scripts/evidence/shots.mjs), in its own window. */
+function ShotView({ name, alt }: { name: "tables" | "sql" | "rest"; alt: string }) {
+  return (
+    <Window bare>
+      <ProductShot name={name} alt={alt} />
+    </Window>
+  );
+}
+
 const stageLink =
   "rounded-[2px] text-stage-foreground underline decoration-stage-muted/50 decoration-1 underline-offset-[3px] transition-colors duration-fast ease-site hover:decoration-stage-foreground";
 
@@ -55,11 +67,17 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
   const versionHref = release ? `${changelogUrl}/${release.slug}` : changelogUrl;
   const live = serviceState(status);
 
-  const views = [
-    { id: "table", label: "Table editor", content: <TableEditorView /> },
-    { id: "sql", label: "SQL editor", content: await SqlEditorView() },
-    { id: "rest", label: "REST API", content: await RestView({ apiUrl: getPublicApiUrl() }) },
-  ];
+  const views = heroShotsReady()
+    ? [
+        { id: "table", label: "Table editor", content: <ShotView name="tables" alt="The table editor of the sample project todo-app, with the rows of its todos table." /> },
+        { id: "sql", label: "SQL editor", content: <ShotView name="sql" alt="The SQL editor of the sample project todo-app with a query and its result." /> },
+        { id: "rest", label: "REST API", content: <ShotView name="rest" alt="The REST API page of the sample project todo-app with a request and its response." /> },
+      ]
+    : [
+        { id: "table", label: "Table editor", content: <TableEditorView /> },
+        { id: "sql", label: "SQL editor", content: await SqlEditorView() },
+        { id: "rest", label: "REST API", content: await RestView({ apiUrl: getPublicApiUrl() }) },
+      ];
 
   return (
     <Section rule={false} className="pb-16 pt-10 md:pb-24 md:pt-16" data-home-section="hero" aria-labelledby="home-title">

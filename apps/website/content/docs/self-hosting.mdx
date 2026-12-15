@@ -185,7 +185,7 @@ The API applies its versioned schema migrations on every start (`prisma migrate 
 - **Project export** — Dashboard → project → Backup & Export, or `POST /api/projects/:id/export`, produces a ZIP with the database dump, realm users and storage objects.
 - **Automatic daily backups** — kept 14 days per project and restorable from the same page (`GET /api/projects/:id/backups`).
 - **Point-in-time recovery** — continuous WAL archiving with a seven-day window on Docker Compose; see [point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md) and `scripts/enable-pitr.sh`.
-- **Off-site copies and restore checks** — encrypted copies to your own S3 bucket and a weekly restore drill; see the [Backups page](/docs/backups).
+- **Off-site copies and restore checks** — encrypted copies to your own S3 bucket and a daily restore drill; see the [Backups page](/docs/backups).
 
 ## Monitoring
 

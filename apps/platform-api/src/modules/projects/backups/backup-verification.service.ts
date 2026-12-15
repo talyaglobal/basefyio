@@ -98,7 +98,7 @@ export interface VerificationSummary {
  * tables are counted, and the counts are compared with the ones recorded at
  * dump time (database/tables.json). The database is dropped afterwards, always.
  *
- * Weekly on Sunday 05:00 UTC, one project per run, rotating through those that
+ * Daily at 05:00 UTC, four projects per run (the disk guard still applies), rotating through those that
  * have a fresh backup — or on demand from the project's Backup page.
  */
 @Injectable()
@@ -123,13 +123,13 @@ export class BackupVerificationService {
 
   // ── Scheduling ─────────────────────────────────────────────────────────────
 
-  @Cron('0 5 * * 0')
+  @Cron('0 5 * * *')
   async runScheduledVerification(): Promise<void> {
     if (!this.enabled) {
       this.logger.log('Backup restore verification is disabled (BACKUP_VERIFY_ENABLED=false)');
       return;
     }
-    const ids = await this.pickProjects(envInt('BACKUP_VERIFY_PROJECTS_PER_RUN', 1));
+    const ids = await this.pickProjects(envInt('BACKUP_VERIFY_PROJECTS_PER_RUN', 4));
     if (ids.length === 0) {
       this.logger.warn('Backup restore verification: no project has a recent auto-backup within the size cap');
       return;

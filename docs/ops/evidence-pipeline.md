@@ -152,3 +152,19 @@ Unit tests (use the file form; the directory form fails on Node 26):
 - Not covered: a fragment of a key shorter than 12 characters (for example the first 10
   characters quoted in an error message) is not detected; a closed shadow root cannot be read by
   the screenshot scan; text in an image is never read. Review new evidence files before commit.
+
+
+## Website screenshots: the demo account and the automatic refresh
+
+The home page hero shows real captures of the dashboard (table editor, SQL editor, REST API) of a
+sample project, `todo-app`, owned by a demo account with a person-like name (never the e2e account:
+its test names must not appear). `scripts/evidence/seed-demo.mjs` creates the project and its seven
+sample todos once. `scripts/evidence/shots.mjs` captures with `SHOTS_EMAIL`, `SHOTS_PASSWORD` and
+`SHOTS_PROJECT`; the manifest then says `"source": "demo"`, and only then does the hero use the
+pictures (`heroShotsReady()` in `apps/website/src/lib/shots.ts`). A capture of the e2e fixture
+says `"source": "fixture"` and never reaches the home page.
+
+`.github/workflows/marketing-shots.yml` runs every four hours (and on demand) with the repository
+secrets `SHOTS_EMAIL`, `SHOTS_PASSWORD`, `SHOTS_PROJECT`. It captures the live dashboard,
+`shots-sync.mjs` replaces only the pictures that changed by pixels, and the job commits them to
+`development`; they reach the live site with the next release.

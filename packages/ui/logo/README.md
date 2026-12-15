@@ -5,7 +5,7 @@ Two pieces, one colour.
 | File | What it is | Where it goes |
 |---|---|---|
 | `wordmark.svg` | The word `basefyio`, Schibsted Grotesk 600, tracking -0.012 em, converted to outlines. Uses `currentColor`. | Anywhere the name is shown: site and dashboard header, e-mail header, documents, social images. |
-| `mark.svg` | The letter b standing on a baseline rule that starts flush with the stem and runs on to the right. 32 unit grid. Uses `currentColor`. | Where there is no room for the name: collapsed navigation, avatars, loading states. |
+| `mark.svg` | The letter b followed by a short underscore, the caret of the typed logo. Crop view box 3.85 3.9 24.6 24.6. Uses `currentColor`. | Where there is no room for the name: collapsed navigation, avatars, loading states. |
 | `favicon.svg` | The mark with fixed colours; switches to the light ink under `prefers-color-scheme: dark`. | Browser tab icon. |
 | `icon-tile.svg` | The mark in paper colour on a full-bleed ink square. | App icons that cannot be transparent (Apple touch icon, push notification icon). The operating system rounds the corners; do not round them in the file. |
 | `icon-maskable.svg` | Same, with the mark inside the safe zone. | `purpose: "maskable"` icons in the web manifest. |

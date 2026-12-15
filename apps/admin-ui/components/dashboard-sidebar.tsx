@@ -30,6 +30,7 @@ import { NAV_ACTIVE_MARKER } from '@/lib/nav-style';
 import { isBillingPath, isOrganizationPath } from '@/lib/dashboard-nav';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { api } from '@/lib/api';
+import { useFeedbackUpdateCount } from '@/lib/feedback-updates';
 import type { Team } from '@/lib/types';
 import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
 import { useTourActive } from '@/components/tour/tour-provider';
@@ -113,7 +114,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   },
   {
     href: '/dashboard/feedbacks',
-    label: 'Feedbacks',
+    label: 'Your feedbacks',
     icon: MessageSquareText,
     isActive: (p) => p.startsWith('/dashboard/feedbacks'),
   },
@@ -147,6 +148,7 @@ function renderNavLink(
   collapsed: boolean,
   host: string,
   router: { prefetch: (href: string) => void },
+  updates = 0,
 ) {
   const active = isActive(pathname);
   const target = hrefForHost(href, host);
@@ -175,6 +177,17 @@ function renderNavLink(
     >
       <Icon className={cn('h-4 w-4 shrink-0', active && 'text-brand-text')} />
       {!collapsed && <span className="truncate">{label}</span>}
+      {updates > 0 && (
+        <span
+          className={cn(
+            'flex h-4 min-w-4 items-center justify-center rounded-sm bg-danger px-1 text-caption font-semibold leading-none text-danger-foreground',
+            collapsed ? 'absolute right-1 top-0.5' : 'ml-auto',
+          )}
+          aria-label={`${updates} update${updates === 1 ? '' : 's'}`}
+        >
+          {updates > 9 ? '9+' : updates}
+        </span>
+      )}
     </Link>
   );
 }
@@ -203,6 +216,7 @@ export function DashboardSidebar({
   const [appVersion, setAppVersion] = useState('');
   // Keep the sidebar expanded while the workspace tour points at it.
   const tourHold = useTourActive('shell');
+  const feedbackUpdates = useFeedbackUpdateCount();
 
   useEffect(() => {
     fetchLatestChangelog()
@@ -316,7 +330,7 @@ export function DashboardSidebar({
     >
 
       <nav aria-label="Dashboard sections" data-tour="shell-sidebar" className="flex flex-1 flex-col gap-0.5 p-2 overflow-y-auto">
-        {items.map((item) => renderNavLink(item, pathname, collapsed, host, router))}
+        {items.map((item) => renderNavLink(item, pathname, collapsed, host, router, item.href === '/dashboard/feedbacks' ? feedbackUpdates : 0))}
 
         <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
           {rootItems.map((item) => renderNavLink(item, pathname, collapsed, host, router))}

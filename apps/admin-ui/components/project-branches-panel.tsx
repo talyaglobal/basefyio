@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -102,6 +103,7 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
       setLoading(false);
     }
   }, [projectId]);
+  useLiveArea({ project: projectId }, ['branches'], load);
 
   useEffect(() => {
     if (!project) return;

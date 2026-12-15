@@ -26,7 +26,7 @@
 .caret {
   display: block;
   flex: none;
-  margin-left: calc(var(--h) * 0.057);
+  margin-left: calc(var(--h) * 0.02);
   margin-top: calc(var(--h) * 0.8215);
   width: calc(var(--h) * 0.312);
   height: calc(var(--h) * 0.0936);
@@ -36,13 +36,13 @@
 
 .root:hover .clip,
 a:focus-visible .clip {
-  animation: type-out 0.75s forwards;
+  animation: type-out 0.4s forwards;
   animation-timing-function: step-end;
 }
 
 .root:hover .caret,
 a:focus-visible .caret {
-  animation: caret-blink 1.1s steps(1, end) 0.8s infinite;
+  animation: caret-blink 1.1s steps(1, end) 0.45s infinite;
 }
 
 @keyframes type-out {
