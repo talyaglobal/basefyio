@@ -14,8 +14,8 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-primary-foreground hover:bg-brand-hover active:bg-brand-active",
-  secondary: "border border-input text-foreground hover:bg-hover active:bg-active",
+  primary: "bg-primary text-primary-foreground shadow-soft-sm hover:bg-brand-hover active:bg-brand-active",
+  secondary: "border border-border-strong bg-background text-foreground shadow-soft-sm hover:bg-hover active:bg-active",
   ghost: "text-foreground hover:bg-hover active:bg-active",
   destructive: "bg-danger text-danger-foreground hover:bg-danger/85 active:bg-danger/75",
 };
@@ -29,7 +29,7 @@ const SIZE: Record<ButtonSize, string> = {
 /** The class string of a button, for the rare element that must look like one without being a Button. */
 export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md", className?: string): string {
   return cx(
-    "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-[6px] font-medium transition-colors duration-fast",
+    "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-[10px] font-medium transition-[color,background-color,border-color,box-shadow] duration-fast",
     "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     VARIANT[variant],
     SIZE[size],

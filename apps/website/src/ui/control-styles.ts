@@ -16,7 +16,7 @@ export const CONTROL_HEIGHT: Record<ControlSize, string> = {
  */
 export function controlClass(className?: string): string {
   return cx(
-    "w-full rounded-[6px] border border-input bg-background px-2.5 text-prose text-foreground sm:text-body",
+    "w-full rounded-[10px] border border-input bg-background px-3 shadow-soft-sm text-prose text-foreground sm:text-body",
     "placeholder:text-faint transition-colors duration-fast",
     "disabled:cursor-not-allowed disabled:border-border-strong disabled:bg-muted disabled:text-muted-foreground",
     "aria-[invalid=true]:border-danger",

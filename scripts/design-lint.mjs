@@ -255,7 +255,7 @@ export function scanText(file, source, config = defaultConfig) {
       if (!quoted || /(?:class(?:Name)?\s*[=:]\s*\{?\s*|\b(?:cn|cx|clsx|twMerge)\(\s*)['"`]$/.test(around)) add('blur', index, tok);
     }
     if (base === 'shadow' || /^(?:drop-)?shadow-/.test(base) || base === 'drop-shadow') {
-      if (base !== 'shadow-float' && base !== 'shadow-none') add('shadow', index, tok);
+      if (!['shadow-float', 'shadow-soft', 'shadow-soft-sm', 'shadow-none'].includes(base)) add('shadow', index, tok);
     }
     if (RE.radius.test(base)) add('radius', index, tok);
     const arbR = RE.radiusArbitrary.exec(base);
@@ -284,8 +284,8 @@ export function scanText(file, source, config = defaultConfig) {
   };
   decl('gradient', /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/g);
   decl('blur', /\bblur\(/g);
-  decl('shadow', /\bbox-shadow\s*:\s*([^;}\n]+)/g, (m) => !/^\s*(?:none|inherit|initial|unset|var\(\s*--shadow-float\s*\))\s*!?(?:important)?\s*$/.test(m[1]));
-  decl('shadow', /\bboxShadow\s*:\s*([^,}\n]+)/g, (m) => !/^\s*['"`]?\s*(?:none|inherit|var\(\s*--shadow-float\s*\))\s*['"`]?\s*$/.test(m[1]));
+  decl('shadow', /\bbox-shadow\s*:\s*([^;}\n]+)/g, (m) => !/^\s*(?:none|inherit|initial|unset|var\(\s*--shadow-(?:float|soft|soft-sm)\s*\))\s*!?(?:important)?\s*$/.test(m[1]));
+  decl('shadow', /\bboxShadow\s*:\s*([^,}\n]+)/g, (m) => !/^\s*['"`]?\s*(?:none|inherit|var\(\s*--shadow-(?:float|soft|soft-sm)\s*\))\s*['"`]?\s*$/.test(m[1]));
   decl('shadow', /\bdrop-shadow\(/g);
   decl('transition-all', /\btransition(?:-property)?\s*:\s*all\b/g);
   decl('transition-all', /\btransition\s*:\s*['"`]all\b/g);

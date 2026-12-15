@@ -29,7 +29,7 @@ export function PlanTable({ reading, caption = "Plans and their limits" }: { rea
             <span className="sr-only">Limit</span>
           </Th>
           {plans.map((p) => (
-            <Th key={p.id} numeric className={p.name === "pro" ? "!bg-primary !text-primary-foreground" : undefined}>
+            <Th key={p.id} numeric className={p.name === "pro" ? "!bg-brand-subtle-strong !text-brand-text" : undefined}>
               {p.displayName}
             </Th>
           ))}
