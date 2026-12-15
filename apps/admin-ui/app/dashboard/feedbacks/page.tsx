@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { markFeedbackSeen } from '@/lib/feedback-updates';
 import { api } from '@/lib/api';
 import { useDashboard } from '@/app/dashboard/layout';
 import { Button } from '@/components/ui/button';
@@ -143,6 +144,7 @@ export default function FeedbacksPage() {
       const data = await api.feedback.listPage({ limit, ...pageParams() });
       if (seq !== requestSeq.current) return;
       setFeedbacks(data.items);
+      markFeedbackSeen(data.items);
       setNextCursor(data.nextCursor);
       setCounts(data.counts);
     } catch (err: any) {
