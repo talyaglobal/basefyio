@@ -184,7 +184,7 @@ export function ProjectBackupHealthPanel({
           compared with the counts taken when the backup was made, and the database is dropped again.{' '}
           {health &&
             (health.verification.enabled
-              ? 'The scheduled drill runs every Sunday at 05:00 UTC on one project at a time, in rotation, so a given project is verified once every few weeks. Use Verify now to check this project today.'
+              ? 'The scheduled drill runs every day at 05:00 UTC on a few projects at a time, in rotation, so every project is verified regularly. Use Verify now to check this project today.'
               : 'The weekly run is switched off.')}
         </p>
         {latest && latest.status !== 'RUNNING' && (
