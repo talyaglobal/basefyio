@@ -238,6 +238,13 @@ export default () => {
     region: process.env.EDGE_FUNCTIONS_REGION || 'eu-central',
     /** In-flight function calls one API replica relays at once (its own budget, apart from REST). */
     gatewayMaxInflight: Number(process.env.EDGE_GATEWAY_MAX_INFLIGHT || 200),
+    /**
+     * Share of the gateway's in-flight budget that Free-plan projects may hold together (pool-fill rule,
+     * Stage 19): many free accounts cannot fill the pool that paid projects need. 0.05 to 1; default 0.5.
+     */
+    gatewayFreeShare: Number(process.env.EDGE_GATEWAY_FREE_SHARE || 0.5),
+    /** Functions-enabled projects one account may hold across its Free-plan teams (pool-fill rule). */
+    freeProjectsPerAccount: Number(process.env.EDGE_FREE_PROJECTS_PER_ACCOUNT || 2),
   },
 
   /**

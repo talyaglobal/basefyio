@@ -2,6 +2,7 @@ import { All, Controller, Post, Req, Res, UnauthorizedException, BadRequestExcep
 import { ConfigService } from '@nestjs/config';
 import { FunctionsGatewayService } from './functions-gateway.service';
 import { FunctionInvocationsService } from './function-invocations.service';
+import { FunctionsRootService } from './functions-root.service';
 import { sha256Hex, verifyRequest } from '../../common/net/fn-wire';
 
 /** `/functions/v1/<slug>[/sub...]` in every form the path rewrite produces. */
@@ -62,5 +63,30 @@ export class FunctionsIngestController {
     if (!v.ok || !raw || v.bodyHash !== sha256Hex(raw)) throw new UnauthorizedException();
     if (!req.body || typeof req.body !== 'object') throw new BadRequestException('JSON body required');
     return this.invocations.ingest(req.body);
+  }
+}
+
+/**
+ * Host reports from the egress proxy (fn-egress, FN_EGRESS_REPORT_URL): HMAC-signed with the egress key (fn-wire.ts),
+ * body hash checked against the raw bytes. Not reachable with any user credential.
+ */
+@Controller('internal/functions')
+export class FunctionsEgressReportController {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly root: FunctionsRootService,
+  ) {}
+
+  @Post('egress')
+  @HttpCode(202)
+  async report(@Req() req: any) {
+    const key = this.config.get<string>('edgeFunctions.egressKey') ?? '';
+    if (!key || key.length < 16 || this.config.get<boolean>('edgeFunctions.enabled') !== true) throw new UnauthorizedException();
+    const path = String(req.originalUrl ?? req.url ?? '');
+    const v = verifyRequest(key, 'POST', path, req.headers ?? {});
+    const raw: Buffer | undefined = req.rawBody;
+    if (!v.ok || !raw || v.bodyHash !== sha256Hex(raw)) throw new UnauthorizedException();
+    if (!req.body || typeof req.body !== 'object') throw new BadRequestException('JSON body required');
+    return this.root.recordEgress(req.body);
   }
 }

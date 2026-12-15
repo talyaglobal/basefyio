@@ -10,7 +10,7 @@ export const FUNCTIONS_BUCKET = 'bf-platform-functions';
 export const FUNCTION_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
 
 /** Slugs that would collide with fixed routes under /projects/:projectId/functions. */
-export const RESERVED_FUNCTION_SLUGS: ReadonlySet<string> = new Set(['capability', 'secrets', 'versions', 'v1', 'usage', 'egress']);
+export const RESERVED_FUNCTION_SLUGS: ReadonlySet<string> = new Set(['capability', 'secrets', 'versions', 'v1', 'usage', 'egress', 'settings']);
 
 export const AUTH_MODES = ['key', 'user', 'public'] as const;
 export type FunctionAuthMode = (typeof AUTH_MODES)[number];
@@ -22,7 +22,7 @@ export const VERSION_STATUS = {
   FAILED: 'FAILED',
 } as const;
 
-/** Hard server cap on functions per project; plan limits (3 / 25 / 100) arrive with metering (Stage 3). */
+/** Hard server cap on functions per project; the plan limits (function-limits.ts, v2: 10 / 50 / 100) sit below it. */
 export const MAX_FUNCTIONS_PER_PROJECT = 100;
 /** Newest versions kept per function; older ones (never the active one) are removed with their artefact. */
 export const KEEP_VERSIONS = 10;

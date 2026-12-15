@@ -76,6 +76,11 @@ export async function readArchiveBody(req: any, max: number = ARCHIVE_LIMITS.max
   });
 }
 
+/** Whether a request came with a platform token or a dashboard session (audit rows). */
+export function viaOf(req: any): 'session' | 'token' {
+  return req?.platformToken ? 'token' : 'session';
+}
+
 function tooLarge(max: number): never {
   throw new HttpException({ statusCode: 413, code: 'ARCHIVE_TOO_LARGE', message: `The archive is larger than ${max} bytes.` }, 413);
 }
@@ -131,8 +136,8 @@ export class EdgeFunctionsController {
 
   @Scopes('functions:write')
   @Delete(':slug')
-  remove(@Param('projectId') projectId: string, @Param('slug') slug: string, @CurrentUser() user: JwtPayload) {
-    return this.functions.remove(projectId, slug, user?.sub);
+  remove(@Param('projectId') projectId: string, @Param('slug') slug: string, @CurrentUser() user: JwtPayload, @Req() req: any) {
+    return this.functions.remove(projectId, slug, user?.sub, viaOf(req));
   }
 
   /** Body: the .tar.gz of the function directory. Query: `activate=false`, `authMode`, `name`. */
@@ -153,7 +158,7 @@ export class EdgeFunctionsController {
     const release = await this.functions.acquireDeploySlot(projectId);
     try {
       const archive = await readArchiveBody(req);
-      return await this.functions.deploy(projectId, slug, archive, { activate: activate !== 'false', authMode, name }, user?.sub);
+      return await this.functions.deploy(projectId, slug, archive, { activate: activate !== 'false', authMode, name }, user?.sub, viaOf(req));
     } finally {
       await release();
     }
@@ -172,7 +177,8 @@ export class EdgeFunctionsController {
     @Param('slug') slug: string,
     @Param('version') version: string,
     @CurrentUser() user: JwtPayload,
+    @Req() req: any,
   ) {
-    return this.functions.activate(projectId, slug, version, user?.sub);
+    return this.functions.activate(projectId, slug, version, user?.sub, viaOf(req));
   }
 }

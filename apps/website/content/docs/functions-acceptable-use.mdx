@@ -1,0 +1,57 @@
+---
+title: "Functions: limits and acceptable use"
+heading: "Functions: limits and acceptable use"
+description: "What basefyio Functions may and may not be used for, the limits of each plan, what happens at a limit (calls stop, nothing is billed), and how abuse is handled."
+nav: "Functions use and limits"
+icon: "shield"
+keywords: ["functions","edge functions","serverless","limits","quota","acceptable use","abuse","free plan","suspended","egress","mining"]
+appliesTo: "Hosted"
+---
+
+Functions run your own TypeScript next to your project at `/functions/v1/<name>`. Functions is being opened project by project; where it is on, the rules on this page apply. Every plan, Free included, includes Functions up to the limits below.
+
+## Limits per plan
+
+| Limit | Free | Pro | Business |
+| --- | --- | --- | --- |
+| Calls per project per month | 100,000 | 2,000,000 | 10,000,000 |
+| Functions per project | 10 | 50 | 100 |
+| Time per call (wall clock, body included) | 30 s | 150 s | 150 s |
+| CPU time per call | 1 s | 2 s | 2 s |
+| Memory per function | 128 MB | 256 MB | 256 MB |
+| Calls in flight per project | 2 | 10 | 30 |
+| Request and response body | 10 MB | 10 MB | 10 MB |
+| Shortest schedule interval | 5 min | 1 min | 1 min |
+
+The grandfathered Legacy plan has the Pro limits. Enterprise limits are agreed per organization. The project settings page and the Usage page show the limits in force for your project, and are right if they differ from this table.
+
+**On the Free plan**, Functions can be on in 2 projects per account, counted across the Free organizations the account owns. Free projects also share a part of the platform's capacity: when that part is busy, a call is refused with HTTP 429 `rate_limited` and can be retried shortly.
+
+## What happens at a limit
+
+The limits are a hard stop. Nothing is billed for Functions and there is no overage charge.
+
+- **Monthly calls.** When a project reaches its monthly calls, further calls are refused with HTTP 429 and the code `quota_exceeded` until the counter resets on the 1st of the month (UTC), or until the organization moves to a larger plan. The organization's owners get an email at 80% and at 100%.
+- **Time, CPU and memory.** A call that runs past its time, CPU or memory limit is stopped and answered with a relay error (`function_timeout` or `function_crashed`). Other functions keep answering.
+- **Calls in flight.** Past the number of calls a project may have running at once, new calls get HTTP 429 `rate_limited`.
+
+## Acceptable use
+
+Functions are for the backend of your own application: webhooks, payments and subscriptions, push notifications, calls to model and mail providers, scheduled clean-ups, image processing and similar work for your users.
+
+Not allowed:
+
+- Mining cryptocurrency, or any work whose purpose is to consume compute (benchmarks of the platform, load generation against third parties).
+- Scanning, probing or attacking other hosts or networks, including port scans, credential stuffing and denial-of-service traffic.
+- Sending spam or unsolicited bulk messages, or running open proxies, relays or VPN endpoints.
+- Hosting phishing pages, malware, or content that is illegal or infringes others' rights.
+- Getting around the limits, for example by spreading one workload over many Free accounts or organizations.
+- Trying to reach the platform's own systems or other customers' projects from a function.
+
+The general [terms](/terms) apply as well.
+
+## How abuse is handled
+
+Outbound traffic leaves through a proxy that allows public hosts on ports 80 and 443 only, and records the host name and the number of requests per project. Paths, headers and bodies are never recorded. The proxy, call counts, refused calls and deploy activity are watched for signs of abuse.
+
+When a project breaks these rules, its Functions can be **suspended**: every call, schedule and deploy of the project is refused at once, the project's code, versions and secrets are kept, and the project settings page shows the reason. The rest of the project (database, auth, storage) keeps working. Contact [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions%20suspension) to resolve a suspension.

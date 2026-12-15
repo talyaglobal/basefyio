@@ -105,6 +105,74 @@ export interface FunctionsUsage {
   };
 }
 
+/** Plan limits of Functions as the API reports them (function-limits.ts, table v2). */
+export interface FunctionsPlanLimits {
+  invocationsMonth: number;
+  wallClockMs: number;
+  cpuMs: number;
+  memoryMb: number;
+  concurrency: number;
+  functions: number;
+  maxBodyBytes: number;
+  scheduleMinMinutes: number;
+}
+
+/** GET/PUT /projects/:id/functions/settings: the project switch and its plan facts. */
+export interface FunctionsSettings {
+  enabled: boolean;
+  suspended: boolean;
+  suspendedReason: string | null;
+  planIncluded: boolean;
+  planName: string;
+  freeTier: boolean;
+  freeProjects: { used: number; cap: number } | null;
+  limits: FunctionsPlanLimits;
+}
+
+/** GET /teams/:id/functions/usage: the Functions line of the Usage page. Nothing is billed (hard stop). */
+export interface TeamFunctionsUsage {
+  planName: string;
+  planIncluded: boolean;
+  freeTier: boolean;
+  billed: false;
+  limits: FunctionsPlanLimits;
+  projects: Array<{ projectId: string; name: string; enabled: boolean; suspended: boolean; invocationsMonth: number; computeMsMonth: number }>;
+  totals: { invocationsMonth: number; computeMsMonth: number };
+}
+
+/** Root console: GET /admin/console/functions. */
+export interface FunctionsConsoleOverview {
+  server: boolean;
+  killSwitchOpen: boolean;
+  defaultOnForNewProjects: boolean;
+  freeProjectsPerAccount: number;
+  enabledProjects: number;
+  inflight: { total: number; free: number; maxInflight: number; maxFreeInflight: number; projects: number } | null;
+  suspended: Array<{ projectId: string; name: string; slug: string; suspension: { at: string; by: string; reason: string } | null }>;
+  topConsumers: Array<{
+    projectId: string;
+    name: string | null;
+    slug: string | null;
+    teamName: string | null;
+    status: string;
+    planName: string | null;
+    freeTier: boolean | null;
+    invocationsMonth: number;
+    computeMsMonth: number;
+    invocationsLimit: number;
+    percentOfLimit: number | null;
+  }>;
+  signals: Array<{ kind: string; severity: 'info' | 'warning' | 'high'; projectId?: string; accountId?: string; value: number; detail: string }>;
+}
+
+export interface FunctionsEgressEntry {
+  projectId: string | null;
+  host: string;
+  port: number;
+  decision: 'allow' | 'deny';
+  count: number;
+}
+
 export interface FunctionSecret {
   name: string;
   digest: string;

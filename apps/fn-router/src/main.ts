@@ -4,6 +4,7 @@
 import { createRouter } from './router.ts';
 import { createEgressProxy, DEFAULT_BUILD_HOSTS } from './egress.ts';
 import { KubernetesDriver } from './k8s-driver.ts';
+import { createEgressReporter } from './egress-report.ts';
 
 const role = process.env.FN_ROLE ?? 'router';
 const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -18,8 +19,14 @@ if (role === 'egress') {
   }
   const testPublic = list(process.env.FN_EGRESS_TEST_PUBLIC_ADDRESSES);
   if (testPublic.length) console.warn(`TEST MODE: treating ${testPublic.join(', ')} as public addresses. Never set this in production.`);
+  // Egress host log (Stage 19): counts per project and host go to the API when FN_EGRESS_REPORT_URL is set.
+  const reporter = process.env.FN_EGRESS_REPORT_URL ? createEgressReporter({ url: process.env.FN_EGRESS_REPORT_URL, key }) : null;
   server = createEgressProxy({
     key,
+    log: (line) => {
+      process.stdout.write(JSON.stringify(line) + '\n');
+      reporter?.note(line);
+    },
     buildHosts: list(process.env.FN_BUILD_HOSTS).length ? list(process.env.FN_BUILD_HOSTS) : DEFAULT_BUILD_HOSTS,
     maxConnectionsPerProject: Number(process.env.FN_EGRESS_MAX_CONNECTIONS ?? 64),
     testPublicAddresses: testPublic,

@@ -11,6 +11,7 @@ import { loadStripe } from '@stripe/stripe-js/pure';
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { toast } from 'sonner';
 import { api, type DowngradePreview, type SavedCards } from '@/lib/api';
+import { FunctionsUsageCard } from '@/components/functions/functions-usage-card';
 import { useDashboard, orgPath } from '../layout';
 import { CARDS_CHANGED_EVENT } from '@/lib/card-gate';
 import { OrganizationChooser } from '@/components/organization-chooser';
@@ -1421,6 +1422,9 @@ function OrganizationBillingPage() {
         </div>
         <Button variant="outline" size="sm" onClick={() => router.push('/dashboard/usage')}>View usage</Button>
       </div>
+
+      {/* Functions: calls per project against the plan limit; hidden while Functions is closed. Not billed (hard stop). */}
+      {activeTeamId && <FunctionsUsageCard teamId={activeTeamId} />}
 
       {/* Project costs */}
       <ProjectCostsPanel

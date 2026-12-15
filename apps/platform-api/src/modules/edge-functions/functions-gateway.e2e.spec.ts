@@ -352,6 +352,18 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     prisma.project.rows[0].modules = modules;
   });
 
+  it('a root suspension refuses the next call (Stage 19, within 30 s); lifting it serves again', async () => {
+    const modules = prisma.project.rows[0].modules;
+    prisma.project.rows[0].modules = { ...modules, edge_functions_suspended: { at: new Date().toISOString(), by: 'root-1', reason: 'abuse' } };
+    const r = await fetch(`${base}/functions/v1/echo`, { headers: { apikey: ANON } });
+    expect(r.status).toBe(403);
+    expect(await r.text()).toContain('suspended');
+    prisma.project.rows[0].modules = modules;
+    const back = await fetch(`${base}/functions/v1/echo`, { headers: { apikey: ANON } });
+    expect(back.status).toBe(200);
+    await back.body?.cancel();
+  });
+
   it('with the router stopped the gateway answers 503 runtime_unavailable', async () => {
     router?.kill('SIGKILL');
     await new Promise((r) => setTimeout(r, 300));

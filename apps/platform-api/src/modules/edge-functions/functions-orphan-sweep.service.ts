@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EdgeFunctionsCleanupService } from './edge-functions-cleanup.service';
-import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { EdgeFunctionsGatesService, functionsSwitchOn, suspensionOf } from './edge-functions-gates.service';
 import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
 
 /** At most this many projects are cleaned per run, so one run never turns into a long batch. */
@@ -97,8 +97,8 @@ export class FunctionsOrphanSweepService {
     const orphans = held.filter((id) => {
       const p = byId.get(id);
       if (!p || p.status === 'DELETED') return true;
-      const m = p.modules;
-      return !(m && typeof m === 'object' && !Array.isArray(m) && (m as Record<string, unknown>).edge_functions === true);
+      // Switched off or suspended by ROOT (Stage 19): the sandbox goes; a suspension whose stop failed is retried here.
+      return !functionsSwitchOn(p.modules) || !!suspensionOf(p.modules);
     });
     const done: string[] = [];
     for (const projectId of orphans.slice(0, ORPHAN_SWEEP_BATCH)) {

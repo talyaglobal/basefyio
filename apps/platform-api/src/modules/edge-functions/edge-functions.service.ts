@@ -33,6 +33,7 @@ import { ArchiveError, validateFunctionArchive } from './function-archive';
 import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
 import { DeployGuard } from './deploy-guard';
 import { FunctionLimitsService } from './function-limits';
+import { auditFunctions } from './functions-audit';
 
 export interface EdgeFunctionView {
   id: string;
@@ -307,7 +308,12 @@ export class EdgeFunctionsService {
    * and artefacts are purged (R11.2). A version whose artefact could not be removed stays, keeps counting
    * toward the project's artefact quota, and is retried by the next deploy of the project.
    */
-  async remove(projectId: string, rawSlug: string, userId: string | undefined): Promise<{ deleted: true; versionsRemoved: number }> {
+  async remove(
+    projectId: string,
+    rawSlug: string,
+    userId: string | undefined,
+    via: 'session' | 'token' = 'session',
+  ): Promise<{ deleted: true; versionsRemoved: number }> {
     await this.open(projectId, userId, true);
     const fn = await this.findLive(projectId, validateSlug(rawSlug));
     await this.prisma.edgeFunction.update({
@@ -317,6 +323,13 @@ export class EdgeFunctionsService {
     // A deleted function has no schedules: nothing may fire it again, and a new function with the slug starts empty.
     await this.prisma.edgeFunctionSchedule.deleteMany({ where: { projectId, functionId: fn.id } });
     const versionsRemoved = await this.purgeVersions(projectId, fn.id);
+    await auditFunctions(this.prisma, this.logger, {
+      userId,
+      via,
+      action: 'functions.delete',
+      projectId,
+      metadata: { slug: fn.slug, functionId: fn.id, versionsRemoved },
+    });
     return { deleted: true, versionsRemoved };
   }
 
@@ -393,6 +406,7 @@ export class EdgeFunctionsService {
     rawSlug: string,
     rawNumber: string | number,
     userId: string | undefined,
+    via: 'session' | 'token' = 'session',
   ): Promise<EdgeFunctionView> {
     await this.open(projectId, userId, true);
     const fn = await this.findLive(projectId, validateSlug(rawSlug));
@@ -409,6 +423,13 @@ export class EdgeFunctionsService {
       where: { id: fn.id },
       data: { activeVersionId: version.id },
     })) as FunctionRow;
+    await auditFunctions(this.prisma, this.logger, {
+      userId,
+      via,
+      action: 'functions.activate',
+      projectId,
+      metadata: { slug: fn.slug, functionId: fn.id, version: number, previousVersionId: fn.activeVersionId },
+    });
     return this.view(updated);
   }
 
@@ -422,6 +443,7 @@ export class EdgeFunctionsService {
     archive: Buffer,
     options: DeployOptions,
     userId: string | undefined,
+    via: 'session' | 'token' = 'session',
   ): Promise<{ function: EdgeFunctionView; version: EdgeFunctionVersionView }> {
     await this.open(projectId, userId, true);
     const slug = validateSlug(rawSlug);
@@ -546,6 +568,22 @@ export class EdgeFunctionsService {
     }
 
     await this.prune(fn.id, current.activeVersionId);
+    await auditFunctions(this.prisma, this.logger, {
+      userId,
+      via,
+      action: 'functions.deploy',
+      projectId,
+      success: version.status === VERSION_STATUS.READY,
+      metadata: {
+        slug,
+        functionId: fn.id,
+        version: version.number,
+        status: version.status,
+        activated: current.activeVersionId === version.id,
+        sourceSha256: version.sourceSha256,
+        sourceSize: version.sourceSize,
+      },
+    });
     return { function: await this.view(current), version: this.versionView(version, current.activeVersionId) };
   }
 

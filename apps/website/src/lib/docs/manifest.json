@@ -63,7 +63,8 @@
           "pages": [
             "integrations",
             "api-tokens",
-            "pricing-and-limits"
+            "pricing-and-limits",
+            "functions-acceptable-use"
           ]
         },
         {
@@ -433,6 +434,28 @@
         "business",
         "legacy",
         "quota"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-15"
+    },
+    "functions-acceptable-use": {
+      "title": "Functions: limits and acceptable use",
+      "heading": "Functions: limits and acceptable use",
+      "description": "What basefyio Functions may and may not be used for, the limits of each plan, what happens at a limit (calls stop, nothing is billed), and how abuse is handled.",
+      "nav": "Functions use and limits",
+      "icon": "shield",
+      "keywords": [
+        "functions",
+        "edge functions",
+        "serverless",
+        "limits",
+        "quota",
+        "acceptable use",
+        "abuse",
+        "free plan",
+        "suspended",
+        "egress",
+        "mining"
       ],
       "appliesTo": "Hosted",
       "updated": "2026-12-15"

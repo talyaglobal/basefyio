@@ -78,7 +78,9 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/realtime/realtime.controller.ts': ['jwt-only', 'dashboard event stream'],
 
   // ── Session or project key (data plane) ──────────────────────────────────
-  'modules/edge-functions/functions-gateway.controller.ts': ['no-session', 'function calls: the auth mode of the function decides (project key, user token or public); platform tokens and dashboard sessions are refused. The router ingest route is HMAC-signed'],
+  'modules/edge-functions/functions-gateway.controller.ts': ['no-session', 'function calls: the auth mode of the function decides (project key, user token or public); platform tokens and dashboard sessions are refused. The router ingest and egress report routes are HMAC-signed'],
+  'modules/edge-functions/functions-plans.controller.ts': ['token', 'the Functions project switch (functions:write) and plan facts, the team Functions usage line (functions:read)'],
+  'modules/edge-functions/functions-root.controller.ts': ['jwt-only', 'root console for Functions: top consumers, abuse signals, suspend, egress host log, default for new projects'],
   'modules/agent/agent-creation.controller.ts': ['project-key', 'data plane: use the project key'],
   'modules/agent/agent.controller.ts': ['project-key', 'data plane: use the project key'],
   'modules/data-engine/data-engine.controller.ts': ['project-key', 'data plane: use the project key'],

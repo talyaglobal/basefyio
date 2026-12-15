@@ -41,7 +41,7 @@ import { FunctionsUnavailable } from './functions-unavailable';
 export function FunctionsPage({ projectId }: { projectId: string }) {
   const capability = useFunctionsCapability(projectId);
   if (capability === 'loading') return <Skeleton className="h-40 w-full" />;
-  if (capability === 'unavailable') return <FunctionsUnavailable />;
+  if (capability === 'unavailable') return <FunctionsUnavailable projectId={projectId} />;
   return <FunctionsList projectId={projectId} />;
 }
 

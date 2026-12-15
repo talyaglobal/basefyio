@@ -26,6 +26,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
 import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
+import { FunctionsPlansService } from '../edge-functions/functions-plans.service';
 import { WalLifecycleService } from '../realtime-data/wal/wal-lifecycle.service';
 import { QuotaService, QuotaExceededException } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
@@ -143,6 +144,8 @@ interface ProjectCreatePlan {
   realmName: string;
   dbHost: string;
   dbPort: number;
+  /** Start with the Functions switch on (platform flag functions_default_on_for_new_projects, Stage 19). */
+  functionsOn?: boolean;
 }
 
 /** A dedicated Postgres container, held until the project row exists. */
@@ -220,6 +223,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     @Optional() private readonly s3Keys?: S3KeysService,
     @Optional() private readonly edgeFunctionsCleanup?: EdgeFunctionsCleanupService,
     @Optional() private readonly walLifecycle?: WalLifecycleService,
+    @Optional() private readonly functionsPlans?: FunctionsPlansService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
@@ -455,6 +459,9 @@ export class ProjectsService implements OnApplicationBootstrap {
     // Fail fast if Keycloak is down — avoids creating orphaned DB resources
     await timer.step('keycloak_health', () => this.keycloak.assertHealthy());
 
+    // Functions start on only when the platform flag says so (off until the GA gate); a branch never inherits it.
+    const functionsOn = !branch && this.functionsPlans ? await this.functionsPlans.defaultOnForNewProject(dto.teamId) : false;
+
     return {
       projectId,
       teamId: dto.teamId,
@@ -477,6 +484,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       realmName: `bf-${names.slug}`,
       dbHost: this.config.get<string>('database.host')!,
       dbPort: this.config.get<number>('database.port')!,
+      functionsOn,
     };
   }
 
@@ -683,6 +691,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       dataApiEnabled: dataAccess.dataApi,
       autoGrantNewTables: dataAccess.autoGrantNewTables,
       rlsOnNewTables: dataAccess.rlsOnNewTables,
+      ...(plan.functionsOn ? { modules: { edge_functions: true } } : {}),
       ...(branch
         ? {
             parentProjectId: branch.parentProjectId,

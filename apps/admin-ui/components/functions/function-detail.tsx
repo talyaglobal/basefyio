@@ -26,7 +26,7 @@ import { SecretsPanel } from './secrets-panel';
 export function FunctionDetail({ projectId, slug }: { projectId: string; slug: string }) {
   const capability = useFunctionsCapability(projectId);
   if (capability === 'loading') return <Skeleton className="h-40 w-full" />;
-  if (capability === 'unavailable') return <FunctionsUnavailable />;
+  if (capability === 'unavailable') return <FunctionsUnavailable projectId={projectId} />;
   return <Loaded projectId={projectId} slug={slug} />;
 }
 
