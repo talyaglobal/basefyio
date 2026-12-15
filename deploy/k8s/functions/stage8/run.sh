@@ -13,7 +13,7 @@
 #   run.sh render | up | test | native | admission | bombs | measure | reap | down | all
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-SYS=basefyio-fn-test-sys
+SYS="${FN_TEST_SYSTEM_NS:-basefyio-fn-test-sys}"
 SBX=basefyio-fn-test
 FN_NODE=nfyio-pool-workers-fn-worker1
 [ "${1:-}" = render ] || : "${KUBECONFIG_ADMIN:?}"
@@ -51,6 +51,10 @@ render_test() {
     grep -q -- "$want" "$STATE/fn-test.yaml" || { echo "test sizing not applied ($want)" >&2; exit 1; }
   done
   if grep -Eq '(^|[^-])fn-(system|sandboxes)([^-]|$)|kind: RuntimeClass' "$STATE/fn-test.yaml"; then echo "rendered test set touches the real install" >&2; exit 1; fi
+  if [ "${FN_TEST_NO_ADMISSION:-}" = 1 ]; then
+    # Without the right to create the cluster-scoped admission policy: leave it out (the admission phase is skipped).
+    python3 -c 'import sys; p=sys.argv[1]; d=open(p).read().split("\n---\n"); open(p,"w").write("\n---\n".join(x for x in d if "kind: ValidatingAdmissionPolicy" not in x))' "$STATE/fn-test.yaml"
+  fi
   log "rendered $(grep -c '^kind:' "$STATE/fn-test.yaml") objects into $STATE/fn-test.yaml"
 }
 
@@ -229,10 +233,12 @@ reap() {
 down() {
   unforward
   log "delete the test install"
-  k delete validatingadmissionpolicybinding fn-sandbox-pods-$SBX --ignore-not-found
-  k delete validatingadmissionpolicy fn-sandbox-pods-$SBX --ignore-not-found
+  if [ "${FN_TEST_NO_ADMISSION:-}" != 1 ]; then
+    k delete validatingadmissionpolicybinding fn-sandbox-pods-$SBX --ignore-not-found
+    k delete validatingadmissionpolicy fn-sandbox-pods-$SBX --ignore-not-found
+  fi
   k delete namespace $SBX $SYS --ignore-not-found --wait=true --timeout=180s
-  for o in "namespace/$SBX" "namespace/$SYS" "validatingadmissionpolicy/fn-sandbox-pods-$SBX" "validatingadmissionpolicybinding/fn-sandbox-pods-$SBX"; do
+  for o in "namespace/$SBX" "namespace/$SYS"; do
     log "$o: $(k get "$o" 2>&1 | tail -1 | cut -c1-80)"
   done
   rm -f "$STATE"/key-*
@@ -249,7 +255,7 @@ case "${1:-}" in
   measure) measure ;;
   reap) reap ;;
   down) down ;;
-  all) trap down EXIT; up; test_fn; measure; native; admission; forward; bombs; unforward; reap; measure ;;
+  all) trap down EXIT; up; test_fn; measure; native; [ "${FN_TEST_NO_ADMISSION:-}" = 1 ] || admission; forward; bombs; unforward; reap; measure ;;
   *) echo "usage: $0 up|test|native|admission|bombs|measure|reap|down|all" >&2; exit 2 ;;
 esac
 log "state: $STATE"
