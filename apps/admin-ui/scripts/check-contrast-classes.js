@@ -19,9 +19,11 @@ const ROOT = path.resolve(__dirname, '..');
 const DIRS = ['app', 'components'];
 // Solid fills whose own text colour is light (or flips with the theme): the semantic tones of
 // @basefyio/ui (solid `bg-warning` and `bg-neutral` included), the ink fills (`bg-foreground`,
-// `bg-neutral`, `bg-faint`, `bg-link`, `bg-chart-N`), and the raw palette that older screens still use.
+// `bg-neutral`, `bg-faint`, `bg-link`, `bg-chart-N`), the brand fills (`bg-brand`, `bg-gold`,
+// `bg-surface-navy`; their tints such as `bg-brand-subtle` are light), and the raw palette that older
+// screens still use.
 const DARK =
-  /(?<![\w:-])bg-(?:primary|destructive|danger|success|warning|info|neutral|foreground|faint|link|input|chart-\d|syntax-\w+|(?:red|rose|pink|purple|violet|indigo|blue|sky|cyan|teal|emerald|green|lime|orange|amber|yellow)-[5-9]00|(?:slate|gray|zinc|stone)-[6-9]00|black)(?![\w/-])/;
+  /(?<![\w:-])bg-(?:primary|brand|brand-hover|brand-active|gold|gold-hover|surface-navy|surface-navy-hover|destructive|danger|success|warning|info|neutral|foreground|faint|link|input|chart-\d|syntax-\w+|(?:red|rose|pink|purple|violet|indigo|blue|sky|cyan|teal|emerald|green|lime|orange|amber|yellow)-[5-9]00|(?:slate|gray|zinc|stone)-[6-9]00|black)(?![\w/-])/;
 // Text utilities that are not colours: Tailwind sizes and alignment, plus the named type scale of
 // the dashboard and of the @basefyio/ui preset.
 const NOT_A_COLOR =

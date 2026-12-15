@@ -9,7 +9,8 @@ export function plansSourceHref(): string {
 
 /**
  * The plans as the live endpoint serves them: a row per limit, a column per plan. The source
- * line names the endpoint and the time it was read. Callers render their own one-sentence
+ * line names the endpoint and the time it was read. The Pro column's header carries the brand
+ * fill: the middle plan, picked out so the eye has a place to start (no claim attached). Callers render their own one-sentence
  * fallback when there is no reading.
  */
 export function PlanTable({ reading, caption = "Plans and their limits" }: { reading: PlansReading; caption?: string }) {
@@ -28,7 +29,7 @@ export function PlanTable({ reading, caption = "Plans and their limits" }: { rea
             <span className="sr-only">Limit</span>
           </Th>
           {plans.map((p) => (
-            <Th key={p.id} numeric>
+            <Th key={p.id} numeric className={p.name === "pro" ? "!bg-primary !text-primary-foreground" : undefined}>
               {p.displayName}
             </Th>
           ))}

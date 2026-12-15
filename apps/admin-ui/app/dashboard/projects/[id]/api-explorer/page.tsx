@@ -302,7 +302,7 @@ export default function ApiExplorerPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-semibold">REST API Explorer</h1>
+        <h1 className="text-display text-foreground">REST API Explorer</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Interactive reference for your project&apos;s REST endpoints. Select a table, copy the commands and paste into your code.
         </p>

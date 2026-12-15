@@ -352,7 +352,7 @@ export default function AccountPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-2xl font-semibold">Account</h1>
+          <h1 className="text-display text-foreground">Account</h1>
           <p className="text-sm text-muted-foreground">
             Manage your account settings and preferences
           </p>

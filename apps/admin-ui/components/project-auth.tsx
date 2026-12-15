@@ -183,7 +183,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Authentication</h1>
+        <h1 className="text-display text-foreground">Authentication</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">
             <RefreshCw className="h-4 w-4" />
@@ -378,7 +378,7 @@ function UsersTab({
   if (firstPage.length === 0 && !term) {
     return (
       <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
-        <Users className="mb-3 h-10 w-10 text-muted-foreground/50" />
+        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><Users className="h-6 w-6" /></span>
         <p className="font-medium">No users yet</p>
         <p className="text-sm text-muted-foreground">
           Users can sign up via SDK or be added manually above.
@@ -818,7 +818,7 @@ function SessionsTab({ projectId }: { projectId: string }) {
       </div>
       {sessions.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
-          <Monitor className="mb-3 h-10 w-10 text-muted-foreground/50" />
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><Monitor className="h-6 w-6" /></span>
           <p className="font-medium">No active sessions</p>
         </div>
       ) : (
@@ -901,7 +901,7 @@ function MfaTab({ projectId }: { projectId: string }) {
       </div>
       {users.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
-          <ShieldCheck className="mb-3 h-10 w-10 text-muted-foreground/50" />
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><ShieldCheck className="h-6 w-6" /></span>
           <p className="font-medium">No users have MFA enrolled</p>
         </div>
       ) : (

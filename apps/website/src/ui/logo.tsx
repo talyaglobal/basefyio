@@ -3,8 +3,9 @@ import { cx } from "./cx";
 
 /*
  * The basefyio logo, inlined from packages/ui/logo (wordmark.svg, mark.svg; regenerate there,
- * then copy the path data here). One colour: it takes currentColor, so it is ink on paper in
- * either theme. Never cobalt, never a tone colour.
+ * then copy the path data here). One colour: it takes currentColor. The site header sets it in
+ * the brand colour (cobalt; the light brand text in dark), the navy footer in the light surface
+ * text. Never a tone colour (success, warning, danger), never a gradient.
  *
  * There is no mark-plus-wordmark lockup (packages/ui/logo/README.md): use the wordmark, or the
  * mark where there is no room for the name, never both side by side.

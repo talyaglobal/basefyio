@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, Suspense, useEffect } from 'react';
-import { BetaBadge } from '@/components/beta-badge';
-import { Logo } from '@/components/ui/logo';
+import { AuthShell } from '@/components/auth-shell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -200,17 +199,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-subtle px-4">
-      <div className="w-full max-w-sm space-y-6 rounded-md border bg-background p-8">
-        <div className="flex flex-col items-start gap-2">
-          <h1 className="flex items-center gap-2 text-foreground">
-            <Logo height={24} title="basefyio" />
-            <BetaBadge />
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Set your new password
-          </p>
-        </div>
+    <AuthShell title="Set your new password">
 
         <Suspense fallback={<div className="text-center text-sm text-muted-foreground">Loading...</div>}>
           <ResetPasswordForm />
@@ -225,7 +214,6 @@ export default function ResetPasswordPage() {
             Back to sign in
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

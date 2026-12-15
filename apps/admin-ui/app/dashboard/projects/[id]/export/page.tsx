@@ -358,7 +358,7 @@ export default function ProjectExportPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Backup & Export</h1>
+          <h1 className="text-display text-foreground">Backup & Export</h1>
           <p className="text-sm text-muted-foreground">
             Download a full backup package including database, auth, storage, and config.
           </p>

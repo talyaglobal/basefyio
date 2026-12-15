@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import NextLink from "next/link";
 import { Button } from "@/ui/button";
 import { Heading } from "@/ui/heading";
@@ -9,7 +9,8 @@ import { cx } from "@/ui/cx";
 /**
  * Building blocks of the content templates (compare, use cases, integrations, guides, learn,
  * blog, about, legal). They hold the shared layout so each template only states its content:
- * a header, hairline-separated blocks, ruled lists, no cards.
+ * a tinted header panel (with an optional line-art illustration), hairline-separated blocks with
+ * a cobalt accent beside each title, ruled lists under a cobalt rule.
  */
 
 /** A column of text, about 68 characters a line, inside the wider page container. */
@@ -21,22 +22,36 @@ export function PageHeader({
   title,
   lead,
   meta,
+  art: Art,
   children,
 }: {
   title: ReactNode;
   lead?: ReactNode;
   /** One plain line under the lead: author, date. */
   meta?: ReactNode;
+  /** A line-art illustration (components/illustrations) shown beside the title from md up. */
+  art?: ComponentType<{ className?: string }>;
   children?: ReactNode;
 }) {
   return (
-    <header className="mb-10 md:mb-12">
-      <Heading level={1} size="site-h1">
-        {title}
-      </Heading>
-      {lead ? <Lead className="mt-4 text-foreground">{lead}</Lead> : null}
-      {meta ? <p className="mt-3 text-body-sm text-muted-foreground">{meta}</p> : null}
-      {children}
+    <header className="mb-10 rounded-[8px] border border-brand-border bg-brand-subtle md:mb-12">
+      <div
+        className={cx(
+          "grid gap-6 px-6 py-8 md:px-10 md:py-12",
+          Art && "md:grid-cols-[minmax(0,1fr)_14rem] md:items-center lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12",
+        )}
+      >
+        <div className="min-w-0">
+          <span aria-hidden="true" className="mb-5 block h-1 w-10 rounded-[2px] bg-gold" />
+          <Heading level={1} size="site-h1">
+            {title}
+          </Heading>
+          {lead ? <Lead className="mt-4">{lead}</Lead> : null}
+          {meta ? <p className="mt-3 text-body-sm text-muted-foreground">{meta}</p> : null}
+          {children}
+        </div>
+        {Art ? <Art className="hidden md:block" /> : null}
+      </div>
     </header>
   );
 }
@@ -59,9 +74,12 @@ export function Block({
   return (
     <section id={id} className={cx(first ? null : "mt-10 border-t border-border pt-8 md:mt-12", className)}>
       {title ? (
-        <Heading level={2} size="doc-h2" className="mb-4">
-          {title}
-        </Heading>
+        <div className="mb-4 flex items-start gap-3">
+          <span aria-hidden="true" className="mt-1 block h-6 w-1 shrink-0 rounded-[2px] bg-primary" />
+          <Heading level={2} size="doc-h2">
+            {title}
+          </Heading>
+        </div>
       ) : null}
       {children}
     </section>
@@ -79,7 +97,7 @@ export interface IndexItem {
 export function IndexList({ items, headingLevel = 2 }: { items: IndexItem[]; headingLevel?: 2 | 3 }) {
   const H = `h${headingLevel}` as const;
   return (
-    <ul className="border-t-[1.5px] border-foreground">
+    <ul className="border-t-[1.5px] border-primary">
       {items.map((item) => (
         <li
           key={item.href}
@@ -187,7 +205,7 @@ export function formatLongDate(iso: string): string {
 /** A ruled list of titled points: the replacement for a grid of feature cards. */
 export function PointList({ items }: { items: Array<{ title: string; body: string }> }) {
   return (
-    <ul className="border-t-[1.5px] border-foreground">
+    <ul className="border-t-[1.5px] border-primary">
       {items.map((item) => (
         <li
           key={item.title}

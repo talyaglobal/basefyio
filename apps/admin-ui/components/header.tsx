@@ -19,7 +19,9 @@ import {
   Bell,
   Book,
   Bot,
+  Box,
   ChevronDown,
+  ChevronsUpDown,
   Code,
   Database,
   ExternalLink,
@@ -332,78 +334,24 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
 
   return (
     <header ref={headerRef} className="sticky top-0 z-50 shrink-0 bg-background border-b border-border">
-      <div className="flex h-14 items-center gap-2 px-3 sm:px-4 md:px-6">
-      {/* ── Left: logo + nav ─────────────────────────────────────── */}
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3 md:gap-4">
-        <Link href="/dashboard" aria-label="basefyio dashboard" className="flex items-center gap-2">
+      <div className="flex h-14 items-center gap-2 px-3 sm:px-4 md:px-5">
+      {/* ── Left: logo / organization / project, as one breadcrumb ─────────── */}
+      <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+        <Link href="/dashboard" aria-label="basefyio dashboard" className="flex shrink-0 items-center gap-2 rounded-sm px-1 py-1">
           {/* Mark where the header is tight, wordmark from lg up (never both: packages/ui/logo/README.md). */}
-          <Logo variant="mark" height={24} title="" className="text-foreground lg:hidden" />
-          <Logo height={18} title="" className="hidden text-foreground lg:inline-block" />
+          <Logo variant="mark" height={26} title="" className="text-foreground lg:hidden" />
+          <Logo height={19} title="" className="hidden text-foreground lg:inline-block" />
           <BetaBadge className="hidden lg:inline-flex" />
         </Link>
 
-        {/* Primary nav links */}
-        <nav aria-label="Main" className="hidden xl:flex items-center gap-1">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <LayoutDashboard className="h-3.5 w-3.5" />
-            Dashboard
-          </Link>
-          <Link
-            href="/dashboard/projects"
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <FolderOpen className="h-3.5 w-3.5" />
-            Projects
-          </Link>
-        </nav>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          className="hidden h-8 gap-1.5 text-muted-foreground hover:text-foreground xl:inline-flex"
-          data-tour="shell-feedback"
-          onClick={() => { setFeedbackOpen(true); }}
-        >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
-          <span>Feedback</span>
-        </Button>
-        <div className="hidden xl:block">
-          <DocsMenu
-            open={docsMenuOpen}
-            onOpenChange={(next) => {
-              setDocsMenuOpen(next);
-              if (next) {
-                setDropdownOpen(false);
-                setProjectsMenuOpen(false);
-                setUserMenuOpen(false);
-                              }
-            }}
-          />
-        </div>
-      </div>
-
-      {/* spacer pushes right section to end */}
-      <div className="flex-1" />
-
-      {/* ── Right: team switcher + invites + user ────────────────── */}
-      <div className="flex shrink-0 items-center gap-2 md:gap-3">
-        <button
-          onClick={() => { setMobileMenuOpen(!mobileMenuOpen); }}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground xl:hidden"
-          aria-label="Open menu"
-          data-tour="shell-menu"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
-        {/* Team Switcher */}
-        <div className="relative hidden md:block" data-nav-dropdown-root="true">
+        <nav aria-label="Organization and project" className="hidden min-w-0 items-center gap-1 md:flex">
+        <CrumbSlash />
+        {/* Organization switcher */}
+        <div className="relative min-w-0" data-nav-dropdown-root="true">
           <button
             data-tour="shell-team-switcher"
             onClick={() => {
-                            setProjectsMenuOpen(false);
+              setProjectsMenuOpen(false);
               setDocsMenuOpen(false);
               setUserMenuOpen(false);
               setDropdownOpen(!dropdownOpen);
@@ -411,24 +359,37 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                 setTeamSearch('');
               }
             }}
-            className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/80 dark:hover:bg-muted/50"
+            aria-haspopup="menu"
+            aria-expanded={dropdownOpen}
+            className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover"
           >
-            <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            <span className="max-w-[110px] truncate lg:max-w-[140px]">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-xs border border-brand-border bg-brand-subtle text-brand-text" aria-hidden>
+              {orgUi && headerOwnerTeam ? (
+                <OrganizationKindIcon kind={headerOwnerTeam.kind} className="h-3.5 w-3.5" />
+              ) : (
+                <Users className="h-3.5 w-3.5" />
+              )}
+            </span>
+            <span className="max-w-[120px] truncate lg:max-w-[170px]">
               {headerTeamLabel}
             </span>
+            {orgUi && headerOwnerTeam && customerPlanLabel(headerOwnerTeam.plan, profile?.role === 'ROOT') && (
+              <span className="hidden h-5 shrink-0 items-center rounded-xs border border-brand-border bg-brand-subtle px-1.5 text-caption text-brand-text lg:inline-flex">
+                {customerPlanLabel(headerOwnerTeam.plan, profile?.role === 'ROOT')}
+              </span>
+            )}
             {headerOwnerTeam?.role === 'OWNER' && (
-              <span className="text-xs font-semibold text-warning-text shrink-0 bg-warning-subtle px-1.5 py-0.5 rounded-xs border border-warning-border">
+              <span className="inline-flex h-5 shrink-0 items-center rounded-xs border border-gold-border bg-gold-subtle px-1.5 text-caption text-gold-text">
                 Owner
               </span>
             )}
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           </button>
 
           {dropdownOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
-              <div data-tour-block onKeyDown={menuArrowKeys} className="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border bg-card shadow-float animate-fade-in">
+              <div data-tour-block onKeyDown={menuArrowKeys} className="absolute left-0 top-full z-50 mt-1 w-72 rounded-lg border bg-card shadow-float animate-fade-in">
                 <div className="border-b p-2">
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -455,7 +416,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         : 'hover:bg-accent'
                     }`}
                   >
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground text-xs font-semibold shrink-0">*</div>
+                    <div className="flex h-7 w-7 items-center justify-center rounded-sm border border-gold-border bg-gold-subtle text-gold-text shrink-0"><Users className="h-3.5 w-3.5" /></div>
                     <div className="min-w-0 text-left flex-1">
                       <p className="font-medium">All {nouns}</p>
                       <p className="text-xs text-muted-foreground">View all projects across {lowers}</p>
@@ -479,7 +440,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                           : 'hover:bg-accent'
                       }`}
                     >
-                      <div className="flex h-7 w-7 items-center justify-center rounded-sm border bg-muted text-foreground text-xs font-medium shrink-0">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-sm border border-brand-border bg-brand-subtle text-brand-text text-xs font-semibold shrink-0">
                         {orgUi ? (
                           <OrganizationKindIcon kind={team.kind} className="h-3.5 w-3.5" />
                         ) : (
@@ -490,10 +451,10 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         <div className="flex items-center gap-1.5">
                           <p className="truncate font-medium">{team.name}</p>
                           {team.role === 'OWNER' && (
-                            <span className="text-xs font-semibold text-warning-text shrink-0 bg-warning-subtle px-1 rounded">Owner</span>
+                            <span className="text-xs font-medium text-gold-text shrink-0 border border-gold-border bg-gold-subtle px-1 rounded-xs">Owner</span>
                           )}
                           {orgUi && customerPlanLabel(team.plan, profile?.role === 'ROOT') && (
-                            <span className="text-xs font-medium text-muted-foreground shrink-0 bg-muted px-1 rounded-xs">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</span>
+                            <span className="text-xs font-medium text-brand-text shrink-0 border border-brand-border bg-brand-subtle px-1 rounded-xs">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</span>
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -582,13 +543,14 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           )}
         </div>
 
-        {/* Projects (active team) */}
-        <div className="relative hidden md:block" data-nav-dropdown-root="true">
+        <CrumbSlash />
+        {/* Project switcher: the projects of the organization in scope (all of them under All Organizations). */}
+        <div className="relative min-w-0" data-nav-dropdown-root="true">
           <button
             type="button"
             data-tour="shell-projects-switcher"
             onClick={() => {
-                            setDropdownOpen(false);
+              setDropdownOpen(false);
               setDocsMenuOpen(false);
               setUserMenuOpen(false);
               setProjectsMenuOpen(!projectsMenuOpen);
@@ -597,13 +559,18 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               }
             }}
             disabled={!activeTeamId && !routeProject && viewTeamId !== 'all'}
-            className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/80 dark:hover:bg-muted/50 disabled:pointer-events-none disabled:opacity-50"
+            aria-haspopup="menu"
+            aria-expanded={projectsMenuOpen}
+            className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover disabled:pointer-events-none disabled:opacity-50"
           >
-            <FolderOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-            <span className="max-w-[110px] truncate lg:max-w-[160px]" title={projectsMenuLabel}>
+            <Box className={cn('h-4 w-4 shrink-0', routeProject ? 'text-brand-text' : 'text-muted-foreground')} aria-hidden />
+            <span
+              className={cn('max-w-[120px] truncate lg:max-w-[180px]', !routeProject && !currentProjectInTeam && 'text-muted-foreground')}
+              title={projectsMenuLabel}
+            >
               {projectsMenuLabel}
             </span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           </button>
 
           {projectsMenuOpen && (activeTeamId || routeProject || viewTeamId === 'all') && (
@@ -612,7 +579,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                 className="fixed inset-0 z-40"
                 onClick={() => setProjectsMenuOpen(false)}
               />
-              <div data-tour-block onKeyDown={menuArrowKeys} className="absolute right-0 top-full z-50 mt-1 w-72 max-h-[min(24rem,calc(100vh-5rem))] overflow-hidden rounded-lg border bg-card shadow-float animate-fade-in flex flex-col">
+              <div data-tour-block onKeyDown={menuArrowKeys} className="absolute left-0 top-full z-50 mt-1 w-72 max-h-[min(24rem,calc(100vh-5rem))] overflow-hidden rounded-lg border bg-card shadow-float animate-fade-in flex flex-col">
                 <div className="border-b px-3 py-2">
                   <p className="text-xs font-medium text-muted-foreground">
                     {viewTeamId === 'all'
@@ -655,7 +622,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                             : 'hover:bg-accent'
                         }`}
                       >
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-semibold text-primary">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-brand-border bg-brand-subtle text-xs font-semibold text-brand-text">
                           {project.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -687,6 +654,36 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             </>
           )}
         </div>
+        </nav>
+      </div>
+
+      {/* spacer pushes right section to end */}
+      <div className="flex-1" />
+
+      {/* ── Right: docs, feedback, helpers, account ─────────────────────────── */}
+      <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
+        <button
+          onClick={() => { setMobileMenuOpen(!mobileMenuOpen); }}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground xl:hidden"
+          aria-label="Open menu"
+          data-tour="shell-menu"
+        >
+          <Menu className="h-4 w-4" />
+        </button>
+
+        <div className="hidden xl:block">
+          <DocsMenu
+            open={docsMenuOpen}
+            onOpenChange={(next) => {
+              setDocsMenuOpen(next);
+              if (next) {
+                setDropdownOpen(false);
+                setProjectsMenuOpen(false);
+                setUserMenuOpen(false);
+              }
+            }}
+          />
+        </div>
 
         {inviteCount > 0 && (
           <Button
@@ -700,12 +697,24 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           </Button>
         )}
 
+        <Button
+          size="sm"
+          className="hidden h-control-sm gap-1.5 bg-gold px-2.5 text-gold-foreground hover:bg-gold-hover active:bg-gold-hover xl:inline-flex"
+          data-tour="shell-feedback"
+          onClick={() => { setFeedbackOpen(true); }}
+        >
+          <MessageSquarePlus className="h-3.5 w-3.5" />
+          <span>Feedback</span>
+        </Button>
+
         <div className="hidden xl:block">
           <ChangelogWidget />
         </div>
         <TourButton />
         <ThemeToggle />
         <NotificationsBell />
+
+        <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
 
         <UserMenu
           user={user}
@@ -847,6 +856,15 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   );
 }
 
+/** The thin slanted divider between the breadcrumb's logo, organization and project. */
+function CrumbSlash() {
+  return (
+    <svg viewBox="0 0 12 24" className="h-6 w-3 shrink-0 text-border-strong" aria-hidden>
+      <path d="M8.5 3.5 3.5 20.5" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
 // The docs live on their own host; its /api/docs-nav lists the pages with absolute addresses.
 const docsBaseUrl = process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.basefyio.com';
 /** A docs page's address: the one the nav feed gives, else the path under the docs host (the feed's href keeps the /docs prefix as an id). */
@@ -931,7 +949,7 @@ function DocsMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: 
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => onOpenChange(false)} />
-          <div data-tour-block onKeyDown={menuArrowKeys} className="absolute left-0 top-full z-50 mt-1 w-48 rounded-lg border bg-card shadow-float animate-fade-in">
+          <div data-tour-block onKeyDown={menuArrowKeys} className="absolute right-0 top-full z-50 mt-1 w-52 rounded-lg border bg-card shadow-float animate-fade-in">
             <div className="p-1">
               {docsLinks.map((item) => {
                 const Icon = DOC_ICONS[item.icon] ?? Book;
@@ -1010,7 +1028,7 @@ function UserMenu({
           {avatarUrl ? (
             <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div className="h-full w-full bg-muted flex items-center justify-center text-xs font-semibold text-primary">
+            <div className="h-full w-full bg-brand-subtle flex items-center justify-center text-xs font-semibold text-brand-text">
               {initials}
             </div>
           )}
@@ -1034,7 +1052,7 @@ function UserMenu({
                 {avatarUrl ? (
                   <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <div className="h-full w-full bg-muted flex items-center justify-center text-sm font-semibold text-primary">
+                  <div className="h-full w-full bg-brand-subtle flex items-center justify-center text-sm font-semibold text-brand-text">
                     {initials}
                   </div>
                 )}

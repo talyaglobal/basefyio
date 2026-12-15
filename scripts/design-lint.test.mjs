@@ -17,7 +17,7 @@ const cls = (c) => `export const X = () => <div className="${c}" />;`;
 
 // [rule, reported fixtures, near misses]
 const CASES = [
-  ['gradient', ['bg-gradient-to-r', 'from-zinc-50', 'via-primary/30', 'to-transparent', 'bg-brand-gradient', 'hover:bg-linear-to-t'], ['bg-primary', 'to-do-list', 'from-scratch', 'from the top']],
+  ['gradient', ['bg-gradient-to-r', 'from-zinc-50', 'via-primary/30', 'to-transparent', 'bg-brand-gradient', 'hover:bg-linear-to-t', 'from-gold', 'to-surface-navy', 'via-brand-subtle/40'], ['bg-primary', 'to-do-list', 'from-scratch', 'from the top']],
   ['clip-text', ['bg-clip-text'], ['bg-clip-border']],
   ['blur', ['backdrop-blur-sm', 'blur-md', 'backdrop-blur'], ['blurb', 'text-blur']],
   ['shadow', ['shadow-md', 'shadow', 'hover:shadow-lg', 'shadow-blue-500/40', 'drop-shadow-sm', 'shadow-[0_0_12px]'], ['shadow-float', 'shadow-none']],
@@ -39,6 +39,32 @@ for (const [rule, bad, good] of CASES) {
     for (const c of good) lacks(ADMIN, cls(c), rule);
   });
 }
+
+test('brand direction (owner, 2026-12-15): illustrations, icon tiles, tinted and navy bands, brand buttons pass', () => {
+  const allowed = [
+    // Tinted and navy bands, tinted cards and panels with an 8px corner and a hairline.
+    'bg-brand-subtle border border-brand-border rounded-[8px]',
+    'band-navy bg-surface-navy text-surface-navy-foreground',
+    'bg-gold-subtle text-gold-text rounded-[8px] size-8',
+    // Brand-colour buttons, headings accents and rules.
+    'bg-primary text-primary-foreground hover:bg-brand-hover',
+    'text-brand-text lg:text-display',
+    'h-1 w-10 rounded-[2px] bg-gold',
+    'border-t-[1.5px] border-primary',
+    // Line-art illustration strokes and fills from tokens.
+    'stroke-foreground fill-background',
+    'stroke-primary fill-brand-subtle-strong',
+    'fill-gold stroke-foreground',
+  ];
+  for (const c of allowed) assert.deepEqual(rulesOf(SITE, cls(c)), [], `expected no violation for: ${c}`);
+  const svg = '<svg viewBox="0 0 240 160" fill="none" strokeWidth={1.5}><rect className="fill-background stroke-primary" rx="6" /></svg>';
+  assert.deepEqual(rulesOf(SITE, `export const A = () => ${svg};`), []);
+  // The same direction keeps these out: brand gradients, glows, glass, decorative shadows, big radii.
+  has(SITE, cls('bg-gradient-to-r from-brand to-gold'), 'gradient');
+  has(SITE, cls('shadow-lg shadow-primary/40'), 'shadow');
+  has(SITE, cls('backdrop-blur-md bg-background/60'), 'blur');
+  has(SITE, cls('rounded-2xl'), 'radius');
+});
 
 test('mono-outside-code: code components are exempt', () => {
   lacks('apps/admin-ui/components/code-block.tsx', cls('font-mono'), 'mono-outside-code');

@@ -159,7 +159,7 @@ export function ProjectCostsPanel({
               </span>
             </div>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              <div className="h-full rounded-full bg-primary transition-colors" style={{ width: `${progress}%` }} />
+              <div className="h-full rounded-full bg-chart-1 transition-colors" style={{ width: `${progress}%` }} />
             </div>
           </div>
 

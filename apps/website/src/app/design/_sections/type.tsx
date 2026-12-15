@@ -24,6 +24,7 @@ const SIZE_CLASS: Record<FontSizeName, string> = {
   "doc-h1": "text-doc-h1",
   "site-h2": "text-site-h2",
   "site-h1": "text-site-h1",
+  display: "text-display",
 };
 
 interface Sample {
@@ -37,6 +38,7 @@ const SCALES: Array<{ surface: string; samples: Sample[] }> = [
   {
     surface: "Site",
     samples: [
+      { name: "display", use: "Home hero headline (lg and up)", text: "Every project gets its own SQL database" },
       { name: "site-h1", use: "Page title", text: "A reference manual, set in one typeface" },
       { name: "site-h2", use: "Section title", text: "Every table says where its numbers come from" },
       { name: "lead", use: "Opening paragraph", text: "The page leads with one plain sentence that says what the thing is." },

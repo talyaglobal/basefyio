@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BetaBadge } from '@/components/beta-badge';
-import { Logo } from '@/components/ui/logo';
+import { AuthShell } from '@/components/auth-shell';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -32,17 +31,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-subtle px-4">
-      <div className="w-full max-w-sm space-y-6 rounded-md border bg-background p-8">
-        <div className="flex flex-col items-start gap-2">
-          <h1 className="flex items-center gap-2 text-foreground">
-            <Logo height={24} title="basefyio" />
-            <BetaBadge />
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Reset your password
-          </p>
-        </div>
+    <AuthShell title="Reset your password">
 
         {sent ? (
           <div className="space-y-4">
@@ -112,7 +101,6 @@ export default function ForgotPasswordPage() {
             Back to sign in
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

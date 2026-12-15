@@ -4,7 +4,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
 import { cx } from "./cx";
 
 /**
- * primary:     ink fill. At most one per view: it is the one thing the page asks for.
+ * primary:     brand (cobalt) fill. At most one per view: it is the one thing the page asks for.
  * secondary:   control-edge outline, no fill.
  * ghost:       no edge, no fill until hover. For toolbars and low-weight actions.
  * destructive: danger fill, only for the confirming step of an irreversible action.
@@ -14,7 +14,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-primary-foreground hover:bg-primary/85 active:bg-primary/75",
+  primary: "bg-primary text-primary-foreground hover:bg-brand-hover active:bg-brand-active",
   secondary: "border border-input text-foreground hover:bg-hover active:bg-active",
   ghost: "text-foreground hover:bg-hover active:bg-active",
   destructive: "bg-danger text-danger-foreground hover:bg-danger/85 active:bg-danger/75",

@@ -23,8 +23,9 @@ export interface SiteHeaderProps {
 
 /**
  * The one header of the public site (home, content pages, docs, status): 56px, sticky, a
- * hairline under it, no blur. Wordmark (with a neutral "Beta" label while the release stage is
- * beta), Product, Docs, Pricing, Changelog, Blog; on the right Sign in and the one ink button.
+ * hairline under it, no blur. Wordmark in the brand colour (with a neutral "Beta" label while the
+ * release stage is beta), Product, Docs, Pricing, Changelog, Blog; on the right Sign in and the
+ * one cobalt button.
  * A signed-in visitor sees only "Open dashboard" on the right.
  */
 export async function SiteHeader({ onApex = true, wide = false }: SiteHeaderProps) {
@@ -35,7 +36,7 @@ export async function SiteHeader({ onApex = true, wide = false }: SiteHeaderProp
   return (
     <header className={`sticky top-0 z-40 border-b border-border bg-background ${wide ? "print:hidden" : ""}`}>
       <div className={`relative mx-auto flex h-14 w-full items-center gap-4 px-6 ${wide ? "max-w-[88rem]" : "max-w-6xl"}`}>
-        <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2 rounded-[4px] text-foreground">
+        <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2 rounded-[4px] text-brand-text">
           <Logo height={20} title="basefyio home" />
           {isBeta() ? (
             <Badge tone="neutral" className="capitalize">

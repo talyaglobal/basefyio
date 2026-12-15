@@ -188,7 +188,7 @@ function DatabasePageInner() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Database</h1>
+        <h1 className="text-display text-foreground">Database</h1>
         <div className="flex items-center gap-2">
           {tab !== 'policies' && tab !== 'roles' && (
             <Button aria-label="Refresh" variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => load(tab)}>

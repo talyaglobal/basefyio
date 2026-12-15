@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { CreditCard, Check, AlertTriangle, Circle, XCircle } from 'lucide-react';
+import { CreditCard, Check, AlertTriangle, Building2, Circle, Gauge, Gem, GraduationCap, Receipt, Rocket, XCircle } from 'lucide-react';
+import { IconTile } from '@/components/ui/icon-tile';
 // `/pure` does not inject the third-party script on import; it loads only when
 // loadStripe() is called, which happens the first time the card form opens (#151).
 import { loadStripe } from '@stripe/stripe-js/pure';
@@ -11,7 +12,7 @@ import { toast } from 'sonner';
 import { api, type DowngradePreview, type SavedCards } from '@/lib/api';
 import { useDashboard, orgPath } from '../layout';
 import { CARDS_CHANGED_EVENT } from '@/lib/card-gate';
-import { AllOrganizationsBilling } from '@/components/all-organizations-billing';
+import { OrganizationChooser } from '@/components/organization-chooser';
 import { billingEntry, formatMoney, invoiceStatusLabel, isBillingActionQuery } from '@/lib/billing-summary';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import {
@@ -188,7 +189,7 @@ function UsageMeter({
         <div className="h-2 bg-muted rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-colors ${
-              isAtLimit ? 'bg-destructive' : isNearLimit ? 'bg-warning' : 'bg-primary'
+              isAtLimit ? 'bg-destructive' : isNearLimit ? 'bg-warning' : 'bg-chart-1'
             }`}
             style={{ width: `${percentage}%` }}
           />
@@ -420,8 +421,8 @@ function countryOptions(current: string): [string, string][] {
 }
 
 /**
- * /dashboard/billing follows the top bar: All organizations gets the summary. An organization
- * address always shows that organization.
+ * /dashboard/billing follows the top bar: All organizations asks which organization first. An
+ * organization address shows that organization (its layout asks the same question).
  */
 export default function BillingPage() {
   const { activeTeamId, viewTeamId, setViewTeamId, teams, features, featuresLoaded, refreshTeams } = useDashboard();
@@ -441,7 +442,8 @@ export default function BillingPage() {
   const entry = onOwnAddress
     ? billingEntry({ viewTeamId, activeTeamId, organizationCount: teams.length, action })
     : 'organization';
-  if (entry === 'summary') return <AllOrganizationsBilling />;
+  // All organizations: ask which one first (owner, 2026-12-15); the choice moves the top bar too.
+  if (entry === 'summary') return <OrganizationChooser section="billing" />;
   if (entry === 'wait') {
     return (
       <div className="space-y-4">
@@ -1019,7 +1021,7 @@ function OrganizationBillingPage() {
     <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold text-foreground">Billing</h1>
+        <h1 className="text-display text-foreground">Billing</h1>
         <p className="text-muted-foreground mt-1">Manage your subscription, usage, and invoices</p>
         {!canManage && (
           <p className="mt-2 text-sm text-warning-text">
@@ -1126,12 +1128,12 @@ function OrganizationBillingPage() {
       )}
 
       {/* Current Plan */}
-      <div data-tour="billing-plan" className="rounded-md border bg-card p-6">
+      <div data-tour="billing-plan" className="rounded-md border border-brand-border bg-brand-subtle p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">Current Plan</h2>
+            <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Gem} tone="gold" size="sm" />Current Plan</h2>
             <div className="flex items-center gap-3 mt-2">
-              <span className="text-3xl font-semibold text-foreground">
+              <span className="text-3xl font-semibold text-brand-text">
                 {isLegacy ? 'Grandfathered' : currentPlan?.displayName || 'No Plan'}
               </span>
               {isLegacy && (
@@ -1203,7 +1205,7 @@ function OrganizationBillingPage() {
       {/* Payment Method */}
       <div className="rounded-md border bg-card p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Payment Methods</h2>
+          <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={CreditCard} tone="brand" size="sm" />Payment Methods</h2>
           <Button data-tour="billing-add-card" size="sm" disabled={!canManage} onClick={() => setShowCardDialog(true)}>
             <CreditCard className="w-4 h-4 mr-2" />
             Add card
@@ -1310,7 +1312,7 @@ function OrganizationBillingPage() {
       {/* Billing Details */}
       <div data-tour="billing-details" className="rounded-md border bg-card p-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Billing Details</h2>
+          <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Building2} tone="info" size="sm" />Billing Details</h2>
           {canManage && !editingAccount && billingAccount && (
             <Button variant="outline" size="sm" onClick={() => setEditingAccount(true)}>
               Edit
@@ -1462,7 +1464,7 @@ function OrganizationBillingPage() {
       {/* Usage */}
       {usage && currentPlan && (
         <div data-tour="billing-usage" className="rounded-md border bg-card p-6">
-          <h2 className="text-lg font-semibold text-foreground mb-4">Usage</h2>
+          <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Gauge} tone="success" size="sm" />Usage</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <UsageMeter label="Projects" current={usage.projectCount} max={currentPlan.maxProjects} />
             <UsageMeter label="Team Members" current={usage.memberCount} max={currentPlan.maxTeamMembers} />
@@ -1504,7 +1506,8 @@ function OrganizationBillingPage() {
       {/* Plans */}
       {!isLegacy && !isEnterprise && (
         <div id="plans" data-tour="billing-plans" className="scroll-mt-20">
-          <h2 className="text-lg font-semibold text-foreground mb-4">
+          <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground">
+            <IconTile icon={Rocket} tone="gold" size="sm" />
             {isFree ? 'Upgrade Your Plan' : 'Available Plans'}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1590,7 +1593,7 @@ function OrganizationBillingPage() {
 
       {/* Student / education discount */}
       <div className="rounded-md border bg-card p-6">
-        <h2 className="text-lg font-semibold text-foreground mb-1">Student &amp; education discount</h2>
+        <h2 className="mb-1 flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={GraduationCap} tone="success" size="sm" />Student &amp; education discount</h2>
         <p className="text-sm text-muted-foreground mb-4">
           90% off for students, teachers and research assistants. Verify with your academic email
           (e.g. <code className="text-xs">name@university.edu</code>).
@@ -1662,7 +1665,7 @@ function OrganizationBillingPage() {
 
       {/* Invoices */}
       <div data-tour="billing-invoices" className="rounded-md border bg-card p-6">
-        <h2 className="text-lg font-semibold text-foreground mb-4">Invoices</h2>
+        <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Receipt} tone="brand" size="sm" />Invoices</h2>
         {invoices.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No invoices yet. An invoice appears here each time your plan is charged, marked Paid or Unpaid, with a Pay now button on anything unpaid. The Project costs table above is a running estimate, not an invoice.

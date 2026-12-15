@@ -26,7 +26,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, ArrowRightLeft, Check, Loader2, Power, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Check, Fingerprint, FolderTree, Loader2, Network, Power, Rows3, Settings2, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
+import { IconTile } from '@/components/ui/icon-tile';
 import { formatDateTime } from '@/lib/format';
 
 const settingsFormSchema = z.object({
@@ -168,7 +169,7 @@ export function ProjectSettingsView() {
     <div className="mx-auto max-w-2xl space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Project settings</h1>
+          <h1 className="text-display text-foreground">Project settings</h1>
           <p className="text-sm text-muted-foreground">
             Everything about this project — details, organization, data limits, the team it
             belongs to, and its lifecycle. Connection strings and API keys stay on the
@@ -183,7 +184,7 @@ export function ProjectSettingsView() {
 
       <form onSubmit={handleSave} className="space-y-8">
         <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-general">
-          <h2 className="text-base font-semibold">General</h2>
+          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Settings2} tone="brand" size="sm" />General</h2>
           <div className="space-y-2">
             <Label htmlFor="project-name">Project name</Label>
             <Input
@@ -217,7 +218,7 @@ export function ProjectSettingsView() {
         </section>
 
         <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-organization">
-          <h2 className="text-base font-semibold">Organization</h2>
+          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={FolderTree} tone="gold" size="sm" />Organization</h2>
           {loadMeta ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -290,7 +291,7 @@ export function ProjectSettingsView() {
         </section>
 
         <section className="rounded-md border bg-muted/30 p-6 space-y-3">
-          <h2 className="text-base font-semibold">Project identifiers</h2>
+          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Fingerprint} tone="info" size="sm" />Project identifiers</h2>
           <p className="text-sm text-muted-foreground">
             Read-only. Use these in support tickets or when configuring CI.
           </p>
@@ -671,7 +672,7 @@ function MaxRowsCard({
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-rows">
       <div>
-        <h2 className="text-lg font-semibold">Data editor page size</h2>
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Rows3} tone="brand" size="sm" />Data editor page size</h2>
         <p className="text-sm text-muted-foreground">
           The most rows the Data editor loads in one page. It does not limit how many rows a table
           can hold, and the REST API keeps its own ceiling of 1,000 rows per request. Larger pages
@@ -854,7 +855,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-network">
       <div>
-        <h2 className="text-lg font-semibold">Network access</h2>
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Network} tone="success" size="sm" />Network access</h2>
         <p className="text-sm text-muted-foreground">
           Limit which addresses may open a direct database connection to this project, and require TLS. The
           dashboard, the API and the platform&apos;s own access are never blocked by these rules.
@@ -1005,7 +1006,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-ai">
       <div>
-        <h2 className="text-lg font-semibold">AI assistant provider</h2>
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Sparkles} tone="gold" size="sm" />AI assistant provider</h2>
         <p className="text-sm text-muted-foreground">
           Use your own OpenAI, Google Gemini or Anthropic Claude key for this project&apos;s assistant. Requests go to
           your provider account and are billed there; the key is stored encrypted and is never shown again. Without a

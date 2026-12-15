@@ -30,6 +30,15 @@
   body { @apply bg-background text-foreground font-sans text-body-sm antialiased; }
   /* Tabular figures where digits must line up: tables and number inputs. */
   table, input[type='number'] { font-variant-numeric: tabular-nums; }
+  /* Data tables in the page area: a tinted header row and a brand-tint row hover. Zero
+     specificity (:where), so any background a table sets on its own cells still wins. */
+  :where(#main-content table thead) th {
+    background-color: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
+  }
+  :where(#main-content table tbody tr:hover) > td {
+    background-color: hsl(var(--brand-subtle));
+  }
   /* Checked native controls are cobalt, like every other "selected" state. */
   input[type='checkbox'], input[type='radio'], progress { accent-color: hsl(var(--link)); }
 

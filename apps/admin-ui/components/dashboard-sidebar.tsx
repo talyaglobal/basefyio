@@ -20,6 +20,7 @@ import {
   Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { NAV_ACTIVE_MARKER } from '@/lib/nav-style';
 import { isBillingPath, isOrganizationPath } from '@/lib/dashboard-nav';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { api } from '@/lib/api';
@@ -145,14 +146,15 @@ function renderNavLink(
       onFocus={prefetchNow}
       title={collapsed ? label : undefined}
       className={cn(
-        'flex items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors',
+        'relative flex items-center gap-3 rounded-sm px-2.5 py-2 text-sm transition-colors',
         active
-          ? 'bg-muted font-medium text-foreground'
-          : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+          ? 'bg-brand-subtle font-medium text-brand-text'
+          : 'text-muted-foreground hover:bg-hover hover:text-foreground',
+        active && !collapsed && NAV_ACTIVE_MARKER,
         collapsed && 'justify-center px-0',
       )}
     >
-      <Icon className={cn('h-4 w-4 shrink-0', active && 'text-foreground')} />
+      <Icon className={cn('h-4 w-4 shrink-0', active && 'text-brand-text')} />
       {!collapsed && <span className="truncate">{label}</span>}
     </Link>
   );
@@ -324,7 +326,7 @@ export function DashboardSidebar({
                 className={cn(
                   'flex-1 rounded px-2 py-1 text-xs font-medium transition-colors',
                   sidebarMode === 'auto'
-                    ? 'bg-background text-foreground'
+                    ? 'bg-background text-brand-text'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -336,7 +338,7 @@ export function DashboardSidebar({
                 className={cn(
                   'flex-1 rounded px-2 py-1 text-xs font-medium transition-colors',
                   sidebarMode === 'open'
-                    ? 'bg-background text-foreground'
+                    ? 'bg-background text-brand-text'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >

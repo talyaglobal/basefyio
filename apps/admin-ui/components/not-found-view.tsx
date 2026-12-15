@@ -49,7 +49,7 @@ export function NotFoundView({
       {code && (
         <p className="text-xs font-semibold text-muted-foreground">Error {code}</p>
       )}
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="mt-2 text-display text-foreground">{title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{description}</p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         {onRetry && (

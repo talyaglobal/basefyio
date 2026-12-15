@@ -16,7 +16,7 @@ export function PageHeader({ breadcrumb, title, badge, description, actions, tab
                 : <span key={i} aria-current="page" className="text-foreground">{b.label}</span>)}
             </nav>
           )}
-          <div className="flex flex-wrap items-center gap-2.5"><h1 className="text-title">{title}</h1>{badge}</div>
+          <div className="flex flex-wrap items-center gap-2.5"><h1 className="text-display text-foreground">{title}</h1>{badge}</div>
           {description && <p className="text-body-sm text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

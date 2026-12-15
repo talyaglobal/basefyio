@@ -724,7 +724,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Connection</h1>
+      <h1 className="text-display text-foreground">Connection</h1>
       <div className="inline-flex rounded-lg border bg-muted/40 p-1" data-tour="project-connect-tabs">
         <button
           type="button"

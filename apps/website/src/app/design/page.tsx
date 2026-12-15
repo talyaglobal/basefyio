@@ -34,7 +34,7 @@ const CONTENTS = [
   { id: "never", label: "Never" },
 ];
 
-const UPDATED = "2026-12-14";
+const UPDATED = "2026-12-15";
 
 /*
  * Rendered once at build time. Besides speed this matters for honesty: a Fact or Exchange
