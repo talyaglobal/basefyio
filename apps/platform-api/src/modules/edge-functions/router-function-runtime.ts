@@ -67,8 +67,9 @@ export async function readJsonCapped(res: Response, max = RELAY_BODY_MAX): Promi
 const NULL_BODY = new Set([101, 103, 204, 205, 304]);
 
 /** The team a call belongs to, for the router's per-team sandbox cap (signed with the other control headers). */
-function ownerHeader(ownerId: string | undefined): Record<string, string> {
-  return ownerId && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(ownerId) ? { 'x-bf-owner': ownerId } : {};
+function ownerHeader(ownerId: string | undefined, accountId?: string): Record<string, string> {
+  const ok = (v: string | undefined): v is string => !!v && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(v);
+  return { ...(ok(ownerId) ? { 'x-bf-owner': ownerId } : {}), ...(ok(accountId) ? { 'x-bf-account': accountId } : {}) };
 }
 
 /**
@@ -130,7 +131,7 @@ export class RouterFunctionRuntime implements FunctionRuntime {
       'content-type': 'application/gzip',
       'x-bf-project': r.projectId,
       'x-bf-entrypoint': r.entrypoint,
-      ...ownerHeader(r.ownerId),
+      ...ownerHeader(r.ownerId, r.accountId),
     };
     const proxy = this.buildProxy(r.projectId);
     if (proxy) plain['x-bf-build-proxy'] = proxy;
@@ -200,7 +201,7 @@ export class RouterFunctionRuntime implements FunctionRuntime {
     try {
       res = await this.fetchImpl(`${this.opts.url}${path}`, {
         method: 'PUT',
-        headers: this.signed('PUT', path, body, { 'content-type': 'application/json', ...ownerHeader(r.ownerId) }),
+        headers: this.signed('PUT', path, body, { 'content-type': 'application/json', ...ownerHeader(r.ownerId, r.accountId) }),
         body,
         signal: AbortSignal.timeout(30_000),
       });
@@ -220,7 +221,7 @@ export class RouterFunctionRuntime implements FunctionRuntime {
   async invoke(r: FunctionInvokeRequest): Promise<Response> {
     const path = `/v1/invoke/${r.projectId}/${r.slug}${r.subpath}${r.search}`;
     try {
-      const headers = this.signed(r.method, path, null, { ...r.headers, 'x-bf-wall-clock-ms': String(r.wallClockMs), ...ownerHeader(r.ownerId) });
+      const headers = this.signed(r.method, path, null, { ...r.headers, 'x-bf-wall-clock-ms': String(r.wallClockMs), ...ownerHeader(r.ownerId, r.accountId) });
       const res = await this.fetchImpl(`${this.opts.url}${path}`, {
         method: r.method,
         headers,

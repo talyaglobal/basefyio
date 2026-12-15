@@ -500,11 +500,20 @@ export class EdgeFunctionsService {
       throw new ConflictException('Another deploy of this function is in progress; try again.');
     }
 
-    const owner = (await this.prisma.project.findUnique({ where: { id: projectId }, select: { teamId: true } }).catch(() => null)) as { teamId?: string } | null;
-    const result = await this.runtime
+    // The team and account bound the build's slots at the router; without them the build does not start (fail closed).
+    const owner = (await this.prisma.project
+      .findUnique({
+        where: { id: projectId },
+        select: { teamId: true, team: { select: { members: { where: { role: 'OWNER' }, orderBy: { createdAt: 'asc' }, take: 1, select: { userId: true } } } } },
+      })
+      .catch(() => null)) as { teamId?: string; team?: { members?: Array<{ userId: string }> } } | null;
+    const result = !owner?.teamId
+      ? { status: 'FAILED' as const, log: 'The build could not be started; deploy again in a minute.' }
+      : await this.runtime
       .build({
         projectId,
-        ownerId: owner?.teamId,
+        ownerId: owner.teamId,
+        accountId: owner.team?.members?.[0]?.userId,
         functionId: fn.id,
         slug,
         versionId: version.id,

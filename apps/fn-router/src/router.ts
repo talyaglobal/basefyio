@@ -92,7 +92,7 @@ export function createRouter(opts: RouterOptions): http.Server {
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers)) {
       const lk = k.toLowerCase();
-      if (HOP.has(lk) || lk === 'x-bf-signature' || lk === 'x-bf-body-sha256' || lk === 'x-bf-runtime-token' || lk === 'x-bf-owner') continue;
+      if (HOP.has(lk) || lk === 'x-bf-signature' || lk === 'x-bf-body-sha256' || lk === 'x-bf-runtime-token' || lk === 'x-bf-owner' || lk === 'x-bf-account') continue;
       if (typeof v === 'string') headers[lk] = v;
       else if (Array.isArray(v)) headers[lk] = v.join(', ');
     }
@@ -228,7 +228,7 @@ export function createRouter(opts: RouterOptions): http.Server {
         const wall = Number(req.headers['x-bf-wall-clock-ms']);
         let t;
         try {
-          t = await driver.target(m[1], ownerOf(req));
+          t = await driver.target(m[1], ownerOf(req), accountOf(req));
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
           if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's functions use all of its sandboxes; try again shortly.");
@@ -251,7 +251,7 @@ export function createRouter(opts: RouterOptions): http.Server {
         if (!SAFE_ID.test(project)) return relay(res, 400, 'bad_request', 'x-bf-project is required.');
         let t;
         try {
-          t = await driver.buildTarget(project, ownerOf(req));
+          t = await driver.buildTarget(project, ownerOf(req), accountOf(req));
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project, message: (err as Error)?.message });
           if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's builds use all of its build slots; try again shortly.");
@@ -268,11 +268,11 @@ export function createRouter(opts: RouterOptions): http.Server {
         if (!SAFE_ID.test(m[1]) || !SAFE_ID.test(m[2])) return relay(res, 400, 'bad_request', 'Invalid project or function.');
         let t;
         try {
-          t = await driver.target(m[1], ownerOf(req));
+          t = await driver.target(m[1], ownerOf(req), accountOf(req));
           // The load carries the function's secrets: only to a runtime that proves it serves this project (N9).
           if (driver.verify && !(await driver.verify(m[1], t))) {
             driver.touch(m[1]);
-            t = await driver.target(m[1], ownerOf(req));
+            t = await driver.target(m[1], ownerOf(req), accountOf(req));
             if (!(await driver.verify(m[1], t))) {
               driver.touch(m[1]);
               throw new Error('the runtime does not serve this project');
@@ -310,6 +310,12 @@ export function createRouter(opts: RouterOptions): http.Server {
 /** A refusal because the caller's own team holds its share (MEDIUM-2): 429 for that team, not 503 for all. */
 function teamFull(err: unknown): boolean {
   return err instanceof CapacityError && err.scope === 'team';
+}
+
+/** The team owner's account from the signed x-bf-account header (per-account sandbox cap), or undefined. */
+function accountOf(req: http.IncomingMessage): string | undefined {
+  const v = req.headers['x-bf-account'];
+  return typeof v === 'string' && SAFE_ID.test(v) ? v : undefined;
 }
 
 /** The project's team from the signed x-bf-owner header (the driver caps sandboxes per team), or undefined. */

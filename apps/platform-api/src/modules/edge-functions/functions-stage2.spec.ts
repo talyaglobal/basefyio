@@ -578,6 +578,53 @@ describe('source review 2026-12-15 (hardening 2)', () => {
     expect(out['x-forwarded-host']).toBeUndefined();
   });
 
+  it('pool fill: without the plan feature a call never reaches the runtime, a scheduled run neither', async () => {
+    const prisma = fakePrisma({ planFeatures: {} });
+    prisma.edgeFunction.rows.push({ id: 'fn-a', projectId: 'proj-a', slug: 'hello', deletedAt: null, enabled: true, activeVersionId: 'v1', authMode: 'public' });
+    const { config, flags } = gateDeps();
+    const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+    const runtime = { kind: 'router', available: () => true, build: jest.fn(), load: jest.fn(), invoke: jest.fn(async () => new Response('ok')) };
+    const svc = new FunctionsGatewayService(prisma, { get: () => undefined } as any, gates, {} as any, { forProject: async () => PLAN_FUNCTION_LIMITS.pro } as any, {} as any, runtime as any);
+    const { res, headers, body } = fakeRes();
+    await svc.handle({ method: 'GET', url: '/functions/v1/hello', headers: { 'x-bf-project': 'proj-a', host: 'api.example.test' } }, res, 'hello', '');
+    expect(res.statusCode).toBe(403);
+    expect(headers['sb-error-code']).toBe('FUNCTIONS_DISABLED');
+    expect(body()).toContain('plan');
+    expect((await svc.invokeScheduled('proj-a', 'fn-a', null)).status).toBe('skipped');
+    expect(runtime.invoke).not.toHaveBeenCalled();
+    expect(runtime.load).not.toHaveBeenCalled();
+  });
+
+  it("pool fill: calls, loads and builds name the team's account for the router's per-account cap, signed", async () => {
+    const seen: any[] = [];
+    const rt = new RouterFunctionRuntime({ url: 'http://router', key: KEY, fetchImpl: (async (_u: string, init: any) => (seen.push(init), new Response('{}'))) as any });
+    await rt.invoke({ projectId: 'p1', slug: 's', subpath: '', search: '', method: 'GET', headers: {}, body: null, wallClockMs: 1000, ownerId: 'team-1', accountId: 'user-1' } as any);
+    await rt.load({ projectId: 'p1', slug: 's', versionId: 'v', envDigest: 'd', bundle: Buffer.from('x'), bundleSha256: 'h', env: {}, limits: {} as any, ownerId: 'team-1', accountId: 'user-1' });
+    await rt.build({ projectId: 'p1', functionId: 'f', slug: 's', versionId: 'v', versionNumber: 1, sourceSha256: 'x', entrypoint: 'index.ts', source: Buffer.from('x'), ownerId: 'team-1', accountId: 'user-1' } as any);
+    for (const init of seen) expect(init.headers['x-bf-account']).toBe('user-1');
+    expect(verifyRequest(KEY, 'GET', '/v1/invoke/p1/s', { ...seen[0].headers, 'x-bf-account': 'user-2' }).ok).toBe(false);
+  });
+
+  it('the gateway reads the account (first team owner) with the project', async () => {
+    const prisma = { project: { findUnique: jest.fn(async () => ({ id: 'proj-a', teamId: 'team-a', team: { members: [{ userId: 'owner-a' }] } })) }, projectFunctionSecret: { findMany: jest.fn(async () => []) } };
+    const svc = new FunctionsGatewayService(prisma as any, { get: () => undefined } as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const { project } = await (svc as any).projectState('proj-a');
+    expect(project.accountId).toBe('owner-a');
+    expect((prisma.project.findUnique.mock.calls[0] as any)[0].select.team.select.members.where).toEqual({ role: 'OWNER' });
+  });
+
+  it('LOW: reload counters of quiet functions are pruned, never cleared wholesale (the limit holds)', async () => {
+    const svc = gw();
+    (svc as any).runtime = { invoke: jest.fn(async () => new Response('{"code":"need_bundle"}', { status: 409, headers: { 'x-bf-relay-error': 'true' } })) };
+    const load = jest.fn(async () => undefined);
+    for (let i = 0; i < 6; i++) await (svc as any).callWithLoad({}, load, 'hot');
+    const old = Date.now() - 120_000;
+    for (let i = 0; i < 1200; i++) (svc as any).reloads.set(`cold-${i}`, [old]);
+    await (svc as any).callWithLoad({}, load, 'new');
+    expect((svc as any).reloads.size).toBeLessThan(10);
+    await expect((svc as any).callWithLoad({}, load, 'hot')).rejects.toMatchObject({ status: 503 });
+  });
+
   it("LOW-4: the plan's response cap holds: a declared size past it is refused, a stream past it is cut", async () => {
     const { res } = fakeRes();
     await expect((gw() as any).writeResponse(res, new Response('x'.repeat(2048), { headers: { 'content-length': '2048' } }), true, 1024)).rejects.toMatchObject({ code: 'response_too_large' });

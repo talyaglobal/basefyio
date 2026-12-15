@@ -100,6 +100,8 @@ interface ProjectRow {
   supabaseCompat: boolean;
   modules: unknown;
   teamId?: string;
+  /** The team's first owner (the account), for the router's per-account cap. */
+  accountId?: string;
 }
 
 
@@ -421,6 +423,7 @@ export class FunctionsGatewayService {
             wallClockMs: a.limits.wallClockMs,
             signal: abort.signal,
             ownerId: project.teamId,
+            accountId: project.accountId,
           },
           () => this.load(a.projectId, a.fn, versionId, envDigest, project, secrets, allow, a.limits),
           `${a.projectId}/${a.fn.slug}`,
@@ -463,7 +466,8 @@ export class FunctionsGatewayService {
     }
     recent.push(now);
     this.reloads.set(fnKey, recent);
-    if (this.reloads.size > 5000) this.reloads.clear();
+    // Forget functions with no reload in the last minute (never a wholesale clear, which would reset the limit).
+    if (this.reloads.size > 1000) for (const [k, ts] of this.reloads) if (!ts.some((t) => now - t < 60_000)) this.reloads.delete(k);
   }
 
   /**
@@ -535,6 +539,7 @@ export class FunctionsGatewayService {
           wallClockMs: limits.wallClockMs,
           signal: abort.signal,
           ownerId: project.teamId,
+            accountId: project.accountId,
         },
         () => this.load(projectId, fn, versionId, envDigest, project, secrets, allow, limits),
         `${projectId}/${fn.slug}`,
@@ -655,8 +660,17 @@ export class FunctionsGatewayService {
     if (hit && Date.now() - hit.at < 5_000) return hit;
     const project = (await this.prisma.project.findUnique({
       where: { id: projectId },
-      select: { id: true, anonKey: true, serviceKey: true, supabaseCompat: true, modules: true, teamId: true },
-    })) as ProjectRow | null;
+      select: {
+        id: true,
+        anonKey: true,
+        serviceKey: true,
+        supabaseCompat: true,
+        modules: true,
+        teamId: true,
+        team: { select: { members: { where: { role: 'OWNER' }, orderBy: { createdAt: 'asc' }, take: 1, select: { userId: true } } } },
+      },
+    })) as (ProjectRow & { team?: { members?: Array<{ userId: string }> } }) | null;
+    if (project) project.accountId = project.team?.members?.[0]?.userId;
     if (!project) throw new RelayError(404, 'function_not_found', 'No function with this name.');
     const secrets = (await this.prisma.projectFunctionSecret.findMany({
       where: { projectId },
@@ -717,6 +731,7 @@ export class FunctionsGatewayService {
       env,
       limits: { wallClockMs: limits.wallClockMs, cpuMs: limits.cpuMs, memoryMb: limits.memoryMb, concurrency: limits.concurrency },
       ownerId: project.teamId,
+            accountId: project.accountId,
     });
     if (!out.ok) {
       if (out.status === 429 && out.code === 'team_capacity') throw new RelayError(429, 'team_capacity', "This team's functions use all of their sandboxes; try again shortly.");

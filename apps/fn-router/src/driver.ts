@@ -17,9 +17,9 @@ export interface Target {
 export interface RuntimeDriver {
   readonly kind: 'static' | 'kubernetes';
   /** The runtime that loads and runs this project's functions; created on demand by the kubernetes driver. */
-  target(project: string, owner?: string): Promise<Target>;
+  target(project: string, owner?: string, account?: string): Promise<Target>;
   /** A runtime for one build; `release` ends it (the kubernetes driver deletes the build pod). */
-  buildTarget(project: string, owner?: string): Promise<Target & { release(): Promise<void> }>;
+  buildTarget(project: string, owner?: string, account?: string): Promise<Target & { release(): Promise<void> }>;
   /** The project's functions are unloaded (all of them, e.g. on project delete). Returns false when nothing ran. */
   unload(project: string): Promise<Target | null>;
   /** A call for the project ended (idle bookkeeping). Called once after every `target`. */

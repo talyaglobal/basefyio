@@ -97,6 +97,19 @@ Deno.test({ name: "HIGH-1: a function cannot send control headers or pass for a 
   assertEquals(nb.headers.get("x-bf-relay-proof"), want);
 } });
 
+Deno.test({ name: "a gzip answer of a function reaches the client decoded, without a stale content-encoding", ...opts, fn: async () => {
+  const v = await deploy(s, P, "gz", `export default { async fetch() {
+    const raw = new Blob([new TextEncoder().encode("compressed hello ".repeat(50))]).stream().pipeThrough(new CompressionStream("gzip"));
+    const bytes = new Uint8Array(await new Response(raw).arrayBuffer());
+    return new Response(bytes, { headers: { "content-encoding": "gzip", "content-length": String(bytes.length), "content-type": "text/plain" } });
+  } };`);
+  const r = await invoke(s, P, "gz", v, { method: "GET" });
+  assertEquals(r.status, 200);
+  assertEquals(r.headers.get("content-encoding"), null);
+  const text = await r.text();
+  assertEquals(text, "compressed hello ".repeat(50));
+} });
+
 Deno.test({ name: "the Deno.serve contract shape works", ...opts, fn: async () => {
   const v = await deploy(s, P, "served", `Deno.serve((req) => new Response("served " + req.method));`);
   const r = await invoke(s, P, "served", v, { method: "PUT" });
@@ -387,7 +400,10 @@ Deno.test({ name: "F6: a function that fills its scratch space past the cap is s
     await Deno.writeFile("big.bin", new Uint8Array(3 * 1024 * 1024));
     return new Response(had);
   } };`);
-  assertEquals(await (await invoke(s, P, "filler", v, { method: "GET" })).text(), "no");
+  const first = await invoke(s, P, "filler", v, { method: "GET" });
+  // The active-scratch check may already stop it during this first call (502); either way no file may survive.
+  if (first.status === 502) await first.body?.cancel();
+  else assertEquals(await first.text(), "no");
   // Stopped within the idle check pace (5 s); a slow CI runner gets a few more seconds before this fails.
   await new Promise((r) => setTimeout(r, 6500));
   let again = await invoke(s, P, "filler", v, { method: "GET" });

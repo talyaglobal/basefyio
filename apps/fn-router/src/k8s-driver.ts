@@ -85,6 +85,15 @@ export interface K8sDriverOptions {
   fairIdleMs?: number;
   /** How long a new sandbox may wait for room before it is refused (bounded queue, MEDIUM-2). Default 0. */
   capacityWaitMs?: number;
+  /**
+   * At most this many distinct teams hold sandboxes at once: a team without one gets a slot only by an idle pod of a
+   * single-pod team, else it is refused (pool fill by many small teams). Default unlimited.
+   */
+  maxTeams?: number;
+  /** At most this many sandboxes across all teams of one account (the team owner). Default unlimited. */
+  maxPodsPerAccount?: number;
+  /** At most this many build pods across all teams of one account. Default unlimited. */
+  maxBuildsPerAccount?: number;
   /** A pod must be idle this long before it may be evicted for another project (covers calls on other replicas). */
   evictIdleMs?: number;
   readyTimeoutMs?: number;
@@ -140,6 +149,7 @@ export function podManifest(
   o: Pick<K8sDriverOptions, 'namespace' | 'image' | 'runtimeClassName' | 'nodeSelector' | 'tolerations' | 'imagePullSecrets' | 'env' | 'logSinkUrl'> & {
     hostAliases?: Array<{ ip: string; hostnames: string[] }>;
     owner?: string;
+    account?: string;
   },
   role: 'sandbox' | 'build',
   name: string,
@@ -168,6 +178,7 @@ export function podManifest(
         'basefyio.com/project-hash': short(project, 40),
         'basefyio.com/image-hash': short(o.image, 12),
         'basefyio.com/owner-hash': o.owner ? short(o.owner, 40) : 'none',
+        'basefyio.com/account-hash': o.account ? short(o.account, 40) : 'none',
       },
       annotations: { [PROJECT_ANNOTATION]: project, [LAST_USED]: new Date().toISOString() },
     },
@@ -287,10 +298,10 @@ export class KubernetesDriver implements RuntimeDriver {
     return `fn-p-${short(project, 24)}-${this.imageHash.slice(0, 8)}`;
   }
 
-  async target(project: string, owner?: string): Promise<Target> {
+  async target(project: string, owner?: string, account?: string): Promise<Target> {
     this.inflight.set(project, (this.inflight.get(project) ?? 0) + 1);
     try {
-      const t = await this.ensure(project, owner);
+      const t = await this.ensure(project, owner, account);
       this.used(project);
       return t;
     } catch (err) {
@@ -328,17 +339,38 @@ export class KubernetesDriver implements RuntimeDriver {
     this.cache.delete(project);
   }
 
-  async buildTarget(project: string, owner?: string) {
-    const name = `fn-b-${short(project, 16)}-${randomBytes(4).toString('hex')}`;
+  async buildTarget(project: string, owner?: string, account?: string) {
     const token = projectRuntimeToken(this.o.master, project);
     const builds = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=build')}`)) as { items: Pod[] };
     const running = (builds.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
-    if (owner && running.filter((p) => p.metadata.labels?.['basefyio.com/owner-hash'] === short(owner, 40)).length >= (this.o.maxBuildsPerOwner ?? 2)) {
-      throw new CapacityError('build capacity of this team reached', 'team');
+    if (account && this.o.maxBuildsPerAccount && running.filter((p) => p.metadata.labels?.['basefyio.com/account-hash'] === short(account, 40)).length >= this.o.maxBuildsPerAccount) {
+      throw new CapacityError('build capacity of this account reached', 'team');
     }
     if (running.length >= (this.o.maxBuilds ?? 10)) throw new CapacityError('build capacity reached', 'global');
-    const pod = podManifest({ ...this.o, owner, hostAliases: await this.hostAliases() }, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
-    await this.create(pod, project);
+    const manifest = async (name: string) => podManifest({ ...this.o, owner, account, hostAliases: await this.hostAliases() }, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
+    let name = '';
+    if (owner) {
+      // A team's builds take named slots (fn-b-<team>-0, -1 ...): Kubernetes refuses a second pod of the same name, so
+      // the per-team cap holds across router replicas without a check-then-create race (MEDIUM-2).
+      const slots = Math.max(1, this.o.maxBuildsPerOwner ?? 2);
+      for (let i = 0; i < slots && !name; i++) {
+        const slot = `fn-b-${short(owner, 16)}-${i}`;
+        try {
+          await this.create(await manifest(slot), project);
+          name = slot;
+        } catch (err) {
+          if (!(err instanceof KubeError && err.status === 409)) throw err;
+          // A slot held by a finished or stale pod is freed for the next build.
+          const held = await this.getPod(slot).catch(() => null);
+          const stale = held && (finished(held) || Date.now() - (Date.parse(held.metadata.creationTimestamp ?? '') || Date.now()) > (this.o.buildMaxAgeMs ?? 15 * 60_000));
+          if (stale) await this.deletePod(slot).catch(() => {});
+        }
+      }
+      if (!name) throw new CapacityError('build capacity of this team reached', 'team');
+    } else {
+      name = `fn-b-${short(project, 16)}-${randomBytes(4).toString('hex')}`;
+      await this.create(await manifest(name), project);
+    }
     const release = async () => {
       await this.deletePod(name);
     };
@@ -427,17 +459,17 @@ export class KubernetesDriver implements RuntimeDriver {
     return Math.max(annotated, created, this.lastUsed.get(project) ?? 0);
   }
 
-  private async ensure(project: string, owner?: string): Promise<Target> {
+  private async ensure(project: string, owner?: string, account?: string): Promise<Target> {
     const cached = this.cache.get(project);
     if (cached && Date.now() - cached.checkedAt < 30_000) return cached.target;
     const pending = this.creating.get(project);
     if (pending) return pending;
-    const p = this.locate(project, owner).finally(() => this.creating.delete(project));
+    const p = this.locate(project, owner, account).finally(() => this.creating.delete(project));
     this.creating.set(project, p);
     return p;
   }
 
-  private async locate(project: string, owner?: string): Promise<Target> {
+  private async locate(project: string, owner?: string, account?: string): Promise<Target> {
     const name = this.sandboxName(project);
     const token = projectRuntimeToken(this.o.master, project);
     let pod = await this.getPod(name);
@@ -452,10 +484,13 @@ export class KubernetesDriver implements RuntimeDriver {
       for (;;) {
         try {
           await this.ownerRoom(project, owner);
+          await this.accountRoom(project, account);
+          await this.teamRoom(project, owner);
           await this.makeRoom(project, false, owner);
           break;
         } catch (err) {
-          if (!(err instanceof CapacityError) || Date.now() + 1_000 > deadline) {
+          // A team or account at its own share does not wait: only its own calls can free room (INFO).
+          if (!(err instanceof CapacityError) || err.scope === 'team' || Date.now() + 1_000 > deadline) {
             if (err instanceof CapacityError) this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'refused', scope: err.scope, owner: owner ? short(owner, 40) : 'none' });
             throw err;
           }
@@ -463,7 +498,7 @@ export class KubernetesDriver implements RuntimeDriver {
         }
       }
       try {
-        await this.create(podManifest({ ...this.o, owner, hostAliases: await this.hostAliases() }, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX), project);
+        await this.create(podManifest({ ...this.o, owner, account, hostAliases: await this.hostAliases() }, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX), project);
         this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'created', pod: name });
       } catch (err) {
         if (!(err instanceof KubeError && err.status === 409)) throw err; // another replica created it
@@ -508,6 +543,57 @@ export class KubernetesDriver implements RuntimeDriver {
     this.cache.delete(victim.project);
     await this.deletePod(victim.p.metadata.name);
     this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason: 'owner-cap', pod: victim.p.metadata.name });
+  }
+
+  /** An account (the owner of the team) holds at most maxPodsPerAccount sandboxes across its teams. */
+  private async accountRoom(project: string, account: string | undefined) {
+    const cap = this.o.maxPodsPerAccount;
+    if (!account || !cap) return;
+    const sel = `basefyio.com/role=sandbox,basefyio.com/account-hash=${short(account, 40)}`;
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent(sel)}`)) as { items: Pod[] };
+    const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
+    if (live.length < cap) return;
+    const now = Date.now();
+    const victim = live
+      .map((p) => ({ p, project: p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '' }))
+      .filter((c) => c.project !== project && !(this.inflight.get(c.project) ?? 0))
+      .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
+      .filter((c) => now - c.seen >= (this.o.evictIdleMs ?? 60_000))
+      .sort((a, b) => a.seen - b.seen)[0];
+    if (!victim) throw new CapacityError('sandbox capacity of this account reached', 'team');
+    this.cache.delete(victim.project);
+    await this.deletePod(victim.p.metadata.name);
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason: 'account-cap', pod: victim.p.metadata.name });
+  }
+
+  /**
+   * At most maxTeams distinct teams hold sandboxes. A team without one takes a slot only from an idle single-pod team;
+   * otherwise the platform is full for new teams (pool fill by many small teams).
+   */
+  private async teamRoom(project: string, owner: string | undefined) {
+    const max = this.o.maxTeams;
+    if (!max) return;
+    const mine = owner ? short(owner, 40) : 'none';
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=sandbox')}`)) as { items: Pod[] };
+    const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
+    const held = new Map<string, Pod[]>();
+    for (const p of live) {
+      const o = p.metadata.labels?.['basefyio.com/owner-hash'] ?? 'none';
+      held.set(o, [...(held.get(o) ?? []), p]);
+    }
+    if (held.has(mine) || held.size < max) return;
+    const now = Date.now();
+    const victim = [...held.values()]
+      .filter((ps) => ps.length === 1)
+      .map((ps) => ({ p: ps[0], project: ps[0].metadata.annotations?.[PROJECT_ANNOTATION] ?? '' }))
+      .filter((c) => c.project !== project && !(this.inflight.get(c.project) ?? 0))
+      .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
+      .filter((c) => now - c.seen >= (this.o.evictIdleMs ?? 60_000))
+      .sort((a, b) => a.seen - b.seen)[0];
+    if (!victim) throw new CapacityError('sandbox capacity reached (teams)', 'global');
+    this.cache.delete(victim.project);
+    await this.deletePod(victim.p.metadata.name);
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason: 'team-slots', pod: victim.p.metadata.name });
   }
 
   /** The pod's /etc/hosts entries for the service names it must reach (it has no DNS). */
@@ -564,7 +650,8 @@ export class KubernetesDriver implements RuntimeDriver {
       victim = live
         .map((p) => ({ p, project: p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '', owner: p.metadata.labels?.['basefyio.com/owner-hash'] ?? 'none' }))
         .filter((c) => c.project !== project && c.owner !== mine && (held.get(c.owner) ?? 0) > fair && !(this.inflight.get(c.project) ?? 0))
-        .map((c) => ({ ...c, used: this.lastUse(c.p, c.project) }))
+        // The other replica's "in use until" counts (like the idle path): a pod in a call there is never quiet.
+        .map((c) => ({ ...c, used: this.lastSeen(c.p, c.project) }))
         .filter((c) => now - c.used >= quiet)
         .sort((a, b) => (held.get(b.owner) ?? 0) - (held.get(a.owner) ?? 0) || a.used - b.used)[0];
       reason = 'fair-share';
@@ -576,14 +663,6 @@ export class KubernetesDriver implements RuntimeDriver {
     this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason, pod: victim.p.metadata.name });
   }
 
-  /** The last call on the pod as far as any replica knows (another replica's annotation is last use + maxCallMs). */
-  private lastUse(p: Pod, project: string): number {
-    const raw = p.metadata.annotations?.[LAST_USED] ?? '';
-    const mine = raw !== '' && raw === this.annotatedUntil.get(project);
-    const annotated = mine ? 0 : (Date.parse(raw) || 0) - (this.o.maxCallMs ?? 160_000);
-    const created = Date.parse(p.metadata.creationTimestamp ?? '') || 0;
-    return Math.max(annotated, created, this.lastUsed.get(project) ?? 0);
-  }
 
   private async projectPods(project: string, role: 'sandbox' | 'build'): Promise<Pod[]> {
     const sel = `basefyio.com/role=${role},basefyio.com/project-hash=${short(project, 40)}`;

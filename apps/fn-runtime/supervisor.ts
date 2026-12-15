@@ -145,6 +145,9 @@ function relay(status: number, code: string, message: string): Response {
  * Response headers a function may not send (HIGH-1): hop-by-hop ones, and every control header (`x-bf-*`, and
  * the client relay markers) so that function code can never pass for a relay answer of the runtime or router.
  */
+/** Content encodings Deno's fetch decodes on the way in (checked against Deno 2.9: deflate and zstd pass as they are). */
+const DECODED_ENCODINGS = new Set(["gzip", "x-gzip", "br"]);
+
 export function functionHeaderRefused(name: string): boolean {
   const k = name.toLowerCase();
   return HOP.has(k) || k.startsWith("x-bf-") || k === "x-relay-error" || k === "sb-error-code";
@@ -756,6 +759,8 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
 
   const out = new Headers();
   for (const [k, v] of res.headers) if (!functionHeaderRefused(k)) out.append(k, v);
+  // fetch has already decoded a gzip or brotli body: the header no longer describes it (content-length is dropped too).
+  if (DECODED_ENCODINGS.has((res.headers.get("content-encoding") ?? "").trim().toLowerCase())) out.delete("content-encoding");
   if (cold) out.set("x-bf-cold-start", "1");
   out.set("x-bf-invocation-id", id);
   if (!res.body) {
