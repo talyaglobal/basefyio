@@ -79,6 +79,7 @@ interface ProjectRow {
   serviceKey: string | null;
   supabaseCompat: boolean;
   modules: unknown;
+  teamId?: string;
 }
 
 
@@ -395,6 +396,7 @@ export class FunctionsGatewayService {
             body: a.body,
             wallClockMs: a.limits.wallClockMs,
             signal: abort.signal,
+            ownerId: project.teamId,
           },
           () => this.load(a.projectId, a.fn, versionId, envDigest, project, secrets, allow, a.limits),
         );
@@ -491,6 +493,7 @@ export class FunctionsGatewayService {
           body: body.length > limits.maxBodyBytes ? null : body,
           wallClockMs: limits.wallClockMs,
           signal: abort.signal,
+          ownerId: project.teamId,
         },
         () => this.load(projectId, fn, versionId, envDigest, project, secrets, allow, limits),
       );
@@ -585,7 +588,7 @@ export class FunctionsGatewayService {
     if (hit && Date.now() - hit.at < 5_000) return hit;
     const project = (await this.prisma.project.findUnique({
       where: { id: projectId },
-      select: { id: true, anonKey: true, serviceKey: true, supabaseCompat: true, modules: true },
+      select: { id: true, anonKey: true, serviceKey: true, supabaseCompat: true, modules: true, teamId: true },
     })) as ProjectRow | null;
     if (!project) throw new RelayError(404, 'function_not_found', 'No function with this name.');
     const secrets = (await this.prisma.projectFunctionSecret.findMany({
@@ -646,6 +649,7 @@ export class FunctionsGatewayService {
       bundleSha256: version.bundleSha256,
       env,
       limits: { wallClockMs: limits.wallClockMs, cpuMs: limits.cpuMs, memoryMb: limits.memoryMb, concurrency: limits.concurrency },
+      ownerId: project.teamId,
     });
     if (!out.ok) {
       if (out.status === 502) throw new RelayError(502, 'function_crashed', out.message ?? 'The function failed to start.');

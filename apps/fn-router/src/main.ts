@@ -23,6 +23,8 @@ if (role === 'egress') {
     buildHosts: list(process.env.FN_BUILD_HOSTS).length ? list(process.env.FN_BUILD_HOSTS) : DEFAULT_BUILD_HOSTS,
     maxConnectionsPerProject: Number(process.env.FN_EGRESS_MAX_CONNECTIONS ?? 64),
     testPublicAddresses: testPublic,
+    // The cluster's own public node and load-balancer addresses (M2), plus the built-in private ranges.
+    denyCidrs: list(process.env.FN_EGRESS_DENY_CIDRS),
     allowedPorts: list(process.env.FN_EGRESS_TEST_PORTS).length ? [80, 443, ...list(process.env.FN_EGRESS_TEST_PORTS).map(Number)] : undefined,
   });
   port = Number(process.env.PORT ?? 3128);
@@ -61,6 +63,7 @@ if (role === 'egress') {
           idleMs: Number(process.env.FN_K8S_IDLE_MS ?? 10 * 60_000),
           maxPods: Number(process.env.FN_K8S_MAX_PODS ?? 200),
           maxBuilds: Number(process.env.FN_K8S_MAX_BUILDS ?? 10),
+          maxPodsPerOwner: Number(process.env.FN_K8S_MAX_PODS_PER_TEAM ?? 5),
           evictIdleMs: Number(process.env.FN_K8S_EVICT_IDLE_MS ?? 60_000),
         })
       : undefined;

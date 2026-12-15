@@ -79,7 +79,7 @@ export function createRouter(opts: RouterOptions): http.Server {
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers)) {
       const lk = k.toLowerCase();
-      if (HOP.has(lk) || lk === 'x-bf-signature' || lk === 'x-bf-body-sha256' || lk === 'x-bf-runtime-token') continue;
+      if (HOP.has(lk) || lk === 'x-bf-signature' || lk === 'x-bf-body-sha256' || lk === 'x-bf-runtime-token' || lk === 'x-bf-owner') continue;
       if (typeof v === 'string') headers[lk] = v;
       else if (Array.isArray(v)) headers[lk] = v.join(', ');
     }
@@ -197,7 +197,7 @@ export function createRouter(opts: RouterOptions): http.Server {
         const wall = Number(req.headers['x-bf-wall-clock-ms']);
         let t;
         try {
-          t = await driver.target(m[1]);
+          t = await driver.target(m[1], ownerOf(req));
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
           return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
@@ -235,11 +235,11 @@ export function createRouter(opts: RouterOptions): http.Server {
         if (!SAFE_ID.test(m[1]) || !SAFE_ID.test(m[2])) return relay(res, 400, 'bad_request', 'Invalid project or function.');
         let t;
         try {
-          t = await driver.target(m[1]);
+          t = await driver.target(m[1], ownerOf(req));
           // The load carries the function's secrets: only to a runtime that proves it serves this project (N9).
           if (driver.verify && !(await driver.verify(m[1], t))) {
             driver.touch(m[1]);
-            t = await driver.target(m[1]);
+            t = await driver.target(m[1], ownerOf(req));
             if (!(await driver.verify(m[1], t))) {
               driver.touch(m[1]);
               throw new Error('the runtime does not serve this project');
@@ -271,6 +271,12 @@ export function createRouter(opts: RouterOptions): http.Server {
       return relay(res, 500, 'router_error', 'The function router failed.');
     }
   });
+}
+
+/** The project's team from the signed x-bf-owner header (the driver caps sandboxes per team), or undefined. */
+function ownerOf(req: http.IncomingMessage): string | undefined {
+  const v = req.headers['x-bf-owner'];
+  return typeof v === 'string' && SAFE_ID.test(v) ? v : undefined;
 }
 
 /** Constant-time comparison of the runtime token. */

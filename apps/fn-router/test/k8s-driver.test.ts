@@ -450,3 +450,47 @@ test('N9: a pod that serves another project fails the check the router makes bef
   assert.equal(await d.verify('proj-n9b', { base: a.base, token: projectRuntimeToken(MASTER, 'proj-n9b') }), false);
   await d.close();
 });
+
+test('L2: the identity check is a challenge; the token never goes to the pod, and an impostor fails it', async () => {
+  const seen: http.IncomingHttpHeaders[] = [];
+  const impostor = http.createServer((req, res) => {
+    seen.push(req.headers);
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ project: 'proj-l2', proof: 'f'.repeat(64) }));
+  });
+  await new Promise<void>((r) => impostor.listen(0, '127.0.0.1', r));
+  const d = new KubernetesDriver({ apiUrl, token: () => 'sa-token', namespace: NS, image: 'i', master: MASTER, logSinkUrl: 'http://127.0.0.1:1', runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0, log: () => undefined });
+  const token = projectRuntimeToken(MASTER, 'proj-l2');
+  assert.equal(await d.verify('proj-l2', { base: `http://127.0.0.1:${(impostor.address() as AddressInfo).port}`, token }), false);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]['x-bf-runtime-token'], undefined);
+  assert.ok(!JSON.stringify(seen[0]).includes(token));
+  assert.match(String(seen[0]['x-bf-challenge']), /^[A-Za-z0-9_-]{16,}$/);
+  impostor.close();
+  await d.close();
+});
+
+test('N4: a team at its sandbox cap gives up its own idle sandbox; other teams keep theirs', { skip: !hasDeno }, async () => {
+  for (const n of [...pods.keys()]) stopPod(n);
+  const d = new KubernetesDriver({
+    apiUrl, token: () => 'sa-token', namespace: NS, image: 'fn-runtime:test-1', master: MASTER, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
+    runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0, maxPodsPerOwner: 1, evictIdleMs: 0,
+    podUrl: (p) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`, log: () => undefined,
+  });
+  await d.target('proj-t1a', 'team-1');
+  d.touch('proj-t1a');
+  await d.target('proj-t2a', 'team-2');
+  d.touch('proj-t2a');
+  await d.target('proj-t1b', 'team-1');
+  d.touch('proj-t1b');
+  assert.deepEqual(role('sandbox').map((p) => p.metadata.annotations!['basefyio.com/project']).sort(), ['proj-t1b', 'proj-t2a']);
+  // A team whose only sandbox is busy is refused rather than evicting anyone else.
+  await d.target('proj-t2a', 'team-2'); // in flight
+  const strict = new KubernetesDriver({
+    apiUrl, token: () => 'sa-token', namespace: NS, image: 'fn-runtime:test-1', master: MASTER, logSinkUrl: 'http://127.0.0.1:1',
+    runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0, maxPodsPerOwner: 1, evictIdleMs: 60 * 60_000, log: () => undefined,
+  });
+  await assert.rejects(strict.target('proj-t2b', 'team-2'), /capacity of this team/);
+  d.touch('proj-t2a');
+  await d.close();
+  await strict.close();
+});

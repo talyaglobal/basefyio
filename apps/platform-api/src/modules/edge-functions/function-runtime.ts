@@ -38,6 +38,8 @@ export interface FunctionLoadRequest {
   bundleSha256: string;
   env: Record<string, string>;
   limits: { wallClockMs: number; cpuMs: number; memoryMb: number; concurrency: number };
+  /** The project's team: the router caps sandboxes per team (N4). */
+  ownerId?: string;
 }
 
 export interface FunctionInvokeRequest {
@@ -52,6 +54,8 @@ export interface FunctionInvokeRequest {
   body: Buffer | null;
   wallClockMs: number;
   signal?: AbortSignal;
+  /** The project's team: the router caps sandboxes per team (N4). */
+  ownerId?: string;
 }
 
 export interface FunctionRuntime {

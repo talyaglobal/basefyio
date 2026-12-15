@@ -28,6 +28,11 @@ export interface EgressOptions {
   idleTimeoutMs?: number;
   /** Test only: addresses treated as public (local upstreams in tests). Never set in production. */
   testPublicAddresses?: string[];
+  /**
+   * Ranges never reached, on top of the built-in public-address rules (M2): the cluster's own public node and load
+   * balancer addresses go here (FN_EGRESS_DENY_CIDRS), so a function cannot hairpin into the platform's ingress.
+   */
+  denyCidrs?: string[];
   /** Ports a function may reach; 80 and 443 unless a test says otherwise. */
   allowedPorts?: number[];
   log?: (line: Record<string, unknown>) => void;
@@ -35,6 +40,35 @@ export interface EgressOptions {
 }
 
 export const DEFAULT_BUILD_HOSTS = ['registry.npmjs.org', 'jsr.io', 'deno.land', 'esm.sh'];
+
+/** Always denied, whatever FN_EGRESS_DENY_CIDRS adds: private, loopback, link-local, CGNAT, this-network, ULA. */
+export const DEFAULT_DENY_CIDRS = [
+  '0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.168.0.0/16',
+  '::/128', '::1/128', 'fc00::/7', 'fe80::/10',
+];
+
+/** A block list of CIDRs (IPv4 or IPv6). Throws on a malformed entry, so a typo stops the proxy at start. */
+export function blockList(cidrs: string[]): net.BlockList {
+  const list = new net.BlockList();
+  for (const raw of cidrs) {
+    const c = raw.trim();
+    if (!c) continue;
+    const [addr, len] = c.split('/');
+    const type = net.isIPv4(addr) ? 'ipv4' : net.isIPv6(addr) ? 'ipv6' : null;
+    const prefix = len === undefined ? (type === 'ipv4' ? 32 : 128) : Number(len);
+    if (!type || !Number.isInteger(prefix) || prefix < 0 || prefix > (type === 'ipv4' ? 32 : 128)) throw new Error(`invalid CIDR in the deny list: ${c}`);
+    list.addSubnet(addr, prefix, type);
+  }
+  return list;
+}
+
+function inList(list: net.BlockList, a: string): boolean {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(a);
+  if (mapped) return list.check(mapped[1], 'ipv4');
+  if (net.isIPv4(a)) return list.check(a, 'ipv4');
+  if (net.isIPv6(a)) return list.check(a, 'ipv6');
+  return true;
+}
 
 type Decision = { ok: true; address: string; port: number; grant: EgressGrant } | { ok: false; status: number; reason: string };
 
@@ -50,7 +84,9 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
   const open = new Map<string, number>();
   const ALLOWED_PORTS = new Set(opts.allowedPorts ?? [80, 443]);
 
-  const publicAddress = (a: string) => isPublicAddress(a) || testPublic.has(a);
+  const defaults = blockList(DEFAULT_DENY_CIDRS);
+  const extra = blockList(opts.denyCidrs ?? []);
+  const publicAddress = (a: string) => !inList(extra, a) && (testPublic.has(a) || (isPublicAddress(a) && !inList(defaults, a)));
 
   function grantOf(header: string | undefined): EgressGrant | null {
     if (!header || !/^basic /i.test(header)) return null;

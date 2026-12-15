@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import net from 'node:net';
 import type { AddressInfo } from 'node:net';
-import { createEgressProxy } from '../src/egress.ts';
+import { blockList, createEgressProxy, DEFAULT_DENY_CIDRS } from '../src/egress.ts';
 import { mintEgressToken } from '../src/fn-wire.ts';
 
 const KEY = 'e'.repeat(32);
@@ -243,4 +243,44 @@ test('per-project connection cap', async () => {
   assert.equal(await open('b'), 200);
   capped.closeAllConnections?.();
   capped.close();
+});
+
+test("M2: the cluster's own public addresses (FN_EGRESS_DENY_CIDRS) are refused like private ones", async () => {
+  const seen: Record<string, unknown>[] = [];
+  const p = createEgressProxy({
+    key: KEY,
+    log: (l) => seen.push(l),
+    denyCidrs: ['5.9.10.0/24', '2a01:4f8:1:2::/64'],
+    resolve: async (host) => {
+      if (host === 'node.example.com') return ['5.9.10.11'];
+      if (host === 'node6.example.com') return ['2a01:4f8:1:2::5'];
+      if (host === 'mapped.example.com') return ['::ffff:5.9.10.12'];
+      throw new Error('NXDOMAIN');
+    },
+  });
+  await new Promise<void>((r) => p.listen(0, '127.0.0.1', r));
+  const port = (p.address() as AddressInfo).port;
+  for (const host of ['node.example.com', 'node6.example.com', 'mapped.example.com']) {
+    const status = await new Promise<number>((resolve, reject) => {
+      const s = net.connect(port, '127.0.0.1');
+      s.on('error', reject);
+      s.write(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\nProxy-Authorization: ${ANY}\r\n\r\n`);
+      s.once('data', (d) => {
+        resolve(Number(d.toString('latin1').split(' ')[1]));
+        s.destroy();
+      });
+    });
+    assert.equal(status, 403, host);
+  }
+  p.close();
+});
+
+test('M2: the deny list parses IPv4 and IPv6 ranges and refuses a malformed entry', () => {
+  const list = blockList([...DEFAULT_DENY_CIDRS, '5.9.10.0/24']);
+  assert.equal(list.check('5.9.10.200', 'ipv4'), true);
+  assert.equal(list.check('5.9.11.1', 'ipv4'), false);
+  assert.equal(list.check('100.64.3.4', 'ipv4'), true);
+  assert.equal(list.check('fd12::1', 'ipv6'), true);
+  assert.throws(() => blockList(['5.9.10.0/33']));
+  assert.throws(() => blockList(['not-an-ip/24']));
 });

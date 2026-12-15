@@ -17,7 +17,7 @@
  * and has no dependencies. Pod names are derived from the project and the image, so several router replicas agree
  * on the same pod; the last use is kept on the pod (annotation) so a replica never reaps a pod another one uses.
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
@@ -68,6 +68,11 @@ export interface K8sDriverOptions {
   idleMs?: number;
   /** At most this many sandbox pods; past it the least recently used idle one is evicted. */
   maxPods?: number;
+  /**
+   * At most this many sandboxes per team (N4): past it, the team's own least recently used idle sandbox makes room,
+   * so a few teams with many warm projects cannot hold every sandbox.
+   */
+  maxPodsPerOwner?: number;
   /** At most this many build pods at once (all replicas); a build past it is refused, never queued into the quota. */
   maxBuilds?: number;
   /** A pod must be idle this long before it may be evicted for another project (covers calls on other replicas). */
@@ -115,6 +120,7 @@ export class KubeError extends Error {
 export function podManifest(
   o: Pick<K8sDriverOptions, 'namespace' | 'image' | 'runtimeClassName' | 'nodeSelector' | 'tolerations' | 'imagePullSecrets' | 'env' | 'logSinkUrl'> & {
     hostAliases?: Array<{ ip: string; hostnames: string[] }>;
+    owner?: string;
   },
   role: 'sandbox' | 'build',
   name: string,
@@ -142,6 +148,7 @@ export function podManifest(
         'basefyio.com/role': role,
         'basefyio.com/project-hash': short(project, 40),
         'basefyio.com/image-hash': short(o.image, 12),
+        'basefyio.com/owner-hash': o.owner ? short(o.owner, 40) : 'none',
       },
       annotations: { [PROJECT_ANNOTATION]: project, [LAST_USED]: new Date().toISOString() },
     },
@@ -261,10 +268,10 @@ export class KubernetesDriver implements RuntimeDriver {
     return `fn-p-${short(project, 24)}-${this.imageHash.slice(0, 8)}`;
   }
 
-  async target(project: string): Promise<Target> {
+  async target(project: string, owner?: string): Promise<Target> {
     this.inflight.set(project, (this.inflight.get(project) ?? 0) + 1);
     try {
-      const t = await this.ensure(project);
+      const t = await this.ensure(project, owner);
       this.used(project);
       return t;
     } catch (err) {
@@ -283,11 +290,15 @@ export class KubernetesDriver implements RuntimeDriver {
    * reused by another project's new pod inside the cache window never receives the body (N9).
    */
   async verify(project: string, t: Target): Promise<boolean> {
+    // Challenge and response: the token itself never goes to a pod that has not proven it holds it (L2).
+    const nonce = randomBytes(24).toString('base64url');
     try {
-      const r = await fetch(`${t.base}/v1/identity`, { headers: { 'x-bf-runtime-token': t.token }, signal: AbortSignal.timeout(5_000) });
-      const j = r.ok ? ((await r.json()) as { project?: string }) : null;
-      if (j?.project === project) return true;
-      await r.body?.cancel().catch(() => {});
+      const r = await fetch(`${t.base}/v1/identity`, { headers: { 'x-bf-challenge': nonce }, signal: AbortSignal.timeout(5_000) });
+      const j = r.ok ? ((await r.json()) as { project?: string; proof?: string }) : null;
+      if (!r.ok) await r.body?.cancel().catch(() => {});
+      const want = createHmac('sha256', t.token).update(`identity.${nonce}`).digest();
+      const got = Buffer.from(typeof j?.proof === 'string' && /^[0-9a-f]{64}$/.test(j.proof) ? j.proof : '', 'hex');
+      if (j?.project === project && got.length === want.length && timingSafeEqual(got, want)) return true;
     } catch { /* unreachable */ }
     this.cache.delete(project);
     return false;
@@ -395,17 +406,17 @@ export class KubernetesDriver implements RuntimeDriver {
     return Math.max(annotated, created, this.lastUsed.get(project) ?? 0);
   }
 
-  private async ensure(project: string): Promise<Target> {
+  private async ensure(project: string, owner?: string): Promise<Target> {
     const cached = this.cache.get(project);
     if (cached && Date.now() - cached.checkedAt < 30_000) return cached.target;
     const pending = this.creating.get(project);
     if (pending) return pending;
-    const p = this.locate(project).finally(() => this.creating.delete(project));
+    const p = this.locate(project, owner).finally(() => this.creating.delete(project));
     this.creating.set(project, p);
     return p;
   }
 
-  private async locate(project: string): Promise<Target> {
+  private async locate(project: string, owner?: string): Promise<Target> {
     const name = this.sandboxName(project);
     const token = projectRuntimeToken(this.o.master, project);
     let pod = await this.getPod(name);
@@ -415,9 +426,10 @@ export class KubernetesDriver implements RuntimeDriver {
       pod = null;
     }
     if (!pod) {
+      await this.ownerRoom(project, owner);
       await this.makeRoom(project);
       try {
-        await this.create(podManifest({ ...this.o, hostAliases: await this.hostAliases() }, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX), project);
+        await this.create(podManifest({ ...this.o, owner, hostAliases: await this.hostAliases() }, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX), project);
         this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'created', pod: name });
       } catch (err) {
         if (!(err instanceof KubeError && err.status === 409)) throw err; // another replica created it
@@ -441,6 +453,27 @@ export class KubernetesDriver implements RuntimeDriver {
       await this.makeRoom(project, true);
       await this.kube('POST', this.podsPath(), pod);
     }
+  }
+
+  /** Before a new sandbox of a team at its cap: evict that team's least recently used idle sandbox, or refuse. */
+  private async ownerRoom(project: string, owner: string | undefined) {
+    if (!owner) return;
+    const cap = this.o.maxPodsPerOwner ?? 5;
+    const sel = `basefyio.com/role=sandbox,basefyio.com/owner-hash=${short(owner, 40)}`;
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent(sel)}`)) as { items: Pod[] };
+    const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
+    if (live.length < cap) return;
+    const now = Date.now();
+    const victim = live
+      .map((p) => ({ p, project: p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '' }))
+      .filter((c) => c.project !== project && !(this.inflight.get(c.project) ?? 0))
+      .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
+      .filter((c) => now - c.seen >= (this.o.evictIdleMs ?? 60_000))
+      .sort((a, b) => a.seen - b.seen)[0];
+    if (!victim) throw new Error('sandbox capacity of this team reached');
+    this.cache.delete(victim.project);
+    await this.deletePod(victim.p.metadata.name);
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason: 'owner-cap', pod: victim.p.metadata.name });
   }
 
   /** The pod's /etc/hosts entries for the service names it must reach (it has no DNS). */
@@ -476,7 +509,9 @@ export class KubernetesDriver implements RuntimeDriver {
       .filter((c) => c.project !== project && !(this.inflight.get(c.project) ?? 0))
       .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
       .filter((c) => now - c.seen >= minIdle)
-      .sort((a, b) => a.seen - b.seen);
+      // The team holding the most sandboxes gives one up first; then the least recently used.
+      .map((c) => ({ ...c, held: live.filter((p) => p.metadata.labels?.['basefyio.com/owner-hash'] === c.p.metadata.labels?.['basefyio.com/owner-hash']).length }))
+      .sort((a, b) => b.held - a.held || a.seen - b.seen);
     const victim = candidates[0];
     if (!victim) throw new Error('sandbox capacity reached');
     this.cache.delete(victim.project);

@@ -233,6 +233,24 @@ describe('FunctionInvocationsService.ingest', () => {
     expect(insert.find((x: unknown) => typeof x === 'string' && x.startsWith('xxx')).length).toBeLessThan(100_000);
   });
 
+  it('L3: idle CPU between calls is metered as compute, capped per event, and bad values are ignored', async () => {
+    const { prisma, r } = setup();
+    const usage = { recordCompute: jest.fn(async () => undefined) };
+    const { config, flags } = gateDeps();
+    const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+    const svc = new FunctionInvocationsService(prisma, gates, r.redis, usage as any);
+    await svc.ingest({
+      events: [
+        { type: 'idle', project: 'proj-a', slug: 'hello', ts, cpuMs: 300.4 },
+        { type: 'idle', project: 'proj-a', slug: 'hello', ts, cpuMs: 10_000_000 },
+        { type: 'idle', project: 'proj-a', slug: 'hello', ts, cpuMs: -5 },
+        { type: 'idle', project: 'proj-a', slug: 'hello', ts, cpuMs: 'x' },
+        { type: 'idle', project: "bad'id", slug: 'hello', ts, cpuMs: 50 },
+      ],
+    });
+    expect(usage.recordCompute.mock.calls).toEqual([['proj-a', 300], ['proj-a', 60_000]]);
+  });
+
   it('refuses a body that is not an event list', async () => {
     const { svc } = setup();
     await expect(svc.ingest({})).rejects.toThrow(BadRequestException);
@@ -420,5 +438,17 @@ describe('security review 2026-12-15', () => {
     const h = seen[0].headers;
     expect(verifyRequest(KEY, 'GET', '/v1/invoke/p1/s', h).ok).toBe(true);
     expect(verifyRequest(KEY, 'GET', '/v1/invoke/p1/s', { ...h, 'x-bf-wall-clock-ms': '400000' }).ok).toBe(false);
+  });
+
+  it("N4: calls and loads name the project's team for the router's per-team cap, signed", async () => {
+    const seen: any[] = [];
+    const rt = new RouterFunctionRuntime({ url: 'http://router', key: KEY, fetchImpl: (async (_u: string, init: any) => (seen.push(init), new Response('{}'))) as any });
+    await rt.invoke({ projectId: 'p1', slug: 's', subpath: '', search: '', method: 'GET', headers: {}, body: null, wallClockMs: 1000, ownerId: 'team-1' } as any);
+    await rt.load({ projectId: 'p1', slug: 's', versionId: 'v', envDigest: 'd', bundle: Buffer.from('x'), bundleSha256: 'h', env: {}, limits: {} as any, ownerId: 'team-1' });
+    for (const init of seen) expect(init.headers['x-bf-owner']).toBe('team-1');
+    expect(verifyRequest(KEY, 'GET', '/v1/invoke/p1/s', { ...seen[0].headers, 'x-bf-owner': 'team-2' }).ok).toBe(false);
+    // An odd id is not sent at all.
+    await rt.invoke({ projectId: 'p1', slug: 's', subpath: '', search: '', method: 'GET', headers: {}, body: null, wallClockMs: 1000, ownerId: '../x' } as any);
+    expect(seen[2].headers['x-bf-owner']).toBeUndefined();
   });
 });

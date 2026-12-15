@@ -23,6 +23,11 @@ export interface RouterRuntimeOptions {
 export const BREAKER_THRESHOLD = 5;
 export const BREAKER_OPEN_MS = 15_000;
 
+/** The team a call belongs to, for the router's per-team sandbox cap (signed with the other control headers). */
+function ownerHeader(ownerId: string | undefined): Record<string, string> {
+  return ownerId && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(ownerId) ? { 'x-bf-owner': ownerId } : {};
+}
+
 /**
  * The `router` driver: signed HTTP to the function router (apps/fn-router). It holds the HMAC key and, for
  * builds, mints a short-lived egress token that reaches the package registries only.
@@ -120,7 +125,7 @@ export class RouterFunctionRuntime implements FunctionRuntime {
     try {
       res = await this.fetchImpl(`${this.opts.url}${path}`, {
         method: 'PUT',
-        headers: this.signed('PUT', path, body, { 'content-type': 'application/json' }),
+        headers: this.signed('PUT', path, body, { 'content-type': 'application/json', ...ownerHeader(r.ownerId) }),
         body,
         signal: AbortSignal.timeout(30_000),
       });
@@ -147,7 +152,7 @@ export class RouterFunctionRuntime implements FunctionRuntime {
     try {
       const res = await this.fetchImpl(`${this.opts.url}${path}`, {
         method: r.method,
-        headers: this.signed(r.method, path, null, { ...r.headers, 'x-bf-wall-clock-ms': String(r.wallClockMs) }),
+        headers: this.signed(r.method, path, null, { ...r.headers, 'x-bf-wall-clock-ms': String(r.wallClockMs), ...ownerHeader(r.ownerId) }),
         body: r.body && r.method !== 'GET' && r.method !== 'HEAD' ? new Uint8Array(r.body) : undefined,
         redirect: 'manual',
         signal: r.signal,
