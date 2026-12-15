@@ -14,11 +14,16 @@ export interface FunctionBuildRequest {
   versionNumber: number;
   sourceSha256: string;
   entrypoint: string;
+  /** The stored (re-packed) source archive. The router holds no storage credential, so it is sent along. */
+  source: Buffer;
 }
 
 export interface FunctionBuildResult {
   status: 'READY' | 'FAILED';
   log: string;
+  /** The built ESM bundle; the control plane stores it and records its sha256 and size. */
+  bundle?: Buffer;
+  /** Only for drivers that store the bundle themselves (tests). */
   bundleKey?: string;
   bundleSha256?: string;
 }

@@ -9,6 +9,7 @@ import { EdgeFunctionsService } from './edge-functions.service';
 import { EdgeFunctionsCleanupService } from './edge-functions-cleanup.service';
 import { FunctionSecretsService } from './function-secrets.service';
 import { FUNCTION_RUNTIME, NullFunctionRuntime } from './function-runtime';
+import { DeployGuard } from './deploy-guard';
 
 /**
  * Functions, Stage 1: the control plane (functions, versions, artefacts, secrets) behind four gates
@@ -23,6 +24,7 @@ import { FUNCTION_RUNTIME, NullFunctionRuntime } from './function-runtime';
     EdgeFunctionsService,
     EdgeFunctionsCleanupService,
     FunctionSecretsService,
+    DeployGuard,
     // Stage 2 adds the router driver, chosen when EDGE_RUNTIME_URL is set.
     { provide: FUNCTION_RUNTIME, useClass: NullFunctionRuntime },
   ],

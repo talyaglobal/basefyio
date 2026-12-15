@@ -4,10 +4,10 @@ import { BadRequestException, ConflictException, ForbiddenException, HttpExcepti
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { EdgeFunctionsService } from './edge-functions.service';
-import { FUNCTIONS_BUCKET, KEEP_VERSIONS } from './edge-functions.constants';
+import { FUNCTIONS_BUCKET, KEEP_VERSIONS, MAX_BUNDLE_BYTES, MAX_PROJECT_ARTEFACT_BYTES } from './edge-functions.constants';
 import { FunctionRuntime, NullFunctionRuntime, RUNTIME_NOT_AVAILABLE_LOG } from './function-runtime';
 import { HELLO, fakePrisma, gateDeps, paxRecord, tgzOf } from './edge-functions.fakespec';
-import { validateFunctionArchive } from './function-archive';
+import { validateFunctionArchiveSync as validateFunctionArchive } from './function-archive';
 
 function fakeStorage() {
   const objects = new Map<string, number>();
@@ -208,6 +208,89 @@ describe('EdgeFunctionsService', () => {
     });
   });
 
+  describe('R11.2: delete purges versions; a per-project artefact quota', () => {
+    it('deleting a function removes its versions and their artefacts', async () => {
+      const { svc, prisma, storage } = setup({ runtime: READY_RUNTIME });
+      for (let i = 0; i < 3; i++) await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      expect(prisma.edgeFunctionVersion.rows).toHaveLength(3);
+      await expect(svc.remove('proj-a', 'hello', 'owner-a')).resolves.toEqual({ deleted: true, versionsRemoved: 3 });
+      expect(prisma.edgeFunctionVersion.rows).toHaveLength(0);
+      expect([...storage.objects.keys()].filter((k) => k.includes('/proj-a/') || k.startsWith(`${FUNCTIONS_BUCKET}/proj-a/`))).toEqual([]);
+    });
+
+    it('a version whose artefact could not be removed stays, counts, and is purged by the next deploy', async () => {
+      const { svc, prisma, storage } = setup();
+      await svc.deploy('proj-a', 'old', HELLO, {}, 'owner-a');
+      storage.removePlatformObject.mockRejectedValueOnce(new Error('minio down'));
+      await expect(svc.remove('proj-a', 'old', 'owner-a')).resolves.toEqual({ deleted: true, versionsRemoved: 0 });
+      expect(prisma.edgeFunctionVersion.rows).toHaveLength(1);
+      expect(await svc.artefactBytes('proj-a')).toBeGreaterThan(0);
+      await svc.deploy('proj-a', 'new', HELLO, {}, 'owner-a');
+      expect(prisma.edgeFunctionVersion.rows.map((r: any) => r.functionId)).toHaveLength(1);
+    });
+
+    it('refuses a deploy past the quota with 413 and stores nothing', async () => {
+      const { svc, prisma, storage } = setup();
+      await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      prisma.edgeFunctionVersion.rows[0].bundleSize = MAX_PROJECT_ARTEFACT_BYTES; // a huge bundle already stored
+      storage.putPlatformObjectStream.mockClear();
+      const err = await svc.deploy('proj-a', 'other', HELLO, {}, 'owner-a').catch((e) => e);
+      expect(err.getStatus()).toBe(413);
+      expect(err.getResponse().code).toBe('FUNCTIONS_STORAGE_QUOTA');
+      expect(storage.putPlatformObjectStream).not.toHaveBeenCalled();
+      expect(prisma.edgeFunction.rows.filter((r: any) => r.slug === 'other')).toHaveLength(0);
+      // Another project is not affected.
+      await expect(svc.deploy('proj-b', 'other', HELLO, {}, 'owner-b')).resolves.toBeDefined();
+    });
+
+    it('a first deploy whose upload cannot be stored leaves no function behind (R4b)', async () => {
+      const { svc, prisma, storage } = setup();
+      storage.putPlatformObjectStream.mockRejectedValueOnce(new Error('minio down'));
+      await expect(svc.deploy('proj-a', 'fresh', HELLO, {}, 'owner-a')).rejects.toMatchObject({ status: 503 });
+      await expect(svc.list('proj-a', 'owner-a')).resolves.toEqual([]);
+      expect(prisma.edgeFunction.rows[0].deletedAt).toBeInstanceOf(Date);
+    });
+
+    it('a failed upload of a new version keeps an existing function', async () => {
+      const { svc, storage } = setup();
+      await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      storage.putPlatformObjectStream.mockRejectedValueOnce(new Error('minio down'));
+      await expect(svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a')).rejects.toMatchObject({ status: 503 });
+      await expect(svc.get('proj-a', 'hello', 'owner-a')).resolves.toMatchObject({ slug: 'hello' });
+    });
+  });
+
+  describe('bundles returned by the runtime', () => {
+    const bundling = (bundle: Buffer): FunctionRuntime => ({
+      kind: 'router',
+      available: () => true,
+      build: async (r) => {
+        expect(Buffer.isBuffer(r.source)).toBe(true);
+        return { status: 'READY', log: 'ok', bundle };
+      },
+    });
+
+    it('stores the bundle, records sha256 and size, and counts it in the quota', async () => {
+      const bundle = Buffer.from('export default {}');
+      const { svc, prisma, storage } = setup({ runtime: bundling(bundle) });
+      const out = await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      expect(out.version).toMatchObject({ status: 'READY', active: true, bundleSha256: createHash('sha256').update(bundle).digest('hex') });
+      const row = prisma.edgeFunctionVersion.rows[0];
+      expect(row.bundleKey).toBe(`proj-a/${out.function.id}/${row.id}.js`);
+      expect(row.bundleSize).toBe(bundle.length);
+      expect(storage.objects.get(`${FUNCTIONS_BUCKET}/${row.bundleKey}`)).toBe(bundle.length);
+      expect(await svc.artefactBytes('proj-a')).toBe(row.sourceSize + bundle.length);
+      expect(JSON.stringify(out)).not.toContain(row.bundleKey);
+    });
+
+    it('an oversized bundle fails the version', async () => {
+      const { svc } = setup({ runtime: bundling(Buffer.alloc(MAX_BUNDLE_BYTES + 1)) });
+      const out = await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      expect(out.version).toMatchObject({ status: 'FAILED', active: false });
+      expect(out.version.buildLog).toContain('limit');
+    });
+  });
+
   describe('CRUD', () => {
     it('creates, reads, updates and soft-deletes; the same slug can be created again', async () => {
       const { svc, prisma } = setup();
@@ -216,7 +299,7 @@ describe('EdgeFunctionsService', () => {
       await expect(svc.get('proj-a', 'hello', 'owner-a')).resolves.toMatchObject({ authMode: 'user' });
       await expect(svc.update('proj-a', 'hello', { enabled: false, authMode: 'public' }, 'owner-a')).resolves.toMatchObject({ enabled: false, authMode: 'public' });
       await expect(svc.update('proj-a', 'hello', { authMode: 'root' }, 'owner-a')).rejects.toBeInstanceOf(BadRequestException);
-      await expect(svc.remove('proj-a', 'hello', 'owner-a')).resolves.toEqual({ deleted: true });
+      await expect(svc.remove('proj-a', 'hello', 'owner-a')).resolves.toMatchObject({ deleted: true });
       await expect(svc.get('proj-a', 'hello', 'owner-a')).rejects.toBeInstanceOf(NotFoundException);
       await expect(svc.list('proj-a', 'owner-a')).resolves.toEqual([]);
       const again = await svc.create('proj-a', { slug: 'hello' }, 'owner-a');

@@ -48,7 +48,7 @@ Tokens are scoped as `resource:action`. The catalogue a token can be created wit
 | `auth:read` / `auth:write` | list realm users/sessions · create/update/reset users, repair the realm |
 | `realtime:read` / `realtime:write` | list bindings · enable/disable broadcasting |
 | `flows:read` / `flows:write` | list flows and runs · create, edit, trigger |
-| `functions:read` / `functions:write` | functions and their logs · deploy, update, invoke |
+| `functions:read` / `functions:write` | functions and their logs · rename, delete. Creating, deploying, updating or activating a function also needs `secrets:write`, because deployed code runs with the project's service key and secrets |
 | `blueprints:read` / `blueprints:write` | list · analyze, approve, generate (App Builder) |
 | `integrations:read` / `integrations:write` | list · connect and disconnect integrations |
 | `backups:read` / `backups:write` | list backups and export jobs · create, export, restore |

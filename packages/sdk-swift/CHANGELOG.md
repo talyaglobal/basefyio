@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `functions.invoke` and `functions.stream` refuse a method that is not an HTTP token and a header whose name is not a
+  token or whose value contains CR, LF or NUL, before any request is sent (a programming error, like an invalid name).
 - Add `client.functions`: `invoke` (raw and decoded), `stream`, `FunctionBody`, `FunctionResponse` and `FunctionsError`
   (`relay`, `http` and `transport` kinds). Functions is not available on projects yet; until the gateway is live a call fails with an ordinary 404 (`http`).
   `FunctionResponse.value` gives parsed JSON, text or bytes from the `Content-Type`. `stream` returns a `FunctionStream`

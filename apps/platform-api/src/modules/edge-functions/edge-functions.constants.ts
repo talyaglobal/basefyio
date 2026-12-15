@@ -26,6 +26,14 @@ export const VERSION_STATUS = {
 export const MAX_FUNCTIONS_PER_PROJECT = 100;
 /** Newest versions kept per function; older ones (never the active one) are removed with their artefact. */
 export const KEEP_VERSIONS = 10;
+/**
+ * Bytes of artefacts (stored source archives plus built bundles) one project may hold, counting the
+ * versions of deleted functions that could not be purged yet (R11.2).
+ */
+export const MAX_PROJECT_ARTEFACT_BYTES = 256 * 1024 * 1024;
+/** A built bundle larger than this fails the build. */
+export const MAX_BUNDLE_BYTES = 20 * 1024 * 1024;
+export const ARTEFACT_QUOTA_CODE = 'FUNCTIONS_STORAGE_QUOTA';
 
 /** Upload limits (plan 3.4). */
 export const ARCHIVE_LIMITS = {

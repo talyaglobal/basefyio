@@ -290,6 +290,17 @@ public struct FunctionsClient: Sendable {
             || segments.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) {
             throw BasefyioError("invalid function name \"\(name)\": use name or name/sub/path with no empty, '.' or '..' segment and no '?' or '#'")
         }
+        // A method or header that could split the request line or a header (CR, LF, NUL, a space in a
+        // method) is a programming error, raised before any request like an invalid name.
+        guard Self.isToken(method) else {
+            throw BasefyioError("invalid method \"\(method)\": use an HTTP method name such as POST or GET")
+        }
+        for (key, value) in headers {
+            guard Self.isToken(key) else { throw BasefyioError("invalid header name \"\(key)\"") }
+            guard !value.unicodeScalars.contains(where: { $0 == "\r" || $0 == "\n" || $0 == "\0" }) else {
+                throw BasefyioError("invalid value for header \"\(key)\": it contains a line break or NUL")
+            }
+        }
         var path = http.baseURL + "/functions/v1/" + segments.map(encode).joined(separator: "/")
         if !query.isEmpty {
             path += "?" + query.sorted { $0.key < $1.key }.map { encode($0.key) + "=" + encode($0.value) }.joined(separator: "&")
@@ -303,6 +314,16 @@ public struct FunctionsClient: Sendable {
         case .data(let data, let contentType)?: encoded = (data, contentType)
         }
         return await http.rawRequest(url: url, method: method.uppercased(), headers: headers, body: encoded, timeout: timeout)
+    }
+
+    /// An RFC 9110 token: what a method or a header name may consist of.
+    static func isToken(_ s: String) -> Bool {
+        guard !s.isEmpty else { return false }
+        let extra: Set<Character> = ["!", "#", "$", "%", "&", "'", "*", "+", "-", ".", "^", "_", "`", "|", "~"]
+        return s.allSatisfy { ch in
+            guard ch.isASCII, let v = ch.asciiValue else { return false }
+            return (v >= 48 && v <= 57) || (v >= 65 && v <= 90) || (v >= 97 && v <= 122) || extra.contains(ch)
+        }
     }
 
     private static func response(_ http: HTTPURLResponse, _ data: Data) -> FunctionResponse {

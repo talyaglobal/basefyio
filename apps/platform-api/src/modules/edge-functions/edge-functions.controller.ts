@@ -18,6 +18,13 @@ import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.de
 import { EdgeFunctionsService } from './edge-functions.service';
 import { ARCHIVE_LIMITS } from './edge-functions.constants';
 
+/**
+ * Deployed code runs with the project's service key and every function secret, so a token that can put
+ * code into a function, change who may call it, or switch the version that runs must also hold the right
+ * to the project's credentials (`secrets:write`). `functions:write` alone can only rename or delete.
+ */
+const RUNS_CODE_SCOPES = ['functions:write', 'secrets:write'] as const;
+
 /** Media types a deploy body may carry; the gzip magic bytes are checked as well. */
 const ARCHIVE_TYPES = /^application\/(gzip|x-gzip|x-tar\+gzip|x-compressed-tar|octet-stream)$/i;
 
@@ -95,7 +102,7 @@ export class EdgeFunctionsController {
     return this.functions.list(projectId, user?.sub);
   }
 
-  @Scopes('functions:write')
+  @Scopes(...RUNS_CODE_SCOPES)
   @Post()
   create(
     @Param('projectId') projectId: string,
@@ -111,7 +118,7 @@ export class EdgeFunctionsController {
     return this.functions.get(projectId, slug, user?.sub);
   }
 
-  @Scopes('functions:write')
+  @Scopes(...RUNS_CODE_SCOPES)
   @Patch(':slug')
   update(
     @Param('projectId') projectId: string,
@@ -129,7 +136,7 @@ export class EdgeFunctionsController {
   }
 
   /** Body: the .tar.gz of the function directory. Query: `activate=false`, `authMode`, `name`. */
-  @Scopes('functions:write')
+  @Scopes(...RUNS_CODE_SCOPES)
   @Post(':slug/deploy')
   async deploy(
     @Param('projectId') projectId: string,
@@ -142,8 +149,14 @@ export class EdgeFunctionsController {
   ) {
     // Gates and access first, so a closed server never reads the body.
     await this.functions.assertCanDeploy(projectId, user?.sub);
-    const archive = await readArchiveBody(req);
-    return this.functions.deploy(projectId, slug, archive, { activate: activate !== 'false', authMode, name }, user?.sub);
+    // One deploy per project at a time, within an hourly budget (R11.3).
+    const release = await this.functions.acquireDeploySlot(projectId);
+    try {
+      const archive = await readArchiveBody(req);
+      return await this.functions.deploy(projectId, slug, archive, { activate: activate !== 'false', authMode, name }, user?.sub);
+    } finally {
+      await release();
+    }
   }
 
   @Scopes('functions:read')
@@ -152,7 +165,7 @@ export class EdgeFunctionsController {
     return this.functions.versions(projectId, slug, user?.sub);
   }
 
-  @Scopes('functions:write')
+  @Scopes(...RUNS_CODE_SCOPES)
   @Post(':slug/versions/:version/activate')
   activate(
     @Param('projectId') projectId: string,

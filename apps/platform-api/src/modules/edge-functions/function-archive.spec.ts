@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { gunzipSync, gzipSync } from 'zlib';
-import { ArchiveError, normaliseEntryPath, validateFunctionArchive } from './function-archive';
+import { ArchiveError, normaliseEntryPath, validateFunctionArchive as validateAsync, validateFunctionArchiveSync as validateFunctionArchive } from './function-archive';
 import { ARCHIVE_LIMITS } from './edge-functions.constants';
 import { HELLO, paxRecord, tarOf, tgzOf } from './edge-functions.fakespec';
 
@@ -269,5 +269,34 @@ describe('normaliseEntryPath', () => {
   it('refuses NUL bytes and over-long paths', () => {
     expect(() => normaliseEntryPath('a\0b')).toThrow(ArchiveError);
     expect(() => normaliseEntryPath('a'.repeat(300))).toThrow(ArchiveError);
+  });
+});
+
+describe('validateFunctionArchive (async, R11.3)', () => {
+  it('gives the same result as the synchronous form', async () => {
+    const tgz = tgzOf([INDEX, { name: 'lib/a.ts', body: 'abc' }]);
+    const a = await validateAsync(tgz);
+    const b = validateFunctionArchive(tgz);
+    expect(a.files).toEqual(b.files);
+    expect(a.entrypoint).toBe(b.entrypoint);
+    expect(gunzipSync(a.stored.bytes).equals(gunzipSync(b.stored.bytes))).toBe(true);
+  });
+
+  it('refuses with the same codes', async () => {
+    await expect(validateAsync(Buffer.from('nope, not gzip at all'))).rejects.toMatchObject({ code: 'ARCHIVE_NOT_GZIP' });
+    const limits = { ...ARCHIVE_LIMITS, maxUnpackedBytes: 64 * 1024, maxFiles: 4, maxRatio: 1e9 };
+    await expect(validateAsync(tgzOf([INDEX, { name: 'big.bin', body: Buffer.alloc(1024 * 1024) }]), limits)).rejects.toMatchObject({
+      code: 'ARCHIVE_UNPACKED_TOO_LARGE',
+    });
+    await expect(validateAsync(tgzOf([INDEX, { name: 'l', type: '2', linkname: '/etc/passwd' }]))).rejects.toMatchObject({ code: 'ARCHIVE_ENTRY_TYPE' });
+  });
+
+  it('does not block the event loop while it inflates', async () => {
+    const tgz = tgzOf([INDEX, { name: 'data.bin', body: Buffer.alloc(8 * 1024 * 1024, 7) }]);
+    let ticks = 0;
+    const timer = setInterval(() => ticks++, 0);
+    await validateAsync(tgz, { ...ARCHIVE_LIMITS, maxRatio: 1e9 });
+    clearInterval(timer);
+    expect(ticks).toBeGreaterThan(0);
   });
 });

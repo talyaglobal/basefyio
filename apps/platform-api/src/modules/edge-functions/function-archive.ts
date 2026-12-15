@@ -1,5 +1,9 @@
 import { createHash } from 'crypto';
-import { gunzipSync, gzipSync } from 'zlib';
+import { gunzip, gunzipSync, gzip, gzipSync } from 'zlib';
+import { promisify } from 'util';
+
+const gunzipAsync = promisify(gunzip);
+const gzipAsync = promisify(gzip);
 import { ARCHIVE_LIMITS, ENTRYPOINTS } from './edge-functions.constants';
 
 /**
@@ -170,25 +174,74 @@ export function normaliseEntryPath(raw: string, maxLength: number = ARCHIVE_LIMI
   return path;
 }
 
-export function validateFunctionArchive(packed: Buffer, limits: ArchiveLimits = ARCHIVE_LIMITS): ValidatedArchive {
+function checkPacked(packed: Buffer, limits: ArchiveLimits): number {
   if (packed.length > limits.maxPackedBytes) {
     throw new ArchiveError('ARCHIVE_TOO_LARGE', `The archive is larger than ${limits.maxPackedBytes} bytes.`);
   }
   if (packed.length < 18 || packed[0] !== 0x1f || packed[1] !== 0x8b) {
     throw new ArchiveError('ARCHIVE_NOT_GZIP', 'The upload must be a gzip-compressed tar archive (.tar.gz).');
   }
-
   // Tar overhead: one header block per entry plus padding, and the end-of-archive blocks.
-  const maxTar = limits.maxUnpackedBytes + (limits.maxFiles * 2 + 64) * BLOCK * 2;
+  return limits.maxUnpackedBytes + (limits.maxFiles * 2 + 64) * BLOCK * 2;
+}
+
+function inflateError(err: any, limits: ArchiveLimits): ArchiveError {
+  if (err?.code === 'ERR_BUFFER_TOO_LARGE' || err instanceof RangeError) {
+    return new ArchiveError('ARCHIVE_UNPACKED_TOO_LARGE', `The archive unpacks to more than ${limits.maxUnpackedBytes} bytes.`);
+  }
+  return new ArchiveError('ARCHIVE_CORRUPT', 'The archive could not be decompressed.');
+}
+
+/**
+ * Validate an upload without blocking the event loop: inflating and re-packing run on libuv's thread
+ * pool (R11.3). The rules are exactly those of validateFunctionArchiveSync.
+ */
+export async function validateFunctionArchive(packed: Buffer, limits: ArchiveLimits = ARCHIVE_LIMITS): Promise<ValidatedArchive> {
+  const maxTar = checkPacked(packed, limits);
+  let tar: Buffer;
+  try {
+    tar = await gunzipAsync(packed, { maxOutputLength: maxTar });
+  } catch (err: any) {
+    throw inflateError(err, limits);
+  }
+  const parsed = parseTar(tar, packed, limits);
+  const stored = await gzipAsync(repackTar(parsed.files, parsed.contents));
+  return result(parsed, packed, stored);
+}
+
+/** The same validation in one synchronous step; for tests and small inputs only. */
+export function validateFunctionArchiveSync(packed: Buffer, limits: ArchiveLimits = ARCHIVE_LIMITS): ValidatedArchive {
+  const maxTar = checkPacked(packed, limits);
   let tar: Buffer;
   try {
     tar = gunzipSync(packed, { maxOutputLength: maxTar });
   } catch (err: any) {
-    if (err?.code === 'ERR_BUFFER_TOO_LARGE' || err instanceof RangeError) {
-      throw new ArchiveError('ARCHIVE_UNPACKED_TOO_LARGE', `The archive unpacks to more than ${limits.maxUnpackedBytes} bytes.`);
-    }
-    throw new ArchiveError('ARCHIVE_CORRUPT', 'The archive could not be decompressed.');
+    throw inflateError(err, limits);
   }
+  const parsed = parseTar(tar, packed, limits);
+  return result(parsed, packed, gzipSync(repackTar(parsed.files, parsed.contents)));
+}
+
+interface ParsedTar {
+  files: ArchiveFile[];
+  contents: Buffer[];
+  unpacked: number;
+  entrypoint: string;
+}
+
+function result(parsed: ParsedTar, packed: Buffer, stored: Buffer): ValidatedArchive {
+  return {
+    files: parsed.files,
+    fileCount: parsed.files.length,
+    unpackedSize: parsed.unpacked,
+    entrypoint: parsed.entrypoint,
+    sha256: createHash('sha256').update(packed).digest('hex'),
+    packedSize: packed.length,
+    stored: { bytes: stored, sha256: createHash('sha256').update(stored).digest('hex'), size: stored.length },
+  };
+}
+
+function parseTar(tar: Buffer, packed: Buffer, limits: ArchiveLimits): ParsedTar {
   if (tar.length > RATIO_FLOOR_BYTES && tar.length / packed.length > limits.maxRatio) {
     throw new ArchiveError('ARCHIVE_RATIO', 'The archive compresses far more than source code does; it was refused.');
   }
@@ -269,17 +322,9 @@ export function validateFunctionArchive(packed: Buffer, limits: ArchiveLimits = 
     throw new ArchiveError('ARCHIVE_NO_ENTRYPOINT', `The archive needs an entrypoint at its root: ${ENTRYPOINTS[0]}.`);
   }
 
-  const stored = repack(files, contents);
-  return {
-    files,
-    fileCount: files.length,
-    unpackedSize: unpacked,
-    entrypoint,
-    sha256: createHash('sha256').update(packed).digest('hex'),
-    packedSize: packed.length,
-    stored: { bytes: stored, sha256: createHash('sha256').update(stored).digest('hex'), size: stored.length },
-  };
+  return { files, contents, unpacked, entrypoint };
 }
+
 
 // ── canonical re-pack ─────────────────────────────────────────────────────────
 
@@ -323,7 +368,7 @@ function splitUstar(path: string): { name: Buffer; prefix: Buffer } | null {
  * A plain tar.gz holding only the validated files, in upload order, with fixed mode, owner and
  * time. Directories are implied by the paths; nothing else (links, metadata, xattrs) is written.
  */
-function repack(files: ArchiveFile[], contents: Buffer[]): Buffer {
+function repackTar(files: ArchiveFile[], contents: Buffer[]): Buffer {
   const parts: Buffer[] = [];
   files.forEach((f, i) => {
     let split = splitUstar(f.path);
@@ -338,5 +383,5 @@ function repack(files: ArchiveFile[], contents: Buffer[]): Buffer {
     parts.push(writeHeader(split.name, split.prefix, f.size, '0'), ...padded(contents[i]));
   });
   parts.push(Buffer.alloc(BLOCK * 2, 0));
-  return gzipSync(Buffer.concat(parts));
+  return Buffer.concat(parts);
 }

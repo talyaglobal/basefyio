@@ -2839,6 +2839,8 @@ model EdgeFunctionVersion {
   /// Object key and sha256 of the built ESM bundle; null until a build succeeds.
   bundleKey    String?   @map("bundle_key")
   bundleSha256 String?   @map("bundle_sha256")
+  /// Bytes of the built bundle; counted in the project's artefact quota.
+  bundleSize   Int?      @map("bundle_size")
   /// PENDING, BUILDING, READY or FAILED.
   status       String    @default("PENDING")
   buildLog     String?   @map("build_log")
