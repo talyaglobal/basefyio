@@ -88,9 +88,9 @@ export default function SetNewPasswordPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <section className="w-full max-w-md rounded-xl border bg-card p-6 shadow-sm sm:p-8">
+      <section className="w-full max-w-md rounded-md border bg-card p-6 sm:p-8">
         <div className="mb-6 flex items-start gap-3">
-          <div className="rounded-lg bg-primary/10 p-2 text-primary">
+          <div className="rounded-lg bg-selected p-2 text-primary">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>

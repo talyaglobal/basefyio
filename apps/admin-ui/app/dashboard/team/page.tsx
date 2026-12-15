@@ -226,7 +226,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
           type="submit"
           size="sm"
           variant={buildfyioOAuth ? 'outline' : 'default'}
-          className={buildfyioOAuth ? 'shrink-0' : 'shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white'}
+          className={buildfyioOAuth ? 'shrink-0' : 'shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground'}
           disabled={!buildfyioToken.trim() || connectingBuildfyio}
         >
           {connectingBuildfyio ? (
@@ -264,20 +264,20 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
       ) : (
         <div className="basefyio-grid-row-hover grid gap-4 sm:grid-cols-2">
           {/* GitHub Card */}
-          <div className="rounded-xl border bg-card p-5 space-y-4">
+          <div className="rounded-md border bg-card p-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 dark:bg-zinc-100 shrink-0">
-                <Github className="h-5 w-5 text-white dark:text-black" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-subtle shrink-0">
+                <Github className="h-5 w-5 text-white" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">GitHub</span>
                   {githubStatus?.connected && githubStatus.expired ? (
-                    <Badge variant="warning" className="text-[10px] h-4">Expired</Badge>
+                    <Badge variant="warning" className="text-xs h-4">Expired</Badge>
                   ) : githubStatus?.connected ? (
-                    <Badge variant="success" className="text-[10px] h-4">Connected</Badge>
+                    <Badge variant="success" className="text-xs h-4">Connected</Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-[10px] h-4">Not connected</Badge>
+                    <Badge variant="secondary" className="text-xs h-4">Not connected</Badge>
                   )}
                 </div>
                 {githubStatus?.connected && githubStatus.login && (
@@ -295,7 +295,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 border-red-200 dark:border-red-900"
+                className="w-full text-danger-text hover:text-danger-text hover:bg-danger-subtle border-danger-border"
                 onClick={handleDisconnectGitHub}
                 disabled={disconnectingGitHub}
               >
@@ -304,7 +304,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
               </Button>
             ) : (
               <Button
-                className="w-full bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-black"
+                className="w-full bg-subtle hover:bg-subtle text-foreground"
                 size="sm"
                 onClick={handleConnectGitHub}
                 disabled={connectingGitHub}
@@ -319,25 +319,25 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
           </div>
 
           {/* Vercel Card */}
-          <div className="rounded-xl border bg-card p-5 space-y-4">
+          <div className="rounded-md border bg-card p-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black dark:bg-white shrink-0">
-                <VercelLogo className="h-4 w-4 text-white dark:text-black" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black shrink-0">
+                <VercelLogo className="h-4 w-4 text-white" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">Vercel</span>
                   {vercelStatus?.connected ? (
-                    <Badge variant="success" className="text-[10px] h-4">Connected</Badge>
+                    <Badge variant="success" className="text-xs h-4">Connected</Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-[10px] h-4">Not connected</Badge>
+                    <Badge variant="secondary" className="text-xs h-4">Not connected</Badge>
                   )}
                 </div>
                 {vercelStatus?.connected && vercelStatus.user && (
                   <p className="text-xs text-muted-foreground truncate mt-0.5">
                     {vercelStatus.user}
                     {vercelStatus.teamId && (
-                      <span className="ml-1 font-mono text-[10px]">({vercelStatus.teamId})</span>
+                      <span className="ml-1 font-mono text-xs">({vercelStatus.teamId})</span>
                     )}
                   </p>
                 )}
@@ -348,7 +348,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 border-red-200 dark:border-red-900"
+                className="w-full text-danger-text hover:text-danger-text hover:bg-danger-subtle border-danger-border"
                 onClick={handleDisconnectVercel}
                 disabled={disconnectingVercel}
               >
@@ -357,7 +357,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
               </Button>
             ) : (
               <Button
-                className="w-full bg-black hover:bg-zinc-800 text-white"
+                className="w-full bg-black hover:bg-subtle text-white"
                 size="sm"
                 onClick={handleConnectVercel}
                 disabled={connectingVercel}
@@ -372,20 +372,20 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
           </div>
 
           {/* Buildfyio Card */}
-          <div className="rounded-xl border bg-card p-5 space-y-4" data-tour="team-integrations-buildfyio">
+          <div className="rounded-md border bg-card p-5 space-y-4" data-tour="team-integrations-buildfyio">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 shrink-0">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary shrink-0">
                 <Rocket className="h-5 w-5 text-white" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">Buildfyio</span>
                   {buildfyioStatus?.connected ? (
-                    <Badge variant="success" className="text-[10px] h-4">Connected</Badge>
+                    <Badge variant="success" className="text-xs h-4">Connected</Badge>
                   ) : buildfyioReconnect ? (
-                    <Badge variant="warning" className="text-[10px] h-4">Reconnect needed</Badge>
+                    <Badge variant="warning" className="text-xs h-4">Reconnect needed</Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-[10px] h-4">Not connected</Badge>
+                    <Badge variant="secondary" className="text-xs h-4">Not connected</Badge>
                   )}
                 </div>
                 {(buildfyioStatus?.connected || buildfyioReconnect) && buildfyioStatus?.user && (
@@ -403,7 +403,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 border-red-200 dark:border-red-900"
+                className="w-full text-danger-text hover:text-danger-text hover:bg-danger-subtle border-danger-border"
                 onClick={handleDisconnectBuildfyio}
                 disabled={disconnectingBuildfyio}
               >
@@ -418,7 +418,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
                   </p>
                 )}
                 <Button
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                   size="sm"
                   onClick={handleConnectBuildfyioOAuth}
                   disabled={redirectingBuildfyio}
@@ -791,9 +791,9 @@ export default function TeamSettingsPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       {/* Incoming invites */}
       {myInvites.length > 0 && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900 dark:bg-blue-950/20" data-tour="team-my-invites">
+        <div className="rounded-lg border border-info-border bg-info-subtle p-4" data-tour="team-my-invites">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-            <Mail className="h-4 w-4 text-blue-600" />
+            <Mail className="h-4 w-4 text-muted-foreground" />
             Pending Invites ({myInvites.length})
           </h2>
           <div className="space-y-2">
@@ -849,7 +849,7 @@ export default function TeamSettingsPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{orgUi ? 'Members & roles' : 'Team Settings'}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{orgUi ? 'Members & roles' : 'Team Settings'}</h1>
           <ActiveTeamNote noun={noun} />
         </div>
         <div className="flex gap-2">
@@ -860,7 +860,7 @@ export default function TeamSettingsPage() {
             <div className="flex items-center gap-2">
               {memberQuota && memberQuota.max !== null && (
                 <span
-                  className={`text-xs tabular-nums ${memberQuota.count >= memberQuota.max ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}`}
+                  className={`text-xs tabular-nums ${memberQuota.count >= memberQuota.max ? 'text-warning-text' : 'text-muted-foreground'}`}
                   title={memberQuota.plan ? `${memberQuota.plan} plan member limit` : 'Plan member limit'}
                 >
                   {memberQuota.count}/{memberQuota.max} members
@@ -969,7 +969,7 @@ export default function TeamSettingsPage() {
       ) : (
         <>
           {/* Members */}
-          <div className="rounded-xl border bg-card overflow-hidden">
+          <div className="rounded-md border bg-card overflow-hidden">
             <div className="border-b bg-muted/40 px-4 py-2.5 flex items-center gap-2" data-tour="team-members">
               <Users className="h-3.5 w-3.5 text-muted-foreground" />
               <span className="text-sm font-medium">Members</span>
@@ -994,14 +994,14 @@ export default function TeamSettingsPage() {
                         {m.avatarUrl ? (
                           <img src={m.avatarUrl} alt={displayName} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="h-full w-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                          <div className="h-full w-full bg-muted flex items-center justify-center text-xs font-semibold text-primary">
                             {initials}
                           </div>
                         )}
                       </div>
                       {isOwner && (
                         <div className="absolute -top-1.5 left-1/2 -translate-x-1/2">
-                          <Crown className="h-3.5 w-3.5 text-amber-500 drop-shadow-sm" fill="#f59e0b" />
+                          <Crown className="h-3.5 w-3.5 text-warning-text" fill="currentColor" />
                         </div>
                       )}
                     </div>
@@ -1011,17 +1011,17 @@ export default function TeamSettingsPage() {
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium truncate">{displayName}</span>
                         {isOwner && (
-                          <Badge className="text-[10px] h-4 px-1.5 bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800">
+                          <Badge className="text-xs h-4 px-1.5 bg-warning-subtle text-warning-text border-warning-border">
                             Owner
                           </Badge>
                         )}
                         {isAdmin && (
-                          <Badge className="text-[10px] h-4 px-1.5 bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800">
+                          <Badge className="text-xs h-4 px-1.5 bg-info-subtle text-info-text border-border">
                             Admin
                           </Badge>
                         )}
                         {m.id === currentUserId && (
-                          <Badge variant="outline" className="text-[10px] h-4 px-1.5">
+                          <Badge variant="outline" className="text-xs h-4 px-1.5">
                             You
                           </Badge>
                         )}
@@ -1032,7 +1032,7 @@ export default function TeamSettingsPage() {
                             <button
                               type="button"
                               onClick={() => setUserProjectsDialog({ userId: m.id, name: displayName })}
-                              className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-xs bg-selected px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
                             >
                               {count} project{count !== 1 ? 's' : ''}
                             </button>
@@ -1042,16 +1042,16 @@ export default function TeamSettingsPage() {
                       <div className="flex items-center gap-1 flex-wrap">
                         <p className="text-xs text-muted-foreground truncate">{m.email}</p>
                         {memberTeamRoles[m.id]?.length > 0 && (
-                          <span className="text-[10px] text-muted-foreground/60">·</span>
+                          <span className="text-xs text-muted-foreground/60">·</span>
                         )}
                         {memberTeamRoles[m.id]?.map((tr) => (
                           <span
                             key={tr.teamName}
-                            className={`inline-flex items-center rounded-full px-1.5 py-0 text-[9px] font-medium border ${
+                            className={`inline-flex items-center rounded-xs px-1.5 py-0 text-xs font-medium border ${
                               tr.role === 'OWNER'
-                                ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800'
+                                ? 'bg-warning-subtle text-warning-text border-warning-border'
                                 : tr.role === 'ADMIN'
-                                ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800'
+                                ? 'bg-info-subtle text-info-text border-border'
                                 : 'bg-muted text-muted-foreground border-border'
                             }`}
                           >
@@ -1123,7 +1123,7 @@ export default function TeamSettingsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-xs text-muted-foreground hover:text-amber-600"
+                            className="h-7 px-2 text-xs text-muted-foreground hover:text-warning-text"
                             title="Transfer ownership to this member"
                             aria-label="Transfer ownership to this member"
                             onClick={() => setTransferTarget(m)}
@@ -1168,12 +1168,12 @@ export default function TeamSettingsPage() {
                           {inv.invitedUser.email || inv.invitedEmail}
                         </span>
                         {inv.expired ? (
-                          <Badge variant="destructive" className="text-[10px] h-4 px-1.5">Expired</Badge>
+                          <Badge variant="destructive" className="text-xs h-4 px-1.5">Expired</Badge>
                         ) : (
-                          <Badge variant="outline" className="text-[10px] h-4 px-1.5">Pending</Badge>
+                          <Badge variant="outline" className="text-xs h-4 px-1.5">Pending</Badge>
                         )}
                         {isEmailOnly && (
-                          <Badge variant="secondary" className="text-[10px] h-4 px-1.5">Not registered</Badge>
+                          <Badge variant="secondary" className="text-xs h-4 px-1.5">Not registered</Badge>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1240,20 +1240,20 @@ export default function TeamSettingsPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border bg-card overflow-hidden" data-tour="team-permissions">
+          <div className="rounded-md border bg-card overflow-hidden" data-tour="team-permissions">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/40">
                   <th className="text-left px-4 py-2.5 font-medium">Permission</th>
                   <th className="text-center px-4 py-2.5 font-medium w-24">
                     <div className="flex items-center justify-center gap-1.5">
-                      <Crown className="h-3 w-3 text-amber-500" />
+                      <Crown className="h-3 w-3 text-warning-text" />
                       Owner
                     </div>
                   </th>
                   <th className="text-center px-4 py-2.5 font-medium w-24">
                     <div className="flex items-center justify-center gap-1.5">
-                      <Shield className="h-3 w-3 text-blue-500" />
+                      <Shield className="h-3 w-3 text-muted-foreground" />
                       Admin
                     </div>
                   </th>
@@ -1285,13 +1285,13 @@ export default function TeamSettingsPage() {
                 ] as Array<{ key: string; label: string; isHeader?: boolean }>).map(({ key, label, isHeader }) => (
                   isHeader ? (
                     <tr key={label} className="bg-muted/20">
-                      <td colSpan={4} className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{label}</td>
+                      <td colSpan={4} className="px-4 py-2 text-xs font-semibold text-muted-foreground">{label}</td>
                     </tr>
                   ) : (
                     <tr key={key}>
                       <td className="px-4 py-2.5 pl-6">{label}</td>
                       <td className="text-center px-4 py-2.5">
-                        <Check className="h-4 w-4 text-emerald-500 mx-auto" aria-label={`${label}: Owner (always allowed)`} role="img" />
+                        <Check className="h-4 w-4 text-success-text mx-auto" aria-label={`${label}: Owner (always allowed)`} role="img" />
                       </td>
                       {(['ADMIN', 'MEMBER'] as const).map((role) => (
                         <td key={role} className="text-center px-4 py-2.5">
@@ -1309,7 +1309,7 @@ export default function TeamSettingsPage() {
                             }}
                           >
                             {draftPermissions[role]?.[key] ? (
-                              <Check className="h-4 w-4 text-emerald-500" />
+                              <Check className="h-4 w-4 text-success-text" />
                             ) : (
                               <X className="h-4 w-4 text-muted-foreground/30" />
                             )}
@@ -1407,7 +1407,7 @@ export default function TeamSettingsPage() {
                       {p.projectSizeBytes ? ` · ${(Number(p.projectSizeBytes) / 1024 / 1024).toFixed(1)} MB` : ''}
                     </p>
                   </div>
-                  <Badge variant="secondary" className={cn('shrink-0 text-[10px]', projectStatusBadgeClass(p.status))}>
+                  <Badge variant="secondary" className={cn('shrink-0 text-xs', projectStatusBadgeClass(p.status))}>
                     {projectStatusLabel(p.status).toUpperCase()}
                   </Badge>
                 </button>

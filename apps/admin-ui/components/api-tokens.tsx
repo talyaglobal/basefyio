@@ -166,21 +166,21 @@ export function ApiTokens() {
               key={f.key}
               type="button"
               onClick={() => setStatusFilter(f.key)}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 rounded-xs border px-3 py-1 text-xs font-medium transition-colors ${
                 statusFilter === f.key
-                  ? 'border-primary bg-primary/10 text-primary'
+                  ? 'border-primary bg-selected text-primary'
                   : 'border-border text-muted-foreground hover:bg-accent'
               }`}
             >
               {f.label}
-              <span className="rounded-full bg-muted px-1.5 text-[10px] text-muted-foreground">{f.n}</span>
+              <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground">{f.n}</span>
             </button>
           ))}
         </div>
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-md border bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead data-tour={loading ? undefined : 'api-tokens-table'}>
@@ -217,19 +217,19 @@ export function ApiTokens() {
                     <tr key={t.id} className="border-b last:border-0 hover:bg-accent/40">
                       <td className="px-4 py-3 align-top">
                         <div className="font-medium">{t.name}</div>
-                        <code className="mt-0.5 inline-block rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                        <code className="mt-0.5 inline-block rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                           {t.tokenPrefix}…
                         </code>
                       </td>
                       <td className="px-4 py-3 align-top">
                         <div className="flex max-w-[280px] flex-wrap items-center gap-1">
                           {shown.map((s) => (
-                            <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                            <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                               {s}
                             </span>
                           ))}
                           {extra > 0 && (
-                            <span className="text-[11px] font-medium text-muted-foreground">+{extra}</span>
+                            <span className="text-xs font-medium text-muted-foreground">+{extra}</span>
                           )}
                         </div>
                       </td>
@@ -240,7 +240,7 @@ export function ApiTokens() {
                         {ago(t.createdAt)}
                       </td>
                       <td
-                        className={`px-4 py-3 align-top whitespace-nowrap ${t.expiresAt && new Date(t.expiresAt).getTime() <= Date.now() ? 'text-red-600' : 'text-muted-foreground'}`}
+                        className={`px-4 py-3 align-top whitespace-nowrap ${t.expiresAt && new Date(t.expiresAt).getTime() <= Date.now() ? 'text-danger-text' : 'text-muted-foreground'}`}
                         title={t.expiresAt ? fmtDate(t.expiresAt) : undefined}
                       >
                         {t.expiresAt ? (new Date(t.expiresAt).getTime() <= Date.now() ? 'Expired' : fmtDate(t.expiresAt)) : 'Never'}
@@ -257,7 +257,7 @@ export function ApiTokens() {
                             <RefreshCw className="h-3.5 w-3.5" />
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => revoke(t)} title={t.status === 'active' ? 'Revoke' : 'Remove from list'}>
-                            <Trash2 className={`h-3.5 w-3.5 ${t.status === 'active' ? 'text-red-500' : 'text-muted-foreground'}`} />
+                            <Trash2 className={`h-3.5 w-3.5 ${t.status === 'active' ? 'text-danger-text' : 'text-muted-foreground'}`} />
                           </Button>
                         </div>
                       </td>
@@ -279,13 +279,13 @@ function StatusBadge({ status }: { status: string }) {
   const active = status === 'active';
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
+      className={`inline-flex items-center gap-1.5 rounded-xs px-2 py-0.5 text-xs font-medium ${
         active
-          ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300'
-          : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+          ? 'bg-success-subtle text-success-text'
+          : 'bg-danger-subtle text-danger-text'
       }`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-teal-500' : 'bg-red-500'}`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-success' : 'bg-danger'}`} />
       {active ? 'Active' : 'Revoked'}
     </span>
   );
@@ -304,7 +304,7 @@ function SecretModal({ token, onClose }: { token: CreatedApiToken | null; onClos
       <DialogContent className="max-h-[90vh] max-w-lg grid-cols-[minmax(0,1fr)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Copy your API token</DialogTitle>
-          <DialogDescription className="text-red-600">
+          <DialogDescription className="text-danger-text">
             This is the only time the token is shown. Store it securely — you can&apos;t see it again.
           </DialogDescription>
         </DialogHeader>

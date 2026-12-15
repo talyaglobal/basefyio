@@ -5,7 +5,7 @@ import { CircleCheck, TriangleAlert, OctagonAlert, Info, CirclePause, LoaderCirc
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-sm border px-2 text-caption [&_svg]:size-3',
+  'inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-xs border px-1.5 text-caption [&_svg]:size-3',
   {
     variants: {
       variant: {

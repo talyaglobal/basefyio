@@ -117,11 +117,11 @@ export default function OrganizationLayout({ children }: { children: React.React
     <OrganizationContext.Provider value={contextValue}>
       <div className="space-y-6">
         <header className="flex flex-wrap items-center gap-4" data-tour="org-overview-header">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-sm shrink-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-md border bg-muted text-foreground shrink-0">
             {organization ? (
               <OrganizationKindIcon kind={organization.kind} className="h-6 w-6" />
             ) : (
-              <span className="h-6 w-6 animate-pulse rounded bg-white/40" />
+              <span className="h-6 w-6 rounded bg-background/40" />
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -131,15 +131,15 @@ export default function OrganizationLayout({ children }: { children: React.React
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {organization && <OrganizationKindBadge kind={organization.kind} />}
               {organization?.isPersonal && (
-                <span className="rounded-full border px-2 py-0.5 text-[11px] font-medium">Personal</span>
+                <span className="rounded-xs border px-2 py-0.5 text-xs font-medium">Personal</span>
               )}
               {customerPlanLabel(organization?.plan, profile?.role === 'ROOT') && (
-                <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                <span className="rounded-xs border border-primary/30 bg-selected px-2 py-0.5 text-xs font-medium text-primary">
                   {customerPlanLabel(organization?.plan, profile?.role === 'ROOT')}
                 </span>
               )}
               {organization?.organizationId && (
-                <span className="font-mono text-[11px]" title="The organization's address; share it with members">
+                <span className="font-mono text-xs" title="The organization's address; share it with members">
                   {organization.organizationId}
                 </span>
               )}

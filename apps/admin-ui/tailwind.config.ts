@@ -1,5 +1,8 @@
-// tailwind.config.ts — basefyio design system v2
+// tailwind.config.ts — basefyio dashboard. Names come from @basefyio/ui (the preset adds the
+// tones, the named type scale, control heights 24/28/32/40, shadow-float, link, selected, ...);
+// the values live in packages/ui/tokens.json and app/globals.css imports them.
 import type { Config } from 'tailwindcss';
+import uiPreset from '@basefyio/ui/tailwind-preset';
 
 const c = (n: string) => `hsl(var(--${n}) / <alpha-value>)`;
 const tone = (n: string) => ({
@@ -11,6 +14,7 @@ const tone = (n: string) => ({
 });
 
 const config: Config = {
+  presets: [uiPreset],
   darkMode: ['class'],
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
   theme: {
@@ -28,36 +32,43 @@ const config: Config = {
         info: tone('info'), neutral: tone('neutral'),
         destructive: tone('danger'),
       },
+      // --radius is 12px (tokens.css). Scale 4 / 6 / 8 / 12; nothing larger: xl and up fall back to 12.
       borderRadius: {
-        xs: 'calc(var(--radius) - 8px)', // 4  checkbox, kbd, cell tags
-        sm: 'calc(var(--radius) - 6px)', // 6  badge, tooltip, menu item, segmented item
-        md: 'calc(var(--radius) - 4px)', // 8  button, input, select, callout, toast
-        lg: 'var(--radius)',             // 12 card, data-table frame, popover, menu
-        xl: 'calc(var(--radius) + 4px)', // 16 dialog, sheet, command palette
+        xs: 'calc(var(--radius) - 8px)', // 4  badge, checkbox, kbd, cell tags
+        sm: 'calc(var(--radius) - 6px)', // 6  controls: button, input, select, menu item
+        md: 'calc(var(--radius) - 4px)', // 8  panel, card, code, callout, toast
+        lg: 'var(--radius)',             // 12 dialog, sheet, command palette
+        xl: 'var(--radius)',
+        '2xl': 'var(--radius)',
+        '3xl': 'var(--radius)',
       },
+      // The design system families (root layout, next/font/local from packages/ui).
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        sans: ['var(--font-bf-sans)', 'Schibsted Grotesk', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-bf-mono)', 'JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {
+        // Dashboard base text is 13/20: text-sm (used across older screens) follows it.
+        sm: ['0.8125rem', { lineHeight: '1.25rem' }],
         caption: ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],          // 12 — floor
         'body-sm': ['0.8125rem', { lineHeight: '1.25rem' }],                      // 13
         body: ['0.875rem', { lineHeight: '1.25rem' }],                            // 14
         'title-sm': ['1rem', { lineHeight: '1.5rem', fontWeight: '600' }],        // 16
-        title: ['1.25rem', { lineHeight: '1.75rem', fontWeight: '600', letterSpacing: '-0.01em' }],    // 20
-        'title-lg': ['1.5rem', { lineHeight: '2rem', fontWeight: '600', letterSpacing: '-0.015em' }],  // 24
-        display: ['1.875rem', { lineHeight: '2.25rem', fontWeight: '600', letterSpacing: '-0.02em' }], // 30
+        title: ['1.25rem', { lineHeight: '1.75rem', fontWeight: '600' }],                             // 20 page title
+        'title-lg': ['1.5rem', { lineHeight: '2rem', fontWeight: '600', letterSpacing: '-0.01em' }],  // 24
+        display: ['1.75rem', { lineHeight: '2.125rem', fontWeight: '600', letterSpacing: '-0.02em' }], // 28
         'mono-xs': ['0.75rem', { lineHeight: '1rem' }],
         'mono-sm': ['0.8125rem', { lineHeight: '1.25rem' }],
         mono: ['0.875rem', { lineHeight: '1.375rem' }],
       },
-      height: { 'control-sm': '2rem', control: '2.25rem', 'control-lg': '2.5rem' },
-      width: { 'control-sm': '2rem', control: '2.25rem', 'control-lg': '2.5rem' },
+      // Control heights (24 / 28 / 32 / 40) come from the preset: h-control-xs|control-sm|control|control-lg.
+      // One shadow, for floating layers only (shadow-float). Older names: resting ones draw nothing,
+      // the large ones (menus, dialogs) resolve to the float shadow.
       boxShadow: {
-        sm: 'var(--shadow-sm)', md: 'var(--shadow-md)', lg: 'var(--shadow-lg)',
-        glass: 'var(--glass-shadow)', 'glass-lg': 'var(--glass-shadow-lg)', // legacy
+        DEFAULT: 'none', sm: 'none', md: 'none',
+        lg: 'var(--shadow-float)', xl: 'var(--shadow-float)', '2xl': 'var(--shadow-float)',
+        glass: 'none', 'glass-lg': 'var(--shadow-float)', // legacy
       },
-      backgroundImage: { 'brand-gradient': 'var(--brand-gradient)', 'brand-subtle': 'var(--brand-gradient-subtle)' },
       backdropBlur: { xs: '4px', glass: 'var(--glass-blur)' },
       animation: {
         'fade-in': 'fadeIn 200ms ease forwards',

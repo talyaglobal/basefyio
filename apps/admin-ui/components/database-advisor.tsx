@@ -287,8 +287,8 @@ export function DatabaseAdvisor({
           <div
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
               isRel
-                ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-400'
-                : 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400'
+                ? 'bg-info-subtle text-info-text'
+                : 'bg-info-subtle text-info-text'
             }`}
           >
             {isRel ? <Table2 className="h-5 w-5" /> : <FileJson className="h-5 w-5" />}
@@ -305,7 +305,7 @@ export function DatabaseAdvisor({
         <ul className="space-y-1.5">
           {recommendation.reasoning.map((line, i) => (
             <li key={i} className="flex gap-2 text-xs text-muted-foreground">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success-text" />
               <span>{line}</span>
             </li>
           ))}
@@ -314,18 +314,18 @@ export function DatabaseAdvisor({
         <div className="rounded-lg border bg-muted/40 p-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold">Suggested template</span>
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" className="text-xs">
               {recommendation.templateName}
             </Badge>
           </div>
-          <p className="mt-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-1.5 text-xs text-muted-foreground">
             {isRel ? 'Starter tables' : 'Starter collections'}:
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {recommendation.entities.map((e) => (
               <span
                 key={e}
-                className="rounded bg-background px-1.5 py-0.5 font-mono text-[10px] text-foreground/80 ring-1 ring-border"
+                className="rounded bg-background px-1.5 py-0.5 font-mono text-xs text-foreground/80 ring-1 ring-border"
               >
                 {e}
               </span>
@@ -342,8 +342,8 @@ export function DatabaseAdvisor({
             {recommendation.alternative}
           </p>
           {recommendation.note && (
-            <div className="flex items-start gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-              <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <div className="flex items-start gap-1.5 rounded-md bg-warning-subtle px-2 py-1.5 text-warning-text">
+              <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning-text" />
               <span>{recommendation.note}</span>
             </div>
           )}
@@ -388,7 +388,7 @@ export function DatabaseAdvisor({
           <Sparkles className="h-3.5 w-3.5" />
           basefyio advisor
         </div>
-        <span className="ml-auto text-[11px] text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           {step + 1} / {total}
         </span>
       </div>
@@ -411,9 +411,9 @@ export function DatabaseAdvisor({
               key={opt.label}
               type="button"
               onClick={() => choose(q, opt)}
-              className={`flex w-full items-center justify-between rounded-lg border-2 px-3 py-2.5 text-left text-sm transition-all ${
+              className={`flex w-full items-center justify-between rounded-lg border-2 px-3 py-2.5 text-left text-sm transition-colors ${
                 selected
-                  ? 'border-primary bg-primary/5'
+                  ? 'border-primary bg-selected'
                   : 'border-border hover:border-primary/40 hover:bg-muted/50'
               }`}
             >
@@ -424,7 +424,7 @@ export function DatabaseAdvisor({
         })}
       </div>
 
-      <p className="text-center text-[11px] text-muted-foreground">
+      <p className="text-center text-xs text-muted-foreground">
         No database jargon — just pick what fits. You can change everything later.
       </p>
     </div>

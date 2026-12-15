@@ -57,11 +57,11 @@ function tone(r: PrimaryKeyRepairResult): string {
   switch (r.status) {
     case 'added':
     case 'would_add':
-      return 'text-emerald-700 dark:text-emerald-400';
+      return 'text-success-text';
     case 'not_unique':
     case 'failed':
     case 'column_missing':
-      return 'text-amber-800 dark:text-amber-400';
+      return 'text-warning-text';
     default:
       return 'text-muted-foreground';
   }
@@ -235,7 +235,7 @@ export function RepairPrimaryKeysDialog({
                 <ul className="max-h-56 space-y-1 overflow-y-auto text-xs" aria-label="Primary key repair results">
                   {shown.results.map((r) => (
                     <li key={r.table} className="flex flex-wrap items-baseline gap-x-2 border-b border-border/60 py-1 last:border-0">
-                      <span className="font-mono text-[11px]">{r.table}</span>
+                      <span className="font-mono text-xs">{r.table}</span>
                       <span className={cn('min-w-0 break-words', tone(r))}>{describe(r)}</span>
                     </li>
                   ))}

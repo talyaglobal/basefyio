@@ -126,7 +126,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
   const example = overview.platformSuffix ? `api.example.com or yourname.${overview.platformSuffix}` : 'api.example.com';
 
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-6" data-tour="project-settings-domains">
+    <section className="space-y-4 rounded-md border bg-card p-6" data-tour="project-settings-domains">
       <div>
         <h2 className="text-lg font-semibold">Custom domains</h2>
         <p className="text-sm text-muted-foreground">
@@ -175,7 +175,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
                 </div>
                 <p className="text-sm text-muted-foreground">{statusHelp(d, overview)}</p>
                 {d.lastError && d.status !== 'active' && (
-                  <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs">{d.lastError}</p>
+                  <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">{d.lastError}</p>
                 )}
                 {d.records.length > 0 && d.status !== 'active' && (
                   <div className="overflow-x-auto">

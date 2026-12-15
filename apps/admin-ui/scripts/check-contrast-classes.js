@@ -17,10 +17,15 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIRS = ['app', 'components'];
+// Solid fills whose own text colour is light (or flips with the theme): the semantic tones of
+// @basefyio/ui (solid `bg-warning` and `bg-neutral` included), the ink fills (`bg-foreground`,
+// `bg-neutral`, `bg-faint`, `bg-link`, `bg-chart-N`), and the raw palette that older screens still use.
 const DARK =
-  /(?<![\w:-])bg-(?:primary|destructive|danger|success|info|(?:red|rose|pink|purple|violet|indigo|blue|sky|cyan|teal|emerald|green|lime|orange|amber|yellow)-[5-9]00|(?:slate|gray|zinc|stone)-[6-9]00|black)(?![\w/-])/;
+  /(?<![\w:-])bg-(?:primary|destructive|danger|success|warning|info|neutral|foreground|faint|link|input|chart-\d|syntax-\w+|(?:red|rose|pink|purple|violet|indigo|blue|sky|cyan|teal|emerald|green|lime|orange|amber|yellow)-[5-9]00|(?:slate|gray|zinc|stone)-[6-9]00|black)(?![\w/-])/;
+// Text utilities that are not colours: Tailwind sizes and alignment, plus the named type scale of
+// the dashboard and of the @basefyio/ui preset.
 const NOT_A_COLOR =
-  /^text-(?:sm|xs|base|lg|xl|\dxl|left|right|center|start|end|justify|ellipsis|clip|nowrap|wrap|balance|\[\d+px\]|body|body-sm|caption|title|title-sm|title-lg|display|mono|mono-sm|mono-xs)$/;
+  /^text-(?:sm|xs|base|lg|xl|\dxl|left|right|center|start|end|justify|ellipsis|clip|nowrap|wrap|balance|pretty|\[\d+px\]|body|body-sm|caption|title|title-sm|title-lg|display|mono|mono-sm|mono-xs|code|prose|prose-lg|lead|doc-h[123]|site-h[12])$/;
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

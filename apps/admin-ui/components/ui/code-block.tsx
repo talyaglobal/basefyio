@@ -11,12 +11,12 @@ export function useCopy(text: string, what: string) {
   }] as const;
 }
 
-/** CodeBlock with language label + copy button. font-mono text-mono-sm. */
+/** CodeBlock with language label + copy button. font-mono text-code. */
 export function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   const [done, copy] = useCopy(code, 'Code');
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <div className="flex items-center justify-between border-b bg-muted/50 py-1.5 pl-3.5 pr-1.5">
+    <div className="overflow-hidden rounded-md border bg-subtle">
+      <div className="flex items-center justify-between border-b bg-subtle py-1.5 pl-3.5 pr-1.5">
         <span className="text-caption font-normal text-muted-foreground">{lang}</span>
         <button type="button" onClick={copy} aria-label="Copy code" className="inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-caption text-muted-foreground hover:bg-muted hover:text-foreground">
           {done ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}{done ? 'Copied' : 'Copy'}

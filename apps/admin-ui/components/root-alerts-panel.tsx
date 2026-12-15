@@ -17,10 +17,10 @@ import { formatDateTime, humanizeCode, humanizeMessage } from '@/lib/format';
 
 function severityClass(severity: string) {
   const v = severity.toUpperCase();
-  if (v === 'CRITICAL') return 'bg-red-100 text-red-700';
-  if (v === 'HIGH') return 'bg-orange-100 text-orange-700';
-  if (v === 'MEDIUM') return 'bg-amber-100 text-amber-700';
-  return 'bg-slate-100 text-slate-700';
+  if (v === 'CRITICAL') return 'bg-danger-subtle text-danger-text';
+  if (v === 'HIGH') return 'bg-warning-subtle text-warning-text';
+  if (v === 'MEDIUM') return 'bg-warning-subtle text-warning-text';
+  return 'bg-muted text-muted-foreground';
 }
 
 export function RootAlertsPanel({
@@ -93,10 +93,10 @@ export function RootAlertsPanel({
   }
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4">
+    <section className="space-y-3 rounded-md border bg-card p-4">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-base font-semibold">
-          <AlertTriangle className="h-4 w-4 text-orange-500" />
+          <AlertTriangle className="h-4 w-4 text-warning-text" />
           {title}
         </h2>
         <Button variant="outline" size="sm" onClick={() => void load()}>
@@ -120,7 +120,7 @@ export function RootAlertsPanel({
                   <p className="text-sm font-medium">{a.title}</p>
                   <p className="text-xs text-muted-foreground">{humanizeMessage(a.message)}</p>
                   {(a.relatedActorDisplay || a.relatedTargetDisplay) && (
-                    <div className="mt-2 space-y-0.5 rounded-md bg-muted/40 px-2 py-1.5 text-[11px] text-foreground/90">
+                    <div className="mt-2 space-y-0.5 rounded-md bg-muted/40 px-2 py-1.5 text-xs text-foreground/90">
                       {a.relatedActorDisplay && (
                         <p>
                           <span className="text-muted-foreground">Actor:</span> {a.relatedActorDisplay}
@@ -133,12 +133,12 @@ export function RootAlertsPanel({
                       )}
                     </div>
                   )}
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {formatDateTime(a.createdAt)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] ${severityClass(a.severity)}`}>
+                  <span className={`rounded-xs px-2 py-0.5 text-xs ${severityClass(a.severity)}`}>
                     {a.severity}
                   </span>
                   <Button size="sm" variant="outline" onClick={() => void openDetails(a)}>
@@ -191,7 +191,7 @@ export function RootAlertsPanel({
           {selectedAlert && (
             <div className="space-y-4 text-sm">
               <div className="rounded-lg border p-3">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Alert</p>
+                <p className="text-xs text-muted-foreground">Alert</p>
                 <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
                   <div><span className="text-muted-foreground">ID:</span> <span className="ml-1 font-mono text-xs">{selectedAlert.id}</span></div>
                   <div><span className="text-muted-foreground">Kind:</span> <span className="ml-1" title={selectedAlert.kind}>{humanizeCode(selectedAlert.kind)}</span></div>
@@ -234,7 +234,7 @@ export function RootAlertsPanel({
               ) : selectedAlert.relatedAuditLogId ? (
                 selectedAudit ? (
                   <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Related Audit</p>
+                    <p className="text-xs text-muted-foreground">Related Audit</p>
                     <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                       <div><span className="text-muted-foreground">Trace ID:</span> <span className="ml-1 font-mono text-xs">{selectedAudit.traceId}</span></div>
                       <div><span className="text-muted-foreground">Action:</span> <span className="ml-1" title={selectedAudit.action}>{humanizeCode(selectedAudit.action)}</span></div>
@@ -274,21 +274,21 @@ export function RootAlertsPanel({
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div>
                         <p className="mb-1 text-xs text-muted-foreground">Before</p>
-                        <pre className="max-h-52 overflow-auto rounded border bg-muted/30 p-2 text-[11px]">{renderJson(selectedAudit.beforeJson)}</pre>
+                        <pre className="max-h-52 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(selectedAudit.beforeJson)}</pre>
                       </div>
                       <div>
                         <p className="mb-1 text-xs text-muted-foreground">After</p>
-                        <pre className="max-h-52 overflow-auto rounded border bg-muted/30 p-2 text-[11px]">{renderJson(selectedAudit.afterJson)}</pre>
+                        <pre className="max-h-52 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(selectedAudit.afterJson)}</pre>
                       </div>
                     </div>
 
                     <div>
                       <p className="mb-1 text-xs text-muted-foreground">Metadata</p>
-                      <pre className="max-h-56 overflow-auto rounded border bg-muted/30 p-2 text-[11px]">{renderJson(selectedAudit.metadataJson)}</pre>
+                      <pre className="max-h-56 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(selectedAudit.metadataJson)}</pre>
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  <div className="rounded-lg border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
                     Related audit log could not be found in the recent records window.
                   </div>
                 )

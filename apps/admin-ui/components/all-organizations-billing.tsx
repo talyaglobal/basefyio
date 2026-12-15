@@ -251,7 +251,7 @@ export function AllOrganizationsBilling() {
         </p>
       )}
 
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-md border bg-card p-6">
         <h2 className="mb-4 text-lg font-semibold text-foreground">{nouns}</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -286,7 +286,7 @@ export function AllOrganizationsBilling() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-md border bg-card p-6">
         <h2 className="mb-4 text-lg font-semibold text-foreground">Invoices</h2>
         {summary.failed > 0 && (
           <p className="mb-3 text-sm text-muted-foreground">

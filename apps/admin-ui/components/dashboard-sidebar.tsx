@@ -322,7 +322,7 @@ export function DashboardSidebar({
                 type="button"
                 onClick={() => setSidebarMode('auto')}
                 className={cn(
-                  'flex-1 rounded px-2 py-1 text-[11px] font-medium transition-colors',
+                  'flex-1 rounded px-2 py-1 text-xs font-medium transition-colors',
                   sidebarMode === 'auto'
                     ? 'bg-background text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -334,7 +334,7 @@ export function DashboardSidebar({
                 type="button"
                 onClick={() => setSidebarMode('open')}
                 className={cn(
-                  'flex-1 rounded px-2 py-1 text-[11px] font-medium transition-colors',
+                  'flex-1 rounded px-2 py-1 text-xs font-medium transition-colors',
                   sidebarMode === 'open'
                     ? 'bg-background text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -344,7 +344,7 @@ export function DashboardSidebar({
               </button>
             </div>
             {appVersion && (
-              <p className="mt-1 text-center text-[10px] italic text-muted-foreground">{appVersion}</p>
+              <p className="mt-1 text-center text-xs italic text-muted-foreground">{appVersion}</p>
             )}
           </>
         )}

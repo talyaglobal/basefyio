@@ -40,7 +40,7 @@ function UnsubscribeContent() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
-      <div className="w-full max-w-md space-y-4 rounded-lg border bg-card p-8 text-center shadow-sm">
+      <div className="w-full max-w-md space-y-4 rounded-lg border bg-card p-8 text-center">
         {state === 'confirm' || state === 'working' ? (
           <>
             <MailX className="mx-auto h-10 w-10 text-muted-foreground" />
@@ -57,7 +57,7 @@ function UnsubscribeContent() {
         ) : null}
         {state === 'done' && (
           <>
-            <CheckCircle2 className="mx-auto h-10 w-10 text-green-600" />
+            <CheckCircle2 className="mx-auto h-10 w-10 text-success-text" />
             <h1 className="text-xl font-semibold">You are unsubscribed</h1>
             <p className="text-sm text-muted-foreground">
               You will no longer get product news emails. Changed your mind?
@@ -69,7 +69,7 @@ function UnsubscribeContent() {
         )}
         {state === 'resubscribed' && (
           <>
-            <CheckCircle2 className="mx-auto h-10 w-10 text-green-600" />
+            <CheckCircle2 className="mx-auto h-10 w-10 text-success-text" />
             <h1 className="text-xl font-semibold">You are subscribed again</h1>
             <p className="text-sm text-muted-foreground">We will keep you posted about new features.</p>
           </>

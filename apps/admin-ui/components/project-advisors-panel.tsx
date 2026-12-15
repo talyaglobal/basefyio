@@ -26,15 +26,15 @@ const CATEGORIES: { key: AdvisorCategory; label: string; icon: typeof Shield }[]
 ];
 
 const SEVERITY_STYLE: Record<AdvisorSeverity, { label: string; className: string }> = {
-  error: { label: 'Error', className: 'border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400' },
-  warn: { label: 'Warning', className: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400' },
-  info: { label: 'Info', className: 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400' },
+  error: { label: 'Error', className: 'border-danger/40 bg-danger/10 text-danger-text' },
+  warn: { label: 'Warning', className: 'border-warning/40 bg-warning/10 text-warning-text' },
+  info: { label: 'Info', className: 'border-info/40 bg-info/10 text-info-text' },
 };
 
 function SeverityBadge({ severity }: { severity: AdvisorSeverity }) {
   const s = SEVERITY_STYLE[severity];
   return (
-    <span className={cn('inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium', s.className)}>
+    <span className={cn('inline-flex shrink-0 items-center rounded-xs border px-2 py-0.5 text-xs font-medium', s.className)}>
       {s.label}
     </span>
   );
@@ -170,13 +170,13 @@ function RuleGroup({
       <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-4 py-3 text-sm font-medium">
         <SeverityBadge severity={group.severity} />
         <span className="min-w-0 flex-1">{group.title}</span>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+        <span className="rounded-xs bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
           {q ? `${shown.length} of ${countLabel}` : countLabel}
         </span>
       </summary>
       <div className="space-y-3 border-t p-4">
         {group.capped && (
-          <p className="text-xs text-amber-700 dark:text-amber-400">
+          <p className="text-xs text-warning-text">
             Showing the first {ADVISOR_RULE_LIMIT} findings for this check; your database may have more. Fix these and
             refresh to see the rest.
           </p>
@@ -262,7 +262,7 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
   }, [load, isNoSql]);
 
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
+    <section className="space-y-4 rounded-md border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -301,7 +301,7 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
         </div>
       ) : report && report.findings.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border py-10 text-center">
-          <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+          <CheckCircle2 className="h-6 w-6 text-success-text" />
           <p className="text-sm font-medium">No issues found</p>
           <p className="text-xs text-muted-foreground">Your schema passes every security and performance check.</p>
         </div>
@@ -321,7 +321,7 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
               <div key={key} className="space-y-3">
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
                   <Icon className="h-4 w-4" /> {label}
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+                  <span className="rounded-xs bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
                     {groupsByCategory[key].some((g) => g.capped) ? `${items.length}+` : items.length}
                   </span>
                 </h3>

@@ -48,7 +48,7 @@ export default function OrganizationSettingsPage() {
   }, [organization?.id, organization?.name, organization?.kind, organization?.description, organization?.websiteUrl, organization?.logoUrl]);
 
   if (!organization) {
-    return <div className="h-40 animate-pulse rounded-xl border bg-muted/30" />;
+    return <div className="h-40 rounded-md border bg-muted/30" />;
   }
 
   async function save() {
@@ -114,7 +114,7 @@ export default function OrganizationSettingsPage() {
 
   return (
     <div className="max-w-2xl space-y-8">
-      <section className="space-y-4 rounded-xl border p-5" data-tour="org-settings-profile">
+      <section className="space-y-4 rounded-md border p-5" data-tour="org-settings-profile">
         <div>
           <h2 className="font-semibold">Profile</h2>
           <p className="text-xs text-muted-foreground">
@@ -198,7 +198,7 @@ export default function OrganizationSettingsPage() {
         )}
       </section>
 
-      <section className="space-y-3 rounded-xl border p-5" data-tour="org-settings-address">
+      <section className="space-y-3 rounded-md border p-5" data-tour="org-settings-address">
         <div>
           <h2 className="font-semibold">Address</h2>
           <p className="text-xs text-muted-foreground">
@@ -214,7 +214,7 @@ export default function OrganizationSettingsPage() {
       </section>
 
       {isOwner && !organization.isPersonal && (
-        <section className="space-y-3 rounded-xl border border-destructive/40 p-5">
+        <section className="space-y-3 rounded-md border border-destructive/40 p-5">
           <div>
             <h2 className="font-semibold text-destructive">Delete organization</h2>
             <p className="text-xs text-muted-foreground">

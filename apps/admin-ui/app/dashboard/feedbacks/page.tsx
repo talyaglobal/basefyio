@@ -59,16 +59,16 @@ const FEEDBACK_STATUS_FILTER_KEY = 'basefyio_feedbacks_status_filter';
 const FEEDBACK_TYPE_FILTER_KEY = 'basefyio_feedbacks_type_filter';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  OPEN: { label: 'Open', color: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800', icon: <Circle className="h-3 w-3" /> },
-  IN_PROGRESS: { label: 'In Progress', color: 'bg-yellow-100 text-yellow-700 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-800', icon: <Clock className="h-3 w-3" /> },
-  DONE: { label: 'Done', color: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800', icon: <CheckCircle2 className="h-3 w-3" /> },
-  CLOSED: { label: 'Closed', color: 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-slate-700/40 dark:text-slate-300 dark:border-slate-600', icon: <XCircle className="h-3 w-3" /> },
+  OPEN: { label: 'Open', color: 'bg-info-subtle text-info-text border-info-border', icon: <Circle className="h-3 w-3" /> },
+  IN_PROGRESS: { label: 'In Progress', color: 'bg-warning-subtle text-warning-text border-warning-border', icon: <Clock className="h-3 w-3" /> },
+  DONE: { label: 'Done', color: 'bg-success-subtle text-success-text border-success-border', icon: <CheckCircle2 className="h-3 w-3" /> },
+  CLOSED: { label: 'Closed', color: 'bg-muted text-muted-foreground border-border', icon: <XCircle className="h-3 w-3" /> },
 };
 
 const TYPE_CONFIG: Record<string, { label: string; icon: React.ReactNode }> = {
-  BUG: { label: 'Issue', icon: <Bug className="h-3.5 w-3.5 text-red-500" /> },
-  FEATURE: { label: 'Idea', icon: <Lightbulb className="h-3.5 w-3.5 text-purple-500" /> },
-  GENERAL: { label: 'Issue', icon: <MessageSquare className="h-3.5 w-3.5 text-blue-500" /> },
+  BUG: { label: 'Issue', icon: <Bug className="h-3.5 w-3.5 text-danger-text" /> },
+  FEATURE: { label: 'Idea', icon: <Lightbulb className="h-3.5 w-3.5 text-info-text" /> },
+  GENERAL: { label: 'Issue', icon: <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" /> },
 };
 const MAX_COMMENT_FILES = MAX_FEEDBACK_FILES;
 
@@ -352,7 +352,7 @@ export default function FeedbacksPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Feedbacks</h1>
+          <h1 className="text-2xl font-semibold">Feedbacks</h1>
           <p className="text-sm text-muted-foreground">
             {isRoot
               ? `${totalCount} total feedback${totalCount !== 1 ? 's' : ''}`
@@ -370,7 +370,7 @@ export default function FeedbacksPage() {
           onClick={() => setFilterStatus(null)}
           aria-pressed={!filterStatus}
           className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-            !filterStatus ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent'
+            !filterStatus ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
           }`}
         >
           All ({Object.values(statusCounts).reduce((a, b) => a + b, 0)})
@@ -383,7 +383,7 @@ export default function FeedbacksPage() {
               onClick={() => setFilterStatus(filterStatus === s ? null : s)}
               aria-pressed={filterStatus === s}
               className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                filterStatus === s ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent'
+                filterStatus === s ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
               }`}
             >
               {cfg.icon}
@@ -399,7 +399,7 @@ export default function FeedbacksPage() {
             onClick={() => setFilterType(null)}
             aria-pressed={!filterType}
             className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-              !filterType ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent'
+              !filterType ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
             }`}
           >
             All Types
@@ -408,20 +408,20 @@ export default function FeedbacksPage() {
             onClick={() => setFilterType(filterType === 'ISSUE' ? null : 'ISSUE')}
             aria-pressed={filterType === 'ISSUE'}
             className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-              filterType === 'ISSUE' ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent'
+              filterType === 'ISSUE' ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
             }`}
           >
-            <Bug className="h-3 w-3 text-red-500" />
+            <Bug className="h-3 w-3 text-danger-text" />
             Issues ({issueCount})
           </button>
           <button
             onClick={() => setFilterType(filterType === 'IDEA' ? null : 'IDEA')}
             aria-pressed={filterType === 'IDEA'}
             className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-              filterType === 'IDEA' ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent'
+              filterType === 'IDEA' ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
             }`}
           >
-            <Lightbulb className="h-3 w-3 text-purple-500" />
+            <Lightbulb className="h-3 w-3 text-info-text" />
             Ideas ({ideaCount})
           </button>
           {deletedCount > 0 && (
@@ -429,7 +429,7 @@ export default function FeedbacksPage() {
               onClick={() => setShowDeleted(!showDeleted)}
               aria-pressed={showDeleted}
               className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                showDeleted ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-accent'
+                showDeleted ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
               }`}
             >
               {showDeleted ? 'Hide' : 'Show'} deleted ({deletedCount})
@@ -497,7 +497,7 @@ export default function FeedbacksPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-6 px-2 text-[11px]"
+                            className="h-6 px-2 text-xs"
                             aria-label={`Reply to comment by ${node.user?.email ?? node.userId}`}
                             onClick={() => {
                               setReplyToByFeedback((prev) => ({
@@ -518,7 +518,7 @@ export default function FeedbacksPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-6 px-2 text-[11px]"
+                            className="h-6 px-2 text-xs"
                             aria-label={`Edit comment by ${node.user?.email ?? node.userId}`}
                             onClick={() => setEditingComment({ id: node.id, text: node.comment })}
                           >
@@ -529,7 +529,7 @@ export default function FeedbacksPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="h-6 px-2 text-[11px] text-destructive hover:text-destructive"
+                            className="h-6 px-2 text-xs text-destructive hover:text-destructive"
                             aria-label={`Delete comment by ${node.user?.email ?? node.userId}`}
                             onClick={async () => {
                               if (!(await confirmDialog({ title: 'Delete comment', description: 'Are you sure you want to delete this comment? Replies to it will be kept.', destructive: true }))) {
@@ -550,7 +550,7 @@ export default function FeedbacksPage() {
                       </span>
                     </div>
                     {node.parentCommentId && commentById[node.parentCommentId] && (
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         Reply to <strong>{commentById[node.parentCommentId].user?.email ?? commentById[node.parentCommentId].userId}</strong>
                       </p>
                     )}
@@ -644,13 +644,13 @@ export default function FeedbacksPage() {
                       {typeCfg.icon}
                       <Badge
                         variant="outline"
-                        className={`${statusCfg.color} flex items-center gap-1 border text-[11px]`}
+                        className={`${statusCfg.color} flex items-center gap-1 border text-xs`}
                       >
                         {statusCfg.icon}
                         {statusCfg.label}
                       </Badge>
                       {isDeleted && (
-                        <Badge variant="outline" className="border-red-300 bg-red-50 text-red-700 text-[11px]">
+                        <Badge variant="outline" className="border-danger-border bg-danger-subtle text-danger-text text-xs">
                           Deleted
                         </Badge>
                       )}
@@ -712,7 +712,7 @@ export default function FeedbacksPage() {
                         {fb.description.length > COLLAPSE_AFTER_CHARS && (
                           <button
                             type="button"
-                            className="mt-1 text-xs font-medium text-primary hover:underline"
+                            className="mt-1 text-xs font-medium text-link hover:underline"
                             onClick={() =>
                               setExpandedDescriptions((prev) => ({ ...prev, [fb.id]: !prev[fb.id] }))
                             }
@@ -767,7 +767,7 @@ export default function FeedbacksPage() {
                       {isRoot && fb.appVersion && (
                         <>
                           <span>·</span>
-                          <span className="font-mono text-[10px]">{fb.appVersion}</span>
+                          <span className="font-mono text-xs">{fb.appVersion}</span>
                         </>
                       )}
                       <span>·</span>
@@ -822,7 +822,7 @@ export default function FeedbacksPage() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-6 px-2 text-[11px]"
+                              className="h-6 px-2 text-xs"
                               onClick={() =>
                                 setReplyToByFeedback((prev) => ({
                                   ...prev,
@@ -914,7 +914,7 @@ export default function FeedbacksPage() {
                           {(commentFiles[fb.id]?.length || 0) > 0 && (
                             <button
                               type="button"
-                              className="text-xs text-primary underline-offset-2 hover:underline"
+                              className="text-xs text-link underline-offset-2 hover:underline"
                               aria-expanded={!!selectedFilesOpenByFeedback[fb.id]}
                               onClick={() =>
                                 setSelectedFilesOpenByFeedback((prev) => ({
@@ -964,7 +964,7 @@ export default function FeedbacksPage() {
                                   type="button"
                                   size="sm"
                                   variant="ghost"
-                                  className="h-6 px-2 text-[11px] text-destructive hover:text-destructive"
+                                  className="h-6 px-2 text-xs text-destructive hover:text-destructive"
                                   aria-label={`Remove file ${file.name}`}
                                   onClick={() => removeCommentFile(fb.id, index)}
                                 >
@@ -1081,10 +1081,10 @@ export default function FeedbacksPage() {
           )}
           {preview && !preview.revokeOnClose && (
             <div className="flex justify-center gap-4 text-xs">
-              <a href={preview.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+              <a href={preview.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
                 Open in new tab
               </a>
-              <a href={preview.url} download className="text-primary hover:underline">
+              <a href={preview.url} download className="text-link hover:underline">
                 Download
               </a>
             </div>

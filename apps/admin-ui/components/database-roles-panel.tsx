@@ -128,13 +128,13 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                   <tr key={r.name} className="border-t align-top">
                     <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                       {r.name}
-                      {r.isProjectOwner && <span className="ml-1.5 rounded bg-primary/10 px-1 py-0.5 font-sans text-[10px] text-primary">owner</span>}
-                      {r.isExtraRole && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 font-sans text-[10px] text-muted-foreground">extra</span>}
+                      {r.isProjectOwner && <span className="ml-1.5 rounded bg-selected px-1 py-0.5 font-sans text-xs text-primary">owner</span>}
+                      {r.isExtraRole && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 font-sans text-xs text-muted-foreground">extra</span>}
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {roleAttributes(r).map((a) => (
-                          <span key={a} className="rounded bg-muted px-1.5 py-0.5 text-[11px]">{a}</span>
+                          <span key={a} className="rounded bg-muted px-1.5 py-0.5 text-xs">{a}</span>
                         ))}
                       </div>
                     </td>
@@ -157,7 +157,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
           <code className="rounded bg-muted px-1.5 py-0.5 text-xs">authenticated</code> and{' '}
           <code className="rounded bg-muted px-1.5 py-0.5 text-xs">service_role</code> are the roles your API keys run
           as. What they may read or write is controlled by{' '}
-          <Link className="text-primary hover:underline" href={`/dashboard/projects/${projectId}/settings`}>
+          <Link className="text-link hover:underline" href={`/dashboard/projects/${projectId}/settings`}>
             Settings &rarr; Data access
           </Link>{' '}
           and by Row Level Security policies (the Policies tab).

@@ -29,7 +29,7 @@ export default function DashboardError({
 
   return (
     <div data-tour-block className="flex h-64 flex-col items-center justify-center gap-4">
-      <AlertTriangle className="h-10 w-10 text-amber-500" />
+      <AlertTriangle className="h-10 w-10 text-warning-text" />
       <p className="text-sm text-muted-foreground">
         Something went wrong. Please try again.
       </p>

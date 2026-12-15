@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
+import { Logo } from '@/components/ui/logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -12,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
-import { Database } from 'lucide-react';
 import { TurnstileWidget } from '@/components/turnstile-widget';
 
 function GoogleIcon({ className }: { className?: string }) {
@@ -303,21 +303,18 @@ function LoginForm() {
 
   if (handingOff) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted/40">
+      <div className="flex min-h-screen items-center justify-center bg-subtle px-4">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted border-t-foreground" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40">
-      <div className="w-full max-w-sm space-y-6 rounded-lg border bg-card p-8 shadow-sm">
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Database className="h-6 w-6" />
-          </div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            basefyio
+    <div className="flex min-h-screen items-center justify-center bg-subtle px-4">
+      <div className="w-full max-w-sm space-y-6 rounded-md border bg-background p-8">
+        <div className="flex flex-col items-start gap-2">
+          <h1 className="flex items-center gap-2 text-foreground">
+            <Logo height={24} title="basefyio" />
             <BetaBadge />
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -364,7 +361,7 @@ function LoginForm() {
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
+              <div className="relative flex justify-center text-xs">
                 <span className="bg-card px-2 text-muted-foreground">or</span>
               </div>
             </div>
@@ -392,7 +389,7 @@ function LoginForm() {
               <Label htmlFor="password">Password</Label>
               <Link
                 href="/forgot-password"
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-xs font-medium text-link hover:underline"
               >
                 Forgot password?
               </Link>
@@ -426,7 +423,7 @@ function LoginForm() {
               {turnstileFailed && (
                 <p id="login-human-check-error" role="alert" className="text-xs text-destructive">
                   The human check could not load.{' '}
-                  <Link href="/forgot-password" className="font-medium text-primary hover:underline">
+                  <Link href="/forgot-password" className="font-medium text-link hover:underline">
                     Reset your password
                   </Link>
                   {shownProviderNames.length > 0 ? ` or sign in with ${shownProviderNames.join(' or ')}.` : '.'}
@@ -471,7 +468,7 @@ function LoginForm() {
           )}
 
           {enrollment && (
-            <div role="alert" className="space-y-2 rounded-md border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+            <div role="alert" className="space-y-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-sm text-warning-text">
               <p>{enrollment.message}</p>
               <Button type="button" className="w-full" onClick={() => { window.location.href = enrollment.url; }}>
                 Set up two-factor authentication
@@ -494,7 +491,7 @@ function LoginForm() {
 
         <p className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
-          <Link href="/signup" className="font-medium text-primary hover:underline">
+          <Link href="/signup" className="font-medium text-link hover:underline">
             Sign up
           </Link>
         </p>

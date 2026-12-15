@@ -375,7 +375,7 @@ export function CollectionDocumentsPanel({
       <div className="flex items-center gap-2 border-b px-4 py-2" data-tour="project-tables-docs-toolbar">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-sm font-mono font-medium text-foreground truncate">{collectionName}</span>
-          <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+          <Badge variant="secondary" className="h-5 px-1.5 text-xs">
             {formatCount(docs?.total ?? 0)}
           </Badge>
         </div>
@@ -478,7 +478,7 @@ export function CollectionDocumentsPanel({
                 checked={docs.data.length > 0 && selectedDocs.size === docs.data.length}
                 onChange={toggleSelectAll}
               />
-              <span className="text-[10px] text-muted-foreground">Select all</span>
+              <span className="text-xs text-muted-foreground">Select all</span>
             </div>
 
             {docs.data.map((doc) => {
@@ -492,7 +492,7 @@ export function CollectionDocumentsPanel({
                   key={doc.id}
                   className={cn(
                     'group transition-colors',
-                    isSelected && 'bg-primary/5',
+                    isSelected && 'bg-selected',
                   )}
                 >
                   <div className="flex items-start gap-2 px-4 py-2">
@@ -507,8 +507,8 @@ export function CollectionDocumentsPanel({
                       onClick={() => setExpandedDoc(isExpanded ? null : doc.id)}
                     >
                       <div className="flex items-center gap-2">
-                        <code className="text-[10px] text-muted-foreground font-mono">{doc.id}</code>
-                        <span className="text-[10px] text-muted-foreground">
+                        <code className="text-xs text-muted-foreground font-mono">{doc.id}</code>
+                        <span className="text-xs text-muted-foreground">
                           {formatDateTime(doc.created_at)}
                         </span>
                       </div>

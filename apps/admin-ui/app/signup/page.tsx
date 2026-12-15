@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
+import { Logo } from '@/components/ui/logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -12,7 +13,7 @@ import { TurnstileWidget } from '@/components/turnstile-widget';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
-import { Database, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -281,13 +282,10 @@ function SignupForm() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 py-8">
-      <div className="w-full max-w-lg space-y-6 rounded-lg border bg-card p-8 shadow-sm">
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Database className="h-6 w-6" />
-          </div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            basefyio
+      <div className="w-full max-w-lg space-y-6 rounded-lg border bg-card p-8">
+        <div className="flex flex-col items-start gap-2">
+          <h1 className="flex items-center gap-2 text-foreground">
+            <Logo height={24} title="basefyio" />
             <BetaBadge />
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -328,7 +326,7 @@ function SignupForm() {
                 type="button"
                 onClick={handleResendOtp}
                 disabled={resendCooldown > 0}
-                className="font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                className="font-medium text-link hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
               </button>
@@ -350,7 +348,7 @@ function SignupForm() {
                 {plansLoading
                   ? // Skeleton cards while plans load
                     Array.from({ length: 3 }).map((_, i) => (
-                      <div key={i} className="animate-pulse rounded-lg border border-border p-3 space-y-2">
+                      <div key={i} className="rounded-lg border border-border p-3 space-y-2">
                         <div className="h-3.5 w-12 rounded bg-muted" />
                         <div className="h-3 w-10 rounded bg-muted" />
                         <div className="mt-1 h-2.5 w-full rounded bg-muted" />
@@ -363,9 +361,9 @@ function SignupForm() {
                         type="button"
                         aria-pressed={selectedPlan === plan.name}
                         onClick={() => setSelectedPlan(plan.name)}
-                        className={`relative rounded-lg border p-3 text-left transition-all ${
+                        className={`relative rounded-lg border p-3 text-left transition-colors ${
                           selectedPlan === plan.name
-                            ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                            ? 'border-primary bg-selected ring-1 ring-primary'
                             : 'border-border hover:border-muted-foreground/40'
                         }`}
                       >
@@ -374,7 +372,7 @@ function SignupForm() {
                         )}
                         <div className="text-sm font-semibold">{plan.label}</div>
                         <div className="text-xs font-medium text-primary">{plan.price}</div>
-                        <div className="mt-1 text-[11px] text-muted-foreground leading-tight">{plan.desc}</div>
+                        <div className="mt-1 text-xs text-muted-foreground leading-tight">{plan.desc}</div>
                       </button>
                     ))}
               </div>
@@ -389,11 +387,11 @@ function SignupForm() {
               />
               <span>
                 I have read and accept the{' '}
-                <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Terms of Use</a>,
+                <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>,
                 {' '}the{' '}
-                <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Privacy Policy</a>{' '}
+                <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
                 and the{' '}
-                <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">Data Notice (KVKK)</a>,
+                <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>,
                 {' '}including that my account data may be used for promotional communications.
               </span>
             </label>
@@ -437,7 +435,7 @@ function SignupForm() {
                   <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
                   </div>
-                  <div className="relative flex justify-center text-xs uppercase">
+                  <div className="relative flex justify-center text-xs">
                     <span className="bg-card px-2 text-muted-foreground">or</span>
                   </div>
                 </div>
@@ -531,7 +529,7 @@ function SignupForm() {
 
             <p className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}
-              <Link href="/login" className="font-medium text-primary hover:underline">
+              <Link href="/login" className="font-medium text-link hover:underline">
                 Sign in
               </Link>
             </p>

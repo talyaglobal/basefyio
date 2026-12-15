@@ -566,7 +566,7 @@ export function AiAssistant() {
     ctx: AiContext,
     history: { role: 'user' | 'assistant'; content: string }[],
   ): Promise<{ content: string; agentSteps?: AgentStep[]; awaiting: boolean; planReply: string }> => {
-    setAgentStatus('🔍 Generating queries…');
+    setAgentStatus('Generating queries…');
     const { reply: planReply } = await api.ai.chat(userMessage, history, { ...ctx, mode: 'agent' });
     const sqlBlocks = extractSQLBlocks(planReply).slice(0, 5);
     if (sqlBlocks.length === 0 || !ctx.projectId) return { content: planReply, awaiting: false, planReply };
@@ -581,7 +581,7 @@ export function AiAssistant() {
         agentSteps.push({ sql, rows: 0, status: 'pending', write, publicWrite: grantsPublicWrite(sql) });
         continue;
       }
-      setAgentStatus(`⚡ Running read-only query… (${i + 1}/${sqlBlocks.length})`);
+      setAgentStatus(`Running read-only query… (${i + 1}/${sqlBlocks.length})`);
       try {
         // The server runs it in a READ ONLY transaction and rolls it back.
         const result = await api.sql.execute(ctx.projectId, sql, { readOnly: true });
@@ -603,7 +603,7 @@ export function AiAssistant() {
       // Nothing that changes the database has run. Show the plan and wait.
       return { content: planReply, agentSteps, awaiting: true, planReply };
     }
-    setAgentStatus('📊 Analyzing results…');
+    setAgentStatus('Analyzing results…');
     const final = await summarizeAgentRun(userMessage, planReply, agentSteps, ctx, history);
     return { content: final, agentSteps, awaiting: false, planReply };
   }, [summarizeAgentRun]);
@@ -633,7 +633,7 @@ export function AiAssistant() {
         const st = steps[i];
         if (st.status !== 'pending') continue;
         if (failed) { st.status = 'skipped'; continue; }
-        setAgentStatus(`⚡ Running approved SQL… (${i + 1}/${steps.length})`);
+        setAgentStatus(`Running approved SQL… (${i + 1}/${steps.length})`);
         try {
           const result = await api.sql.execute(ctx.projectId, st.sql);
           st.rows = result.rowCount ?? result.rows?.length ?? 0;
@@ -647,7 +647,7 @@ export function AiAssistant() {
       }
       // The approval card keeps the outcome; the answer below is written from it.
       setMessages((p) => p.map((m) => (m.id === messageId ? { ...m, agentSteps: steps } : m)));
-      setAgentStatus('📊 Analyzing results…');
+      setAgentStatus('Analyzing results…');
       const history = messagesRef.current.slice(-12).map((m) => ({ role: m.role, content: m.content }));
       const final = await summarizeAgentRun(msg.agentRequest ?? '', msg.agentPlan ?? msg.content, steps, ctx, history);
       setMessages((p) => [...p, { id: genId(), role: 'assistant', content: final, mode: 'agent' }]);
@@ -784,11 +784,11 @@ export function AiAssistant() {
   // ── Closed state ──────────────────────────────────────────────────────────
   if (!open) {
     return (
-      <div data-tour="shell-ai" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-4 max-md:right-3 max-md:z-30 max-md:h-11 max-md:w-11 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0 max-md:shadow-md">
+      <div data-tour="shell-ai" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-4 max-md:right-3 max-md:z-30 max-md:h-11 max-md:w-11 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0">
         <button onClick={toggle} title="Open AI assistant"
           className="flex flex-col items-center gap-2 rounded-lg p-2 hover:bg-accent transition-colors group">
-          <Sparkles className="h-4 w-4 text-primary group-hover:scale-110 transition-transform" />
-          <span className="text-[9px] font-semibold tracking-widest text-muted-foreground uppercase"
+          <Sparkles className="h-4 w-4 text-primary transition-transform" />
+          <span className="text-xs font-semibold text-muted-foreground"
             style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>AI</span>
         </button>
       </div>
@@ -799,7 +799,7 @@ export function AiAssistant() {
   return (
     <div
       data-tour="shell-ai"
-      className="flex shrink-0 md:w-[var(--ai-w)] max-md:fixed max-md:bottom-0 max-md:right-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:w-[min(100vw,380px)] max-md:shadow-xl"
+      className="flex shrink-0 md:w-[var(--ai-w)] max-md:fixed max-md:bottom-0 max-md:right-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:w-[min(100vw,380px)] max-md:shadow-float"
       style={{ '--ai-w': `${sidebarWidth}px` } as React.CSSProperties}
     >
       {/* Drag-to-resize handle */}
@@ -816,8 +816,8 @@ export function AiAssistant() {
 
         {/* Header */}
         <div className="flex items-center gap-2.5 border-b px-3 py-2.5 shrink-0">
-          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-blue-500 to-blue-700">
-            <Bot className="h-3.5 w-3.5 text-white" />
+          <div className="flex h-6 w-6 items-center justify-center rounded-md border bg-muted">
+            <Bot className="h-3.5 w-3.5 text-foreground" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold leading-tight truncate">
@@ -852,9 +852,9 @@ export function AiAssistant() {
               <button
                 key={session.id}
                 onClick={() => setActiveSessionId(session.id)}
-                className={`group flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors shrink-0 ${
+                className={`group flex items-center gap-1 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors shrink-0 ${
                   active
-                    ? 'bg-background text-foreground shadow-sm'
+                    ? 'bg-background text-foreground'
                     : 'text-muted-foreground hover:bg-background/60 hover:text-foreground'
                 }`}
               >
@@ -886,8 +886,8 @@ export function AiAssistant() {
         <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
           {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-4 px-2">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow">
-                <currentMode.icon className="h-5 w-5 text-white" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-md border bg-muted">
+                <currentMode.icon className="h-5 w-5 text-foreground" />
               </div>
               <div className="text-center">
                 <p className="text-sm font-semibold">{currentMode.label} mode</p>
@@ -899,8 +899,8 @@ export function AiAssistant() {
               </div>
               {/* Project hint */}
               {context.page === 'projects' && !context.projectId && (context.allProjects?.length ?? 0) > 0 && (
-                <div className="w-full rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800 px-3 py-2 text-[11px] text-blue-700 dark:text-blue-300">
-                  💡 Mention a project by name to load its context — e.g.{' '}
+                <div className="w-full rounded-lg border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text">
+                  Mention a project by name to load its context — e.g.{' '}
                   <em>&quot;{context.allProjects![0].name}&quot;</em>
                 </div>
               )}
@@ -935,10 +935,10 @@ export function AiAssistant() {
           {/* Loading */}
           {(loading || contextLoading) && (
             <div className="flex items-start gap-2">
-              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700">
-                <Bot className="h-3.5 w-3.5 text-white" />
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-muted">
+                <Bot className="h-3.5 w-3.5 text-foreground" />
               </div>
-              <div className="rounded-2xl rounded-tl-sm bg-muted px-3 py-2 flex items-center gap-2">
+              <div className="rounded-md rounded-tl-sm bg-muted px-3 py-2 flex items-center gap-2">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground shrink-0" />
                 <span className="text-xs text-muted-foreground">
                   {agentStatus ?? (contextLoading ? 'Loading project data…' : 'Preparing reply…')}
@@ -953,7 +953,7 @@ export function AiAssistant() {
         <div className="border-t p-2.5 shrink-0 space-y-2">
           {aiLocked && aiAvailability && <AiUnavailableNotice availability={aiAvailability} />}
           {/* Textarea */}
-          <div className="rounded-xl border bg-background focus-within:ring-1 focus-within:ring-primary/40">
+          <div className="rounded-md border bg-background focus-within:ring-1 focus-within:ring-primary/40">
             <textarea
               disabled={aiLocked}
               // Focused by code whenever the panel opens; that focus must not block an automatic tour.
@@ -976,10 +976,10 @@ export function AiAssistant() {
               <div ref={modeRef} className="relative">
                 <button
                   onClick={() => setModeOpen((o) => !o)}
-                  className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-accent ${
-                    mode === 'ask' ? 'border-blue-200 text-blue-600 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800 dark:text-blue-400'
-                    : mode === 'plan' ? 'border-violet-200 text-violet-600 bg-violet-50 dark:bg-violet-950/30 dark:border-violet-800 dark:text-violet-400'
-                    : 'border-amber-200 text-amber-600 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-400'
+                  className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors hover:bg-accent ${
+                    mode === 'ask' ? 'border-link text-foreground bg-selected'
+                    : mode === 'plan' ? 'border-info-border text-info-text bg-info-subtle'
+                    : 'border-warning-border text-warning-text bg-warning-subtle'
                   }`}
                 >
                   <currentMode.icon className="h-3 w-3" />
@@ -988,7 +988,7 @@ export function AiAssistant() {
                 </button>
 
                 {modeOpen && (
-                  <div className="absolute bottom-full left-0 mb-1.5 w-52 rounded-xl border bg-popover shadow-lg overflow-hidden z-50">
+                  <div className="absolute bottom-full left-0 mb-1.5 w-52 rounded-md border bg-popover shadow-float overflow-hidden z-50">
                     {MODES.map((m) => {
                       const Icon = m.icon;
                       const active = mode === m.id;
@@ -996,11 +996,11 @@ export function AiAssistant() {
                         <button key={m.id} onClick={() => changeMode(m.id)}
                           className={`flex w-full items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-accent ${active ? 'bg-accent' : ''}`}>
                           <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${
-                            m.id === 'ask' ? 'text-blue-500' : m.id === 'plan' ? 'text-violet-500' : 'text-amber-500'
+                            m.id === 'ask' ? 'text-info-text' : m.id === 'plan' ? 'text-info-text' : 'text-warning-text'
                           }`} />
                           <div>
                             <p className="text-xs font-semibold">{m.label}</p>
-                            <p className="text-[10px] text-muted-foreground mt-0.5">{m.description}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{m.description}</p>
                           </div>
                           {active && <div className="ml-auto mt-0.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />}
                         </button>
@@ -1032,8 +1032,8 @@ export function AiAssistant() {
 
           {/* Agent hint */}
           {mode === 'agent' && hasProject && (
-            <p className="text-[10px] text-center text-amber-600/70 dark:text-amber-400/60">
-              ⚡ Agent mode runs read-only queries on its own; changes to data or schema wait for your approval
+            <p className="text-xs text-center text-warning-text">
+              Agent mode runs read-only queries on its own; changes to data or schema wait for your approval
             </p>
           )}
         </div>
@@ -1068,11 +1068,11 @@ function AgentTrace({
   const [expanded, setExpanded] = useState(awaiting);
   const statusOf = (st: AgentStep): AgentStepStatus => st.status ?? (st.error ? 'failed' : 'ran');
   return (
-    <div className={`rounded-lg border text-xs overflow-hidden w-full ${awaiting ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20' : 'bg-background/60'}`}>
+    <div className={`rounded-lg border text-xs overflow-hidden w-full ${awaiting ? 'border-warning-border bg-warning-subtle/40' : 'bg-background/60'}`}>
       <button onClick={() => setExpanded((e) => !e)}
         className="flex w-full items-center gap-2 px-3 py-2 hover:bg-accent transition-colors">
-        <Zap className="h-3 w-3 text-amber-500 shrink-0" />
-        <span className="font-medium flex-1 text-left text-[11px]">
+        <Zap className="h-3 w-3 text-warning-text shrink-0" />
+        <span className="font-medium flex-1 text-left text-xs">
           {awaiting ? 'Agent wants to change your database — ' : 'Agent — '}
           {outcomeSentence(steps)}
         </span>
@@ -1081,7 +1081,7 @@ function AgentTrace({
           : <ChevronDown className="h-3 w-3 text-muted-foreground" />}
       </button>
       {counts.failed > 0 && (
-        <p className="border-t px-3 py-1.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+        <p className="border-t px-3 py-1.5 text-xs font-medium text-danger-text">
           {counts.failed} {counts.failed === 1 ? 'statement' : 'statements'} failed. A failed statement changes nothing,
           whatever the summary below says.
         </p>
@@ -1090,16 +1090,16 @@ function AgentTrace({
         <div className="border-t divide-y">
           {steps.map((step, i) => {
             const st = statusOf(step);
-            const tone = st === 'failed' ? 'text-red-600' : st === 'ran' ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400';
+            const tone = st === 'failed' ? 'text-danger-text' : st === 'ran' ? 'text-success-text' : 'text-warning-text';
             return (
               <div key={i} className="px-3 py-2 space-y-1.5">
                 <div className="flex items-center gap-1.5">
                   {st === 'failed'
-                    ? <XCircle className="h-3 w-3 text-red-500 shrink-0" />
+                    ? <XCircle className="h-3 w-3 text-danger-text shrink-0" />
                     : st === 'ran'
-                      ? <CheckCircle2 className="h-3 w-3 text-green-500 shrink-0" />
-                      : <Zap className="h-3 w-3 text-amber-500 shrink-0" />}
-                  <span className={`text-[11px] font-medium ${tone}`}>
+                      ? <CheckCircle2 className="h-3 w-3 text-success-text shrink-0" />
+                      : <Zap className="h-3 w-3 text-warning-text shrink-0" />}
+                  <span className={`text-xs font-medium ${tone}`}>
                     {st === 'ran'
                       ? step.write
                         ? `Succeeded · ${step.rows} row${step.rows === 1 ? '' : 's'} affected`
@@ -1108,17 +1108,17 @@ function AgentTrace({
                   </span>
                 </div>
                 {step.publicWrite && st === 'pending' && (
-                  <p className="text-[10px] font-medium text-red-600">
+                  <p className="text-xs font-medium text-danger-text">
                     Warning: this policy lets anyone with your public key write these rows.
                   </p>
                 )}
-                <pre className="text-[10px] text-muted-foreground font-mono whitespace-pre-wrap break-words bg-muted rounded p-1.5 leading-relaxed">
+                <pre className="text-xs text-muted-foreground font-mono whitespace-pre-wrap break-words bg-muted rounded p-1.5 leading-relaxed">
                   {/* A change waiting for approval is shown in full. */}
                   {st !== 'pending' && step.sql.length > 140 ? step.sql.slice(0, 140) + '…' : step.sql}
                 </pre>
-                {step.error && <p className="text-[10px] text-red-500">{step.error}</p>}
+                {step.error && <p className="text-xs text-danger-text">{step.error}</p>}
                 {st === 'ran' && step.preview && step.preview !== '[]' && (
-                  <pre className="text-[10px] text-muted-foreground font-mono whitespace-pre-wrap break-words max-h-20 overflow-y-auto bg-muted/50 rounded p-1">
+                  <pre className="text-xs text-muted-foreground font-mono whitespace-pre-wrap break-words max-h-20 overflow-y-auto bg-muted/50 rounded p-1">
                     {step.preview.length > 400 ? step.preview.slice(0, 400) + '…' : step.preview}
                   </pre>
                 )}
@@ -1133,7 +1133,7 @@ function AgentTrace({
             type="button"
             disabled={busy}
             onClick={onApprove}
-            className="inline-flex items-center gap-1 rounded bg-amber-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded bg-warning px-2.5 py-1 text-xs font-medium text-warning-foreground hover:bg-warning/90 disabled:opacity-50"
           >
             Run {counts.pending} {counts.pending === 1 ? 'statement' : 'statements'}
           </button>
@@ -1141,11 +1141,11 @@ function AgentTrace({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="rounded border px-2.5 py-1 text-[11px] hover:bg-accent disabled:opacity-50"
+            className="rounded border px-2.5 py-1 text-xs hover:bg-accent disabled:opacity-50"
           >
             Cancel
           </button>
-          <span className="text-[10px] text-muted-foreground">Nothing has changed yet. They run in order and stop at the first error.</span>
+          <span className="text-xs text-muted-foreground">Nothing has changed yet. They run in order and stop at the first error.</span>
         </div>
       )}
     </div>
@@ -1154,9 +1154,9 @@ function AgentTrace({
 
 // ── Message bubble ─────────────────────────────────────────────────────────────
 const MODE_BADGE: Record<AiMode, string> = {
-  ask: 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400',
-  plan: 'bg-violet-100 text-violet-600 dark:bg-violet-900/40 dark:text-violet-400',
-  agent: 'bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400',
+  ask: 'bg-info-subtle text-info-text',
+  plan: 'bg-info-subtle text-info-text',
+  agent: 'bg-warning-subtle text-warning-text',
 };
 
 function MessageBubble({
@@ -1196,7 +1196,7 @@ function MessageBubble({
   // Not sticky: a pinned prompt sat on top of the reply text while scrolling.
   if (isUser) {
     return (
-      <div className="w-full rounded-xl border border-border/60 bg-card px-3.5 py-2.5 shadow-sm">
+      <div className="w-full rounded-md border border-border/60 bg-card px-3.5 py-2.5">
         {!editing ? (
           <>
             <p
@@ -1213,7 +1213,7 @@ function MessageBubble({
                 <button
                   type="button"
                   onClick={() => setExpanded((v) => !v)}
-                  className="text-[10px] font-medium text-primary hover:underline"
+                  className="text-xs font-medium text-link hover:underline"
                 >
                   {expanded ? 'Show less' : 'Show full'}
                 </button>
@@ -1224,7 +1224,7 @@ function MessageBubble({
                     setEditing(true);
                     setExpanded(true);
                   }}
-                  className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   <Pencil className="h-3 w-3" />
                   Edit & resend
@@ -1247,7 +1247,7 @@ function MessageBubble({
                   setEditing(false);
                   setDraft(message.content);
                 }}
-                className="text-[10px] text-muted-foreground hover:text-foreground"
+                className="text-xs text-muted-foreground hover:text-foreground"
               >
                 Cancel
               </button>
@@ -1259,7 +1259,7 @@ function MessageBubble({
                   void onResend(next);
                   setEditing(false);
                 }}
-                className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-[10px] font-medium text-primary-foreground hover:opacity-90"
+                className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
               >
                 <Send className="h-3 w-3" />
                 Send again
@@ -1274,13 +1274,13 @@ function MessageBubble({
   // ── Assistant message ────────────────────────────────────────────────────
   return (
     <div className="flex items-start gap-2">
-      <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700">
-        <Bot className="h-3 w-3 text-white" />
+      <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border bg-muted">
+        <Bot className="h-3 w-3 text-foreground" />
       </div>
 
       <div className="flex-1 min-w-0 space-y-1.5 flex flex-col items-start">
         {message.mode && (
-          <span className={`text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${MODE_BADGE[message.mode]}`}>
+          <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${MODE_BADGE[message.mode]}`}>
             {message.mode}
           </span>
         )}
@@ -1303,11 +1303,11 @@ function MessageBubble({
               .replace(/"/g, '&quot;');
             const html = escaped
               .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-              .replace(/`([^`]+)`/g, '<code class="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">$1</code>')
+              .replace(/`([^`]+)`/g, '<code class="rounded bg-muted px-1 py-0.5 font-mono text-xs">$1</code>')
               .replace(/\n/g, '<br>');
             return (
               <div key={i}
-                className="rounded-2xl rounded-tl-sm bg-muted px-3 py-2 text-xs leading-relaxed text-foreground"
+                className="rounded-md rounded-tl-sm bg-muted px-3 py-2 text-xs leading-relaxed text-foreground"
                 dangerouslySetInnerHTML={{ __html: html }}
               />
             );
@@ -1336,9 +1336,9 @@ function MessageBubble({
             const isSql = part.type === 'sql';
             const isRunning = runningSQL === part.value;
             return (
-              <div key={i} className="w-full rounded-xl border bg-zinc-950 overflow-hidden text-xs">
+              <div key={i} className="w-full rounded-md border bg-subtle overflow-hidden text-xs">
                 <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/10">
-                  <span className="text-zinc-400 font-mono uppercase tracking-wider text-[10px]">
+                  <span className="text-muted-foreground font-mono text-xs">
                     {isSql ? 'SQL' : part.lang}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -1347,20 +1347,20 @@ function MessageBubble({
                         navigator.clipboard.writeText(part.value);
                         toast.success('Copied');
                       }}
-                      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+                      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
                       <Copy className="h-3 w-3" />
-                      <span className="text-[10px]">Copy</span>
+                      <span className="text-xs">Copy</span>
                     </button>
                     {isSql && canRunSQL && (
                       <button onClick={() => onRunSQL(part.value)} disabled={isRunning}
                         className="flex items-center gap-1 rounded px-2 py-0.5 bg-primary/80 hover:bg-primary text-primary-foreground transition-colors disabled:opacity-60">
                         {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-                        <span className="text-[10px]">{isRunning ? 'Running…' : 'Run'}</span>
+                        <span className="text-xs">{isRunning ? 'Running…' : 'Run'}</span>
                       </button>
                     )}
                   </div>
                 </div>
-                <pre className="p-3 overflow-x-auto text-zinc-200 font-mono leading-relaxed text-[11px] whitespace-pre-wrap break-words">
+                <pre className="p-3 overflow-x-auto text-muted-foreground font-mono leading-relaxed text-xs whitespace-pre-wrap break-words">
                   {part.value}
                 </pre>
               </div>
@@ -1427,36 +1427,36 @@ function SqlBlock({
   return (
     <div
       className={cn(
-        'w-full rounded-xl border bg-zinc-950 overflow-hidden text-xs',
-        invalid && 'border-red-500/60',
+        'w-full rounded-md border bg-subtle overflow-hidden text-xs',
+        invalid && 'border-danger/60',
       )}
     >
       <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-white/10">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="text-zinc-400 font-mono uppercase tracking-wider text-[10px]">SQL</span>
+          <span className="text-muted-foreground font-mono text-xs">SQL</span>
           {check.state === 'checking' && (
-            <span className="flex items-center gap-1 text-[10px] text-zinc-400">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" /> Checking…
             </span>
           )}
           {result?.status === 'valid' && (
-            <span className="flex items-center gap-1 text-[10px] text-emerald-400" title={result.message}>
+            <span className="flex items-center gap-1 text-xs text-success-text" title={result.message}>
               <CheckCircle2 className="h-3 w-3" /> Valid
             </span>
           )}
           {invalid && (
-            <span className="flex items-center gap-1 text-[10px] text-red-400" title={result.message}>
+            <span className="flex items-center gap-1 text-xs text-danger-text" title={result.message}>
               <XCircle className="h-3 w-3" /> Error
             </span>
           )}
           {result?.status === 'unchecked' && (
-            <span className="text-[10px] text-zinc-500" title={result.message}>Not checked</span>
+            <span className="text-xs text-muted-foreground" title={result.message}>Not checked</span>
           )}
           {(check.state === 'idle' || check.state === 'failed') && (
             <button
               type="button"
               onClick={() => void runCheck()}
-              className="rounded px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+              className="rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:text-white hover:bg-white/10 transition-colors"
               title="Check this SQL against the project database without running it"
             >
               {check.state === 'failed' ? 'Check failed, retry' : 'Check'}
@@ -1469,9 +1469,9 @@ function SqlBlock({
               navigator.clipboard.writeText(sql);
               toast.success('Copied');
             }}
-            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
             <Copy className="h-3 w-3" />
-            <span className="text-[10px]">Copy</span>
+            <span className="text-xs">Copy</span>
           </button>
           {canRun && (
             <button onClick={onRun} disabled={isRunning}
@@ -1479,23 +1479,23 @@ function SqlBlock({
               className={cn(
                 'flex items-center gap-1 rounded px-2 py-0.5 transition-colors disabled:opacity-60',
                 invalid
-                  ? 'bg-zinc-700 hover:bg-zinc-600 text-zinc-200'
+                  ? 'bg-subtle hover:bg-faint text-foreground'
                   : 'bg-primary/80 hover:bg-primary text-primary-foreground',
               )}>
               {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-              <span className="text-[10px]">{isRunning ? 'Running…' : 'Run'}</span>
+              <span className="text-xs">{isRunning ? 'Running…' : 'Run'}</span>
             </button>
           )}
         </div>
       </div>
-      <pre className="p-3 overflow-x-auto text-zinc-200 font-mono leading-relaxed text-[11px] whitespace-pre-wrap break-words">
+      <pre className="p-3 overflow-x-auto text-muted-foreground font-mono leading-relaxed text-xs whitespace-pre-wrap break-words">
         {sql}
       </pre>
       {result && result.status !== 'valid' && (
         <div
           className={cn(
-            'flex items-start justify-between gap-2 border-t px-3 py-1.5 text-[10px]',
-            invalid ? 'border-red-500/30 bg-red-950/40 text-red-300' : 'border-white/10 text-zinc-500',
+            'flex items-start justify-between gap-2 border-t px-3 py-1.5 text-xs',
+            invalid ? 'border-danger/30 bg-danger-subtle text-danger-text' : 'border-white/10 text-muted-foreground',
           )}
         >
           <span className="min-w-0 break-words">{result.message}</span>
@@ -1503,7 +1503,7 @@ function SqlBlock({
             <button
               type="button"
               onClick={() => onAskFix(sql, result.message)}
-              className="shrink-0 rounded bg-red-500/20 px-2 py-0.5 font-medium text-red-200 hover:bg-red-500/30"
+              className="shrink-0 rounded bg-danger/20 px-2 py-0.5 font-medium text-danger-text hover:bg-danger/30"
             >
               Ask AI to fix
             </button>

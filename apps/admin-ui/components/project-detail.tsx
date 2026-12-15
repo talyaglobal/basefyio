@@ -58,10 +58,10 @@ function timeAgo(dateStr: string) {
 
 function deployStateColor(state: string) {
   switch (state) {
-    case 'READY': return 'text-emerald-500';
-    case 'ERROR': return 'text-red-500';
-    case 'BUILDING': return 'text-amber-500';
-    case 'QUEUED': return 'text-blue-500';
+    case 'READY': return 'text-success-text';
+    case 'ERROR': return 'text-danger-text';
+    case 'BUILDING': return 'text-warning-text';
+    case 'QUEUED': return 'text-info-text';
     default: return 'text-muted-foreground';
   }
 }
@@ -85,21 +85,21 @@ const STATUS_OPTIONS: Array<{
     label: 'Active',
     hint: 'Serving requests. Activating a deactivated project restores it exactly as it was.',
     icon: Power,
-    tone: 'text-teal-500',
+    tone: 'text-success-text',
   },
   {
     value: 'PAUSED',
     label: 'Deactivated',
     hint: 'Its API, sign-in, storage and realtime answer 423 until a team member activates it again; requests do not activate it. Nothing is deleted, ever.',
     icon: Moon,
-    tone: 'text-amber-500',
+    tone: 'text-warning-text',
   },
   {
     value: 'DELETE',
     label: 'Delete',
     hint: 'Move the project to the trash. You will be asked to type its name first.',
     icon: Trash2,
-    tone: 'text-red-500',
+    tone: 'text-danger-text',
   },
 ];
 
@@ -328,7 +328,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                   setNameEditing(false);
                 }
               }}
-              className="h-10 max-w-xl text-2xl font-bold tracking-tight"
+              className="h-10 max-w-xl text-2xl font-semibold tracking-tight"
               aria-label="Project name"
               autoComplete="off"
             />
@@ -341,7 +341,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                   setNameEditing(true);
                 }}
                 className={cn(
-                  'block w-full min-w-0 truncate text-left text-2xl font-bold tracking-tight',
+                  'block w-full min-w-0 truncate text-left text-2xl font-semibold tracking-tight',
                   'rounded-md px-1 -mx-1 py-0.5',
                   'transition-colors hover:bg-accent/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 )}
@@ -351,7 +351,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 {project.name}
               </button>
               <span
-                className="pointer-events-none absolute -top-7 left-0 whitespace-nowrap rounded-md border border-border bg-muted/95 px-2 py-0.5 text-[11px] font-medium text-muted-foreground opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100"
+                className="pointer-events-none absolute -top-7 left-0 whitespace-nowrap rounded-md border border-border bg-muted/95 px-2 py-0.5 text-xs font-medium text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100"
                 aria-hidden
               >
                 Rename
@@ -385,7 +385,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             <Link
               href={`/dashboard/projects/${project.previewBranch.parentProjectId}`}
               title={`Preview branch "${project.previewBranch.branchName}" — open the parent project`}
-              className="inline-flex items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 transition-colors hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-900/30 dark:text-violet-300"
+              className="inline-flex items-center gap-1 rounded-xs border border-info-border bg-info-subtle px-2.5 py-0.5 text-xs font-semibold text-info-text transition-colors hover:bg-info-subtle"
             >
               <GitBranch className="h-3 w-3" />
               Preview branch of {project.previewBranch.parentName ?? 'another project'}
@@ -531,7 +531,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
             {commits.length > 0 && (
               <div className="mt-3 space-y-1.5 border-t pt-3">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground">
                   Recent Commits
                 </p>
                 {commits.map((c) => (
@@ -545,7 +545,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                     <GitCommit className="h-3 w-3 mt-0.5 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs truncate">{c.message}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {c.author} &middot; {timeAgo(c.date)}
                       </p>
                     </div>
@@ -599,7 +599,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
             {deployments.length > 0 && (
               <div className="mt-3 space-y-1.5 border-t pt-3">
-                <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground">
                   Recent Deployments
                 </p>
                 {deployments.map((d) => (
@@ -615,10 +615,10 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                       <p className="text-xs truncate">
                         {d.commitMessage || 'No commit message'}
                       </p>
-                      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Badge
                           variant={d.state === 'READY' ? 'default' : d.state === 'ERROR' ? 'destructive' : 'secondary'}
-                          className="text-[9px] h-3.5 px-1"
+                          className="text-xs h-3.5 px-1"
                         >
                           {d.state}
                         </Badge>
@@ -660,9 +660,9 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               <button
                 key={team.id}
                 onClick={() => setSelectedTeam(team)}
-                className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors hover:bg-accent ${selectedTeam?.id === team.id ? 'border-primary bg-primary/5 font-medium' : 'border-transparent'}`}
+                className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors hover:bg-accent ${selectedTeam?.id === team.id ? 'border-primary bg-selected font-medium' : 'border-transparent'}`}
               >
-                <span className="h-8 w-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                <span className="h-8 w-8 rounded-full border bg-muted flex items-center justify-center text-foreground text-xs font-semibold shrink-0">
                   {team.name.charAt(0).toUpperCase()}
                 </span>
                 <span className="flex-1 text-left truncate">{team.name}</span>
@@ -714,7 +714,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                   disabled={current || statusSaving}
                   className={cn(
                     'flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors',
-                    selected ? 'border-primary bg-primary/5' : 'hover:bg-accent',
+                    selected ? 'border-primary bg-selected' : 'hover:bg-accent',
                     current && 'cursor-default opacity-60',
                   )}
                 >

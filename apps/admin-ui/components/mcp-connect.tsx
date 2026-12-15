@@ -66,7 +66,7 @@ export function McpConnect() {
         </p>
       </div>
 
-      <div className="space-y-3 rounded-xl border bg-card p-4" data-tour="mcp-create">
+      <div className="space-y-3 rounded-md border bg-card p-4" data-tour="mcp-create">
         <p className="text-sm font-semibold">1. Create an agent token</p>
         <div className="flex flex-col gap-2 sm:flex-row">
           {[
@@ -80,7 +80,7 @@ export function McpConnect() {
               aria-pressed={write === o.v}
               disabled={!!created}
               className={`flex-1 rounded-lg border p-3 text-left text-sm transition ${
-                write === o.v ? 'border-primary bg-primary/5' : 'hover:bg-accent'
+                write === o.v ? 'border-primary bg-selected' : 'hover:bg-accent'
               }`}
             >
               <span className="font-medium">{o.title}</span>
@@ -110,7 +110,7 @@ export function McpConnect() {
         </p>
       </div>
 
-      <div className="space-y-3 rounded-xl border bg-card p-4">
+      <div className="space-y-3 rounded-md border bg-card p-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold">2. Paste this into your agent</p>
           <Button
@@ -123,7 +123,7 @@ export function McpConnect() {
             {copiedPrompt ? 'Copied' : 'Copy prompt'}
           </Button>
         </div>
-        <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border bg-muted/50 p-3 text-[11px] leading-relaxed">
+        <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border bg-muted/50 p-3 text-xs leading-relaxed">
           <code>{agentPrompt()}</code>
         </pre>
       </div>

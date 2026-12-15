@@ -115,24 +115,24 @@ async function parseSheets(file: File, maxRows = MAX_SAMPLE_ROWS): Promise<Bluep
 function safetyColor(safety: string) {
   switch (safety) {
     case 'destructive':
-      return 'text-red-600 dark:text-red-400';
+      return 'text-danger-text';
     case 'review':
-      return 'text-amber-600 dark:text-amber-400';
+      return 'text-warning-text';
     default:
-      return 'text-green-600 dark:text-green-400';
+      return 'text-success-text';
   }
 }
 
 function statusVariant(status: string) {
   switch (status) {
     case 'GENERATED':
-      return 'bg-green-500/15 text-green-600 dark:text-green-400';
+      return 'bg-success/15 text-success-text';
     case 'APPROVED':
-      return 'bg-blue-500/15 text-blue-600 dark:text-blue-400';
+      return 'bg-info-subtle text-info-text';
     case 'GENERATING':
-      return 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
+      return 'bg-warning/15 text-warning-text';
     case 'FAILED':
-      return 'bg-red-500/15 text-red-600 dark:text-red-400';
+      return 'bg-danger/15 text-danger-text';
     default:
       return 'bg-muted text-muted-foreground';
   }
@@ -197,7 +197,7 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <FileSpreadsheet className="h-5 w-5 text-[#217346]" /> Sheet to App
+            <FileSpreadsheet className="h-5 w-5 text-muted-foreground" /> Sheet to App
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Upload an Excel/CSV file and turn it into real database tables for a project.
@@ -223,7 +223,7 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
 
       {pending && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
-          <FileSpreadsheet className="h-4 w-4 text-[#217346]" />
+          <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
           <span className="max-w-[14rem] truncate text-sm text-muted-foreground">{pending.file.name}</span>
           <Input
             aria-label="Blueprint name"
@@ -525,7 +525,7 @@ export function BlueprintDetailView({
             <Upload className="mr-1 h-3.5 w-3.5" /> Sync from Excel
           </Button>
           <Button aria-label="Delete blueprint" variant="ghost" size="sm" onClick={remove}>
-            <Trash2 className="h-4 w-4 text-red-500" />
+            <Trash2 className="h-4 w-4 text-danger-text" />
           </Button>
         </div>
       </div>
@@ -561,7 +561,7 @@ export function BlueprintDetailView({
           )}
         </div>
         {!draft && bp.dataModel.warnings && bp.dataModel.warnings.length > 0 && (
-          <div className="space-y-1 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+          <div className="space-y-1 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning-text">
             {bp.dataModel.warnings.map((w, i) => (
               <div key={i}>{w}</div>
             ))}
@@ -688,7 +688,7 @@ export function BlueprintDetailView({
       </div>
 
       {notes.length > 0 && (
-        <div className="space-y-1 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+        <div className="space-y-1 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning-text">
           {notes.map((n, i) => (
             <div key={i}>{n}</div>
           ))}

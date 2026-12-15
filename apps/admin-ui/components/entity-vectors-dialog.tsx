@@ -261,9 +261,9 @@ export function EntityVectorsDialog({
                 <span className="font-medium">Current</span>
                 {status.mode ? (
                   <>
-                    <Badge variant="secondary" className="text-[10px]">{status.mode}</Badge>
-                    <Badge variant="outline" className="text-[10px]">{status.dimensions} dimensions</Badge>
-                    {status.modelTag && <Badge variant="outline" className="text-[10px] font-mono">{status.modelTag}</Badge>}
+                    <Badge variant="secondary" className="text-xs">{status.mode}</Badge>
+                    <Badge variant="outline" className="text-xs">{status.dimensions} dimensions</Badge>
+                    {status.modelTag && <Badge variant="outline" className="text-xs font-mono">{status.modelTag}</Badge>}
                   </>
                 ) : (
                   <span className="text-xs text-muted-foreground">off — this entity stores no vectors</span>
@@ -287,7 +287,7 @@ export function EntityVectorsDialog({
                 </div>
               )}
               {status.mismatch && (
-                <p className="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+                <p className="flex items-start gap-1.5 text-xs text-warning-text">
                   <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   The project now embeds with {status.currentModelTag}. Text search is paused until a re-embed finishes.
                 </p>
@@ -307,7 +307,7 @@ export function EntityVectorsDialog({
                   </div>
                   {running && (
                     <div className="h-1.5 w-full overflow-hidden rounded bg-muted">
-                      <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+                      <div className="h-full bg-primary transition-colors" style={{ width: `${progress}%` }} />
                     </div>
                   )}
                   {reembedState?.status === 'FAILED' && reembedState.lastError && (
@@ -318,8 +318,8 @@ export function EntityVectorsDialog({
             </section>
 
             {platformBlocked && (
-              <p className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs">
-                <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-amber-600" />
+              <p className="flex items-start gap-1.5 rounded-md border border-warning/40 bg-warning/5 p-3 text-xs">
+                <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-warning-text" />
                 {PLAN_HINT} Client mode (your own vectors) works on every plan.
               </p>
             )}
@@ -362,10 +362,10 @@ export function EntityVectorsDialog({
                             onClick={() => togglePath(p)}
                             className={cn(
                               'rounded border px-2 py-0.5 font-mono text-xs transition-colors',
-                              idx >= 0 ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-muted',
+                              idx >= 0 ? 'border-primary bg-selected text-primary' : 'hover:bg-muted',
                             )}
                           >
-                            {idx >= 0 && <span className="mr-1 text-[10px]">{idx + 1}</span>}
+                            {idx >= 0 && <span className="mr-1 text-xs">{idx + 1}</span>}
                             {p}
                           </button>
                         );
@@ -397,9 +397,9 @@ export function EntityVectorsDialog({
                     first. The counts above update as vectors arrive.
                   </p>
                   <p className="mt-2 font-medium">JavaScript (basefyio-js)</p>
-                  <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 font-mono text-[11px] leading-snug">{howTo.sdk}</pre>
+                  <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 font-mono text-xs leading-snug">{howTo.sdk}</pre>
                   <p className="mt-2 font-medium">HTTP</p>
-                  <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 font-mono text-[11px] leading-snug">{howTo.curl}</pre>
+                  <pre className="mt-1 overflow-x-auto rounded bg-muted p-2 font-mono text-xs leading-snug">{howTo.curl}</pre>
                 </details>
               )}
               <div className="flex items-center gap-2">
@@ -445,7 +445,7 @@ export function EntityVectorsDialog({
                           <div key={hit._id} className="flex items-start gap-3 px-3 py-2">
                             <span className="font-mono text-xs tabular-nums w-12 shrink-0">{_score.toFixed(3)}</span>
                             <div className="min-w-0">
-                              <code className="text-[10px] text-muted-foreground font-mono">{hit._id}</code>
+                              <code className="text-xs text-muted-foreground font-mono">{hit._id}</code>
                               <p className="text-xs text-muted-foreground truncate font-mono">
                                 {preview.length > 200 ? preview.slice(0, 200) + '...' : preview}
                               </p>

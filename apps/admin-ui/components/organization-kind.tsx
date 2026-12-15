@@ -54,7 +54,7 @@ export function OrganizationKindBadge({ kind, className }: { kind?: Organization
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground',
+        'inline-flex items-center gap-1 rounded-xs border bg-muted/40 px-2 py-0.5 text-xs font-medium text-muted-foreground',
         className,
       )}
     >

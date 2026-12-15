@@ -37,8 +37,8 @@ export default function SqlPage() {
   if (!isNoSql) {
     return (
       <div className="flex h-full min-h-0 flex-col gap-3">
-        <h1 className="shrink-0 text-2xl font-bold tracking-tight">SQL Editor</h1>
-        <div className="flex min-h-0 flex-1 flex-col rounded-xl border bg-card p-3" data-tour="project-sql-card">
+        <h1 className="shrink-0 text-2xl font-semibold tracking-tight">SQL Editor</h1>
+        <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3" data-tour="project-sql-card">
           <SqlEditor projectId={id} />
         </div>
       </div>
@@ -53,7 +53,7 @@ export default function SqlPage() {
       aria-checked={mode === m}
       onClick={() => changeMode(m)}
       className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-        mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+        mode === m ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground'
       }`}
     >
       {label}
@@ -63,7 +63,7 @@ export default function SqlPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex shrink-0 items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Query</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Query</h1>
         <div
           className="flex items-center gap-0.5 rounded-md border bg-muted/30 p-0.5"
           role="radiogroup"
@@ -74,7 +74,7 @@ export default function SqlPage() {
           {segment('sql', 'SQL')}
         </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col rounded-xl border bg-card p-3" data-tour="project-sql-card">
+      <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3" data-tour="project-sql-card">
         {mode === 'js' ? <QueryEditor projectId={id} /> : <SqlEditor projectId={id} />}
       </div>
     </div>

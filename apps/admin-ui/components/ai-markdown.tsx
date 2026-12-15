@@ -21,7 +21,7 @@ function InlineView({ nodes }: { nodes: Inline[] }) {
             return <br key={i} />;
           case 'code':
             return (
-              <code key={i} className="rounded bg-background/70 px-1 py-0.5 font-mono text-[10.5px] break-words">
+              <code key={i} className="rounded bg-background/70 px-1 py-0.5 font-mono text-xs break-words">
                 {n.v}
               </code>
             );
@@ -38,7 +38,7 @@ function InlineView({ nodes }: { nodes: Inline[] }) {
                 href={n.href}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="text-primary underline underline-offset-2 break-all"
+                className="text-link underline underline-offset-2 break-all"
               >
                 <InlineView nodes={n.c} />
               </a>
@@ -53,7 +53,7 @@ function InlineView({ nodes }: { nodes: Inline[] }) {
 
 const HEADING_CLASS: Record<number, string> = {
   1: 'text-sm font-semibold',
-  2: 'text-[13px] font-semibold',
+  2: 'text-sm font-semibold',
   3: 'text-xs font-semibold',
   4: 'text-xs font-semibold',
   5: 'text-xs font-medium',
@@ -66,7 +66,7 @@ export type CodeRenderer = (block: Extract<Block, { t: 'code' }>, sqlIndex: numb
 export function MarkdownTable({ block }: { block: Extract<Block, { t: 'table' }> }) {
   return (
     <div className="w-full overflow-x-auto rounded-lg border bg-background">
-      <table className="w-full border-collapse text-[11px]">
+      <table className="w-full border-collapse text-xs">
         <thead className="bg-muted/60">
           <tr>
             {block.head.map((h, k) => (
@@ -86,7 +86,7 @@ export function MarkdownTable({ block }: { block: Extract<Block, { t: 'table' }>
               {r.map((c, k) => (
                 <td
                   key={k}
-                  className="px-2 py-1 align-top font-mono text-[10.5px] max-w-[240px] break-words"
+                  className="px-2 py-1 align-top font-mono text-xs max-w-[240px] break-words"
                   style={{ textAlign: block.align[k] ?? 'left' }}
                 >
                   <InlineView nodes={c} />

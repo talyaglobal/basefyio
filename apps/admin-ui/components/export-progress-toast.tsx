@@ -23,7 +23,7 @@ export function ExportProgressToast() {
   const head = running[0];
 
   return (
-    <div className="fixed bottom-4 right-4 z-[9999] w-[340px] rounded-xl border bg-white/95 p-3 shadow-lg backdrop-blur-sm dark:bg-zinc-900/95">
+    <div className="fixed bottom-4 right-4 z-[9999] w-[340px] rounded-md border bg-background/95 p-3 shadow-float">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-semibold">Export queue running</p>
@@ -49,15 +49,15 @@ export function ExportProgressToast() {
       <div className="mt-2 space-y-1.5">
         {running.slice(0, 4).map((x) => (
           <div key={x.jobId} className="flex items-center gap-2 rounded-md border px-2 py-1.5">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate text-xs font-medium">{x.projectName}</span>
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {x.progress?.percent ?? 0}%
             </span>
           </div>
         ))}
         {running.length > 4 && (
-          <p className="text-[11px] text-muted-foreground">+{running.length - 4} more in queue</p>
+          <p className="text-xs text-muted-foreground">+{running.length - 4} more in queue</p>
         )}
       </div>
 
@@ -72,7 +72,7 @@ export function ExportProgressToast() {
         Show export status
       </button>
 
-      <p className="mt-1 text-center text-[10px] text-muted-foreground">
+      <p className="mt-1 text-center text-xs text-muted-foreground">
         Current: {head.projectName}
       </p>
     </div>

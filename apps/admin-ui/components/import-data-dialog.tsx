@@ -742,8 +742,8 @@ function UploadStep(props: {
       }}
       onDragLeave={() => setDrag(false)}
       onDrop={onDrop}
-      className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-12 text-center transition-colors ${
-        drag ? 'border-primary bg-primary/5' : 'border-muted-foreground/30'
+      className={`flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed p-12 text-center transition-colors ${
+        drag ? 'border-primary bg-selected' : 'border-muted-foreground/30'
       }`}
     >
       {props.busy ? (
@@ -801,7 +801,7 @@ function UploadStep(props: {
                   b.status === 'error'
                     ? 'text-destructive'
                     : b.status === 'ready'
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-success-text'
                       : 'text-muted-foreground'
                 }
               >
@@ -879,7 +879,7 @@ function ConfigureStep(props: {
   return (
     <div className="space-y-5">
       {warnings.length > 0 && (
-        <div className="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="space-y-1 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
           {warnings.map((w, i) => (
             <p key={i} className="flex gap-1.5">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -1098,7 +1098,7 @@ function ConfigureStep(props: {
                         onCheckedChange={(v: boolean) => toggleConflictColumn(c, v)}
                       />
                       <span>{c}</span>
-                      {pk && <span className="text-[10px] uppercase text-muted-foreground">primary key</span>}
+                      {pk && <span className="text-xs text-muted-foreground">primary key</span>}
                     </label>
                   );
                 })
@@ -1276,7 +1276,7 @@ function RunningStep(props: {
       <div className="mx-auto w-full max-w-md">
         <div className="h-2 overflow-hidden rounded-full bg-muted">
           <div
-            className="h-full bg-primary transition-all duration-300"
+            className="h-full bg-primary transition-colors duration-300"
             style={{ width: `${Math.min(100, Math.max(0, props.percent))}%` }}
           />
         </div>
@@ -1353,9 +1353,9 @@ function DoneStep(props: {
         {failed ? (
           <AlertTriangle className="h-12 w-12 text-destructive" />
         ) : partial || empty ? (
-          <AlertTriangle className="h-12 w-12 text-amber-500" />
+          <AlertTriangle className="h-12 w-12 text-warning-text" />
         ) : (
-          <CheckCircle2 className="h-12 w-12 text-emerald-500" />
+          <CheckCircle2 className="h-12 w-12 text-success-text" />
         )}
         <div className="text-lg font-semibold">
           {failed
@@ -1374,7 +1374,7 @@ function DoneStep(props: {
         {(r?.warnings ?? []).map((w, i) => (
           <div
             key={i}
-            className="max-w-md rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+            className="max-w-md rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text"
           >
             {w}
           </div>
@@ -1432,12 +1432,12 @@ function DoneStep(props: {
           </div>
           <div className="flex h-2 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full bg-emerald-500 transition-all"
+              className="h-full bg-success transition-colors"
               style={{ width: `${(written / props.rowsRead) * 100}%` }}
             />
             {rowsSkipped > 0 && (
               <div
-                className="h-full bg-amber-300/70"
+                className="h-full bg-warning/70"
                 style={{ width: `${(rowsSkipped / props.rowsRead) * 100}%` }}
               />
             )}
@@ -1524,11 +1524,11 @@ function formatDuration(ms: number): string {
 function Stat(props: { label: string; value: number; tone?: 'ok' | 'warn' | 'info' }) {
   const toneClass =
     props.tone === 'warn'
-      ? 'text-amber-600 dark:text-amber-400'
+      ? 'text-warning-text'
       : props.tone === 'ok'
-        ? 'text-emerald-600 dark:text-emerald-400'
+        ? 'text-success-text'
         : props.tone === 'info'
-          ? 'text-sky-600 dark:text-sky-400'
+          ? 'text-info-text'
           : '';
   return (
     <div className="rounded-md border bg-muted/30 px-3 py-2">

@@ -82,23 +82,23 @@ export default function PublicChangelogPage() {
   const kindBadge: Record<string, { label: string; cls: string; dot: string }> = {
     feature: {
       label: 'New feature',
-      cls: 'bg-gradient-to-r from-blue-500 to-blue-600 text-white',
-      dot: 'bg-blue-500 shadow-blue-500/40',
+      cls: 'border border-info-border bg-info-subtle text-info-text',
+      dot: 'bg-primary',
     },
     bugfix: {
       label: 'Bug fix',
-      cls: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white',
-      dot: 'bg-amber-500 shadow-amber-500/40',
+      cls: 'border border-warning-border bg-warning-subtle text-warning-text',
+      dot: 'bg-warning',
     },
     improvement: {
       label: 'Improvement',
-      cls: 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white',
-      dot: 'bg-blue-500 shadow-blue-500/40',
+      cls: 'border border-neutral-border bg-neutral-subtle text-neutral-text',
+      dot: 'bg-primary',
     },
     breaking: {
       label: 'Breaking change',
-      cls: 'bg-gradient-to-r from-red-500 to-pink-500 text-white',
-      dot: 'bg-red-500 shadow-red-500/40',
+      cls: 'border border-danger-border bg-danger-subtle text-danger-text',
+      dot: 'bg-danger',
     },
   };
 
@@ -107,7 +107,7 @@ export default function PublicChangelogPage() {
       <TimelineBackground />
 
       <div className="relative">
-        <h1 className="mb-2 text-3xl font-bold">Changelog</h1>
+        <h1 className="mb-2 text-3xl font-semibold">Changelog</h1>
         <p className="mb-10 text-sm text-muted-foreground">
           Latest updates, new features, and improvements to basefyio.
         </p>
@@ -123,14 +123,14 @@ export default function PublicChangelogPage() {
             {groups.map((group) => (
               <div key={group.label}>
                 <div className="mb-6 flex items-center gap-4">
-                  <span className="rounded-full bg-primary/10 px-4 py-1.5 text-sm font-bold text-primary">
+                  <span className="rounded-xs border bg-muted px-3 py-1 text-sm font-medium text-foreground">
                     {group.label}
                   </span>
-                  <div className="h-px flex-1 bg-gradient-to-r from-border to-transparent" />
+                  <div className="h-px flex-1 bg-border" />
                 </div>
 
                 <div className="relative">
-                  <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-gradient-to-b from-primary/30 via-primary/15 to-transparent md:left-1/2 md:-translate-x-px" />
+                  <div className="absolute left-5 top-0 bottom-0 w-px bg-border md:left-1/2 md:-translate-x-px" />
 
                   <div className="space-y-8 md:space-y-10">
                     {group.items.map((e, idx) => {
@@ -143,7 +143,7 @@ export default function PublicChangelogPage() {
                         <div key={e.slug} className="relative flex items-start md:justify-between">
                           <div
                             className={
-                              'absolute left-5 top-6 z-10 h-4 w-4 -translate-x-1/2 rounded-full shadow-[0_0_12px] md:left-1/2 ' +
+                              'absolute left-5 top-6 z-10 h-4 w-4 -translate-x-1/2 rounded-full ring-4 ring-background md:left-1/2 ' +
                               badge.dot
                             }
                           >
@@ -158,7 +158,7 @@ export default function PublicChangelogPage() {
                               (isLeft ? 'order-2 justify-start pl-3' : 'order-1 justify-end pr-3')
                             }
                           >
-                            <span className="rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm whitespace-nowrap">
+                            <span className="rounded-xs border bg-background px-3 py-1 text-xs font-medium text-muted-foreground whitespace-nowrap">
                               {dateStr}
                             </span>
                           </div>
@@ -171,22 +171,22 @@ export default function PublicChangelogPage() {
                           >
                             <Link
                               href={'/changelog/' + e.slug}
-                              className="group block overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-200 hover:shadow-md hover:border-primary/30 hover:-translate-y-0.5"
+                              className="group block overflow-hidden rounded-md border bg-card transition-colors duration-200 hover:border-primary/30"
                             >
                               <div className={'h-1 w-full ' + badge.cls.replace('text-white', '')} />
                               <div className="p-5">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className={'inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm ' + badge.cls}>
+                                  <span className={'inline-block rounded-xs px-2.5 py-0.5 text-xs font-semibold ' + badge.cls}>
                                     {badge.label}
                                   </span>
                                   {e.version && (
-                                    <span className="inline-block rounded-full border px-2 py-0.5 text-[10px] font-mono text-muted-foreground">
+                                    <span className="inline-block rounded-xs border px-2 py-0.5 text-xs font-mono text-muted-foreground">
                                       {e.version}
                                     </span>
                                   )}
                                   <span className="text-xs text-muted-foreground md:hidden">{dateStr}</span>
                                 </div>
-                                <h2 className="mt-3 text-base font-bold leading-snug group-hover:text-primary transition-colors">
+                                <h2 className="mt-3 text-base font-semibold leading-snug group-hover:text-primary transition-colors">
                                   {e.title}
                                 </h2>
                                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground line-clamp-2">

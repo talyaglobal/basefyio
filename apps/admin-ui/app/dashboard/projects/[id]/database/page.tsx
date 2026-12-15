@@ -179,7 +179,7 @@ function DatabasePageInner() {
       type="button"
       data-tour={tourAnchor}
       onClick={() => setTab(t)}
-      className={`whitespace-nowrap shrink-0 rounded px-3 py-1.5 text-sm ${tab === t ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+      className={`whitespace-nowrap shrink-0 rounded px-3 py-1.5 text-sm ${tab === t ? 'bg-background font-medium' : 'text-muted-foreground hover:text-foreground'}`}
     >
       {label}
     </button>
@@ -188,7 +188,7 @@ function DatabasePageInner() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Database</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Database</h1>
         <div className="flex items-center gap-2">
           {tab !== 'policies' && tab !== 'roles' && (
             <Button aria-label="Refresh" variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => load(tab)}>
@@ -277,7 +277,7 @@ function DatabasePageInner() {
                       <td className="px-3 py-2 font-mono text-xs">{r.name}</td>
                       <td className="px-3 py-2 font-mono text-xs">{r.table}</td>
                       <td className="whitespace-nowrap px-3 py-2 text-xs">{r.size}</td>
-                      <td className="max-w-[320px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={r.definition}>{r.definition}</td>
+                      <td className="max-w-[320px] truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={r.definition}>{r.definition}</td>
                       <td className="sticky right-0 bg-card px-2 py-2">
                         {!r.isPrimary && (
                           <Button aria-label={`Drop index ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
@@ -299,10 +299,10 @@ function DatabasePageInner() {
                         <button aria-label={`Trigger ${r.name} enabled`} type="button" role="switch" aria-checked={r.enabled}
                           onClick={() => void run(() => api.projects.dbToggleTrigger(id, { name: r.name, table: r.table, enabled: !r.enabled }), `Trigger ${r.enabled ? 'disabled' : 'enabled'}`)}
                           className={`relative h-5 w-9 rounded-full transition-colors ${r.enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
-                          <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                          <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-background transition-transform ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
                         </button>
                       </td>
-                      <td className="max-w-[420px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={r.definition}>{r.definition}</td>
+                      <td className="max-w-[420px] truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={r.definition}>{r.definition}</td>
                       <td className="px-2 py-2">
                         <Button aria-label={`Drop trigger ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={async () => {
@@ -317,13 +317,13 @@ function DatabasePageInner() {
                   {tab === 'functions' && (
                     <>
                       <td className="px-3 py-2 font-mono text-xs">{r.name}</td>
-                      <td className="px-3 py-2 font-mono text-[11px]">{r.args || '—'}</td>
-                      <td className="px-3 py-2 font-mono text-[11px]">{r.returns}</td>
+                      <td className="px-3 py-2 font-mono text-xs">{r.args || '—'}</td>
+                      <td className="px-3 py-2 font-mono text-xs">{r.returns}</td>
                       <td className="px-3 py-2 text-xs">{r.language}</td>
                       <td className="px-3 py-2 text-xs">
                         {r.security === 'DEFINER' ? (
                           <span
-                            className="rounded bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-600 dark:text-amber-400"
+                            className="rounded bg-warning/15 px-1.5 py-0.5 font-medium text-warning-text"
                             title="Runs with its owner's rights and bypasses row-level security. Callable with the anon key only by signed-in users."
                           >
                             SECURITY DEFINER
@@ -355,7 +355,7 @@ function DatabasePageInner() {
                             void run(() => api.projects.dbSetExtension(id, { name: r.name, enabled: !r.enabled }), `Extension ${r.enabled ? 'disabled' : 'enabled'}`);
                           }}
                           className={`relative h-5 w-9 rounded-full transition-colors disabled:opacity-50 ${r.enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
-                          <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                          <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-background transition-transform ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
                         </button>
                       </td>
                     </>

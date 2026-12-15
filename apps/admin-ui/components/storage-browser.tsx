@@ -239,7 +239,7 @@ function BucketList({
               autoFocus
             />
             {bucketName !== newName.trim() && (
-              <p className="text-xs text-amber-700 dark:text-amber-300">
+              <p className="text-xs text-warning-text">
                 Names use lowercase letters, digits and hyphens. This bucket will be created as &quot;{bucketName}&quot;.
               </p>
             )}
@@ -335,11 +335,11 @@ function BucketList({
 
               <div className="w-20 flex justify-center">
                 {bucket.public ? (
-                  <Badge variant="secondary" className="gap-1 text-[10px]">
+                  <Badge variant="secondary" className="gap-1 text-xs">
                     <Globe className="h-3 w-3" /> Public
                   </Badge>
                 ) : (
-                  <Badge variant="outline" className="gap-1 text-[10px]">
+                  <Badge variant="outline" className="gap-1 text-xs">
                     <Lock className="h-3 w-3" /> Private
                   </Badge>
                 )}
@@ -416,11 +416,11 @@ function BucketDetail({
             <h2 className="text-lg font-semibold">{bucketName}</h2>
             {bucketInfo && (
               bucketInfo.public ? (
-                <Badge variant="secondary" className="gap-1 text-[10px]">
+                <Badge variant="secondary" className="gap-1 text-xs">
                   <Globe className="h-3 w-3" /> Public
                 </Badge>
               ) : (
-                <Badge variant="outline" className="gap-1 text-[10px]">
+                <Badge variant="outline" className="gap-1 text-xs">
                   <Lock className="h-3 w-3" /> Private
                 </Badge>
               )
@@ -608,7 +608,7 @@ function BucketSettings({
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform ${
+                className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-background ring-0 transition-transform ${
                   bucketInfo.public ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
@@ -616,11 +616,11 @@ function BucketSettings({
           </div>
 
           {bucketInfo.public && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs dark:border-amber-800 dark:bg-amber-950">
-              <p className="font-medium text-amber-800 dark:text-amber-200">
+            <div className="rounded-md border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs">
+              <p className="font-medium text-warning-text">
                 Public bucket
               </p>
-              <p className="mt-0.5 text-amber-700 dark:text-amber-300">
+              <p className="mt-0.5 text-warning-text">
                 All files in this bucket are publicly readable. Do not store sensitive data.
               </p>
             </div>
@@ -650,8 +650,8 @@ function BucketSettings({
               </p>
             )}
             {policyMode === 'owner-only' && (
-              <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs dark:border-amber-800 dark:bg-amber-950">
-                <p className="text-amber-700 dark:text-amber-300">
+              <div className="mt-3 rounded-md border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs">
+                <p className="text-warning-text">
                   Files uploaded before this rule was set carry no owner and stay unreachable for API-key callers
                   until they are uploaded again. The service key and team members keep full access.
                 </p>
@@ -669,9 +669,9 @@ function BucketSettings({
       />
 
       {/* Danger zone */}
-      <section className="rounded-md border border-red-200 dark:border-red-800">
-        <div className="border-b border-red-200 dark:border-red-800 px-4 py-3">
-          <h3 className="text-sm font-semibold text-red-600 dark:text-red-400">Danger Zone</h3>
+      <section className="rounded-md border border-danger-border">
+        <div className="border-b border-danger-border px-4 py-3">
+          <h3 className="text-sm font-semibold text-danger-text">Danger Zone</h3>
         </div>
         <div className="flex items-center justify-between px-4 py-4">
           <div>
@@ -1357,7 +1357,7 @@ function ObjectBrowser({
 
       {creatingFolder && (
         <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2">
-          <FolderPlus className="h-4 w-4 text-blue-500" />
+          <FolderPlus className="h-4 w-4 text-muted-foreground" />
           <input
             autoFocus
             value={newFolderName}
@@ -1385,7 +1385,7 @@ function ObjectBrowser({
           onDragOver={(e) => { e.preventDefault(); setDragOver(':root:'); }}
           onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(null); }}
           onDrop={(e) => { e.preventDefault(); handleDropMove(''); }}
-          className={`flex items-center gap-1 rounded px-1 font-medium text-primary hover:underline ${dragOver === ':root:' ? 'bg-primary/15 ring-1 ring-primary' : ''}`}
+          className={`flex items-center gap-1 rounded px-1 font-medium text-link hover:underline ${dragOver === ':root:' ? 'bg-selected ring-1 ring-primary' : ''}`}
         >
           <HardDrive className="h-3.5 w-3.5" />
           {bucketName}
@@ -1400,7 +1400,7 @@ function ObjectBrowser({
               onDragOver={(e) => { e.preventDefault(); setDragOver(crumbPrefix); }}
               onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(null); }}
               onDrop={(e) => { e.preventDefault(); handleDropMove(crumbPrefix); }}
-              className={`rounded px-1 ${dragOver === crumbPrefix ? 'bg-primary/15 ring-1 ring-primary' : i === breadcrumbs.length - 1 ? 'font-medium' : 'text-primary hover:underline'}`}
+              className={`rounded px-1 ${dragOver === crumbPrefix ? 'bg-selected ring-1 ring-primary' : i === breadcrumbs.length - 1 ? 'font-medium' : 'text-link hover:underline'}`}
             >
               {crumb}
             </button>
@@ -1445,7 +1445,7 @@ function ObjectBrowser({
             title="List view"
             aria-pressed={viewMode === 'list'}
             onClick={() => setViewMode('list')}
-            className={`flex h-8 w-8 items-center justify-center ${viewMode === 'list' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
+            className={`flex h-8 w-8 items-center justify-center ${viewMode === 'list' ? 'bg-muted text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
           >
             <List className="h-3.5 w-3.5" />
           </button>
@@ -1454,7 +1454,7 @@ function ObjectBrowser({
             title="Grid view"
             aria-pressed={viewMode === 'grid'}
             onClick={() => setViewMode('grid')}
-            className={`flex h-8 w-8 items-center justify-center border-l ${viewMode === 'grid' ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
+            className={`flex h-8 w-8 items-center justify-center border-l ${viewMode === 'grid' ? 'bg-muted text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
           </button>
@@ -1502,11 +1502,11 @@ function ObjectBrowser({
                 onDragOver={(e) => { e.preventDefault(); setDragOver(folder.prefix!); }}
                 onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(null); }}
                 onDrop={(e) => { e.preventDefault(); handleDropMove(folder.prefix!); }}
-                className={`flex items-center gap-2 rounded-md border p-3 text-sm ${dragOver === folder.prefix ? 'bg-primary/10 ring-1 ring-primary' : 'hover:bg-muted/30'}`}
+                className={`flex items-center gap-2 rounded-md border p-3 text-sm ${dragOver === folder.prefix ? 'bg-selected ring-1 ring-primary' : 'hover:bg-muted/30'}`}
               >
                 <input type="checkbox" className="h-3.5 w-3.5 rounded" checked={selected.has(folder.prefix!)} onChange={() => toggleSelect(folder.prefix!)} />
                 <button onClick={() => setPrefix(folder.prefix!)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-                  <Folder className="h-5 w-5 shrink-0 text-blue-500" />
+                  <Folder className="h-5 w-5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate font-medium">{folder.prefix!.replace(prefix, '').replace(/\/$/, '')}</span>
                 </button>
               </div>
@@ -1518,7 +1518,7 @@ function ObjectBrowser({
                   key={file.name}
                   draggable
                   onDragStart={() => startDrag(file.name)}
-                  className={`flex flex-col gap-2 rounded-md border p-3 text-sm ${selected.has(file.name) ? 'bg-primary/5' : 'hover:bg-muted/30'}`}
+                  className={`flex flex-col gap-2 rounded-md border p-3 text-sm ${selected.has(file.name) ? 'bg-selected' : 'hover:bg-muted/30'}`}
                 >
                   <div className="flex items-center gap-2">
                     <input type="checkbox" className="h-3.5 w-3.5 rounded" checked={selected.has(file.name)} onChange={() => toggleSelect(file.name)} />
@@ -1559,7 +1559,7 @@ function ObjectBrowser({
                 onDragOver={(e) => { e.preventDefault(); setDragOver(folder.prefix!); }}
                 onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(null); }}
                 onDrop={(e) => { e.preventDefault(); handleDropMove(folder.prefix!); }}
-                className={`flex w-full items-center gap-3 border-b px-4 py-2.5 text-sm transition-colors ${dragOver === folder.prefix ? 'bg-primary/10 ring-1 ring-inset ring-primary' : folderChecked ? 'bg-primary/5' : 'hover:bg-muted/30'}`}
+                className={`flex w-full items-center gap-3 border-b px-4 py-2.5 text-sm transition-colors ${dragOver === folder.prefix ? 'bg-selected ring-1 ring-inset ring-primary' : folderChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
               >
                 <input
                   type="checkbox"
@@ -1571,7 +1571,7 @@ function ObjectBrowser({
                   onClick={() => setPrefix(folder.prefix!)}
                   className="flex flex-1 items-center gap-3 text-left"
                 >
-                  <Folder className="h-4 w-4 text-blue-500" />
+                  <Folder className="h-4 w-4 text-muted-foreground" />
                   <span className="flex-1 font-medium">
                     {folder.prefix!.replace(prefix, '').replace(/\/$/, '')}
                   </span>
@@ -1612,7 +1612,7 @@ function ObjectBrowser({
                   key={file.name}
                   draggable
                   onDragStart={() => startDrag(file.name)}
-                  className={`flex items-center gap-3 border-b px-4 py-2.5 text-sm transition-colors ${isChecked ? 'bg-primary/5' : 'hover:bg-muted/30'}`}
+                  className={`flex items-center gap-3 border-b px-4 py-2.5 text-sm transition-colors ${isChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
                 >
                   <input
                     type="checkbox"
@@ -1683,7 +1683,7 @@ function ObjectBrowser({
 
       {moveSources && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !moving && setMoveSources(null)}>
-          <div className="w-full max-w-md rounded-lg border bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md rounded-lg border bg-card p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-base font-semibold">Move {moveSources.length} item(s)</h3>
             <p className="mt-1 text-xs text-muted-foreground">
               Choose a destination folder in this bucket. Folders move with their contents.
@@ -1693,7 +1693,7 @@ function ObjectBrowser({
                 <button
                   type="button"
                   onClick={() => setMoveDest('')}
-                  className={`rounded-md border px-2 py-1 text-xs ${moveDest === '' ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-muted'}`}
+                  className={`rounded-md border px-2 py-1 text-xs ${moveDest === '' ? 'border-primary bg-selected text-primary' : 'hover:bg-muted'}`}
                 >
                   / (root)
                 </button>
@@ -1704,7 +1704,7 @@ function ObjectBrowser({
                       key={f.prefix}
                       type="button"
                       onClick={() => setMoveDest(f.prefix!)}
-                      className={`rounded-md border px-2 py-1 text-xs ${moveDest === f.prefix ? 'border-primary bg-primary/10 text-primary' : 'hover:bg-muted'}`}
+                      className={`rounded-md border px-2 py-1 text-xs ${moveDest === f.prefix ? 'border-primary bg-selected text-primary' : 'hover:bg-muted'}`}
                     >
                       {f.prefix!.replace(prefix, '').replace(/\/$/, '')}
                     </button>
@@ -1731,7 +1731,7 @@ function ObjectBrowser({
 
       {conflict && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => resolveConflict('cancel')}>
-          <div className="w-full max-w-md rounded-lg border bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md rounded-lg border bg-card p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-base font-semibold">Name already exists</h3>
             <p className="mt-1 text-xs text-muted-foreground">{conflict.title}</p>
             <div className="mt-3 max-h-48 space-y-1 overflow-auto rounded-md border bg-muted/20 p-2 text-xs">
@@ -1846,7 +1846,7 @@ function FilePreviewDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Preview of ${label}`}>
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-lg border bg-background shadow-lg" onClick={(e) => e.stopPropagation()}>
+      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-lg border bg-background" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b px-4 py-3">
           <h3 className="min-w-0 flex-1 text-sm font-semibold break-all">{label}</h3>
           <span className="text-xs text-muted-foreground">{formatBytes(file.size)}</span>
@@ -1887,9 +1887,9 @@ function FileIcon({ name }: { name: string }) {
   const codeExts = ['ts', 'tsx', 'js', 'jsx', 'json', 'html', 'css', 'py', 'go', 'rs'];
 
   let color = 'text-muted-foreground';
-  if (imageExts.includes(ext)) color = 'text-green-500';
-  else if (codeExts.includes(ext)) color = 'text-orange-500';
-  else if (ext === 'pdf') color = 'text-red-500';
+  if (imageExts.includes(ext)) color = 'text-success-text';
+  else if (codeExts.includes(ext)) color = 'text-warning-text';
+  else if (ext === 'pdf') color = 'text-danger-text';
 
   return <File className={`h-4 w-4 ${color}`} />;
 }

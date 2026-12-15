@@ -20,17 +20,17 @@ function RunResults({ title, results }: { title: string; results: RepoMigrationR
         <div key={r.name}>
           <p className="flex items-center gap-1.5 font-mono">
             {r.ok ? (
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-success-text" />
             ) : r.skipped ? (
               <span className="inline-block h-3.5 w-3.5 rounded-full border" />
             ) : (
-              <XCircle className="h-3.5 w-3.5 text-red-600" />
+              <XCircle className="h-3.5 w-3.5 text-danger-text" />
             )}
             {r.name}
             {r.skipped && <span className="font-sans text-muted-foreground">not run</span>}
             {typeof r.duration === 'number' && <span className="font-sans text-muted-foreground">{r.duration} ms</span>}
           </p>
-          {r.error && <p className="ml-5 whitespace-pre-wrap text-red-700 dark:text-red-300">{r.error}</p>}
+          {r.error && <p className="ml-5 whitespace-pre-wrap text-danger-text">{r.error}</p>}
         </div>
       ))}
     </div>
@@ -144,7 +144,7 @@ export function RepoMigrationsPanel({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-3" data-tour="project-integrations-github-migrations">
       <div>
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Migrations from this repository</p>
+        <p className="text-xs font-medium text-muted-foreground">Migrations from this repository</p>
         <p className="mt-1 text-xs text-muted-foreground">
           Lists the .sql files of a folder in name order. Run a dry run first (rolled back, nothing kept), then apply.
           Nothing runs on its own.
@@ -188,7 +188,7 @@ export function RepoMigrationsPanel({ projectId }: { projectId: string }) {
                       <span className="block text-muted-foreground">
                         Applied {formatDateTime(f.applied.appliedAt)}
                         {f.applied.changedSince && (
-                          <span className="ml-1 text-amber-700 dark:text-amber-300">
+                          <span className="ml-1 text-warning-text">
                             · the file changed in the repository since then
                           </span>
                         )}

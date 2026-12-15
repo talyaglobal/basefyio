@@ -115,7 +115,7 @@ export function MoveToTrashDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+          <div className="rounded-md border border-danger-border bg-danger-subtle p-3 text-sm text-danger-text">
             After {TRASH_RETENTION_HOURS} hours in trash, the database, files, users and settings of {project.name} cannot be
             recovered.
           </div>
@@ -123,7 +123,7 @@ export function MoveToTrashDialog({
           {branches.length > 0 && (
             <div
               role="alert"
-              className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+              className="rounded-md border border-warning-border bg-warning-subtle p-3 text-sm text-warning-text"
             >
               <p className="font-medium">
                 {branches.length === 1
@@ -151,7 +151,7 @@ export function MoveToTrashDialog({
                   onClick={() => setReason(reason === r.code ? '' : r.code)}
                   aria-pressed={reason === r.code}
                   className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
-                    reason === r.code ? 'border-primary bg-primary/10 text-foreground' : 'text-muted-foreground hover:bg-accent'
+                    reason === r.code ? 'border-primary bg-selected text-foreground' : 'text-muted-foreground hover:bg-accent'
                   }`}
                 >
                   {r.label}

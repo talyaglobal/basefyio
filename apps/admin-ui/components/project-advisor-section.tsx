@@ -40,28 +40,28 @@ const categoryStyles: Record<
   { bar: string; label: string; icon: typeof Shield }
 > = {
   SECURITY: {
-    bar: 'bg-amber-500',
-    label: 'text-amber-700 dark:text-amber-400',
+    bar: 'bg-warning',
+    label: 'text-warning-text',
     icon: Shield,
   },
   PERFORMANCE: {
-    bar: 'bg-sky-500',
-    label: 'text-sky-700 dark:text-sky-400',
+    bar: 'bg-info',
+    label: 'text-info-text',
     icon: Zap,
   },
   DATABASE: {
-    bar: 'bg-violet-500',
-    label: 'text-violet-700 dark:text-violet-400',
+    bar: 'bg-info',
+    label: 'text-info-text',
     icon: Database,
   },
   AUTH: {
-    bar: 'bg-emerald-500',
-    label: 'text-emerald-700 dark:text-emerald-400',
+    bar: 'bg-success',
+    label: 'text-success-text',
     icon: Users,
   },
   INTEGRATIONS: {
-    bar: 'bg-cyan-500',
-    label: 'text-cyan-700 dark:text-cyan-400',
+    bar: 'bg-info',
+    label: 'text-info-text',
     icon: Sparkles,
   },
 };
@@ -252,14 +252,14 @@ export function ProjectAdvisorSection({
   return (
     <div className="space-y-4">
       <div className="basefyio-grid-row-hover grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-tour="project-overview-summary">
-        <div className="rounded-xl border bg-card px-4 py-3 shadow-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="rounded-md border bg-card px-4 py-3">
+          <p className="text-xs font-semibold text-muted-foreground">
             Status
           </p>
           <p className="mt-1.5 text-sm font-medium">{projectStatusLabel(project.status)}</p>
         </div>
-        <div className="rounded-xl border bg-card px-4 py-3 shadow-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="rounded-md border bg-card px-4 py-3">
+          <p className="text-xs font-semibold text-muted-foreground">
             Last import
           </p>
           <p className="mt-1.5 text-sm font-medium">
@@ -268,8 +268,8 @@ export function ProjectAdvisorSection({
               : '—'}
           </p>
         </div>
-        <div className="rounded-xl border bg-card px-4 py-3 shadow-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="rounded-md border bg-card px-4 py-3">
+          <p className="text-xs font-semibold text-muted-foreground">
             Integrations
           </p>
           {gh?.connected || vc?.connected ? (
@@ -305,8 +305,8 @@ export function ProjectAdvisorSection({
             <p className="mt-1.5 text-sm font-medium text-muted-foreground">None linked</p>
           )}
         </div>
-        <div className="rounded-xl border bg-card px-4 py-3 shadow-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="rounded-md border bg-card px-4 py-3">
+          <p className="text-xs font-semibold text-muted-foreground">
             Data snapshot
           </p>
           <p className="mt-1.5 text-sm font-medium">
@@ -322,12 +322,12 @@ export function ProjectAdvisorSection({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card shadow-sm" data-tour="project-overview-advisor">
+      <div className="overflow-hidden rounded-md border bg-card" data-tour="project-overview-advisor">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
           <div className="flex items-center gap-2">
             <Lightbulb className="h-4 w-4 text-muted-foreground" />
             <h2 className="text-sm font-semibold">Advisor</h2>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+            <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">
               {items.length} {items.length === 1 ? 'item' : 'items'}
             </span>
           </div>
@@ -339,7 +339,7 @@ export function ProjectAdvisorSection({
 
         {items.length === 0 ? (
           <div className="flex items-center gap-3 px-4 py-8 text-sm text-muted-foreground">
-            <CheckCircle2 className="h-8 w-8 shrink-0 text-emerald-500/90" />
+            <CheckCircle2 className="h-8 w-8 shrink-0 text-success-text" />
             <div>
               <p className="font-medium text-foreground">No issues detected</p>
               <p className="mt-0.5 text-xs">
@@ -356,16 +356,16 @@ export function ProjectAdvisorSection({
               return (
                 <article
                   key={item.id}
-                  className="flex w-[min(100%,280px)] shrink-0 flex-col rounded-lg border bg-background shadow-sm"
+                  className="flex w-[min(100%,280px)] shrink-0 flex-col rounded-lg border bg-background"
                 >
                   <div
                     className={cn('h-1 w-full rounded-t-lg', cfg.bar)}
                     aria-hidden
                   />
                   <div className="flex flex-1 flex-col p-3 pt-3">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold">
                       <Icon className={cn('h-3 w-3', cfg.label)} />
-                      <span className={cfg.label}>{item.category}</span>
+                      <span className={cfg.label}>{item.category.charAt(0) + item.category.slice(1).toLowerCase()}</span>
                     </div>
                     <h3 className="mt-2 text-sm font-semibold leading-snug">
                       {item.title}

@@ -210,7 +210,7 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
       </div>
 
       {overview.helpers.uid === null && (
-        <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+        <div className="rounded-md border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
           This database has no <code>auth.uid()</code> helper; templates read the signed-in user with{' '}
           <code>current_setting(&apos;request.jwt.claims&apos;, true)</code> directly.
         </div>
@@ -231,7 +231,7 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
             </Button>
           </div>
           {uidBlockers && uidBlockers.length > 0 && (
-            <div className="rounded border border-amber-300 bg-amber-50 p-2 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+            <div className="rounded border border-warning-border bg-warning-subtle p-2 text-warning-text">
               Not switched: these still use <code>auth.uid()</code> as text. Change or drop them first:
               <ul className="mt-1 list-disc pl-5 font-mono">
                 {uidBlockers.map((b) => <li key={b}>{b}</li>)}
@@ -245,7 +245,7 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
         const exposed = overview.tables.filter((t) => exposureWarning(t));
         if (!exposed.length) return null;
         return (
-          <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-xs text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+          <div role="alert" className="rounded-md border border-danger-border bg-danger-subtle p-3 text-xs text-danger-text">
             <p className="font-medium">
               {exposed.length} {exposed.length === 1 ? 'table is' : 'tables are'} open to your public key or to every signed-in user:{' '}
               {exposed.map((t) => t.name).join(', ')}.
@@ -301,7 +301,7 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
               </div>
 
               {exposureWarning(t) && (
-                <p className="border-b bg-red-50 px-3 py-2 text-xs font-medium text-red-800 dark:bg-red-950/40 dark:text-red-200">
+                <p className="border-b bg-danger-subtle px-3 py-2 text-xs font-medium text-danger-text">
                   {exposureWarning(t)}
                 </p>
               )}
@@ -331,7 +331,7 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
                           <td className="px-3 py-2 font-mono text-xs">
                             {p.name}
                             {missingGrantWarning(t, p.command, p.roles) && (
-                              <Badge variant="outline" className="ml-2 border-amber-400 text-[10px] text-amber-700 dark:text-amber-300"
+                              <Badge variant="outline" className="ml-2 border-warning-border text-xs text-warning-text"
                                 title={missingGrantWarning(t, p.command, p.roles)?.message}>
                                 missing grant
                               </Badge>
@@ -341,7 +341,7 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
                           <td className="px-3 py-2">
                             <div className="flex flex-wrap gap-1">
                               {p.roles.map((r) => (
-                                <Badge key={r} variant="secondary" className="font-mono text-[10px]"
+                                <Badge key={r} variant="secondary" className="font-mono text-xs"
                                   title={r === 'service_role' ? 'Bypasses row-level security' : undefined}>
                                   {r}
                                 </Badge>
@@ -349,10 +349,10 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
                             </div>
                           </td>
                           <td className="px-3 py-2 text-xs">{p.permissive ? 'Permissive' : 'Restrictive'}</td>
-                          <td className="max-w-[320px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={p.using ?? ''}>
+                          <td className="max-w-[320px] truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={p.using ?? ''}>
                             {p.using ?? '—'}
                           </td>
-                          <td className="max-w-[320px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={p.withCheck ?? ''}>
+                          <td className="max-w-[320px] truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={p.withCheck ?? ''}>
                             {p.withCheck ?? '—'}
                           </td>
                           <td className="px-2 py-2">
@@ -603,7 +603,7 @@ function PolicyDialog({
                 ))}
               </select>
               {template.column === 'owner' && ownerColumnWarning(column) && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">{ownerColumnWarning(column)}</p>
+                <p className="text-xs text-warning-text">{ownerColumnWarning(column)}</p>
               )}
             </div>
           )}
@@ -641,7 +641,7 @@ function PolicyDialog({
           </div>
 
           {grantWarning && (
-            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+            <div role="alert" className="rounded-md border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
               <p>{grantWarning.message}</p>
               <pre className="mt-2 whitespace-pre-wrap font-mono">{grantWarning.sql}</pre>
             </div>

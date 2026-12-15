@@ -34,9 +34,9 @@ export function ProjectPausedNotice({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-3 border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm"
+      className="flex flex-wrap items-center gap-3 border-b border-warning/40 bg-warning/10 px-4 py-2 text-sm"
     >
-      <PowerOff className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+      <PowerOff className="h-4 w-4 shrink-0 text-warning-text" aria-hidden />
       <p className="min-w-0 flex-1">
         <span className="font-semibold">This project is deactivated.</span> Its API, sign-in, storage and realtime
         do not answer. Team members can still open it here and run SQL from the dashboard.

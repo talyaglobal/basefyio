@@ -94,12 +94,12 @@ function SidebarModeIosSegmented({
       }
       onClick={() => onModeChange(m)}
       className={cn(
-        'font-semibold transition-all duration-200 ease-out',
+        'font-semibold transition-colors duration-200 ease-out',
         layout === 'horizontal'
-          ? 'flex-1 rounded-[7px] py-1.5 text-[13px] leading-none'
-          : 'w-full rounded-[6px] py-1.5 text-[10px] leading-tight',
+          ? 'flex-1 rounded-sm py-1.5 text-sm leading-none'
+          : 'w-full rounded-sm py-1.5 text-xs leading-tight',
         mode === m
-          ? 'bg-background text-foreground shadow-sm dark:bg-background/95 dark:shadow-black/20'
+          ? 'border border-border bg-background text-foreground'
           : 'text-muted-foreground hover:text-foreground',
       )}
     >
@@ -110,7 +110,7 @@ function SidebarModeIosSegmented({
   return (
     <div
       className={cn(
-        'rounded-[10px] bg-muted/90 p-[3px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.06)] dark:bg-muted/50 dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]',
+        'rounded-md border bg-muted p-[3px]',
         layout === 'horizontal' ? 'flex w-full flex-row gap-[3px]' : 'flex w-full flex-col gap-[3px]',
       )}
       role="radiogroup"
@@ -446,7 +446,7 @@ export default function ProjectLayout({
           'h-full shrink-0 md:w-[var(--aside-w)]',
           'border-r bg-card flex flex-col overflow-hidden',
           'transition-[width] duration-200 ease-out motion-reduce:transition-none',
-          'max-md:fixed max-md:bottom-0 max-md:left-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:h-auto max-md:w-64 max-md:max-w-[85vw] max-md:shadow-xl',
+          'max-md:fixed max-md:bottom-0 max-md:left-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:h-auto max-md:w-64 max-md:max-w-[85vw] max-md:shadow-float',
           !mobileNavOpen && 'max-md:hidden',
         )}
         style={{ '--aside-w': `${asideWidthPx}px` } as React.CSSProperties}
@@ -457,7 +457,7 @@ export default function ProjectLayout({
           <>
             <div className="border-b p-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
                   <Database className="h-4 w-4 text-primary" />
                 </div>
                 <div className="min-w-0">
@@ -483,7 +483,7 @@ export default function ProjectLayout({
                     className={cn(
                       'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                       active
-                        ? 'bg-primary/10 text-primary'
+                        ? 'bg-selected text-primary'
                         : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                     )}
                   >
@@ -520,7 +520,7 @@ export default function ProjectLayout({
                 </Button>
               </div>
               <p
-                className="mt-1.5 truncate font-mono text-[10px] text-muted-foreground"
+                className="mt-1.5 truncate font-mono text-xs text-muted-foreground"
                 title={project.anonKey}
               >
                 anon: {project.anonKey}
@@ -534,7 +534,7 @@ export default function ProjectLayout({
                 className={cn(
                   'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                   pathname.startsWith(`${basePath}/logs`)
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-selected text-primary'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                 )}
               >
@@ -573,7 +573,7 @@ export default function ProjectLayout({
           <>
             <div className="flex flex-col items-center gap-2 border-b py-3">
               <div
-                className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10"
+                className="flex h-8 w-8 items-center justify-center rounded-md bg-muted"
                 title={project.name}
               >
                 <Database className="h-4 w-4 text-primary" />
@@ -596,7 +596,7 @@ export default function ProjectLayout({
                     className={cn(
                       'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
                       active
-                        ? 'bg-primary/10 text-primary'
+                        ? 'bg-selected text-primary'
                         : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                     )}
                   >
@@ -613,7 +613,7 @@ export default function ProjectLayout({
                 className={cn(
                   'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
                   pathname.startsWith(`${basePath}/logs`)
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-selected text-primary'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                 )}
               >
@@ -629,7 +629,7 @@ export default function ProjectLayout({
                 <Book className="h-4 w-4" />
               </a>
               <span
-                className="text-center text-[10px] font-medium leading-tight text-muted-foreground"
+                className="text-center text-xs font-medium leading-tight text-muted-foreground"
                 title="Sidebar auto — hover to expand"
               >
                 Auto

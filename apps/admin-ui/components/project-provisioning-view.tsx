@@ -99,8 +99,8 @@ export function ProjectProvisioningView({
 
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-4">
-      <div className="w-full max-w-lg rounded-lg border bg-card p-6 shadow-sm" role="status" aria-live="polite">
-        <div className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">{current.name}</div>
+      <div className="w-full max-w-lg rounded-lg border bg-card p-6" role="status" aria-live="polite">
+        <div className="mb-1 text-xs text-muted-foreground">{current.name}</div>
         <h2 className="text-xl font-semibold">
           {failed ? 'Project setup failed' : 'Setting up your project'}
         </h2>
@@ -115,7 +115,7 @@ export function ProjectProvisioningView({
             <li key={s.key} className="flex items-start gap-3">
               <span className="mt-0.5">
                 {s.state === 'done' ? (
-                  <CheckCircle2 className="h-5 w-5 text-green-600" aria-hidden />
+                  <CheckCircle2 className="h-5 w-5 text-success-text" aria-hidden />
                 ) : s.state === 'running' ? (
                   <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden />
                 ) : s.state === 'failed' ? (

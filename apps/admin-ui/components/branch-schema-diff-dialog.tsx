@@ -22,7 +22,7 @@ const CATEGORY_LABELS: Record<BranchSchemaDiffCategory, string> = {
 function Definition({ text }: { text: string }) {
   if (!text) return null;
   return (
-    <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/60 p-2 font-mono text-[11px]">
+    <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded bg-muted/60 p-2 font-mono text-xs">
       {text}
     </pre>
   );
@@ -78,7 +78,7 @@ export function BranchSchemaDiffDialog({
         </DialogHeader>
 
         {error ? (
-          <p className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+          <p className="rounded-md border border-danger-border bg-danger-subtle p-3 text-sm text-danger-text">
             {error}
           </p>
         ) : !diff ? (
@@ -101,7 +101,7 @@ export function BranchSchemaDiffDialog({
                   {d.added.map((o) => (
                     <div key={`a-${o.key}`}>
                       <p className="font-mono text-xs">
-                        <span className="mr-2 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                        <span className="mr-2 rounded bg-success-subtle px-1.5 py-0.5 text-xs font-semibold text-success-text">
                           Branch only
                         </span>
                         {o.key}
@@ -112,7 +112,7 @@ export function BranchSchemaDiffDialog({
                   {d.removed.map((o) => (
                     <div key={`r-${o.key}`}>
                       <p className="font-mono text-xs">
-                        <span className="mr-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-red-800 dark:bg-red-900/40 dark:text-red-300">
+                        <span className="mr-2 rounded bg-danger-subtle px-1.5 py-0.5 text-xs font-semibold text-danger-text">
                           Missing in branch
                         </span>
                         {o.key}
@@ -122,14 +122,14 @@ export function BranchSchemaDiffDialog({
                   {d.changed.map((o) => (
                     <div key={`c-${o.key}`}>
                       <p className="font-mono text-xs">
-                        <span className="mr-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                        <span className="mr-2 rounded bg-warning-subtle px-1.5 py-0.5 text-xs font-semibold text-warning-text">
                           Changed
                         </span>
                         {o.key}
                       </p>
-                      <p className="mt-1 text-[11px] text-muted-foreground">This project</p>
+                      <p className="mt-1 text-xs text-muted-foreground">This project</p>
                       <Definition text={o.parent} />
-                      <p className="mt-1 text-[11px] text-muted-foreground">Branch</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Branch</p>
                       <Definition text={o.branch} />
                     </div>
                   ))}

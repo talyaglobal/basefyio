@@ -110,7 +110,7 @@ export default function NewOrganizationPage() {
           <li key={label} className="flex items-center gap-2">
             <span
               className={cn(
-                'flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-semibold',
+                'flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold',
                 i < step && 'border-primary bg-primary text-primary-foreground',
                 i === step && 'border-primary text-primary',
                 i > step && 'text-muted-foreground',
@@ -125,7 +125,7 @@ export default function NewOrganizationPage() {
       </ol>
 
       {step === 0 && (
-        <section className="space-y-4 rounded-xl border p-5">
+        <section className="space-y-4 rounded-md border p-5">
           <div className="space-y-1.5" data-tour="org-new-name">
             <Label htmlFor="org-new-name">Name</Label>
             <Input
@@ -150,7 +150,7 @@ export default function NewOrganizationPage() {
       )}
 
       {step === 1 && (
-        <section className="space-y-4 rounded-xl border p-5">
+        <section className="space-y-4 rounded-md border p-5">
           <div>
             <h2 className="font-semibold">What kind of organization is it?</h2>
             <p className="text-xs text-muted-foreground">This only labels it; nothing is locked by the choice.</p>
@@ -165,7 +165,7 @@ export default function NewOrganizationPage() {
                 onClick={() => setKind(k.value)}
                 className={cn(
                   'flex items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-accent/50',
-                  kind === k.value && 'border-primary bg-primary/5 ring-1 ring-primary',
+                  kind === k.value && 'border-primary bg-selected ring-1 ring-primary',
                 )}
               >
                 <k.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
@@ -188,7 +188,7 @@ export default function NewOrganizationPage() {
       )}
 
       {step === 2 && (
-        <section className="space-y-4 rounded-xl border p-5">
+        <section className="space-y-4 rounded-md border p-5">
           <div>
             <h2 className="font-semibold">Pick a plan</h2>
             <p className="text-xs text-muted-foreground">
@@ -196,7 +196,7 @@ export default function NewOrganizationPage() {
             </p>
           </div>
           {plans === null ? (
-            <div className="h-28 animate-pulse rounded-lg bg-muted/30" />
+            <div className="h-28 rounded-lg bg-muted/30" />
           ) : plans.length === 0 ? (
             <p className="text-sm text-muted-foreground">Plans are not available right now; the organization starts on Free.</p>
           ) : (
@@ -210,7 +210,7 @@ export default function NewOrganizationPage() {
                   onClick={() => setPlanName(p.name)}
                   className={cn(
                     'rounded-lg border p-3 text-left transition-colors hover:bg-accent/50',
-                    planName === p.name && 'border-primary bg-primary/5 ring-1 ring-primary',
+                    planName === p.name && 'border-primary bg-selected ring-1 ring-primary',
                   )}
                 >
                   <span className="block text-sm font-medium">{p.displayName}</span>

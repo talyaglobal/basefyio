@@ -198,10 +198,10 @@ export function renderMarkdown(md: string): string {
   return html.join('\n');
 }
 
-const C_FEAT = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
-const C_BUG = 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300';
-const C_IMP = 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300';
-const C_BRK = 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300';
+const C_FEAT = 'bg-success-subtle text-success-text';
+const C_BUG = 'bg-warning-subtle text-warning-text';
+const C_IMP = 'bg-neutral-subtle text-neutral-text';
+const C_BRK = 'bg-danger-subtle text-danger-text';
 
 export const KIND_BADGE_CLASS: Record<ChangelogKind, string> = {
   feature: C_FEAT,

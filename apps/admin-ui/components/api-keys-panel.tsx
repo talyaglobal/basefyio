@@ -135,7 +135,7 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
   }
 
   if (!keys) {
-    return <div className="h-24 animate-pulse rounded-md border bg-muted/30" />;
+    return <div className="h-24 rounded-md border bg-muted/30" />;
   }
 
   return (
@@ -227,7 +227,7 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
                 </div>
                 {keys.canManage && (
                   <Button variant="ghost" size="sm" onClick={() => revoke(k.id, k.name)} aria-label={`Revoke ${k.name}`}>
-                    <Trash2 className="h-4 w-4 text-red-600" />
+                    <Trash2 className="h-4 w-4 text-danger-text" />
                   </Button>
                 )}
               </li>

@@ -167,7 +167,7 @@ export function DuplicateCleanerDialog({
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs font-medium text-muted-foreground">Key columns</p>
               {selectedCols.size > 0 ? (
-                <span className="text-[10px] uppercase text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {selectedCols.size} selected
                 </span>
               ) : null}
@@ -216,7 +216,7 @@ export function DuplicateCleanerDialog({
                       <span className="font-mono font-medium">{col.name}</span>
                       <span className="ml-2 text-xs text-muted-foreground">{col.type}</span>
                       {col.isPrimary ? (
-                        <span className="ml-2 text-[10px] font-semibold uppercase text-primary">
+                        <span className="ml-2 text-xs font-semibold text-primary">
                           PK
                         </span>
                       ) : null}

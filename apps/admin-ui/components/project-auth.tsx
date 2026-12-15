@@ -148,8 +148,8 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
   if (loadError && !realm) {
     return (
       <div className="mx-auto max-w-lg p-6">
-        <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-6 text-center">
-          <ShieldCheck className="mx-auto mb-3 h-8 w-8 text-red-500" />
+        <div className="rounded-lg border border-danger/30 bg-danger/5 p-6 text-center">
+          <ShieldCheck className="mx-auto mb-3 h-8 w-8 text-danger-text" />
           <h2 className="text-base font-semibold">Authentication service unavailable</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             This project&apos;s authentication realm could not be loaded — it may be
@@ -183,7 +183,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Authentication</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Authentication</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">
             <RefreshCw className="h-4 w-4" />
@@ -221,7 +221,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
               <Users className="h-4 w-4" />
               Users
             </div>
-            <p className="mt-1 text-3xl font-bold">{realm.userCount}</p>
+            <p className="mt-1 text-3xl font-semibold">{realm.userCount}</p>
           </div>
           <div className="rounded-lg border bg-card p-4">
             <div className="text-sm text-muted-foreground">SDK Auth Endpoints</div>
@@ -444,7 +444,7 @@ function UsersTab({
                   <div className="flex items-center gap-2 font-medium">
                     {u.email}
                     {u.isAnonymous && (
-                      <Badge variant="outline" className="text-[10px] uppercase" title="Created by anonymous sign-in; no real email">
+                      <Badge variant="outline" className="text-xs" title="Created by anonymous sign-in; no real email">
                         Anonymous
                       </Badge>
                     )}
@@ -461,13 +461,13 @@ function UsersTab({
                     onClick={(e) => { e.stopPropagation(); copyId(u.id); }}
                   >
                     {u.id.slice(0, 8)}…
-                    {copiedId === u.id ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                    {copiedId === u.id ? <Check className="h-3 w-3 text-success-text" /> : <Copy className="h-3 w-3" />}
                   </button>
                 </td>
                 <td className="px-4 py-2 text-muted-foreground">{u.phoneNumber || '—'}</td>
                 <td className="px-4 py-2">
                   {u.emailVerified ? (
-                    <Badge variant="default" className="bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300">Confirmed</Badge>
+                    <Badge variant="default" className="bg-success/15 text-success-text hover:bg-success/15">Confirmed</Badge>
                   ) : (
                     <Badge variant="secondary">Unconfirmed</Badge>
                   )}
@@ -614,7 +614,7 @@ function UserDetailDrawer({
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex justify-end" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative h-full w-full max-w-md overflow-y-auto border-l bg-background shadow-xl">
+      <div className="relative h-full w-full max-w-md overflow-y-auto border-l bg-background">
         <div className="flex items-center justify-between border-b px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold">{[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}</h2>
@@ -638,13 +638,13 @@ function UserDetailDrawer({
                 </button>
               } />
               <DetailRow label="Email confirmed" value={detail.emailVerified
-                ? <span className="text-emerald-600 dark:text-emerald-400">Yes</span>
-                : <span className="text-amber-600 dark:text-amber-400">No</span>} />
+                ? <span className="text-success-text">Yes</span>
+                : <span className="text-warning-text">No</span>} />
               <DetailRow label="Phone" value={detail.phoneNumber || '—'} />
               {detail.phoneNumber && (
                 <DetailRow label="Phone verified" value={detail.phoneVerified
-                  ? <span className="text-emerald-600 dark:text-emerald-400">Yes</span>
-                  : <span className="text-amber-600 dark:text-amber-400">No</span>} />
+                  ? <span className="text-success-text">Yes</span>
+                  : <span className="text-warning-text">No</span>} />
               )}
               <DetailRow label="Status" value={detail.enabled ? 'Active' : 'Disabled'} />
               <DetailRow label="Created" value={fmtTs(detail.createdTimestamp)} />
@@ -654,7 +654,7 @@ function UserDetailDrawer({
 
             {/* Providers */}
             <section>
-              <h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Sign-in providers</h3>
+              <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Sign-in providers</h3>
               <div className="flex flex-wrap gap-2">
                 {user.isAnonymous ? (
                   <Badge variant="secondary">Anonymous</Badge>
@@ -713,7 +713,7 @@ function UserDetailDrawer({
             {/* Sessions */}
             <section>
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase text-muted-foreground">Sessions</h3>
+                <h3 className="text-xs font-semibold text-muted-foreground">Sessions</h3>
                 {sessions.length > 0 && (
                   <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy}
                     onClick={() => act(() => api.projects.logoutRealmUser(projectId, user.id), 'Signed out of all sessions')}>
@@ -891,7 +891,7 @@ function MfaTab({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+      <div className="flex items-center gap-2 rounded-lg border border-info-border bg-info-subtle p-4 text-sm text-info-text">
         <Info className="h-4 w-4 shrink-0" />
         <p>Users with an enrolled MFA factor: authenticator apps enrolled through the SDK (client.auth.enrollMfa) and factors set up in the hosted login (authenticator app / security key). Removing a factor forces re-enrollment on next login.</p>
       </div>
@@ -913,8 +913,8 @@ function MfaTab({ projectId }: { projectId: string }) {
                 {u.factors.map((f) => (
                   <div key={f.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="uppercase">{f.type}</Badge>
-                      <Badge variant="outline" className="text-[10px]">{f.source === 'basefyio' ? 'SDK' : 'Hosted login'}</Badge>
+                      <Badge variant="secondary">{f.type}</Badge>
+                      <Badge variant="outline" className="text-xs">{f.source === 'basefyio' ? 'SDK' : 'Hosted login'}</Badge>
                       <span className="text-muted-foreground">{f.userLabel || ''} {f.createdDate ? `· enrolled ${fmtDateOnly(f.createdDate)}` : ''}</span>
                     </div>
                     <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => removeFactor(u.id, f.id, u.email, f.source)}>Remove</Button>
@@ -1055,7 +1055,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${checked ? 'bg-primary' : 'bg-input'}`}
     >
-      <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
+      <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
     </button>
   );
 }
@@ -1150,20 +1150,20 @@ function ProviderLogo({ provider }: { provider: ProviderId }) {
   }
   if (provider === 'linkedin') {
     return (
-      <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-[#0A66C2] text-[10px] font-bold text-white">
+      <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-[#0A66C2] text-xs font-semibold text-white">
         in
       </div>
     );
   }
   if (provider === 'facebook') {
     return (
-      <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-[#1877F2] text-xs font-bold text-white">
+      <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-[#1877F2] text-xs font-semibold text-white">
         f
       </div>
     );
   }
   return (
-    <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-black text-[10px] font-bold text-white dark:bg-white dark:text-black">
+    <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-black text-xs font-semibold text-white">
       X
     </div>
   );
@@ -1205,7 +1205,7 @@ function ProvidersTab({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+      <div className="flex items-center gap-2 rounded-lg border border-info-border bg-info-subtle p-4 text-sm text-info-text">
         <Info className="h-4 w-4 shrink-0" />
         <p>Configure sign-in providers for your app. Users can sign in with enabled providers via basefyio Auth SDK.</p>
       </div>
@@ -1422,7 +1422,7 @@ function ProviderCard({
             isEnabled ? 'bg-primary' : 'bg-input'
           }`}
         >
-          <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-background shadow-lg transition-transform ${isEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+          <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-background transition-transform ${isEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
         </button>
       </div>
 
@@ -1433,7 +1433,7 @@ function ProviderCard({
             <div className="flex gap-2">
               <Input value={callbackUrl} readOnly className="font-mono text-xs bg-muted" />
               <Button variant="outline" size="icon" className="shrink-0" onClick={copyCallback} aria-label="Copy callback URL">
-                {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                {copied ? <Check className="h-4 w-4 text-success-text" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -1623,7 +1623,7 @@ function SettingsTab({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+      <div className="flex items-center gap-2 rounded-lg border border-info-border bg-info-subtle p-4 text-sm text-info-text">
         <Info className="h-4 w-4 shrink-0" />
         <p>Settings are saved per-project. Changes will take effect immediately for new auth requests.</p>
       </div>
@@ -1684,7 +1684,7 @@ function BotProtectionCard({
         <div className="space-y-1.5">
           <Label htmlFor="captcha-provider">Provider</Label>
           <select id="captcha-provider"
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             value={provider}
             onChange={(e) => setProvider(e.target.value as 'turnstile' | 'hcaptcha')}
           >
@@ -2093,7 +2093,7 @@ function EmailTab({
         <div className="space-y-1.5">
           <Label>Provider</Label>
           <select aria-label="Provider"
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
           >
@@ -2143,7 +2143,7 @@ function EmailTab({
             <Input type="password" placeholder={config.tsmartsendApiKey ? '••••••••  (saved)' : 'ts_xxxx...'} value={tsmartsendApiKey} onChange={(e) => setTsmartsendApiKey(e.target.value)} />
             <p className="text-xs text-muted-foreground">
               No mail service project yet?{' '}
-              <a href="https://app.tsmartsend.com/signup" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Create one</a>
+              <a href="https://app.tsmartsend.com/signup" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">Create one</a>
               , copy its API key here, and verify the domain of your sender address there: mail from an unverified domain is refused.
             </p>
           </div>
@@ -2153,7 +2153,7 @@ function EmailTab({
           <div className="space-y-1.5">
             <Label>Resend API Key</Label>
             <Input type="password" placeholder={config.resendApiKey ? '••••••••  (saved)' : 're_xxxx...'} value={resendApiKey} onChange={(e) => setResendApiKey(e.target.value)} />
-            <p className="text-xs text-muted-foreground">Get your API key from <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">resend.com/api-keys</a></p>
+            <p className="text-xs text-muted-foreground">Get your API key from <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">resend.com/api-keys</a></p>
           </div>
         )}
 
@@ -2161,7 +2161,7 @@ function EmailTab({
           <div className="space-y-1.5">
             <Label>SendGrid API Key</Label>
             <Input type="password" placeholder={config.sendgridApiKey ? '••••••••  (saved)' : 'SG.xxxx...'} value={sendgridApiKey} onChange={(e) => setSendgridApiKey(e.target.value)} />
-            <p className="text-xs text-muted-foreground">Get your API key from <a href="https://app.sendgrid.com/settings/api_keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">SendGrid Settings</a></p>
+            <p className="text-xs text-muted-foreground">Get your API key from <a href="https://app.sendgrid.com/settings/api_keys" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">SendGrid Settings</a></p>
           </div>
         )}
 
@@ -2178,7 +2178,7 @@ function EmailTab({
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Region</Label>
               <select aria-label="Region"
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={sesRegion}
                 onChange={(e) => setSesRegion(e.target.value)}
               >
@@ -2255,7 +2255,7 @@ function EmailTab({
         )}
 
         {!provider && (
-          <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+          <div className="flex items-center gap-2 rounded-lg border border-info-border bg-info-subtle p-3 text-sm text-info-text">
             <Info className="h-4 w-4 shrink-0" />
             <p>Emails are sent using basefyio&apos;s built-in service. Select a provider above to use your own.</p>
           </div>
@@ -2438,13 +2438,13 @@ function TemplateEditorDialog({
             </div>
 
             {showPreview ? (
-              <div className="rounded-md border bg-white p-4 min-h-[200px]">
-                <p className="mb-2 text-xs font-medium text-neutral-500">Subject: {applyVars(subject)}</p>
+              <div className="rounded-md border bg-background p-4 min-h-[200px]">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">Subject: {applyVars(subject)}</p>
                 {/* Isolated, script-less frame: the email renders on its own white page, not with the app theme. */}
                 <iframe
                   title="Email preview"
                   sandbox=""
-                  className="h-[360px] w-full border-t bg-white pt-2"
+                  className="h-[360px] w-full border-t bg-background pt-2"
                   srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:8px;background:#fff;color:#111;font:14px/1.5 system-ui,sans-serif">${sanitizeHtmlPreview(applyVars(body))}`}
                 />
               </div>
@@ -2504,7 +2504,7 @@ function ToggleSetting({
         }`}
       >
         <span
-          className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-background shadow-lg transition-transform ${
+          className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-background transition-transform ${
             checked ? 'translate-x-5' : 'translate-x-0'
           }`}
         />
@@ -2584,7 +2584,7 @@ const { data: user } = await client.auth.getUser()`;
         aria-label={copied ? 'Copied' : 'Copy code'}
         className="absolute right-3 top-3 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
       >
-        {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+        {copied ? <Check className="h-4 w-4 text-success-text" /> : <Copy className="h-4 w-4" />}
       </button>
       <pre className="overflow-x-auto rounded-lg bg-muted/50 p-4 text-sm">
         <code>{code}</code>
@@ -2704,7 +2704,7 @@ function EditUserDialog({
                 form.enabled ? 'bg-primary' : 'bg-input'
               }`}
             >
-              <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-background shadow-lg transition-transform ${form.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
+              <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-background transition-transform ${form.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
           </div>
           <DialogFooter>

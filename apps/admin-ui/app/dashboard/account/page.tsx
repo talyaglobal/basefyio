@@ -352,7 +352,7 @@ export default function AccountPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold">Account</h1>
+          <h1 className="text-2xl font-semibold">Account</h1>
           <p className="text-sm text-muted-foreground">
             Manage your account settings and preferences
           </p>
@@ -367,7 +367,7 @@ export default function AccountPage() {
 
         <div className="flex items-center gap-5" data-tour="account-photo">
           <div className="relative">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-primary/10 ring-2 ring-border">
+            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-muted ring-2 ring-border">
               {avatarPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={avatarPreview} alt="Avatar" className="h-full w-full object-cover" />
@@ -379,7 +379,7 @@ export default function AccountPage() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Change profile photo"
-              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
+              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <Camera className="h-3.5 w-3.5" />
             </button>
@@ -421,7 +421,7 @@ export default function AccountPage() {
           />
         </div>
         {isExternalAuth && !canEditIdentity && (
-          <div className="flex items-center justify-between gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+          <div className="flex items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning-text">
             <span>
               This account signs in with {providerLabel}. Your name, email and password are managed there.
             </span>
@@ -612,7 +612,7 @@ export default function AccountPage() {
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
                   notifyTeamInvite ? 'translate-x-[22px]' : 'translate-x-[2px]'
                 } mt-[2px]`}
               />
@@ -638,7 +638,7 @@ export default function AccountPage() {
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
                   productNews ? 'translate-x-[22px]' : 'translate-x-[2px]'
                 } mt-[2px]`}
               />
@@ -672,7 +672,7 @@ export default function AccountPage() {
               disabled={browserPermission === 'unsupported'}
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
                   notifyBrowserPush ? 'translate-x-[22px]' : 'translate-x-[2px]'
                 } mt-[2px]`}
               />
@@ -747,7 +747,7 @@ export default function AccountPage() {
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
                     tourPrefs.autoEnabled ? 'translate-x-[22px]' : 'translate-x-[2px]'
                   } mt-[2px]`}
                 />
@@ -817,7 +817,7 @@ export default function AccountPage() {
           Change password
         </h2>
         {forcePasswordChange && (
-          <div className="rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+          <div className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-xs text-warning-text">
             Your password was reset by an administrator. You must set a new password to continue.
           </div>
         )}

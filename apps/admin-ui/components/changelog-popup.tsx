@@ -20,10 +20,10 @@ interface LatestEntry {
 }
 
 const KIND_COLORS: Record<ChangelogKind, string> = {
-  feature: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
-  bugfix: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  improvement: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
-  breaking: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+  feature: 'bg-success-subtle text-success-text',
+  bugfix: 'bg-warning-subtle text-warning-text',
+  improvement: 'bg-info-subtle text-info-text',
+  breaking: 'bg-danger-subtle text-danger-text',
 };
 
 const KIND_LABEL: Record<ChangelogKind, string> = {
@@ -89,12 +89,12 @@ export function ChangelogPopup() {
       <Link
         href={`/dashboard/changelog/${entry.slug}`}
         onClick={handleClick}
-        className="group block w-full sm:w-80 rounded-xl border bg-white/95 dark:bg-zinc-900/95 shadow-lg backdrop-blur-sm transition-colors hover:border-primary/40"
+        className="group block w-full sm:w-80 rounded-md border bg-background/95 transition-colors hover:border-primary/40"
       >
         <div className="p-3 sm:p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
+              <Sparkles className="h-4 w-4 text-warning-text shrink-0" />
               What&apos;s New
             </div>
             <button
@@ -108,11 +108,11 @@ export function ChangelogPopup() {
 
           <div className="mt-2.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${KIND_COLORS[entry.kind]}`}>
+              <span className={`inline-flex items-center rounded-xs px-2 py-0.5 text-xs font-semibold ${KIND_COLORS[entry.kind]}`}>
                 {KIND_LABEL[entry.kind]}
               </span>
               {entry.version && (
-                <span className="text-[10px] font-mono text-muted-foreground">
+                <span className="text-xs font-mono text-muted-foreground">
                   {entry.version}
                 </span>
               )}
@@ -127,7 +127,7 @@ export function ChangelogPopup() {
             )}
           </div>
 
-          <div className="mt-2 text-[11px] font-medium text-primary group-hover:underline sm:mt-3">
+          <div className="mt-2 text-xs font-medium text-link group-hover:underline sm:mt-3">
             Read more &rarr;
           </div>
         </div>

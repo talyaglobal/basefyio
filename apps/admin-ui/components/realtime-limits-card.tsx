@@ -38,7 +38,7 @@ export function RealtimeLimitsCard({ projectId }: RealtimeLimitsCardProps) {
   const rows = status ? describeRealtimeLimits(status) : [];
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-6" aria-labelledby="realtime-limits-title">
+    <section className="space-y-3 rounded-md border bg-card p-6" aria-labelledby="realtime-limits-title">
       <div className="flex items-center gap-2">
         <Gauge className="h-5 w-5 text-primary" />
         <h2 id="realtime-limits-title" className="text-lg font-semibold">

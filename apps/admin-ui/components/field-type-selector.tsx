@@ -16,13 +16,13 @@ interface FieldTypeSelectorProps {
 }
 
 const categoryColors: Record<FieldCategory, string> = {
-  'ID & Keys': 'text-amber-500',
-  'Numbers': 'text-blue-500',
-  'Text': 'text-emerald-500',
-  'Date & Time': 'text-violet-500',
-  'Boolean': 'text-orange-500',
-  'JSON': 'text-cyan-500',
-  'Binary': 'text-rose-500',
+  'ID & Keys': 'text-warning-text',
+  'Numbers': 'text-info-text',
+  'Text': 'text-success-text',
+  'Date & Time': 'text-info-text',
+  'Boolean': 'text-warning-text',
+  'JSON': 'text-info-text',
+  'Binary': 'text-danger-text',
 };
 
 /**
@@ -71,7 +71,7 @@ export function FieldTypeSelector({ value, onValueChange, className, compact }: 
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          className="z-50 w-[280px] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md outline-none animate-in fade-in-0 zoom-in-95"
+          className="z-50 w-[280px] overflow-hidden rounded-md border bg-popover text-popover-foreground outline-none animate-in fade-in-0 zoom-in-95"
           sideOffset={4}
           align="start"
         >
@@ -94,7 +94,7 @@ export function FieldTypeSelector({ value, onValueChange, className, compact }: 
                   <Command.Group
                     key={category}
                     heading={category}
-                    className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground"
+                    className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-muted-foreground"
                   >
                     {items.map((ft) => (
                       <TypeItem
@@ -146,7 +146,7 @@ function TypeItem({
       <Icon className={cn('h-4 w-4 shrink-0', colorClass)} />
       <div className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{fieldType.label}</span>
-        <span className="block truncate text-[11px] text-muted-foreground leading-tight">{fieldType.description}</span>
+        <span className="block truncate text-xs text-muted-foreground leading-tight">{fieldType.description}</span>
       </div>
     </Command.Item>
   );

@@ -22,7 +22,7 @@ function Stat({
   return (
     <Link
       href={href}
-      className="group rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent/40"
+      className="group rounded-md border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent/40"
     >
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>{label}</span>
@@ -38,7 +38,7 @@ export default function OrganizationOverviewPage() {
   const { organization, loading } = useOrganization();
 
   if (loading && !organization) {
-    return <div className="h-40 animate-pulse rounded-xl border bg-muted/30" />;
+    return <div className="h-40 rounded-md border bg-muted/30" />;
   }
   if (!organization) return null;
 

@@ -34,15 +34,15 @@ export function ReadOnlyListing({ tab, rows }: { tab: 'schemas' | 'columns' | 'e
                   <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.schema}</td>
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                     {r.table}
-                    {r.tableType !== 'table' && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 font-sans text-[10px] text-muted-foreground">{r.tableType}</span>}
+                    {r.tableType !== 'table' && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 font-sans text-xs text-muted-foreground">{r.tableType}</span>}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                     {r.name}
-                    {r.isPrimaryKey && <span className="ml-1.5 rounded bg-primary/10 px-1 py-0.5 font-sans text-[10px] text-primary">PK</span>}
+                    {r.isPrimaryKey && <span className="ml-1.5 rounded bg-selected px-1 py-0.5 font-sans text-xs text-primary">PK</span>}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">{r.type}</td>
                   <td className="px-3 py-2 text-xs">{r.nullable ? 'yes' : 'no'}</td>
-                  <td className="max-w-[240px] truncate px-3 py-2 font-mono text-[11px] text-muted-foreground" title={r.default ?? ''}>{r.default ?? ''}</td>
+                  <td className="max-w-[240px] truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={r.default ?? ''}>{r.default ?? ''}</td>
                   <td className="max-w-[240px] px-3 py-2 text-xs text-muted-foreground">{r.comment || ''}</td>
                 </>
               )}
@@ -53,7 +53,7 @@ export function ReadOnlyListing({ tab, rows }: { tab: 'schemas' | 'columns' | 'e
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
                       {(r.values as string[]).map((v) => (
-                        <span key={v} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">{v}</span>
+                        <span key={v} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{v}</span>
                       ))}
                     </div>
                   </td>

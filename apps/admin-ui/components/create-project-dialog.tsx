@@ -1164,20 +1164,20 @@ export function CreateProjectDialog({
                 role="radio"
                 aria-checked={databaseType === 'RELATIONAL'}
                 onClick={() => { setDatabaseType('RELATIONAL'); setAdvisorTemplate(null); }}
-                className={`w-full rounded-lg border-2 p-3.5 text-left transition-all ${
+                className={`w-full rounded-lg border-2 p-3.5 text-left transition-colors ${
                   databaseType === 'RELATIONAL'
-                    ? 'border-primary bg-primary/5'
+                    ? 'border-primary bg-selected'
                     : 'border-border hover:border-primary/40 hover:bg-muted/50'
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-400">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-subtle text-info-text">
                     <Table2 className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold">Relational</span>
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-xs">
                         PostgreSQL
                       </Badge>
                     </div>
@@ -1186,7 +1186,7 @@ export function CreateProjectDialog({
                       row-level security. Best for transactional apps with a
                       well-defined schema.
                     </p>
-                    <div className="mt-2 overflow-hidden rounded-md border bg-background/60 text-[10px]">
+                    <div className="mt-2 overflow-hidden rounded-md border bg-background/60 text-xs">
                       <div className="grid grid-cols-3 border-b bg-muted/60 font-mono font-medium text-muted-foreground">
                         <span className="px-2 py-1">id</span>
                         <span className="px-2 py-1">name</span>
@@ -1198,7 +1198,7 @@ export function CreateProjectDialog({
                         <span className="truncate px-2 py-1">ada@x.com</span>
                       </div>
                     </div>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Example — a <span className="font-medium">row</span> in a{' '}
                       <code className="font-mono">users</code> table
                     </p>
@@ -1211,20 +1211,20 @@ export function CreateProjectDialog({
                 role="radio"
                 aria-checked={databaseType === 'NOSQL'}
                 onClick={() => { setDatabaseType('NOSQL'); setAdvisorTemplate(null); }}
-                className={`w-full rounded-lg border-2 p-3.5 text-left transition-all ${
+                className={`w-full rounded-lg border-2 p-3.5 text-left transition-colors ${
                   databaseType === 'NOSQL'
-                    ? 'border-primary bg-primary/5'
+                    ? 'border-primary bg-selected'
                     : 'border-border hover:border-primary/40 hover:bg-muted/50'
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-subtle text-info-text">
                     <FileJson className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold">NoSQL</span>
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-xs">
                         Document store
                       </Badge>
                     </div>
@@ -1232,12 +1232,12 @@ export function CreateProjectDialog({
                       Schema-flexible collections of JSON documents. Best for
                       evolving data models and document-centric apps.
                     </p>
-                    <pre className="mt-2 overflow-x-auto rounded-md border bg-background/60 px-2 py-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground">{`{
+                    <pre className="mt-2 overflow-x-auto rounded-md border bg-background/60 px-2 py-1.5 font-mono text-xs leading-relaxed text-muted-foreground">{`{
   "id": "usr_1",
   "name": "Ada",
   "tags": ["admin", "beta"]
 }`}</pre>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Example — a <span className="font-medium">document</span> in a{' '}
                       <code className="font-mono">users</code> collection
                     </p>
@@ -1250,7 +1250,7 @@ export function CreateProjectDialog({
             <button
               type="button"
               onClick={() => setView('advisor')}
-              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-sm border border-input bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-hover"
             >
               <HelpCircle className="h-3.5 w-3.5" />
               Not sure which to pick? Answer a few questions — basefyio will recommend
@@ -1283,7 +1283,7 @@ export function CreateProjectDialog({
             <button
               type="button"
               onClick={() => setView('import')}
-              className="w-full flex items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 transition-all hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/50"
+              className="w-full flex items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-success-border bg-success-subtle px-4 py-3 text-sm font-medium text-success-text transition-colors hover:border-success-border hover:bg-success-subtle"
             >
               <SupabaseLogo className="h-5 w-5" />
               Import from Supabase
@@ -1291,7 +1291,7 @@ export function CreateProjectDialog({
             <button
               type="button"
               onClick={() => setView('import-zip')}
-              className="mt-2 w-full flex items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-blue-300 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-700 transition-all hover:border-blue-400 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-950/30 dark:text-blue-400 dark:hover:border-blue-600 dark:hover:bg-blue-950/50"
+              className="mt-2 w-full flex items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-info-border bg-info-subtle px-4 py-3 text-sm font-medium text-info-text transition-colors hover:border-border-strong hover:bg-hover"
             >
               <HardDrive className="h-5 w-5" />
               Import from ZIP
@@ -1375,7 +1375,7 @@ export function CreateProjectDialog({
                           <span className="flex items-center gap-2">
                             <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{t.name}</span>
                             {customerPlanLabel(t.plan, profile?.role === 'ROOT') && (
-                              <Badge variant="secondary" className="text-[10px]">{customerPlanLabel(t.plan, profile?.role === 'ROOT')}</Badge>
+                              <Badge variant="secondary" className="text-xs">{customerPlanLabel(t.plan, profile?.role === 'ROOT')}</Badge>
                             )}
                           </span>
                         </SelectItem>
@@ -1495,7 +1495,7 @@ export function CreateProjectDialog({
                     project&apos;s database settings.
                   </p>
                 ) : passwordProblems(dbPassword.trim()).length === 0 ? (
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400">Strong password. Store it somewhere safe.</p>
+                  <p className="text-xs text-success-text">Strong password. Store it somewhere safe.</p>
                 ) : (
                   <p className="text-xs text-destructive">Needs {passwordProblems(dbPassword.trim()).join(', ')}.</p>
                 )}
@@ -1551,7 +1551,7 @@ export function CreateProjectDialog({
                   </FormRow>
                   <FormRow label="Database type">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="text-[11px]">
+                      <Badge variant="secondary" className="text-xs">
                         {databaseType === 'NOSQL' ? 'NoSQL · Document store' : 'Relational · PostgreSQL'}
                       </Badge>
                       <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => setView('db-type')}>
@@ -1569,7 +1569,7 @@ export function CreateProjectDialog({
                     {orgNoun.on ? 'An organization' : 'A team'} on the Free plan can have up to {freePlanMaxProjects}{' '}
                     projects.{' '}
                     {orgNoun.on ? (
-                      <a href="/dashboard/org/new" className="font-medium text-primary underline-offset-2 hover:underline">
+                      <a href="/dashboard/org/new" className="font-medium text-link underline-offset-2 hover:underline">
                         Create a free organization
                       </a>
                     ) : (
@@ -1678,13 +1678,13 @@ export function CreateProjectDialog({
             </DialogHeader>
 
             {reimportTarget && (
-              <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/80 px-3 py-2.5 text-xs text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100">
-                <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+              <div className="rounded-lg border border-success-border bg-success-subtle/80 px-3 py-2.5 text-xs text-success-text">
+                <p className="font-semibold text-success-text">
                   {reimportMode === 'sync'
                     ? 'What a sync does'
                     : 'Fewer errors and warnings'}
                 </p>
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-emerald-900/90 dark:text-emerald-200/90">
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-success-text">
                   {reimportMode === 'sync' ? (
                     <>
                       <li>
@@ -1754,7 +1754,7 @@ export function CreateProjectDialog({
                   aria-describedby={urlInvalid ? 'supabase-url-error' : undefined}
                 />
                 {urlInvalid && (
-                  <p id="supabase-url-error" className="text-xs text-red-600 dark:text-red-400">
+                  <p id="supabase-url-error" className="text-xs text-danger-text">
                     Enter the full project URL, for example https://xyzproject.supabase.co
                   </p>
                 )}
@@ -1786,8 +1786,8 @@ export function CreateProjectDialog({
                   <p
                     className={`text-xs ${
                       keyInfo.ok
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-red-600 dark:text-red-400'
+                        ? 'text-success-text'
+                        : 'text-danger-text'
                     }`}
                   >
                     Detected: <strong>{keyInfo.role}</strong> key
@@ -1816,7 +1816,7 @@ export function CreateProjectDialog({
                     {validating ? (
                       <><Loader2 className="h-3 w-3 mr-1 animate-spin" />Checking...</>
                     ) : validated ? (
-                      <><CheckCircle2 className="h-3 w-3 mr-1 text-emerald-500" />Connected</>
+                      <><CheckCircle2 className="h-3 w-3 mr-1 text-success-text" />Connected</>
                     ) : (
                       'Validate'
                     )}
@@ -1872,8 +1872,8 @@ export function CreateProjectDialog({
               )}
 
               {validated && (
-                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 dark:bg-emerald-950/30 dark:border-emerald-800">
-                  <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+                <div className="rounded-lg bg-success-subtle border border-success-border p-3">
+                  <div className="flex items-center gap-2 text-xs text-success-text">
                     <CheckCircle2 className="h-4 w-4 shrink-0" />
                     <span>Connection successful. Found <strong>{tableCount}</strong> tables.</span>
                   </div>
@@ -1916,7 +1916,7 @@ export function CreateProjectDialog({
                     !serviceRoleKey.trim() ||
                     !(reimportTarget?.projectName ?? importName).trim()
                   }
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="bg-success hover:bg-success/90 text-success-foreground"
                 >
                   <SupabaseLogo className="h-4 w-4 mr-2 brightness-[10]" />
                   {reimportMode === 'sync'
@@ -1946,7 +1946,7 @@ export function CreateProjectDialog({
                   <ArrowLeft className="h-4 w-4" />
                 </button>
                 <div className="flex items-center gap-2">
-                  <HardDrive className="h-5 w-5 text-blue-600" />
+                  <HardDrive className="h-5 w-5 text-muted-foreground" />
                   <DialogTitle>{reimportTarget ? 'Re-import from ZIP' : 'Import from ZIP'}</DialogTitle>
                 </div>
               </div>
@@ -2138,13 +2138,13 @@ export function CreateProjectDialog({
                 <div key={step.key} className="flex items-start gap-3">
                   <div className="mt-0.5">
                     {step.status === 'active' && (
-                      <Loader2 className="h-5 w-5 text-blue-500 animate-spin" />
+                      <Loader2 className="h-5 w-5 text-muted-foreground animate-spin" />
                     )}
                     {step.status === 'done' && (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                      <CheckCircle2 className="h-5 w-5 text-success-text" />
                     )}
                     {step.status === 'error' && (
-                      <AlertTriangle className="h-5 w-5 text-red-500" />
+                      <AlertTriangle className="h-5 w-5 text-danger-text" />
                     )}
                     {step.status === 'pending' && (
                       <div className="h-5 w-5 rounded-full border-2 border-muted" />
@@ -2153,8 +2153,8 @@ export function CreateProjectDialog({
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm font-medium ${
                       step.status === 'active' ? 'text-foreground' :
-                      step.status === 'done' ? 'text-emerald-700 dark:text-emerald-400' :
-                      step.status === 'error' ? 'text-red-600 dark:text-red-400' :
+                      step.status === 'done' ? 'text-success-text' :
+                      step.status === 'error' ? 'text-danger-text' :
                       'text-muted-foreground'
                     }`}>
                       {step.label}
@@ -2170,13 +2170,13 @@ export function CreateProjectDialog({
             {/* Progress bar */}
             <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
               <div
-                className="h-full bg-emerald-500 rounded-full transition-[width] duration-[800ms] ease-out"
+                className="h-full bg-success rounded-full transition-[width] duration-[800ms] ease-out"
                 style={{ width: `${importPercent}%` }}
               />
             </div>
 
               <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 rounded-full bg-blue-50 px-3 py-2 text-xs text-blue-600 dark:bg-blue-950/30 dark:text-blue-400 min-w-0 flex-1 mr-2">
+              <div className="flex items-center gap-2 rounded-full bg-info-subtle px-3 py-2 text-xs text-info-text min-w-0 flex-1 mr-2">
                 <Loader2 className="h-3 w-3 animate-spin shrink-0" />
                 <span className="font-medium tabular-nums truncate transition-opacity duration-500 ease-out">
                   {importEta || importSteps.find((s) => s.status === 'active')?.detail || 'This may take a few minutes'}
@@ -2184,7 +2184,7 @@ export function CreateProjectDialog({
                 {importStrategy && (
                   <span
                     key={importStrategy}
-                    className="ml-auto shrink-0 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 animate-in fade-in slide-in-from-right-1 duration-500"
+                    className="ml-auto shrink-0 rounded bg-info-subtle px-1.5 py-0.5 text-xs font-semibold text-info-text animate-in fade-in slide-in-from-right-1 duration-500"
                   >
                     {importStrategy}
                   </span>
@@ -2235,9 +2235,9 @@ export function CreateProjectDialog({
             <DialogHeader>
               <div className="flex items-center gap-2">
                 {importResultHasIssues ? (
-                  <AlertTriangle className="h-5 w-5 text-amber-500" />
+                  <AlertTriangle className="h-5 w-5 text-warning-text" />
                 ) : (
-                  <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                  <CheckCircle2 className="h-5 w-5 text-success-text" />
                 )}
                 <DialogTitle>
                   {importResultHasIssues
@@ -2263,7 +2263,7 @@ export function CreateProjectDialog({
             <div className="space-y-3 py-2">
               {importSteps.map((step) => (
                 <div key={step.key} className="flex items-start gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-500 mt-0.5" />
+                  <CheckCircle2 className="h-5 w-5 text-success-text mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium">{step.label}</p>
                     {step.detail && (
@@ -2286,32 +2286,32 @@ export function CreateProjectDialog({
                   ? `Errors & warnings (${w.length})`
                   : 'Import issues (summary only)';
               return (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
-                  <p className="mb-2 text-xs font-medium text-amber-800 dark:text-amber-400">
+                <div className="rounded-lg border border-warning-border bg-warning-subtle p-3">
+                  <p className="mb-2 text-xs font-medium text-warning-text">
                     {heading}
                   </p>
                   {w.length === 0 && skippedAuth > 0 && (
-                    <p className="mb-2 text-xs text-amber-700 dark:text-amber-500">
+                    <p className="mb-2 text-xs text-warning-text">
                       Auth: {skippedAuth} user(s) were not imported.
                     </p>
                   )}
                   {w.length === 0 && failed.length > 0 && (
-                    <p className="mb-2 text-xs text-amber-700 dark:text-amber-500">
+                    <p className="mb-2 text-xs text-warning-text">
                       Database: {failed.length} table(s) could not be imported:{' '}
                       {failed.join(', ')}
                     </p>
                   )}
                   {w.length > 0 && (
                     <ul
-                      className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs text-amber-900 dark:text-amber-400"
+                      className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs text-warning-text"
                       aria-label="Import issues"
                     >
                       {w.map((line, i) => (
                         <li
                           key={i}
-                          className="flex gap-2 border-b border-amber-200/60 pb-1.5 last:border-0 dark:border-amber-800/50"
+                          className="flex gap-2 border-b border-warning-border pb-1.5 last:border-0"
                         >
-                          <span className="shrink-0 font-mono text-[10px] text-amber-600 dark:text-amber-500">
+                          <span className="shrink-0 font-mono text-xs text-warning-text">
                             {i + 1}.
                           </span>
                           <span className="min-w-0 break-words">{line}</span>

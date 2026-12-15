@@ -97,7 +97,7 @@ export function ImportReconciliationTable({
         )}
       >
         <table className={cn('w-full text-left text-xs', !compact && 'min-w-[32rem]')}>
-          <thead className="sticky top-0 bg-muted/60 text-[11px] uppercase tracking-wide text-muted-foreground backdrop-blur-sm">
+          <thead className="sticky top-0 bg-muted/60 text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">Table</th>
               <th className="px-3 py-2 text-right font-medium">Source</th>
@@ -128,13 +128,13 @@ export function ImportReconciliationTable({
                   key={t.table}
                   className={cn(
                     'border-t',
-                    kind === 'mismatch' && 'bg-amber-50/70 dark:bg-amber-950/20',
+                    kind === 'mismatch' && 'bg-warning-subtle/70',
                   )}
                 >
-                  <td className="px-3 py-1.5 font-mono text-[11px]">
+                  <td className="px-3 py-1.5 font-mono text-xs">
                     <span className="break-all">{t.table}</span>
                     {t.note && (
-                      <span className="block max-w-xs truncate text-[10px] text-muted-foreground" title={t.note}>
+                      <span className="block max-w-xs truncate text-xs text-muted-foreground" title={t.note}>
                         {t.note}
                       </span>
                     )}
@@ -146,7 +146,7 @@ export function ImportReconciliationTable({
                   <td className="px-3 py-1.5 text-right tabular-nums">{fmt(t.destinationRows)}</td>
                   <td className="px-3 py-1.5">
                     {kind === 'mismatch' && (
-                      <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-400">
+                      <span className="inline-flex items-center gap-1 text-warning-text">
                         <AlertTriangle className="h-3 w-3 shrink-0" />
                         {diff != null && diff > 0
                           ? `${diff.toLocaleString('en-US')} missing`
@@ -156,7 +156,7 @@ export function ImportReconciliationTable({
                       </span>
                     )}
                     {kind === 'match' && (
-                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                      <span className="inline-flex items-center gap-1 text-success-text">
                         <CheckCircle2 className="h-3 w-3 shrink-0" />
                         match
                       </span>
@@ -179,13 +179,13 @@ export function ImportReconciliationTable({
                       </span>
                     )}
                     {t.primaryKey === 'added' && (
-                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400" title="Primary key added by the repair">
+                      <span className="inline-flex items-center gap-1 text-success-text" title="Primary key added by the repair">
                         <KeyRound className="h-3 w-3 shrink-0" />
                         added
                       </span>
                     )}
                     {t.primaryKey === 'missing' && (
-                      <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-400" title="No primary key: a sync cannot match this table's rows">
+                      <span className="inline-flex items-center gap-1 text-warning-text" title="No primary key: a sync cannot match this table's rows">
                         <AlertTriangle className="h-3 w-3 shrink-0" />
                         none
                       </span>
@@ -199,7 +199,7 @@ export function ImportReconciliationTable({
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {summary.counted > 0
             ? `${summary.matching} of ${summary.counted} counted table(s) match the source${summary.unverifiedEmpty > 0 ? ` (${summary.unverifiedEmpty} only as empty through the API)` : ''}`
@@ -208,7 +208,7 @@ export function ImportReconciliationTable({
             <>
               {' '}
               &middot;{' '}
-              <span className="text-amber-800 dark:text-amber-400">
+              <span className="text-warning-text">
                 {summary.keyless} without a primary key
               </span>
             </>
@@ -238,7 +238,7 @@ export function ImportReconciliationTable({
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 gap-1 border-amber-300/80 text-[11px] hover:bg-amber-100/80 dark:border-amber-800 dark:hover:bg-amber-950/40"
+              className="h-7 gap-1 border-warning-border text-xs hover:bg-warning-subtle/80"
               onClick={onRepairKeys}
             >
               <KeyRound className="h-3 w-3" />
