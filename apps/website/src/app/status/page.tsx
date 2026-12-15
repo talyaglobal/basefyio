@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Mail, XCircle } from "lucide-react";
-import { BasefyioLogo } from "@/components/basefyio-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { getPublicApiUrl, getSiteUrl } from "@/lib/site-url";
-import { statusUrl } from "@/lib/public-hosts";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
+import { SkipLink } from "@/ui/skip-link";
+import { getPublicApiUrl } from "@/lib/site-url";
+import { getStatusOrigin, statusUrl } from "@/lib/public-hosts";
 import { getStatusFetchEndpoints } from "@/lib/status-endpoints";
 import { fetchFirstJson } from "@/lib/upstream-json";
 import type {
@@ -344,6 +345,8 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
   for (const c of data?.components ?? []) labels[c.probe] = c.label;
   for (const t of data?.tracked ?? []) labels[t.id] = t.label;
   const monthIncidents = history?.incidents ?? [];
+  // On status.<apex> links to the main site are absolute (the middleware rewrites "/" there).
+  const onApex = getStatusOrigin() === null;
   const notice =
     searchParams.subscribed === "1"
       ? { tone: "ok", text: "Subscription confirmed. You will hear about incidents as they open, change and resolve." }
@@ -356,15 +359,14 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
             : null;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-card/60">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <BasefyioLogo href={getSiteUrl()} />
-            <span className="text-sm text-muted-foreground">status</span>
-          </div>
+    <div className="flex min-h-screen flex-col bg-background">
+      <SkipLink />
+      <SiteHeader onApex={onApex} />
+
+      <div className="border-b border-border">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <span className="text-body font-medium text-foreground">Status</span>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <a
               href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Problem report: basefyio")}`}
               className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
@@ -375,9 +377,9 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
             <SubscribeUpdates apiUrl={getPublicApiUrl()} />
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
         {notice && (
           <p
             className={`mb-4 rounded-lg border px-4 py-2 text-sm ${
@@ -556,6 +558,8 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
           </p>
         </footer>
       </main>
+
+      <SiteFooter onApex={onApex} />
     </div>
   );
 }

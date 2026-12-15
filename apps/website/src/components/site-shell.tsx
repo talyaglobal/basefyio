@@ -1,109 +1,22 @@
-import Link from "next/link";
-import { Suspense } from "react";
-import { BasefyioLogo } from "@/components/basefyio-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { MobileNav } from "@/components/mobile-nav";
-import { AuthNav } from "@/components/auth-nav";
-import { MarketingFeedback } from "@/components/marketing-feedback";
-import { getAppPortalUrl, getAppSignupUrl } from "@/lib/site-url";
-import { docsUrl } from "@/lib/public-hosts";
-
-const NAV_LINKS = [
-  { href: "/compare", label: "Compare" },
-  { href: "/use-cases", label: "Use cases" },
-  { href: "/integrations", label: "Integrations" },
-  { href: "/blog", label: "Blog" },
-  { href: "/learn", label: "Learn" },
-  { href: "/#pricing", label: "Pricing" },
-  { href: docsUrl(), label: "Docs" },
-];
+import type { ReactNode } from "react";
+import { SkipLink } from "@/ui/skip-link";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
 
 /**
- * Shared header + footer for content pages (blog, comparisons, use-cases) so the
- * SEO-driven sections share one consistent chrome with the marketing site.
+ * The page frame of the public site: the one header, the page's own content as <main>, the one
+ * footer. Home, /pricing and every content page use it; the docs and the status page render the
+ * same header and footer around their own layout.
  */
-export function SiteShell({ children }: { children: React.ReactNode }) {
-  const appUrl = getAppPortalUrl();
-  const signupUrl = getAppSignupUrl();
-
+export function SiteShell({ children, onApex = true }: { children: ReactNode; onApex?: boolean }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-8">
-            <BasefyioLogo />
-            <nav className="hidden items-center gap-6 md:flex">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-            <span className="hidden sm:inline">
-              <MarketingFeedback appUrl={appUrl} />
-            </span>
-            <Suspense fallback={null}>
-              <AuthNav appUrl={appUrl} />
-            </Suspense>
-            <Link
-              href={signupUrl}
-              className="inline-flex h-9 items-center whitespace-nowrap rounded-md bg-primary px-3 text-xs font-medium sm:px-4 sm:text-sm text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              Get started
-            </Link>
-            <ThemeToggle />
-            <MobileNav links={NAV_LINKS} className="md:hidden" />
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1">{children}</main>
-
-      <MarketingFeedback appUrl={appUrl} variant="floating" />
-
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <BasefyioLogo />
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="transition-colors hover:text-foreground"
-              >
-                {link.label}
-              </Link>
-            ))}
-            <Link
-              href="/guides"
-              className="transition-colors hover:text-foreground"
-            >
-              Guides
-            </Link>
-            <Link
-              href="/about"
-              className="transition-colors hover:text-foreground"
-            >
-              About
-            </Link>
-            <Link
-              href="/feed.xml"
-              className="transition-colors hover:text-foreground"
-            >
-              RSS
-            </Link>
-          </nav>
-          <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} basefyio
-          </p>
-        </div>
-      </footer>
+      <SkipLink />
+      <SiteHeader onApex={onApex} />
+      <main id="main" className="flex-1">
+        {children}
+      </main>
+      <SiteFooter onApex={onApex} />
     </div>
   );
 }
