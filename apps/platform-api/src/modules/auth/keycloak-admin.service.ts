@@ -871,14 +871,21 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    */
   async assertHealthy(): Promise<void> {
     try {
-      await this.withRetry('healthCheck', async () => {
-        await this.authenticate();
-        await this.client.realms.find();
-      });
+      // 4 attempts (1s, 2s, 4s backoff) ride out short Keycloak latency spikes.
+      await this.withRetry(
+        'healthCheck',
+        async () => {
+          await this.authenticate();
+          await this.client.realms.find();
+        },
+        4,
+        1000,
+      );
     } catch (err: any) {
       const url = this.config.get<string>('keycloak.url');
-      throw new InternalServerErrorException(
-        `Keycloak is not reachable at ${url}: ${err.message || 'unknown error'}`,
+      this.logger.error(`Keycloak health check failed at ${url}: ${err.message || 'unknown error'}`);
+      throw new ServiceUnavailableException(
+        'The authentication service is temporarily unavailable. Please try again in a few seconds.',
       );
     }
   }
