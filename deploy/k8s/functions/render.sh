@@ -3,6 +3,14 @@
 # nothing, while an address is missing or malformed or any placeholder (zeros digest, TEST-NET address) is left.
 #   FN_API_SERVER_CIDRS       the Kubernetes API server addresses the router may reach (comma-separated CIDRs)
 #   FN_CLUSTER_PUBLIC_CIDRS   the cluster's own public node and load-balancer addresses functions must never reach
+#                             (IPv4 ones go into the fn-egress NetworkPolicy `except` list, which must stay inside its
+#                             0.0.0.0/0 block; every one, IPv6 too, goes into the proxy's deny list)
+# Optional, for a test install beside the real one (Stage 8 isolation tests):
+#   FN_SYSTEM_NAMESPACE       namespace of router and egress proxy (default fn-system)
+#   FN_SANDBOX_NAMESPACE      namespace of sandbox and build pods (default fn-sandboxes); the admission policy and its
+#                             binding get the suffix -<namespace> when it is not the default, so two installs never share one
+#   FN_SKIP_RUNTIMECLASS=1    leave the cluster-scoped RuntimeClass gvisor-fn out (it already exists)
+#   FN_INGEST_URL             the router's FN_INGEST_URL; "none" = log batches are dropped (no call to any api)
 # Needs kubectl (kustomize built in).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -17,6 +25,17 @@ check() {
 }
 check FN_API_SERVER_CIDRS "${FN_API_SERVER_CIDRS:-}"
 check FN_CLUSTER_PUBLIC_CIDRS "${FN_CLUSTER_PUBLIC_CIDRS:-}"
+sys_ns="${FN_SYSTEM_NAMESPACE:-fn-system}"
+sbx_ns="${FN_SANDBOX_NAMESPACE:-fn-sandboxes}"
+ns_re='^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
+for n in "$sys_ns" "$sbx_ns"; do
+  if ! [[ "$n" =~ $ns_re ]]; then echo "render.sh: not a namespace name: $n" >&2; exit 1; fi
+done
+if [ "$sys_ns" = "$sbx_ns" ]; then echo "render.sh: the system and sandbox namespaces must differ" >&2; exit 1; fi
+ingest="${FN_INGEST_URL:-}"
+if [ -n "$ingest" ] && [ "$ingest" != none ] && ! [[ "$ingest" =~ ^https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9/._-]*)?$ ]]; then
+  echo "render.sh: FN_INGEST_URL is not a plain http(s) URL: $ingest" >&2; exit 1
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -31,9 +50,29 @@ awk -v cidrs="$FN_API_SERVER_CIDRS" '
     next
   }
   { print }' "$work/networkpolicies.yaml" >"$work/np.tmp" && mv "$work/np.tmp" "$work/networkpolicies.yaml"
-public_list="$(printf '%s' "$FN_CLUSTER_PUBLIC_CIDRS" | sed 's/,/, /g')"
-sed -i.bak "s#192\.0\.2\.2/32\]#${public_list}]#" "$work/networkpolicies.yaml"
+# A NetworkPolicy `except` entry must lie inside its block (0.0.0.0/0): IPv4 only there. The pod network is IPv4 only
+# (flannel, single stack), so IPv6 has no route out of a pod; the proxy's deny list below still carries IPv6 too.
+v4_list="$(printf '%s' "$FN_CLUSTER_PUBLIC_CIDRS" | tr ',' '\n' | grep -v ':' | paste -sd, - | sed 's/,/, /g' || true)"
+if [ -n "$v4_list" ]; then
+  sed -i.bak "s#, 192\.0\.2\.2/32\]#, ${v4_list}]#" "$work/networkpolicies.yaml"
+else
+  sed -i.bak "s#, 192\.0\.2\.2/32\]#]#" "$work/networkpolicies.yaml"
+fi
 sed -i.bak "s#value: \"192\.0\.2\.2/32\"#value: \"${FN_CLUSTER_PUBLIC_CIDRS}\"#" "$work/egress.yaml"
+if [ -n "$ingest" ]; then
+  [ "$ingest" = none ] && ingest=""
+  sed -i.bak "s#{ name: FN_INGEST_URL, value: [^}]*}#{ name: FN_INGEST_URL, value: \"${ingest}\" }#" "$work/router.yaml"
+fi
+if [ "${FN_SKIP_RUNTIMECLASS:-}" = 1 ]; then
+  sed -i.bak '/^  - runtimeclass\.yaml$/d' "$work/kustomization.yaml"
+fi
+if [ "$sys_ns" != fn-system ] || [ "$sbx_ns" != fn-sandboxes ]; then
+  for f in "$work"/*.yaml; do
+    # Namespace names, namespace selectors and service DNS names (fn-router.fn-system.svc ...).
+    SYS="$sys_ns" SBX="$sbx_ns" perl -pi -e 's/(?<![\w-])fn-system(?![\w-])/$ENV{SYS}/g; s/(?<![\w-])fn-sandboxes(?![\w-])/$ENV{SBX}/g' "$f"
+  done
+  SBX="$sbx_ns" perl -pi -e 's/^(\s*(?:name|policyName): fn-sandbox-pods)$/$1-$ENV{SBX}/' "$work/admission.yaml"
+fi
 rm -f "$work"/*.bak
 
 out="$(kubectl kustomize "$work")"
