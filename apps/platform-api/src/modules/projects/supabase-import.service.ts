@@ -67,6 +67,7 @@ import {
 } from './supabase-schema-dump.util';
 import { sourceSelectList, withTransientRetry } from './supabase-copy.util';
 import { describeKeycloakError, isTransientUserError } from './supabase-user-error.util';
+import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 
 /** Known built-in PostgreSQL base type identifiers (without [] suffix).
@@ -4186,6 +4187,29 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    * user fails the whole batch, so a failed batch is retried one user at a
    * time rather than losing the other ninety-nine.
    */
+  /** How long to wait between attempts while Keycloak is unavailable (replaced in tests). */
+  protected keycloakWait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+  /**
+   * Run a Keycloak call, waiting out an unavailable Keycloak (a timeout or an open circuit, for
+   * as long as its Retry-After says, at most a minute at a time) instead of giving up at once.
+   * After `attempts` tries the last {@link KeycloakUnavailableError} is thrown.
+   */
+  private async waitingForKeycloak<T>(fn: () => Promise<T>, attempts = 6): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await fn();
+      } catch (err) {
+        if (!isKeycloakUnavailable(err) || attempt >= attempts) throw err;
+        const waitMs = Math.min(60_000, Math.max(1, (err as KeycloakUnavailableError).retryAfterSeconds) * 1000);
+        this.logger.warn(
+          `Keycloak unavailable during the user import (${(err as KeycloakUnavailableError).reason}); waiting ${waitMs / 1000} s (attempt ${attempt}/${attempts})`,
+        );
+        await this.keycloakWait(waitMs);
+      }
+    }
+  }
+
   private async importUserBatch(
     realm: string,
     batch: ImportedRealmUser[],
@@ -4197,9 +4221,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     };
 
     try {
-      record(await this.keycloak.importRealmUsers(realm, batch));
+      record(await this.waitingForKeycloak(() => this.keycloak.importRealmUsers(realm, batch)));
       return out;
     } catch (err: any) {
+      // Keycloak still not answering after the waits: the import fails here, loudly, rather
+      // than reporting a hundred users as skipped.
+      if (isKeycloakUnavailable(err)) throw err;
       if (batch.length > 1) {
         this.logger.warn(`A batch of ${batch.length} users failed (${describeKeycloakError(err)}); retrying one by one`);
       }
@@ -4210,13 +4237,16 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         // A busy or restarting identity service is retried; anything else is a
         // real answer about this user and is reported with its status and body.
         record(
-          await withTransientRetry(() => this.keycloak.importRealmUsers(realm, [rep]), {
-            retries: 3,
-            baseMs: 800,
-            isRetryable: isTransientUserError,
-          }),
+          await this.waitingForKeycloak(() =>
+            withTransientRetry(() => this.keycloak.importRealmUsers(realm, [rep]), {
+              retries: 3,
+              baseMs: 800,
+              isRetryable: (e: any) => !isKeycloakUnavailable(e) && isTransientUserError(e),
+            }),
+          ),
         );
       } catch (err: any) {
+        if (isKeycloakUnavailable(err)) throw err;
         const why = describeKeycloakError(err);
         this.logger.warn(`Failed to import user "${rep.email}": ${why}`);
         progress.auth.skipped++;
