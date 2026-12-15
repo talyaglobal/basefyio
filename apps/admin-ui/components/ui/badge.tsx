@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { CircleCheck, TriangleAlert, OctagonAlert, Info, CirclePause, LoaderCircle, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
@@ -40,18 +41,36 @@ export function StatusDot({ className }: { className?: string }) {
 }
 
 export function Badge({
-  className, variant, icon, dot, children, ...props
+  className, variant, icon, dot, href, children, ...props
 }: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants> & {
+  /** Makes the badge a link to the page it describes. */
+  href?: string;
   icon?: LucideIcon | false;
   /** A coloured dot in place of the icon (status lists, plan and role chips). */
   dot?: boolean;
 }) {
   const Icon = dot || icon === false ? null : icon ?? (variant ? ICON[variant] : undefined);
-  return (
-    <span className={cn(badgeVariants({ variant }), className)} {...props}>
+  const content = (
+    <>
       {dot && <StatusDot />}
       {Icon && <Icon aria-hidden />}
       {children}
+    </>
+  );
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className={cn(badgeVariants({ variant }), 'transition-shadow hover:shadow-soft-sm hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring', className)}
+        {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+      >
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <span className={cn(badgeVariants({ variant }), className)} {...props}>
+      {content}
     </span>
   );
 }

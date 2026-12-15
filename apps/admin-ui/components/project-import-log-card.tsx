@@ -134,16 +134,16 @@ export function ProjectImportLogCard({
           )}
         </div>
         <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
-          <Badge variant="secondary" className="font-normal">
+          <Badge variant="secondary" className="font-normal" href={`/dashboard/projects/${projectId}/tables`}>
             <Database className="mr-1 h-3 w-3" />
             {importLog.database.tables} tables
           </Badge>
-          <Badge variant="secondary" className="font-normal">
+          <Badge variant="secondary" className="font-normal" href={`/dashboard/projects/${projectId}/auth`}>
             <Shield className="mr-1 h-3 w-3" />
             {importLog.auth.users} users added
             {importLog.auth.passwords ? ` · ${importLog.auth.passwords} passwords kept` : ''}
           </Badge>
-          <Badge variant="secondary" className="font-normal">
+          <Badge variant="secondary" className="font-normal" href={`/dashboard/projects/${projectId}/storage`}>
             <HardDrive className="mr-1 h-3 w-3" />
             {importLog.storage.objects} files
           </Badge>
