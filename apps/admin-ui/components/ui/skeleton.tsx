@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 
 /** Skeleton — the only loading pattern for routes and sections (loading.tsx). Spinners live inside Button only. */
 export function Skeleton({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden className={cn('animate-pulse rounded-xs bg-muted', className)} {...p} />;
+  return <div aria-hidden className={cn('rounded-xs bg-muted', className)} {...p} />;
 }
 
 /** Drop into any app/dashboard loading.tsx */
@@ -15,8 +15,8 @@ export function PageSkeleton({ rows = 8 }: { rows?: number }) {
         <Skeleton className="h-control w-28 rounded-md" />
       </div>
       <div className="flex gap-2"><Skeleton className="h-control-sm w-64 rounded-md" /><Skeleton className="h-control-sm w-24 rounded-md" /></div>
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="h-9 border-b bg-muted/60" />
+      <div className="overflow-hidden rounded-md border bg-card">
+        <div className="h-9 border-b bg-subtle" />
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex h-11 items-center gap-4 border-b px-4">
             <Skeleton className="size-4" /><Skeleton className="h-3" style={{ width: `${38 + (i * 17) % 40}%` }} /><Skeleton className="h-3" style={{ width: `${18 + (i * 11) % 30}%` }} />

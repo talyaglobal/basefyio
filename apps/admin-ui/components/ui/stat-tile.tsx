@@ -15,12 +15,12 @@ export function StatTile({ label, icon: Icon, value, unit, delta, trend, usage, 
   return (
     <div className="flex flex-col gap-1.5 bg-card p-4">
       <span className="flex items-center gap-1.5 text-body-sm text-muted-foreground">{Icon && <Icon className="size-3.5" aria-hidden />}{label}</span>
-      <span className="flex items-baseline gap-1.5"><span className="text-display tabular-nums">{value}</span>{unit && <span className="text-body-sm text-muted-foreground">{unit}</span>}</span>
+      <span className="flex items-baseline gap-1.5"><span className="text-title-lg tabular-nums">{value}</span>{unit && <span className="text-body-sm text-muted-foreground">{unit}</span>}</span>
       {usage !== undefined && <div role="progressbar" aria-label={`${label} used`} aria-valuenow={usage} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn('h-full rounded-full', warn ? 'bg-warning' : 'bg-primary')} style={{ width: `${usage}%` }} /></div>}
       {delta && <span className={cn('flex items-center gap-1 text-caption', tone)}>{trend !== 'flat' && <T className="size-3" aria-hidden />}{delta}</span>}
     </div>
   );
 }
 export const StatStrip = ({ children, min = 200 }: { children: React.ReactNode; min?: number }) => (
-  <div className="grid gap-px overflow-hidden rounded-lg border bg-border" style={{ gridTemplateColumns: `repeat(auto-fit,minmax(${min}px,1fr))` }}>{children}</div>
+  <div className="grid gap-px overflow-hidden rounded-md border bg-border" style={{ gridTemplateColumns: `repeat(auto-fit,minmax(${min}px,1fr))` }}>{children}</div>
 );

@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-/** Card: 12px radius, border, p-5. `interactive` = whole card is a link target (hover border + shadow-md, no lift). */
+/** Card: 8px radius, 1px hairline, no shadow, p-5. `interactive` = whole card is a link target (hover border, no lift). */
 export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean; elevated?: boolean }>(
   ({ className, interactive, elevated, ...p }, ref) => (
-    <div ref={ref} className={cn('rounded-lg border bg-card text-card-foreground', elevated && 'shadow-sm',
-      interactive && 'transition-[border-color,box-shadow] hover:border-foreground/25 hover:shadow-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ring-offset-background', className)} {...p} />
+    <div ref={ref} className={cn('rounded-md border bg-card text-card-foreground', elevated && 'border-border-strong',
+      interactive && 'transition-colors duration-fast hover:border-border-strong hover:bg-subtle focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ring-offset-background', className)} {...p} />
   ));
 Card.displayName = 'Card';
 
@@ -21,5 +21,5 @@ export const CardHeader = ({ className, action, title, description, ...p }: Reac
 );
 export const CardContent = ({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('p-5', className)} {...p} />;
 export const CardFooter = ({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('flex items-center justify-end gap-2 rounded-b-lg border-t bg-muted/50 px-5 py-3', className)} {...p} />
+  <div className={cn('flex items-center justify-end gap-2 rounded-b-md border-t bg-subtle px-5 py-3', className)} {...p} />
 );
