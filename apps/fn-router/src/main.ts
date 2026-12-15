@@ -71,6 +71,7 @@ if (role === 'egress') {
           maxPodsPerAccount: Number(process.env.FN_K8S_MAX_PODS_PER_ACCOUNT ?? 0) || undefined,
           maxBuildsPerAccount: Number(process.env.FN_K8S_MAX_BUILDS_PER_ACCOUNT ?? 0) || undefined,
           evictIdleMs: Number(process.env.FN_K8S_EVICT_IDLE_MS ?? 60_000),
+          sandboxMaxAgeMs: Number(process.env.FN_K8S_SANDBOX_MAX_AGE_MS ?? 24 * 3_600_000),
         })
       : undefined;
   server = createRouter({
@@ -79,6 +80,7 @@ if (role === 'egress') {
     runtimeToken,
     driver,
     ingestUrl: process.env.FN_INGEST_URL || undefined,
+    metricsToken: process.env.FN_METRICS_TOKEN || undefined,
   });
   port = Number(process.env.PORT ?? 8080);
 }

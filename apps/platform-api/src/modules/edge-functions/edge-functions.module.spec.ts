@@ -25,6 +25,10 @@ import { StorageService } from '../storage/storage.service';
 import { EdgeFunctionsCleanupService } from './edge-functions-cleanup.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { EdgeFunctionsModule } from './edge-functions.module';
+import { FunctionsProbeService } from './functions-probe.service';
+import { FunctionsOrphanSweepService } from './functions-orphan-sweep.service';
+import { TeamsModule } from '../teams/teams.module';
+import { TeamsService } from '../teams/teams.service';
 import { EdgeFunctionsService } from './edge-functions.service';
 import { FunctionSecretsService } from './function-secrets.service';
 
@@ -103,6 +107,19 @@ describe('EdgeFunctionsModule wiring', () => {
     const projects = ref.get(ProjectsService, { strict: false });
     expect((projects as any).edgeFunctionsCleanup).toBeInstanceOf(EdgeFunctionsCleanupService);
     await ref.close();
+  });
+
+  it('the Stage 10 probe and orphan sweep resolve in the module', async () => {
+    const ref = await compile(EdgeFunctionsModule);
+    expect(ref.get(FunctionsProbeService, { strict: false })).toBeInstanceOf(FunctionsProbeService);
+    expect(ref.get(FunctionsOrphanSweepService, { strict: false })).toBeInstanceOf(FunctionsOrphanSweepService);
+    await ref.close();
+  });
+
+  it('TeamsModule imports EdgeFunctionsModule, so a team delete reaches the Functions cleanup (R4b)', () => {
+    expect(Reflect.getMetadata(MODULE_METADATA.IMPORTS, TeamsModule)).toContain(EdgeFunctionsModule);
+    const params: unknown[] = Reflect.getMetadata('design:paramtypes', TeamsService) ?? [];
+    expect(params).toContain(EdgeFunctionsCleanupService);
   });
 
   it('ProjectsModule imports EdgeFunctionsModule, which exports the cleanup', () => {

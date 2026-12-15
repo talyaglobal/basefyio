@@ -14,6 +14,14 @@ spec:
       labels: { app: fn-router }
     spec:
       serviceAccountName: fn-router
+      # Trusted platform pods: the same node rule as the basefyio api (never the nfyio pool's worker1/worker2); the
+      # function node's taint keeps them off it.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - { key: kubernetes.io/hostname, operator: NotIn, values: [nfyio-pool-workers-worker1, nfyio-pool-workers-worker2] }
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
@@ -32,7 +40,7 @@ spec:
             - { name: FN_INGEST_URL, value: http://api.basefyio-app.svc:4000/api/internal/functions/ingest }
             - { name: FN_K8S_NAMESPACE, value: fn-sandboxes }
             # Pinned by digest (the router refuses a tag); a new digest recycles idle sandboxes on the next sweep.
-            - { name: FN_K8S_IMAGE, value: "ghcr.io/talyaglobal/basefyio-fn-runtime@sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+            - { name: FN_K8S_IMAGE, value: "ghcr.io/talyaglobal/basefyio-fn-runtime@sha256:76cd097bd3c2f8eaa1bb40d01c91839e8d750851e83e0f373afaad91928445bf" }
             - { name: FN_K8S_RUNTIME_CLASS, value: gvisor-fn }
             - { name: FN_K8S_LOG_SINK_URL, value: http://fn-router.fn-system.svc:8080/v1/ingest }
             # Pods have no DNS (N2): the names they must reach are pinned in their /etc/hosts.

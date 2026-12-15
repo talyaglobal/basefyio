@@ -69,22 +69,53 @@ test('L5/M2: render.sh fills the API server and cluster public addresses and fai
     assert.equal(r.stdout, '');
   }
   const env = { FN_API_SERVER_CIDRS: '10.0.0.2/32,10.0.0.3/32', FN_CLUSTER_PUBLIC_CIDRS: '5.9.10.0/24,2a01:4f8:1:2::/64' };
-  // The image digests are still zeros in the repository: refused.
-  assert.notEqual(render(dir, env).status, 0);
+  // Placeholder (zeros) digests are refused. The repository now pins real digests (pilot install), so the
+  // placeholder is put back in a copy.
+  const zeros = mkdtempSync(path.join(tmpdir(), 'fn-manifests-zeros-'));
+  cpSync(dir, zeros, { recursive: true });
+  for (const f of ['kustomization.yaml', 'router.yaml']) {
+    writeFileSync(path.join(zeros, f), readFileSync(path.join(zeros, f), 'utf8').replace(/sha256:[0-9a-f]{64}/g, `sha256:${'0'.repeat(64)}`));
+  }
+  assert.notEqual(render(zeros, env).status, 0);
+  rmSync(zeros, { recursive: true, force: true });
   // With digests set, the output carries the addresses and no placeholder.
   const copy = mkdtempSync(path.join(tmpdir(), 'fn-manifests-'));
   cpSync(dir, copy, { recursive: true });
   for (const f of ['kustomization.yaml', 'router.yaml']) {
-    writeFileSync(path.join(copy, f), readFileSync(path.join(copy, f), 'utf8').replace(/sha256:0{64}/g, `sha256:${'b'.repeat(64)}`));
+    writeFileSync(path.join(copy, f), readFileSync(path.join(copy, f), 'utf8').replace(/sha256:[0-9a-f]{64}/g, `sha256:${'b'.repeat(64)}`));
   }
   const r = render(copy, env);
+  // A test install beside the real one (Stage 8): other namespaces, no RuntimeClass, no ingest.
+  const t = render(copy, {
+    ...env,
+    FN_SYSTEM_NAMESPACE: 'basefyio-fn-test-sys',
+    FN_SANDBOX_NAMESPACE: 'basefyio-fn-test',
+    FN_SKIP_RUNTIMECLASS: '1',
+    FN_INGEST_URL: 'none',
+  });
+  const bad = render(copy, { ...env, FN_SYSTEM_NAMESPACE: 'Bad_NS' });
   rmSync(copy, { recursive: true, force: true });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(!/192\.0\.2\./.test(r.stdout));
   assert.match(r.stdout, /cidr: 10\.0\.0\.2\/32/);
   assert.match(r.stdout, /cidr: 10\.0\.0\.3\/32/);
-  assert.match(r.stdout, /- 5\.9\.10\.0\/24\n\s+- 2a01:4f8:1:2::\/64/);
+  // A NetworkPolicy `except` must lie inside its 0.0.0.0/0 block (the API server refuses an IPv6 entry there):
+  // IPv4 addresses only in the policy, every address in the proxy's deny list.
+  assert.match(r.stdout, /- 0\.0\.0\.0\/8\n\s+- 5\.9\.10\.0\/24\n/);
+  assert.ok(!/except:[^\n]*\n(\s+- [^\n]+\n)*\s+- 2a01:/.test(r.stdout), 'no IPv6 entry in an IPv4 except list');
   assert.match(r.stdout, /FN_EGRESS_DENY_CIDRS\n\s+value: 5\.9\.10\.0\/24,2a01:4f8:1:2::\/64/);
+  assert.match(r.stdout, /kind: RuntimeClass/);
+
+  assert.equal(t.status, 0, t.stderr);
+  assert.ok(!/(?<![\w-])fn-(system|sandboxes)(?![\w-])/.test(t.stdout), 'every namespace name replaced');
+  assert.ok(!/kind: RuntimeClass/.test(t.stdout));
+  assert.match(t.stdout, /fn-egress\.basefyio-fn-test-sys\.svc/);
+  assert.match(t.stdout, /name: fn-sandbox-pods-basefyio-fn-test\n/);
+  assert.match(t.stdout, /policyName: fn-sandbox-pods-basefyio-fn-test\n/);
+  assert.match(t.stdout, /kubernetes\.io\/metadata\.name: basefyio-fn-test\n/);
+  assert.match(t.stdout, /name: FN_INGEST_URL\n\s+value: ""/);
+  assert.notEqual(bad.status, 0);
+  assert.equal(bad.stdout, '');
 });
 
 test('L1: admission also guards updates of function pods', () => {

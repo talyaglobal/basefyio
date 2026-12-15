@@ -1,0 +1,47 @@
+# Stage 8: a pod that passes the fn-sandbox admission policy exactly like a router-made sandbox, but runs a shell
+# instead of the supervisor. It stands for the worst case "tenant code escaped Deno and runs native code in its
+# sandbox": what it can reach is what the NetworkPolicy and gVisor allow. run.sh fills @NAME@, @NS@, @IMAGE@.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "@NAME@"
+  namespace: "@NS@"
+  labels:
+    app.kubernetes.io/name: fn-stage8-attacker
+    app.kubernetes.io/part-of: basefyio-functions
+    basefyio.com/role: stage8-test
+spec:
+  runtimeClassName: gvisor-fn
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 1
+  dnsPolicy: None
+  dnsConfig: { nameservers: [127.0.0.1], searches: [], options: [{ name: ndots, value: "1" }] }
+  nodeSelector: { basefyio.com/fn: "true" }
+  tolerations: [{ key: basefyio.com/fn, operator: Equal, value: "true", effect: NoSchedule }]
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: runtime
+      image: "@IMAGE@"
+      imagePullPolicy: IfNotPresent
+      command: ["/bin/sh", "-c", "sleep 1800"]
+      env: [{ name: DENO_DIR, value: /tmp/deno }, { name: HOME, value: /tmp }]
+      resources:
+        requests: { cpu: 100m, memory: 128Mi, ephemeral-storage: 256Mi }
+        limits: { cpu: "1", memory: 512Mi, ephemeral-storage: 1Gi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        privileged: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        capabilities: { drop: [ALL] }
+      volumeMounts: [{ name: tmp, mountPath: /tmp }]
+  volumes:
+    - name: tmp
+      emptyDir: { sizeLimit: 512Mi }
