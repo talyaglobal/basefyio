@@ -14,3 +14,5 @@ ddbba076acb6fcd1193f05becb22bb69155dd5ed:apps/website/src/lib/seo/json-ld.ts:gen
 bf9626dd3c3b45a727a1ba188d7e9de6a6a4c209:scripts/evidence/test/redact.test.mjs:jwt:31
 # Made-up HMAC key in a Functions unit test (egressKey of RouterFunctionRuntime), checked 2026-12-15.
 e6c8dd4ae0cec583a8fafa1236c16ba0db1bebe5:apps/platform-api/src/modules/edge-functions/functions-stage2.spec.ts:generic-api-key:111
+# Long marketing sentence in the About page lead flagged as a generic key (plain prose, no secret), checked 2026-12-15.
+9d068d57a90bdf2de606e4184b9d7d27b524c3a0:apps/website/src/app/about/page.tsx:generic-api-key:54

@@ -74,7 +74,7 @@ export const GUIDES: Guide[] = [
         heading: "Where basefyio fits",
         paragraphs: [
           "basefyio is built to be self-hosted. The repository ships Compose files that start the platform API, the dashboard, a database per project, authentication and S3-compatible storage together. The server and dashboard are AGPL-3.0-or-later; the client SDK and CLI are MIT, so installing them in your own app does not make your app AGPL.",
-          "Each project gets a dedicated SQL database and its own authentication realm. Nightly backups are part of the platform; restoring to an exact second is currently paused on the hosted service. basefyio is currently in beta and does not have native mobile SDKs.",
+          "Each project gets its own SQL database and its own authentication realm. Nightly backups are part of the platform; restoring to an exact second is currently paused on the hosted service. basefyio is currently in beta and does not have native mobile SDKs.",
         ],
       },
       {
@@ -122,10 +122,10 @@ export const GUIDES: Guide[] = [
     slug: "database-per-project",
     title: "Why give every project its own database",
     description:
-      "A dedicated database per project isolates data, limits the blast radius of mistakes and simplifies backups. What it costs, and how basefyio does it.",
+      "A separate database per project isolates data, limits the blast radius of mistakes and simplifies backups. What it costs, and how basefyio does it.",
     updated: UPDATED,
     answer:
-      "Giving each project its own database means one project's data, load and mistakes cannot reach another's, and each can be backed up, restored or moved on its own. The cost is more databases to run and a little more overhead per project. basefyio creates a dedicated SQL database and an isolated authentication realm for every project.",
+      "Giving each project its own database means one project's data, load and mistakes cannot reach another's, and each can be backed up, restored or moved on its own. The cost is more databases to run and a little more overhead per project. basefyio creates its own SQL database and an isolated authentication realm for every project.",
     sections: [
       {
         heading: "What you gain",
@@ -163,7 +163,7 @@ export const GUIDES: Guide[] = [
       {
         question: "Does every basefyio project get a database?",
         answer:
-          "Yes. Every project is provisioned with a dedicated SQL database and its own authentication realm. Plan limits set how many projects you can create.",
+          "Yes. Every project is provisioned with its own SQL database and its own authentication realm. Plan limits set how many projects you can create.",
       },
     ],
     related: [
@@ -253,7 +253,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "How basefyio handles it",
         paragraphs: [
-          "Each project has its own dedicated SQL database, its own authentication realm and its own API keys. Teams and projects have roles and permissions, so you can give a contractor access to one client's project only. Plans set limits for projects, database size, storage, team members, API requests and monthly active users; see the pricing and limits page for the current values.",
+          "Each project has its own SQL database, its own authentication realm and its own API keys. Teams and projects have roles and permissions, so you can give a contractor access to one client's project only. Plans set limits for projects, database size, storage, team members, API requests and monthly active users; see the pricing and limits page for the current values.",
           "Everything is available through the dashboard, the REST API and the CLI, so provisioning a project for a new client can be scripted.",
         ],
       },
@@ -273,7 +273,7 @@ export const GUIDES: Guide[] = [
       {
         question: "Is client data separated?",
         answer:
-          "Each project has a dedicated database and its own authentication realm, so there are no shared tables between projects.",
+          "Each project has its own database and its own authentication realm, so there are no shared tables between projects.",
       },
       {
         question: "How are usage limits set?",
@@ -586,7 +586,7 @@ export const GUIDES: Guide[] = [
       "Which database software suits a startup: a backend platform with auth and API, a spreadsheet database, or plain SQL. Prices and limits compared.",
     updated: "2026-12-14",
     answer:
-      "For most startups the best database software is a SQL database that comes with authentication, storage and an API, so the team ships product instead of plumbing. basefyio gives each project a dedicated SQL database from $0, and Supabase is the established alternative; spreadsheet tools suit internal data, not product backends.",
+      "For most startups the best database software is a SQL database that comes with authentication, storage and an API, so the team ships product instead of plumbing. basefyio gives each project its own SQL database from $0, and Supabase is the more established option; spreadsheet tools suit internal data, not product backends.",
     sections: [
       {
         heading: "How to choose",
@@ -616,7 +616,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "Where basefyio fits",
         paragraphs: [
-          "basefyio provisions a dedicated SQL database and an isolated authentication realm for every project, plus S3-compatible storage and an auto-generated REST API. It is in beta, has no native mobile SDKs, and can be self-hosted. Supabase is more established; the detailed comparison is linked below.",
+          "basefyio provisions its own SQL database and an isolated authentication realm for every project, plus S3-compatible storage and an auto-generated REST API. It is in beta, has no native mobile SDKs, and can be self-hosted. Supabase is more established; the detailed comparison is linked below.",
         ],
       },
     ],

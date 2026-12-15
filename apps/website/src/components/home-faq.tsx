@@ -2,14 +2,14 @@ import { faqSchema } from "@basefyio/geo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { createGeoProfile } from "@/lib/geo/profile";
+import { Container } from "@/ui/container";
+import { Heading } from "@/ui/heading";
+import { Section } from "@/ui/section";
 
 /**
- * Answer-first FAQ section + FAQPage JSON-LD.
- *
- * This is the GEO workhorse on the page: every answer is self-contained, leads
- * with the answer, and is mirrored into FAQPage structured data — the format
- * answer engines cite most. Visible content and schema share one source (the
- * GEO profile), so they can never drift apart.
+ * The questions and answers of the GEO profile as a plain list, and the same list as FAQPage
+ * JSON-LD. Visible text and schema share one source, so they cannot drift apart. Every answer
+ * stands alone: an answer engine may quote one of them with no context.
  */
 export async function HomeFaq() {
   const siteUrl = await getSiteUrlFromRequest();
@@ -18,30 +18,21 @@ export async function HomeFaq() {
   if (faqs.length === 0) return null;
 
   return (
-    <section id="faq" className="relative px-6 py-24">
-      <div className="mx-auto max-w-3xl">
-        <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
-          Frequently asked questions
-        </h2>
-        <p className="mx-auto mt-3 max-w-xl text-center text-muted-foreground">
-          What basefyio is, how it compares, and how to get started.
-        </p>
-
-        <dl className="mt-12 divide-y divide-border rounded-lg border border-border bg-card">
+    <Section id="faq">
+      <Container className="flex flex-col gap-6">
+        <Heading level={2} size="site-h2">
+          Questions
+        </Heading>
+        <div className="flex max-w-3xl flex-col border-t-[1.5px] border-foreground">
           {faqs.map((faq) => (
-            <div key={faq.question} className="p-6">
-              <dt className="text-lg font-semibold text-foreground">
-                {faq.question}
-              </dt>
-              <dd className="mt-2 leading-relaxed text-muted-foreground">
-                {faq.answer}
-              </dd>
+            <div key={faq.question} className="border-b border-border py-5">
+              <h3 className="text-doc-h3 font-semibold text-foreground">{faq.question}</h3>
+              <p className="mt-2 text-prose text-foreground">{faq.answer}</p>
             </div>
           ))}
-        </dl>
-      </div>
-
+        </div>
+      </Container>
       <JsonLd data={faqSchema(profile) as Record<string, unknown>} />
-    </section>
+    </Section>
   );
 }

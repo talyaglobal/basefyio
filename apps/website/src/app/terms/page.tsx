@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { PageHeader, Measure } from "@/components/page/parts";
+import { Container } from "@/ui/container";
+import { Prose } from "@/ui/prose";
 
 const TITLE = "Terms of Service";
 const DESCRIPTION =
@@ -14,11 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function TermsPage() {
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <h1 className="text-4xl font-bold tracking-tight">{TITLE}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">Last updated: {UPDATED}</p>
+      <Container className="py-10 md:py-14">
+        <PageHeader title={TITLE} meta={`Last updated: ${UPDATED}`} />
 
-        <div className="mt-10 space-y-8 text-sm leading-relaxed text-muted-foreground [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1">
+        <Measure>
+        <Prose>
           <p>
             These Terms of Service (&quot;Terms&quot;) govern your access to and use of basefyio
             (the &quot;Service&quot;), operated by Talya Smart. By creating an account or using the
@@ -99,12 +102,13 @@ export default function TermsPage() {
             to send.
           </p>
 
-          <p className="text-xs italic">
+          <p className="text-body-sm text-muted-foreground">
             This document is provided for transparency and may be updated to reflect legal
             review for your jurisdiction.
           </p>
-        </div>
-      </div>
+        </Prose>
+        </Measure>
+      </Container>
     </SiteShell>
   );
 }

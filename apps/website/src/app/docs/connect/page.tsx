@@ -25,7 +25,7 @@ export default function ConnectDocs() {
     <div>
       <h1>External Database Access</h1>
       <p>
-        Every basefyio project includes a dedicated database that you can access
+        Every basefyio project includes its own database that you can access
         from any standard SQL client. Use pgAdmin, DBeaver, DataGrip, TablePlus,
         or a plain <code>psql</code> terminal — no vendor lock-in.
       </p>

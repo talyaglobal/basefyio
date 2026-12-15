@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 import { useSkewRecovery } from "@/lib/use-skew-recovery";
+import { Button } from "@/ui/button";
+import { Heading } from "@/ui/heading";
+import "./globals.css";
 
 /**
  * The root layout itself failed. A chunk of another release reloads the page once
@@ -21,24 +24,22 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="en">
-      <body style={{ fontFamily: "Inter, system-ui, sans-serif", background: "#0a0a0a", color: "#e5e5e5", margin: 0 }}>
+    <html lang="en" className="bf-scope">
+      <body className="min-h-screen bg-background text-foreground antialiased">
         <div
           role={reloading ? "status" : undefined}
-          style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100vh", gap: 16, padding: 24 }}
+          className="mx-auto flex min-h-screen max-w-6xl flex-col items-start justify-center gap-4 px-6"
         >
           {reloading ? (
-            <p style={{ fontSize: 14, color: "#a3a3a3" }}>Updating to the latest version…</p>
+            <p className="text-body text-muted-foreground">Updating to the latest version…</p>
           ) : (
             <>
-              <h1 style={{ fontSize: 20, fontWeight: 600 }}>Something went wrong</h1>
-              <button
-                type="button"
-                onClick={retry}
-                style={{ padding: "8px 20px", borderRadius: 8, background: "#3b82f6", color: "white", border: "none", cursor: "pointer", fontSize: 14 }}
-              >
+              <Heading level={1} size="doc-h1">
+                Something went wrong
+              </Heading>
+              <Button variant="primary" onClick={retry}>
                 Try again
-              </button>
+              </Button>
             </>
           )}
         </div>

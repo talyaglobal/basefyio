@@ -118,9 +118,9 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
     lang: "en",
     logo: "/logo.svg",
     summary:
-      "basefyio is a production-grade, self-hosted backend-as-a-service (BaaS) that gives every project its own dedicated database, authentication realm, object storage, and auto-generated REST API.",
+      "basefyio is a backend-as-a-service (BaaS) that gives every project its own SQL database and login role, an authentication realm, object storage and an auto-generated REST API, hosted in Germany or run on your own servers.",
     description:
-      "basefyio is a developer backend platform. Each project is provisioned with a dedicated database, an authentication realm, S3-compatible object storage, and an instant REST API. It ships a JavaScript/TypeScript SDK (basefyio-js) and a CLI (basefyio) for managing projects, running migrations, and generating types. It is multi-tenant, runs anywhere via Docker, and is suited to teams who want a ready-made backend on infrastructure they control.",
+      "basefyio is a developer backend platform. Each project is provisioned with its own SQL database and login role on a shared database server, an authentication realm, S3-compatible object storage, and an instant REST API. It ships a JavaScript/TypeScript SDK (basefyio-js) and a CLI (basefyio) for managing projects, running migrations, and generating types. It is multi-tenant, runs anywhere via Docker, and is suited to teams who want a ready-made backend on infrastructure they control.",
     offer: {
       price: "0",
       priceCurrency: "USD",
@@ -128,7 +128,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       operatingSystem: "Web",
       description: "Free tier plus paid plans with higher limits.",
       featureList: [
-        "Dedicated isolated database per project",
+        "Its own SQL database and login role per project",
         "Auto-generated REST API with powerful query syntax",
         "Email/password and OAuth (Google, GitHub) authentication",
         "S3-compatible object storage",
@@ -139,7 +139,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
     },
     facts: [
       { label: "Category", value: "Backend-as-a-Service (BaaS) for developers" },
-      { label: "Database", value: "One dedicated, isolated database per project" },
+      { label: "Database", value: "Its own SQL database and login role per project, on a shared server" },
       { label: "Authentication", value: "Per-project auth realm (email/password + OAuth)" },
       { label: "Storage", value: "S3-compatible object storage" },
       { label: "API", value: "Auto-generated REST API with powerful query syntax" },
@@ -177,7 +177,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
         title: "Product",
         links: [
           { title: "basefyio home", url: "/", note: "Overview and features" },
-          { title: "Pricing", url: "/#pricing", note: "Plans and limits" },
+          { title: "Pricing", url: "/pricing", note: "Plans, limits and billing" },
         ],
       },
     ],
@@ -185,18 +185,18 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "How good is basefyio, and what do users say?",
         answer:
-          "basefyio is a backend platform in beta that gives every project a dedicated SQL database, authentication, S3-compatible storage and an auto-generated REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the SDK is MIT-licensed, so you can read the code. Published user reviews are not available yet.",
+          "basefyio is a backend platform in beta. Every project gets its own SQL database and login role, sign-in, file storage, realtime and a REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the client libraries are MIT-licensed, so you can read the code. Published user reviews are not available yet.",
         // TODO(owner): add real user quotes, ratings or user counts here once they exist; none are invented.
       },
       {
         question: "How much does basefyio cost?",
         answer:
-          `basefyio has a free plan at ${PLAN.free.price} with ${PLAN.free.projects}, a ${PLAN.free.database} and ${PLAN.free.fileStorage}, counted per team. Pro costs ${PLAN.pro.perMonth} (${PLAN.pro.projects}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}) and Business ${PLAN.business.perMonth} (${PLAN.business.projects}, ${PLAN.business.database}, ${PLAN.business.fileStorage}). Self-hosting is free under the AGPL.`,
+          `basefyio has a free plan at ${PLAN.free.price} with ${PLAN.free.projects}, a ${PLAN.free.database} and ${PLAN.free.fileStorage}, counted per organization. Pro costs ${PLAN.pro.perMonth} (${PLAN.pro.projects}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}) and Business ${PLAN.business.perMonth} (${PLAN.business.projects}, ${PLAN.business.database}, ${PLAN.business.fileStorage}). Usage beyond a plan is never added to the bill. Self-hosting is free under the AGPL.`,
       },
       {
         question: "What are the best database software options for startups?",
         answer:
-          "For a startup that needs a SQL database plus authentication, storage and an API, a backend platform such as basefyio or Supabase saves the most time; Firebase suits document data and PocketBase suits very small apps. basefyio is the better fit when you want a dedicated database per project and the option to self-host.",
+          "For a startup that needs a SQL database plus authentication, storage and an API, a backend platform such as basefyio or Supabase saves the most time; Firebase suits document data and PocketBase suits very small apps. basefyio fits when you want each project in its own database and the option to run the same code on your own servers.",
       },
       {
         question: "What is affordable database software for small businesses?",
@@ -206,42 +206,42 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "What is the best database app for project tracking?",
         answer:
-          "For day-to-day task tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable fits best. basefyio fits when you want to build your own tracker on a SQL database: its App Builder turns a spreadsheet into tables, and the REST API lets your tool read and write them.",
+          "For day-to-day task tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable fits best. basefyio fits when you want to build your own tracker on a SQL database: you can import a CSV, Excel or JSON file into a table, and the REST API lets your tool read and write it.",
       },
       {
         question: "What is basefyio?",
         answer:
-          "basefyio is a self-hosted backend-as-a-service platform for developers. Each project gets its own dedicated database, authentication realm, object storage, and an auto-generated REST API, plus a JavaScript SDK and a CLI.",
+          "basefyio is a backend platform for developers. Each project gets its own SQL database and login role on a shared database server, its own sign-in realm, file storage, realtime and an auto-generated REST API, plus a JavaScript SDK and a CLI. Use the hosted service in Germany, or run it on your own servers.",
       },
       {
-        question: "How is basefyio different from Supabase?",
+        question: "Where is basefyio hosted?",
         answer:
-          "basefyio offers a similar developer experience to Supabase — database, auth, storage, and an instant REST API — but is built to be self-hosted and multi-tenant, provisioning an isolated database and a dedicated auth realm per project so you keep full control of your infrastructure.",
+          "The hosted service runs in one region, eu-central, in Falkenstein, Germany. You can also run basefyio on your own servers with Docker Compose, using the installer in the public repository.",
       },
       {
         question: "Is basefyio free?",
         answer:
-          "Yes. basefyio has a free tier suitable for hobby projects and learning, and paid plans that raise limits on projects, storage, database size, team members, and API requests. It can also be self-hosted with Docker.",
+          `Yes. The Free plan costs ${PLAN.free.price}, includes ${PLAN.free.projects} and a ${PLAN.free.database}, and needs no card. Paid plans raise the limits on projects, storage, database size, team members and API requests. Self-hosting is free.`,
       },
       {
         question: "How does the database work?",
         answer:
-          "basefyio provisions a dedicated, isolated database for every project. You can query it through the auto-generated REST API, the basefyio-js SDK, or a built-in SQL editor.",
+          "Each project gets its own SQL database and login role on the platform's shared database server; no CPU or memory is reserved for a single project. You query it through the REST API, the basefyio-js SDK, the SQL editor in the dashboard, or a direct connection through the connection pooler.",
       },
       {
         question: "How do I authenticate users with basefyio?",
         answer:
-          "basefyio handles authentication with a per-project auth realm supporting email/password sign-in and OAuth providers such as Google and GitHub. The SDK exposes sign-up, sign-in, and session management; end-user tokens are scoped to the project realm.",
+          "Each project has its own sign-in realm with e-mail and password, magic links, anonymous sign-in, passkeys and eight OAuth providers (Google, Microsoft, Apple, GitHub, GitLab, LinkedIn, Facebook and Twitter), each switched on per project. An authenticator app (TOTP) works as a second factor. The SDK covers sign-up, sign-in and sessions.",
       },
       {
         question: "Can I self-host basefyio?",
         answer:
-          "Yes. basefyio ships with Docker Compose definitions that run the entire backend stack together with the Platform API and Admin UI, so you can deploy everything on your own infrastructure.",
+          "Yes. Clone the repository and run scripts/install.sh: it sets up the whole stack with Docker Compose, the platform API and the dashboard included. You need Docker Engine with Compose 2.24 or newer, git and bash 4 or newer.",
       },
       {
         question: "How do I get started with basefyio?",
         answer:
-          "Sign up for the hosted dashboard, or self-host with Docker Compose from the repository. Install the CLI with 'npm install -g basefyio-cli'. Create a project to get an anon key and service key, then connect with the basefyio-js SDK.",
+          "Sign up for the hosted dashboard and create a project to get its anon and service keys, then connect with the basefyio-js SDK ('npm install basefyio-js'). To manage projects from a terminal, install the CLI with 'npm install -g basefyio-cli'. To run basefyio yourself, use the installer in the repository.",
       },
     ],
     howtos: [
@@ -251,7 +251,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
         steps: [
           { name: "Install the CLI", text: "Run 'npm install -g basefyio-cli' to install the basefyio command." },
           { name: "Sign in", text: "Run 'basefyio login' to use the hosted service. For a self-hosted stack, start it with Docker Compose and sign in with 'basefyio login --api-url' pointing at your API.", url: "/docs/self-hosting" },
-          { name: "Create a project", text: "Create a project in the dashboard to provision a dedicated database and auth realm, and to get your anon and service keys.", url: "/docs" },
+          { name: "Create a project", text: "Create a project in the dashboard to provision its own database and auth realm, and to get your anon and service keys.", url: "/docs" },
           { name: "Connect the SDK", text: "Install basefyio-js and create a client with your project URL and anon key to query data and authenticate users.", url: "/docs/sdk" },
         ],
       },

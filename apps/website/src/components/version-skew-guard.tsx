@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { Button } from '@/ui/button';
 import { isNewerBuildAvailable, isNextAssetUrl } from '@/lib/version-skew';
 import {
   CLIENT_BUILD_ID,
@@ -120,24 +121,15 @@ export function VersionSkewGuard() {
       aria-live="polite"
       data-testid="new-version-banner"
       data-skew-ignore
-      className="fixed bottom-4 right-4 z-[1000] max-md:bottom-20 flex max-w-sm items-center gap-3 rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground shadow-lg"
+      className="fixed bottom-4 right-4 z-[1000] flex max-w-sm items-center gap-3 rounded-[8px] border border-border bg-popover px-4 py-3 text-body text-foreground shadow-float max-md:bottom-20"
     >
       <span>A new version is available.</span>
-      <button
-        type="button"
-        onClick={hardReload}
-        className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
-      >
+      <Button variant="primary" size="sm" onClick={hardReload}>
         Reload
-      </button>
-      <button
-        type="button"
-        aria-label="Dismiss"
-        onClick={() => setShowBanner(false)}
-        className="text-muted-foreground hover:text-foreground"
-      >
-        ×
-      </button>
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => setShowBanner(false)}>
+        Dismiss
+      </Button>
     </div>
   );
 }

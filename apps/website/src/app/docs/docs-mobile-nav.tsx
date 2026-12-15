@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
+import { Button } from "@/ui/button";
+import { TextButton } from "@/ui/text-button";
 import { DocsNav } from "./docs-nav";
 import { DocsSearch } from "./docs-search";
 
@@ -29,39 +31,34 @@ export function DocsMobileNav() {
 
   return (
     <div className="md:hidden">
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        icon={Menu}
         onClick={() => setOpen(true)}
-        aria-label="Open documentation menu"
         aria-expanded={open}
         aria-controls="docs-mobile-drawer"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-foreground transition-colors hover:bg-secondary"
       >
-        <Menu className="h-4 w-4" />
-      </button>
+        Menu
+      </Button>
 
       {open && (
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Documentation menu">
-          <button
-            type="button"
+          <TextButton
             aria-label="Close documentation menu"
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-foreground/40"
             onClick={() => setOpen(false)}
-          />
+          >
+            {""}
+          </TextButton>
           <div
             id="docs-mobile-drawer"
-            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto border-r border-border bg-background p-4 shadow-xl"
+            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto border-r border-border bg-background p-4 shadow-float"
           >
             <div className="mb-4 flex items-center justify-between">
-              <span className="text-sm font-medium">Documentation</span>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close documentation menu"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-secondary"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <span className="text-body font-medium">Documentation</span>
+              <Button variant="ghost" size="sm" icon={X} onClick={() => setOpen(false)}>
+                Close
+              </Button>
             </div>
             <DocsSearch />
             <DocsNav />

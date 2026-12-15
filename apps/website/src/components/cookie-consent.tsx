@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DataFastAnalytics } from "@/components/datafast-analytics";
 import { GoogleAnalytics } from "@/components/google-analytics";
@@ -11,6 +10,8 @@ import {
   needsOptIn,
   type ConsentChoice,
 } from "@/lib/consent";
+import { Button } from "@/ui/button";
+import { Link } from "@/ui/link";
 import { regionForTimeZone, type PrivacyRegion } from "@/lib/privacy-region";
 
 const TEXT = {
@@ -98,9 +99,6 @@ export function CookieConsent() {
     }
   };
 
-  const button =
-    "rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted";
-
   return (
     <>
       {allowed && (
@@ -114,27 +112,25 @@ export function CookieConsent() {
           role="dialog"
           aria-label={text.label}
           data-testid="cookie-banner"
-          className="fixed inset-x-3 bottom-3 z-[900] mx-auto flex max-w-2xl flex-col gap-3 rounded-lg border border-border bg-background p-4 shadow-lg sm:flex-row sm:items-center"
+          className="fixed inset-x-3 bottom-3 z-[900] mx-auto flex max-w-2xl flex-col gap-3 rounded-[8px] border border-border bg-popover p-4 shadow-float sm:flex-row sm:items-center"
         >
-          <p className="flex-1 text-sm text-muted-foreground">
+          <p className="flex-1 text-body text-muted-foreground">
             {state.gpc ? text.gpc : text.body}{" "}
-            <Link href={text.href} className="text-primary underline">
-              {text.more}
-            </Link>
+            <Link href={text.href}>{text.more}</Link>
           </p>
           <div className="flex gap-2">
             {state.gpc ? (
-              <button type="button" className={button} onClick={() => setSettingsOpen(false)}>
+              <Button variant="secondary" onClick={() => setSettingsOpen(false)}>
                 {text.close}
-              </button>
+              </Button>
             ) : (
               <>
-                <button type="button" className={button} onClick={() => choose("denied")}>
+                <Button variant="secondary" onClick={() => choose("denied")}>
                   {text.reject}
-                </button>
-                <button type="button" className={button} onClick={() => choose("granted")}>
+                </Button>
+                <Button variant="secondary" onClick={() => choose("granted")}>
                   {text.accept}
-                </button>
+                </Button>
               </>
             )}
           </div>

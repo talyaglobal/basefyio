@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 import { useSkewRecovery } from "@/lib/use-skew-recovery";
+import { Button } from "@/ui/button";
+import { Container } from "@/ui/container";
+import { Heading } from "@/ui/heading";
 
 /**
  * A page that failed to render. When the cause is a chunk of another release (the site
@@ -23,23 +26,21 @@ export default function SiteError({
 
   if (reloading) {
     return (
-      <div role="status" className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">
+      <div role="status" className="flex min-h-[50vh] items-center justify-center text-body text-muted-foreground">
         Updating to the latest version…
       </div>
     );
   }
 
   return (
-    <section className="mx-auto flex min-h-[50vh] max-w-2xl flex-col items-center justify-center gap-4 px-4 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Something went wrong</h1>
-      <p className="text-sm text-muted-foreground">The page could not be shown. Please try again.</p>
-      <button
-        type="button"
-        onClick={retry}
-        className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-      >
+    <Container className="flex min-h-[50vh] flex-col items-start justify-center gap-4 py-16">
+      <Heading level={1} size="doc-h1">
+        Something went wrong
+      </Heading>
+      <p className="text-prose text-muted-foreground">The page could not be shown. Please try again.</p>
+      <Button variant="primary" onClick={retry}>
         Try again
-      </button>
-    </section>
+      </Button>
+    </Container>
   );
 }

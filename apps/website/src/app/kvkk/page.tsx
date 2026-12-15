@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { SiteShell } from "@/components/site-shell";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { PageHeader, Measure } from "@/components/page/parts";
+import { Container } from "@/ui/container";
+import { Prose } from "@/ui/prose";
 
 const TITLE = "KVKK Aydınlatma Metni";
 const DESCRIPTION =
@@ -15,11 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function KvkkPage() {
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <h1 className="text-4xl font-bold tracking-tight">{TITLE}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">Son güncelleme: {UPDATED}</p>
+      <Container className="py-10 md:py-14">
+        <PageHeader title={TITLE} meta={`Son güncelleme: ${UPDATED}`} />
 
-        <div className="mt-10 space-y-8 text-sm leading-relaxed text-muted-foreground [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1">
+        <Measure>
+        <Prose>
           <p>
             İşbu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu
             (&quot;KVKK&quot;) uyarınca, veri sorumlusu sıfatıyla Talya Smart (&quot;basefyio&quot;)
@@ -105,11 +108,12 @@ export default function KvkkPage() {
             <li><strong>Your rights under KVKK Art. 11:</strong> you may learn whether your data is processed, request information, learn the purpose, request correction or deletion, object to the processing, and claim compensation for damage. You can withdraw your consent and opt out of promotional messages at any time through the unsubscribe option in a message or by writing to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.</li>
           </ul>
 
-          <p className="text-xs italic">
+          <p className="text-body-sm text-muted-foreground">
             Bu metin şeffaflık amacıyla sunulmuştur ve hukuki incelemeyle güncellenebilir.
           </p>
-        </div>
-      </div>
+        </Prose>
+        </Measure>
+      </Container>
     </SiteShell>
   );
 }

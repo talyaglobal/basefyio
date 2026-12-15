@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
+import { PageHeader, Measure } from "@/components/page/parts";
 import { RegionalPrivacy } from "@/components/regional-privacy";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { Container } from "@/ui/container";
+import { linkClass } from "@/ui/link";
+import { Prose } from "@/ui/prose";
 
 const TITLE = "Privacy Policy";
 const DESCRIPTION =
@@ -16,11 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function PrivacyPage() {
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <h1 className="text-4xl font-bold tracking-tight">{TITLE}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">Last updated: {UPDATED}</p>
+      <Container className="py-10 md:py-14">
+        <PageHeader title={TITLE} meta={`Last updated: ${UPDATED}`} />
 
-        <div className="mt-10 space-y-8 text-sm leading-relaxed text-muted-foreground [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_a]:text-primary [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1">
+        <Measure>
+        <Prose>
           <p>
             This Privacy Policy explains how basefyio (&quot;basefyio&quot;, &quot;we&quot;, &quot;us&quot;),
             operated by Talya Smart, handles personal data when you use our website,
@@ -66,7 +70,7 @@ export default function PrivacyPage() {
             cookies or similar identifiers in your browser. In the European Economic Area, the United
             Kingdom and Türkiye they load only if you accept; elsewhere you can turn them off, and we
             honor Global Privacy Control. You can change your choice at any time:{" "}
-            <CookieSettingsButton className="text-primary underline" />. When you use an AI feature, the content
+            <CookieSettingsButton className={linkClass} />. When you use an AI feature, the content
             you send to it is processed by an AI model provider such as Anthropic or OpenAI.
           </p>
 
@@ -80,8 +84,8 @@ export default function PrivacyPage() {
 
           <h2>6. Security</h2>
           <p>
-            We use encryption in transit, access controls, network isolation per project,
-            and audit logging. No method of transmission or storage is completely secure,
+            We use encryption in transit, access controls, a separate database and login role
+            for each project, an optional IP allow list, and audit logging. No method of transmission or storage is completely secure,
             but we work to protect your data using industry-standard safeguards.
           </p>
 
@@ -94,6 +98,7 @@ export default function PrivacyPage() {
 
           <h2>8. International transfers</h2>
           <p>
+            The hosted service runs in one region, eu-central (Falkenstein, Germany).
             Where data is transferred across borders, we apply appropriate safeguards
             consistent with applicable data-protection law.
           </p>
@@ -127,12 +132,13 @@ export default function PrivacyPage() {
 
           <RegionalPrivacy />
 
-          <p className="text-xs italic">
+          <p className="text-body-sm text-muted-foreground">
             This document is provided for transparency and may be updated to reflect legal
             review for your jurisdiction.
           </p>
-        </div>
-      </div>
+        </Prose>
+        </Measure>
+      </Container>
     </SiteShell>
   );
 }

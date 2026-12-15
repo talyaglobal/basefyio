@@ -1,19 +1,43 @@
 import type { Metadata } from "next";
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/inter/700.css";
+import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import { VersionSkewGuard } from "@/components/version-skew-guard";
+import { SITE } from "@/lib/seo/site";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
-const defaultTitle =
-  "basefyio — database BaaS & REST API for Developers";
-const defaultDescription =
-  "basefyio: hosted database, auth, storage, and auto REST API for developers. SDK, CLI, powerful query syntax. Ship backends in minutes.";
+// The two families of the design system, from packages/ui (no network at build time, no
+// third-party request). next/font names the @font-face family after the declaration below,
+// so devtools shows "Schibsted Grotesk" and "JetBrains Mono" (the names base.css falls back to).
+const SchibstedGrotesk = localFont({
+  src: [
+    { path: "../../node_modules/@basefyio/ui/fonts/SchibstedGrotesk-Variable.woff2", weight: "400 700", style: "normal" },
+    { path: "../../node_modules/@basefyio/ui/fonts/SchibstedGrotesk-Italic-Variable.woff2", weight: "400 700", style: "italic" },
+  ],
+  declarations: [{ prop: "font-family", value: "'Schibsted Grotesk'" }],
+  variable: "--font-bf-sans",
+  display: "swap",
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+});
+
+const JetBrainsMono = localFont({
+  src: [
+    { path: "../../node_modules/@basefyio/ui/fonts/JetBrainsMono-Variable.woff2", weight: "400 700", style: "normal" },
+    { path: "../../node_modules/@basefyio/ui/fonts/JetBrainsMono-Italic-Variable.woff2", weight: "400 700", style: "italic" },
+  ],
+  declarations: [{ prop: "font-family", value: "'JetBrains Mono'" }],
+  variable: "--font-bf-mono",
+  display: "swap",
+  // Only code blocks use it, mostly below the first screen: no preload.
+  preload: false,
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+});
+
+// One source for the default title and description: lib/seo/site.ts (also read by buildMetadata and the feed).
+const defaultTitle = SITE.defaultTitle;
+const defaultDescription = SITE.defaultDescription;
 
 /**
  * Search Console / Bing Webmaster verification tags, read from the server
@@ -101,10 +125,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className="font-sans antialiased min-h-screen bg-background text-foreground"
-      >
+    // .bf-scope on <html>: every page uses the design tokens (packages/ui/tokens-scoped.css);
+    // next-themes adds .dark to the same element, which the tokens read as `.bf-scope.dark`.
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`bf-scope ${SchibstedGrotesk.variable} ${JetBrainsMono.variable}`}
+    >
+      <body className="min-h-screen bg-background text-foreground antialiased">
         <ThemeProvider>
           <SiteJsonLd />
           {children}

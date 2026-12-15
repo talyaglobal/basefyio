@@ -40,7 +40,7 @@ export function webSiteSchema(url: string): Thing {
     publisher: { "@id": `${url}/#organization` },
     inLanguage: SITE.lang,
     description:
-      "Hosted database, auth, REST API, SDK and CLI for building production backends quickly.",
+      "Hosted database, auth, REST API, SDK and CLI for building production backends.",
   };
 }
 
@@ -53,7 +53,7 @@ export function softwareApplicationSchema(url: string): Thing {
     operatingSystem: "Web",
     url,
     description:
-      "Cloud backend platform with dedicated database, auth, S3-compatible storage, REST API, JavaScript SDK, and CLI.",
+      "Backend platform with its own SQL database per project, auth, S3-compatible storage, REST API, JavaScript SDK, and CLI.",
     offers: {
       "@type": "Offer",
       price: "0",
@@ -61,7 +61,7 @@ export function softwareApplicationSchema(url: string): Thing {
       description: "Free tier and paid plans available",
     },
     featureList: [
-      "Dedicated database per project",
+      "Its own SQL database per project",
       "REST API with powerful query syntax",
       "OAuth and email authentication",
       "Object storage",

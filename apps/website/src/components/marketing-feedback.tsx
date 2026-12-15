@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquarePlus } from "lucide-react";
+import { TextButton } from "@/ui/text-button";
 
 /**
  * Feedback entry point for the marketing/content site.
@@ -17,7 +17,7 @@ function isLoggedIn(): boolean {
   return document.cookie.split("; ").some((c) => c.startsWith("basefyio_logged_in=1"));
 }
 
-export function MarketingFeedback({ appUrl, variant = "link" }: { appUrl: string; variant?: "link" | "floating" }) {
+export function MarketingFeedback({ appUrl, className }: { appUrl: string; className?: string }) {
   function go() {
     const base = appUrl.replace(/\/+$/, "");
     if (isLoggedIn()) {
@@ -30,27 +30,9 @@ export function MarketingFeedback({ appUrl, variant = "link" }: { appUrl: string
     }
   }
 
-  if (variant === "floating") {
-    return (
-      <button
-        type="button"
-        onClick={go}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-lg transition-opacity hover:opacity-90"
-        aria-label="Send feedback"
-      >
-        <MessageSquarePlus className="h-4 w-4" />
-        Feedback
-      </button>
-    );
-  }
-
   return (
-    <button
-      type="button"
-      onClick={go}
-      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-    >
-      Feedback
-    </button>
+    <TextButton onClick={go} className={className}>
+      Send feedback
+    </TextButton>
   );
 }

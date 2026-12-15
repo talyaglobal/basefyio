@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
+import { IndexList, PageHeader } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getTermsSorted } from "@/lib/content/glossary";
+import { Container } from "@/ui/container";
 
 const TITLE = "Learn — Backend & database Glossary";
 const DESCRIPTION =
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/learn",
     title: TITLE,
     description: DESCRIPTION,
-    keywords: ["backend glossary", "databaseql terms", "api glossary"],
+    keywords: ["backend glossary", "database terms", "api glossary"],
   });
 }
 
@@ -37,11 +38,8 @@ export default async function LearnIndex() {
           })),
         )}
       />
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-        <header className="mb-12">
-          <h1 className="text-4xl font-bold tracking-tight">{TITLE}</h1>
-          <p className="mt-3 text-lg text-muted-foreground">{DESCRIPTION}</p>
-        </header>
+      <Container className="py-10 md:py-14">
+        <PageHeader title={TITLE} lead={DESCRIPTION} />
 
         <HubIntro
           base={base}
@@ -52,27 +50,14 @@ export default async function LearnIndex() {
           items={terms.map((t) => ({ name: t.term, url: `${base}/learn/${t.slug}` }))}
         />
 
-        <ul className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
-          {terms.map((t) => (
-            <li key={t.slug} className="bg-background">
-              <Link
-                href={`/learn/${t.slug}`}
-                className="block h-full p-5 transition-colors hover:bg-accent/40"
-              >
-                <span className="font-semibold">
-                  {t.term}
-                  {t.aka ? (
-                    <span className="text-muted-foreground"> ({t.aka})</span>
-                  ) : null}
-                </span>
-                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                  {t.definition}
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
+        <IndexList
+          items={terms.map((t) => ({
+            href: `/learn/${t.slug}`,
+            title: t.aka ? `${t.term} (${t.aka})` : t.term,
+            description: t.definition,
+          }))}
+        />
+      </Container>
     </SiteShell>
   );
 }

@@ -3,8 +3,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePrivacyRegion } from "@/components/use-privacy-region";
 import type { PrivacyRegion } from "@/lib/privacy-region";
+import { Details } from "@/ui/details";
+import { Heading } from "@/ui/heading";
+import { Link } from "@/ui/link";
 
-const CONTACT = <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>;
+const CONTACT = <Link href="mailto:support@talyasmart.com">support@talyasmart.com</Link>;
 
 const NOTICES: { id: string; region: PrivacyRegion; title: string; body: ReactNode }[] = [
   {
@@ -59,7 +62,7 @@ const NOTICES: { id: string; region: PrivacyRegion; title: string; body: ReactNo
     body: (
       <p>
         Personal data of people in Türkiye is processed under Law No. 6698 (KVKK). The full notice,
-        in Turkish, is on the <a href="/kvkk">KVKK Aydınlatma Metni</a> page.
+        in Turkish, is on the <Link href="/kvkk">KVKK Aydınlatma Metni</Link> page.
       </p>
     ),
   },
@@ -76,23 +79,26 @@ export function RegionalPrivacy() {
   }, []);
 
   return (
-    <section id="regional" className="space-y-3">
-      <h2>Your region</h2>
-      <p>
-        Additional information for some regions. The notice matching your browser&apos;s time zone
-        is opened for you; you can read any of them.
+    <section id="regional" className="mt-12">
+      <Heading level={2} size="doc-h2" className="mb-2">
+        Your region
+      </Heading>
+      <p className="mb-4">
+        Additional information for some regions. The notice matching your browser&apos;s time zone is opened for you;
+        you can read any of them.
       </p>
-      {NOTICES.map((n) => (
-        <details
-          key={`${n.id}-${region === n.region}-${anchor === n.id}`}
-          id={n.id}
-          open={region === n.region || anchor === n.id}
-          className="rounded-lg border border-border px-4 py-3 [&_p]:mt-3"
-        >
-          <summary className="cursor-pointer font-semibold text-foreground">{n.title}</summary>
-          {n.body}
-        </details>
-      ))}
+      <div className="border-t-[1.5px] border-foreground">
+        {NOTICES.map((n) => (
+          <Details
+            key={`${n.id}-${region === n.region}-${anchor === n.id}`}
+            id={n.id}
+            defaultOpen={region === n.region || anchor === n.id}
+            summary={n.title}
+          >
+            {n.body}
+          </Details>
+        ))}
+      </div>
     </section>
   );
 }

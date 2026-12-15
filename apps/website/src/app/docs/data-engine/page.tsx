@@ -17,7 +17,7 @@ export default function DataEngineDocs() {
       <h1>basefyio Data Engine</h1>
       <p>
         The <strong>basefyio Data Engine</strong> is a document data plane that runs alongside your existing
-        dedicated databases. Store flexible, schema-driven documents with nested objects, arrays, versioning,
+        databases. Store flexible, schema-driven documents with nested objects, arrays, versioning,
         soft-delete, and automatic multi-tenant isolation.
       </p>
       <p>

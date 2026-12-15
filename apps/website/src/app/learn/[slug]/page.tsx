@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { Block, LinkRow, Measure, NextStep, PageHeader, formatLongDate } from "@/components/page/parts";
 import { definedTermSchema, techArticleSchema } from "@/lib/seo/json-ld";
 import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
 import { PLAN_FACT_LINE } from "@/lib/content/plan-facts";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { getTerm, getTermSlugs } from "@/lib/content/glossary";
+import { Callout } from "@/ui/callout";
+import { Container } from "@/ui/container";
+import { Link } from "@/ui/link";
+import { Prose } from "@/ui/prose";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -25,12 +28,6 @@ function summaryOf(definition: string, body: string[]): string {
     out = `${out} ${sentence.trim()}`;
   }
   return out;
-}
-
-function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
-  });
 }
 
 export function generateStaticParams() {
@@ -84,7 +81,7 @@ export default async function TermPage(props: Params) {
         })}
       />
 
-      <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <Container as="article" className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },
@@ -93,98 +90,53 @@ export default async function TermPage(props: Params) {
           ]}
         />
 
-        <header className="mb-8">
-          <h1 className="text-4xl font-bold tracking-tight">
-            {t.term}
-            {t.aka ? (
-              <span className="text-muted-foreground"> ({t.aka})</span>
-            ) : null}
-          </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Written by the basefyio team. Last updated:{" "}
-            <time dateTime={GEO_PASS_UPDATED}>{formatDate(GEO_PASS_UPDATED)}</time>.
-          </p>
-          <div className="mt-6 rounded-xl border border-border bg-accent/30 p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">In short</p>
-            <p className="mt-2 text-lg text-foreground">{summaryOf(t.definition, t.body)}</p>
-          </div>
-        </header>
+        <PageHeader
+          title={t.aka ? `${t.term} (${t.aka})` : t.term}
+          meta={
+            <>
+              Written by the basefyio team. Last updated:{" "}
+              <time dateTime={GEO_PASS_UPDATED}>{formatLongDate(GEO_PASS_UPDATED)}</time>.
+            </>
+          }
+        >
+          <Callout label="In short" className="mt-6 max-w-[45rem]">
+            <p className="text-prose-lg">{summaryOf(t.definition, t.body)}</p>
+          </Callout>
+        </PageHeader>
 
-        <div className="prose prose-neutral max-w-none dark:prose-invert">
-          {t.body.map((para, i) => (
-            <p key={i}>{para}</p>
-          ))}
-        </div>
+        <Measure>
+          <Prose size="lg">
+            {t.body.map((para, i) => (
+              <p key={i}>{para}</p>
+            ))}
+          </Prose>
+        </Measure>
 
         {related.length > 0 && (
-          <section className="mt-12 border-t border-border pt-8">
-            <h2 className="mb-4 text-xl font-semibold tracking-tight">
-              Related terms
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {related.map((r) => (
-                <Link
-                  key={r.slug}
-                  href={`/learn/${r.slug}`}
-                  className="rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-primary/50 hover:bg-accent"
-                >
-                  {r.term}
-                </Link>
-              ))}
-            </div>
-          </section>
+          <Block title="Related terms">
+            <LinkRow items={related.map((r) => ({ href: `/learn/${r.slug}`, label: r.term }))} />
+          </Block>
         )}
 
-        <section className="mt-12">
-          <h2 className="mb-2 text-lg font-semibold">basefyio in numbers</h2>
-          <p className="text-sm text-muted-foreground">
-            {PLAN_FACT_LINE} See{" "}
-            <Link href="/docs/pricing-and-limits" className="underline underline-offset-2 hover:text-foreground">
-              pricing and limits
-            </Link>
-            .
+        <Block title="basefyio in numbers">
+          <p className="max-w-[45rem] text-prose text-muted-foreground">
+            {PLAN_FACT_LINE} See <Link href="/docs/pricing-and-limits">pricing and limits</Link>.
           </p>
-        </section>
+        </Block>
 
         {t.seeAlso && t.seeAlso.length > 0 && (
-          <section className="mt-12 rounded-xl border border-border bg-accent/30 p-6">
-            <h2 className="mb-3 text-lg font-semibold">
-              {t.term} in basefyio
-            </h2>
-
-            <ul className="space-y-2">
-              {t.seeAlso.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="inline-flex items-center gap-1 text-sm font-medium text-primary transition-colors hover:underline"
-                  >
-                    {link.label}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Block title={`${t.term} in basefyio`}>
+            <LinkRow items={t.seeAlso.map((link) => ({ href: link.href, label: link.label }))} />
+          </Block>
         )}
 
-        <section className="mt-8 flex flex-col items-start gap-4 rounded-xl border border-border bg-accent/30 p-8 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-semibold">See it in practice</h2>
-            <p className="mt-1 text-muted-foreground">
-              basefyio gives you database, auth, storage, and a REST API in
-              minutes.
-            </p>
-          </div>
-          <Link
-            href={signupUrl}
-            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            Get started
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </section>
-      </article>
+        <NextStep
+          title="See it in practice"
+          text="basefyio gives you a database, auth, storage and a REST API in one project."
+          href={signupUrl}
+          label="Get started"
+        />
+      </Container>
     </SiteShell>
   );
 }

@@ -6,8 +6,10 @@ import { isoDay } from "./source-line";
 export interface DocLineProps {
   /** The platform version, read from the build or the changelog, never typed by hand; links to its changelog entry. */
   version?: { value: string; href: string };
-  /** ISO date the page was last changed. */
+  /** ISO date the page was last changed (or, with dateLabel "Released", the version came out). */
   updated?: string;
+  /** The word before the date. Default "Updated". */
+  dateLabel?: "Updated" | "Released";
   /** e.g. { label: "AGPL-3.0", href: "https://github.com/…/LICENSE" }. */
   licence?: { label: string; href?: string };
   /** e.g. "eu-central (Falkenstein, Germany)". */
@@ -26,7 +28,7 @@ export interface DocLineProps {
  * the installation it applies to, the version it appeared in and a Markdown link. Values are
  * passed in; nothing here is hard-coded. No ground, no dots, no animation.
  */
-export function DocLine({ version, updated, licence, region, appliesTo, since, markdownHref, className }: DocLineProps) {
+export function DocLine({ version, updated, dateLabel = "Updated", licence, region, appliesTo, since, markdownHref, className }: DocLineProps) {
   const items: Array<{ key: string; node: ReactNode }> = [];
   if (version)
     items.push({
@@ -42,7 +44,7 @@ export function DocLine({ version, updated, licence, region, appliesTo, since, m
       key: "updated",
       node: (
         <>
-          Updated <time dateTime={updated}>{isoDay(updated)}</time>
+          {dateLabel} <time dateTime={updated}>{isoDay(updated)}</time>
         </>
       ),
     });

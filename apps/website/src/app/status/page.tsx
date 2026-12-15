@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Mail, XCircle } from "lucide-react";
-import { BasefyioLogo } from "@/components/basefyio-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { getPublicApiUrl, getSiteUrl } from "@/lib/site-url";
-import { statusUrl } from "@/lib/public-hosts";
+import { ChevronLeft, ChevronRight, Mail } from "lucide-react";
+import { SiteShell } from "@/components/site-shell";
+import { Badge, type BadgeTone } from "@/ui/badge";
+import { Button } from "@/ui/button";
+import { Callout } from "@/ui/callout";
+import { Container } from "@/ui/container";
+import { Heading } from "@/ui/heading";
+import { Link } from "@/ui/link";
+import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
+import { getPublicApiUrl } from "@/lib/site-url";
+import { getStatusOrigin, statusUrl } from "@/lib/public-hosts";
 import { getStatusFetchEndpoints } from "@/lib/status-endpoints";
 import { fetchFirstJson } from "@/lib/upstream-json";
 import type {
@@ -92,37 +97,29 @@ const STATE_LABEL: Record<ComponentState, string> = {
   unknown: "No data",
 };
 
-const STATE_DOT: Record<ComponentState, string> = {
-  operational: "bg-emerald-500",
-  degraded: "bg-amber-500",
-  down: "bg-red-500",
-  unknown: "bg-muted-foreground/40",
+const STATE_TONE: Record<ComponentState, BadgeTone> = {
+  operational: "success",
+  degraded: "warning",
+  down: "danger",
+  unknown: "neutral",
 };
 
-const OVERALL: Record<ComponentState, { title: string; text: string; tone: string; Icon: typeof CheckCircle2 }> = {
+const OVERALL: Record<ComponentState, { title: string; text: string }> = {
   operational: {
     title: "All systems operational",
     text: "Every indicator passed its latest check.",
-    tone: "border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200",
-    Icon: CheckCircle2,
   },
   degraded: {
     title: "Some systems are degraded",
     text: "A check failed in the last few minutes, or an incident is open. Details below.",
-    tone: "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200",
-    Icon: AlertTriangle,
   },
   down: {
     title: "Service disruption",
     text: "At least one indicator is down right now. Follow the open incident below.",
-    tone: "border-red-500/40 bg-red-500/10 text-red-900 dark:text-red-200",
-    Icon: XCircle,
   },
   unknown: {
     title: "No measurements yet",
     text: "No probe has reported in the last five minutes; the figures below are the last ones recorded.",
-    tone: "border-border bg-muted/30",
-    Icon: CircleHelp,
   },
 };
 
@@ -131,11 +128,11 @@ function pct(v: number | null): string {
 }
 
 function dayClass(d: DayFigure): string {
-  if (d.future) return "bg-transparent border border-dashed border-border";
-  if (d.availabilityPct === null) return "bg-muted-foreground/15";
-  if (d.availabilityPct >= 99.9) return "bg-emerald-500";
-  if (d.availabilityPct >= 99) return "bg-amber-400";
-  return "bg-red-500";
+  if (d.future) return "border border-dashed border-border-strong";
+  if (d.availabilityPct === null) return "bg-active";
+  if (d.availabilityPct >= 99.9) return "bg-success";
+  if (d.availabilityPct >= 99) return "bg-warning";
+  return "bg-danger";
 }
 
 function dayTitle(d: DayFigure): string {
@@ -178,11 +175,11 @@ function CoversList({ items, noun }: { items: string[]; noun: string }) {
   if (items.length === 0) return null;
   return (
     <details className="group inline-block">
-      <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground">
+      <summary className="cursor-pointer list-none text-body-sm text-muted-foreground hover:text-foreground">
         {items.length} {noun}
         {items.length === 1 ? "" : "s"} <span aria-hidden="true">›</span>
       </summary>
-      <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+      <ul className="mt-1 space-y-0.5 text-body-sm text-muted-foreground">
         {items.map((c) => (
           <li key={c} className="flex gap-2">
             <span aria-hidden="true">·</span>
@@ -195,36 +192,25 @@ function CoversList({ items, noun }: { items: string[]; noun: string }) {
 }
 
 function MetBadge({ met, targetPct }: { met: boolean | null; targetPct: number }) {
-  if (met === null) return <span className="text-xs text-muted-foreground">target {targetPct} %</span>;
-  return met ? (
-    <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
-      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> met {targetPct} %
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
-      <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> missed {targetPct} %
-    </span>
-  );
+  if (met === null) return <span className="text-body-sm text-muted-foreground">target {targetPct} %</span>;
+  return met ? <Badge tone="success">Met {targetPct} %</Badge> : <Badge tone="danger">Missed {targetPct} %</Badge>;
 }
 
 function ProbeRow({ live, month }: { live: ComponentStatus; month: MonthComponent | undefined }) {
   const days = month?.days ?? live.days;
   const availability = month ? month.availabilityPct : live.month.availabilityPct;
   return (
-    <li className="px-4 py-4 sm:px-5">
+    <li className="border-b border-border py-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_DOT[live.state]}`} aria-hidden="true" />
-          <span className="font-medium">{live.label}</span>
+          <span className="text-prose font-medium">{live.label}</span>
+          <Badge tone={STATE_TONE[live.state]}>{STATE_LABEL[live.state]}</Badge>
           <CoversList items={live.covers} noun="check" />
         </div>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="text-muted-foreground">{STATE_LABEL[live.state]}</span>
-          <span className="font-medium tabular-nums">{pct(availability)}</span>
-        </div>
+        <span className="text-prose font-medium tabular-nums">{pct(availability)}</span>
       </div>
       <DayBars days={days} label={live.label} />
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-body-sm text-muted-foreground">
         <span>{days[0]?.day}</span>
         <span className="flex flex-wrap items-center gap-x-3">
           {month && <MetBadge met={month.met} targetPct={month.targetPct} />}
@@ -239,48 +225,49 @@ function ProbeRow({ live, month }: { live: ComponentStatus; month: MonthComponen
 
 function TrackedRow({ t }: { t: TrackedComponent }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border py-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_DOT[t.state]}`} aria-hidden="true" />
-        <span className="font-medium">{t.label}</span>
+        <span className="text-prose font-medium">{t.label}</span>
         <CoversList items={t.covers} noun="area" />
       </div>
-      <span className="text-sm text-muted-foreground">{STATE_LABEL[t.state]}</span>
+      <Badge tone={STATE_TONE[t.state]}>{STATE_LABEL[t.state]}</Badge>
     </li>
   );
 }
 
-function IncidentCard({ i, labels }: { i: IncidentView; labels: Record<string, string> }) {
-  const tone = i.excludedFromSlo
-    ? "border-sky-500/40"
+function IncidentItem({ i, labels }: { i: IncidentView; labels: Record<string, string> }) {
+  const rule = i.excludedFromSlo
+    ? "border-border-strong"
     : i.status === "RESOLVED"
-      ? "border-border"
+      ? "border-border-strong"
       : i.impact === "CRITICAL" || i.impact === "MAJOR"
-        ? "border-red-500/50"
-        : "border-amber-500/50";
+        ? "border-danger"
+        : "border-warning";
   return (
-    <li className={`rounded-xl border bg-card p-4 ${tone}`}>
+    <li className={`border-l-2 pl-4 ${rule}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="font-medium">{i.title}</h3>
-        <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">
+        <Heading level={3} size="doc-h3">
+          {i.title}
+        </Heading>
+        <Badge>
           {i.excludedFromSlo ? "Maintenance" : i.status.charAt(0) + i.status.slice(1).toLowerCase()}
           {i.impact !== "NONE" && !i.excludedFromSlo && <> · {i.impact.toLowerCase()} impact</>}
-        </span>
+        </Badge>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-body-sm text-muted-foreground">
         {fmtDateTime(i.startedAt)}
         {i.resolvedAt ? <> → {fmtDateTime(i.resolvedAt)} · {durationLabel(i.startedAt, i.resolvedAt)}</> : <> · ongoing for {durationLabel(i.startedAt, null)}</>}
         {i.components.length > 0 && <> · {i.components.map((c) => labels[c] ?? c).join(", ")}</>}
         {i.auto && <> · opened by the probes</>}
       </p>
       {i.updates.length > 0 && (
-        <ol className="mt-3 space-y-2 border-l pl-3 text-sm">
+        <ol className="mt-3 space-y-2 text-body">
           {i.updates
             .slice()
             .reverse()
             .map((u) => (
               <li key={u.ts}>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-body-sm text-muted-foreground">
                   {fmtDateTime(u.ts)} · {u.status.toLowerCase()}
                 </span>
                 {u.text && <p>{u.text}</p>}
@@ -289,33 +276,55 @@ function IncidentCard({ i, labels }: { i: IncidentView; labels: Record<string, s
         </ol>
       )}
       {i.postmortem && (
-        <div className="mt-3 rounded-lg bg-muted/50 p-3 text-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Post-mortem</p>
-          <p className="mt-1 whitespace-pre-line">{i.postmortem}</p>
+        <div className="mt-3">
+          <p className="text-body-sm font-semibold text-foreground">Post-mortem</p>
+          <p className="mt-1 whitespace-pre-line text-body text-muted-foreground">{i.postmortem}</p>
         </div>
       )}
     </li>
   );
 }
 
-function MonthNav({ history, current }: { history: StatusHistory; current: boolean }) {
-  const link = (key: string | null, Icon: typeof ChevronLeft, label: string) =>
-    key ? (
-      <Link href={`?month=${key}`} className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={label} title={monthLabel(key)}>
-        <Icon className="h-4 w-4" />
-      </Link>
-    ) : (
-      <span className="p-1 text-muted-foreground/30" aria-hidden="true">
-        <Icon className="h-4 w-4" />
-      </span>
-    );
+function IncidentList({ items, labels }: { items: IncidentView[]; labels: Record<string, string> }) {
   return (
-    <div className="flex items-center gap-1 text-sm">
-      {link(history.prevMonth, ChevronLeft, "Previous month")}
+    <ul className="space-y-6">
+      {items.map((i) => (
+        <IncidentItem key={i.id} i={i} labels={labels} />
+      ))}
+    </ul>
+  );
+}
+
+function StatusBlock({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="mt-10 border-t border-border pt-8">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Heading level={2} size="doc-h2">
+          {title}
+        </Heading>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function MonthNav({ history, current }: { history: StatusHistory; current: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-body">
+      {history.prevMonth ? (
+        <Button href={`?month=${history.prevMonth}`} variant="ghost" size="sm" icon={ChevronLeft} aria-label="Previous month" title={monthLabel(history.prevMonth)}>
+          Previous
+        </Button>
+      ) : null}
       <span className="min-w-[9rem] text-center font-medium">{monthLabel(history.month)}</span>
-      {link(history.nextMonth, ChevronRight, "Next month")}
+      {history.nextMonth ? (
+        <Button href={`?month=${history.nextMonth}`} variant="ghost" size="sm" iconEnd={ChevronRight} aria-label="Next month" title={monthLabel(history.nextMonth)}>
+          Next
+        </Button>
+      ) : null}
       {!current && (
-        <Link href="?" className="ml-2 text-xs text-muted-foreground underline-offset-2 hover:underline">
+        <Link href="?" className="ml-2 text-body-sm">
           This month
         </Link>
       )}
@@ -338,224 +347,195 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
   const history = hist.data;
   const overall: ComponentState = data ? (data.live ? data.overall : "unknown") : "unknown";
   const copy = OVERALL[overall];
-  const Icon = copy.Icon;
   const currentMonth = !wanted || (history !== null && history.nextMonth === null);
   const labels: Record<string, string> = {};
   for (const c of data?.components ?? []) labels[c.probe] = c.label;
   for (const t of data?.tracked ?? []) labels[t.id] = t.label;
   const monthIncidents = history?.incidents ?? [];
+  // On status.<apex> links to the main site are absolute (the middleware rewrites "/" there).
+  const onApex = getStatusOrigin() === null;
   const notice =
     searchParams.subscribed === "1"
-      ? { tone: "ok", text: "Subscription confirmed. You will hear about incidents as they open, change and resolve." }
+      ? { tone: "note" as const, text: "Subscription confirmed. You will hear about incidents as they open, change and resolve." }
       : searchParams.subscribed === "0"
-        ? { tone: "error", text: "That confirmation link is not valid any more. Subscribe again to get a fresh one." }
+        ? { tone: "warning" as const, text: "That confirmation link is not valid any more. Subscribe again to get a fresh one." }
         : searchParams.unsubscribed === "1"
-          ? { tone: "ok", text: "Unsubscribed. No more incident mail will be sent to that address." }
+          ? { tone: "note" as const, text: "Unsubscribed. No more incident mail will be sent to that address." }
           : searchParams.unsubscribed === "0"
-            ? { tone: "error", text: "That unsubscribe link is not valid any more." }
+            ? { tone: "warning" as const, text: "That unsubscribe link is not valid any more." }
             : null;
+  const historyApi = `${getPublicApiUrl()}/api/platform-status/history`;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-card/60">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <BasefyioLogo href={getSiteUrl()} />
-            <span className="text-sm text-muted-foreground">status</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <a
-              href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Problem report: basefyio")}`}
-              className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
-            >
-              <Mail className="h-4 w-4" aria-hidden="true" />
-              Report a problem
-            </a>
-            <SubscribeUpdates apiUrl={getPublicApiUrl()} />
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <SiteShell onApex={onApex}>
+      <Container size="site" className="py-10 md:py-14">
         {notice && (
-          <p
-            className={`mb-4 rounded-lg border px-4 py-2 text-sm ${
-              notice.tone === "ok" ? "border-emerald-500/40 bg-emerald-500/10" : "border-red-500/40 bg-red-500/10"
-            }`}
-            role="status"
-          >
-            {notice.text}
-          </p>
+          <Callout tone={notice.tone} label={notice.tone === "note" ? "Done" : "Not valid"} className="mb-8 max-w-[45rem]">
+            <p role="status">{notice.text}</p>
+          </Callout>
         )}
 
-        <section className={`rounded-xl border ${copy.tone}`} aria-live="polite">
-          <div className="flex items-center gap-3 px-5 py-4">
-            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <h1 className="text-lg font-semibold">{copy.title}</h1>
+        <header aria-live="polite">
+          <p className="mb-2 text-body-sm text-muted-foreground">basefyio status</p>
+          <Heading level={1} size="site-h1">
+            {copy.title}
+          </Heading>
+          <p className="mt-3 text-prose-lg text-muted-foreground">{copy.text}</p>
+          {data && (
+            <p className="mt-2 text-body-sm text-muted-foreground">
+              {pub.fromSnapshot ? "Last known state · " : ""}
+              updated {fmtDateTime(data.generatedAt)}
+              {data.vantages.length > 0 && (
+                <>
+                  {" "}
+                  · measured every 30 seconds from {data.vantages.length} vantage point{data.vantages.length === 1 ? "" : "s"}
+                </>
+              )}
+            </p>
+          )}
+          <div className="mt-6 flex flex-wrap items-start gap-3">
+            <SubscribeUpdates apiUrl={getPublicApiUrl()} />
+            <Button
+              href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Problem report: basefyio")}`}
+              variant="secondary"
+              icon={Mail}
+            >
+              Report a problem
+            </Button>
           </div>
-          <div className="border-t border-inherit px-5 py-3 text-sm">
-            <p>{copy.text}</p>
-            {data && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {pub.fromSnapshot ? "Last known state · " : ""}
-                updated {fmtDateTime(data.generatedAt)}
-                {data.vantages.length > 0 && (
-                  <>
-                    {" "}
-                    · measured every 30 seconds from {data.vantages.length} vantage point{data.vantages.length === 1 ? "" : "s"}
-                  </>
-                )}
-              </p>
-            )}
-          </div>
-        </section>
+        </header>
 
         {!data ? (
-          <p className="mt-8 rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+          <p className="mt-10 border-t border-border pt-8 text-prose text-muted-foreground">
             The status data could not be loaded right now. Try again in a minute.
           </p>
         ) : (
           <>
             {data.incidents.open.length > 0 && (
-              <section className="mt-8">
-                <h2 className="text-base font-semibold">Open incidents</h2>
-                <ul className="mt-3 space-y-3">
-                  {data.incidents.open.map((i) => (
-                    <IncidentCard key={i.id} i={i} labels={labels} />
-                  ))}
-                </ul>
-              </section>
+              <StatusBlock title="Open incidents">
+                <IncidentList items={data.incidents.open} labels={labels} />
+              </StatusBlock>
             )}
 
             {data.maintenance.length > 0 && (
-              <section className="mt-8">
-                <h2 className="text-base font-semibold">Scheduled maintenance</h2>
-                <ul className="mt-3 space-y-3">
-                  {data.maintenance.map((i) => (
-                    <IncidentCard key={i.id} i={i} labels={labels} />
-                  ))}
-                </ul>
-              </section>
+              <StatusBlock title="Scheduled maintenance">
+                <IncidentList items={data.maintenance} labels={labels} />
+              </StatusBlock>
             )}
 
-            <section className="mt-8 rounded-xl border bg-card">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
-                <h2 className="text-base font-semibold">System status</h2>
-                {history ? (
+            <StatusBlock
+              title="System status"
+              aside={
+                history ? (
                   <MonthNav history={history} current={currentMonth} />
                 ) : (
-                  <span className="text-xs text-muted-foreground">last 90 days</span>
-                )}
-              </div>
-              <ul className="divide-y">
+                  <span className="text-body-sm text-muted-foreground">last 90 days</span>
+                )
+              }
+            >
+              <ul className="border-t-[1.5px] border-foreground">
                 {data.components.map((c) => (
                   <ProbeRow key={c.probe} live={c} month={history?.components.find((m) => m.probe === c.probe)} />
                 ))}
               </ul>
               {data.tracked.length > 0 && (
                 <>
-                  <div className="border-t bg-muted/30 px-4 py-2 text-xs text-muted-foreground sm:px-5">
+                  <p className="mb-2 mt-6 text-body-sm text-muted-foreground">
                     Tracked through incidents: no probe runs against these, so their state is what the team reports.
-                  </div>
-                  <ul className="divide-y border-t">
+                  </p>
+                  <ul className="border-t border-border">
                     {data.tracked.map((t) => (
                       <TrackedRow key={t.id} t={t} />
                     ))}
                   </ul>
                 </>
               )}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground sm:px-5">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[2px] bg-emerald-500" aria-hidden="true" /> 99.9 % or better
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[2px] bg-amber-400" aria-hidden="true" /> 99 – 99.9 %
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[2px] bg-red-500" aria-hidden="true" /> below 99 %
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[2px] bg-muted-foreground/15" aria-hidden="true" /> no measurements
-                </span>
-              </div>
-            </section>
+              <ul className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-body-sm text-muted-foreground">
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[2px] bg-success" aria-hidden="true" /> 99.9 % or better
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[2px] bg-warning" aria-hidden="true" /> 99 – 99.9 %
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[2px] bg-danger" aria-hidden="true" /> below 99 %
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[2px] bg-active" aria-hidden="true" /> no measurements
+                </li>
+              </ul>
+            </StatusBlock>
 
             {history && (
-              <section className="mt-8 rounded-xl border bg-card">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
-                  <h2 className="text-base font-semibold">{monthLabel(history.month)} in numbers</h2>
-                  <span className="text-xs text-muted-foreground">{history.closed ? "final" : "month in progress"}</span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-muted-foreground">
-                      <tr>
-                        <th className="px-4 py-2 font-medium sm:px-5">Component</th>
-                        <th className="px-3 py-2 font-medium">Availability</th>
-                        <th className="px-3 py-2 font-medium">Target</th>
-                        <th className="px-3 py-2 font-medium">Down</th>
-                        <th className="px-3 py-2 font-medium">Incidents</th>
-                        <th className="px-3 py-2 font-medium">Worst daily p95</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {history.components.map((m) => (
-                        <tr key={m.probe}>
-                          <td className="px-4 py-2 font-medium sm:px-5">{m.label}</td>
-                          <td className="px-3 py-2 tabular-nums">{pct(m.availabilityPct)}</td>
-                          <td className="px-3 py-2">
-                            <MetBadge met={m.met} targetPct={m.targetPct} />
-                          </td>
-                          <td className="px-3 py-2 tabular-nums">
-                            {m.downMinutes} min{m.observedMinutes ? <span className="text-muted-foreground"> / {Math.round(m.observedMinutes / 60)} h observed</span> : null}
-                          </td>
-                          <td className="px-3 py-2 tabular-nums">{m.incidentCount}</td>
-                          <td className="px-3 py-2 tabular-nums">{m.p95LatencyMs === null ? "—" : `${m.p95LatencyMs} ms`}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+              <StatusBlock
+                title={`${monthLabel(history.month)} in numbers`}
+                aside={<span className="text-body-sm text-muted-foreground">{history.closed ? "final" : "month in progress"}</span>}
+              >
+                <Table
+                  caption={`Availability by component, ${monthLabel(history.month)}`}
+                  density="compact"
+                  source={{ label: "GET /api/platform-status/history", href: historyApi }}
+                  sourceDate={data.generatedAt}
+                  sourceDateLabel="Read"
+                >
+                  <THead>
+                    <Tr>
+                      <Th>Component</Th>
+                      <Th numeric>Availability</Th>
+                      <Th>Target</Th>
+                      <Th numeric>Down</Th>
+                      <Th numeric>Incidents</Th>
+                      <Th numeric>Worst daily p95</Th>
+                    </Tr>
+                  </THead>
+                  <TBody>
+                    {history.components.map((m) => (
+                      <Tr key={m.probe}>
+                        <Th scope="row">{m.label}</Th>
+                        <Td numeric>{pct(m.availabilityPct)}</Td>
+                        <Td>
+                          <MetBadge met={m.met} targetPct={m.targetPct} />
+                        </Td>
+                        <Td numeric>
+                          {m.downMinutes} min
+                          {m.observedMinutes ? <span className="text-muted-foreground"> / {Math.round(m.observedMinutes / 60)} h observed</span> : null}
+                        </Td>
+                        <Td numeric>{m.incidentCount}</Td>
+                        <Td numeric>{m.p95LatencyMs === null ? "—" : `${m.p95LatencyMs} ms`}</Td>
+                      </Tr>
+                    ))}
+                  </TBody>
+                </Table>
+              </StatusBlock>
             )}
 
-            <section className="mt-8">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-base font-semibold">Incident history</h2>
-                {history && <span className="text-xs text-muted-foreground">{monthLabel(history.month)}</span>}
-              </div>
+            <StatusBlock
+              title="Incident history"
+              aside={history ? <span className="text-body-sm text-muted-foreground">{monthLabel(history.month)}</span> : undefined}
+            >
               {monthIncidents.length === 0 ? (
-                <p className="mt-3 rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
+                <p className="text-prose text-muted-foreground">
                   No incidents reported {history ? `in ${monthLabel(history.month)}` : "this month"}.
                 </p>
               ) : (
-                <ul className="mt-3 space-y-3">
-                  {monthIncidents.map((i) => (
-                    <IncidentCard key={i.id} i={i} labels={labels} />
-                  ))}
-                </ul>
+                <IncidentList items={monthIncidents} labels={labels} />
               )}
-            </section>
+            </StatusBlock>
           </>
         )}
 
-        <footer className="mt-10 space-y-2 text-xs text-muted-foreground">
+        <footer className="mt-10 max-w-[45rem] space-y-2 border-t border-border pt-8 text-body-sm text-muted-foreground">
           <p>
-            Measured every 30 seconds from outside the platform, the way you reach it; a minute counts as down when the majority
-            of vantage points fail. Targets per calendar month: 99.97 % for the API, auth and the database endpoint; 99.9 % for the
-            dashboard, storage and realtime. Announced maintenance is excluded; deploys are not. Each month is recorded when it
-            ends and stays here.
+            Measured every 30 seconds from inside the platform&apos;s network, not from the public internet; a minute
+            counts as down when the majority of vantage points fail. Targets per calendar month: 99.97 % for the API,
+            auth and the database endpoint; 99.9 % for the dashboard, storage and realtime. Announced maintenance is
+            excluded; deploys are not. Each month is recorded when it ends and stays here.
           </p>
           <p>
-            Something wrong that this page does not show?{" "}
-            <a className="underline underline-offset-2 hover:text-foreground" href={`mailto:${SUPPORT_EMAIL}`}>
-              Report a problem
-            </a>
-            .
+            Something wrong that this page does not show? <Link href={`mailto:${SUPPORT_EMAIL}`}>Report a problem</Link>.
           </p>
         </footer>
-      </main>
-    </div>
+      </Container>
+    </SiteShell>
   );
 }

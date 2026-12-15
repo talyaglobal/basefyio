@@ -220,7 +220,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     body: [
       "The schema is the blueprint of your data. It includes tables and columns, data types, primary and foreign keys, indexes, and constraints that enforce integrity.",
       "A well-designed relational schema models real relationships with foreign keys, preventing inconsistent data at the source instead of relying on application code.",
-      "With auto-generated REST API tooling, the schema also becomes the API surface — adding a table instantly exposes a corresponding endpoint.",
+      "With auto-generated REST API tooling, the schema also becomes the API surface — adding a table exposes a corresponding endpoint.",
     ],
     related: ["database-index", "crud", "rest-api", "database-migration"],
   },

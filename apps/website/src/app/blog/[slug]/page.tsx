@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Mdx } from "@/components/mdx";
+import { Block, IndexList, PageHeader } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { articleSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getAllPosts, getAllSlugs, getPostBySlug } from "@/lib/content/blog";
+import { Container } from "@/ui/container";
+import { Link } from "@/ui/link";
+import { Prose } from "@/ui/prose";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -69,7 +71,7 @@ export default async function BlogPostPage(props: Params) {
         })}
       />
 
-      <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <Container as="article" className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },
@@ -78,71 +80,43 @@ export default async function BlogPostPage(props: Params) {
           ]}
         />
 
-        <header className="mb-10">
-          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <time dateTime={post.date}>{formatDate(post.date)}</time>
-            <span aria-hidden>·</span>
-            <span>{post.readingTime} min read</span>
-            <span aria-hidden>·</span>
-            <span>{post.author}</span>
-          </div>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight">
-            {post.title}
-          </h1>
-          <p className="mt-4 text-lg text-muted-foreground">
-            {post.description}
-          </p>
-          {post.tags.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {post.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
-        </header>
+        <PageHeader
+          title={post.title}
+          lead={post.description}
+          meta={
+            <>
+              <time dateTime={post.date}>{formatDate(post.date)}</time>
+              <span aria-hidden="true"> · </span>
+              {post.readingTime} min read
+              <span aria-hidden="true"> · </span>
+              {post.author}
+              {post.tags.length > 0 ? (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  Tags: {post.tags.join(", ")}
+                </>
+              ) : null}
+            </>
+          }
+        />
 
-        <div className="prose prose-neutral max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-a:text-primary prose-pre:bg-muted prose-pre:text-foreground">
+        <Prose size="lg" className="[&_:is(h2,h3)]:scroll-mt-24">
           <Mdx source={post.content} />
-        </div>
+        </Prose>
 
         {related.length > 0 && (
-          <section className="mt-16 border-t border-border pt-8">
-            <h2 className="mb-4 text-xl font-semibold tracking-tight">
-              Keep reading
-            </h2>
-            <ul className="space-y-3">
-              {related.map((r) => (
-                <li key={r.slug}>
-                  <Link
-                    href={`/blog/${r.slug}`}
-                    className="font-medium text-primary transition-colors hover:underline"
-                  >
-                    {r.title}
-                  </Link>
-                  <p className="text-sm text-muted-foreground">
-                    {r.description}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Block title="Keep reading">
+            <IndexList
+              headingLevel={3}
+              items={related.map((r) => ({ href: `/blog/${r.slug}`, title: r.title, description: r.description }))}
+            />
+          </Block>
         )}
 
-        <footer className="mt-12 border-t border-border pt-8">
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to blog
-          </Link>
-        </footer>
-      </article>
+        <div className="mt-10 border-t border-border pt-6">
+          <Link href="/blog">Back to the blog</Link>
+        </div>
+      </Container>
     </SiteShell>
   );
 }

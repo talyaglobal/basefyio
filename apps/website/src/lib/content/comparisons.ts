@@ -14,6 +14,12 @@ export type ComparisonRow = {
   competitorSource?: string;
 };
 
+/**
+ * "Last reviewed" date shown under the comparison tables of entries without their own
+ * `lastUpdated`: the date this file last changed in git (2026-11-26), not a new review.
+ */
+export const COMPARISONS_FILE_REVIEWED = "2026-11-26";
+
 export type SourceLink = { label: string; url: string };
 
 export type Comparison = {
@@ -48,11 +54,11 @@ const BASE_COMPARISONS: Comparison[] = [
     intro:
       "Both basefyio and Supabase give you a database with an auto-generated REST API, authentication, and storage. The differences come down to isolation, self-hosting, and how the platform is operated.",
     positioning:
-      "basefyio provisions a dedicated database and an isolated auth realm per project, and is built to be self-hosted with Docker Compose from day one. If you want true single-tenant isolation and full control of where your data runs, that's the core distinction.",
+      "basefyio provisions its own database and an isolated auth realm per project, and is built to be self-hosted with Docker Compose from day one. If you want true single-tenant isolation and full control of where your data runs, that's the core distinction.",
     rows: [
       {
         feature: "Database model",
-        basefyio: "Dedicated database per project",
+        basefyio: "Its own database per project",
         competitor: "Shared database (schema-based isolation)",
       },
       {
@@ -67,7 +73,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Authentication",
-        basefyio: "Dedicated auth realm per project (OAuth + email)",
+        basefyio: "Its own auth realm per project (OAuth + email)",
         competitor: "GoTrue (email, OAuth, magic links)",
       },
       {
@@ -87,11 +93,6 @@ const BASE_COMPARISONS: Comparison[] = [
       },
     ],
     faqs: [
-      {
-        question: "Is basefyio a Supabase alternative?",
-        answer:
-          "Yes. basefyio offers the same core building blocks — a dedicated database, an auto-generated REST API, authentication, and object storage — with per-project isolation and a self-hosting-first design.",
-      },
       {
         question: "Can I migrate from Supabase to basefyio?",
         answer:
@@ -153,11 +154,6 @@ const BASE_COMPARISONS: Comparison[] = [
     ],
     faqs: [
       {
-        question: "Is basefyio a good Firebase alternative?",
-        answer:
-          "For relational data and apps that benefit from SQL, yes. basefyio gives you a dedicated database with auth, storage, and a REST API. If you need NoSQL documents and best-in-class realtime above all, Firebase may fit better.",
-      },
-      {
         question: "Can I do complex queries in basefyio that I can't in Firebase?",
         answer:
           "Yes. basefyio supports joins, aggregations, window functions, and transactions on the server, which document databases like Firestore handle awkwardly or not at all.",
@@ -194,7 +190,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Authentication",
-        basefyio: "Built in (dedicated realm per project)",
+        basefyio: "Built in (its own realm per project)",
         competitor: "Managed authentication, listed in its documentation",
         competitorSource: "https://neon.com/docs",
       },
@@ -221,7 +217,7 @@ const BASE_COMPARISONS: Comparison[] = [
       {
         question: "How does basefyio compare to Neon?",
         answer:
-          "They overlap more than they used to: Neon's documentation now lists managed auth, a data API and storage beside its database. The main differences are that basefyio is self-hostable and gives every project a dedicated database and authentication realm, while Neon is a managed service built around branching and scale-to-zero.",
+          "They overlap more than they used to: Neon's documentation now lists managed auth, a data API and storage beside its database. The main differences are that basefyio is self-hostable and gives every project its own database and authentication realm, while Neon is a managed service built around branching and scale-to-zero.",
       },
       {
         question: "Does basefyio support database branching like Neon?",
@@ -258,7 +254,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Authentication",
-        basefyio: "Dedicated auth realm per project",
+        basefyio: "Its own auth realm per project",
         competitor: "Built-in auth + OAuth providers",
       },
       {
@@ -274,11 +270,6 @@ const BASE_COMPARISONS: Comparison[] = [
     ],
     faqs: [
       {
-        question: "Is basefyio an Appwrite alternative?",
-        answer:
-          "Yes. Both are open, self-hostable backends with auth, storage, and databases. The deciding factor is usually whether you want direct SQL access (basefyio) or Appwrite's collections model and SDK ecosystem.",
-      },
-      {
         question: "Can I use raw SQL with basefyio but not Appwrite?",
         answer:
           "basefyio exposes a standard SQL database, so you write SQL directly and use features like joins, transactions, and row-level security. Appwrite works through its own database API rather than raw SQL.",
@@ -290,15 +281,15 @@ const BASE_COMPARISONS: Comparison[] = [
     competitor: "PocketBase",
     title: "basefyio vs. PocketBase: Full Platform or Single-File SQLite?",
     description:
-      "Compare basefyio and PocketBase: PocketBase is a single Go binary on SQLite; basefyio is a full backend with a dedicated database per project. Pick the right scale.",
+      "Compare basefyio and PocketBase: PocketBase is a single Go binary on SQLite; basefyio is a full backend with its own database per project. Pick the right scale.",
     intro:
-      "PocketBase is a small open source backend on an embedded SQLite database, with auth, realtime and an admin dashboard in one executable. basefyio runs a dedicated database per project and is built for teams that want separate, isolated projects and a hosted or self-hosted platform.",
+      "PocketBase is a small open source backend on an embedded SQLite database, with auth, realtime and an admin dashboard in one executable. basefyio runs its own database per project and is built for teams that want separate, isolated projects and a hosted or self-hosted platform.",
     positioning:
       "PocketBase is a good fit for a quick prototype or a small app you want to run from one file; its own documentation notes that it is not yet recommended for production-critical applications. basefyio gives each project its own database and authentication realm, which suits several projects or teams that need isolation.",
     rows: [
       {
         feature: "Database",
-        basefyio: "Dedicated database (per-project)",
+        basefyio: "Its own database per project",
         // CHECKED 2026-11-26: docs: embedded database (SQLite) with realtime subscriptions.
         competitor: "SQLite (embedded)",
         competitorSource: "https://pocketbase.io/docs/",
@@ -311,13 +302,13 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Concurrency / scale",
-        basefyio: "Dedicated database per project, with connection pooling",
+        basefyio: "Its own database per project, with connection pooling",
         competitor: "Its docs say it is not yet recommended for production-critical applications",
         competitorSource: "https://pocketbase.io/docs/",
       },
       {
         feature: "Auth",
-        basefyio: "Dedicated auth realm per project",
+        basefyio: "Its own auth realm per project",
         competitor: "Built-in auth",
       },
       {
@@ -335,12 +326,12 @@ const BASE_COMPARISONS: Comparison[] = [
       {
         question: "How does basefyio compare to PocketBase?",
         answer:
-          "PocketBase is a small open source backend on an embedded SQLite database, run from one executable. basefyio gives each project a dedicated database and authentication realm and can be self-hosted or used as a hosted service. PocketBase's own documentation says it is not yet recommended for production-critical applications.",
+          "PocketBase is a small open source backend on an embedded SQLite database, run from one executable. basefyio gives each project its own database and authentication realm and can be self-hosted or used as a hosted service. PocketBase's own documentation says it is not yet recommended for production-critical applications.",
       },
       {
         question: "When is PocketBase the better choice?",
         answer:
-          "For a prototype or a small app you want to run from one file, with auth, realtime and an admin dashboard included. Choose basefyio when you need several isolated projects, a dedicated SQL database per project, or a platform with a dashboard and SQL editor.",
+          "For a prototype or a small app you want to run from one file, with auth, realtime and an admin dashboard included. Choose basefyio when you need several isolated projects, its own SQL database per project, or a platform with a dashboard and SQL editor.",
       },
     ],
   },
@@ -364,13 +355,13 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Database",
-        basefyio: "Dedicated database, per-project",
+        basefyio: "Its own database per project",
         competitor: "Dedicated database instance per project",
         competitorSource: "https://docs.nhost.io/products/database",
       },
       {
         feature: "Authentication",
-        basefyio: "Dedicated auth realm per project",
+        basefyio: "Its own auth realm per project",
         competitor: "Built-in authentication service",
         competitorSource: "https://docs.nhost.io/products/auth",
       },
@@ -415,7 +406,7 @@ const BASE_COMPARISONS: Comparison[] = [
     intro:
       "Render is a cloud platform for deploying web services, workers, and managed databases. basefyio is a backend itself: it provides the database plus auth, storage, and an auto-generated REST API, so you don't write that server code at all.",
     positioning:
-      "With Render you deploy and operate your own backend code next to a managed database. With basefyio the backend already exists — define a table and it's instantly an API with auth and storage. Use Render when you need to run custom services; use basefyio when you want the backend handed to you.",
+      "With Render you deploy and operate your own backend code next to a managed database. With basefyio the backend already exists — define a table and it becomes an API with auth and storage. Use Render when you need to run custom services; use basefyio when you want the backend handed to you.",
     rows: [
       {
         feature: "What it is",
@@ -485,7 +476,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Authentication",
-        basefyio: "Dedicated auth realm per project",
+        basefyio: "Its own auth realm per project",
         competitor: "Amazon Cognito",
         competitorSource: "https://docs.amplify.aws/react/build-a-backend/auth/set-up-auth/",
       },
@@ -555,7 +546,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Authentication",
-        basefyio: "Dedicated auth realm per project",
+        basefyio: "Its own auth realm per project",
         // CHECKED 2026-11-26: Convex Auth is built in; Clerk, WorkOS, Auth0 and custom OIDC are supported too.
         competitor: "Convex Auth built in, plus third-party providers",
         competitorSource: "https://docs.convex.dev/auth/overview",
@@ -594,7 +585,7 @@ const BASE_COMPARISONS: Comparison[] = [
     description:
       "Compare basefyio and Hasura: Hasura generates a GraphQL API over your database; basefyio is a full backend with a REST API plus built-in auth and storage.",
     intro:
-      "Hasura is a GraphQL engine that instantly exposes your database as a GraphQL API with a powerful permission system. basefyio is a complete backend with a REST API plus built-in authentication and storage.",
+      "Hasura is a GraphQL engine that exposes your database as a GraphQL API with a powerful permission system. basefyio is a complete backend with a REST API plus built-in authentication and storage.",
     positioning:
       "If you want GraphQL and a rich permissions layer over an existing database, Hasura is purpose-built for that. If you prefer REST and want auth and storage included as part of one backend — not assembled separately — basefyio fits better.",
     rows: [
@@ -611,7 +602,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Authentication",
-        basefyio: "Built in (dedicated auth realm)",
+        basefyio: "Built in (its own auth realm)",
         // CHECKED 2026-11-26: docs: Hasura is agnostic about authentication (JWT, webhook or no auth); it bundles no auth service.
         competitor: "Bring your own auth (JWT or webhook)",
         competitorSource: "https://hasura.io/docs/3.0/auth/overview/",
@@ -655,9 +646,9 @@ const BASE_COMPARISONS: Comparison[] = [
     description:
       "Compare basefyio and Directus: Directus wraps a SQL database with an admin app and APIs as a headless CMS/data platform; basefyio is an app backend with per-project database, auth, and REST.",
     intro:
-      "Directus is a data platform and headless CMS that layers an admin app and REST/GraphQL APIs over an existing SQL database. basefyio is an application backend that provisions a dedicated database per project with authentication and a REST API.",
+      "Directus is a data platform and headless CMS that layers an admin app and REST/GraphQL APIs over an existing SQL database. basefyio is an application backend that provisions its own database per project with authentication and a REST API.",
     positioning:
-      "Directus shines when you want a polished admin and content studio over a database, often for content and internal data management. basefyio is aimed at application backends: a dedicated database and authentication realm per project, and a REST API for your application to build on.",
+      "Directus shines when you want a polished admin and content studio over a database, often for content and internal data management. basefyio is aimed at application backends: its own database and authentication realm per project, and a REST API for your application to build on.",
     rows: [
       {
         feature: "Primary focus",
@@ -666,7 +657,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Database",
-        basefyio: "Dedicated database, per-project",
+        basefyio: "Its own database per project",
         competitor: "Wraps existing SQL DBs",
       },
       {
@@ -681,7 +672,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Authentication",
-        basefyio: "Dedicated auth realm per project",
+        basefyio: "Its own auth realm per project",
         competitor: "Built-in users & roles",
       },
       {
@@ -696,7 +687,7 @@ const BASE_COMPARISONS: Comparison[] = [
       {
         question: "How does basefyio compare to Directus?",
         answer:
-          "They overlap because both put an API over a SQL database, but their focus differs. Directus is a headless CMS and data studio that you can self-host or use in its cloud; basefyio is an application backend with a dedicated database and authentication realm per project and a REST API.",
+          "They overlap because both put an API over a SQL database, but their focus differs. Directus is a headless CMS and data studio that you can self-host or use in its cloud; basefyio is an application backend with its own database and authentication realm per project and a REST API.",
       },
       {
         question: "Which license does Directus use?",
@@ -736,7 +727,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Authentication",
-        basefyio: "Dedicated auth realm per project",
+        basefyio: "Its own auth realm per project",
         competitor: "Users & permissions plugin",
         competitorSource: "https://docs.strapi.io/cms/features/users-permissions",
       },
@@ -786,7 +777,7 @@ const BASE_COMPARISONS: Comparison[] = [
       },
       {
         feature: "Built-in auth",
-        basefyio: "Yes (dedicated auth realm)",
+        basefyio: "Yes (its own auth realm)",
         competitor: "No end-user auth product in its docs",
         competitorSource: "https://xata.io/docs/llms.txt",
       },
@@ -820,7 +811,7 @@ const BASE_COMPARISONS: Comparison[] = [
       {
         question: "How does basefyio compare to Xata?",
         answer:
-          "Xata is a branch-native Postgres platform with copy-on-write branches. basefyio is a full backend with authentication, storage and a REST API around a dedicated database, and it can be self-hosted. Both offer branching: basefyio's preview branches are disposable projects created from a project's schema.",
+          "Xata is a branch-native Postgres platform with copy-on-write branches. basefyio is a full backend with authentication, storage and a REST API around its own database, and it can be self-hosted. Both offer branching: basefyio's preview branches are disposable projects created from a project's schema.",
       },
       {
         question: "Does basefyio have search?",
