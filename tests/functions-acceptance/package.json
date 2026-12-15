@@ -1,0 +1,17 @@
+{
+  "name": "functions-acceptance",
+  "private": true,
+  "type": "module",
+  "description": "Acceptance suite for basefyio Functions (roadmap Stage 11): deploys the scenario functions through the real HTTP API and calls them through /functions/v1.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node run.mjs",
+    "test:safe": "node run.mjs --safe",
+    "test:ci": "node run.mjs --safe --json results/latest.json --fail-on-red",
+    "latency": "node latency.mjs",
+    "load": "node load.mjs",
+    "drill": "node drill.mjs",
+    "packages": "node packages.mjs",
+    "lint": "node --check run.mjs && node --check latency.mjs && node --check load.mjs && node --check drill.mjs && node --check packages.mjs"
+  }
+}
