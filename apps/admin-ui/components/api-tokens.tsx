@@ -1,6 +1,7 @@
 'use client';
 
 import { useLiveArea } from '@/lib/use-live-refresh';
+import { PageHeader } from '@/components/ui/page-header';
 import { getAccessToken, parseJwt } from '@/lib/auth';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -132,22 +133,17 @@ export function ApiTokens() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-display text-foreground">
-            <KeyRound className="h-5 w-5 text-primary" /> API Tokens
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Scoped tokens for your agents and scripts to drive your account and projects over the API.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+    <div className="space-y-6">
+      <PageHeader
+        icon={<KeyRound />}
+        title="API Tokens"
+        description="Scoped tokens for your agents and scripts to drive your account and projects over the API."
+        actions={
           <Button onClick={() => router.push('/dashboard/account/api-tokens/new')} data-tour="api-tokens-create">
             <Plus className="mr-1 h-4 w-4" /> Create Token
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Toolbar: search + status filter chips */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useLiveArea } from '@/lib/use-live-refresh';
+import { PageHeader } from '@/components/ui/page-header';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -140,20 +141,16 @@ export function ProjectFlows({ projectId }: { projectId: string }) {
   }, [load, projectId]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-display text-foreground">
-            <Workflow className="h-5 w-5 text-primary" /> Flows
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Automate work with triggers and actions. A flow runs its actions in order when triggered.
-          </p>
-        </div>
-        <Button onClick={() => setEditing('new')} data-tour="project-flows-new">
-          <Plus className="mr-1 h-4 w-4" /> New flow
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Flows"
+        description="Automate work with triggers and actions. A flow runs its actions in order when triggered."
+        actions={
+          <Button onClick={() => setEditing('new')} data-tour="project-flows-new">
+            <Plus className="mr-1 h-4 w-4" /> New flow
+          </Button>
+        }
+      />
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

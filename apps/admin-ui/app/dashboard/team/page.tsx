@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { integrationErrorMessage } from '@/lib/oauth-errors';
+import { PageHeader } from '@/components/ui/page-header';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { getDisplayName } from '@/lib/display-name';
@@ -804,7 +805,46 @@ function TeamSettingsContent() {
     : undefined;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-6">
+      <PageHeader
+        title={orgUi ? 'Members & roles' : 'Team Settings'}
+        description={<ActiveTeamNote noun={noun} />}
+        actions={
+          <>
+          <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          {hasPermission('canInviteMembers') && (
+            <div className="flex items-center gap-2">
+              {memberQuota && memberQuota.max !== null && (
+                <span
+                  className={`text-xs tabular-nums ${memberQuota.count >= memberQuota.max ? 'text-warning-text' : 'text-muted-foreground'}`}
+                  title={memberQuota.plan ? `${memberQuota.plan} plan member limit` : 'Plan member limit'}
+                >
+                  {memberQuota.count}/{memberQuota.max} members
+                  {memberQuota.count >= memberQuota.max && (
+                    <>
+                      {' '}
+                      <a href="/dashboard/billing" className="underline">Upgrade</a>
+                    </>
+                  )}
+                </span>
+              )}
+              <Button
+                onClick={() => setDialogOpen(true)}
+                disabled={!!memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max}
+                title={memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max ? 'Member limit reached: upgrade the plan to invite more people' : undefined}
+                data-tour="team-invite"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Invite
+              </Button>
+            </div>
+          )}
+          </>
+        }
+      />
+
       {/* Incoming invites */}
       {myInvites.length > 0 && (
         <div className="rounded-lg border border-info-border bg-info-subtle p-4" data-tour="team-my-invites">
@@ -862,45 +902,6 @@ function TeamSettingsContent() {
           </div>
         </div>
       )}
-
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-display text-foreground">{orgUi ? 'Members & roles' : 'Team Settings'}</h1>
-          <ActiveTeamNote noun={noun} />
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          {hasPermission('canInviteMembers') && (
-            <div className="flex items-center gap-2">
-              {memberQuota && memberQuota.max !== null && (
-                <span
-                  className={`text-xs tabular-nums ${memberQuota.count >= memberQuota.max ? 'text-warning-text' : 'text-muted-foreground'}`}
-                  title={memberQuota.plan ? `${memberQuota.plan} plan member limit` : 'Plan member limit'}
-                >
-                  {memberQuota.count}/{memberQuota.max} members
-                  {memberQuota.count >= memberQuota.max && (
-                    <>
-                      {' '}
-                      <a href="/dashboard/billing" className="underline">Upgrade</a>
-                    </>
-                  )}
-                </span>
-              )}
-              <Button
-                onClick={() => setDialogOpen(true)}
-                disabled={!!memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max}
-                title={memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max ? 'Member limit reached: upgrade the plan to invite more people' : undefined}
-                data-tour="team-invite"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Invite
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
 
       {/* Team Name — owner or users with canRenameTeam */}
       {hasPermission('canRenameTeam') && (

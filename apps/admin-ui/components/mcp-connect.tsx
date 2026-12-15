@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { Bot, Check, Copy, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import type { CreatedApiToken } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { McpSetupBlocks, MCP_READ_ONLY_SCOPES, MCP_TOKEN_ENV, MCP_TOOL_SCOPES, mcpServerUrl } from '@/components/mcp-setup';
@@ -55,16 +56,12 @@ export function McpConnect() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-display text-foreground">
-          <Bot className="h-5 w-5 text-primary" /> MCP
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Let an AI agent (Claude Code, Cursor and others) work with your basefyio projects. Create a token, then paste
-          the prompt into your agent.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        icon={<Bot />}
+        title="MCP"
+        description="Let an AI agent (Claude Code, Cursor and others) work with your basefyio projects. Create a token, then paste the prompt into your agent."
+      />
 
       <div className="space-y-3 rounded-md border bg-card p-4" data-tour="mcp-create">
         <p className="text-sm font-semibold">1. Create an agent token</p>

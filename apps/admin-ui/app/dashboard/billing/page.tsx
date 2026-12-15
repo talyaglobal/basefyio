@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { CreditCard, Check, AlertTriangle, Building2, Circle, Gauge, Gem, GraduationCap, Receipt, Rocket, XCircle } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
+import { PageHeader } from '@/components/ui/page-header';
 // `/pure` does not inject the third-party script on import; it loads only when
 // loadStripe() is called, which happens the first time the card form opens (#151).
 import { loadStripe } from '@stripe/stripe-js/pure';
@@ -970,11 +971,10 @@ function OrganizationBillingPage() {
   const canManage = subscription?.canManage !== false;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-display text-foreground">Billing</h1>
-        <p className="text-muted-foreground mt-1">Manage your subscription, usage, and invoices</p>
+        <PageHeader title="Billing" description="Manage your subscription, usage, and invoices" />
         {!canManage && (
           <p className="mt-2 text-sm text-warning-text">
             You can view billing for this team. Only the team owner can change payment or billing settings.

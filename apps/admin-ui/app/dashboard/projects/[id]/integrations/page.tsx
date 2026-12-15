@@ -1,6 +1,7 @@
 'use client';
 
 import { useLiveArea } from '@/lib/use-live-refresh';
+import { PageHeader } from '@/components/ui/page-header';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -1482,12 +1483,7 @@ export default function IntegrationsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-display text-foreground">Integrations</h1>
-        <p className="mt-1 text-muted-foreground">
-          Connect your project to external services.
-        </p>
-      </div>
+      <PageHeader title="Integrations" description="Connect your project to external services." />
 
       {/* Team integration status banner */}
       {!loadingTeam && activeTeamId && (

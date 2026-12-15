@@ -127,7 +127,7 @@ export default function SeoManagerPage() {
       <div className="flex items-start gap-2">
         <Search className="mt-0.5 h-5 w-5 text-muted-foreground" />
         <div>
-          <h1 className="text-base font-semibold">SEO Manager</h1>
+          <h1 className="font-display text-title-lg tracking-normal">SEO Manager</h1>
           <p className="text-sm text-muted-foreground">
             Audits the live site the way a crawler sees it — no Search Console or paid research
             account required. For click and impression data, see{' '}

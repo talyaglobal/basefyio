@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { Radio } from 'lucide-react';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 interface RealtimeSettingsCardProps {
@@ -84,10 +83,6 @@ export function RealtimeSettingsCard({ projectId }: RealtimeSettingsCardProps) {
 
   return (
     <section className="space-y-3 rounded-md border bg-card p-6">
-      <div className="flex items-center gap-2">
-        <Radio className="h-5 w-5 text-primary" />
-        <h2 className="text-lg font-semibold">Realtime</h2>
-      </div>
       <p className="text-sm text-muted-foreground" data-tour="project-realtime-what-is-sent">
         Enabled tables and collections broadcast INSERT / UPDATE / DELETE events to connected
         clients via{' '}

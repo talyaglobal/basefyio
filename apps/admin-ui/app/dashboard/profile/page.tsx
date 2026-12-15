@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import { useDashboard } from '@/app/dashboard/layout';
 import { useNotifications } from '@/lib/notifications-context';
 import type { UserProfile } from '@/lib/types';
@@ -244,16 +245,8 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="text-display text-foreground">Profile Settings</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your account settings and preferences
-          </p>
-        </div>
-      </div>
+    <div className="space-y-8">
+      <PageHeader title="Profile Settings" description="Manage your account settings and preferences" />
 
       {/* Profile Information */}
       <div className="rounded-lg border bg-card p-6 space-y-6">

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import type { ConnectionSecrets, ConnectionStrings } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -724,7 +725,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
 
   return (
     <div className="space-y-8">
-      <h1 className="text-display text-foreground">Connection</h1>
+      <PageHeader title="Connection" />
       <div className="inline-flex rounded-lg border bg-muted/40 p-1" data-tour="project-connect-tabs">
         <button
           type="button"

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isSheetFileName, SHEET_FILE_ERROR, splitSheet } from '@/lib/sheet-header';
+import { PageHeader } from '@/components/ui/page-header';
 import * as XLSX from 'xlsx';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -193,33 +194,30 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-display text-foreground">
-            <FileSpreadsheet className="h-5 w-5 text-muted-foreground" /> Sheet to App
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Upload an Excel/CSV file and turn it into real database tables for a project.
-          </p>
-        </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          className="hidden"
-          onChange={onFile}
-        />
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={downloadTemplate} data-tour="blueprints-template">
-            <Download className="mr-1 h-4 w-4" /> Starter template
-          </Button>
-          <Button onClick={() => fileRef.current?.click()} disabled={analyzing || !teamId} data-tour="blueprints-new">
-            <Upload className="mr-1 h-4 w-4" />
-            New from Excel
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        className="hidden"
+        onChange={onFile}
+      />
+      <PageHeader
+        icon={<FileSpreadsheet />}
+        title="Sheet to App"
+        description="Upload an Excel/CSV file and turn it into real database tables for a project."
+        actions={
+          <>
+            <Button variant="outline" onClick={downloadTemplate} data-tour="blueprints-template">
+              <Download className="mr-1 h-4 w-4" /> Starter template
+            </Button>
+            <Button onClick={() => fileRef.current?.click()} disabled={analyzing || !teamId} data-tour="blueprints-new">
+              <Upload className="mr-1 h-4 w-4" />
+              New from Excel
+            </Button>
+          </>
+        }
+      />
 
       {pending && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
@@ -498,37 +496,36 @@ export function BlueprintDetailView({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <button onClick={onBack} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Back
-      </button>
-
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-display text-foreground">{bp.name}</h1>
-          <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+    <div className="space-y-6">
+      <input
+        ref={resyncRef}
+        type="file"
+        accept=".xlsx,.xls,.csv"
+        className="hidden"
+        onChange={onResync}
+      />
+      <PageHeader
+        breadcrumb={[{ label: 'Sheet to App', href: '/dashboard/blueprints' }, { label: bp.name }]}
+        title={bp.name}
+        description={
+          <span className="flex items-center gap-2">
             <span className={`rounded px-2 py-0.5 text-xs font-medium ${statusVariant(bp.status)}`}>
               {bp.status}
             </span>
             <span>{bp.domain ?? 'generic'}</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            ref={resyncRef}
-            type="file"
-            accept=".xlsx,.xls,.csv"
-            className="hidden"
-            onChange={onResync}
-          />
-          <Button variant="outline" size="sm" onClick={() => resyncRef.current?.click()} disabled={busy} data-tour="blueprint-detail-sync">
-            <Upload className="mr-1 h-3.5 w-3.5" /> Sync from Excel
-          </Button>
-          <Button aria-label="Delete blueprint" variant="ghost" size="sm" onClick={remove}>
-            <Trash2 className="h-4 w-4 text-danger-text" />
-          </Button>
-        </div>
-      </div>
+          </span>
+        }
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={() => resyncRef.current?.click()} disabled={busy} data-tour="blueprint-detail-sync">
+              <Upload className="mr-1 h-3.5 w-3.5" /> Sync from Excel
+            </Button>
+            <Button aria-label="Delete blueprint" variant="ghost" size="sm" onClick={remove}>
+              <Trash2 className="h-4 w-4 text-danger-text" />
+            </Button>
+          </>
+        }
+      />
 
       {/* Tables */}
       <div className="space-y-3">

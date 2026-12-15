@@ -7,6 +7,7 @@
  */
 
 import { useLiveArea } from '@/lib/use-live-refresh';
+import { PageHeader } from '@/components/ui/page-header';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
@@ -189,9 +190,10 @@ function DatabasePageInner() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-display text-foreground">Database</h1>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Database"
+        actions={
+        <>
           {tab !== 'policies' && tab !== 'roles' && (
             <Button aria-label="Refresh" variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => load(tab)}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -208,8 +210,9 @@ function DatabasePageInner() {
               New {TAB_SINGULAR[tab]}
             </Button>
           )}
-        </div>
-      </div>
+        </>
+        }
+      />
 
       <div className="inline-flex max-w-full overflow-x-auto rounded-lg border bg-muted/40 p-1">
         {tabBtn({ t: 'schemas', label: 'Schemas', tourAnchor: 'project-database-tab-schemas' })}

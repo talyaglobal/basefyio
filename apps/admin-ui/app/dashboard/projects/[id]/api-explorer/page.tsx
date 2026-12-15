@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import type { TableInfo, ColumnInfo, ConnectionStrings } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -301,12 +302,10 @@ export default function ApiExplorerPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-display text-foreground">REST API Explorer</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Interactive reference for your project&apos;s REST endpoints. Select a table, copy the commands and paste into your code.
-        </p>
-      </div>
+      <PageHeader
+        title="REST API Explorer"
+        description={<>Interactive reference for your project&apos;s REST endpoints. Select a table, copy the commands and paste into your code.</>}
+      />
 
       {/* Table selector + base URL */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center">

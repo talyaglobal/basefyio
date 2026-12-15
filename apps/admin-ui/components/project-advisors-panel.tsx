@@ -16,6 +16,7 @@ import {
 } from '@/lib/advisors';
 import { useProject } from '@/contexts/project-context';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -262,27 +263,28 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
   }, [load, isNoSql]);
 
   return (
-    <section className="space-y-4 rounded-md border bg-card p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-base font-semibold">
-            <Lightbulb className="h-4 w-4" /> Advisors
-          </h2>
-          <p className="text-xs text-muted-foreground">
+    <>
+    <PageHeader
+      title="Advisors"
+      description={
+        <>
+          <p>
             Checks your database schema for security and performance problems. The scan only reads the catalog; each
             finding comes with SQL you can review and run yourself in the SQL editor.
           </p>
-          {report && (
-            <p className="mt-1 text-xs text-muted-foreground">Last scanned {formatDateTime(report.generatedAt)}</p>
-          )}
-        </div>
-        {!isNoSql && (
+          {report && <p className="mt-1 text-caption font-normal">Last scanned {formatDateTime(report.generatedAt)}</p>}
+        </>
+      }
+      actions={
+        !isNoSql && (
           <Button size="sm" variant="outline" onClick={() => load(true)} disabled={loading || refreshing}>
             {refreshing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
             Refresh
           </Button>
-        )}
-      </div>
+        )
+      }
+    />
+    <section className="space-y-4 rounded-md border bg-card p-4 sm:p-6" aria-label="Advisor findings">
 
       {isNoSql ? (
         <p className="rounded-lg border p-4 text-sm text-muted-foreground">
@@ -346,5 +348,6 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
         </p>
       )}
     </section>
+    </>
   );
 }

@@ -466,7 +466,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         <div className="flex items-center gap-1.5">
                           <p className="truncate font-medium">{team.name}</p>
                           {team.role === 'OWNER' && (
-                            <span className="text-xs font-medium text-gold-text shrink-0 border border-gold-border bg-gold-subtle px-1 rounded-xs">Owner</span>
+                            <span className="text-xs font-medium text-muted-foreground shrink-0 border border-border px-1 rounded-xs">Owner</span>
                           )}
                           {orgUi && customerPlanLabel(team.plan, profile?.role === 'ROOT') && (
                             <span className="text-xs font-medium text-brand-text shrink-0 border border-brand-border bg-brand-subtle px-1 rounded-xs">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</span>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import { useDashboard, useViewTeam } from '../layout';
 import { OrganizationChooser } from '@/components/organization-chooser';
 import { showsAllOrganizations } from '@/lib/billing-summary';
@@ -72,10 +73,7 @@ export default function UsagePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Usage</h1>
-        <p className="mt-1 text-muted-foreground">Current use of your plan&apos;s limits</p>
-      </div>
+      <PageHeader title="Usage" description={<>Current use of your plan&apos;s limits</>} />
       {usage && plan ? (
         <div data-tour="usage-meters" className="rounded-md border bg-card p-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

@@ -9,6 +9,7 @@ import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import { getAccessToken } from '@/lib/auth';
 import type { StorageBucket, StorageObject, StoragePolicyMode, UploadProgress } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -207,24 +208,22 @@ function BucketList({
 
   return (
     <div className="w-full min-w-0 space-y-4" data-tour={loading ? undefined : 'project-storage-root'}>
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Storage</h2>
-          <p className="text-sm text-muted-foreground">
-            Manage file buckets for this project
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-          <Button size="sm" onClick={() => setCreating(true)} data-tour="project-storage-new-bucket">
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
-            New bucket
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Storage"
+        description="Manage file buckets for this project"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+              <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+            <Button size="sm" onClick={() => setCreating(true)} data-tour="project-storage-new-bucket">
+              <Plus className="mr-1.5 h-3.5 w-3.5" />
+              New bucket
+            </Button>
+          </>
+        }
+      />
 
       {creating && (
         <div className="space-y-3 rounded-md border bg-muted/30 p-4">
@@ -413,7 +412,7 @@ function BucketDetail({
             Buckets
           </Button>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold">{bucketName}</h2>
+            <h2 className="font-display text-title-lg tracking-normal">{bucketName}</h2>
             {bucketInfo && (
               bucketInfo.public ? (
                 <Badge variant="secondary" className="gap-1 text-xs">

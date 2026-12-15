@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import type { ApiTokenScopeGroup, CreatedApiToken } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -150,19 +151,14 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-display text-foreground">
-            <KeyRound className="h-5 w-5 text-primary" /> {isEdit ? 'Edit API token' : 'Create API token'}
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {isEdit
-              ? 'Change the name, permissions or expiry. The token secret stays the same.'
-              : 'Turn on only the permissions this token needs.'}
-          </p>
-        </div>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <PageHeader
+        breadcrumb={[{ label: 'API Tokens', href: '/dashboard/account/api-tokens' }, { label: isEdit ? 'Edit API token' : 'Create API token' }]}
+        title={isEdit ? 'Edit API token' : 'Create API token'}
+        description={isEdit
+          ? 'Change the name, permissions or expiry. The token secret stays the same.'
+          : 'Turn on only the permissions this token needs.'}
+      />
 
       <div className="space-y-1.5">
         <Label htmlFor="token-name">Token name</Label>
@@ -340,11 +336,8 @@ function SecretReveal({ token, onDone }: { token: CreatedApiToken; onDone: () =>
     setTimeout(() => setCopied(false), 1500);
   };
   return (
-    <div className="mx-auto max-w-2xl space-y-5 p-6">
-      <div className="flex items-center gap-2">
-        <ShieldCheck className="h-6 w-6 text-success-text" />
-        <h1 className="text-display text-foreground">Token created</h1>
-      </div>
+    <div className="max-w-3xl space-y-5">
+      <PageHeader icon={<ShieldCheck className="text-success-text" />} title="Token created" />
       <div className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text">
         This is the only time the token is shown. Copy and store it securely — you won&apos;t be
         able to see it again.

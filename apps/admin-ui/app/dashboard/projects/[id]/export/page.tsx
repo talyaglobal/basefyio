@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowLeft, Download, Loader2, Minimize2, PackageCheck, Play, Trash2 } from 'lucide-react';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { PageHeader } from '@/components/ui/page-header';
 import { api, REQUEST_TIMED_OUT_MESSAGE } from '@/lib/api';
 import { useProject } from '@/contexts/project-context';
 import { useLiveProjectRefresh, useLiveArea } from '@/lib/use-live-refresh';
@@ -356,15 +357,11 @@ export default function ProjectExportPage() {
   }, [activeExports, id, setModalShowingExport, setOnReopenModal]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-display text-foreground">Backup & Export</h1>
-          <p className="text-sm text-muted-foreground">
-            Download a full backup package including database, auth, storage, and config.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Backup & Export"
+        description="Download a full backup package including database, auth, storage, and config."
+      />
 
       <ProjectPitrPanel projectId={id} />
 

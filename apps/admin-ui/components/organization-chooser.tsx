@@ -34,8 +34,9 @@ export function useOrganizationChoice(): OrganizationChoice {
   return organizationChoice({ viewTeamId, organizationCount: teams.length, action });
 }
 
-const ROLE: Record<Team['role'], { label: string; variant: 'gold' | 'info' | 'neutral' }> = {
-  OWNER: { label: 'Owner', variant: 'gold' },
+// Gold is kept for the Feedback label alone; roles use the brand and neutral tones.
+const ROLE: Record<Team['role'], { label: string; variant: 'brand' | 'info' | 'neutral' }> = {
+  OWNER: { label: 'Owner', variant: 'brand' },
   ADMIN: { label: 'Admin', variant: 'info' },
   MEMBER: { label: 'Member', variant: 'neutral' },
 };
@@ -80,7 +81,7 @@ export function OrganizationChooser({ section }: { section: 'organization' | 'bi
       <div className="flex items-start gap-4">
         <IconTile icon={section === 'usage' ? Gauge : isBilling ? CreditCard : Building2} tone="brand" size="lg" />
         <div className="min-w-0 space-y-1">
-          <h1 className="text-display text-foreground">{orgUi ? 'Choose an organization' : 'Choose a team'}</h1>
+          <h1 className="font-display text-title-lg tracking-normal text-foreground">{orgUi ? 'Choose an organization' : 'Choose a team'}</h1>
           <p className="max-w-2xl text-body text-muted-foreground">
             {section === 'usage'
               ? `Usage is measured per ${lower}. Pick the one whose usage you want to see.`

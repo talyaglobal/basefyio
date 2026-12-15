@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ChangelogEntry } from '@/lib/changelog';
+import { PageHeader } from '@/components/ui/page-header';
 
 const PAGE_SIZE = 5;
 
@@ -109,10 +110,7 @@ export default function DashboardChangelogPage() {
       <TimelineBackground />
 
       <div className="relative">
-        <h1 className="mb-2 text-display text-foreground">Changelog</h1>
-        <p className="mb-10 text-sm text-muted-foreground">
-          Latest updates, new features, and improvements to basefyio.
-        </p>
+        <PageHeader className="mb-10" title="Changelog" description="Latest updates, new features, and improvements to basefyio." />
 
         {loading ? (
           <div className="flex justify-center py-20">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useLiveArea } from '@/lib/use-live-refresh';
+import { PageHeader } from '@/components/ui/page-header';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { MoveToTrashDialog, TRASH_RETENTION_HOURS } from '@/components/move-to-trash-dialog';
 import { useCallback, useEffect, useState } from 'react';
@@ -167,17 +168,11 @@ export function ProjectSettingsView() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-display text-foreground">Project settings</h1>
-          <p className="text-sm text-muted-foreground">
-            Everything about this project — details, organization, data limits, the team it
-            belongs to, and its lifecycle. Connection strings and API keys stay on the
-            Connection page.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="Project settings"
+        description="Everything about this project — details, organization, data limits, the team it belongs to, and its lifecycle. Connection strings and API keys stay on the Connection page."
+      />
 
       <form onSubmit={handleSave} className="space-y-8">
         <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-general">

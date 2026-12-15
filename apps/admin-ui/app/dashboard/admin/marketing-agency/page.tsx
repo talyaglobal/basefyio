@@ -299,7 +299,7 @@ export default function MarketingAgencyPage() {
       <div className="flex items-start gap-2">
         <Megaphone className="mt-0.5 h-5 w-5 text-muted-foreground" />
         <div>
-          <h1 className="text-base font-semibold">Marketing Agency</h1>
+          <h1 className="font-display text-title-lg tracking-normal">Marketing Agency</h1>
           <p className="text-sm text-muted-foreground">
             A brief goes in, Claude writes the post, fal.ai renders the image and the video,
             ElevenLabs voices the script, and Pubbler distributes it. Every step is reviewed before

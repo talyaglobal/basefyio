@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { SqlEditor } from '@/components/sql-editor';
+import { PageHeader } from '@/components/ui/page-header';
 import { QueryEditor } from '@/components/query-editor';
 import { useProject } from '@/contexts/project-context';
 
@@ -37,7 +38,7 @@ export default function SqlPage() {
   if (!isNoSql) {
     return (
       <div className="flex h-full min-h-0 flex-col gap-3">
-        <h1 className="shrink-0 text-display text-foreground">SQL Editor</h1>
+        <PageHeader className="shrink-0" title="SQL Editor" />
         <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3" data-tour="project-sql-card">
           <SqlEditor projectId={id} />
         </div>
@@ -62,18 +63,21 @@ export default function SqlPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <div className="flex shrink-0 items-center justify-between gap-3">
-        <h1 className="text-display text-foreground">Query</h1>
-        <div
-          className="flex items-center gap-0.5 rounded-md border bg-muted/30 p-0.5"
-          role="radiogroup"
-          aria-label="Query mode"
-          data-tour="project-sql-mode"
-        >
-          {segment('js', 'JS Query')}
-          {segment('sql', 'SQL')}
-        </div>
-      </div>
+      <PageHeader
+        className="shrink-0"
+        title="Query"
+        actions={
+          <div
+            className="flex items-center gap-0.5 rounded-md border bg-muted/30 p-0.5"
+            role="radiogroup"
+            aria-label="Query mode"
+            data-tour="project-sql-mode"
+          >
+            {segment('js', 'JS Query')}
+            {segment('sql', 'SQL')}
+          </div>
+        }
+      />
       <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3" data-tour="project-sql-card">
         {mode === 'js' ? <QueryEditor projectId={id} /> : <SqlEditor projectId={id} />}
       </div>

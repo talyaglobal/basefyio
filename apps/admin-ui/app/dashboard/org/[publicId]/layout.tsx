@@ -109,7 +109,7 @@ export default function OrganizationLayout({ children }: { children: React.React
   if (missing) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center space-y-4">
-        <h1 className="text-display text-foreground">Organization not found</h1>
+        <h1 className="font-display text-title-lg tracking-normal text-foreground">Organization not found</h1>
         <p className="text-sm text-muted-foreground">
           This link does not point to an organization you belong to. Ask the owner for an invite, or pick one of yours
           from the switcher.
@@ -124,8 +124,8 @@ export default function OrganizationLayout({ children }: { children: React.React
   return (
     <OrganizationContext.Provider value={contextValue}>
       <div className="space-y-6">
-        <header className="flex flex-wrap items-center gap-4" data-tour="org-overview-header">
-          <div className="flex h-12 w-12 items-center justify-center rounded-md text-brand-text shrink-0">
+        <header className="flex items-start gap-3" data-tour="org-overview-header">
+          <div className="flex h-8 w-6 items-center justify-center text-brand-text shrink-0">
             {organization ? (
               <OrganizationKindIcon kind={organization.kind} className="h-6 w-6" />
             ) : (
@@ -133,7 +133,7 @@ export default function OrganizationLayout({ children }: { children: React.React
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-display text-foreground">
+            <h1 className="break-words font-display text-title-lg tracking-normal text-foreground">
               {organization?.name ?? (loading ? 'Loading…' : 'Organization')}
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

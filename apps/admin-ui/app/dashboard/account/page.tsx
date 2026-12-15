@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import Cookies from 'js-cookie';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import { useDashboard } from '@/app/dashboard/layout';
 import { useTourPrefs } from '@/lib/tour-prefs';
 import type { UserProfile } from '@/lib/types';
@@ -346,15 +347,8 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="text-display text-foreground">Account</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your account settings and preferences
-          </p>
-        </div>
-      </div>
+    <div className="space-y-8">
+      <PageHeader title="Account" description="Manage your account settings and preferences" />
 
       <div className="rounded-lg border bg-card p-6 space-y-6">
         <h2 className="flex items-center gap-2 text-sm font-medium">

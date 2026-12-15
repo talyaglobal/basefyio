@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import type { Project, ProjectActivityItem } from '@/lib/types';
 import {
   loadStoredSupabaseImportLog,
@@ -232,21 +233,11 @@ export default function ProjectLogsPage() {
 
   return (
     <div className="flex w-full max-w-full min-w-0 flex-col gap-8 overflow-x-hidden pb-8">
-      <header className="flex shrink-0 flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <ScrollText className="h-5 w-5 shrink-0" />
-            <h1 className="text-display text-foreground">
-              Project logs
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Timeline of actions on this project (imports, edits, SQL, GitHub,
-            Vercel, auth settings). Supabase import detail appears below when
-            available.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        className="shrink-0"
+        title="Project logs"
+        description="Timeline of actions on this project (imports, edits, SQL, GitHub, Vercel, auth settings). Supabase import detail appears below when available."
+      />
 
       <section ref={topRef} className="scroll-mt-4 rounded-lg border bg-card p-5">
         <h2 className="text-sm font-semibold text-foreground">Activity</h2>

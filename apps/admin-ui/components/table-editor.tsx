@@ -1780,7 +1780,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         ) : t.kind === 'nosql' ? (
                           <Braces className="h-3.5 w-3.5 shrink-0 text-info-text" />
                         ) : (
-                          <ScrollText className="h-3.5 w-3.5 shrink-0 text-warning-text" />
+                          <ScrollText className="h-3.5 w-3.5 shrink-0 text-info-text" />
                         )}
                         <span className="truncate">{t.label}</span>
                       </span>
@@ -1792,7 +1792,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               ? 'bg-info-subtle text-info-text'
                               : t.kind === 'nosql'
                                 ? 'bg-info-subtle text-info-text'
-                                : 'bg-warning-subtle text-warning-text',
+                                : 'bg-info-subtle text-info-text',
                           )}
                           title={
                             t.kind === 'sql'
@@ -1913,7 +1913,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           ) : tabKind === 'nosql' ? (
                             <Braces className="h-3 w-3 shrink-0 text-info-text" />
                           ) : (
-                            <ScrollText className="h-3 w-3 shrink-0 text-warning-text" />
+                            <ScrollText className="h-3 w-3 shrink-0 text-info-text" />
                           )}
                           <span className="max-w-[140px] truncate">{tabName}</span>
                           <button

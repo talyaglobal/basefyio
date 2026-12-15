@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api } from '@/lib/api';
+import { PageHeader } from '@/components/ui/page-header';
 import type { OrganizationKind } from '@/lib/types';
 import { useDashboard, orgPath } from '@/app/dashboard/layout';
 import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
@@ -99,11 +100,9 @@ export default function NewOrganizationPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-display text-foreground">New organization</h1>
-        <p className="text-sm text-muted-foreground">A separate space with its own projects, members, roles and plan.</p>
-      </div>
+    // The wizard's fields keep a readable column, left-aligned on the page grid.
+    <div className="max-w-3xl space-y-6">
+      <PageHeader title="New organization" description="A separate space with its own projects, members, roles and plan." />
 
       <ol className="flex items-center gap-2 text-xs" aria-label="Steps" data-tour="org-new-steps">
         {STEPS.map((label, i) => (
