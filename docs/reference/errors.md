@@ -86,7 +86,7 @@ refuses.
 
 A statement blocked by a policy is not an error: a `SELECT` returns fewer rows (often none),
 and an `INSERT`/`UPDATE`/`DELETE` reports `count: 0` or fails with Postgres
-`new row violates row-level security policy` (surfaced as 400 with that message). A table
+`new row violates row-level security policy` (Postgres code `42501`, surfaced as 403 for a signed-in user and 401 for the anon key, with that message). A table
 that is readable to the anon key is a table without `ENABLE ROW LEVEL SECURITY` — see
 [../concepts/security-model.md](../concepts/security-model.md).
 
