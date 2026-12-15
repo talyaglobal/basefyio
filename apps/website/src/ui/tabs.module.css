@@ -1,0 +1,30 @@
+/*
+ * The auto-advance progress line of pill tabs (tabs.tsx). The line grows across the selected pill
+ * for --tab-duration; when its animation ends the tabs move to the next one. Pointer over the tabs
+ * or focus inside them pauses it. Under reduced motion the line is hidden, and because the global
+ * kill switch (packages/ui/base.css) removes the animation, it never ends: nothing advances.
+ */
+.progress {
+  transform-origin: left center;
+  animation: tab-progress var(--tab-duration, 6000ms) linear forwards;
+}
+
+.root:hover .progress,
+.root:focus-within .progress {
+  animation-play-state: paused;
+}
+
+@keyframes tab-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    display: none;
+  }
+}

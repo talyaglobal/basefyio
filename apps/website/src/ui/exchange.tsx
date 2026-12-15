@@ -43,6 +43,14 @@ export interface ExchangeProps {
   className?: string;
 }
 
+/** The printable body, its language and the status line of a recorded response (shared with CodeWindow). */
+export function responseParts(response: ExchangeResponse): { body: string; lang: CodeLanguage; statusLine: string } {
+  const body = typeof response.body === "string" ? response.body : JSON.stringify(response.body, null, 2);
+  const lang = response.lang ?? (typeof response.body === "string" ? "text" : "json");
+  const statusLine = `${response.protocol ?? "HTTP/1.1"} ${response.status} ${response.statusText}`;
+  return { body, lang, statusLine };
+}
+
 /**
  * A request beside its recorded response, with the response's status line and a source line.
  * The response is data passed in, never typed into the page: a capture script records it
@@ -62,9 +70,7 @@ export async function Exchange({
   if (!source) throw new Error("basefyio ui: Exchange needs a source.");
   requireText(source.label, "Exchange source.label");
 
-  const body = typeof response.body === "string" ? response.body : JSON.stringify(response.body, null, 2);
-  const bodyLang = response.lang ?? (typeof response.body === "string" ? "text" : "json");
-  const statusLine = `${response.protocol ?? "HTTP/1.1"} ${response.status} ${response.statusText}`;
+  const { body, lang: bodyLang, statusLine } = responseParts(response);
 
   return (
     <figure className={cx("flex min-w-0 flex-col gap-2 [container-type:inline-size]", className)}>

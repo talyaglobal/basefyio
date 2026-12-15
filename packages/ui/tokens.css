@@ -85,6 +85,11 @@
   --chart-4: 260.5 57.8% 56.3%; /* #7B4FD0 */
   --chart-5: 338.2 57.5% 49.8%; /* #C8366B */
   --chart-6: 218.1 27% 45.7%; /* #556C94 */
+  --stage: 215.1 100% 33.5%; /* #0047AB */
+  --stage-foreground: 0 0% 100%; /* #FFFFFF */
+  --stage-muted: 217.8 74.2% 87.8%; /* #C9DAF7 */
+  --stage-line: 215.7 71.2% 42.2%; /* #1F5DB8 */
+  --stage-chip: 217.2 85.4% 29.6%; /* #0B3C8C */
   --radius: 12px;
   --shadow-float: 0 1px 2px rgb(11 27 58 / 0.06), 0 8px 24px -6px rgb(11 27 58 / 0.16);
   --scrim: rgb(11 27 58 / 0.45);
@@ -94,6 +99,9 @@
   --control-lg: 40px;
   --duration-fast: 110ms;
   --duration-moderate: 150ms;
+  --shadow-raised: 0 1px 2px rgb(11 27 58 / 0.08), 0 0 0 1px rgb(11 27 58 / 0.04);
+  --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 47 115 / 0.4);
+  --shadow-window: 0 0 0 1px rgb(11 27 58 / 0.08), 0 2px 4px rgb(11 27 58 / 0.05), 0 24px 48px -12px rgb(11 27 58 / 0.28);
 }
 
 .dark {
@@ -175,6 +183,14 @@
   --chart-4: 258.5 82% 78.2%; /* #B69AF5 */
   --chart-5: 338.8 82.1% 71.6%; /* #F27BA5 */
   --chart-6: 218.5 29.3% 73.9%; /* #A9B7D0 */
+  --stage: 221.4 64.4% 17.6%; /* #10224A */
+  --stage-foreground: 217 62% 95%; /* #EAF0FA */
+  --stage-muted: 218.5 29.3% 73.9%; /* #A9B7D0 */
+  --stage-line: 220.3 55.7% 25.7%; /* #1D3566 */
+  --stage-chip: 221.9 66.2% 12.7%; /* #0B1836 */
   --shadow-float: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -6px rgb(0 0 0 / 0.6);
   --scrim: rgb(0 0 0 / 0.6);
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-window: 0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.7);
 }

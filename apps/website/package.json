@@ -32,6 +32,7 @@
   "dependencies": {
     "@basefyio/geo": "file:../../packages/geo",
     "@basefyio/ui": "file:../../packages/ui",
+    "@radix-ui/react-navigation-menu": "^1.4.4",
     "gray-matter": "^4.0.3",
     "lucide-react": "^0.577.0",
     "next": "~15.5.29",

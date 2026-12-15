@@ -1,0 +1,29 @@
+/*
+ * Accordion rows (accordion.tsx). The plus turns into a minus as the vertical stroke folds away;
+ * where ::details-content is supported the content eases open in 200ms. Both are cut by the global
+ * reduced-motion switch (packages/ui/base.css).
+ */
+.vertical {
+  transform-origin: center;
+  transition: transform 200ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.item[open] .vertical {
+  transform: scaleY(0);
+}
+
+.item {
+  interpolate-size: allow-keywords;
+}
+
+.item::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 200ms cubic-bezier(0.33, 1, 0.68, 1),
+    content-visibility 200ms allow-discrete;
+}
+
+.item[open]::details-content {
+  block-size: auto;
+}

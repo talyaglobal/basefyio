@@ -19,7 +19,7 @@ Each violation has a stable rule id: `gradient`, `clip-text`, `blur`, `shadow`, 
 Notes on how they match:
 
 - Comments, test files (`*.test.*`, `*.spec.*`, `__tests__/`), generated token files and fenced code blocks in `.mdx` are not scanned.
-- `shadow-float` and `shadow-none` are allowed; `animate-spin` is allowed; `font-semibold` is allowed.
+- Shadows: only the named tokens pass, as classes (`shadow-none`, `shadow-float`, `shadow-raised`, `shadow-brand`, `shadow-window`, with any variant such as `hover:`) or as `box-shadow: var(--shadow-float|raised|brand|window)`. A colour or opacity suffix (`shadow-brand/40`) and any other value are reported. `animate-spin` is allowed; `font-semibold` is allowed.
 - `rounded-full` and `mono-outside-code` are heuristics (avatars, switches, radios and spinners may be round; code components may be monospace). They never fail a strict path; they are only counted against the baseline. `mono-outside-code` also ignores the primitive folders and `apps/website/src/app/design/` (the type specimens; a primitive may take a `mono` prop and apply `font-bf-mono`).
 - `raw-element` ignores the primitive folders: `apps/website/src/ui`, `apps/website/src/components/ui`, `apps/admin-ui/components/ui`.
 - `scroll-reveal` reports every `IntersectionObserver` for review. A legitimate one (for example lazy loading) gets a disable comment with the reason.
@@ -28,19 +28,21 @@ Useful flags: `--rule <id>`, `--path <glob>` (skips the ratchet comparison, stri
 
 ## What the brand direction allows (owner, 2026-12-15)
 
-The marketing site moved from a flat, text-only look to a colourful brand look. None of the following is on the "never" list, and the linter's tests pin that down (`brand direction` test):
+The marketing site moved from a flat, text-only look to a colourful brand look, and then (marketing v3, the "project window" direction) to white pages with one cobalt stage per page and product windows on it. None of the following is on the "never" list, and the linter's tests pin that down (`brand direction` test):
 
 - Brand-colour buttons (`bg-primary`, cobalt) and brand-colour accents in headings (`text-brand-text`), short gold or cobalt rules (`bg-gold`, `bg-primary`).
 - Tinted bands and panels (`bg-brand-subtle`, `bg-gold-subtle`) and the navy band (`band-navy`, the surface-navy tokens) with light text.
-- Colour icons in tinted rounded squares (`ui/icon-tile.tsx`: 32px, 8px corners).
+- The stage (`apps/website/src/ui/stage.tsx`): the `stage-*` colours, with its grid drawn as an inline SVG `<pattern>` (never a CSS gradient).
+- The four named shadows: `shadow-float` (menus, popovers, dialogs), `shadow-raised` (resting cards, secondary buttons), `shadow-brand` (the primary button), `shadow-window` (product windows, the mega menu).
+- The two-tone glyph family (`apps/website/src/ui/glyph.tsx`): frameless, `currentColor` strokes with one 18% tone shape. Icons are not put in tinted tiles any more (owner, v5.6.6); `ui/icon-tile.tsx` stays only until the home page stops using it.
 - Line-art illustrations (`apps/website/src/components/illustrations/`): inline SVG, 1.5px strokes and flat fills from tokens (`stroke-foreground`, `stroke-primary`, `fill-brand-subtle-strong`, `fill-gold`).
 - Real dashboard screenshots (`apps/website/public/shots/`, captured with `scripts/evidence/shots.mjs`) in a 1px frame with 8px corners.
 
-Still forbidden, unchanged: gradients (brand colours included), glow and decorative shadows, glass and blur, radii of 12px and more, hover transforms, attention animations, raw colours.
+Still forbidden, unchanged: gradients (brand and stage colours included), glow and any shadow outside the four tokens, glass and blur, radii of 12px and more, hover transforms, attention animations, raw colours.
 
 ## Strict paths and the ratchet
 
-- **Strict paths** (zero tolerance): `apps/website/src/ui/**`, `apps/website/src/app/design/**`, `packages/ui/**`. Any violation fails the run.
+- **Strict paths** (zero tolerance; the list lives in `STRICT_PATHS` of `scripts/design-lint.config.mjs`): `apps/website/src/ui/**`, `apps/website/src/app/design/**`, `apps/website/src/app/docs/**`, `apps/website/src/components/docs/**`, `apps/website/content/docs/**`, `packages/ui/**`. Any violation fails the run, except `rounded-full` and `mono-outside-code`, which only feed the ratchet (see above).
 - **Everything else is a ratchet.** `scripts/design-lint.baseline.json` stores the current count per app and per rule. The run fails when a count is higher than its baseline, and also when it is lower: a stale baseline leaves headroom that lets a new violation in. After fixing violations run `node scripts/design-lint.mjs --update-baseline` and commit the baseline. Scope: every .tsx, .ts, .jsx, .css and .mdx file under `apps/website/`, `apps/admin-ui/` and `packages/ui/`, except `node_modules`, `.next`, `.turbo`, test files (`*.test.*`, `*.spec.*`, `*.d.ts`) and, outside strict paths, `__tests__`, `__mocks__` and `fixtures` folders.
 
 After you remove violations, lower the baseline and commit it:
