@@ -12,6 +12,7 @@ import { useDashboard, orgPath } from '@/app/dashboard/layout';
 import { OrganizationContext } from '@/contexts/organization-context';
 import { OrganizationKindBadge, OrganizationKindIcon } from '@/components/organization-kind';
 import { Button } from '@/components/ui/button';
+import { OrganizationChooser, OrganizationChoiceWait, useOrganizationChoice } from '@/components/organization-chooser';
 import { cn } from '@/lib/utils';
 
 const TABS = [
@@ -35,6 +36,7 @@ export default function OrganizationLayout({ children }: { children: React.React
   const pathname = usePathname() ?? '';
   const { activeTeamId, setActiveTeamId, features, featuresLoaded, refreshKey, teams, profile } = useDashboard();
 
+  const choice = useOrganizationChoice();
   const [organization, setOrganization] = useState<OrganizationOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -98,10 +100,16 @@ export default function OrganizationLayout({ children }: { children: React.React
     [organization, loading, load],
   );
 
+  // Under "All organizations" these pages ask which organization first (owner, 2026-12-15).
+  if (choice === 'choose') {
+    return <OrganizationChooser section={/\/billing(\/|$)/.test(pathname) ? 'billing' : 'organization'} />;
+  }
+  if (choice === 'wait') return <OrganizationChoiceWait />;
+
   if (missing) {
     return (
       <div className="mx-auto max-w-lg py-16 text-center space-y-4">
-        <h1 className="text-xl font-semibold">Organization not found</h1>
+        <h1 className="text-display text-foreground">Organization not found</h1>
         <p className="text-sm text-muted-foreground">
           This link does not point to an organization you belong to. Ask the owner for an invite, or pick one of yours
           from the switcher.
@@ -117,7 +125,7 @@ export default function OrganizationLayout({ children }: { children: React.React
     <OrganizationContext.Provider value={contextValue}>
       <div className="space-y-6">
         <header className="flex flex-wrap items-center gap-4" data-tour="org-overview-header">
-          <div className="flex h-12 w-12 items-center justify-center rounded-md border bg-muted text-foreground shrink-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text shrink-0">
             {organization ? (
               <OrganizationKindIcon kind={organization.kind} className="h-6 w-6" />
             ) : (
@@ -125,7 +133,7 @@ export default function OrganizationLayout({ children }: { children: React.React
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">
+            <h1 className="truncate text-display text-foreground">
               {organization?.name ?? (loading ? 'Loading…' : 'Organization')}
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -134,7 +142,7 @@ export default function OrganizationLayout({ children }: { children: React.React
                 <span className="rounded-xs border px-2 py-0.5 text-xs font-medium">Personal</span>
               )}
               {customerPlanLabel(organization?.plan, profile?.role === 'ROOT') && (
-                <span className="rounded-xs border border-primary/30 bg-selected px-2 py-0.5 text-xs font-medium text-primary">
+                <span className="rounded-xs border border-brand-border bg-brand-subtle px-2 py-0.5 text-xs font-medium text-brand-text">
                   {customerPlanLabel(organization?.plan, profile?.role === 'ROOT')}
                 </span>
               )}
@@ -158,7 +166,7 @@ export default function OrganizationLayout({ children }: { children: React.React
                 className={cn(
                   '-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors',
                   active
-                    ? 'border-primary font-medium text-foreground'
+                    ? 'border-brand font-medium text-brand-text'
                     : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >

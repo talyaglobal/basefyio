@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { getDisplayName } from '@/lib/display-name';
 import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, TeamBuildfyioStatus, ProjectListItem } from '@/lib/types';
 import { useActiveTeam, useOrgNoun, orgPath } from '../layout';
+import { OrganizationChooser, OrganizationChoiceWait, useOrganizationChoice } from '@/components/organization-chooser';
 import { ActiveTeamNote } from '@/components/active-team-note';
 import { parseJwt, getAccessToken } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -357,7 +358,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
               </Button>
             ) : (
               <Button
-                className="w-full bg-black hover:bg-subtle text-white"
+                className="w-full"
                 size="sm"
                 onClick={handleConnectVercel}
                 disabled={connectingVercel}
@@ -461,7 +462,22 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
 
 // ── Main Page ─────────────────────────────────────────────────
 
+/**
+ * The old team address (organization pages off) asks which team first under "All teams", like the
+ * organization pages do; with the organization pages on it forwards to them and their layout asks.
+ */
 export default function TeamSettingsPage() {
+  const pathname = usePathname() ?? '';
+  const { on: orgUi } = useOrgNoun();
+  const choice = useOrganizationChoice();
+  if (pathname === '/dashboard/team' && !orgUi) {
+    if (choice === 'choose') return <OrganizationChooser section="organization" />;
+    if (choice === 'wait') return <OrganizationChoiceWait />;
+  }
+  return <TeamSettingsContent />;
+}
+
+function TeamSettingsContent() {
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const searchParams = useSearchParams();
@@ -849,7 +865,7 @@ export default function TeamSettingsPage() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{orgUi ? 'Members & roles' : 'Team Settings'}</h1>
+          <h1 className="text-display text-foreground">{orgUi ? 'Members & roles' : 'Team Settings'}</h1>
           <ActiveTeamNote noun={noun} />
         </div>
         <div className="flex gap-2">
