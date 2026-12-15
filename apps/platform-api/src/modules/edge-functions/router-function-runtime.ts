@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
-import { mintEgressToken, sha256Hex, signRequest, UNSIGNED_PAYLOAD } from '../../common/net/fn-wire';
+import { mintEgressToken, relayProofValid, sha256Hex, signRequest, UNSIGNED_PAYLOAD } from '../../common/net/fn-wire';
+import { MAX_BUNDLE_BYTES } from './edge-functions.constants';
 import {
   FunctionBuildRequest,
   FunctionBuildResult,
@@ -22,6 +23,48 @@ export interface RouterRuntimeOptions {
 /** Consecutive failures that open the breaker, and how long it stays open. */
 export const BREAKER_THRESHOLD = 5;
 export const BREAKER_OPEN_MS = 15_000;
+
+/** A relay or control answer is read into memory up to this size and no further (HIGH-1). */
+export const RELAY_BODY_MAX = 64 * 1024;
+/** A build answer: the bundle in base64 plus the log (MEDIUM-1). */
+export const BUILD_RESPONSE_MAX = Math.ceil((MAX_BUNDLE_BYTES * 4) / 3) + 1024 * 1024;
+
+/** The body of a response, read with a byte cap: null (and the rest cancelled) past `max`. */
+export async function readCapped(res: Response, max: number): Promise<Buffer | null> {
+  if (!res.body) return Buffer.alloc(0);
+  const declared = Number(res.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > max) {
+    await res.body.cancel().catch(() => undefined);
+    return null;
+  }
+  const reader = res.body.getReader();
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks);
+}
+
+/** JSON from a capped body, or null. */
+export async function readJsonCapped(res: Response, max = RELAY_BODY_MAX): Promise<any> {
+  const b = await readCapped(res, max).catch(() => null);
+  if (!b) return null;
+  try {
+    return JSON.parse(b.toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+const NULL_BODY = new Set([101, 103, 204, 205, 304]);
 
 /** The team a call belongs to, for the router's per-team sandbox cap (signed with the other control headers). */
 function ownerHeader(ownerId: string | undefined): Record<string, string> {
@@ -87,6 +130,7 @@ export class RouterFunctionRuntime implements FunctionRuntime {
       'content-type': 'application/gzip',
       'x-bf-project': r.projectId,
       'x-bf-entrypoint': r.entrypoint,
+      ...ownerHeader(r.ownerId),
     };
     const proxy = this.buildProxy(r.projectId);
     if (proxy) plain['x-bf-build-proxy'] = proxy;
@@ -104,16 +148,47 @@ export class RouterFunctionRuntime implements FunctionRuntime {
       return { status: 'FAILED', log: 'The functions runtime could not be reached; deploy again in a minute.' };
     }
     this.ok();
-    let j: any;
+    // Read with a cap while it streams (MEDIUM-1): a runaway answer is never held whole.
+    let raw: Buffer | null;
     try {
-      j = await res.json();
+      raw = await readCapped(res, BUILD_RESPONSE_MAX);
     } catch {
       return { status: 'FAILED', log: `The build service answered ${res.status} without a result.` };
     }
+    if (!raw) return { status: 'FAILED', log: `The built bundle is larger than the limit of ${MAX_BUNDLE_BYTES} bytes.` };
+    let j: any;
+    try {
+      j = JSON.parse(raw.toString('utf8'));
+    } catch {
+      return { status: 'FAILED', log: `The build service answered ${res.status} without a result.` };
+    }
+    raw = null;
     if (!res.ok) return { status: 'FAILED', log: `The build could not run: ${String(j?.message ?? res.status)}` };
     const log = String(j?.log ?? '');
-    if (j?.status === 'READY' && typeof j.bundle === 'string') return { status: 'READY', log, bundle: Buffer.from(j.bundle, 'base64') };
+    if (j?.status === 'READY' && typeof j.bundle === 'string') {
+      const bundle = Buffer.from(j.bundle, 'base64');
+      if (bundle.length > MAX_BUNDLE_BYTES) return { status: 'FAILED', log: `${log}\nThe built bundle is ${bundle.length} bytes; the limit is ${MAX_BUNDLE_BYTES}.` };
+      return { status: 'READY', log, bundle };
+    }
     return { status: 'FAILED', log };
+  }
+
+  /**
+   * The relay marker stays only on an answer the router proves for this very request (HIGH-1): HMAC of the router
+   * key over status and the request's signature. Anything else is a function's answer and loses the marker.
+   */
+  private trusted(res: Response, signature: string): Response {
+    const marked = res.headers.get('x-bf-relay-error') !== null;
+    const proof = res.headers.get('x-bf-relay-proof');
+    if (!marked && proof === null) return res;
+    const ok = res.headers.get('x-bf-relay-error') === 'true' && relayProofValid(this.opts.key, res.status, signature, proof);
+    const headers = new Headers(res.headers);
+    headers.delete('x-bf-relay-proof');
+    if (!ok) {
+      headers.delete('x-bf-relay-error');
+      if (marked) this.logger.warn(`Unproven relay marker on a function answer (status ${res.status}); treated as the function's own answer`);
+    }
+    return new Response(NULL_BODY.has(res.status) ? null : res.body, { status: res.status, statusText: res.statusText, headers });
   }
 
   async load(r: FunctionLoadRequest): Promise<{ ok: boolean; status: number; code?: string; message?: string }> {
@@ -138,27 +213,23 @@ export class RouterFunctionRuntime implements FunctionRuntime {
       await res.body?.cancel();
       return { ok: true, status: res.status };
     }
-    let j: any = null;
-    try {
-      j = await res.json();
-    } catch {
-      /* no body */
-    }
-    return { ok: false, status: res.status, code: j?.code, message: j?.message };
+    const j = await readJsonCapped(res);
+    return { ok: false, status: res.status, code: typeof j?.code === 'string' ? j.code : undefined, message: typeof j?.message === 'string' ? j.message : undefined };
   }
 
   async invoke(r: FunctionInvokeRequest): Promise<Response> {
     const path = `/v1/invoke/${r.projectId}/${r.slug}${r.subpath}${r.search}`;
     try {
+      const headers = this.signed(r.method, path, null, { ...r.headers, 'x-bf-wall-clock-ms': String(r.wallClockMs), ...ownerHeader(r.ownerId) });
       const res = await this.fetchImpl(`${this.opts.url}${path}`, {
         method: r.method,
-        headers: this.signed(r.method, path, null, { ...r.headers, 'x-bf-wall-clock-ms': String(r.wallClockMs), ...ownerHeader(r.ownerId) }),
+        headers,
         body: r.body && r.method !== 'GET' && r.method !== 'HEAD' ? new Uint8Array(r.body) : undefined,
         redirect: 'manual',
         signal: r.signal,
       });
       this.ok();
-      return res;
+      return this.trusted(res, headers['x-bf-signature'] ?? '');
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') this.failed(err);
       throw err;

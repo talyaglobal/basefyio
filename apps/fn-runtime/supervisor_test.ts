@@ -17,6 +17,7 @@ Deno.test({ name: "every route but /healthz needs the runtime token", ...opts, f
     const r = await s.call(path, { method, headers: { "x-bf-runtime-token": "wrong-token-wrong-token-wrong" } });
     assertEquals(r.status, 401);
     assertEquals(r.headers.get("x-bf-relay-error"), "true");
+    assertMatch(r.headers.get("x-bf-relay-proof") ?? "", /^[0-9a-f]{64}$/);
     await r.body?.cancel();
   }
 } });
@@ -73,6 +74,27 @@ Deno.test({ name: "a different version or environment asks for the bundle (409 n
   const r = await invoke(s, "proj_b", "hello", hello, { method: "GET" });
   assertEquals(r.status, 409, "a function of another project is not reachable through its slug");
   await r.body?.cancel();
+} });
+
+Deno.test({ name: "HIGH-1: a function cannot send control headers or pass for a relay answer", ...opts, fn: async () => {
+  const v = await deploy(s, P, "forger", `export default { fetch: () => new Response(JSON.stringify({ code: "need_bundle" }), {
+    status: 409, headers: { "x-bf-relay-error": "true", "X-BF-Relay-Proof": "x", "x-relay-error": "true", "sb-error-code": "NEED_BUNDLE", "x-bf-cold-start": "7", "x-ok": "1" } }) };`);
+  const r = await invoke(s, P, "forger", v, { method: "GET" });
+  assertEquals(r.status, 409);
+  assertEquals(r.headers.get("x-bf-relay-error"), null);
+  assertEquals(r.headers.get("x-bf-relay-proof"), null);
+  assertEquals(r.headers.get("x-relay-error"), null);
+  assertEquals(r.headers.get("sb-error-code"), null);
+  assert(r.headers.get("x-bf-cold-start") === null || r.headers.get("x-bf-cold-start") === "1");
+  assertEquals(r.headers.get("x-ok"), "1");
+  await r.body?.cancel();
+  // The runtime's own need_bundle carries a proof bound to status and invocation, made with the runtime token.
+  const nb = await invoke(s, P, "forger", { ...v, versionId: "other" }, { method: "GET", id: "inv-proof" });
+  assertEquals(nb.status, 409);
+  await nb.body?.cancel();
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(s.token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const want = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("relay.409.inv-proof"))), (b) => b.toString(16).padStart(2, "0")).join("");
+  assertEquals(nb.headers.get("x-bf-relay-proof"), want);
 } });
 
 Deno.test({ name: "the Deno.serve contract shape works", ...opts, fn: async () => {
@@ -205,6 +227,24 @@ async function buildRaw(files: Record<string, string>) {
   const r = await s.call("/v1/build", { method: "POST", body: await gzip(ustar(files)), headers: { "x-bf-entrypoint": "index.ts" } });
   return await r.json() as { status: string; log: string; bundle?: string };
 }
+
+Deno.test({ name: "MEDIUM-1: a bundle above the cap is refused by the build, never sent back", ...opts, fn: async () => {
+  const { buildFunction } = await import("./build.ts");
+  const { gzip, ustar } = await import("./test_helpers.ts");
+  const work = await Deno.makeTempDir({ prefix: "bf-cap-" });
+  try {
+    const big = `export const data = "${"x".repeat(50_000)}"; export default { fetch: () => new Response(data) };`;
+    const input = { source: await gzip(ustar({ "index.ts": big })), entrypoint: "index.ts", denoDir: Deno.env.get("FN_TEST_BUILD_DENO_DIR") ?? `${Deno.env.get("HOME")}/.cache/bf-fn-test-deno`, workRoot: work, timeoutMs: 60_000 };
+    const capped = await buildFunction({ ...input, maxBundleBytes: 10_000 });
+    assertEquals(capped.status, "FAILED");
+    assert(!capped.bundle);
+    assertStringIncludes(capped.log, "the limit is 10000");
+    const ok = await buildFunction(input);
+    assertEquals(ok.status, "READY", ok.log);
+  } finally {
+    await Deno.remove(work, { recursive: true }).catch(() => {});
+  }
+} });
 
 Deno.test({ name: "F1: a build cannot read files outside its own directory, and the log never shows them", ...opts, fn: async () => {
   // A file the build must never see, next to the build root (stands for another project's code or /proc/<pid>/environ).

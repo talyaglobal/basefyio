@@ -141,6 +141,15 @@ function relay(status: number, code: string, message: string): Response {
   });
 }
 
+/**
+ * Response headers a function may not send (HIGH-1): hop-by-hop ones, and every control header (`x-bf-*`, and
+ * the client relay markers) so that function code can never pass for a relay answer of the runtime or router.
+ */
+export function functionHeaderRefused(name: string): boolean {
+  const k = name.toLowerCase();
+  return HOP.has(k) || k.startsWith("x-bf-") || k === "x-relay-error" || k === "sb-error-code";
+}
+
 // ── log sink ──────────────────────────────────────────────────────────────────
 
 type SinkEvent =
@@ -746,7 +755,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
   }
 
   const out = new Headers();
-  for (const [k, v] of res.headers) if (!HOP.has(k.toLowerCase())) out.append(k, v);
+  for (const [k, v] of res.headers) if (!functionHeaderRefused(k)) out.append(k, v);
   if (cold) out.set("x-bf-cold-start", "1");
   out.set("x-bf-invocation-id", id);
   if (!res.body) {
@@ -838,7 +847,20 @@ function authorised(req: Request): boolean {
   return diff === 0;
 }
 
+/**
+ * Every answer of the runtime itself (a relay error) carries `x-bf-relay-proof` = HMAC(token,
+ * "relay.<status>.<invocation id>"). A function holds no token and its x-bf-* headers are dropped, so only the
+ * runtime can mark an answer as its own; the router checks the proof before it passes the marker on (HIGH-1).
+ */
 export async function handle(req: Request): Promise<Response> {
+  const res = await route(req);
+  if (res.headers.get("x-bf-relay-error") === "true") {
+    res.headers.set("x-bf-relay-proof", await hmacHex(TOKEN, `relay.${res.status}.${req.headers.get("x-bf-invocation-id") ?? ""}`));
+  }
+  return res;
+}
+
+async function route(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
   if (path === "/healthz") return Response.json({ ok: true, functions: fns.size });

@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { createRouter } from '../src/router.ts';
-import { KubernetesDriver, podManifest, type Pod } from '../src/k8s-driver.ts';
+import { CapacityError, KubernetesDriver, podManifest, type Pod } from '../src/k8s-driver.ts';
 import { projectRuntimeToken, sha256Hex, signRequest, UNSIGNED_PAYLOAD } from '../src/fn-wire.ts';
 
 const hasDeno = spawnSync('deno', ['--version']).status === 0;
@@ -493,4 +493,51 @@ test('N4: a team at its sandbox cap gives up its own idle sandbox; other teams k
   d.touch('proj-t2a');
   await d.close();
   await strict.close();
+});
+
+test('MEDIUM-2: a team below its fair share takes a quiet pod of the team holding the most; a team at its share gets a team refusal', { skip: !hasDeno }, async () => {
+  for (const n of [...pods.keys()]) stopPod(n);
+  const d = new KubernetesDriver({
+    apiUrl, token: () => 'sa-token', namespace: NS, image: 'fn-runtime:test-1', master: MASTER, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
+    runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0, maxPods: 2, maxPodsPerOwner: 5, evictIdleMs: 60 * 60_000, fairIdleMs: 0,
+    podUrl: (p) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`, log: () => undefined,
+  });
+  await d.target('proj-f1a', 'team-1');
+  d.touch('proj-f1a');
+  await d.target('proj-f1b', 'team-1');
+  d.touch('proj-f1b');
+  // Pool full, nothing idle for an hour: team-2 (none held, share 1) still gets a pod; team-1 gives up its oldest.
+  await d.target('proj-f2a', 'team-2');
+  d.touch('proj-f2a');
+  assert.deepEqual(role('sandbox').map((p) => p.metadata.annotations!['basefyio.com/project']).sort(), ['proj-f1b', 'proj-f2a']);
+  // team-1 at its share: refused as a team (429 at the router), nobody evicted.
+  await assert.rejects(d.target('proj-f1c', 'team-1'), (e: unknown) => e instanceof CapacityError && e.scope === 'team');
+  // A pod in a call is never taken; with nothing to take the platform is full: a global refusal after a bounded wait.
+  await d.target('proj-f1b', 'team-1');
+  await d.target('proj-f2a', 'team-2');
+  const waiting = new KubernetesDriver({
+    apiUrl, token: () => 'sa-token', namespace: NS, image: 'fn-runtime:test-1', master: MASTER, logSinkUrl: 'http://127.0.0.1:1',
+    runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0, maxPods: 2, evictIdleMs: 60 * 60_000, fairIdleMs: 60 * 60_000, capacityWaitMs: 1_500, log: () => undefined,
+  });
+  const t0 = Date.now();
+  await assert.rejects(waiting.target('proj-f3a', 'team-3'), (e: unknown) => e instanceof CapacityError && e.scope === 'global');
+  assert.ok(Date.now() - t0 >= 900, 'waited for room before refusing');
+  d.touch('proj-f1b');
+  d.touch('proj-f2a');
+  await d.close();
+  await waiting.close();
+});
+
+test('MEDIUM-2: a team holds at most its build slots', { skip: !hasDeno }, async () => {
+  const d = new KubernetesDriver({
+    apiUrl, token: () => 'sa-token', namespace: NS, image: 'fn-runtime:test-1', master: MASTER, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
+    runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0, maxBuildsPerOwner: 1,
+    podUrl: (p) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`, log: () => undefined,
+  });
+  const a = await d.buildTarget('proj-b1', 'team-b');
+  await assert.rejects(d.buildTarget('proj-b2', 'team-b'), (e: unknown) => e instanceof CapacityError && e.scope === 'team');
+  const other = await d.buildTarget('proj-b3', 'team-c');
+  await a.release();
+  await other.release();
+  await d.close();
 });

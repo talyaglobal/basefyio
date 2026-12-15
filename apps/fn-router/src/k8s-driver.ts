@@ -75,6 +75,16 @@ export interface K8sDriverOptions {
   maxPodsPerOwner?: number;
   /** At most this many build pods at once (all replicas); a build past it is refused, never queued into the quota. */
   maxBuilds?: number;
+  /** At most this many build pods of one team at once (MEDIUM-2), so a few teams cannot hold every build slot. */
+  maxBuildsPerOwner?: number;
+  /**
+   * At the pod cap with no idle pod to evict, a team below its fair share (maxPods / teams holding sandboxes) may
+   * take a pod of the team holding the most that has had no call for this long, even if not idle for evictIdleMs
+   * (MEDIUM-2). Default 15 s.
+   */
+  fairIdleMs?: number;
+  /** How long a new sandbox may wait for room before it is refused (bounded queue, MEDIUM-2). Default 0. */
+  capacityWaitMs?: number;
   /** A pod must be idle this long before it may be evicted for another project (covers calls on other replicas). */
   evictIdleMs?: number;
   readyTimeoutMs?: number;
@@ -113,6 +123,15 @@ export class KubeError extends Error {
   constructor(status: number, message: string) {
     super(message);
     this.status = status;
+  }
+}
+
+/** No room for a pod. `team`: the caller's team holds its share (answered 429); `global`: the platform is full (503). */
+export class CapacityError extends Error {
+  readonly scope: 'team' | 'global';
+  constructor(message: string, scope: 'team' | 'global') {
+    super(message);
+    this.scope = scope;
   }
 }
 
@@ -309,14 +328,16 @@ export class KubernetesDriver implements RuntimeDriver {
     this.cache.delete(project);
   }
 
-  async buildTarget(project: string) {
+  async buildTarget(project: string, owner?: string) {
     const name = `fn-b-${short(project, 16)}-${randomBytes(4).toString('hex')}`;
     const token = projectRuntimeToken(this.o.master, project);
     const builds = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=build')}`)) as { items: Pod[] };
-    if ((builds.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p)).length >= (this.o.maxBuilds ?? 10)) {
-      throw new Error('build capacity reached');
+    const running = (builds.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
+    if (owner && running.filter((p) => p.metadata.labels?.['basefyio.com/owner-hash'] === short(owner, 40)).length >= (this.o.maxBuildsPerOwner ?? 2)) {
+      throw new CapacityError('build capacity of this team reached', 'team');
     }
-    const pod = podManifest({ ...this.o, hostAliases: await this.hostAliases() }, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
+    if (running.length >= (this.o.maxBuilds ?? 10)) throw new CapacityError('build capacity reached', 'global');
+    const pod = podManifest({ ...this.o, owner, hostAliases: await this.hostAliases() }, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
     await this.create(pod, project);
     const release = async () => {
       await this.deletePod(name);
@@ -426,8 +447,21 @@ export class KubernetesDriver implements RuntimeDriver {
       pod = null;
     }
     if (!pod) {
-      await this.ownerRoom(project, owner);
-      await this.makeRoom(project);
+      // Room for one more: the team's own cap, then the global cap; wait a little for room before refusing.
+      const deadline = Date.now() + (this.o.capacityWaitMs ?? 0);
+      for (;;) {
+        try {
+          await this.ownerRoom(project, owner);
+          await this.makeRoom(project, false, owner);
+          break;
+        } catch (err) {
+          if (!(err instanceof CapacityError) || Date.now() + 1_000 > deadline) {
+            if (err instanceof CapacityError) this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'refused', scope: err.scope, owner: owner ? short(owner, 40) : 'none' });
+            throw err;
+          }
+          await new Promise((r) => setTimeout(r, 1_000));
+        }
+      }
       try {
         await this.create(podManifest({ ...this.o, owner, hostAliases: await this.hostAliases() }, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX), project);
         this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'created', pod: name });
@@ -470,7 +504,7 @@ export class KubernetesDriver implements RuntimeDriver {
       .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
       .filter((c) => now - c.seen >= (this.o.evictIdleMs ?? 60_000))
       .sort((a, b) => a.seen - b.seen)[0];
-    if (!victim) throw new Error('sandbox capacity of this team reached');
+    if (!victim) throw new CapacityError('sandbox capacity of this team reached', 'team');
     this.cache.delete(victim.project);
     await this.deletePod(victim.p.metadata.name);
     this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason: 'owner-cap', pod: victim.p.metadata.name });
@@ -497,7 +531,7 @@ export class KubernetesDriver implements RuntimeDriver {
    * At the pod cap (or when the quota refused a pod: `force`), evict the least recently used sandbox that has been
    * idle long enough; otherwise refuse.
    */
-  private async makeRoom(project: string, force = false) {
+  private async makeRoom(project: string, force = false, owner?: string) {
     const max = this.o.maxPods ?? 200;
     const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=sandbox')}`)) as { items: Pod[] };
     const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
@@ -512,11 +546,43 @@ export class KubernetesDriver implements RuntimeDriver {
       // The team holding the most sandboxes gives one up first; then the least recently used.
       .map((c) => ({ ...c, held: live.filter((p) => p.metadata.labels?.['basefyio.com/owner-hash'] === c.p.metadata.labels?.['basefyio.com/owner-hash']).length }))
       .sort((a, b) => b.held - a.held || a.seen - b.seen);
-    const victim = candidates[0];
-    if (!victim) throw new Error('sandbox capacity reached');
+    let victim: { p: Pod; project: string } | undefined = candidates[0];
+    let reason = 'idle';
+    // Fair share (MEDIUM-2): a team below maxPods / teams may take a quiet pod of the team holding the most, so a
+    // few teams keeping their sandboxes warm cannot hold them all. Pods in a call on this replica are never taken.
+    const mine = owner ? short(owner, 40) : 'none';
+    const held = new Map<string, number>();
+    for (const p of live) {
+      const o = p.metadata.labels?.['basefyio.com/owner-hash'] ?? 'none';
+      held.set(o, (held.get(o) ?? 0) + 1);
+    }
+    const teams = new Set([...held.keys(), mine]).size;
+    const fair = Math.max(1, Math.floor(max / teams));
+    const ownHeld = held.get(mine) ?? 0;
+    if (!victim && ownHeld < fair) {
+      const quiet = this.o.fairIdleMs ?? 15_000;
+      victim = live
+        .map((p) => ({ p, project: p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '', owner: p.metadata.labels?.['basefyio.com/owner-hash'] ?? 'none' }))
+        .filter((c) => c.project !== project && c.owner !== mine && (held.get(c.owner) ?? 0) > fair && !(this.inflight.get(c.project) ?? 0))
+        .map((c) => ({ ...c, used: this.lastUse(c.p, c.project) }))
+        .filter((c) => now - c.used >= quiet)
+        .sort((a, b) => (held.get(b.owner) ?? 0) - (held.get(a.owner) ?? 0) || a.used - b.used)[0];
+      reason = 'fair-share';
+    }
+    // At or above its share, the team waits for its own pods (429); below it, the platform is full (503).
+    if (!victim) throw new CapacityError('sandbox capacity reached', owner && ownHeld >= fair ? 'team' : 'global');
     this.cache.delete(victim.project);
     await this.deletePod(victim.p.metadata.name);
-    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', pod: victim.p.metadata.name });
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason, pod: victim.p.metadata.name });
+  }
+
+  /** The last call on the pod as far as any replica knows (another replica's annotation is last use + maxCallMs). */
+  private lastUse(p: Pod, project: string): number {
+    const raw = p.metadata.annotations?.[LAST_USED] ?? '';
+    const mine = raw !== '' && raw === this.annotatedUntil.get(project);
+    const annotated = mine ? 0 : (Date.parse(raw) || 0) - (this.o.maxCallMs ?? 160_000);
+    const created = Date.parse(p.metadata.creationTimestamp ?? '') || 0;
+    return Math.max(annotated, created, this.lastUsed.get(project) ?? 0);
   }
 
   private async projectPods(project: string, role: 'sandbox' | 'build'): Promise<Pod[]> {

@@ -14,6 +14,8 @@ export interface FunctionBuildRequest {
   versionNumber: number;
   sourceSha256: string;
   entrypoint: string;
+  /** The project's team: the router caps builds per team (MEDIUM-2). */
+  ownerId?: string;
   /** The stored (re-packed) source archive. The router holds no storage credential, so it is sent along. */
   source: Buffer;
 }

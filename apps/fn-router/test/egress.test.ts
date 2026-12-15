@@ -221,6 +221,15 @@ test('the allow-list of the token is enforced; build tokens reach the registries
   assert.equal(status, 502); // allowed by name; this fixture's resolver does not know it
 });
 
+test('LOW-1: a build token cannot reach a bare public address', async () => {
+  const build = auth({ p: 'proj', h: [], b: true });
+  // 127.0.0.1 counts as public in this fixture: before the fix a build grant reached any public address literal.
+  assert.equal((await connect(`127.0.0.1:${upPort}`, build)).status, 403);
+  assert.equal((await viaProxy(`http://127.0.0.1:${upPort}/`, build)).status, 403);
+  // An ordinary grant that allows every host still reaches it.
+  assert.equal((await connect(`127.0.0.1:${upPort}`, auth({ p: 'proj', h: ['*'] }))).status, 200);
+});
+
 test('the log names the host and the decision, never the path or the token', () => {
   const text = JSON.stringify(logs);
   assert.ok(logs.some((l) => l.decision === 'allow' && l.project === 'proj'));

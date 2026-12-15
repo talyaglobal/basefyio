@@ -12,6 +12,8 @@ export interface DurableCommands {
   expire(key: string, seconds: number): Promise<void>;
   mget(...keys: string[]): Promise<(string | null)[]>;
   keys(pattern: string): Promise<string[]>;
+  /** Every key matching the pattern, walked with SCAN (never blocks the server like KEYS). */
+  scan(pattern: string): Promise<string[]>;
   getdel(key: string): Promise<string | null>;
 }
 
@@ -70,6 +72,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       },
       mget: (...keys) => c().mget(...keys),
       keys: (pattern) => c().keys(pattern),
+      scan: async (pattern) => {
+        const found = new Set<string>();
+        let cursor = '0';
+        do {
+          const [next, batch] = await c().scan(cursor, 'MATCH', pattern, 'COUNT', 500);
+          cursor = next;
+          for (const k of batch) found.add(k);
+        } while (cursor !== '0');
+        return [...found];
+      },
       getdel: (key) => RedisService.getdelOn(c(), key),
     };
   }

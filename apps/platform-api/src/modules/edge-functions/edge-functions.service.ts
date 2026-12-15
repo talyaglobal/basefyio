@@ -500,9 +500,11 @@ export class EdgeFunctionsService {
       throw new ConflictException('Another deploy of this function is in progress; try again.');
     }
 
+    const owner = (await this.prisma.project.findUnique({ where: { id: projectId }, select: { teamId: true } }).catch(() => null)) as { teamId?: string } | null;
     const result = await this.runtime
       .build({
         projectId,
+        ownerId: owner?.teamId,
         functionId: fn.id,
         slug,
         versionId: version.id,

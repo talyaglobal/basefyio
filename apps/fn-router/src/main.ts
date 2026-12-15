@@ -63,7 +63,10 @@ if (role === 'egress') {
           idleMs: Number(process.env.FN_K8S_IDLE_MS ?? 10 * 60_000),
           maxPods: Number(process.env.FN_K8S_MAX_PODS ?? 200),
           maxBuilds: Number(process.env.FN_K8S_MAX_BUILDS ?? 10),
-          maxPodsPerOwner: Number(process.env.FN_K8S_MAX_PODS_PER_TEAM ?? 5),
+          maxPodsPerOwner: Number(process.env.FN_K8S_MAX_PODS_PER_TEAM ?? 3),
+          maxBuildsPerOwner: Number(process.env.FN_K8S_MAX_BUILDS_PER_TEAM ?? 2),
+          fairIdleMs: Number(process.env.FN_K8S_FAIR_IDLE_MS ?? 15_000),
+          capacityWaitMs: Number(process.env.FN_K8S_CAPACITY_WAIT_MS ?? 5_000),
           evictIdleMs: Number(process.env.FN_K8S_EVICT_IDLE_MS ?? 60_000),
         })
       : undefined;
