@@ -11,6 +11,18 @@
   line-height: 0;
 }
 
+/*
+ * The footprint is reserved for the full typed name, so the nav next to the logo never moves when
+ * the name is typed. On touch screens and with reduced motion the whole name is shown anyway.
+ */
+.root {
+  min-width: calc(var(--h) * 4.0831);
+}
+
+.rootTrail {
+  min-width: calc(var(--h) * 7);
+}
+
 .clip {
   display: block;
   overflow: hidden;

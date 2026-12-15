@@ -25,7 +25,7 @@ export function TypedLogo({ height = 20, title = "basefyio", trailing, className
   const a11y = title ? { role: "img", "aria-label": title } : { "aria-hidden": true as const };
   return (
     <span
-      className={cx(css.root, className)}
+      className={cx(css.root, trailing ? css.rootTrail : undefined, className)}
       style={{ "--h": `${h}px`, ...style } as CSSProperties}
       {...a11y}
       {...rest}
