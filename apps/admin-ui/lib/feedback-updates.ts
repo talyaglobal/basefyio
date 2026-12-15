@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { getAccessToken, parseJwt } from '@/lib/auth';
+import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
 
 const KEY = 'basefyio_feedback_seen';
 const EVENT = 'basefyio:feedback-seen';
@@ -52,7 +53,13 @@ export function useFeedbackUpdateCount(): number {
     const onFocus = () => void check();
     window.addEventListener('focus', onFocus);
     window.addEventListener(EVENT, onFocus);
-    return () => { clearInterval(t); window.removeEventListener('focus', onFocus); window.removeEventListener(EVENT, onFocus); };
+    const uid = me();
+    const unsub = uid
+      ? subscribebasefyioRealtime(`user:${uid}`, (e) => {
+          if (e.entityType === 'feedback' || e.entityType === 'feedback_comment') void check();
+        })
+      : null;
+    return () => { unsub?.(); clearInterval(t); window.removeEventListener('focus', onFocus); window.removeEventListener(EVENT, onFocus); };
   }, [check]);
   return count;
 }

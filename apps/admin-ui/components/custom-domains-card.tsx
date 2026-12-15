@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -64,6 +65,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
       .catch(() => setOverview(null));
   }, [projectId]);
 
+  useLiveArea({ project: projectId }, ['custom-domains'], load);
   useEffect(load, [load]);
 
   if (!overview || !overview.enabled) return null;
