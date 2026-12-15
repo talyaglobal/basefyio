@@ -97,6 +97,8 @@ export interface K8sDriverOptions {
   /** A pod must be idle this long before it may be evicted for another project (covers calls on other replicas). */
   evictIdleMs?: number;
   readyTimeoutMs?: number;
+  /** How long a Ready pod may stay unreachable from the router (NetworkPolicy catch-up); 0 = do not check (tests). */
+  reachableTimeoutMs?: number;
   /** Build pods older than this are reaped (a router that died mid-build). */
   buildMaxAgeMs?: number;
   sweepIntervalMs?: number;
@@ -376,7 +378,9 @@ export class KubernetesDriver implements RuntimeDriver {
     };
     try {
       const ready = await this.waitReady(name);
-      return { base: this.url(ready), token, release };
+      const base = this.url(ready);
+      await this.waitReachable(base);
+      return { base, token, release };
     } catch (err) {
       await release().catch(() => {});
       throw err;
@@ -506,6 +510,7 @@ export class KubernetesDriver implements RuntimeDriver {
     }
     const up = pod && ready(pod) ? pod : await this.waitReady(name);
     const target = { base: this.url(up), token };
+    await this.waitReachable(target.base);
     this.cache.set(project, { target, name, checkedAt: Date.now() });
     return target;
   }
@@ -678,6 +683,25 @@ export class KubernetesDriver implements RuntimeDriver {
       if (!p || finished(p) || p.metadata.deletionTimestamp) throw new Error(`pod ${name} ${p ? 'stopped' : 'is gone'}`);
       if (Date.now() > deadline) throw new Error(`pod ${name} not ready in time`);
       await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+
+  /**
+   * Ready is not reachable: the NetworkPolicy controller adds a new pod's address to the router's egress allow rule
+   * some time after the pod turns Ready (measured on ts_cluster 2026-12-15: refused for about 0.4-0.6 s after Ready).
+   * Wait until the runtime answers its health route, so a build or a load is never sent into that window.
+   */
+  private async waitReachable(base: string) {
+    if (this.o.reachableTimeoutMs === 0) return;
+    const deadline = Date.now() + (this.o.reachableTimeoutMs ?? 20_000);
+    for (;;) {
+      try {
+        const r = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(2_000) });
+        await r.body?.cancel().catch(() => {});
+        if (r.ok) return;
+      } catch { /* not reachable yet */ }
+      if (Date.now() > deadline) throw new Error(`pod at ${base} not reachable in time`);
+      await new Promise((r) => setTimeout(r, 200));
     }
   }
 
