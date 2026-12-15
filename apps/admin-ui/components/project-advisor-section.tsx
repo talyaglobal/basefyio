@@ -20,13 +20,8 @@ import {
   History,
   Plug,
   Table2,
-  Database,
   Github,
   Lightbulb,
-  Shield,
-  Sparkles,
-  Users,
-  Zap,
 } from 'lucide-react';
 import { cn, projectStatusLabel } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
@@ -53,35 +48,14 @@ export interface AdvisorItem {
   cta?: { label: string; href: string };
 }
 
-const categoryStyles: Record<
-  AdvisorCategory,
-  { bar: string; label: string; icon: typeof Shield }
-> = {
-  SECURITY: {
-    bar: 'bg-warning',
-    label: 'text-warning-text',
-    icon: Shield,
-  },
-  PERFORMANCE: {
-    bar: 'bg-chart-4',
-    label: 'text-chart-4',
-    icon: Zap,
-  },
-  DATABASE: {
-    bar: 'bg-brand',
-    label: 'text-brand-text',
-    icon: Database,
-  },
-  AUTH: {
-    bar: 'bg-success',
-    label: 'text-success-text',
-    icon: Users,
-  },
-  INTEGRATIONS: {
-    bar: 'bg-gold',
-    label: 'text-gold-text',
-    icon: Sparkles,
-  },
+// Severity of each category, shown as an 8px dot: red for security, orange for database and
+// performance notes, blue for suggestions. Gold is never a severity colour.
+const categoryStyles: Record<AdvisorCategory, { dot: string; severity: string }> = {
+  SECURITY: { dot: 'text-danger', severity: 'High' },
+  PERFORMANCE: { dot: 'text-warning', severity: 'Medium' },
+  DATABASE: { dot: 'text-warning', severity: 'Medium' },
+  AUTH: { dot: 'text-primary', severity: 'Low' },
+  INTEGRATIONS: { dot: 'text-primary', severity: 'Low' },
 };
 
 function classifyWarning(text: string): AdvisorCategory {
@@ -136,7 +110,7 @@ export function buildAdvisorItems(
         id: `fail-${table}`,
         category: 'DATABASE',
         title: `Table “${table}” failed to import`,
-        body: 'Check Supabase RLS, service role access, or add the database password on re-import for direct Postgres copy.',
+        body: 'Check Supabase RLS, service role access, or add the database password on re-import for a direct database copy.',
         cta: { label: 'Re-import', href: basePath },
       });
     }
@@ -301,7 +275,7 @@ export function ProjectAdvisorSection({
               : '—'
           }
         />
-        <StatusTile icon={Plug} tone="gold" label="Integrations" href={integrationsPath}>
+        <StatusTile icon={Plug} tone="brand" label="Integrations" href={integrationsPath}>
           {gh?.connected || vc?.connected ? (
             <div className="mt-2 flex flex-col gap-1 text-body font-medium text-foreground">
               {gh?.connected && (
@@ -342,9 +316,9 @@ export function ProjectAdvisorSection({
       <div className="overflow-hidden rounded-md border bg-card" data-tour="project-overview-advisor">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-subtle px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <IconTile icon={Lightbulb} tone="gold" size="sm" />
+            <IconTile icon={Lightbulb} tone="brand" size="sm" />
             <h2 className="text-title-sm">Advisor</h2>
-            <span className="rounded-xs border border-gold-border bg-gold-subtle px-2 py-0.5 text-xs font-medium text-gold-text">
+            <span className="rounded-xs border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">
               {items.length} {items.length === 1 ? 'item' : 'items'}
             </span>
           </div>
@@ -366,40 +340,36 @@ export function ProjectAdvisorSection({
             </div>
           </div>
         ) : (
-          <div className="flex gap-3 overflow-x-auto p-4 pb-5">
+          <ul className="divide-y">
             {items.map((item) => {
               const cfg = categoryStyles[item.category];
-              const Icon = cfg.icon;
+              const category = item.category.charAt(0) + item.category.slice(1).toLowerCase();
               return (
-                <article
-                  key={item.id}
-                  className="flex w-[min(100%,280px)] shrink-0 flex-col rounded-lg border bg-background"
-                >
-                  <div
-                    className={cn('h-1 w-full rounded-t-lg', cfg.bar)}
-                    aria-hidden
-                  />
-                  <div className="flex flex-1 flex-col p-3 pt-3">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold">
-                      <Icon className={cn('h-3 w-3', cfg.label)} />
-                      <span className={cfg.label}>{item.category.charAt(0) + item.category.slice(1).toLowerCase()}</span>
+                <li key={item.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <svg
+                      viewBox="0 0 8 8"
+                      className={cn('mt-1.5 size-2 shrink-0', cfg.dot)}
+                      role="img"
+                      aria-label={`${cfg.severity} · ${category}`}
+                    >
+                      <title>{`${category} · ${cfg.severity.toLowerCase()}`}</title>
+                      <circle cx="4" cy="4" r="4" fill="currentColor" />
+                    </svg>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-body-sm font-medium text-foreground">{item.title}</h3>
+                      <p className="mt-0.5 break-words text-body-sm text-muted-foreground">{item.body}</p>
                     </div>
-                    <h3 className="mt-2 text-sm font-semibold leading-snug">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted-foreground">
-                      {item.body}
-                    </p>
-                    {item.cta && (
-                      <Button variant="secondary" size="sm" className="mt-3 h-8 w-full text-xs" asChild>
-                        <Link href={item.cta.href}>{item.cta.label}</Link>
-                      </Button>
-                    )}
                   </div>
-                </article>
+                  {item.cta && (
+                    <Button variant="outline" size="sm" className="shrink-0 self-start sm:self-center" asChild>
+                      <Link href={item.cta.href}>{item.cta.label}</Link>
+                    </Button>
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </div>
     </div>
