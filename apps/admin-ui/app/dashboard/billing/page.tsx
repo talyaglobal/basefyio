@@ -152,11 +152,11 @@ function formatNumber(n: number | null): string {
 
 function invoiceStatusBadge(status: string) {
   const normalized = (status || '').toLowerCase();
-  if (normalized === 'paid') return 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400';
+  if (normalized === 'paid') return 'bg-success-subtle text-success-text';
   if (normalized === 'payment_failed' || normalized === 'uncollectible' || normalized === 'unpaid')
-    return 'bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400';
-  if (normalized === 'open' || normalized === 'draft') return 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400';
-  return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+    return 'bg-danger-subtle text-danger-text';
+  if (normalized === 'open' || normalized === 'draft') return 'bg-warning-subtle text-warning-text';
+  return 'bg-muted text-muted-foreground';
 }
 
 function UsageMeter({
@@ -178,7 +178,7 @@ function UsageMeter({
     <div className="space-y-2">
       <div className="flex justify-between text-sm">
         <span className="text-muted-foreground">{label}</span>
-        <span className={isAtLimit ? 'text-destructive' : isNearLimit ? 'text-amber-500' : 'text-foreground'}>
+        <span className={isAtLimit ? 'text-destructive' : isNearLimit ? 'text-warning-text' : 'text-foreground'}>
           {format === 'bytes' ? formatBytes(current) : formatNumber(current)}
           {' / '}
           {max === null ? 'Unlimited' : format === 'bytes' ? formatBytes(max) : formatNumber(max)}
@@ -187,8 +187,8 @@ function UsageMeter({
       {max !== null && (
         <div className="h-2 bg-muted rounded-full overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all ${
-              isAtLimit ? 'bg-destructive' : isNearLimit ? 'bg-amber-500' : 'bg-primary'
+            className={`h-full rounded-full transition-colors ${
+              isAtLimit ? 'bg-destructive' : isNearLimit ? 'bg-warning' : 'bg-primary'
             }`}
             style={{ width: `${percentage}%` }}
           />
@@ -995,7 +995,7 @@ function OrganizationBillingPage() {
   if (loading) {
     return (
       <div className="p-8">
-        <div className="animate-pulse space-y-4">
+        <div className="space-y-4">
           <div className="h-8 bg-muted rounded w-48" />
           <div className="h-64 bg-muted rounded" />
         </div>
@@ -1019,10 +1019,10 @@ function OrganizationBillingPage() {
     <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Billing</h1>
+        <h1 className="text-2xl font-semibold text-foreground">Billing</h1>
         <p className="text-muted-foreground mt-1">Manage your subscription, usage, and invoices</p>
         {!canManage && (
-          <p className="mt-2 text-sm text-amber-600 dark:text-amber-400">
+          <p className="mt-2 text-sm text-warning-text">
             You can view billing for this team. Only the team owner can change payment or billing settings.
           </p>
         )}
@@ -1040,28 +1040,28 @@ function OrganizationBillingPage() {
 
       {/* Alerts */}
       {success && (
-        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg text-emerald-700 dark:text-emerald-300">
+        <div className="p-4 bg-success-subtle border border-success-border rounded-lg text-success-text">
           Subscription upgraded successfully! Your new plan is now active.
         </div>
       )}
       {canceled && (
-        <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-700 dark:text-amber-300">
+        <div className="p-4 bg-warning-subtle border border-warning-border rounded-lg text-warning-text">
           Checkout was canceled. No changes were made.
         </div>
       )}
 
       {/* Account Status Alerts */}
       {subscription?.accountStatus === 'FROZEN' && (
-        <div className="p-6 bg-red-950/40 border border-red-800/50 rounded-xl space-y-4">
+        <div className="p-6 bg-danger-subtle border border-danger-border rounded-md space-y-4">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 text-danger-text shrink-0 mt-0.5" />
             <div className="flex-1">
-              <h3 className="font-semibold text-red-200">Account Suspended</h3>
-              <p className="text-sm text-red-300 mt-1">
+              <h3 className="font-semibold text-danger-text">Account Suspended</h3>
+              <p className="text-sm text-danger-text mt-1">
                 Your account has been suspended due to failed payment attempts. Update your payment method and retry to restore access.
               </p>
               {subscription.retryCount && subscription.retryCount > 0 && (
-                <p className="text-xs text-red-400 mt-2">
+                <p className="text-xs text-danger-text mt-2">
                   Failed payment attempts: {subscription.retryCount}/3
                 </p>
               )}
@@ -1069,7 +1069,7 @@ function OrganizationBillingPage() {
           </div>
           <Button
             onClick={() => setShowCardDialog(true)}
-            className="bg-red-600 hover:bg-red-500"
+            className="bg-danger hover:bg-danger/90"
           >
             Update Payment Method & Retry
           </Button>
@@ -1077,13 +1077,13 @@ function OrganizationBillingPage() {
       )}
 
       {payfyioVerifying && (
-        <div className="p-4 bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 rounded-lg text-sky-700 dark:text-sky-300">
+        <div className="p-4 bg-info-subtle border border-info-border rounded-lg text-info-text">
           Verifying your Payfyio payment. This page updates once the payment is confirmed.
         </div>
       )}
 
       {payfyioEnabled && payfyioDebt?.payable && payfyioDebt.amountCents ? (
-        <div className="p-4 border rounded-xl flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 border rounded-md flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
             {payfyioDebt.kind === 'upgrade' ? 'Your plan upgrade payment' : 'Your renewal payment'} of{' '}
             {formatMoney(payfyioDebt.amountCents, payfyioDebt.currency || 'usd')} is due. You can also pay it with Payfyio.
@@ -1095,16 +1095,16 @@ function OrganizationBillingPage() {
       ) : null}
 
       {subscription?.status === 'PAST_DUE' && subscription?.accountStatus !== 'FROZEN' && (
-        <div className="p-6 bg-amber-950/40 border border-amber-800/50 rounded-xl space-y-4">
+        <div className="p-6 bg-warning-subtle border border-warning-border rounded-md space-y-4">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 text-warning-text shrink-0 mt-0.5" />
             <div className="flex-1">
-              <h3 className="font-semibold text-amber-200">Payment Failed</h3>
-              <p className="text-sm text-amber-300 mt-1">
+              <h3 className="font-semibold text-warning-text">Payment Failed</h3>
+              <p className="text-sm text-warning-text mt-1">
                 Your last payment attempt failed. Please update your payment method to avoid service interruption.
               </p>
               {subscription.retryCount && subscription.retryCount > 0 && (
-                <p className="text-xs text-amber-400 mt-2">
+                <p className="text-xs text-warning-text mt-2">
                   Retry attempt {subscription.retryCount}/3. Account will be suspended after 3 failed attempts.
                 </p>
               )}
@@ -1117,7 +1117,7 @@ function OrganizationBillingPage() {
             <Button
               variant="outline"
               onClick={() => setShowCardDialog(true)}
-              className="border-amber-600 text-amber-400 hover:bg-amber-950/50"
+              className="border-warning text-warning-text hover:bg-warning-subtle"
             >
               Update Payment Method
             </Button>
@@ -1126,32 +1126,32 @@ function OrganizationBillingPage() {
       )}
 
       {/* Current Plan */}
-      <div data-tour="billing-plan" className="rounded-xl border bg-card p-6">
+      <div data-tour="billing-plan" className="rounded-md border bg-card p-6">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-foreground">Current Plan</h2>
             <div className="flex items-center gap-3 mt-2">
-              <span className="text-3xl font-bold text-foreground">
+              <span className="text-3xl font-semibold text-foreground">
                 {isLegacy ? 'Grandfathered' : currentPlan?.displayName || 'No Plan'}
               </span>
               {isLegacy && (
-                <span className="px-2 py-0.5 text-xs bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 rounded-full border border-purple-200 dark:border-purple-700">
+                <span className="px-2 py-0.5 text-xs bg-info-subtle text-info-text rounded-xs border border-info-border">
                   Your original terms
                 </span>
               )}
               {isPaid && (
-                <span className="px-2 py-0.5 text-xs bg-primary/10 text-primary rounded-full border border-primary/20">
+                <span className="px-2 py-0.5 text-xs bg-selected text-primary rounded-xs border border-primary/20">
                   ${((currentPlan?.priceMonthly || 0) / 100).toFixed(0)}/mo
                 </span>
               )}
             </div>
             {subscription?.cancelAtPeriodEnd && (subscription.nextBillingDate || subscription.currentPeriodEnd) && (
-              <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">
+              <p className="text-sm text-warning-text mt-2">
                 Moves to Free on {formatDate((subscription.nextBillingDate || subscription.currentPeriodEnd) as string)}
               </p>
             )}
             {scheduledPlan && (
-              <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">
+              <p className="text-sm text-warning-text mt-2">
                 Moves to {scheduledPlan.displayName} on {formatDate(subscription!.scheduledPlanChange!.at)}
               </p>
             )}
@@ -1173,24 +1173,24 @@ function OrganizationBillingPage() {
         {currentPlan && (
           <div className="mt-4 flex flex-wrap gap-2">
             {currentPlan.dedicatedDb && (
-              <span className="px-3 py-1 text-xs bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 rounded-full border border-emerald-200 dark:border-emerald-800">
+              <span className="px-3 py-1 text-xs bg-success-subtle text-success-text rounded-xs border border-success-border">
                 Dedicated Database
               </span>
             )}
             {currentPlan.dedicatedStorage && (
-              <span className="px-3 py-1 text-xs bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 rounded-full border border-emerald-200 dark:border-emerald-800">
+              <span className="px-3 py-1 text-xs bg-success-subtle text-success-text rounded-xs border border-success-border">
                 Dedicated Storage
               </span>
             )}
             {currentPlan.features && typeof currentPlan.features === 'object' && (
               <>
                 {(currentPlan.features as Record<string, boolean>).dailyBackups && (
-                  <span className="px-3 py-1 text-xs bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 rounded-full border border-blue-200 dark:border-blue-800">
+                  <span className="px-3 py-1 text-xs bg-info-subtle text-info-text rounded-xs border border-border">
                     Daily Backups
                   </span>
                 )}
                 {(currentPlan.features as Record<string, boolean>).prioritySupport && (
-                  <span className="px-3 py-1 text-xs bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 rounded-full border border-blue-200 dark:border-blue-800">
+                  <span className="px-3 py-1 text-xs bg-info-subtle text-info-text rounded-xs border border-border">
                     Priority Support
                   </span>
                 )}
@@ -1201,7 +1201,7 @@ function OrganizationBillingPage() {
       </div>
 
       {/* Payment Method */}
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-md border bg-card p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-foreground">Payment Methods</h2>
           <Button data-tour="billing-add-card" size="sm" disabled={!canManage} onClick={() => setShowCardDialog(true)}>
@@ -1234,7 +1234,7 @@ function OrganizationBillingPage() {
                     <p className="text-foreground font-medium">
                       {m.brand?.toUpperCase()} •••• {m.last4}
                       {m.isDefault && (
-                        <span className="ml-2 px-2 py-0.5 text-xs bg-primary/10 text-primary rounded-full border border-primary/20">Default</span>
+                        <span className="ml-2 px-2 py-0.5 text-xs bg-selected text-primary rounded-xs border border-primary/20">Default</span>
                       )}
                     </p>
                     <p className="text-sm text-muted-foreground">Expires {m.expMonth}/{m.expYear}</p>
@@ -1308,7 +1308,7 @@ function OrganizationBillingPage() {
       </Dialog>
 
       {/* Billing Details */}
-      <div data-tour="billing-details" className="rounded-xl border bg-card p-6">
+      <div data-tour="billing-details" className="rounded-md border bg-card p-6">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-semibold text-foreground">Billing Details</h2>
           {canManage && !editingAccount && billingAccount && (
@@ -1435,10 +1435,10 @@ function OrganizationBillingPage() {
       {limits && !limits.exempt && limits.metrics.some((m) => m.mode === 'enforce' && m.level !== 'ok') && (
         <div
           role="alert"
-          className={`rounded-xl border p-4 text-sm ${
+          className={`rounded-md border p-4 text-sm ${
             limits.metrics.some((m) => m.blocking)
               ? 'border-destructive/50 bg-destructive/10 text-destructive'
-              : 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+              : 'border-warning/50 bg-warning/10 text-warning-text'
           }`}
         >
           <ul className="space-y-1">
@@ -1461,7 +1461,7 @@ function OrganizationBillingPage() {
 
       {/* Usage */}
       {usage && currentPlan && (
-        <div data-tour="billing-usage" className="rounded-xl border bg-card p-6">
+        <div data-tour="billing-usage" className="rounded-md border bg-card p-6">
           <h2 className="text-lg font-semibold text-foreground mb-4">Usage</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <UsageMeter label="Projects" current={usage.projectCount} max={currentPlan.maxProjects} />
@@ -1516,18 +1516,18 @@ function OrganizationBillingPage() {
               return (
                 <div
                   key={plan.id}
-                  className={`rounded-xl border bg-card p-6 transition-colors ${
+                  className={`rounded-md border bg-card p-6 transition-colors ${
                     isCurrent ? 'border-primary ring-1 ring-primary/20' : 'hover:border-primary/40'
                   }`}
                 >
                   <div className="flex justify-between items-start">
                     <h3 className="text-lg font-semibold text-foreground">{plan.displayName}</h3>
                     {isCurrent && (
-                      <span className="px-2 py-0.5 text-xs bg-primary/10 text-primary rounded-full">Current</span>
+                      <span className="px-2 py-0.5 text-xs bg-selected text-primary rounded-xs">Current</span>
                     )}
                   </div>
                   <div className="mt-2">
-                    <span className="text-3xl font-bold text-foreground">${(plan.priceMonthly / 100).toFixed(0)}</span>
+                    <span className="text-3xl font-semibold text-foreground">${(plan.priceMonthly / 100).toFixed(0)}</span>
                     <span className="text-muted-foreground">/mo</span>
                   </div>
                   <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
@@ -1574,7 +1574,7 @@ function OrganizationBillingPage() {
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
             Need limits beyond {plans.length ? plans[plans.length - 1].displayName : 'these plans'}?{' '}
-            <a href={ENTERPRISE_CONTACT_HREF} className="text-primary underline-offset-4 hover:underline">
+            <a href={ENTERPRISE_CONTACT_HREF} className="text-link underline-offset-4 hover:underline">
               Contact us about Enterprise
             </a>
             : limits agreed for your workload, set up by our team.
@@ -1582,21 +1582,21 @@ function OrganizationBillingPage() {
         </div>
       )}
       {isEnterprise && (
-        <div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">
+        <div className="rounded-md border bg-card p-6 text-sm text-muted-foreground">
           Your organization is on the Enterprise plan. Its limits were agreed with our team; to change them,{' '}
-          <a href={ENTERPRISE_CONTACT_HREF} className="text-primary underline-offset-4 hover:underline">contact us</a>.
+          <a href={ENTERPRISE_CONTACT_HREF} className="text-link underline-offset-4 hover:underline">contact us</a>.
         </div>
       )}
 
       {/* Student / education discount */}
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-md border bg-card p-6">
         <h2 className="text-lg font-semibold text-foreground mb-1">Student &amp; education discount</h2>
         <p className="text-sm text-muted-foreground mb-4">
           90% off for students, teachers and research assistants. Verify with your academic email
           (e.g. <code className="text-xs">name@university.edu</code>).
         </p>
         {((subscription as any)?.studentDiscountPercent ?? 0) > 0 ? (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
+          <div className="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-success-text">
             <Check className="h-4 w-4 shrink-0" />
             <span>
               {(subscription as any).studentDiscountPercent}% education discount is active
@@ -1651,7 +1651,7 @@ function OrganizationBillingPage() {
               </div>
             )}
             {studentResult && (
-              <div className={`mt-3 flex items-center gap-2 text-sm ${studentResult.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
+              <div className={`mt-3 flex items-center gap-2 text-sm ${studentResult.ok ? 'text-success-text' : 'text-destructive'}`}>
                 {studentResult.ok ? <Check className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
                 <span>{studentResult.message}</span>
               </div>
@@ -1661,7 +1661,7 @@ function OrganizationBillingPage() {
       </div>
 
       {/* Invoices */}
-      <div data-tour="billing-invoices" className="rounded-xl border bg-card p-6">
+      <div data-tour="billing-invoices" className="rounded-md border bg-card p-6">
         <h2 className="text-lg font-semibold text-foreground mb-4">Invoices</h2>
         {invoices.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -1693,7 +1693,7 @@ function OrganizationBillingPage() {
                       <td className="py-3 pr-4 text-foreground">
                         {formatDateTime(inv.createdAt)}
                       </td>
-                      <td className="py-3 pr-4 text-primary hover:underline">
+                      <td className="py-3 pr-4 text-link hover:underline">
                         {inv.stripeInvoiceId || inv.id.slice(0, 8)}
                       </td>
                       <td className="py-3 pr-4 text-muted-foreground">
@@ -1708,12 +1708,12 @@ function OrganizationBillingPage() {
                         </div>
                       </td>
                       <td className="py-3 pr-4">
-                        <span className={outstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                        <span className={outstanding > 0 ? 'text-warning-text' : 'text-success-text'}>
                           {formatMoney(outstanding, inv.currency)}
                         </span>
                       </td>
                       <td className="py-3 pr-4">
-                        <span className={`px-2 py-0.5 text-xs rounded-full ${invoiceStatusBadge(inv.status)}`}>
+                        <span className={`px-2 py-0.5 text-xs rounded-xs ${invoiceStatusBadge(inv.status)}`}>
                           {invoiceStatusLabel(inv.status)}
                         </span>
                       </td>
@@ -1736,7 +1736,7 @@ function OrganizationBillingPage() {
                           )}
                           <button
                             type="button"
-                            className="text-primary hover:underline"
+                            className="text-link hover:underline"
                             onClick={(e) => { e.stopPropagation(); downloadInvoicePdf(inv, 'invoice'); }}
                           >
                             Invoice
@@ -1744,7 +1744,7 @@ function OrganizationBillingPage() {
                           {inv.amountPaid > 0 && (
                             <button
                               type="button"
-                              className="text-primary hover:underline"
+                              className="text-link hover:underline"
                               onClick={(e) => { e.stopPropagation(); downloadInvoicePdf(inv, 'receipt'); }}
                             >
                               Receipt
@@ -1752,7 +1752,7 @@ function OrganizationBillingPage() {
                           )}
                           <button
                             type="button"
-                            className="text-primary hover:underline"
+                            className="text-link hover:underline"
                             onClick={(e) => { e.stopPropagation(); setSelectedInvoice(inv); }}
                           >
                             Details
@@ -1795,7 +1795,7 @@ function OrganizationBillingPage() {
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <p className="text-muted-foreground">Status</p>
-                    <span className={`inline-block mt-1 px-2 py-0.5 text-xs rounded-full ${invoiceStatusBadge(selectedInvoice.status)}`}>
+                    <span className={`inline-block mt-1 px-2 py-0.5 text-xs rounded-xs ${invoiceStatusBadge(selectedInvoice.status)}`}>
                       {invoiceStatusLabel(selectedInvoice.status)}
                     </span>
                   </div>
@@ -1824,12 +1824,12 @@ function OrganizationBillingPage() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Amount Paid</span>
-                    <span className="font-medium text-emerald-600 dark:text-emerald-400">{formatMoney(selectedInvoice.amountPaid, selectedInvoice.currency)}</span>
+                    <span className="font-medium text-success-text">{formatMoney(selectedInvoice.amountPaid, selectedInvoice.currency)}</span>
                   </div>
                   <div className="border-t pt-2">
                     <div className="flex justify-between text-sm">
                       <span className="font-medium text-foreground">Outstanding Balance</span>
-                      <span className={`font-bold ${outstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      <span className={`font-semibold ${outstanding > 0 ? 'text-warning-text' : 'text-success-text'}`}>
                         {formatMoney(outstanding, selectedInvoice.currency)}
                       </span>
                     </div>
@@ -1885,9 +1885,9 @@ function OrganizationBillingPage() {
 
           {loadingUpgradePreview && (
             <div className="space-y-2 py-2 text-sm text-muted-foreground">
-              <div className="h-4 w-48 animate-pulse rounded bg-muted" />
-              <div className="h-4 w-64 animate-pulse rounded bg-muted" />
-              <div className="h-20 w-full animate-pulse rounded bg-muted" />
+              <div className="h-4 w-48 rounded bg-muted" />
+              <div className="h-4 w-64 rounded bg-muted" />
+              <div className="h-20 w-full rounded bg-muted" />
             </div>
           )}
 
@@ -1916,20 +1916,20 @@ function OrganizationBillingPage() {
                     <span className={line.proration ? 'text-muted-foreground' : 'text-foreground'}>
                       {line.description}
                     </span>
-                    <span className={line.proration ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'}>
+                    <span className={line.proration ? 'text-success-text' : 'text-foreground'}>
                       {line.proration ? '-' : ''}{formatMoney(line.amount, upgradePreview.currency)}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-lg border bg-emerald-50 dark:bg-emerald-950/20 p-4 text-sm">
+              <div className="rounded-lg border bg-success-subtle p-4 text-sm">
                 <p className="text-muted-foreground">Amount Due Today</p>
-                <p className="mt-1 text-3xl font-bold text-foreground">
+                <p className="mt-1 text-3xl font-semibold text-foreground">
                   {formatMoney(upgradePreview.dueNow, upgradePreview.currency)}
                 </p>
                 {!isFree && (upgradePreview.prorationCredit ?? 0) > 0 && (
-                  <p className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+                  <p className="mt-2 text-xs text-success-text">
                     {formatMoney(upgradePreview.prorationCredit ?? 0, upgradePreview.currency)} credit applied from your current plan.
                   </p>
                 )}
@@ -1940,7 +1940,7 @@ function OrganizationBillingPage() {
                 )}
               </div>
 
-              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+              <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
                 <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 <p>
                   Your plan will be upgraded immediately and {formatMoney(upgradePreview.dueNow, upgradePreview.currency)} will be charged to your payment method now.
@@ -1983,14 +1983,14 @@ function OrganizationBillingPage() {
             <DialogTitle>Move to the Free plan</DialogTitle>
             <DialogDescription>Three steps, in this order. Nothing is deleted for you.</DialogDescription>
           </DialogHeader>
-          {loadingDowngrade && <div className="h-32 w-full animate-pulse rounded bg-muted" />}
+          {loadingDowngrade && <div className="h-32 w-full rounded bg-muted" />}
           {!loadingDowngrade && downgradePreview && (
             <div className="space-y-4 text-sm">
               <ol className="space-y-3">
                 {downgradePreview.steps.map((step, i) => (
                   <li key={step.key} className="flex gap-3">
                     {step.status === 'done' ? (
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
                     ) : step.status === 'blocked' ? (
                       <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                     ) : (
@@ -2014,7 +2014,7 @@ function OrganizationBillingPage() {
                 ))}
               </ol>
               {downgradePreview.limits.warnings.length > 0 && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                <div className="rounded-lg border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
                   <p className="font-medium">This month is already above the Free limits (this does not block the move):</p>
                   <ul className="mt-1 list-disc pl-5">
                     {downgradePreview.limits.warnings.map((w) => (

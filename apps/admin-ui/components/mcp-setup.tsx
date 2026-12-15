@@ -59,7 +59,7 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>
-      <pre className="overflow-x-auto whitespace-pre rounded-md border bg-muted/50 p-3 text-[11px] leading-relaxed">
+      <pre className="overflow-x-auto whitespace-pre rounded-md border bg-muted/50 p-3 text-xs leading-relaxed">
         <code>{text}</code>
       </pre>
     </div>
@@ -89,7 +89,7 @@ export function McpSetupBlocks() {
     2,
   );
   return (
-    <div className="min-w-0 space-y-3 rounded-xl border bg-card p-4">
+    <div className="min-w-0 space-y-3 rounded-md border bg-card p-4">
       <div>
         <p className="flex items-center gap-2 text-sm font-semibold">
           <Bot className="h-4 w-4 text-primary" /> Connect an AI agent (MCP)

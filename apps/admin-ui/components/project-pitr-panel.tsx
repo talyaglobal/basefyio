@@ -60,7 +60,7 @@ function RestoreProgress({ job }: { job: PitrRestoreJob }) {
           return (
             <li key={p.key} className="flex items-center gap-2">
               {state === 'done' ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4 text-success-text" />
               ) : state === 'current' ? (
                 <Loader2 className="h-4 w-4 animate-spin text-primary" />
               ) : state === 'failed' ? (
@@ -94,8 +94,8 @@ function RestoreProgress({ job }: { job: PitrRestoreJob }) {
         <p
           className={
             job.exact === false
-              ? 'rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300'
-              : 'rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300'
+              ? 'rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-sm text-warning-text'
+              : 'rounded-lg border border-success-border bg-success-subtle px-3 py-2 text-sm text-success-text'
           }
         >
           {job.exact === false
@@ -247,7 +247,7 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section className="rounded-xl border bg-card p-6 space-y-4" data-tour="project-backup-pitr">
+    <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-backup-pitr">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -262,7 +262,7 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
       </div>
 
       {job && isActive(job) && !confirmOpen && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-selected px-3 py-2 text-sm">
           <span className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
             {job.status === 'queued' ? 'Restore queued' : 'Restore in progress'} — to {formatDateTime(job.targetTime)}
@@ -298,19 +298,19 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border bg-muted/30 px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Earliest</p>
+              <p className="text-xs text-muted-foreground">Earliest</p>
               <p className="text-sm font-medium">{fmt(window!.earliest)}</p>
             </div>
             {clusterMode ? (
               <div className="rounded-lg border bg-muted/30 px-3 py-2">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Change log</p>
+                <p className="text-xs text-muted-foreground">Change log</p>
                 <p className="text-sm font-medium">
                   {window!.archivingHealthy === false ? 'Delayed' : window!.archivingHealthy ? 'Current' : 'Unknown'}
                 </p>
               </div>
             ) : (
               <div className="rounded-lg border bg-muted/30 px-3 py-2">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Exact from
                 </p>
                 <p className="text-sm font-medium">
@@ -319,11 +319,11 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
               </div>
             )}
             <div className="rounded-lg border bg-muted/30 px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Latest</p>
+              <p className="text-xs text-muted-foreground">Latest</p>
               <p className="text-sm font-medium">{fmt(window!.latest)}</p>
             </div>
             <div className="rounded-lg border bg-muted/30 px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Retention</p>
+              <p className="text-xs text-muted-foreground">Retention</p>
               <p className="text-sm font-medium">{window!.retentionDays} days</p>
             </div>
           </div>
@@ -362,7 +362,7 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
           )}
 
           {approximate && (
-            <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+            <p className="rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
               {window!.continuousFrom
                 ? `Exact recovery reaches back to ${fmt(window!.continuousFrom)}. An earlier time cannot be reconstructed precisely, so the database would be restored to the nearest snapshot instead.`
                 : 'Exact-time recovery is not available for this project right now: no continuous change log is being kept for it. A restore lands on the nearest nightly snapshot taken before the time you pick, and changes made after that snapshot are not included.'}
@@ -370,7 +370,7 @@ export function ProjectPitrPanel({ projectId }: { projectId: string }) {
           )}
 
           {clusterMode && window!.archivingHealthy === false && (
-            <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+            <p className="rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
               The change log archive is running behind, so the latest recoverable moment is older than usual. Our team
               is notified automatically.
             </p>

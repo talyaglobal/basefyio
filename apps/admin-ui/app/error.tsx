@@ -29,7 +29,7 @@ export default function RootError({
 
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
-      <AlertTriangle className="h-10 w-10 text-amber-500" />
+      <AlertTriangle className="h-10 w-10 text-warning-text" />
       <p className="text-sm text-muted-foreground">Something went wrong. Please try again.</p>
       <Button size="sm" onClick={retry}>
         <RotateCcw className="mr-1.5 h-3.5 w-3.5" />

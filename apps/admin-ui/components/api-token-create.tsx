@@ -189,7 +189,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
       ) : (
         <div className="space-y-4">
           {!isEdit && mcpPreset.length > 0 && (
-            <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-tour="api-token-form-preset">
+            <div className="flex flex-col gap-3 rounded-md border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-tour="api-token-form-preset">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <Bot className="h-4 w-4 text-primary" /> MCP (read-only)
@@ -220,7 +220,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
           )}
 
           {/* Master toggle */}
-          <div className="flex items-center justify-between rounded-xl border bg-muted/40 px-4 py-3" data-tour="api-token-form-all">
+          <div className="flex items-center justify-between rounded-md border bg-muted/40 px-4 py-3" data-tour="api-token-form-all">
             <div>
               <p className="text-sm font-semibold">All permissions</p>
               <p className="text-xs text-muted-foreground">
@@ -241,13 +241,13 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
             return (
               <div key={category} className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <h2 className="text-xs font-semibold text-muted-foreground">
                     {category}
                   </h2>
                   <button
                     type="button"
                     onClick={() => setMany(catScopes, !catAllOn)}
-                    className="text-[11px] font-medium text-primary hover:underline"
+                    className="text-xs font-medium text-link hover:underline"
                   >
                     {catAllOn ? 'Disable all' : catSome ? 'Enable rest' : 'Enable all'}
                   </button>
@@ -258,7 +258,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                     const gScopes = groupScopes(g);
                     const gAllOn = gScopes.every((s) => scopes.has(s));
                     return (
-                      <div key={g.resource} className="rounded-xl border bg-card" data-tour={ci === 0 && gi === 0 ? 'api-token-form-group' : undefined}>
+                      <div key={g.resource} className="rounded-md border bg-card" data-tour={ci === 0 && gi === 0 ? 'api-token-form-group' : undefined}>
                         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                           <div className="min-w-0">
                             <p className="text-sm font-medium">{g.label}</p>
@@ -267,7 +267,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                             )}
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
-                            <span className="text-[11px] text-muted-foreground">All</span>
+                            <span className="text-xs text-muted-foreground">All</span>
                             <Switch
                               checked={gAllOn}
                               onCheckedChange={(on) => setMany(gScopes, on)}
@@ -321,7 +321,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
         </div>
       )}
 
-      <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t bg-background/95 py-3 backdrop-blur">
+      <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t bg-background/95 py-3">
         <span className="text-xs text-muted-foreground">
           {scopes.size} scope{scopes.size === 1 ? '' : 's'} selected
         </span>
@@ -348,10 +348,10 @@ function SecretReveal({ token, onDone }: { token: CreatedApiToken; onDone: () =>
   return (
     <div className="mx-auto max-w-2xl space-y-5 p-6">
       <div className="flex items-center gap-2">
-        <ShieldCheck className="h-6 w-6 text-teal-500" />
+        <ShieldCheck className="h-6 w-6 text-success-text" />
         <h1 className="text-xl font-semibold">Token created</h1>
       </div>
-      <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+      <div className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text">
         This is the only time the token is shown. Copy and store it securely — you won&apos;t be
         able to see it again.
       </div>
@@ -366,7 +366,7 @@ function SecretReveal({ token, onDone }: { token: CreatedApiToken; onDone: () =>
       </div>
       <div className="flex flex-wrap gap-1">
         {token.scopes.map((s) => (
-          <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          <span key={s} className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
             {s}
           </span>
         ))}

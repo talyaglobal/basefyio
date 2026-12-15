@@ -446,7 +446,7 @@ function ColumnSidePanel({
             </label>
 
             {editingCol.isPrimary && (
-              <Badge variant="secondary" className="text-amber-600 text-xs">
+              <Badge variant="secondary" className="text-warning-text text-xs">
                 <Key className="mr-1 h-3 w-3" /> Primary Key
               </Badge>
             )}
@@ -476,20 +476,20 @@ function ColumnSidePanel({
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    {col.isPrimary && <Key className="h-3 w-3 shrink-0 text-amber-500" />}
+                    {col.isPrimary && <Key className="h-3 w-3 shrink-0 text-warning-text" />}
                     <span className="font-medium truncate">{col.name}</span>
                   </div>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-xs text-muted-foreground">{col.type === 'USER-DEFINED' && col.udtName ? col.udtName : col.type}</span>
-                    {col.isGenerated && <span className="text-[10px] text-muted-foreground font-mono">generated</span>}
+                    {col.isGenerated && <span className="text-xs text-muted-foreground font-mono">generated</span>}
                     {col.nullable && (
-                      <span className="text-[10px] text-blue-500 font-mono">nullable</span>
+                      <span className="text-xs text-muted-foreground font-mono">nullable</span>
                     )}
                     {col.isUnique && (
-                      <span className="text-[10px] text-emerald-600 font-mono">unique</span>
+                      <span className="text-xs text-success-text font-mono">unique</span>
                     )}
                     {col.defaultValue && (
-                      <span className="text-[10px] text-muted-foreground truncate max-w-[100px]">
+                      <span className="text-xs text-muted-foreground truncate max-w-[100px]">
                         = {col.defaultValue}
                       </span>
                     )}
@@ -1694,7 +1694,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             className="relative flex max-h-44 w-full shrink-0 flex-col border-b bg-muted/30 md:max-h-none md:w-[var(--table-sidebar-width)] md:border-b-0 md:border-r"
             style={{ ['--table-sidebar-width' as string]: `${sidebarWidth}px` }}
           >
-            <div className="sticky top-0 z-10 shrink-0 border-b bg-muted/40 p-2 backdrop-blur-sm" data-tour="project-tables-find">
+            <div className="sticky top-0 z-10 shrink-0 border-b bg-muted/40 p-2" data-tour="project-tables-find">
               <div className="relative">
                 <Search
                   className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -1704,7 +1704,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   placeholder="Search tables & collections…"
                   value={tableSearch}
                   onChange={(e) => setTableSearch(e.target.value)}
-                  className="h-9 bg-background pl-8 pr-8 text-sm shadow-sm"
+                  className="h-9 bg-background pl-8 pr-8 text-sm"
                   aria-label="Search tables and collections by name"
                 />
                 {tableSearch.trim().length > 0 && (
@@ -1728,9 +1728,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     aria-checked={kindFilter === chip.value}
                     onClick={() => setKindFilter(chip.value)}
                     className={cn(
-                      'rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                      'rounded-xs border px-2 py-0.5 text-xs font-medium transition-colors',
                       kindFilter === chip.value
-                        ? 'border-primary/40 bg-primary/10 text-primary'
+                        ? 'border-primary/40 bg-selected text-primary'
                         : 'border-transparent bg-background/70 text-muted-foreground hover:bg-accent',
                     )}
                   >
@@ -1744,7 +1744,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             <div className="flex-1 overflow-y-auto p-1 space-y-0.5">
               {tablesError ? (
                 <div role="alert" className="space-y-2 px-3 py-6">
-                  <p className="text-xs text-red-600 dark:text-red-400">{tablesError}</p>
+                  <p className="text-xs text-danger-text">{tablesError}</p>
                   <p className="text-xs text-muted-foreground">Your tables are still there; the list just did not load.</p>
                   <Button size="sm" variant="outline" onClick={() => void loadTables()}>
                     Try again
@@ -1770,7 +1770,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       className={cn(
                         'flex w-full items-center justify-between gap-1.5 rounded-md px-3 py-2 text-sm transition-colors pr-9',
                         selectedKey === keyOf(t.kind, t.name)
-                          ? 'bg-primary/10 font-medium text-primary'
+                          ? 'bg-selected font-medium text-primary'
                           : 'text-muted-foreground hover:bg-accent',
                       )}
                     >
@@ -1778,21 +1778,21 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         {t.kind === 'sql' ? (
                           <Table2 className="h-3.5 w-3.5 shrink-0" />
                         ) : t.kind === 'nosql' ? (
-                          <Braces className="h-3.5 w-3.5 shrink-0 text-violet-500" />
+                          <Braces className="h-3.5 w-3.5 shrink-0 text-info-text" />
                         ) : (
-                          <ScrollText className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                          <ScrollText className="h-3.5 w-3.5 shrink-0 text-warning-text" />
                         )}
                         <span className="truncate">{t.label}</span>
                       </span>
                       <span className="flex items-center gap-1 shrink-0">
                         <span
                           className={cn(
-                            'rounded-full px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide',
+                            'rounded-xs px-1.5 py-px text-xs font-semibold',
                             t.kind === 'sql'
-                              ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400'
+                              ? 'bg-info-subtle text-info-text'
                               : t.kind === 'nosql'
-                                ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
-                                : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+                                ? 'bg-info-subtle text-info-text'
+                                : 'bg-warning-subtle text-warning-text',
                           )}
                           title={
                             t.kind === 'sql'
@@ -1805,7 +1805,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           {t.kind === 'sql' ? 'SQL' : t.kind === 'nosql' ? 'JSON' : 'ENTITY'}
                         </span>
                         {t.count !== null && (
-                          <Badge variant="secondary" className="text-[10px] px-1.5 shrink-0">
+                          <Badge variant="secondary" className="text-xs px-1.5 shrink-0">
                             {formatCount(t.count)}
                           </Badge>
                         )}
@@ -1904,16 +1904,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           className={cn(
                             'inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-xs transition-colors',
                             active
-                              ? 'border-primary/40 bg-primary/10 text-primary'
+                              ? 'border-primary/40 bg-selected text-primary'
                               : 'border-transparent bg-background/70 text-muted-foreground hover:bg-accent',
                           )}
                         >
                           {tabKind === 'sql' ? (
                             <Table2 className="h-3 w-3 shrink-0" />
                           ) : tabKind === 'nosql' ? (
-                            <Braces className="h-3 w-3 shrink-0 text-violet-500" />
+                            <Braces className="h-3 w-3 shrink-0 text-info-text" />
                           ) : (
-                            <ScrollText className="h-3 w-3 shrink-0 text-amber-500" />
+                            <ScrollText className="h-3 w-3 shrink-0 text-warning-text" />
                           )}
                           <span className="max-w-[140px] truncate">{tabName}</span>
                           <button
@@ -1966,7 +1966,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       <button
                         type="button"
                         onClick={() => window.dispatchEvent(new Event('basefyio-open-help'))}
-                        className="absolute -right-1.5 -top-1.5 z-10 hidden lg:flex h-4 w-4 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm hover:bg-accent hover:text-accent-foreground transition-colors"
+                        className="absolute -right-1.5 -top-1.5 z-10 hidden lg:flex h-4 w-4 items-center justify-center rounded-xs border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
                         title="Show help"
                       >
                         <CircleHelp className="h-2.5 w-2.5" />
@@ -2015,8 +2015,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         prefetch={false}
                         title="Open row-level security policies"
                         className={cn(
-                          'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium hover:bg-accent',
-                          selectedRls.rlsEnabled ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-400',
+                          'inline-flex shrink-0 items-center gap-1 rounded-xs border px-2 py-0.5 text-xs font-medium hover:bg-accent',
+                          selectedRls.rlsEnabled ? 'text-muted-foreground' : 'text-warning-text',
                         )}
                       >
                         <Shield className="h-3 w-3" aria-hidden />
@@ -2085,7 +2085,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       <div className="flex-1 overflow-auto relative [container-type:inline-size]">
                         {/* Bulk action bar */}
                         {selectedRows.size > 0 && (
-                          <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-primary/10 px-4 py-2">
+                          <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-selected px-4 py-2">
                             <span className="text-sm font-medium">{countOf(selectedRows.size, 'row')} selected</span>
                             <Button size="sm" variant="destructive" onClick={handleDeleteSelectedRows}>
                               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
@@ -2111,7 +2111,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           </colgroup>
                           <thead className="sticky top-0 z-10" style={selectedRows.size > 0 ? { top: 41 } : undefined}>
                             <tr className="border-b bg-muted/50">
-                              <th className="sticky left-0 z-[11] w-10 bg-card bg-gradient-to-r from-muted/50 to-muted/50 px-2 py-2 text-center">
+                              <th className="sticky left-0 z-[11] w-10 bg-subtle px-2 py-2 text-center">
                                 {/* The label gives the box a 24 px touch target (WCAG 2.2) without growing the row. */}
                                 <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center">
                                   <input
@@ -2135,7 +2135,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                   >
                                     <span className="flex items-center gap-1">
                                       {pkColumns.includes(f.name) && (
-                                        <Key className="h-3 w-3 text-amber-500" />
+                                        <Key className="h-3 w-3 text-warning-text" />
                                       )}
                                       <button
                                         type="button"
@@ -2154,12 +2154,12 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       >
                                         {f.name}
                                         {sortBy === f.name && (
-                                          <span aria-hidden className="text-[10px] leading-none">
+                                          <span aria-hidden className="text-xs leading-none">
                                             {sortDir === 'asc' ? '↑' : '↓'}
                                           </span>
                                         )}
                                       </button>
-                                      <span className="text-[10px] text-muted-foreground font-normal ml-1">
+                                      <span className="text-xs text-muted-foreground font-normal ml-1">
                                         {col?.type === 'USER-DEFINED' && col.udtName ? col.udtName : col?.type}
                                       </span>
                                       <button
@@ -2173,16 +2173,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                   </th>
                                 );
                               })}
-                              <th className="sticky right-0 z-[11] w-10 bg-card bg-gradient-to-r from-muted/50 to-muted/50 px-2 py-2 text-xs font-medium"><span className="sr-only">Actions</span></th>
+                              <th className="sticky right-0 z-[11] w-10 bg-subtle px-2 py-2 text-xs font-medium"><span className="sr-only">Actions</span></th>
                             </tr>
                           </thead>
                           <tbody>
                             {/* New row input */}
                             {addingRow && (
-                              <tr className="border-b bg-green-50/50 dark:bg-green-950/20">
-                                <td className="sticky left-0 z-[1] bg-card bg-gradient-to-r from-green-50/50 to-green-50/50 dark:from-green-950/20 dark:to-green-950/20 px-2 py-1" />
+                              <tr className="border-b bg-success-subtle/50">
+                                <td className="sticky left-0 z-[1] bg-success-subtle px-2 py-1" />
                                 <td className="px-2 py-1 text-center">
-                                  <span className="text-xs text-green-600 font-medium">NEW</span>
+                                  <span className="text-xs text-success-text font-medium">NEW</span>
                                 </td>
                                 {data?.fields?.map((f) => {
                                   const col = columns.find((c) => c.name === f.name);
@@ -2215,12 +2215,12 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     </td>
                                   );
                                 })}
-                                <td className="sticky right-0 z-[1] bg-card bg-gradient-to-r from-green-50/50 to-green-50/50 dark:from-green-950/20 dark:to-green-950/20 px-1 py-1">
+                                <td className="sticky right-0 z-[1] bg-success-subtle px-1 py-1">
                                   <div className="flex gap-0.5">
                                     <Button aria-label="Save new row"
                                       variant="ghost"
                                       size="icon"
-                                      className="h-7 w-7 text-green-600"
+                                      className="h-7 w-7 text-success-text"
                                       onClick={commitNewRow}
                                     >
                                       <Check className="h-3.5 w-3.5" />
@@ -2251,7 +2251,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     key={rowIdx}
                                     className={cn(
                                       'group border-b last:border-0',
-                                      isRowSelected ? 'bg-primary/5' : 'hover:bg-muted/30',
+                                      isRowSelected ? 'bg-selected' : 'hover:bg-muted/30',
                                     )}
                                   >
                                     <td className={cn(
@@ -2259,8 +2259,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       // Opaque, so cells scrolled underneath never show through.
                                       'bg-card',
                                       isRowSelected
-                                        ? 'bg-gradient-to-r from-primary/5 to-primary/5'
-                                        : 'group-hover:bg-gradient-to-r group-hover:from-muted/30 group-hover:to-muted/30',
+                                        ? 'bg-selected'
+                                        : 'group-hover:bg-hover',
                                     )}>
                                       <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center">
                                         <input
@@ -2304,7 +2304,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                               className={cn('h-7 text-xs font-mono', editError && 'border-destructive focus-visible:ring-destructive')}
                                             />
                                             {editError && (
-                                              <p id="cell-edit-error" role="alert" className="mt-0.5 whitespace-normal text-[11px] leading-tight text-destructive">
+                                              <p id="cell-edit-error" role="alert" className="mt-0.5 whitespace-normal text-xs leading-tight text-destructive">
                                                 {editError}
                                               </p>
                                             )}
@@ -2331,7 +2331,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                           {row[f.name] === null ? (
                                             <span className="text-muted-foreground italic">NULL</span>
                                           ) : typeof row[f.name] === 'boolean' ? (
-                                            <Badge variant={row[f.name] ? 'default' : 'secondary'} className="text-[10px]">
+                                            <Badge variant={row[f.name] ? 'default' : 'secondary'} className="text-xs">
                                               {String(row[f.name])}
                                             </Badge>
                                           ) : (
@@ -2345,8 +2345,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       // Opaque, so cells scrolled underneath never show through.
                                       'bg-card',
                                       isRowSelected
-                                        ? 'bg-gradient-to-r from-primary/5 to-primary/5'
-                                        : 'group-hover:bg-gradient-to-r group-hover:from-muted/30 group-hover:to-muted/30',
+                                        ? 'bg-selected'
+                                        : 'group-hover:bg-hover',
                                     )}>
                                       <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                                         <Button

@@ -54,7 +54,7 @@ function AiFixButton({
       variant="outline"
       size="sm"
       className={cn(
-        'h-7 shrink-0 gap-1 border-amber-300/80 bg-background/80 text-[11px] hover:bg-amber-100/80 dark:border-amber-800 dark:hover:bg-amber-950/40',
+        'h-7 shrink-0 gap-1 border-warning-border bg-background/80 text-xs hover:bg-warning-subtle/80',
         className,
       )}
       title="Open AI assistant with context for likely causes and fixes"
@@ -103,7 +103,7 @@ export function ProjectImportLogCard({
   return (
     <div
       className={cn(
-        'flex w-full min-w-0 max-w-full flex-col gap-4 overflow-x-hidden rounded-xl border bg-card shadow-sm',
+        'flex w-full min-w-0 max-w-full flex-col gap-4 overflow-x-hidden rounded-md border bg-card',
         expandedLayout &&
           fillParentHeight &&
           'min-h-0 flex-1 overflow-hidden',
@@ -127,7 +127,7 @@ export function ProjectImportLogCard({
             </p>
           )}
           {importLogFromBrowser && (
-            <p className="mt-1 text-xs text-amber-700/90 dark:text-amber-500/90">
+            <p className="mt-1 text-xs text-warning-text">
               Showing summary saved in this browser. Re-import or redeploy the API to persist logs on
               the server.
             </p>
@@ -200,7 +200,7 @@ export function ProjectImportLogCard({
             'flex min-h-0 flex-col gap-3 rounded-lg border p-4',
             expandedLayout && 'min-h-0 flex-1 overflow-hidden',
             importLog.warnings.length > 0
-              ? 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30'
+              ? 'border-warning-border bg-warning-subtle'
               : 'border-border bg-muted/40',
           )}
         >
@@ -209,7 +209,7 @@ export function ProjectImportLogCard({
               className={cn(
                 'text-xs font-medium',
                 importLog.warnings.length > 0
-                  ? 'text-amber-800 dark:text-amber-400'
+                  ? 'text-warning-text'
                   : 'text-muted-foreground',
               )}
             >
@@ -225,7 +225,7 @@ export function ProjectImportLogCard({
           </div>
 
           {importLog.warnings.length === 0 && importLog.auth.skipped > 0 && (
-            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/60 pb-3 dark:border-amber-800/30">
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/60 pb-3">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                 Auth: {importLog.auth.skipped} user(s) were not imported.
               </p>
@@ -251,7 +251,7 @@ export function ProjectImportLogCard({
                     key={table}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-background/60 px-2 py-1.5 dark:bg-background/20"
                   >
-                    <span className="min-w-0 break-all font-mono text-[11px]">{table}</span>
+                    <span className="min-w-0 break-all font-mono text-xs">{table}</span>
                     <AiFixButton
                       prompt={buildSupabaseImportIssuePrompt({
                         projectName,
@@ -269,7 +269,7 @@ export function ProjectImportLogCard({
           {importLog.warnings.length > 0 && (
             <ul
               className={cn(
-                'min-w-0 space-y-0 text-xs text-amber-900 dark:text-amber-300',
+                'min-w-0 space-y-0 text-xs text-warning-text',
                 listScroll,
               )}
               aria-label="Import log messages"
@@ -277,9 +277,9 @@ export function ProjectImportLogCard({
               {importLog.warnings.map((line, i) => (
                 <li
                   key={i}
-                  className="flex gap-2 border-b border-amber-200/60 py-2 last:border-0 dark:border-amber-800/50"
+                  className="flex gap-2 border-b border-warning-border py-2 last:border-0"
                 >
-                  <span className="shrink-0 pt-0.5 font-mono text-[10px] text-amber-600 dark:text-amber-500">
+                  <span className="shrink-0 pt-0.5 font-mono text-xs text-warning-text">
                     {i + 1}.
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">

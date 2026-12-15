@@ -724,7 +724,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold tracking-tight">Connection</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Connection</h1>
       <div className="inline-flex rounded-lg border bg-muted/40 p-1" data-tour="project-connect-tabs">
         <button
           type="button"
@@ -732,7 +732,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
           className={cn(
             'rounded-md px-3 py-1.5 text-sm transition-colors',
             activeTab === 'raw'
-              ? 'bg-background text-foreground shadow-sm'
+              ? 'bg-background text-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -744,7 +744,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
           className={cn(
             'rounded-md px-3 py-1.5 text-sm transition-colors',
             activeTab === 'basefyio'
-              ? 'bg-background text-foreground shadow-sm'
+              ? 'bg-background text-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -753,7 +753,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       </div>
 
       {activeTab === 'raw' && (
-        <section className="space-y-4 rounded-xl border bg-card p-6">
+        <section className="space-y-4 rounded-md border bg-card p-6">
           <div>
             <h2 className="text-lg font-semibold">Raw Editor</h2>
             <p className="text-sm text-muted-foreground">
@@ -772,9 +772,9 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
             </p>
           </div>
           {isLocalPublicBase && (
-            <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+            <div className="rounded-md border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text">
               Production warning: `publicBaseUrl` resolves to localhost
-              (<code className="mx-1 rounded bg-amber-100 px-1 py-0.5 dark:bg-amber-900">{conn.publicBaseUrl}</code>).
+              (<code className="mx-1 rounded bg-warning-subtle px-1 py-0.5">{conn.publicBaseUrl}</code>).
               For production, set backend `PUBLIC_API_URL` to your public domain.
             </div>
           )}
@@ -838,23 +838,23 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               </Button>
             </div>
             <pre tabIndex={0} aria-label="Code sample" className="max-h-[420px] overflow-auto px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <code className="whitespace-pre text-sm text-emerald-700 dark:text-emerald-400">
+              <code className="whitespace-pre text-sm text-success-text">
                 {shownEditorContent}
               </code>
             </pre>
           </div>
 
-          <div className="rounded-lg border border-violet-200/80 bg-violet-50/50 dark:border-violet-900/60 dark:bg-violet-950/25" data-tour="project-connect-ai-prompt">
-            <div className="flex flex-col gap-1 border-b border-violet-200/80 px-4 py-3 dark:border-violet-900/50 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="rounded-lg border border-info-border bg-info-subtle/50" data-tour="project-connect-ai-prompt">
+            <div className="flex flex-col gap-1 border-b border-info-border px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div className="flex gap-3 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-violet-100 dark:bg-violet-900/50">
-                  <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-300" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-info-subtle">
+                  <Sparkles className="h-4 w-4 text-info-text" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-violet-950 dark:text-violet-100">
+                  <h3 className="text-sm font-semibold text-info-text">
                     AI prompt for quick connect
                   </h3>
-                  <p className="mt-0.5 text-xs text-violet-800/90 dark:text-violet-200/80">
+                  <p className="mt-0.5 text-xs text-info-text">
                     Copy into your AI assistant. Wraps the ENV block above with placeholders
                     instead of the database password and the service key, plus instructions on
                     auth via basefyio-js, migrations, REST/fetch fallback, CORS/CSP, and safe
@@ -865,7 +865,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               <Button
                 variant="secondary"
                 size="sm"
-                className="shrink-0 border-violet-200 bg-white hover:bg-violet-50 dark:border-violet-800 dark:bg-violet-950 dark:hover:bg-violet-900"
+                className="shrink-0 border-info-border bg-background hover:bg-info-subtle"
                 onClick={() => {
                   navigator.clipboard.writeText(aiQuickConnectPrompt);
                   toast.success('AI prompt copied');
@@ -876,13 +876,13 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               </Button>
             </div>
             <div className="relative">
-              <pre tabIndex={0} aria-label="Code sample" className="max-h-[min(320px,45vh)] overflow-auto px-4 py-3 text-[11px] leading-relaxed text-muted-foreground sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <pre tabIndex={0} aria-label="Code sample" className="max-h-[min(320px,45vh)] overflow-auto px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <code className="font-mono whitespace-pre-wrap break-words">
                   {aiQuickConnectPrompt}
                 </code>
               </pre>
             </div>
-            <p className="border-t border-violet-200/60 px-4 py-2 text-[11px] text-violet-800/80 dark:border-violet-900/50 dark:text-violet-300/80">
+            <p className="border-t border-info-border px-4 py-2 text-xs text-info-text">
               This text never includes the database password or the service key; fill them
               in from Copy ENV in your own .env file, not in the assistant.
             </p>
@@ -902,12 +902,12 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
           Connect from any database client — pgAdmin, DBeaver, DataGrip, TablePlus, or your terminal.
           Copy the connection string or use the individual fields below.
         </p>
-        <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm dark:border-blue-800 dark:bg-blue-950">
-          <p className="font-medium text-blue-800 dark:text-blue-200">Quick connect</p>
-          <ul className="mt-1.5 list-inside list-disc text-blue-700 dark:text-blue-300 space-y-1">
+        <div className="rounded-md border border-info-border bg-info-subtle px-4 py-3 text-sm">
+          <p className="font-medium text-foreground">Quick connect</p>
+          <ul className="mt-1.5 list-inside list-disc text-muted-foreground space-y-1">
             <li><strong>pgAdmin:</strong> Add Server → Connection tab → paste Host, Port, Database, Username, Password below</li>
             <li><strong>DBeaver:</strong> New Connection → select PostgreSQL → paste Host, Port, Database, Username, Password</li>
-            <li><strong>Terminal:</strong> <code className="rounded bg-blue-100 dark:bg-blue-900 px-1 text-xs">psql &quot;{maskUri(conn.poolerUri)}&quot;</code></li>
+            <li><strong>Terminal:</strong> <code className="rounded bg-info-subtle px-1 text-xs">psql &quot;{maskUri(conn.poolerUri)}&quot;</code></li>
           </ul>
         </div>
       </section>
@@ -999,7 +999,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 </Button>
               </div>
               {passwordValidation && !passwordValidation.success && (
-                <p className="text-xs text-red-600">
+                <p className="text-xs text-danger-text">
                   {passwordValidation.error.issues[0]?.message}
                 </p>
               )}
@@ -1156,7 +1156,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   <p className="text-xs text-muted-foreground font-mono">{role.user}</p>
                 </div>
                 {role.memberOf !== 'none' && (
-                  <span className="rounded-full border bg-muted px-2 py-0.5 text-xs font-mono">
+                  <span className="rounded-xs border bg-muted px-2 py-0.5 text-xs font-mono">
                     {role.memberOf}
                   </span>
                 )}
@@ -1362,11 +1362,11 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
           />
         </div>
 
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800 dark:bg-amber-950">
-          <p className="font-medium text-amber-800 dark:text-amber-200">
+        <div className="rounded-md border border-warning-border bg-warning-subtle px-4 py-3 text-sm">
+          <p className="font-medium text-warning-text">
             Filter syntax
           </p>
-          <ul className="mt-1.5 list-inside list-disc text-amber-700 dark:text-amber-300 space-y-1">
+          <ul className="mt-1.5 list-inside list-disc text-warning-text space-y-1">
             <li>
               <code className="text-xs">?id=eq.5</code> -- equality
             </li>
@@ -1461,11 +1461,11 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               .catch((err) => toast.error(err.message));
           }}
         />
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm dark:border-red-800 dark:bg-red-950">
-          <p className="font-medium text-red-800 dark:text-red-200">
+        <div className="rounded-md border border-danger-border bg-danger-subtle px-4 py-3 text-sm">
+          <p className="font-medium text-danger-text">
             Keep your service key secret
           </p>
-          <p className="mt-1 text-red-700 dark:text-red-300">
+          <p className="mt-1 text-danger-text">
             Never expose it in client-side code or public repositories. Use it
             only in server-side applications.
           </p>

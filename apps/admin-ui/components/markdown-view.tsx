@@ -14,14 +14,14 @@ function inline(text: string, keyPrefix: string): React.ReactNode[] {
     const tok = m[0];
     const k = `${keyPrefix}-${i++}`;
     if (tok.startsWith('`')) {
-      nodes.push(<code key={k} className="rounded bg-muted px-1 py-0.5 text-[0.85em]">{tok.slice(1, -1)}</code>);
+      nodes.push(<code key={k} className="rounded bg-muted px-1 py-0.5 text-body">{tok.slice(1, -1)}</code>);
     } else if (tok.startsWith('**')) {
       nodes.push(<strong key={k}>{tok.slice(2, -2)}</strong>);
     } else {
       const mm = /\[([^\]]+)\]\(([^)]+)\)/.exec(tok)!;
       // Link targets can come from user input (feedback text): only web, mail and relative targets become links.
       if (/^(https?:|mailto:|\/|#)/i.test(mm[2].trim())) {
-        nodes.push(<a key={k} href={mm[2].trim()} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{mm[1]}</a>);
+        nodes.push(<a key={k} href={mm[2].trim()} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">{mm[1]}</a>);
       } else {
         nodes.push(mm[1]);
       }
@@ -36,7 +36,7 @@ const cells = (row: string) => row.replace(/^\||\|$/g, '').split('|').map((c) =>
 
 /** Items/rows marked done (lead with ✅) render green. */
 const done = (text: string) =>
-  text.trimStart().startsWith('✅') ? 'text-emerald-600 dark:text-emerald-400 font-medium' : '';
+  text.trimStart().startsWith('✅') ? 'text-success-text font-medium' : '';
 
 export function MarkdownView({ md }: { md: string }) {
   const lines = (md || '').replace(/\r\n/g, '\n').split('\n');
@@ -65,7 +65,7 @@ export function MarkdownView({ md }: { md: string }) {
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
     if (h) {
       const lvl = h[1].length;
-      const cls = ['mt-6 mb-3 text-2xl font-bold', 'mt-6 mb-2 text-xl font-bold', 'mt-5 mb-2 text-lg font-semibold', 'mt-4 mb-1 text-base font-semibold'][lvl - 1];
+      const cls = ['mt-6 mb-3 text-2xl font-semibold', 'mt-6 mb-2 text-xl font-semibold', 'mt-5 mb-2 text-lg font-semibold', 'mt-4 mb-1 text-base font-semibold'][lvl - 1];
       const content = inline(h[2], K());
       out.push(lvl === 1 ? <h1 key={K()} className={cls}>{content}</h1> : lvl === 2 ? <h2 key={K()} className={cls}>{content}</h2> : lvl === 3 ? <h3 key={K()} className={cls}>{content}</h3> : <h4 key={K()} className={cls}>{content}</h4>);
       i++;
@@ -82,7 +82,7 @@ export function MarkdownView({ md }: { md: string }) {
         <div key={K()} className="my-3 overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead><tr className="border-b bg-muted/40">{header.map((c, ci) => <th key={ci} className="px-3 py-2 text-left font-semibold">{inline(c, K())}</th>)}</tr></thead>
-            <tbody>{rows.map((r, ri) => <tr key={ri} className={`border-b last:border-0${r.some((c) => c.includes('✅')) ? ' bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : ''}`}>{r.map((c, ci) => <td key={ci} className="px-3 py-2 align-top">{inline(c, K())}</td>)}</tr>)}</tbody>
+            <tbody>{rows.map((r, ri) => <tr key={ri} className={`border-b last:border-0${r.some((c) => c.includes('✅')) ? ' bg-success/10 text-success-text' : ''}`}>{r.map((c, ci) => <td key={ci} className="px-3 py-2 align-top">{inline(c, K())}</td>)}</tr>)}</tbody>
           </table>
         </div>,
       );

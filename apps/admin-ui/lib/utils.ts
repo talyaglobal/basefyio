@@ -20,6 +20,7 @@ const twMerge = extendTailwindMerge({
       'font-size': [{ text: FONT_SIZES }],
       h: [{ h: CONTROL_SIZES }],
       w: [{ w: CONTROL_SIZES }],
+      shadow: [{ shadow: ['float'] }],
     },
   },
 });

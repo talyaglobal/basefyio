@@ -17,8 +17,6 @@
     --shadow-md: none;
     --shadow-lg: var(--shadow-float);
     --overlay: var(--scrim);
-    --brand-gradient: linear-gradient(hsl(var(--primary)), hsl(var(--primary)));
-    --brand-gradient-subtle: linear-gradient(hsl(var(--muted)), hsl(var(--muted)));
     --glass-bg: hsl(var(--card));
     --glass-bg-strong: hsl(var(--popover));
     --glass-border: hsl(var(--border));
@@ -32,6 +30,8 @@
   body { @apply bg-background text-foreground font-sans text-body-sm antialiased; }
   /* Tabular figures where digits must line up: tables and number inputs. */
   table, input[type='number'] { font-variant-numeric: tabular-nums; }
+  /* Checked native controls are cobalt, like every other "selected" state. */
+  input[type='checkbox'], input[type='radio'], progress { accent-color: hsl(var(--link)); }
 
   /* One focus ring for every control: 2px ring, 2px offset */
   :where(a, button, [role='button'], [role='tab'], [role='checkbox'], [role='switch'], [role='menuitem'], summary, [tabindex='0']):focus-visible {

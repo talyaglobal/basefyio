@@ -14,7 +14,7 @@ export function CardRequiredNotice({
   billingPath: string;
 }) {
   return (
-    <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-destructive/50 bg-destructive/10 p-4">
+    <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-destructive/50 bg-destructive/10 p-4">
       <CreditCard className="h-5 w-5 shrink-0 text-destructive" />
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-semibold text-foreground">A payment card is required{organizationName ? ` for ${organizationName}` : ''}</p>

@@ -361,7 +361,7 @@ function LoginForm() {
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
+              <div className="relative flex justify-center text-xs">
                 <span className="bg-card px-2 text-muted-foreground">or</span>
               </div>
             </div>
@@ -389,7 +389,7 @@ function LoginForm() {
               <Label htmlFor="password">Password</Label>
               <Link
                 href="/forgot-password"
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-xs font-medium text-link hover:underline"
               >
                 Forgot password?
               </Link>
@@ -423,7 +423,7 @@ function LoginForm() {
               {turnstileFailed && (
                 <p id="login-human-check-error" role="alert" className="text-xs text-destructive">
                   The human check could not load.{' '}
-                  <Link href="/forgot-password" className="font-medium text-primary hover:underline">
+                  <Link href="/forgot-password" className="font-medium text-link hover:underline">
                     Reset your password
                   </Link>
                   {shownProviderNames.length > 0 ? ` or sign in with ${shownProviderNames.join(' or ')}.` : '.'}
@@ -468,7 +468,7 @@ function LoginForm() {
           )}
 
           {enrollment && (
-            <div role="alert" className="space-y-2 rounded-md border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+            <div role="alert" className="space-y-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-sm text-warning-text">
               <p>{enrollment.message}</p>
               <Button type="button" className="w-full" onClick={() => { window.location.href = enrollment.url; }}>
                 Set up two-factor authentication
@@ -491,7 +491,7 @@ function LoginForm() {
 
         <p className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
-          <Link href="/signup" className="font-medium text-primary hover:underline">
+          <Link href="/signup" className="font-medium text-link hover:underline">
             Sign up
           </Link>
         </p>

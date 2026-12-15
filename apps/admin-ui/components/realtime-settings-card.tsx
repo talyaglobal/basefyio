@@ -83,7 +83,7 @@ export function RealtimeSettingsCard({ projectId }: RealtimeSettingsCardProps) {
   }
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-6">
+    <section className="space-y-3 rounded-md border bg-card p-6">
       <div className="flex items-center gap-2">
         <Radio className="h-5 w-5 text-primary" />
         <h2 className="text-lg font-semibold">Realtime</h2>
@@ -115,7 +115,7 @@ export function RealtimeSettingsCard({ projectId }: RealtimeSettingsCardProps) {
           </span>
           <button
             type="button"
-            className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+            className="text-xs font-medium text-link hover:underline disabled:opacity-50"
             disabled={togglingKey === '__all__' || rows.every((r) => r.enabled)}
             onClick={async () => {
               const off = rows.filter((r) => !r.enabled);
@@ -186,7 +186,7 @@ export function RealtimeSettingsCard({ projectId }: RealtimeSettingsCardProps) {
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="truncate font-mono text-sm">{row.entity}</span>
-                  <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="shrink-0 rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                     {row.kind}
                   </span>
                 </div>
@@ -202,7 +202,7 @@ export function RealtimeSettingsCard({ projectId }: RealtimeSettingsCardProps) {
                   title={row.enabled ? 'Disable realtime' : 'Enable realtime'}
                 >
                   <span
-                    className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                    className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-background transition-transform ${
                       row.enabled ? 'translate-x-4' : 'translate-x-0'
                     }`}
                   />

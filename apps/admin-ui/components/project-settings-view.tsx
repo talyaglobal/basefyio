@@ -168,7 +168,7 @@ export function ProjectSettingsView() {
     <div className="mx-auto max-w-2xl space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Project settings</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Project settings</h1>
           <p className="text-sm text-muted-foreground">
             Everything about this project — details, organization, data limits, the team it
             belongs to, and its lifecycle. Connection strings and API keys stay on the
@@ -182,7 +182,7 @@ export function ProjectSettingsView() {
       </div>
 
       <form onSubmit={handleSave} className="space-y-8">
-        <section className="rounded-xl border bg-card p-6 space-y-4" data-tour="project-settings-general">
+        <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-general">
           <h2 className="text-base font-semibold">General</h2>
           <div className="space-y-2">
             <Label htmlFor="project-name">Project name</Label>
@@ -216,7 +216,7 @@ export function ProjectSettingsView() {
           </div>
         </section>
 
-        <section className="rounded-xl border bg-card p-6 space-y-4" data-tour="project-settings-organization">
+        <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-organization">
           <h2 className="text-base font-semibold">Organization</h2>
           {loadMeta ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -246,7 +246,7 @@ export function ProjectSettingsView() {
                 <p className="text-xs text-muted-foreground">
                   <Link
                     href="/dashboard/projects"
-                    className="text-primary underline underline-offset-4"
+                    className="text-link underline underline-offset-4"
                   >
                     Projects dashboard
                   </Link>
@@ -269,7 +269,7 @@ export function ProjectSettingsView() {
                           className={cn(
                             'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors',
                             on
-                              ? 'border-primary bg-primary/10 text-foreground'
+                              ? 'border-primary bg-selected text-foreground'
                               : 'border-border bg-background hover:bg-accent',
                           )}
                         >
@@ -289,7 +289,7 @@ export function ProjectSettingsView() {
           )}
         </section>
 
-        <section className="rounded-xl border bg-muted/30 p-6 space-y-3">
+        <section className="rounded-md border bg-muted/30 p-6 space-y-3">
           <h2 className="text-base font-semibold">Project identifiers</h2>
           <p className="text-sm text-muted-foreground">
             Read-only. Use these in support tickets or when configuring CI.
@@ -394,7 +394,7 @@ function TransferTeamCard({
   }
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-6" data-tour="project-settings-team">
+    <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-team">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <ArrowRightLeft className="h-4 w-4 text-muted-foreground" /> Team
@@ -486,7 +486,7 @@ function DangerZone({
   const remove = () => setTrashOpen(true);
 
   return (
-    <section className="space-y-4 rounded-xl border border-destructive/30 bg-destructive/[0.03] p-6" data-tour="project-settings-danger">
+    <section className="space-y-4 rounded-md border border-destructive/30 bg-destructive/[0.03] p-6" data-tour="project-settings-danger">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold text-destructive">
           <TriangleAlert className="h-4 w-4" /> Danger zone
@@ -586,7 +586,7 @@ function DataAccessCard({
   }
 
   return (
-    <section className="space-y-4 rounded-xl border bg-card p-6" data-tour="project-settings-data-access">
+    <section className="space-y-4 rounded-md border bg-card p-6" data-tour="project-settings-data-access">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           Data access
@@ -669,7 +669,7 @@ function MaxRowsCard({
   }
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-6" data-tour="project-settings-rows">
+    <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-rows">
       <div>
         <h2 className="text-lg font-semibold">Data editor page size</h2>
         <p className="text-sm text-muted-foreground">
@@ -759,7 +759,7 @@ function RestValueFormatsCard({ projectId }: { projectId: string }) {
   if (on === null) return null;
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-6" data-tour="project-settings-rest-value-formats">
+    <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-rest-value-formats">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           REST value formats
@@ -852,7 +852,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
   const unverified = enabled && list().length > 0 && !rule.clientAddressesVerified;
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-6" data-tour="project-settings-network">
+    <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-network">
       <div>
         <h2 className="text-lg font-semibold">Network access</h2>
         <p className="text-sm text-muted-foreground">
@@ -897,7 +897,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
         </p>
       )}
       {rule.enforced && unverified && (
-        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+        <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
           The pooler does not yet see the real address of each client, so an address list cannot tell clients apart.
           The TLS requirement is enforced.
         </p>
@@ -1003,7 +1003,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   const defaultModel = config?.defaultModels?.[provider] ?? '';
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-6" data-tour="project-settings-ai">
+    <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-ai">
       <div>
         <h2 className="text-lg font-semibold">AI assistant provider</h2>
         <p className="text-sm text-muted-foreground">

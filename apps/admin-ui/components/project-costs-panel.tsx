@@ -36,7 +36,7 @@ function formatPeriodDay(iso: string): string {
 function StatusPill({ status }: { status: string }) {
   if (status === 'ACTIVE') return null;
   return (
-    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/30 dark:text-amber-400">
+    <span className="rounded-xs bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning-text">
       {projectStatusLabel(status).toLowerCase()}
     </span>
   );
@@ -76,7 +76,7 @@ function ProjectRow({
             >
               {project.name}
             </Link>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+            <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">
               {project.computeTier} compute
             </span>
             <StatusPill status={project.status} />
@@ -138,7 +138,7 @@ export function ProjectCostsPanel({
   const { inactive, otherRequests, otherBytes, hasInactive, hasOther, showTable } = reconciliationRows(report, teamUsage);
 
   return (
-    <div data-tour="billing-project-costs" className="rounded-xl border bg-card p-6">
+    <div data-tour="billing-project-costs" className="rounded-md border bg-card p-6">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         {/* Period + explanation */}
         <div className="lg:col-span-1 space-y-4">
@@ -159,7 +159,7 @@ export function ProjectCostsPanel({
               </span>
             </div>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+              <div className="h-full rounded-full bg-primary transition-colors" style={{ width: `${progress}%` }} />
             </div>
           </div>
 
@@ -185,7 +185,7 @@ export function ProjectCostsPanel({
 
           <button
             type="button"
-            className="text-sm text-primary hover:underline"
+            className="text-sm text-link hover:underline"
             onClick={() => setShowRates((v) => !v)}
           >
             {showRates ? 'Hide usage rates' : 'Show usage rates'}
@@ -245,7 +245,7 @@ export function ProjectCostsPanel({
               </div>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b">
+                  <tr className="text-left text-xs text-muted-foreground border-b">
                     <th className="pb-2 pr-3 font-medium">Project</th>
                     <th className="pb-2 pr-3 font-medium text-right">So far</th>
                     <th className="pb-2 font-medium text-right">Projected</th>

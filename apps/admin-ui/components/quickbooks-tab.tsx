@@ -99,8 +99,8 @@ export function QuickbooksTab() {
       <div className="space-y-4">
         <Header />
         {!data.configured ? (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-            <p className="font-medium text-amber-700 dark:text-amber-300">QuickBooks is not configured</p>
+          <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+            <p className="font-medium text-warning-text">QuickBooks is not configured</p>
             <p className="mt-1 text-muted-foreground">Set QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI on the API, then connect.</p>
           </div>
         ) : (
@@ -120,9 +120,9 @@ export function QuickbooksTab() {
       <Header />
 
       {/* Connection banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm">
-        <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm">
+        <div className="flex items-center gap-2 text-success-text">
+          <span className="h-2 w-2 rounded-full bg-success" />
           Connected to <strong>{data.companyName || live.company?.name || 'your company'}</strong>
           <span className="text-muted-foreground">· {data.environment} · since {fmtDate(data.connectedAt)}</span>
         </div>
@@ -150,7 +150,7 @@ export function QuickbooksTab() {
         </div>
         <button aria-label="Create QuickBooks records automatically" type="button" role="switch" aria-checked={data.autoCreate} disabled={busy} onClick={toggleAuto}
           className={`relative h-6 w-11 rounded-full transition-colors ${data.autoCreate ? 'bg-primary' : 'bg-muted'}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${data.autoCreate ? 'translate-x-5' : 'translate-x-0.5'}`} />
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform ${data.autoCreate ? 'translate-x-5' : 'translate-x-0.5'}`} />
         </button>
       </label>
 
@@ -181,7 +181,7 @@ export function QuickbooksTab() {
                     <td className="px-4 py-2">{r.customer || '—'}</td>
                     <td className="px-4 py-2 text-right font-medium">{dollars(r.total, r.currency)}</td>
                     <td className="px-4 py-2 max-w-[260px] truncate text-xs text-muted-foreground" title={r.privateNote || ''}>{r.privateNote || '—'}</td>
-                    <td className="px-4 py-2 text-right"><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Open in QuickBooks ↗</a></td>
+                    <td className="px-4 py-2 text-right"><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">Open in QuickBooks ↗</a></td>
                   </tr>
                 ))}
               </tbody>
@@ -210,12 +210,12 @@ export function QuickbooksTab() {
                     <td className="px-4 py-2 text-right font-medium">{money(l.amountCents, l.currency)}</td>
                     <td className="px-4 py-2">
                       {l.status === 'success'
-                        ? <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">success</span>
+                        ? <span className="rounded-xs bg-success/15 px-2 py-0.5 text-xs text-success-text">success</span>
                         : l.status === 'deleted'
-                        ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">deleted in QuickBooks</span>
-                        : <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs text-red-600 dark:text-red-400" title={l.error || ''}>failed</span>}
+                        ? <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">deleted in QuickBooks</span>
+                        : <span className="rounded-xs bg-danger/15 px-2 py-0.5 text-xs text-danger-text" title={l.error || ''}>failed</span>}
                     </td>
-                    <td className="px-4 py-2">{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Open in QuickBooks ↗</a> : '—'}</td>
+                    <td className="px-4 py-2">{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">Open in QuickBooks ↗</a> : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -240,11 +240,11 @@ function Header() {
 }
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'emerald' | 'red' }) {
-  const color = tone === 'emerald' ? 'text-emerald-600 dark:text-emerald-400' : tone === 'red' ? 'text-red-600 dark:text-red-400' : 'text-foreground';
+  const color = tone === 'emerald' ? 'text-success-text' : tone === 'red' ? 'text-danger-text' : 'text-foreground';
   return (
     <div className="rounded-lg border p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`mt-1 text-2xl font-bold ${color}`}>{value}</p>
+      <p className={`mt-1 text-2xl font-semibold ${color}`}>{value}</p>
     </div>
   );
 }

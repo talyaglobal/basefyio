@@ -30,7 +30,7 @@ const BRANCH_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
 function SyncChip({ item }: { item: PreviewBranchListItem }) {
   if (item.syncStatus === 'pending') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+      <span className="inline-flex items-center gap-1 rounded-xs bg-info-subtle px-2 py-0.5 text-xs font-semibold text-info-text">
         <Loader2 className="h-3 w-3 animate-spin" /> Copying
       </span>
     );
@@ -38,7 +38,7 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
   if (item.syncStatus === 'failed') {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:bg-red-900/40 dark:text-red-300"
+        className="inline-flex items-center gap-1 rounded-xs bg-danger-subtle px-2 py-0.5 text-xs font-semibold text-danger-text"
         title={item.syncError ?? undefined}
       >
         <XCircle className="h-3 w-3" /> Failed
@@ -48,7 +48,7 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
   if (item.syncStatus === 'partial') {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+        className="inline-flex items-center gap-1 rounded-xs bg-warning-subtle px-2 py-0.5 text-xs font-semibold text-warning-text"
         title={item.syncError ?? undefined}
       >
         <CheckCircle2 className="h-3 w-3" /> Partial
@@ -57,7 +57,7 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
   }
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+      className="inline-flex items-center gap-1 rounded-xs bg-success-subtle px-2 py-0.5 text-xs font-semibold text-success-text"
       title={item.syncError ?? undefined}
     >
       <CheckCircle2 className="h-3 w-3" /> Ready
@@ -217,7 +217,7 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section className="rounded-xl border bg-card p-6 space-y-4">
+    <section className="rounded-md border bg-card p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div data-tour={loading ? undefined : 'project-branches-intro'}>
           <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -244,7 +244,7 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
             This project is itself a preview branch of{' '}
             <Link
               href={`/dashboard/projects/${project.previewBranch.parentProjectId}/branches`}
-              className="font-medium text-primary underline-offset-2 hover:underline"
+              className="font-medium text-link underline-offset-2 hover:underline"
             >
               {project.previewBranch.parentName ?? 'its parent'}
             </Link>
@@ -289,10 +289,10 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                         <p className="font-medium">{b.branchName}</p>
                         <p className="text-xs text-muted-foreground">{b.name}</p>
                         {b.syncStatus === 'failed' && b.syncError && (
-                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-red-700 dark:text-red-300">{b.syncError}</p>
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-danger-text">{b.syncError}</p>
                         )}
                         {b.syncStatus === 'partial' && b.syncError && (
-                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-amber-800 dark:text-amber-300">{b.syncError}</p>
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-warning-text">{b.syncError}</p>
                         )}
                         {b.syncStatus === 'ready' && b.syncError && !/^pg_restore ignored \d+ error/.test(b.syncError) && (
                           <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-muted-foreground">{b.syncError}</p>
@@ -442,7 +442,7 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                 maxLength={40}
                 autoFocus
               />
-              <p className={`text-xs ${name && !nameValid ? 'text-red-600' : 'text-muted-foreground'}`}>
+              <p className={`text-xs ${name && !nameValid ? 'text-danger-text' : 'text-muted-foreground'}`}>
                 2-40 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit.
               </p>
             </div>

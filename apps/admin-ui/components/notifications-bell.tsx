@@ -48,7 +48,7 @@ export function NotificationsBell() {
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] font-semibold text-danger-foreground">
+            <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-danger px-1 text-center text-xs font-semibold text-danger-foreground">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}
@@ -90,7 +90,7 @@ export function NotificationsBell() {
                   <p className="truncate text-sm font-medium">{n.title}</p>
                   <p className="line-clamp-2 text-xs text-muted-foreground">{n.message}</p>
                 </div>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {formatRelative(n.createdAt)}
                 </span>
               </DropdownMenuItem>

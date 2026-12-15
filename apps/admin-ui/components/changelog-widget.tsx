@@ -37,7 +37,7 @@ export function ChangelogWidget() {
     setHasUnseen(false);
   }
 
-  const dotClass = 'absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500';
+  const dotClass = 'absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger';
   const linkClass = 'relative inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent';
 
   return (

@@ -65,11 +65,11 @@ function VercelLogo({ className }: { className?: string }) {
 
 function deployStateColor(state: string) {
   switch (state) {
-    case 'READY': return 'text-emerald-500';
-    case 'ERROR': return 'text-red-500';
-    case 'BUILDING': return 'text-amber-500';
-    case 'QUEUED': return 'text-blue-500';
-    case 'CANCELED': return 'text-gray-400';
+    case 'READY': return 'text-success-text';
+    case 'ERROR': return 'text-danger-text';
+    case 'BUILDING': return 'text-warning-text';
+    case 'QUEUED': return 'text-info-text';
+    case 'CANCELED': return 'text-muted-foreground';
     default: return 'text-muted-foreground';
   }
 }
@@ -84,12 +84,12 @@ function deployStateBadge(state: string) {
 
 function buildfyioStatusColor(status: string) {
   switch (status) {
-    case 'ready': return 'text-emerald-500';
-    case 'failed': return 'text-red-500';
+    case 'ready': return 'text-success-text';
+    case 'failed': return 'text-danger-text';
     case 'building':
-    case 'deploying': return 'text-amber-500';
-    case 'queued': return 'text-blue-500';
-    case 'cancelled': return 'text-gray-400';
+    case 'deploying': return 'text-warning-text';
+    case 'queued': return 'text-info-text';
+    case 'cancelled': return 'text-muted-foreground';
     default: return 'text-muted-foreground';
   }
 }
@@ -284,7 +284,7 @@ function GitHubCard({
 
   if (loading) {
     return (
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-md border bg-card p-6">
         <div className="flex items-center gap-3">
           <Github className="h-5 w-5" />
           <span className="font-semibold">GitHub</span>
@@ -297,17 +297,17 @@ function GitHubCard({
   }
 
   return (
-    <div className="rounded-xl border bg-card" data-tour="project-integrations-github">
+    <div className="rounded-md border bg-card" data-tour="project-integrations-github">
       <div className="flex items-center justify-between p-6 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 dark:bg-zinc-100">
-            <Github className="h-5 w-5 text-white dark:text-black" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-subtle">
+            <Github className="h-5 w-5 text-white" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-semibold">GitHub</h2>
               {useTeamToken && (
-                <Badge variant="outline" className="text-[10px] h-4 border-emerald-500 text-emerald-600 dark:text-emerald-400">
+                <Badge variant="outline" className="text-xs h-4 border-success text-success-text">
                   <Link2 className="h-2.5 w-2.5 mr-1" />
                   Team
                 </Badge>
@@ -345,7 +345,7 @@ function GitHubCard({
               size="sm"
               onClick={handleDisconnect}
               disabled={disconnecting}
-              className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 h-8"
+              className="text-danger-text hover:text-danger-text hover:bg-danger-subtle h-8"
             >
               <Unplug className="h-3.5 w-3.5 mr-1" />
               {disconnecting ? 'Disconnecting...' : 'Disconnect'}
@@ -383,7 +383,7 @@ function GitHubCard({
 
           {commits.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              <p className="text-xs font-medium text-muted-foreground">
                 Recent Commits
               </p>
               <div className="space-y-1">
@@ -412,7 +412,7 @@ function GitHubCard({
                         <span>{c.author}</span>
                         <span>&middot;</span>
                         <span>{timeAgo(c.date)}</span>
-                        <span className="font-mono text-[10px]">{c.sha.slice(0, 7)}</span>
+                        <span className="font-mono text-xs">{c.sha.slice(0, 7)}</span>
                       </div>
                     </div>
                   </a>
@@ -428,13 +428,13 @@ function GitHubCard({
         <div className="p-6 pt-4 space-y-4">
           {useTeamToken ? (
             <>
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20 px-3 py-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <div className="rounded-lg border border-success-border bg-success-subtle/50 px-3 py-2 flex items-center gap-2 text-xs text-success-text">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 <span>Using team GitHub connection (<strong>{teamGitHub?.login}</strong>)</span>
               </div>
 
               {repoError && (
-                <p className="text-xs text-red-500">{repoError}</p>
+                <p className="text-xs text-danger-text">{repoError}</p>
               )}
 
               {fetchingRepos && (
@@ -682,7 +682,7 @@ function VercelCard({
 
   if (loading) {
     return (
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-md border bg-card p-6">
         <div className="flex items-center gap-3">
           <Triangle className="h-5 w-5" />
           <span className="font-semibold">Vercel</span>
@@ -695,17 +695,17 @@ function VercelCard({
   }
 
   return (
-    <div className="rounded-xl border bg-card" data-tour="project-integrations-vercel">
+    <div className="rounded-md border bg-card" data-tour="project-integrations-vercel">
       <div className="flex items-center justify-between p-6 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black dark:bg-white">
-            <VercelLogo className="h-4 w-4 text-white dark:text-black" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <VercelLogo className="h-4 w-4 text-white" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-semibold">Vercel</h2>
               {useTeamToken && (
-                <Badge variant="outline" className="text-[10px] h-4 border-emerald-500 text-emerald-600 dark:text-emerald-400">
+                <Badge variant="outline" className="text-xs h-4 border-success text-success-text">
                   <Link2 className="h-2.5 w-2.5 mr-1" />
                   Team
                 </Badge>
@@ -754,7 +754,7 @@ function VercelCard({
               size="sm"
               onClick={handleDisconnect}
               disabled={disconnecting}
-              className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 h-8"
+              className="text-danger-text hover:text-danger-text hover:bg-danger-subtle h-8"
             >
               <Unplug className="h-3.5 w-3.5 mr-1" />
               {disconnecting ? 'Disconnecting...' : 'Disconnect'}
@@ -780,7 +780,7 @@ function VercelCard({
         <div className="p-6 pt-4 space-y-4">
           {deployments.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              <p className="text-xs font-medium text-muted-foreground">
                 Recent Deployments
               </p>
               <div className="space-y-1">
@@ -798,7 +798,7 @@ function VercelCard({
                         <p className="text-sm truncate">
                           {d.commitMessage || 'No commit message'}
                         </p>
-                        <Badge variant={deployStateBadge(d.state) as any} className="text-[10px] h-4 shrink-0">
+                        <Badge variant={deployStateBadge(d.state) as any} className="text-xs h-4 shrink-0">
                           {d.state}
                         </Badge>
                       </div>
@@ -828,7 +828,7 @@ function VercelCard({
         <div className="p-6 pt-4 space-y-4">
           {useTeamToken ? (
             <>
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20 px-3 py-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <div className="rounded-lg border border-success-border bg-success-subtle/50 px-3 py-2 flex items-center gap-2 text-xs text-success-text">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 Using team Vercel connection (<strong>{teamVercel?.user}</strong>)
               </div>
@@ -861,7 +861,7 @@ function VercelCard({
                   <Button
                     onClick={handleConnect}
                     disabled={!selectedProject || connecting}
-                    className="w-full bg-black hover:bg-zinc-800 text-white"
+                    className="w-full bg-black hover:bg-subtle text-white"
                   >
                     {connecting ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? 'Switching...' : 'Connecting...'}</>
@@ -915,7 +915,7 @@ function VercelCard({
           <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm font-mono space-y-1">
             <p>NEXT_PUBLIC_BASEFYIO_URL</p>
             <p>NEXT_PUBLIC_BASEFYIO_ANON_KEY</p>
-            <p className="text-amber-600 dark:text-amber-400">BASEFYIO_SERVICE_ROLE_KEY</p>
+            <p className="text-warning-text">BASEFYIO_SERVICE_ROLE_KEY</p>
             <p>DATABASE_URL</p>
             <p>DIRECT_URL</p>
             <p>PROJECT_ID</p>
@@ -1094,7 +1094,7 @@ function BuildfyioCard({
 
   if (loading) {
     return (
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-md border bg-card p-6">
         <div className="flex items-center gap-3">
           <Rocket className="h-5 w-5" />
           <span className="font-semibold">Buildfyio</span>
@@ -1107,10 +1107,10 @@ function BuildfyioCard({
   }
 
   return (
-    <div className="rounded-xl border bg-card" data-tour="project-integrations-buildfyio">
+    <div className="rounded-md border bg-card" data-tour="project-integrations-buildfyio">
       <div className="flex items-center justify-between p-6 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
             <Rocket className="h-5 w-5 text-white" />
           </div>
           <div>
@@ -1146,7 +1146,7 @@ function BuildfyioCard({
               size="sm"
               onClick={handleDisconnect}
               disabled={disconnecting}
-              className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 h-8"
+              className="text-danger-text hover:text-danger-text hover:bg-danger-subtle h-8"
             >
               <Unplug className="h-3.5 w-3.5 mr-1" />
               {disconnecting ? 'Disconnecting...' : 'Disconnect'}
@@ -1166,7 +1166,7 @@ function BuildfyioCard({
       {status?.connected && !changing ? (
         <div className="p-6 pt-4 space-y-4">
           {status.tokenSource === 'team' && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20 px-3 py-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+            <div className="rounded-lg border border-success-border bg-success-subtle/50 px-3 py-2 flex items-center gap-2 text-xs text-success-text">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               <span>
                 Using your team&apos;s Buildfyio connection
@@ -1190,7 +1190,7 @@ function BuildfyioCard({
           )}
           {deployments.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              <p className="text-xs font-medium text-muted-foreground">
                 Recent Deployments
               </p>
               <div className="space-y-1">
@@ -1206,7 +1206,7 @@ function BuildfyioCard({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="text-sm truncate">{d.commitMessage || 'No commit message'}</p>
-                        <Badge variant={buildfyioStatusBadge(d.status) as any} className="text-[10px] h-4 shrink-0">
+                        <Badge variant={buildfyioStatusBadge(d.status) as any} className="text-xs h-4 shrink-0">
                           {d.status}
                         </Badge>
                       </div>
@@ -1235,7 +1235,7 @@ function BuildfyioCard({
         <div className="p-6 pt-4 space-y-4">
           {!changing && teamMode && (
             <div className="space-y-2">
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20 px-3 py-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <div className="rounded-lg border border-success-border bg-success-subtle/50 px-3 py-2 flex items-center gap-2 text-xs text-success-text">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 <span>
                   Using your team&apos;s Buildfyio connection
@@ -1306,7 +1306,7 @@ function BuildfyioCard({
             </div>
           )}
 
-          {listError && <p className="text-xs text-red-500">{listError}</p>}
+          {listError && <p className="text-xs text-danger-text">{listError}</p>}
 
           {changing && fetchingProjects && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -1393,7 +1393,7 @@ function BuildfyioCard({
           <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm font-mono space-y-1">
             <p>NEXT_PUBLIC_BASEFYIO_URL</p>
             <p>NEXT_PUBLIC_BASEFYIO_ANON_KEY</p>
-            <p className="text-amber-600 dark:text-amber-400">BASEFYIO_SERVICE_ROLE_KEY</p>
+            <p className="text-warning-text">BASEFYIO_SERVICE_ROLE_KEY</p>
             <p>DATABASE_URL</p>
             <p>DIRECT_URL</p>
             <p>PROJECT_ID</p>
@@ -1476,7 +1476,7 @@ export default function IntegrationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Integrations</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Integrations</h1>
         <p className="mt-1 text-muted-foreground">
           Connect your project to external services.
         </p>
@@ -1488,15 +1488,15 @@ export default function IntegrationsPage() {
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-sm font-medium text-muted-foreground">Team connections:</span>
             <div className="flex items-center gap-2">
-              <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-full border ${teamGitHub?.connected && teamGitHub.expired ? 'border-amber-500 text-amber-600 dark:text-amber-400' : teamGitHub?.connected ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30' : 'border-muted-foreground/30 text-muted-foreground'}`}>
+              <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-xs border ${teamGitHub?.connected && teamGitHub.expired ? 'border-warning text-warning-text' : teamGitHub?.connected ? 'border-success text-success-text bg-success-subtle' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <Github className="h-3 w-3" />
                 {teamGitHub?.connected ? (teamGitHub.expired ? `${teamGitHub.login} (expired)` : teamGitHub.login) : 'GitHub not connected'}
               </div>
-              <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-full border ${teamVercel?.connected ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30' : 'border-muted-foreground/30 text-muted-foreground'}`}>
+              <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-xs border ${teamVercel?.connected ? 'border-success text-success-text bg-success-subtle' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <VercelLogo className="h-3 w-3" />
                 {teamVercel?.connected ? teamVercel.user : 'Vercel not connected'}
               </div>
-              <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-full border ${teamBuildfyio?.connected ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30' : 'border-muted-foreground/30 text-muted-foreground'}`}>
+              <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-xs border ${teamBuildfyio?.connected ? 'border-success text-success-text bg-success-subtle' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <Rocket className="h-3 w-3" />
                 {teamBuildfyio?.connected
                   ? teamBuildfyio.user || 'Buildfyio connected'

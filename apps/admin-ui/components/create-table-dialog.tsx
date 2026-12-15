@@ -228,18 +228,18 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
             role="radio"
             aria-checked={kind === 'sql'}
             onClick={() => setKind('sql')}
-            className={`flex items-center gap-2.5 rounded-lg border-2 p-2.5 text-left transition-all ${
+            className={`flex items-center gap-2.5 rounded-lg border-2 p-2.5 text-left transition-colors ${
               kind === 'sql'
-                ? 'border-primary bg-primary/5'
+                ? 'border-primary bg-selected'
                 : 'border-border hover:border-primary/40 hover:bg-muted/50'
             }`}
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-info-subtle text-info-text">
               <Table2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold">SQL Table</p>
-              <p className="text-[11px] text-muted-foreground truncate">Structured columns & types</p>
+              <p className="text-xs text-muted-foreground truncate">Structured columns & types</p>
             </div>
           </button>
           <button
@@ -247,18 +247,18 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
             role="radio"
             aria-checked={kind === 'nosql'}
             onClick={() => setKind('nosql')}
-            className={`flex items-center gap-2.5 rounded-lg border-2 p-2.5 text-left transition-all ${
+            className={`flex items-center gap-2.5 rounded-lg border-2 p-2.5 text-left transition-colors ${
               kind === 'nosql'
-                ? 'border-primary bg-primary/5'
+                ? 'border-primary bg-selected'
                 : 'border-border hover:border-primary/40 hover:bg-muted/50'
             }`}
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-info-subtle text-info-text">
               <Braces className="h-4 w-4" />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold">NoSQL Collection</p>
-              <p className="text-[11px] text-muted-foreground truncate">Schema-flexible JSON documents</p>
+              <p className="text-xs text-muted-foreground truncate">Schema-flexible JSON documents</p>
             </div>
           </button>
           {onCreateEntity && (
@@ -267,18 +267,18 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
               role="radio"
               aria-checked={kind === 'entity'}
               onClick={() => setKind('entity')}
-              className={`flex items-center gap-2.5 rounded-lg border-2 p-2.5 text-left transition-all ${
+              className={`flex items-center gap-2.5 rounded-lg border-2 p-2.5 text-left transition-colors ${
                 kind === 'entity'
-                  ? 'border-primary bg-primary/5'
+                  ? 'border-primary bg-selected'
                   : 'border-border hover:border-primary/40 hover:bg-muted/50'
               }`}
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-warning-subtle text-warning-text">
                 <ScrollText className="h-4 w-4" />
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold">Entity</p>
-                <p className="text-[11px] text-muted-foreground truncate">Data Engine documents</p>
+                <p className="text-xs text-muted-foreground truncate">Data Engine documents</p>
               </div>
             </button>
           )}
@@ -298,7 +298,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
               {nameMissing && <p className="text-xs text-destructive" role="alert">Table name is required</p>}
               {nameIssue.error && <p className="text-xs text-destructive">{nameIssue.error}</p>}
               {!nameIssue.error && nameIssue.warning && (
-                <p className="text-xs text-amber-600">{nameIssue.warning}</p>
+                <p className="text-xs text-warning-text">{nameIssue.warning}</p>
               )}
             </div>
 
@@ -312,7 +312,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
               </div>
 
               {/* Column header */}
-              <div className="grid grid-cols-[1fr_140px_44px_44px_44px_140px_36px] gap-2 px-1 text-[11px] font-medium text-muted-foreground">
+              <div className="grid grid-cols-[1fr_140px_44px_44px_44px_140px_36px] gap-2 px-1 text-xs font-medium text-muted-foreground">
                 <span>Name</span>
                 <span>Type</span>
                 <span className="text-center">PK</span>
@@ -346,7 +346,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                       onClick={() => updateColumn(col.id, 'isPrimary', !col.isPrimary)}
                       className={`flex h-8 w-8 items-center justify-center rounded-md border transition-colors mx-auto ${
                         col.isPrimary
-                          ? 'border-amber-400 bg-amber-50 text-amber-600'
+                          ? 'border-warning-border bg-warning-subtle text-warning-text'
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
                       title="Primary Key"
@@ -361,7 +361,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                       onClick={() => updateColumn(col.id, 'nullable', !col.nullable)}
                       className={`flex h-8 w-8 items-center justify-center rounded-md border text-xs font-mono transition-colors mx-auto ${
                         col.nullable
-                          ? 'border-blue-300 bg-blue-50 text-blue-600'
+                          ? 'border-link bg-selected text-foreground'
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
                       title="Nullable: ? means the column may be empty, ! means a value is required"
@@ -377,7 +377,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                       disabled={col.isPrimary}
                       className={`flex h-8 w-8 items-center justify-center rounded-md border text-xs font-mono transition-colors mx-auto disabled:opacity-40 ${
                         col.isUnique && !col.isPrimary
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-600'
+                          ? 'border-success-border bg-success-subtle text-success-text'
                           : 'text-muted-foreground hover:bg-accent'
                       }`}
                       title={col.isPrimary ? 'A primary key is already unique' : 'Unique'}
@@ -442,7 +442,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
                 maxLength={63}
                 aria-describedby="cc-name-rule"
               />
-              <p id="cc-name-rule" className={`text-xs ${collectionName.trim() && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(collectionName.trim()) ? 'text-red-600' : 'text-muted-foreground'}`}>
+              <p id="cc-name-rule" className={`text-xs ${collectionName.trim() && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(collectionName.trim()) ? 'text-danger-text' : 'text-muted-foreground'}`}>
                 Letters, digits and _ only, starting with a letter or _; up to 63 characters.
               </p>
               <p className="text-xs text-muted-foreground">

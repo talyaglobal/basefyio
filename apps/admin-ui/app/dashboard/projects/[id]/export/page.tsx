@@ -358,7 +358,7 @@ export default function ProjectExportPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Backup & Export</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Backup & Export</h1>
           <p className="text-sm text-muted-foreground">
             Download a full backup package including database, auth, storage, and config.
           </p>
@@ -379,7 +379,7 @@ export default function ProjectExportPage() {
         hasBackup={cloudBackups.some((b) => b.kind !== 'manual')}
       />
 
-      <section className="rounded-xl border bg-card p-6 space-y-4">
+      <section className="rounded-md border bg-card p-6 space-y-4">
         <h2 className="text-base font-semibold">Export options</h2>
         <div className="grid gap-3 sm:grid-cols-2" data-tour="project-backup-export-options">
           {[
@@ -423,7 +423,7 @@ export default function ProjectExportPage() {
       </section>
 
       {queuedExports.length > 0 && (
-        <section className="rounded-xl border bg-card p-6 space-y-3">
+        <section className="rounded-md border bg-card p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold">Active export queue</h2>
             <Button
@@ -461,7 +461,7 @@ export default function ProjectExportPage() {
         </section>
       )}
 
-      <section className="rounded-xl border bg-card p-6 space-y-4">
+      <section className="rounded-md border bg-card p-6 space-y-4">
         <div className="flex items-center justify-between" data-tour="project-backup-cloud">
           <h2 className="text-base font-semibold">Cloud Backups & Restore</h2>
           <Button variant="outline" size="sm" onClick={loadCloudBackups} disabled={loadingBackups}>
@@ -483,13 +483,13 @@ export default function ProjectExportPage() {
                 <p className="flex items-center gap-2 truncate text-sm font-medium">
                   <span className="truncate">{b.filename}</span>
                   {b.kind === 'auto' && (
-                    <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+                    <span className="shrink-0 rounded-xs bg-info-subtle px-2 py-0.5 text-xs font-semibold text-info-text">
                       Auto
                     </span>
                   )}
                   {b.encrypted && (
                     <span
-                      className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      className="shrink-0 rounded-xs bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground"
                       title="Stored encrypted at rest; restore decrypts it"
                     >
                       Encrypted
@@ -497,7 +497,7 @@ export default function ProjectExportPage() {
                   )}
                   {copy?.status === 'UPLOADED' && (
                     <span
-                      className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                      className="shrink-0 rounded-xs bg-success-subtle px-2 py-0.5 text-xs font-semibold text-success-text"
                       title={`Copied off-site ${formatDateTime(copy.createdAt)}${copy.encrypted ? ' (encrypted)' : ''}`}
                     >
                       Off-site
@@ -505,7 +505,7 @@ export default function ProjectExportPage() {
                   )}
                   {verdict?.status === 'PASSED' && (
                     <span
-                      className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                      className="shrink-0 rounded-xs bg-success-subtle px-2 py-0.5 text-xs font-semibold text-success-text"
                       title={`Restored cleanly in a throwaway database ${formatDateTime(verdict.finishedAt ?? verdict.startedAt)}`}
                     >
                       Verified
@@ -513,7 +513,7 @@ export default function ProjectExportPage() {
                   )}
                   {verdict?.status === 'FAILED' && (
                     <span
-                      className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                      className="shrink-0 rounded-xs bg-danger-subtle px-2 py-0.5 text-xs font-semibold text-danger-text"
                       title={verdict.error ?? 'Restore verification failed'}
                     >
                       Verification failed
@@ -546,7 +546,7 @@ export default function ProjectExportPage() {
                   disabled={backupBusyKey === b.objectKey}
                   aria-label={`Delete ${b.filename}`}
                 >
-                  <Trash2 className="h-4 w-4 text-red-500" />
+                  <Trash2 className="h-4 w-4 text-danger-text" />
                 </Button>
               )}
               <Button
@@ -611,7 +611,7 @@ export default function ProjectExportPage() {
                       key={q.jobId}
                       type="button"
                       className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-sm ${
-                        selectedExport?.jobId === q.jobId ? 'border-primary bg-primary/5' : 'hover:bg-accent'
+                        selectedExport?.jobId === q.jobId ? 'border-primary bg-selected' : 'hover:bg-accent'
                       }`}
                       onClick={() => setSelectedJobId(q.jobId)}
                     >
@@ -633,12 +633,12 @@ export default function ProjectExportPage() {
                 </div>
 
                 {waitingWarning && (jobState === 'waiting' || jobState === 'delayed') && (
-                  <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
+                  <div className="rounded-md border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
                     Export is still waiting in queue. Worker may be busy or unavailable.
                   </div>
                 )}
                 {failed && (
-                  <div className="rounded-md border border-red-300 bg-red-50 p-3 text-xs text-red-800">
+                  <div className="rounded-md border border-danger-border bg-danger-subtle p-3 text-xs text-danger-text">
                     Export failed: {failed}
                   </div>
                 )}
@@ -646,7 +646,7 @@ export default function ProjectExportPage() {
                 <div className="space-y-2">
                   <div className="h-2 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full bg-primary transition-all duration-300"
+                      className="h-full bg-primary transition-colors duration-300"
                       style={{ width: `${progressPercent}%` }}
                     />
                   </div>
@@ -661,7 +661,7 @@ export default function ProjectExportPage() {
                 {result && (
                   <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3">
                     <div className="flex items-center gap-2 text-sm">
-                      <PackageCheck className="h-4 w-4 text-emerald-600" />
+                      <PackageCheck className="h-4 w-4 text-success-text" />
                       <div>
                         <div>Archive ready: {result.filename}</div>
                         {result.storage && (
@@ -756,7 +756,7 @@ export default function ProjectExportPage() {
             </label>
 
             {restoreMode === 'existing' && (
-              <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
+              <div className="space-y-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
                 <p>
                   This replaces all data in <span className="font-semibold">{project?.name}</span>. Type its name to confirm.
                 </p>

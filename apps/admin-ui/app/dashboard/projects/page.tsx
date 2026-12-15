@@ -98,12 +98,12 @@ const STATUS_COLORS: Record<string, string> = {
   FAILED: 'status-deleted',
 };
 const STATUS_DOT: Record<string, string> = {
-  ACTIVE: 'bg-teal-500',
-  PAUSED: 'bg-amber-500',
-  DEACTIVATED: 'bg-slate-400',
-  DELETED: 'bg-red-500',
-  PROVISIONING: 'bg-sky-500 animate-pulse',
-  FAILED: 'bg-red-500',
+  ACTIVE: 'bg-success',
+  PAUSED: 'bg-warning',
+  DEACTIVATED: 'bg-faint',
+  DELETED: 'bg-danger',
+  PROVISIONING: 'bg-info',
+  FAILED: 'bg-danger',
 };
 const COLORS = [
   '#1d4ed8', '#2563eb', '#0ea5e9', '#06b6d4', '#10b981',
@@ -116,7 +116,7 @@ const DND_TRASH   = 'trash';
 
 /** Matches All Projects / folder / tag row highlight while dragging a project (sortable+droppable id mismatch fix). */
 const SIDEBAR_DROP_ROW =
-  'bg-primary/10 text-primary font-medium ring-2 ring-primary/50';
+  'bg-selected text-primary font-medium ring-2 ring-primary/50';
 
 // Custom collision: pointer-within first (precise), fall back to rect-intersection (handles large cards)
 function customCollision(args: Parameters<typeof pointerWithin>[0]) {
@@ -1068,7 +1068,7 @@ export default function ProjectsPage() {
             aria-pressed={createdByMe}
             className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
               createdByMe
-                ? 'border-primary bg-primary/10 text-primary'
+                ? 'border-primary bg-selected text-primary'
                 : 'bg-background hover:bg-accent'
             }`}
           >
@@ -1090,7 +1090,7 @@ export default function ProjectsPage() {
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
             </button>
             {sortOpen && (
-              <div className="absolute right-0 top-full z-50 mt-1 w-44 rounded-lg border bg-card shadow-lg animate-fade-in">
+              <div className="absolute right-0 top-full z-50 mt-1 w-44 rounded-lg border bg-card shadow-float animate-fade-in">
                 <div className="p-1">
                   {SORT_OPTIONS.map((opt) => (
                     <button
@@ -1131,20 +1131,20 @@ export default function ProjectsPage() {
             </button>
           </div>
           <Hint text="Turn an Excel or CSV file into database tables for a project">
-            <Button asChild size="sm" className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
+            <Button asChild size="sm" variant="outline">
               <Link href="/dashboard/blueprints" aria-label="Sheet to App" data-tour="projects-sheet-to-app">
                 <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">Sheet to App</span>
               </Link>
             </Button>
           </Hint>
-          <Button onClick={() => setDialogOpen(true)} size="sm" className="bg-brand-gradient text-white border-0 hover:opacity-90" data-tour="projects-new">
+          <Button onClick={() => setDialogOpen(true)} size="sm" data-tour="projects-new">
             <Plus className="mr-1 h-3.5 w-3.5" /> New Project
           </Button>
         </div>
 
         {/* ── Bulk selection toolbar ────────────────────────────────────────────── */}
         {selectedProjects.size > 0 && (
-          <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b bg-primary/5 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b bg-selected shrink-0">
             <input
               type="checkbox"
               checked={selectedProjects.size === filtered.length && filtered.length > 0}
@@ -1205,13 +1205,13 @@ export default function ProjectsPage() {
         {hasActiveFilter && (
           <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b shrink-0">
             {statusFilter && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border bg-primary/5 px-3 py-0.5 text-xs font-medium text-primary">
+              <span className="inline-flex items-center gap-1.5 rounded-xs border bg-selected px-3 py-0.5 text-xs font-medium text-primary">
                 Status: {statusFilter.charAt(0) + statusFilter.slice(1).toLowerCase()}
                 <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter(null)}><X className="h-3 w-3" /></button>
               </span>
             )}
             {thisMonthOnly && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border bg-primary/5 px-3 py-0.5 text-xs font-medium text-primary">
+              <span className="inline-flex items-center gap-1.5 rounded-xs border bg-selected px-3 py-0.5 text-xs font-medium text-primary">
                 Created This Month
                 <button type="button" aria-label="Remove created this month filter" onClick={() => setThisMonthOnly(false)}><X className="h-3 w-3" /></button>
               </span>
@@ -1219,7 +1219,7 @@ export default function ProjectsPage() {
             {selectedTags.map((tid) => {
               const tag = tags.find((t) => t.id === tid);
               return tag ? (
-                <span key={tid} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-medium" style={{ color: tag.color, borderColor: tag.color + '44' }}>
+                <span key={tid} className="inline-flex items-center gap-1.5 rounded-xs border px-3 py-0.5 text-xs font-medium" style={{ color: tag.color, borderColor: tag.color + '44' }}>
                   {tag.name}
                   <button type="button" aria-label={`Remove tag filter ${tag.name}`} onClick={() => setSelectedTags((prev) => prev.filter((t) => t !== tid))}><X className="h-3 w-3" /></button>
                 </span>
@@ -1240,11 +1240,11 @@ export default function ProjectsPage() {
           {/* ── Sidebar ──────────────────────────────────────────────────────── */}
           <aside data-tour="projects-sidebar" className={cn(
             'w-56 flex-col border-r bg-card shrink-0 overflow-hidden',
-            mobileNavOpen ? 'absolute inset-y-0 left-0 z-30 flex shadow-xl lg:static lg:shadow-none' : 'hidden lg:flex',
+            mobileNavOpen ? 'absolute inset-y-0 left-0 z-30 flex shadow-float lg:static lg:shadow-none' : 'hidden lg:flex',
           )}>
             {/* Folders header */}
             <div className="flex items-center justify-between px-4 pt-4 pb-1 shrink-0">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Folders</span>
+              <span className="text-xs font-semibold text-muted-foreground">Folders</span>
               <button
                 onClick={() => { setFolderModal({ open: true }); setFolderName(''); setFolderColor(COLORS[0]); }}
                 className="rounded p-0.5 hover:bg-accent transition-colors"
@@ -1284,7 +1284,7 @@ export default function ProjectsPage() {
 
               {/* Tags header */}
               <div className="flex items-center justify-between px-1 pt-5 pb-1">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tags</span>
+                <span className="text-xs font-semibold text-muted-foreground">Tags</span>
                 <button
                   onClick={() => { setTagModal({ open: true }); setTagName(''); setTagColor(COLORS[1]); }}
                   className="rounded p-0.5 hover:bg-accent transition-colors"
@@ -1374,7 +1374,7 @@ export default function ProjectsPage() {
                       <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground shadow-md group-hover:block group-focus-visible:block"
+                        className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground group-hover:block group-focus-visible:block"
                       >
                         Projects stay in trash for <span className="font-medium">24 hours</span> from
                         deletion. After that they are <span className="font-medium">permanently removed</span>{' '}
@@ -1390,7 +1390,7 @@ export default function ProjectsPage() {
                 {loadingTrash ? (
                   <div className="basefyio-grid-row-hover grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
                     {Array.from({ length: 3 }).map((_, i) => (
-                      <div key={i} className="rounded-xl border bg-card h-32 animate-pulse" />
+                      <div key={i} className="rounded-md border bg-card h-32" />
                     ))}
                   </div>
                 ) : deletedProjects.length === 0 ? (
@@ -1407,7 +1407,7 @@ export default function ProjectsPage() {
                       return (
                       <div
                         key={project.id}
-                        className="group relative rounded-xl border border-destructive/20 bg-card p-4 hover:border-destructive/40 transition-colors"
+                        className="group relative rounded-md border border-destructive/20 bg-card p-4 hover:border-destructive/40 transition-colors"
                       >
                         <div className="flex items-start justify-between mb-2">
                           <div className="min-w-0 flex-1">
@@ -1415,7 +1415,7 @@ export default function ProjectsPage() {
                               {displayName}
                             </h3>
                             {project.teamName && (
-                              <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              <span className="mt-1 inline-flex items-center gap-1 rounded-xs bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                                 <Users className="h-2.5 w-2.5" />
                                 {project.teamName}
                               </span>
@@ -1425,7 +1425,7 @@ export default function ProjectsPage() {
                             )}
                           </div>
                         </div>
-                        <p className="text-[10px] text-muted-foreground mb-3">
+                        <p className="text-xs text-muted-foreground mb-3">
                           {(() => {
                             const raw = project.deletedAt ?? project.updatedAt;
                             if (!raw) return 'Deleted';
@@ -1446,7 +1446,7 @@ export default function ProjectsPage() {
                         <button
                           type="button"
                           onClick={() => setActivityProject({ id: project.id, name: displayName })}
-                          className="mb-2 text-[11px] font-medium text-primary hover:underline"
+                          className="mb-2 text-xs font-medium text-link hover:underline"
                         >
                           View activity
                         </button>
@@ -1455,7 +1455,7 @@ export default function ProjectsPage() {
                             <button
                               onClick={() => handleRestore(project.id)}
                               disabled={restoringId === project.id}
-                              className="flex items-center gap-1.5 rounded-lg bg-primary/10 text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
+                              className="flex items-center gap-1.5 rounded-lg bg-selected text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
                             >
                               <RotateCcw className={`h-3 w-3 ${restoringId === project.id ? 'animate-spin' : ''}`} />
                               {restoringId === project.id ? 'Restoring...' : 'Restore'}
@@ -1469,7 +1469,7 @@ export default function ProjectsPage() {
                             </button>
                           </div>
                         ) : (
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             Only the team owner, an admin, or the project creator can restore or delete this.
                           </p>
                         )}
@@ -1491,7 +1491,7 @@ export default function ProjectsPage() {
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
-                  <PowerOff className="h-5 w-5 text-slate-400" />
+                  <PowerOff className="h-5 w-5 text-muted-foreground" />
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     <h2 className="text-lg font-semibold">Deactivated Projects</h2>
                     <span
@@ -1502,7 +1502,7 @@ export default function ProjectsPage() {
                       <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground shadow-md group-hover:block group-focus-visible:block"
+                        className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground group-hover:block group-focus-visible:block"
                       >
                         Deactivated projects stop answering requests and close sign-in, with{' '}
                         <span className="font-medium">all their data kept</span>. They are{' '}
@@ -1517,7 +1517,7 @@ export default function ProjectsPage() {
                 {loadingDeactivated ? (
                   <div className="basefyio-grid-row-hover grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
                     {Array.from({ length: 3 }).map((_, i) => (
-                      <div key={i} className="rounded-xl border bg-card h-32 animate-pulse" />
+                      <div key={i} className="rounded-md border bg-card h-32" />
                     ))}
                   </div>
                 ) : deactivatedProjects.length === 0 ? (
@@ -1538,7 +1538,7 @@ export default function ProjectsPage() {
                         tabIndex={0}
                         onClick={openProject}
                         onKeyDown={(e) => { if (e.key === 'Enter') openProject(); }}
-                        className="group relative cursor-pointer rounded-xl border border-slate-300/40 bg-card p-4 hover:border-slate-400/60 transition-colors dark:border-slate-600/40"
+                        className="group relative cursor-pointer rounded-md border border-border-strong/40 bg-card p-4 hover:border-border-strong/60 transition-colors"
                       >
                         <div className="flex items-start justify-between mb-2">
                           <div className="min-w-0 flex-1">
@@ -1550,7 +1550,7 @@ export default function ProjectsPage() {
                               </span>
                             </div>
                             {project.teamName && (
-                              <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              <span className="mt-1 inline-flex items-center gap-1 rounded-xs bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                                 <Users className="h-2.5 w-2.5" />
                                 {project.teamName}
                               </span>
@@ -1560,7 +1560,7 @@ export default function ProjectsPage() {
                             )}
                           </div>
                         </div>
-                        <p className="text-[10px] text-muted-foreground mb-3">
+                        <p className="text-xs text-muted-foreground mb-3">
                           {(() => {
                             const raw = project.deactivatedAt ?? project.updatedAt;
                             if (!raw) return 'Deactivated · data kept, activate any time';
@@ -1572,9 +1572,9 @@ export default function ProjectsPage() {
                           <button
                             onClick={() => handleReactivate(project.id)}
                             disabled={reactivatingId === project.id}
-                            className="flex items-center gap-1.5 rounded-lg bg-primary/10 text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
+                            className="flex items-center gap-1.5 rounded-lg bg-selected text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
                           >
-                            <Power className={`h-3 w-3 ${reactivatingId === project.id ? 'animate-pulse' : ''}`} />
+                            <Power className={`h-3 w-3 ${reactivatingId === project.id ? '' : ''}`} />
                             {reactivatingId === project.id ? 'Activating…' : 'Activate'}
                           </button>
                           {canManage && (
@@ -1586,7 +1586,7 @@ export default function ProjectsPage() {
                               Delete
                             </button>
                           )}
-                          <span className="ml-auto text-[10px] text-muted-foreground">Open for details</span>
+                          <span className="ml-auto text-xs text-muted-foreground">Open for details</span>
                         </div>
                       </div>
                       );
@@ -1619,13 +1619,13 @@ export default function ProjectsPage() {
                 viewMode === 'grid' ? (
                   <div className="basefyio-grid-row-hover grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
                     {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="rounded-xl border bg-card h-48 animate-pulse" />
+                      <div key={i} className="rounded-md border bg-card h-48" />
                     ))}
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {Array.from({ length: 6 }).map((_, i) => (
-                      <div key={i} className="h-16 rounded-lg border bg-card animate-pulse" />
+                      <div key={i} className="h-16 rounded-lg border bg-card" />
                     ))}
                   </div>
                 )
@@ -1721,13 +1721,13 @@ export default function ProjectsPage() {
           />
         )}
         {activeTag && (
-          <span className="tag-pill border shadow-lg" style={{ color: activeTag.color, borderColor: activeTag.color + '44', background: 'hsl(var(--card))' }}>
+          <span className="tag-pill border" style={{ color: activeTag.color, borderColor: activeTag.color + '44', background: 'hsl(var(--card))' }}>
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: activeTag.color }} />
             {activeTag.name}
           </span>
         )}
         {activeFolder && (
-          <span className="inline-flex items-center gap-1.5 rounded-md border bg-card shadow-lg px-2.5 py-1.5 text-sm font-medium">
+          <span className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1.5 text-sm font-medium">
             <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: activeFolder.color }} />
             {activeFolder.name}
           </span>
@@ -1802,7 +1802,7 @@ export default function ProjectsPage() {
           <ColorPicker value={folderColor} onChange={setFolderColor} />
           <div className="flex gap-2 mt-4">
             <Button variant="outline" className="flex-1" onClick={() => setFolderModal({ open: false })}>Cancel</Button>
-            <Button className="flex-1 bg-brand-gradient text-white border-0 hover:opacity-90" onClick={saveFolder} disabled={folderSavingUi}>
+            <Button className="flex-1" onClick={saveFolder} disabled={folderSavingUi}>
               {folderModal.editing ? 'Save' : 'Create'}
             </Button>
           </div>
@@ -1822,7 +1822,7 @@ export default function ProjectsPage() {
           <ColorPicker value={tagColor} onChange={setTagColor} />
           <div className="flex gap-2 mt-4">
             <Button variant="outline" className="flex-1" onClick={() => setTagModal({ open: false })}>Cancel</Button>
-            <Button className="flex-1 bg-brand-gradient text-white border-0 hover:opacity-90" onClick={saveTag}>
+            <Button className="flex-1" onClick={saveTag}>
               {tagModal.editing ? 'Save' : 'Create'}
             </Button>
           </div>
@@ -1867,7 +1867,7 @@ export default function ProjectsPage() {
               Cancel
             </Button>
             <Button
-              className="flex-1 bg-brand-gradient text-white border-0 hover:opacity-90"
+              className="flex-1"
               onClick={saveEditProject}
               disabled={editSaving || !editName.trim()}
             >
@@ -1917,8 +1917,8 @@ export default function ProjectsPage() {
         <Modal title="Deactivate Project" onClose={() => setDeactivateConfirm(null)}>
           <p className="text-sm text-muted-foreground mb-1">Deactivate:</p>
           <p className="text-sm font-semibold mb-3">&quot;{deactivateConfirm.name}&quot;</p>
-          <div className="rounded-lg bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 px-3 py-2 mb-4">
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+          <div className="rounded-lg bg-muted border border-border px-3 py-2 mb-4">
+            <p className="text-xs text-muted-foreground">
               The project stops answering requests (REST, sign-in, storage and realtime answer 423) and
               open realtime connections close, but{' '}
               <strong>nothing is deleted — ever</strong>. Activate it anytime from this list or its
@@ -1957,8 +1957,8 @@ export default function ProjectsPage() {
               );
             })}
           </div>
-          <div className="rounded-lg bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 px-3 py-2 mb-4">
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+          <div className="rounded-lg bg-muted border border-border px-3 py-2 mb-4">
+            <p className="text-xs text-muted-foreground">
               They stop answering requests and close sign-in, with <strong>all their data kept — nothing
               is ever deleted</strong>. Activate any of them later from this list or its status badge.
             </p>
@@ -2008,9 +2008,9 @@ export default function ProjectsPage() {
                     key={r.code}
                     type="button"
                     onClick={() => setBulkDeleteReasonCode(bulkDeleteReasonCode === r.code ? '' : r.code)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                    className={`rounded-xs border px-2.5 py-1 text-xs transition-colors ${
                       bulkDeleteReasonCode === r.code
-                        ? 'border-primary bg-primary/10 text-primary'
+                        ? 'border-primary bg-selected text-primary'
                         : 'border-border text-muted-foreground hover:bg-accent'
                     }`}
                   >
@@ -2032,8 +2032,8 @@ export default function ProjectsPage() {
               className="w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50"
             />
           </div>
-          <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3 py-2 mb-4">
-            <p className="text-xs text-amber-700 dark:text-amber-400">
+          <div className="rounded-lg bg-warning-subtle border border-warning-border px-3 py-2 mb-4">
+            <p className="text-xs text-warning-text">
               These projects will remain in trash for <strong>24 hours</strong>. The team owner can restore them during this period. After 24 hours they will be permanently deleted.
             </p>
           </div>
@@ -2080,7 +2080,7 @@ export default function ProjectsPage() {
             Move <span className="font-semibold text-foreground">&quot;{moveTeamModal.project.name}&quot;</span> to
           </p>
           <div className="flex items-center gap-2 my-3 rounded-lg border bg-accent/40 px-3 py-2">
-            <span className="h-7 w-7 rounded-full bg-brand-gradient flex items-center justify-center text-white text-xs font-bold shrink-0">
+            <span className="h-7 w-7 rounded-full border bg-muted flex items-center justify-center text-foreground text-xs font-semibold shrink-0">
               {moveTeamModal.targetTeam.name.charAt(0).toUpperCase()}
             </span>
             <span className="font-medium text-sm">{moveTeamModal.targetTeam.name}</span>
@@ -2093,7 +2093,7 @@ export default function ProjectsPage() {
               Cancel
             </Button>
             <Button
-              className="flex-1 bg-brand-gradient text-white border-0 hover:opacity-90"
+              className="flex-1"
               onClick={handleMoveToTeam}
               disabled={movingTeam}
             >
@@ -2153,7 +2153,7 @@ function ProjectListRow({
       </div>
       {project.parentProjectId && (
         <span
-          className="status-badge inline-flex items-center gap-1 bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400"
+          className="status-badge inline-flex items-center gap-1 bg-info-subtle text-info-text"
           title={`Preview branch${project.branchName ? ` "${project.branchName}"` : ''} of another project`}
         >
           <GitBranch className="h-3 w-3" />
@@ -2207,7 +2207,7 @@ function BulkFolderMenu({
         <FolderOpen className="h-3.5 w-3.5" /> Move to folder <ChevronDown className="h-3 w-3 text-muted-foreground" />
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-52 rounded-lg border bg-card shadow-lg">
+        <div className="absolute left-0 top-full z-50 mt-1 w-52 rounded-lg border bg-card shadow-float">
           <div className="p-1">
             <button
               onClick={() => { onMove(null); setOpen(false); }}
@@ -2273,7 +2273,7 @@ function BulkTagMenu({
         <Tag className="h-3.5 w-3.5" /> Add tag <ChevronDown className="h-3 w-3 text-muted-foreground" />
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-lg border bg-card shadow-lg">
+        <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-lg border bg-card shadow-float">
           <div className="p-1">
             {tags.length === 0 && (
               <>
@@ -2345,7 +2345,7 @@ function TrashDropZone({
       >
         <Trash2 className="h-3.5 w-3.5 shrink-0" />
         <span>Trash</span>
-        <span className={`ml-auto text-[10px] rounded-full px-1.5 py-0.5 ${badgeClass}`}>
+        <span className={`ml-auto text-xs rounded-xs px-1.5 py-0.5 ${badgeClass}`}>
           {deletedCount}
         </span>
       </button>
@@ -2364,10 +2364,10 @@ function DeactivatedZone({
   onClick: () => void;
 }) {
   const rowClass = active
-    ? 'bg-slate-500/10 text-foreground font-medium'
+    ? 'bg-faint/10 text-foreground font-medium'
     : 'text-muted-foreground hover:bg-accent hover:text-foreground';
   const badgeClass = active
-    ? 'bg-slate-500/20 text-foreground'
+    ? 'bg-faint/20 text-foreground'
     : 'bg-muted text-muted-foreground';
   return (
     <div className="mt-1.5">
@@ -2378,7 +2378,7 @@ function DeactivatedZone({
       >
         <PowerOff className="h-3.5 w-3.5 shrink-0" />
         <span>Deactivated</span>
-        <span className={`ml-auto text-[10px] rounded-full px-1.5 py-0.5 ${badgeClass}`}>
+        <span className={`ml-auto text-xs rounded-xs px-1.5 py-0.5 ${badgeClass}`}>
           {count}
         </span>
       </button>
@@ -2404,7 +2404,7 @@ function AllFolderDrop({
     <div ref={setNodeRef} onClick={onClick}
       className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors w-full cursor-pointer select-none ${
         drop ? SIDEBAR_DROP_ROW :
-        active ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-accent text-foreground/80'
+        active ? 'bg-selected text-primary font-medium' : 'hover:bg-accent text-foreground/80'
       }`}
     >
       <FolderOpen className={`h-3.5 w-3.5 shrink-0 ${drop ? 'text-primary' : ''}`} />
@@ -2450,7 +2450,7 @@ function SortableFolderItem({
       onContextMenu={onContextMenu}
       className={`group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors w-full select-none ${
         drop ? SIDEBAR_DROP_ROW :
-        active ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-accent text-foreground/80'
+        active ? 'bg-selected text-primary font-medium' : 'hover:bg-accent text-foreground/80'
       }`}
       onClick={() => { if (!isDragging) onClick(); }}
     >
@@ -2465,7 +2465,7 @@ function SortableFolderItem({
       <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: folder.color }} />
       <span className="flex min-w-0 flex-1 flex-col" title={orgName ? `${folder.name} (${orgName})` : folder.name}>
         <span className="truncate">{folder.name}</span>
-        {orgName && <span className="truncate text-[10px] font-normal text-muted-foreground">{orgName}</span>}
+        {orgName && <span className="truncate text-xs font-normal text-muted-foreground">{orgName}</span>}
       </span>
       <span className={`text-xs tabular-nums ${drop ? 'text-primary/80' : 'text-muted-foreground'}`}>{count}</span>
       <span className="hidden group-hover:flex items-center gap-0.5">
@@ -2515,7 +2515,7 @@ function DraggableTag({
       onContextMenu={onContextMenu}
       className={`group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors select-none ${
         drop ? SIDEBAR_DROP_ROW :
-        selected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-accent'
+        selected ? 'bg-selected text-primary font-medium' : 'hover:bg-accent'
       }`}
       onClick={() => { if (!isDragging) onToggle(); }}
       title="Click to filter · Drag onto a project to assign"
@@ -2531,7 +2531,7 @@ function DraggableTag({
       <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: tag.color }} />
       <span className="flex-1 truncate">{tag.name}</span>
       {drop
-        ? <span className="text-[10px] text-primary font-medium shrink-0">+tag</span>
+        ? <span className="text-xs text-primary font-medium shrink-0">+tag</span>
         : count > 0 && <span className="text-xs tabular-nums text-muted-foreground shrink-0">{count}</span>
       }
       <span className="hidden group-hover:flex items-center gap-0.5">
@@ -2560,7 +2560,7 @@ const SidebarContextMenu = React.forwardRef<HTMLDivElement, {
   return (
     <div
       ref={ref}
-      className="fixed z-[9999] w-48 rounded-xl border bg-card shadow-xl animate-fade-in"
+      className="fixed z-[9999] w-48 rounded-md border bg-card shadow-float animate-fade-in"
       style={{ left, top }}
     >
       <div className="p-1">
@@ -2621,12 +2621,12 @@ function DroppableProjectCard({
       {...listeners}
       onContextMenu={onContextMenu}
       data-tour={tourFirst ? 'projects-card' : undefined}
-      className={`rounded-xl border bg-card p-4 flex flex-col gap-3 relative transition-all select-none ${
+      className={`rounded-md border bg-card p-4 flex flex-col gap-3 relative transition-colors select-none ${
         isSelected
           ? 'ring-2 ring-primary border-primary/50 bg-primary/[0.02]'
           : isOver
-          ? 'ring-2 ring-primary/50 bg-primary/5 scale-[1.01]'
-          : 'hover:shadow-md'
+          ? 'ring-2 ring-ring bg-selected'
+          : 'hover:border-border-strong'
       } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       onClick={(e) => {
         if (isDragging) return;
@@ -2637,14 +2637,14 @@ function DroppableProjectCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={`status-badge ${STATUS_COLORS[project.status] ?? 'status-pending'}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[project.status] ?? 'bg-gray-400'}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[project.status] ?? 'bg-faint'}`} />
             {projectStatusLabel(project.status)}
           </span>
           <span
             className={`status-badge ${
               project.databaseType === 'NOSQL'
-                ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
-                : 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400'
+                ? 'bg-info-subtle text-info-text'
+                : 'bg-info-subtle text-info-text'
             }`}
             title="Database type"
           >
@@ -2652,7 +2652,7 @@ function DroppableProjectCard({
           </span>
           {project.parentProjectId && (
             <span
-              className="status-badge inline-flex items-center gap-1 bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400"
+              className="status-badge inline-flex items-center gap-1 bg-info-subtle text-info-text"
               title={`Preview branch${project.branchName ? ` "${project.branchName}"` : ''} of another project`}
             >
               <GitBranch className="h-3 w-3" />
@@ -2689,8 +2689,8 @@ function DroppableProjectCard({
       {/* Name + description */}
       <div className="flex-1">
         <div className="flex items-center gap-2 mb-1">
-          <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 bg-brand-gradient">
-            <Database className="h-4 w-4 text-white" />
+          <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 border bg-muted">
+            <Database className="h-4 w-4 text-foreground" />
           </div>
           <h3 className="font-semibold truncate" title={project.name}>
             {project.name}
@@ -2742,7 +2742,7 @@ function DroppableProjectCard({
           </div>
           <div className="flex items-center gap-1">
             <Zap className="h-3 w-3" />
-            <span className="font-mono text-[10px]">{project.slug}</span>
+            <span className="font-mono text-xs">{project.slug}</span>
           </div>
         </div>
       </div>
@@ -2753,14 +2753,14 @@ function DroppableProjectCard({
 // ── ProjectCardOverlay (drag ghost) ──────────────────────────────────────────
 function ProjectCardOverlay({ project, selectionCount }: { project: ProjectListItem; selectionCount: number }) {
   return (
-    <div className="rounded-xl border bg-card shadow-xl p-4 w-64 opacity-90 rotate-1">
+    <div className="rounded-md border bg-card p-4 w-64 opacity-90 rotate-1">
       <div className="flex items-center gap-2">
-        <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 bg-brand-gradient">
-          <Database className="h-4 w-4 text-white" />
+        <div className="h-8 w-8 rounded-lg flex items-center justify-center shrink-0 border bg-muted">
+          <Database className="h-4 w-4 text-foreground" />
         </div>
         <span className="font-semibold truncate">{project.name}</span>
         {selectionCount > 1 && (
-          <span className="ml-auto flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground px-1">
+          <span className="ml-auto flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground px-1">
             {selectionCount}
           </span>
         )}
@@ -2795,7 +2795,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
   const top  = Math.min(y, window.innerHeight - 220);
 
   return (
-    <div ref={ref} className="fixed z-[9999] w-56 rounded-xl border bg-card shadow-xl animate-fade-in overflow-visible" style={{ left, top }}>
+    <div ref={ref} className="fixed z-[9999] w-56 rounded-md border bg-card shadow-float animate-fade-in overflow-visible" style={{ left, top }}>
       <div className="p-1">
         <button onClick={onGoDetails} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
           <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" /> Go to Details
@@ -2816,7 +2816,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           {sub === 'folder' && (
-            <div className="absolute left-full top-0 ml-1 w-52 rounded-xl border bg-card shadow-xl z-10">
+            <div className="absolute left-full top-0 ml-1 w-52 rounded-md border bg-card shadow-float z-10">
               <div className="p-1">
                 <button onClick={() => onMoveFolder(null)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors ${!project.folderId ? 'text-primary font-medium' : ''}`}>
                   <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> No folder
@@ -2845,7 +2845,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           {sub === 'tag' && tags.length > 0 && (
-            <div className="absolute left-full top-0 ml-1 w-52 rounded-xl border bg-card shadow-xl z-10">
+            <div className="absolute left-full top-0 ml-1 w-52 rounded-md border bg-card shadow-float z-10">
               <div className="p-1">
                 {tags.map((tag) => (
                   <button key={tag.id} onClick={() => onToggleTag(tag.id)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors ${projectTagIds.includes(tag.id) ? 'font-medium' : ''}`}>
@@ -2871,7 +2871,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
               <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
             </button>
             {sub === 'team' && (
-              <div className="absolute left-full top-0 ml-1 w-52 rounded-xl border bg-card shadow-xl z-10">
+              <div className="absolute left-full top-0 ml-1 w-52 rounded-md border bg-card shadow-float z-10">
                 <div className="p-1">
                   {otherTeams.map((team) => (
                     <button
@@ -2879,7 +2879,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
                       onClick={() => onMoveTeam(team)}
                       className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors"
                     >
-                      <span className="h-6 w-6 rounded-full bg-brand-gradient flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+                      <span className="h-6 w-6 rounded-full border bg-muted flex items-center justify-center text-foreground text-xs font-semibold shrink-0">
                         {team.name.charAt(0).toUpperCase()}
                       </span>
                       <span className="truncate">{team.name}</span>
@@ -2894,7 +2894,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
         <div className="my-1 h-px bg-border" />
         {project.status === 'PAUSED' ? (
           <button onClick={onWake} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
-            <Power className="h-3.5 w-3.5 text-teal-500" /> Activate project
+            <Power className="h-3.5 w-3.5 text-success-text" /> Activate project
           </button>
         ) : (
           <button onClick={onDeactivate} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
@@ -2916,15 +2916,15 @@ function EmptyState({ onNew, hasFilters }: { onNew: () => void; hasFilters: bool
       className="flex flex-col items-center justify-center py-20 text-center"
       data-tour={hasFilters ? undefined : 'projects-empty'}
     >
-      <div className="h-14 w-14 rounded-2xl bg-brand-gradient flex items-center justify-center mb-4 shadow-md">
-        <Database className="h-7 w-7 text-white" />
+      <div className="h-14 w-14 rounded-md border bg-muted flex items-center justify-center mb-4">
+        <Database className="h-7 w-7 text-foreground" />
       </div>
       <h3 className="text-lg font-semibold mb-1">{hasFilters ? 'No matching projects' : 'No projects yet'}</h3>
       <p className="text-sm text-muted-foreground mb-6 max-w-xs">
         {hasFilters ? 'Try adjusting your filters.' : 'Create your first project to get started.'}
       </p>
       {!hasFilters && (
-        <Button onClick={onNew} className="bg-brand-gradient text-white border-0 hover:opacity-90">
+        <Button onClick={onNew}>
           <Plus className="mr-1.5 h-4 w-4" /> New Project
         </Button>
       )}
@@ -2955,7 +2955,7 @@ function Modal({
   return (
     <>
       <div className="fixed inset-0 z-50 bg-black/25" onClick={onClose} />
-      <div className={`fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2 w-full ${maxW} rounded-xl border bg-card p-5 shadow-xl`}>
+      <div className={`fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2 w-full ${maxW} rounded-md border bg-card p-5 shadow-float`}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="rounded-md p-1 hover:bg-accent transition-colors">
@@ -2977,12 +2977,12 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (c: string)
       <div className="flex flex-nowrap items-center gap-2">
         {COLORS.map((c) => (
           <button key={c} type="button" onClick={() => onChange(c)} aria-label={`Color ${c}`} aria-pressed={value === c}
-            className={`h-6 w-6 shrink-0 rounded-full transition-transform hover:scale-110 ${value === c ? 'ring-2 ring-offset-2 ring-primary scale-110' : ''}`}
+            className={`h-6 w-6 shrink-0 rounded-full transition-transform ${value === c ? 'ring-2 ring-offset-2 ring-primary scale-110' : ''}`}
             style={{ background: c }}
           />
         ))}
         <label
-          className={`relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-muted-foreground/40 transition-transform hover:scale-110 hover:border-primary/60 ${isCustom ? 'ring-2 ring-offset-2 ring-primary scale-110' : ''}`}
+          className={`relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-muted-foreground/40 transition-transform hover:border-primary/60 ${isCustom ? 'ring-2 ring-offset-2 ring-primary scale-110' : ''}`}
           style={isCustom ? { background: value } : {}}
           title="Custom color"
         >

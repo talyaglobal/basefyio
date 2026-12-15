@@ -251,7 +251,7 @@ export default function ProfilePage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold">Profile Settings</h1>
+          <h1 className="text-2xl font-semibold">Profile Settings</h1>
           <p className="text-sm text-muted-foreground">
             Manage your account settings and preferences
           </p>
@@ -268,7 +268,7 @@ export default function ProfilePage() {
         {/* Avatar */}
         <div className="flex items-center gap-5">
           <div className="relative">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-primary/10 ring-2 ring-border">
+            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-muted ring-2 ring-border">
               {avatarPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={avatarPreview} alt="Avatar" className="h-full w-full object-cover" />
@@ -278,7 +278,7 @@ export default function ProfilePage() {
             </div>
             <button aria-label="Change profile photo"
               onClick={() => fileInputRef.current?.click()}
-              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
+              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <Camera className="h-3.5 w-3.5" />
             </button>
@@ -453,7 +453,7 @@ export default function ProfilePage() {
                   }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
                       notifySignIn ? 'translate-x-[22px]' : 'translate-x-[2px]'
                     } mt-[2px]`}
                   />
@@ -474,7 +474,7 @@ export default function ProfilePage() {
                   }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
                       notifyTeamInvite ? 'translate-x-[22px]' : 'translate-x-[2px]'
                     } mt-[2px]`}
                   />
@@ -511,7 +511,7 @@ export default function ProfilePage() {
                   }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
                       browserNotificationsEnabled ? 'translate-x-[22px]' : 'translate-x-[2px]'
                     } mt-[2px]`}
                   />
@@ -533,7 +533,7 @@ export default function ProfilePage() {
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background ring-0 transition duration-200 ease-in-out ${
                     feedbackNotificationsEnabled ? 'translate-x-[22px]' : 'translate-x-[2px]'
                   } mt-[2px]`}
                 />

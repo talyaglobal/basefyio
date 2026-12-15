@@ -8,16 +8,16 @@
   background-color: hsl(var(--popover));
   color: hsl(var(--popover-foreground));
   border: 1px solid hsl(var(--border));
-  border-radius: var(--radius);
-  box-shadow: var(--glass-shadow-lg, 0 8px 32px rgba(0, 0, 0, 0.12));
+  border-radius: calc(var(--radius) - 4px);
+  box-shadow: var(--shadow-float);
   padding: 16px;
   min-width: 260px;
   max-width: min(340px, calc(100vw - 24px));
 }
 .driver-popover.basefyio-tour .driver-popover-title {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.43;
   padding-right: 24px;
 }
 .driver-popover.basefyio-tour .driver-popover-description {
@@ -41,16 +41,16 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1.3;
-  padding: 6px 12px;
-  border-radius: calc(var(--radius) - 4px);
+  padding: 4px 10px;
+  border-radius: calc(var(--radius) - 6px);
   border: 1px solid hsl(var(--input));
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   text-shadow: none;
 }
 .driver-popover.basefyio-tour .driver-popover-footer-btn:hover {
-  background-color: hsl(var(--accent));
-  color: hsl(var(--accent-foreground));
+  background-color: hsl(var(--hover));
+  color: hsl(var(--foreground));
 }
 .driver-popover.basefyio-tour .driver-popover-next-btn,
 .driver-popover.basefyio-tour .driver-popover-next-btn:hover {

@@ -361,8 +361,8 @@ export function EntityDocumentsPanel({
             <h2 className="text-sm font-semibold">{entity?.displayName ?? entityName}</h2>
             {entity && (
               <>
-                <Badge variant="outline" className="text-[10px]">v{entity.schemaVersion}</Badge>
-                <Badge variant="secondary" className="text-[10px]">{entity.storageStrategy}</Badge>
+                <Badge variant="outline" className="text-xs">v{entity.schemaVersion}</Badge>
+                <Badge variant="secondary" className="text-xs">{entity.storageStrategy}</Badge>
               </>
             )}
           </div>
@@ -370,7 +370,7 @@ export function EntityDocumentsPanel({
             <p className="text-xs text-muted-foreground mt-0.5">{entity.description}</p>
           )}
           {/* The records API of this entity, like the REST path shown for SQL tables (#354). */}
-          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground" data-testid="entity-api-path">
+          <p className="mt-0.5 font-mono text-xs text-muted-foreground" data-testid="entity-api-path">
             API: /api/v1/projects/{projectId}/data/{entityName} (service key; the anon key is refused)
           </p>
         </div>
@@ -463,12 +463,12 @@ export function EntityDocumentsPanel({
                       onClick={() => setExpandedDoc(isExpanded ? null : doc._id)}
                     >
                       <div className="flex items-center gap-2 flex-wrap">
-                        <code className="text-[10px] text-muted-foreground font-mono">{doc._id}</code>
-                        <Badge variant={doc._status === 'active' ? 'default' : 'secondary'} className="h-4 px-1 text-[8px]">
+                        <code className="text-xs text-muted-foreground font-mono">{doc._id}</code>
+                        <Badge variant={doc._status === 'active' ? 'default' : 'secondary'} className="h-4 px-1 text-xs">
                           {doc._status}
                         </Badge>
-                        <span className="text-[10px] text-muted-foreground">v{doc._version}</span>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">v{doc._version}</span>
+                        <span className="text-xs text-muted-foreground">
                           {formatDateTime(doc._createdAt)}
                         </span>
                       </div>

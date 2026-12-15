@@ -93,7 +93,7 @@ export function ProjectActivityTimeline({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 {categoryForKind(item.kind)}
               </span>
               <time

@@ -17,7 +17,7 @@ function fmtSigned(n: number): string {
 }
 
 function marginClass(n: number): string {
-  return n < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400';
+  return n < 0 ? 'text-danger-text' : 'text-success-text';
 }
 
 function PlanBadge({ plan }: { plan: PlatformTeamCost['plan'] }) {
@@ -25,11 +25,11 @@ function PlanBadge({ plan }: { plan: PlatformTeamCost['plan'] }) {
   const legacy = plan.name === 'legacy';
   return (
     <span
-      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+      className={`rounded-xs px-2 py-0.5 text-xs font-medium ${
         legacy
-          ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-300'
+          ? 'bg-info-subtle text-info-text'
           : plan.priceMonthlyUsd > 0
-            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300'
+            ? 'bg-success-subtle text-success-text'
             : 'bg-muted text-muted-foreground'
       }`}
       title={plan.status}
@@ -47,8 +47,8 @@ function ProjectRows({ projects }: { projects: ProjectCostReport[] }) {
         <tr key={p.projectId} className="border-b border-dashed text-xs text-muted-foreground">
           <td className="py-1.5 pl-9 pr-3">
             <span className="text-foreground/90">{p.name}</span>
-            <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[10px]">{p.computeTier}</span>
-            {p.status !== 'ACTIVE' && <span className="ml-1 text-[10px] uppercase">{projectStatusLabel(p.status)}</span>}
+            <span className="ml-2 rounded-xs bg-muted px-1.5 py-0.5 text-xs">{p.computeTier}</span>
+            {p.status !== 'ACTIVE' && <span className="ml-1 text-xs">{projectStatusLabel(p.status)}</span>}
           </td>
           <td className="py-1.5 pr-3 text-right tabular-nums">{formatNumber(Math.round(p.activeHours))} h</td>
           <td className="py-1.5 pr-3 text-right tabular-nums">{formatBytes(p.dbSizeBytes)}</td>
@@ -84,7 +84,7 @@ function TeamRow({ team, expanded, onToggle }: { team: PlatformTeamCost; expande
             </button>
             <div className="min-w-0">
               <div className="font-medium text-foreground truncate">{team.teamName}</div>
-              <div className="text-[11px] text-muted-foreground truncate">
+              <div className="text-xs text-muted-foreground truncate">
                 {team.teamSlug} · {team.projects.length} project{team.projects.length === 1 ? '' : 's'}
               </div>
             </div>
@@ -132,7 +132,7 @@ function NumberField({
         onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
         className="mt-1 h-8 text-sm"
       />
-      {hint && <span className="mt-0.5 block text-[11px] text-muted-foreground">{hint}</span>}
+      {hint && <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>}
     </label>
   );
 }
@@ -405,12 +405,12 @@ export function InfraCostsTab() {
 
   const summaryCards = report
     ? [
-        { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), color: 'from-slate-500/20 to-slate-600/10 border-slate-500/20', hint: (report.config.extraMonthlyCosts?.length ?? 0) > 0 ? `${report.config.server.label} + ${report.config.extraMonthlyCosts!.length} other item${report.config.extraMonthlyCosts!.length === 1 ? '' : 's'}` : report.config.server.label },
-        { label: 'Share of the bill (projected)', value: formatUsd(report.summary.allocatedRawUsd), color: 'from-blue-500/20 to-blue-600/10 border-blue-500/20', hint: report.summary.billShare < 1 ? `Tier estimate ${formatUsd(report.summary.tierEstimateRawUsd)}; each project shown at ${Math.round(report.summary.billShare * 100)}% of its tier so the total fits the bill` : `${Math.round(report.summary.recoveryRatio * 100)}% of the bill` },
-        { label: `Priced ×${report.config.markup}`, value: formatUsd(report.summary.allocatedPricedUsd), color: 'from-violet-500/20 to-violet-600/10 border-violet-500/20', hint: 'what customers see' },
-        { label: 'Plan revenue', value: formatUsd(report.summary.planRevenueUsd), color: 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20', hint: `List price of ${report.summary.payingTeams} paying teams, same as Overview · ${report.summary.teams} teams with ${report.summary.projects} projects below` },
-        { label: 'Margin vs allocated', value: fmtSigned(report.summary.marginVsAllocatedUsd), color: report.summary.marginVsAllocatedUsd < 0 ? 'from-rose-500/20 to-rose-600/10 border-rose-500/20' : 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20' },
-        { label: 'Margin vs bill', value: fmtSigned(report.summary.marginVsBillUsd), color: report.summary.marginVsBillUsd < 0 ? 'from-rose-500/20 to-rose-600/10 border-rose-500/20' : 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20' },
+        { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), color: '', hint: (report.config.extraMonthlyCosts?.length ?? 0) > 0 ? `${report.config.server.label} + ${report.config.extraMonthlyCosts!.length} other item${report.config.extraMonthlyCosts!.length === 1 ? '' : 's'}` : report.config.server.label },
+        { label: 'Share of the bill (projected)', value: formatUsd(report.summary.allocatedRawUsd), color: '', hint: report.summary.billShare < 1 ? `Tier estimate ${formatUsd(report.summary.tierEstimateRawUsd)}; each project shown at ${Math.round(report.summary.billShare * 100)}% of its tier so the total fits the bill` : `${Math.round(report.summary.recoveryRatio * 100)}% of the bill` },
+        { label: `Priced ×${report.config.markup}`, value: formatUsd(report.summary.allocatedPricedUsd), color: '', hint: 'what customers see' },
+        { label: 'Plan revenue', value: formatUsd(report.summary.planRevenueUsd), color: '', hint: `List price of ${report.summary.payingTeams} paying teams, same as Overview · ${report.summary.teams} teams with ${report.summary.projects} projects below` },
+        { label: 'Margin vs allocated', value: fmtSigned(report.summary.marginVsAllocatedUsd), color: report.summary.marginVsAllocatedUsd < 0 ? '' : '' },
+        { label: 'Margin vs bill', value: fmtSigned(report.summary.marginVsBillUsd), color: report.summary.marginVsBillUsd < 0 ? '' : '' },
       ]
     : [];
 
@@ -453,15 +453,15 @@ export function InfraCostsTab() {
           <Loader2 className="h-4 w-4 animate-spin" /> Loading…
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-red-800/40 bg-red-950/20 p-4 text-sm text-red-200">{error}</div>
+        <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">{error}</div>
       ) : report ? (
         <>
           <div className="flex flex-wrap gap-2">
             {summaryCards.map((c) => (
-              <div key={c.label} className={`rounded-xl border bg-gradient-to-br ${c.color} px-3 py-2 backdrop-blur-sm`}>
-                <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{c.label}</div>
-                <div className="text-lg font-bold tabular-nums">{c.value}</div>
-                {c.hint && <div className="text-[11px] text-muted-foreground">{c.hint}</div>}
+              <div key={c.label} className={`rounded-md border bg-background ${c.color} px-3 py-2`}>
+                <div className="text-xs font-medium text-muted-foreground">{c.label}</div>
+                <div className="text-lg font-semibold tabular-nums">{c.value}</div>
+                {c.hint && <div className="text-xs text-muted-foreground">{c.hint}</div>}
               </div>
             ))}
           </div>
@@ -499,7 +499,7 @@ export function InfraCostsTab() {
             </span>
             <button
               type="button"
-              className="ml-auto text-xs text-primary hover:underline"
+              className="ml-auto text-xs text-link hover:underline"
               onClick={() => setExpanded(expanded.size ? new Set() : new Set(visibleTeams.map((t) => t.teamId)))}
             >
               {expanded.size ? 'Collapse all' : 'Expand all'}
@@ -509,7 +509,7 @@ export function InfraCostsTab() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1100px] text-sm">
               <thead>
-                <tr className="border-b text-left text-[11px] uppercase tracking-wide text-muted-foreground [&_th]:whitespace-nowrap">
+                <tr className="border-b text-left text-xs text-muted-foreground [&_th]:whitespace-nowrap">
                   <th className="pb-2 pr-3 font-medium">Team / project</th>
                   <th className="pb-2 pr-3 font-medium text-right">Compute</th>
                   <th className="pb-2 pr-3 font-medium text-right">Database</th>

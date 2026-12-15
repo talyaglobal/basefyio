@@ -49,14 +49,14 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       {/* Header */}
       <header className="mt-6 border-b border-border pb-8">
         <div className="flex items-center gap-3">
-          <span className={'inline-block rounded-full px-3 py-1 text-xs font-medium ' + KIND_BADGE_CLASS[entry.kind]}>
+          <span className={'inline-block rounded-xs px-3 py-1 text-xs font-medium ' + KIND_BADGE_CLASS[entry.kind]}>
             {KIND_LABEL[entry.kind]}
           </span>
           <time className="text-sm text-muted-foreground" dateTime={entry.date}>
             {formatDate(entry.date)}
           </time>
         </div>
-        <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
           {entry.title}
         </h1>
         {entry.summary && (

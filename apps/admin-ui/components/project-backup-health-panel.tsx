@@ -20,16 +20,16 @@ function fmtDuration(ms: number | null | undefined) {
 }
 
 const STATUS_STYLE: Record<BackupVerification['status'], string> = {
-  PASSED: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-  FAILED: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
-  SKIPPED: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  RUNNING: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  PASSED: 'bg-success-subtle text-success-text',
+  FAILED: 'bg-danger-subtle text-danger-text',
+  SKIPPED: 'bg-warning-subtle text-warning-text',
+  RUNNING: 'bg-info-subtle text-info-text',
 };
 
 export function VerificationStatusChip({ status }: { status: BackupVerification['status'] }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${STATUS_STYLE[status]}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-xs px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[status]}`}
     >
       {status === 'RUNNING' && <Loader2 className="h-3 w-3 animate-spin" />}
       {status === 'PASSED' && <CheckCircle2 className="h-3 w-3" />}
@@ -102,7 +102,7 @@ export function ProjectBackupHealthPanel({
   }
 
   return (
-    <section className="rounded-xl border bg-card p-6 space-y-4">
+    <section className="rounded-md border bg-card p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div data-tour="project-backup-health">
           <h2 className="text-base font-semibold">Backup health</h2>
@@ -118,9 +118,9 @@ export function ProjectBackupHealthPanel({
       {/* Off-site copies */}
       <div className="flex items-start gap-3 rounded-lg border p-3 text-sm">
         {offsite?.enabled ? (
-          <CloudUpload className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+          <CloudUpload className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
         ) : offsite?.misconfigured ? (
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" />
         ) : (
           <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         )}
@@ -139,7 +139,7 @@ export function ProjectBackupHealthPanel({
             </>
           ) : offsite?.misconfigured ? (
             <>
-              <p className="font-medium text-amber-700 dark:text-amber-300">Off-site copies are configured but not running</p>
+              <p className="font-medium text-warning-text">Off-site copies are configured but not running</p>
               <p className="text-xs text-muted-foreground">{offsite.reason}</p>
             </>
           ) : (
@@ -206,17 +206,17 @@ export function ProjectBackupHealthPanel({
                 : 'not recorded in this archive'}
             </span>
             {latest.psqlErrorCount != null && latest.psqlErrorCount > 0 && (
-              <span className="text-red-700 dark:text-red-300">{latest.psqlErrorCount} psql error(s) during replay</span>
+              <span className="text-danger-text">{latest.psqlErrorCount} psql error(s) during replay</span>
             )}
             {latest.error && latest.status !== 'PASSED' && (
-              <span className="sm:col-span-2 text-amber-800 dark:text-amber-300">{latest.error}</span>
+              <span className="sm:col-span-2 text-warning-text">{latest.error}</span>
             )}
           </div>
         )}
         {health && health.verifications.length > 1 && (
           <button
             type="button"
-            className="text-xs text-primary underline-offset-2 hover:underline"
+            className="text-xs text-link underline-offset-2 hover:underline"
             onClick={() => setHistoryOpen((o) => !o)}
           >
             {historyOpen ? 'Hide history' : `Show history (${health.verifications.length})`}

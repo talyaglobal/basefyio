@@ -286,17 +286,17 @@ export default function EmbeddingsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">AI / Embeddings</h1>
+        <h1 className="text-2xl font-semibold">AI / Embeddings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Enable vector search on your project database to build semantic search, RAG, and AI-powered features.
         </p>
       </div>
 
       {/* Card 1: pgvector Toggle */}
-      <div className="rounded-xl border bg-card p-6" data-tour="project-embeddings-toggle">
+      <div className="rounded-md border bg-card p-6" data-tour="project-embeddings-toggle">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
               <Database className="h-5 w-5 text-primary" />
             </div>
             <div>
@@ -321,7 +321,7 @@ export default function EmbeddingsPage() {
         {status?.pgvectorEnabled && (
           <div className="mt-4 flex flex-wrap items-center gap-3 border-t pt-4">
             <Badge variant="outline" className="gap-1.5">
-              <Check className="h-3 w-3 text-emerald-500" />
+              <Check className="h-3 w-3 text-success-text" />
               Enabled
             </Badge>
             {status.pgvectorEnabledAt && (
@@ -353,7 +353,7 @@ export default function EmbeddingsPage() {
 
       {/* Platform key: plan and daily limit */}
       {status?.platformKeyAllowed === false && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
+        <div className="rounded-md border border-warning/40 bg-warning/5 p-4 text-sm">
           Computing embeddings with the platform&apos;s key is available on the Pro plan and above. Upgrade your team
           plan under Billing, or add your own embedding provider key below; your own key works on every plan without
           a limit.
@@ -370,7 +370,7 @@ export default function EmbeddingsPage() {
       {/* Re-embed progress */}
       {reembed && reembed.status !== 'COMPLETED' && (
         <div
-          className={`rounded-xl border p-4 ${
+          className={`rounded-md border p-4 ${
             reembed.status === 'FAILED' ? 'border-destructive/40 bg-destructive/5' : 'bg-card'
           }`}
         >
@@ -401,7 +401,7 @@ export default function EmbeddingsPage() {
           {reembed.status !== 'FAILED' && reembed.total > 0 && (
             <div className="mt-3 h-1.5 w-full overflow-hidden rounded bg-muted">
               <div
-                className="h-full bg-primary transition-all"
+                className="h-full bg-primary transition-colors"
                 style={{ width: `${Math.min(100, Math.round((reembed.done / reembed.total) * 100))}%` }}
               />
             </div>
@@ -415,10 +415,10 @@ export default function EmbeddingsPage() {
       )}
 
       {/* Card 2: Embedding provider */}
-      <div className="rounded-xl border bg-card p-6" data-tour="project-embeddings-provider">
+      <div className="rounded-md border bg-card p-6" data-tour="project-embeddings-provider">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/10">
-            <Server className="h-5 w-5 text-violet-600 dark:text-violet-400" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-info/10">
+            <Server className="h-5 w-5 text-info-text" />
           </div>
           <div className="flex-1">
             <h2 className="text-base font-semibold">Embedding provider</h2>
@@ -516,10 +516,10 @@ export default function EmbeddingsPage() {
       </div>
 
       {/* Card 3: Provider API key */}
-      <div className="rounded-xl border bg-card p-6" data-tour="project-embeddings-api-key">
+      <div className="rounded-md border bg-card p-6" data-tour="project-embeddings-api-key">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10">
-            <Key className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-warning/10">
+            <Key className="h-5 w-5 text-warning-text" />
           </div>
           <div className="flex-1">
             <h2 className="text-base font-semibold">{providerName} API key</h2>
@@ -529,7 +529,7 @@ export default function EmbeddingsPage() {
                 : 'Optional for a self-hosted provider — only needed when the host sits behind an authenticating proxy.'}
             </p>
             {providerSel !== PLATFORM_DEFAULT && selectedOption && selectedOption.id !== status?.provider && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+              <p className="mt-1 text-xs text-warning-text">
                 You picked {selectedOption.name} above. Type its key here, then press Save provider: the key is tried
                 with {selectedOption.name} and saved with the switch. The current key belongs to {providerName} and is
                 removed when the provider changes.
@@ -538,7 +538,7 @@ export default function EmbeddingsPage() {
           </div>
           {status?.hasApiKey && (
             <Badge variant="outline" className="shrink-0 gap-1.5">
-              <Check className="h-3 w-3 text-emerald-500" />
+              <Check className="h-3 w-3 text-success-text" />
               {status.keySource === 'project'
                 ? 'Project key'
                 : status.keySource === 'platform'
@@ -586,10 +586,10 @@ export default function EmbeddingsPage() {
       </div>
 
       {/* Card 4: Where your data goes */}
-      <div className="rounded-xl border bg-card p-6" data-tour="project-embeddings-data-flow">
+      <div className="rounded-md border bg-card p-6" data-tour="project-embeddings-data-flow">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10">
-            <Globe className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/10">
+            <Globe className="h-5 w-5 text-success-text" />
           </div>
           <div className="flex-1">
             <h2 className="text-base font-semibold">Where your data goes</h2>
@@ -692,10 +692,10 @@ export default function EmbeddingsPage() {
 
       {/* Card 5: API Usage Guide */}
       {status?.pgvectorEnabled && (
-        <div className="rounded-xl border bg-card p-6" data-tour="project-embeddings-api-reference">
+        <div className="rounded-md border bg-card p-6" data-tour="project-embeddings-api-reference">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-500/10">
-              <BrainCircuit className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-info-subtle">
+              <BrainCircuit className="h-5 w-5 text-muted-foreground" />
             </div>
             <div>
               <h2 className="text-base font-semibold">API Reference</h2>

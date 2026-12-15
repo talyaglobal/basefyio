@@ -102,7 +102,7 @@ export function CliPasswordConfirm({ confirmId }: { confirmId: string }) {
   if (status === 'error') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-        <div className="max-w-sm w-full text-center space-y-4 rounded-lg border bg-card p-8 shadow-sm">
+        <div className="max-w-sm w-full text-center space-y-4 rounded-lg border bg-card p-8">
           <XCircle className="mx-auto h-10 w-10 text-destructive" />
           <h1 className="text-lg font-semibold">Session expired or invalid</h1>
           <p className="text-sm text-muted-foreground">
@@ -116,7 +116,7 @@ export function CliPasswordConfirm({ confirmId }: { confirmId: string }) {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-      <form onSubmit={confirm} className="w-full max-w-sm space-y-6 rounded-lg border bg-card p-8 shadow-sm">
+      <form onSubmit={confirm} className="w-full max-w-sm space-y-6 rounded-lg border bg-card p-8">
         <div className="flex flex-col items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Terminal className="h-6 w-6" />

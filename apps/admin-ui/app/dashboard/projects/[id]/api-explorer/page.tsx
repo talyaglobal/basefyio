@@ -49,15 +49,15 @@ function copyText(text: string, label: string) {
 // ── method badge ───────────────────────────────────────────
 
 const METHOD_STYLES: Record<string, string> = {
-  GET: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
-  POST: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
-  PATCH: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400',
-  DELETE: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400',
+  GET: 'bg-success-subtle text-success-text',
+  POST: 'bg-info-subtle text-info-text',
+  PATCH: 'bg-warning-subtle text-warning-text',
+  DELETE: 'bg-danger-subtle text-danger-text',
 };
 
 function MethodBadge({ method }: { method: string }) {
   return (
-    <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-bold font-mono ${METHOD_STYLES[method] ?? ''}`}>
+    <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold font-mono ${METHOD_STYLES[method] ?? ''}`}>
       {method}
     </span>
   );
@@ -113,7 +113,7 @@ function EndpointCard({
         <div className="border-t px-4 py-3 space-y-3">
           {/* Headers */}
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Headers</span>
+            <span className="text-xs font-semibold text-muted-foreground">Headers</span>
             <div className="mt-1 space-y-1">
               {headers.map((h) => (
                 <div key={h.key} className="flex items-center gap-2 font-mono text-xs">
@@ -135,7 +135,7 @@ function EndpointCard({
           {/* Query hint */}
           {queryHint && (
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Query Filters</span>
+              <span className="text-xs font-semibold text-muted-foreground">Query Filters</span>
               <pre className="mt-1 rounded-md bg-muted/50 p-2 text-xs overflow-x-auto whitespace-pre-wrap">{queryHint}</pre>
             </div>
           )}
@@ -143,7 +143,7 @@ function EndpointCard({
           {/* Body */}
           {body && (
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Body</span>
+              <span className="text-xs font-semibold text-muted-foreground">Body</span>
               <pre className="mt-1 rounded-md bg-muted/50 p-2 text-xs overflow-x-auto">{body}</pre>
             </div>
           )}
@@ -215,7 +215,7 @@ function FilterReference({ columns }: { columns: ColumnInfo[] }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {filters.map((f) => (
             <div key={f.op} className="flex items-start gap-2 text-xs">
-              <code className="bg-muted px-1.5 py-0.5 rounded font-bold shrink-0 min-w-[40px] text-center">{f.op}</code>
+              <code className="bg-muted px-1.5 py-0.5 rounded font-semibold shrink-0 min-w-[40px] text-center">{f.op}</code>
               <div>
                 <code className="text-muted-foreground">{f.example}</code>
                 <span className="text-muted-foreground ml-1">- {f.desc}</span>
@@ -335,7 +335,7 @@ export default function ApiExplorerPage() {
       </div>
 
       {/* Warning for service key */}
-      <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300" data-tour="project-api-explorer-security">
+      <div className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text" data-tour="project-api-explorer-security">
         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
         <div>
           <strong>Security note:</strong> POST, PATCH, and DELETE examples use the <strong>service key</strong> (bypasses RLS).

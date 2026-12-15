@@ -109,7 +109,7 @@ export function RealtimeInspectorPanel({ projectId }: RealtimeInspectorPanelProp
     connection.state === 'reconnecting' || connection.state === 'error' ? connection.message : null;
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-6" aria-labelledby="realtime-inspector-title">
+    <section className="space-y-3 rounded-md border bg-card p-6" aria-labelledby="realtime-inspector-title">
       <div className="flex flex-wrap items-center gap-2">
         <Activity className="h-5 w-5 text-primary" />
         <h2 id="realtime-inspector-title" className="text-lg font-semibold">

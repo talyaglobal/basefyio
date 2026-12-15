@@ -66,13 +66,13 @@ export function ContextHelpPanel() {
 
         {/* Quick Start Steps */}
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+          <h4 className="text-xs font-semibold text-muted-foreground mb-2">
             Quick Start
           </h4>
           <ol className="space-y-2">
             {help.steps.map((step, i) => (
               <li key={i} className="flex gap-2 text-sm">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-primary text-xs font-semibold">
                   {i + 1}
                 </span>
                 <span className="text-foreground leading-relaxed">{step}</span>
@@ -84,13 +84,13 @@ export function ContextHelpPanel() {
         {/* Tips */}
         {help.tips && help.tips.length > 0 && (
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+            <h4 className="text-xs font-semibold text-muted-foreground mb-2">
               Tips
             </h4>
             <ul className="space-y-2">
               {help.tips.map((tip, i) => (
                 <li key={i} className="flex gap-2 text-sm">
-                  <Lightbulb className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" />
+                  <Lightbulb className="h-4 w-4 shrink-0 text-warning-text mt-0.5" />
                   <span className="text-muted-foreground leading-relaxed">{tip}</span>
                 </li>
               ))}
@@ -105,7 +105,7 @@ export function ContextHelpPanel() {
           href={`${DOCS_BASE}${help.docPath}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-md bg-primary/5 px-3 py-2 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
+          className="flex items-center gap-2 rounded-md bg-selected px-3 py-2 text-sm font-medium text-link hover:bg-hover transition-colors"
         >
           <BookOpen className="h-4 w-4" />
           Read full documentation

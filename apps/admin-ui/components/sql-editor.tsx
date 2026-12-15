@@ -671,7 +671,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
                   <li key={h.id}>
                     <button type="button" className="flex w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-muted"
                       onClick={() => openInNewTab('History', h.query)} title="Open in a new tab">
-                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${h.error ? 'bg-destructive' : 'bg-emerald-500'}`} aria-label={h.error ? 'failed' : 'succeeded'} />
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${h.error ? 'bg-destructive' : 'bg-success'}`} aria-label={h.error ? 'failed' : 'succeeded'} />
                       <span className="min-w-0 flex-1 truncate font-mono text-xs">{queryPreview(h.query)}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {h.error ? 'failed' : h.rowCount != null ? countOf(h.rowCount, 'row') : 'ok'}

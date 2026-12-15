@@ -78,7 +78,7 @@ export function ProjectResourcesCard({ projectId, host, port }: ProjectResources
           href={PRICING_DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+          className="text-xs font-medium text-link underline-offset-2 hover:underline"
         >
           Pricing and limits
         </a>

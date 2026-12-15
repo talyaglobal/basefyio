@@ -357,17 +357,17 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
           <div className="grid grid-cols-2 gap-3 py-2">
             <button
               onClick={() => setStep('issue')}
-              className="flex flex-col items-center gap-2 rounded-xl border p-6 transition-colors hover:bg-accent hover:border-primary/30"
+              className="flex flex-col items-center gap-2 rounded-md border p-6 transition-colors hover:bg-accent hover:border-primary/30"
             >
-              <AlertTriangle className="h-8 w-8 text-orange-500" />
+              <AlertTriangle className="h-8 w-8 text-warning-text" />
               <span className="text-sm font-semibold">Issue</span>
               <span className="text-xs text-muted-foreground">with my project</span>
             </button>
             <button
               onClick={() => setStep('idea')}
-              className="flex flex-col items-center gap-2 rounded-xl border p-6 transition-colors hover:bg-accent hover:border-primary/30"
+              className="flex flex-col items-center gap-2 rounded-md border p-6 transition-colors hover:bg-accent hover:border-primary/30"
             >
-              <Lightbulb className="h-8 w-8 text-amber-400" />
+              <Lightbulb className="h-8 w-8 text-warning-text" />
               <span className="text-sm font-semibold">Idea</span>
               <span className="text-xs text-muted-foreground">to improve basefyio</span>
             </button>

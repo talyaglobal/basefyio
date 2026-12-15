@@ -81,13 +81,13 @@ function buildStatusData(
 
 // ── Stat Card ─────────────────────────────────────────────────
 const STAT_COLORS = [
-  'from-blue-500/20 to-blue-600/10 border-blue-500/20',
-  'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20',
-  'from-violet-500/20 to-violet-600/10 border-violet-500/20',
-  'from-amber-500/20 to-amber-600/10 border-amber-500/20',
-  'from-rose-500/20 to-rose-600/10 border-rose-500/20',
-  'from-cyan-500/20 to-cyan-600/10 border-cyan-500/20',
-  'from-indigo-500/20 to-indigo-600/10 border-indigo-500/20',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
 ] as const;
 
 function StatCard({
@@ -109,16 +109,16 @@ function StatCard({
     <Link
       href={href}
       prefetch={false}
-      className={`block w-full text-left rounded-xl border bg-gradient-to-br ${STAT_COLORS[colorIndex % STAT_COLORS.length]} p-5 backdrop-blur-sm transition-all hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98]`}
+      className={`block w-full text-left rounded-md border bg-background ${STAT_COLORS[colorIndex % STAT_COLORS.length]} p-5 transition-colors`}
     >
       {/* Icon + Label row */}
       <div className="flex items-center gap-2.5 mb-3">
         <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground leading-tight">{label}</span>
+        <span className="text-xs font-medium text-muted-foreground leading-tight">{label}</span>
         <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 ml-auto shrink-0" />
       </div>
       {/* Value */}
-      <p className="text-3xl font-bold tabular-nums tracking-tight">{value}</p>
+      <p className="text-3xl font-semibold tabular-nums tracking-tight">{value}</p>
       {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
     </Link>
   );
@@ -305,21 +305,21 @@ export default function DashboardPage() {
         {/* Same height as the real header (title + subtitle + buttons) so the page does not jump when data arrives. */}
         <div className="flex h-[52px] items-center justify-between" aria-hidden="true">
           <div className="space-y-2">
-            <div className="h-7 w-32 animate-pulse rounded bg-card" />
-            <div className="h-4 w-56 animate-pulse rounded bg-card" />
+            <div className="h-7 w-32 rounded bg-card" />
+            <div className="h-4 w-56 rounded bg-card" />
           </div>
-          <div className="h-10 w-40 animate-pulse rounded-md bg-card" />
+          <div className="h-10 w-40 rounded-md bg-card" />
         </div>
         {/* The team selector row of the real page (h-12). */}
-        <div className="h-12 w-48 animate-pulse rounded-xl bg-card" aria-hidden="true" />
+        <div className="h-12 w-48 rounded-md bg-card" aria-hidden="true" />
         <div className="basefyio-grid-row-hover grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl border bg-card" />
+            <div key={i} className="h-24 rounded-md border bg-card" />
           ))}
         </div>
         <div className="basefyio-grid-row-hover grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2 h-64 animate-pulse rounded-xl border bg-card" />
-          <div className="h-64 animate-pulse rounded-xl border bg-card" />
+          <div className="lg:col-span-2 h-64 rounded-md border bg-card" />
+          <div className="h-64 rounded-md border bg-card" />
         </div>
       </div>
     );
@@ -332,21 +332,21 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
           <p className="text-sm text-muted-foreground">
             Your team&apos;s activity at a glance.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Hint text="Turn an Excel or CSV file into database tables for a project">
-            <Button asChild className="border-0 bg-[#217346] text-white hover:bg-[#1a5c38] focus-visible:ring-2 focus-visible:ring-[#217346] focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-[#217346] dark:hover:bg-[#2a8c57]">
+            <Button asChild variant="outline">
               <Link prefetch={false} href="/dashboard/blueprints" data-tour="overview-sheet-to-app">
                 <FileSpreadsheet className="mr-2 h-4 w-4" />
                 Sheet to App
               </Link>
             </Button>
           </Hint>
-          <Button onClick={() => setDialogOpen(true)} data-tour="overview-new-project" className="bg-brand-gradient text-white border-0 hover:opacity-90">
+          <Button onClick={() => setDialogOpen(true)} data-tour="overview-new-project">
             <Plus className="mr-2 h-4 w-4" />
             New Project
           </Button>
@@ -361,21 +361,21 @@ export default function DashboardPage() {
             type="button"
             onClick={() => setTeamDropdownOpen((prev) => !prev)}
             data-tour="overview-scope"
-            className="flex h-12 items-center gap-2 rounded-xl border border-input bg-card px-4 text-sm font-medium shadow-sm transition-colors hover:bg-accent"
+            className="flex h-12 items-center gap-2 rounded-md border border-input bg-card px-4 text-sm font-medium transition-colors hover:bg-accent"
           >
             <Users className="h-4 w-4 text-muted-foreground" />
             <span className="max-w-[160px] truncate">{viewLabel}</span>
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           {teamDropdownOpen && (
-            <div className="absolute left-0 top-full z-40 mt-1.5 w-64 max-h-72 overflow-y-auto rounded-xl border bg-card p-1 shadow-lg">
+            <div className="absolute left-0 top-full z-40 mt-1.5 w-64 max-h-72 overflow-y-auto rounded-md border bg-card p-1 shadow-float">
               {/* All Teams option */}
               <button
                 type="button"
                 onClick={() => { changeViewTeam('all'); setTeamDropdownOpen(false); }}
                 className={cn(
                   'flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors',
-                  viewTeamId === 'all' ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-accent',
+                  viewTeamId === 'all' ? 'bg-selected text-primary font-medium' : 'hover:bg-accent',
                 )}
               >
                 <span>All {nouns}</span>
@@ -391,7 +391,7 @@ export default function DashboardPage() {
                   onClick={() => { changeViewTeam(t.id); setTeamDropdownOpen(false); }}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors',
-                    viewTeamId === t.id ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-accent',
+                    viewTeamId === t.id ? 'bg-selected text-primary font-medium' : 'hover:bg-accent',
                   )}
                 >
                   <span className="truncate">{t.name}</span>
@@ -426,7 +426,7 @@ export default function DashboardPage() {
             autoComplete="off"
             autoCorrect="off"
             className={cn(
-              'h-12 w-full rounded-xl border border-input bg-card pl-12 pr-12 text-sm shadow-sm',
+              'h-12 w-full rounded-md border border-input bg-card pl-12 pr-12 text-sm',
               'placeholder:text-muted-foreground/70',
               'focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30',
               'transition-shadow duration-150',
@@ -446,7 +446,7 @@ export default function DashboardPage() {
             </button>
           )}
         {showSearchDropdown && (
-          <div className="absolute left-0 top-full z-30 mt-2 w-full max-h-[min(60vh,24rem)] overflow-y-auto rounded-xl border border-border bg-card shadow-lg">
+          <div className="absolute left-0 top-full z-30 mt-2 w-full max-h-[min(60vh,24rem)] overflow-y-auto rounded-md border border-border bg-card shadow-float">
             {allTeamsLoading && allTeamsProjects.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-muted-foreground">Loading projects…</p>
             ) : searchResults.length === 0 ? (
@@ -467,7 +467,7 @@ export default function DashboardPage() {
                       }}
                       className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition-colors hover:bg-accent"
                     >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-gradient text-sm font-bold text-white shadow-sm">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-muted text-sm font-semibold text-foreground">
                         {project.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -532,7 +532,7 @@ export default function DashboardPage() {
       {/* Charts Row */}
       <div className="basefyio-grid-row-hover grid gap-4 lg:grid-cols-3">
         {/* Monthly Area Chart */}
-        <div className="lg:col-span-2 rounded-xl border bg-card p-5">
+        <div className="lg:col-span-2 rounded-md border bg-card p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="font-semibold">Project Creation</h2>
@@ -569,7 +569,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Status Bar Chart */}
-        <div className="rounded-xl border bg-card p-5">
+        <div className="rounded-md border bg-card p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="font-semibold">By Status</h2>
@@ -631,7 +631,7 @@ export default function DashboardPage() {
       {/* Recent Projects + Quick Actions Row */}
       <div className="basefyio-grid-row-hover grid gap-4 lg:grid-cols-3">
         {/* Recent Projects */}
-        <div className="lg:col-span-2 rounded-xl border bg-card p-5" data-tour="overview-recent">
+        <div className="lg:col-span-2 rounded-md border bg-card p-5" data-tour="overview-recent">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="font-semibold">Recent Projects</h2>
@@ -665,8 +665,8 @@ export default function DashboardPage() {
                   href={`/dashboard/projects/${p.id}`}
                   className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent group"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-gradient shadow-sm">
-                    <Database className="h-4 w-4 text-white" />
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-muted">
+                    <Database className="h-4 w-4 text-foreground" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{p.name}</p>
@@ -676,7 +676,7 @@ export default function DashboardPage() {
                   </div>
                   <Badge
                     variant="secondary"
-                    className={cn('shrink-0 text-[10px] h-5', projectStatusBadgeClass(p.status))}
+                    className={cn('shrink-0 text-xs h-5', projectStatusBadgeClass(p.status))}
                   >
                     {projectStatusLabel(p.status).toUpperCase()}
                   </Badge>
@@ -688,7 +688,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Quick Actions */}
-        <div className="rounded-xl border bg-card p-5 space-y-4" data-tour="overview-quick-actions">
+        <div className="rounded-md border bg-card p-5 space-y-4" data-tour="overview-quick-actions">
           <div>
             <h2 className="font-semibold">Quick Actions</h2>
             <p className="text-xs text-muted-foreground">Common tasks</p>
@@ -699,7 +699,7 @@ export default function DashboardPage() {
               onClick={() => setDialogOpen(true)}
               className="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-accent"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-gradient text-white shadow-sm">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg border bg-muted text-foreground">
                 <Plus className="h-4 w-4" />
               </div>
               New Project

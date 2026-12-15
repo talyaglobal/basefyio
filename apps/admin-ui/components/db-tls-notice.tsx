@@ -14,9 +14,9 @@ export function DbTlsNotice({ project }: { project: { dbTlsNoticeAt?: string | n
     <div
       role="alert"
       data-testid="db-tls-notice"
-      className="flex shrink-0 items-center justify-between gap-4 border-b border-amber-800/50 bg-amber-950/40 px-6 py-3"
+      className="flex shrink-0 items-center justify-between gap-4 border-b border-warning-border bg-warning-subtle px-6 py-3"
     >
-      <div className="flex items-start gap-3 text-sm text-amber-200">
+      <div className="flex items-start gap-3 text-sm text-warning-text">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           <strong>Turn on TLS for your database connection.</strong>{' '}
@@ -30,7 +30,7 @@ export function DbTlsNotice({ project }: { project: { dbTlsNoticeAt?: string | n
           href={DB_TLS_DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-lg bg-amber-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-amber-600"
+          className="rounded-lg bg-warning px-3 py-1.5 text-xs font-medium text-warning-foreground transition-colors hover:bg-warning/90"
         >
           Connection guide
         </a>

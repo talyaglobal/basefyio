@@ -69,7 +69,6 @@ const config: Config = {
         lg: 'var(--shadow-float)', xl: 'var(--shadow-float)', '2xl': 'var(--shadow-float)',
         glass: 'none', 'glass-lg': 'var(--shadow-float)', // legacy
       },
-      backgroundImage: { 'brand-gradient': 'var(--brand-gradient)', 'brand-subtle': 'var(--brand-gradient-subtle)' },
       backdropBlur: { xs: '4px', glass: 'var(--glass-blur)' },
       animation: {
         'fade-in': 'fadeIn 200ms ease forwards',

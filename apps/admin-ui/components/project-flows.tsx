@@ -87,11 +87,11 @@ const RUNS_PAGE = 50;
 function statusColor(status: string) {
   switch (status) {
     case 'success':
-      return 'bg-green-500/15 text-green-600 dark:text-green-400';
+      return 'bg-success/15 text-success-text';
     case 'failed':
-      return 'bg-red-500/15 text-red-600 dark:text-red-400';
+      return 'bg-danger/15 text-danger-text';
     case 'running':
-      return 'bg-blue-500/15 text-blue-600 dark:text-blue-400';
+      return 'bg-info-subtle text-info-text';
     default:
       return 'bg-muted text-muted-foreground';
   }
@@ -241,7 +241,7 @@ curl -X POST "${url ?? '<webhook URL>'}" \\
         Requests older than 5 minutes and repeats of the same signed request are refused. The JSON body becomes the
         run&apos;s input. The older <code>x-basefyio-signature: sha256=…</code> header still works but is deprecated.
       </p>
-      <pre className="whitespace-pre-wrap break-all rounded bg-muted p-2 text-[11px]">{sample}</pre>
+      <pre className="whitespace-pre-wrap break-all rounded bg-muted p-2 text-xs">{sample}</pre>
     </div>
   );
 }
@@ -404,7 +404,7 @@ function FlowCard({
               {TRIGGER_BADGE[triggerType] ?? triggerType}
             </Badge>
             {triggerType === 'schedule' && flow.trigger?.cron && (
-              <code className="rounded bg-muted px-1.5 py-0.5 text-[11px]">{flow.trigger.cron}</code>
+              <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{flow.trigger.cron}</code>
             )}
             <span className="text-xs text-muted-foreground">
               {flow.actions?.length ?? 0} action{(flow.actions?.length ?? 0) === 1 ? '' : 's'}
@@ -438,7 +438,7 @@ function FlowCard({
             <Pencil className="h-3.5 w-3.5" />
           </Button>
           <Button size="sm" variant="ghost" onClick={remove} disabled={busy} aria-label={`Delete ${flow.name}`}>
-            <Trash2 className="h-3.5 w-3.5 text-red-500" />
+            <Trash2 className="h-3.5 w-3.5 text-danger-text" />
           </Button>
         </div>
       </div>
@@ -500,7 +500,7 @@ function FlowCard({
                 aria-invalid={runInput.error !== null}
               />
               {runInput.error !== null && (
-                <p role="alert" className="text-xs text-red-600">
+                <p role="alert" className="text-xs text-danger-text">
                   {runInput.error}
                 </p>
               )}
@@ -549,7 +549,7 @@ function RunRow({ run }: { run: FlowRun }) {
           {totalMs !== null && totalMs >= 0 ? ` · ${formatMs(totalMs)}` : ''}
         </span>
         {run.error ? (
-          <span className="max-w-[45%] truncate text-red-500">{run.error}</span>
+          <span className="max-w-[45%] truncate text-danger-text">{run.error}</span>
         ) : (
           <span className="text-muted-foreground">Details</span>
         )}
@@ -559,7 +559,7 @@ function RunRow({ run }: { run: FlowRun }) {
           {steps.length === 0 && !run.error && <p className="text-muted-foreground">No step details recorded.</p>}
           {steps.map((s, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2">
-              <span className={s.ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}>
+              <span className={s.ok ? 'text-success-text' : 'text-danger-text'}>
                 {s.ok ? 'OK' : 'Failed'}
               </span>
               <span>{s.type ? ACTION_LABEL[s.type as FlowActionType] ?? s.type : `Step ${i + 1}`}</span>
@@ -568,7 +568,7 @@ function RunRow({ run }: { run: FlowRun }) {
               {s.detail && <span className="text-muted-foreground">{s.detail}</span>}
               {s.responseBody && (
                 <pre
-                  className="max-h-32 w-full overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-1.5 text-[11px]"
+                  className="max-h-32 w-full overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-1.5 text-xs"
                   aria-label={`Response of step ${i + 1}`}
                 >
                   {s.responseBody}
@@ -576,9 +576,9 @@ function RunRow({ run }: { run: FlowRun }) {
               )}
             </div>
           ))}
-          {run.error && <p className="text-red-500">{run.error}</p>}
+          {run.error && <p className="text-danger-text">{run.error}</p>}
           {run.input != null && (
-            <pre className="max-h-32 overflow-auto rounded bg-muted p-1.5 text-[11px]">{JSON.stringify(run.input, null, 2)}</pre>
+            <pre className="max-h-32 overflow-auto rounded bg-muted p-1.5 text-xs">{JSON.stringify(run.input, null, 2)}</pre>
           )}
         </div>
       )}
@@ -667,7 +667,7 @@ function HeaderFields({
                 onClick={() => onChange(withoutHeader(action, header))}
                 aria-label={`Remove ${header} header of action ${index + 1}`}
               >
-                <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                <Trash2 className="h-3.5 w-3.5 text-danger-text" />
               </Button>
             </div>
             {secret && needsSecretAgain(action, header, stored) && (
@@ -699,7 +699,7 @@ function HeaderFields({
           Add header
         </Button>
       </div>
-      {problem && <p className="text-xs text-red-600">{problem}</p>}
+      {problem && <p className="text-xs text-danger-text">{problem}</p>}
     </div>
   );
 }
@@ -771,7 +771,7 @@ function FlowDialog({
     </p>
   ) : null;
 
-  const err = (msg?: string) => (touched && msg ? <p className="text-xs text-red-600">{msg}</p> : null);
+  const err = (msg?: string) => (touched && msg ? <p className="text-xs text-danger-text">{msg}</p> : null);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -818,7 +818,7 @@ function FlowDialog({
                       key={ex.cron}
                       type="button"
                       onClick={() => setCron(ex.cron)}
-                      className="rounded border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-muted"
+                      className="rounded border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
                     >
                       {ex.label}
                     </button>
@@ -853,7 +853,7 @@ function FlowDialog({
               2000 characters of each HTTP response, and every member of the team can read it: tokens, passwords and
               secret header values in it are masked, but avoid calling a service whose answer must stay private.
             </p>
-            {touched && actions.length === 0 && <p className="text-xs text-red-600">Add at least one action.</p>}
+            {touched && actions.length === 0 && <p className="text-xs text-danger-text">Add at least one action.</p>}
             {actions.map((action, i) => (
               <div key={i} className="space-y-2 rounded-md border p-3">
                 <div className="flex items-center gap-2">
@@ -871,7 +871,7 @@ function FlowDialog({
                   </Select>
                   <div className="flex-1" />
                   <Button size="sm" variant="ghost" onClick={() => removeAction(i)} aria-label={`Remove action ${i + 1}`}>
-                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                    <Trash2 className="h-3.5 w-3.5 text-danger-text" />
                   </Button>
                 </div>
 
