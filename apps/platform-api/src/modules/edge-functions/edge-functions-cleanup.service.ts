@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { FUNCTIONS_BUCKET } from './edge-functions.constants';
+import { FunctionInvocationsService } from './function-invocations.service';
 
 export interface FunctionsCleanupResult {
   secrets: number;
@@ -36,6 +37,7 @@ export class EdgeFunctionsCleanupService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    @Optional() private readonly invocations?: FunctionInvocationsService,
   ) {}
 
   async removeProjectData(projectId: string): Promise<FunctionsCleanupResult> {
@@ -54,11 +56,17 @@ export class EdgeFunctionsCleanupService {
     let objects = 0;
     if (functionRows || versionRows) objects = await this.removeArtefacts(projectId);
 
-    const [secrets, versions, functions] = await this.prisma.$transaction([
+    const [secrets, , versions, functions] = await this.prisma.$transaction([
       this.prisma.projectFunctionSecret.deleteMany(where),
+      this.prisma.edgeFunctionSchedule.deleteMany(where),
       this.prisma.edgeFunctionVersion.deleteMany(where),
       this.prisma.edgeFunction.deleteMany(where),
     ]);
+
+    // Invocation and log rows (retention-bounded, UNLOGGED): best effort, they expire with their partitions anyway.
+    if (functionRows && this.invocations) {
+      await this.invocations.removeProject(projectId).catch((err) => this.logger.warn(`Function call history of project ${projectId} not removed: ${err?.message ?? err}`));
+    }
 
     const out = { secrets: secrets.count, versions: versions.count, functions: functions.count, objects };
     this.logger.log(

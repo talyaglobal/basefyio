@@ -11,7 +11,7 @@ export function ReadOnlyListing({ tab, rows }: { tab: 'schemas' | 'columns' | 'e
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-muted">
           <tr className="border-b text-left">
-            {tab === 'schemas' && <><th className={th}>Name</th><th className={th}>Owner</th><th className={th}>Tables</th><th className={th}>Views</th><th className={th}>Functions</th><th className={th}>Comment</th></>}
+            {tab === 'schemas' && <><th className={th}>Name</th><th className={th}>Owner</th><th className={th}>Tables</th><th className={th}>Views</th><th className={th}>Database functions</th><th className={th}>Comment</th></>}
             {tab === 'columns' && <><th className={th}>Schema</th><th className={th}>Table</th><th className={th}>Column</th><th className={th}>Type</th><th className={th}>Nullable</th><th className={th}>Default</th><th className={th}>Comment</th></>}
             {tab === 'enums' && <><th className={th}>Schema</th><th className={th}>Name</th><th className={th}>Values</th><th className={th}>Comment</th></>}
           </tr>

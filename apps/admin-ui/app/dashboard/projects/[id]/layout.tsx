@@ -2,7 +2,7 @@
 
 import { ProjectProvisioningView } from '@/components/project-provisioning-view';
 import { showsSetupView } from '@/lib/project-provisioning';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
@@ -17,6 +17,8 @@ import { useDashboard } from '@/app/dashboard/layout';
 import { NotFoundView } from '@/components/not-found-view';
 import { DbTlsNotice } from '@/components/db-tls-notice';
 import { ProjectPausedNotice } from '@/components/project-paused-notice';
+import { filterNavByFunctions } from '@/lib/functions';
+import { useFunctionsCapability } from '@/components/functions/use-functions-capability';
 import { ContextHelpPanel } from '@/components/context-help-panel';
 import { useTourActive } from '@/components/tour/tour-provider';
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
@@ -39,6 +41,7 @@ import {
   Plug,
   Radio,
   Workflow,
+  Zap,
   Settings,
   Shield,
   ScrollText,
@@ -120,7 +123,7 @@ function SidebarModeIosSegmented({
 }
 
 // tourAnchor is `project-shell-nav-${href.slice(1) || 'overview'}`, written out so scripts/check-tours.js can see it.
-const navItems = [
+const baseNavItems = [
   { label: 'Overview', href: '', tourAnchor: 'project-shell-nav-overview', icon: Database },
   // Tables, collections, and Data Engine entities live in one unified editor.
   { label: 'Data', href: '/tables', tourAnchor: 'project-shell-nav-tables', icon: Table2 },
@@ -136,6 +139,7 @@ const navItems = [
   { label: 'Branches', href: '/branches', tourAnchor: 'project-shell-nav-branches', icon: GitBranch },
   { label: 'Integrations', href: '/integrations', tourAnchor: 'project-shell-nav-integrations', icon: Plug },
   { label: 'Flows', href: '/flows', tourAnchor: 'project-shell-nav-flows', icon: Workflow },
+  { label: 'Functions', href: '/functions', tourAnchor: 'project-shell-nav-functions', icon: Zap },
   { label: 'AI / Embeddings', href: '/embeddings', tourAnchor: 'project-shell-nav-embeddings', icon: BrainCircuit },
   { label: 'Settings', href: '/settings', tourAnchor: 'project-shell-nav-settings', icon: Settings },
 ];
@@ -154,6 +158,12 @@ export default function ProjectLayout({
   const [loadFailure, setLoadFailure] = useState<'missing' | 'error' | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const { activeTeamId, setActiveTeamId } = useDashboard();
+  // Functions shows in the menu only where the server says it is open for this project.
+  const functionsCapability = useFunctionsCapability(id);
+  const navItems = useMemo(
+    () => filterNavByFunctions(baseNavItems, functionsCapability),
+    [functionsCapability],
+  );
 
   // The navbar's team selector must always reflect the OPEN project's team —
   // landing on a cross-team project (deep link, recent list) previously left
@@ -414,7 +424,7 @@ export default function ProjectLayout({
 
   const basePath = `/dashboard/projects/${id}`;
   // NOSQL projects surface the JS Query editor on /sql, so the nav label adapts.
-  const navLabel = (item: (typeof navItems)[number]) =>
+  const navLabel = (item: (typeof baseNavItems)[number]) =>
     item.href === '/sql' && project?.databaseType === 'NOSQL' ? 'Query' : item.label;
   const isLogsRoute = pathname.startsWith(`${basePath}/logs`);
   const isFullHeightRoute = pathname.startsWith(`${basePath}/tables`) || pathname.startsWith(`${basePath}/sql`);

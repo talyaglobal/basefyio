@@ -7,6 +7,7 @@ import { functionsAccess } from './edge-functions-access';
 import {
   MAX_SECRETS_PER_PROJECT,
   MAX_SECRET_VALUE_BYTES,
+  RESERVED_SECRET_NAMES,
   RESERVED_SECRET_PREFIXES,
   SECRET_NAME_RE,
 } from './edge-functions.constants';
@@ -30,6 +31,7 @@ export function validateSecretName(raw: unknown): string {
   }
   const reserved = RESERVED_SECRET_PREFIXES.find((p) => name.startsWith(p));
   if (reserved) throw new BadRequestException(`Names starting with ${reserved} are reserved for the platform.`);
+  if (RESERVED_SECRET_NAMES.has(name)) throw new BadRequestException(`${name} is reserved for the platform.`);
   return name;
 }
 

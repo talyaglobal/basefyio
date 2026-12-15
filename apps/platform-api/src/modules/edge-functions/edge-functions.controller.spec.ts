@@ -35,3 +35,20 @@ describe('readArchiveBody (deploy upload)', () => {
     await expect(status(readArchiveBody(req, 100 * 1024))).resolves.toBe(413);
   });
 });
+
+describe('token scopes of the control plane (R11.1)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { EdgeFunctionsController } = require('./edge-functions.controller');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { SCOPES_KEY } = require('../api-tokens/scopes.decorator');
+  const scopes = (method: string) => Reflect.getMetadata(SCOPES_KEY, EdgeFunctionsController.prototype[method]);
+
+  it.each(['create', 'update', 'deploy', 'activate'])('%s needs functions:write and secrets:write: the code it runs holds the service key and every secret', (m) => {
+    expect(scopes(m)).toEqual(['functions:write', 'secrets:write']);
+  });
+
+  it('delete needs functions:write only; reads need functions:read', () => {
+    expect(scopes('remove')).toEqual(['functions:write']);
+    for (const m of ['capability', 'list', 'get', 'versions']) expect(scopes(m)).toEqual(['functions:read']);
+  });
+});

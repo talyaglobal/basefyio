@@ -14,13 +14,48 @@ export interface FunctionBuildRequest {
   versionNumber: number;
   sourceSha256: string;
   entrypoint: string;
+  /** The stored (re-packed) source archive. The router holds no storage credential, so it is sent along. */
+  source: Buffer;
 }
 
 export interface FunctionBuildResult {
   status: 'READY' | 'FAILED';
   log: string;
+  /** The built ESM bundle; the control plane stores it and records its sha256 and size. */
+  bundle?: Buffer;
+  /** Only for drivers that store the bundle themselves (tests). */
   bundleKey?: string;
   bundleSha256?: string;
+}
+
+export interface FunctionLoadRequest {
+  projectId: string;
+  slug: string;
+  versionId: string;
+  /** Changes whenever the environment, keys, egress grant or limits change: the runtime reloads then. */
+  envDigest: string;
+  bundle: Buffer;
+  bundleSha256: string;
+  env: Record<string, string>;
+  limits: { wallClockMs: number; cpuMs: number; memoryMb: number; concurrency: number };
+  /** The project's team: the router caps sandboxes per team (N4). */
+  ownerId?: string;
+}
+
+export interface FunctionInvokeRequest {
+  projectId: string;
+  slug: string;
+  /** '' or '/sub/path', already percent-encoded as received. */
+  subpath: string;
+  /** '' or '?a=b'. */
+  search: string;
+  method: string;
+  headers: Record<string, string>;
+  body: Buffer | null;
+  wallClockMs: number;
+  signal?: AbortSignal;
+  /** The project's team: the router caps sandboxes per team (N4). */
+  ownerId?: string;
 }
 
 export interface FunctionRuntime {
@@ -30,6 +65,10 @@ export interface FunctionRuntime {
   available(): boolean;
   /** Build an uploaded version into a bundle. Never throws: a failure is a FAILED result with a log. */
   build(request: FunctionBuildRequest): Promise<FunctionBuildResult>;
+  /** Push a bundle and its environment to the runtime that serves the project. */
+  load?(request: FunctionLoadRequest): Promise<{ ok: boolean; status: number; code?: string; message?: string }>;
+  /** Relay one call; the response streams. Throws only when the runtime cannot be reached. */
+  invoke?(request: FunctionInvokeRequest): Promise<Response>;
 }
 
 export const RUNTIME_NOT_AVAILABLE_LOG = 'The functions runtime is not available on this server. The upload was stored; no build ran.';

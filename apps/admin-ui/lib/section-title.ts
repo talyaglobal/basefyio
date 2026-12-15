@@ -33,6 +33,7 @@ const PROJECT_PAGE_TITLES: Record<string, string> = {
   embeddings: 'Embeddings',
   export: 'Export',
   flows: 'Flows',
+  functions: 'Functions',
   integrations: 'Integrations',
   logs: 'Logs',
   realtime: 'Realtime',

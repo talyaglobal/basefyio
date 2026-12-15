@@ -12,7 +12,7 @@ const CATEGORY_LABELS: Record<BranchSchemaDiffCategory, string> = {
   constraints: 'Constraints',
   indexes: 'Indexes',
   views: 'Views',
-  functions: 'Functions',
+  functions: 'Database functions',
   triggers: 'Triggers',
   policies: 'Policies',
   enums: 'Enums',

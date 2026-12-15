@@ -30,14 +30,24 @@ function seed(prisma: any, projectId: string, opts: { functions?: boolean; secre
   }
   if (opts.functions !== false) {
     prisma.edgeFunction.rows.push({ id: `f-${projectId}`, projectId, slug: 'hello' });
+    prisma.edgeFunctionSchedule.rows.push({ id: `sch-${projectId}`, projectId, functionId: `f-${projectId}`, cron: '* * * * *' });
     prisma.edgeFunctionVersion.rows.push({ id: `v-${projectId}`, functionId: `f-${projectId}`, projectId, number: 1, sourceKey: `${projectId}/f/v.tar.gz` });
   }
 }
 
-const TABLES = ['projectFunctionSecret', 'edgeFunction', 'edgeFunctionVersion'];
+const TABLES = ['projectFunctionSecret', 'edgeFunction', 'edgeFunctionVersion', 'edgeFunctionSchedule'];
 const projectIds = (prisma: any, t: string) => prisma[t].rows.map((r: any) => r.projectId).sort();
 
 describe('EdgeFunctionsCleanupService.removeProjectData', () => {
+  it("also removes the project's call history, and a failure there does not hold up the teardown", async () => {
+    const prisma = fakePrisma();
+    seed(prisma, 'proj-a');
+    const invocations = { removeProject: jest.fn(async () => { throw new Error('table missing'); }) };
+    const svc = new EdgeFunctionsCleanupService(prisma, fakeStorage(['proj-a/f/v.tar.gz']) as any, invocations as any);
+    await expect(svc.removeProjectData('proj-a')).resolves.toMatchObject({ functions: 1, versions: 1 });
+    expect(invocations.removeProject).toHaveBeenCalledWith('proj-a');
+  });
+
   it('makes no storage call and deletes nothing for a project that has no Functions data', async () => {
     const prisma = fakePrisma();
     seed(prisma, 'proj-b');

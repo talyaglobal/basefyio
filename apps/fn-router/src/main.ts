@@ -1,0 +1,87 @@
+/**
+ * Entry point. FN_ROLE=router (default) or egress. Runs on Node 24 with type stripping; no dependencies.
+ */
+import { createRouter } from './router.ts';
+import { createEgressProxy, DEFAULT_BUILD_HOSTS } from './egress.ts';
+import { KubernetesDriver } from './k8s-driver.ts';
+
+const role = process.env.FN_ROLE ?? 'router';
+const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+
+let server;
+let port: number;
+if (role === 'egress') {
+  const key = process.env.FN_EGRESS_KEY ?? '';
+  if (key.length < 16) {
+    console.error('FN_EGRESS_KEY (at least 16 characters) is required');
+    process.exit(1);
+  }
+  const testPublic = list(process.env.FN_EGRESS_TEST_PUBLIC_ADDRESSES);
+  if (testPublic.length) console.warn(`TEST MODE: treating ${testPublic.join(', ')} as public addresses. Never set this in production.`);
+  server = createEgressProxy({
+    key,
+    buildHosts: list(process.env.FN_BUILD_HOSTS).length ? list(process.env.FN_BUILD_HOSTS) : DEFAULT_BUILD_HOSTS,
+    maxConnectionsPerProject: Number(process.env.FN_EGRESS_MAX_CONNECTIONS ?? 64),
+    testPublicAddresses: testPublic,
+    // The cluster's own public node and load-balancer addresses (M2), plus the built-in private ranges.
+    denyCidrs: list(process.env.FN_EGRESS_DENY_CIDRS),
+    allowedPorts: list(process.env.FN_EGRESS_TEST_PORTS).length ? [80, 443, ...list(process.env.FN_EGRESS_TEST_PORTS).map(Number)] : undefined,
+  });
+  port = Number(process.env.PORT ?? 3128);
+} else {
+  const runtimeToken = process.env.FN_RUNTIME_TOKEN ?? '';
+  const res = (prefix: string) =>
+    process.env[`${prefix}_CPU`] || process.env[`${prefix}_MEMORY`] || process.env[`${prefix}_SCRATCH`]
+      ? {
+          cpu: process.env[`${prefix}_CPU`] ?? '1',
+          memory: process.env[`${prefix}_MEMORY`] ?? '1Gi',
+          cpuRequest: process.env[`${prefix}_CPU_REQUEST`] || undefined,
+          memoryRequest: process.env[`${prefix}_MEMORY_REQUEST`] || undefined,
+          scratch: process.env[`${prefix}_SCRATCH`] ?? '1Gi',
+        }
+      : undefined;
+  // FN_DRIVER=kubernetes: one sandbox pod per project (Stage 7). Anything else: the static list of runtimes.
+  const driver =
+    process.env.FN_DRIVER === 'kubernetes'
+      ? new KubernetesDriver({
+          apiUrl: process.env.FN_K8S_API_URL ?? `https://${process.env.KUBERNETES_SERVICE_HOST ?? 'kubernetes.default.svc'}:${process.env.KUBERNETES_SERVICE_PORT ?? '443'}`,
+          namespace: process.env.FN_K8S_NAMESPACE ?? '',
+          image: process.env.FN_K8S_IMAGE ?? '',
+          master: runtimeToken,
+          logSinkUrl: process.env.FN_K8S_LOG_SINK_URL ?? '',
+          // Empty is refused by the driver: tenant pods never run without the sandbox runtime (N6).
+          runtimeClassName: process.env.FN_K8S_RUNTIME_CLASS ?? 'gvisor-fn',
+          pinHosts: list(process.env.FN_K8S_PIN_HOSTS),
+          nodeSelector: { 'basefyio.com/fn': 'true' },
+          tolerations: [{ key: 'basefyio.com/fn', operator: 'Equal', value: 'true', effect: 'NoSchedule' }],
+          sandbox: res('FN_K8S_SANDBOX'),
+          build: res('FN_K8S_BUILD'),
+          imagePullSecrets: list(process.env.FN_K8S_IMAGE_PULL_SECRETS),
+          env: Object.fromEntries(
+            Object.entries(process.env).filter(([k, v]) => k.startsWith('FN_POD_') && v !== undefined).map(([k, v]) => [k.slice('FN_POD_'.length), v as string]),
+          ),
+          idleMs: Number(process.env.FN_K8S_IDLE_MS ?? 10 * 60_000),
+          maxPods: Number(process.env.FN_K8S_MAX_PODS ?? 200),
+          maxBuilds: Number(process.env.FN_K8S_MAX_BUILDS ?? 10),
+          maxPodsPerOwner: Number(process.env.FN_K8S_MAX_PODS_PER_TEAM ?? 5),
+          evictIdleMs: Number(process.env.FN_K8S_EVICT_IDLE_MS ?? 60_000),
+        })
+      : undefined;
+  server = createRouter({
+    key: process.env.FN_ROUTER_KEY ?? '',
+    runtimeUrls: list(process.env.FN_RUNTIME_URLS),
+    runtimeToken,
+    driver,
+    ingestUrl: process.env.FN_INGEST_URL || undefined,
+  });
+  port = Number(process.env.PORT ?? 8080);
+}
+
+server.keepAliveTimeout = 65_000;
+server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`fn-${role} listening on ${port}`));
+const stop = () => {
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 20_000).unref();
+};
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

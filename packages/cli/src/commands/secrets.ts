@@ -18,6 +18,7 @@ export async function listSecrets() {
       info('No secrets configured');
       console.log();
       console.log(chalk.gray('Add a secret with:'), chalk.cyan('basefyio secrets set KEY VALUE'));
+      console.log(chalk.gray('Secrets for Functions live on the server:'), chalk.cyan('basefyio functions secrets list'));
       return;
     }
 
@@ -35,6 +36,7 @@ export async function listSecrets() {
     
     console.log();
     console.log(chalk.gray(`Total: ${Object.keys(env).length} secret(s)`));
+    console.log(chalk.gray('Secrets for Functions live on the server:'), chalk.cyan('basefyio functions secrets list'));
   } catch (err: any) {
     error(`Failed to list secrets: ${err.message}`);
   }
@@ -55,6 +57,7 @@ export async function setSecret(key: string, value: string) {
     
     console.log();
     info('Secret saved to .env file');
+    info('This is your local .env only. Functions read their secrets from the server:  basefyio functions secrets set NAME=value');
   } catch (err: any) {
     error(`Failed to set secret: ${err.message}`);
   }

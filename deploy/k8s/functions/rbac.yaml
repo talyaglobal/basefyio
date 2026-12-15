@@ -1,0 +1,39 @@
+# The router manages pods in fn-sandboxes and nothing else: no secrets, no exec, no other namespace. Its token
+# is the only service-account token mounted anywhere in Functions.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fn-router
+  namespace: fn-system
+automountServiceAccountToken: true
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fn-egress
+  namespace: fn-system
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: fn-router-pods
+  namespace: fn-sandboxes
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, create, delete, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: fn-router-pods
+  namespace: fn-sandboxes
+subjects:
+  - kind: ServiceAccount
+    name: fn-router
+    namespace: fn-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: fn-router-pods

@@ -6,6 +6,7 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { ApiTokensService } from '../api-tokens/api-tokens.service';
+import { ApiKeyGuard } from '../../common/guards/api-key.guard';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { QuotaService } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
@@ -44,8 +45,10 @@ import { FunctionSecretsService } from './function-secrets.service';
     { provide: PrismaService, useValue: {} },
     { provide: EntitlementService, useValue: {} },
     { provide: ApiTokensService, useValue: {} },
+    // GuardsModule is global in the app; the gateway runs the key guard itself.
+    { provide: ApiKeyGuard, useValue: {} },
   ],
-  exports: [PrismaService, EntitlementService, ApiTokensService],
+  exports: [PrismaService, EntitlementService, ApiTokensService, ApiKeyGuard],
 })
 class FakeAppGlobalsModule {}
 

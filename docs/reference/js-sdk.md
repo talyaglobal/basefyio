@@ -330,6 +330,30 @@ always uses this automatic choice; to force one, construct
 yourself. Reconnection uses exponential backoff (1 s doubling to 15 s). Protocol details in
 [../REALTIME_API.md](realtime-api.md).
 
+## Functions — `bf.functions`
+
+Calls `{api}/functions/v1/<name>` with the project key and, when signed in, the user's token.
+The HTTP contract (auth modes, relay errors, limits) is in [functions-api.md](./functions-api.md).
+
+| Method | Returns |
+| --- | --- |
+| `invoke(name, { body, headers, method, query, signal, timeout })` | `{ data, error, response }`; never throws for a failed call |
+| `stream(name, options)` | `{ data: AsyncIterable<Uint8Array>, error, response }` |
+
+`error` is one of `FunctionsRelayError` (platform answered; `code`, `message`, `status`),
+`FunctionsHttpError` (the function answered non-2xx; `status`, `headers`, `body`, `text`,
+`json()`) or `FunctionsTransportError` (no response: network, timeout, cancel); all extend
+`FunctionsError` (`kind`: `'relay' | 'http' | 'transport'`). A relay answer carries
+`x-bf-relay-error: true` or `x-relay-error: true`. A bad name (empty, `.`/`..` or empty segment,
+`?`, `#`) or method throws `TypeError` before any request. Body rules: none = no `Content-Type`;
+string = `text/plain; charset=utf-8`; `Uint8Array`/`ArrayBuffer`/`Blob` =
+`application/octet-stream`; anything else (arrays included) = JSON. `apikey` cannot be
+overridden; a per-call `Authorization` wins over the session token unless empty. Default timeout
+150 s (for `stream`, the wait for headers only); no retries. A stream cut short throws a
+transport error from the iterator. Without streaming `fetch` (some React Native versions) `stream`
+yields one chunk; use `invoke` there. Until the gateway is live for a project, the path answers
+the API's ordinary 404, reported as `http`.
+
 ## Types
 
 All public types are exported from the package root: `BasefyioClientOptions`,
@@ -338,9 +362,10 @@ All public types are exported from the package root: `BasefyioClientOptions`,
 `MfaEnrollment`, `MfaStatus`, `SignInResponse`, `StorageBucket`, `StorageObject`,
 `ImageTransform`, `StoragePolicy`, `UploadSession`, `UploadProgress`, `RealtimeChangePayload`,
 `RealtimePresenceMember`, `RealtimeBroadcastMessage`, `FilterOperator`, `SqlResult`,
-`CollectionInfo`, `Document`, `NoSqlFilter`, `DataEnginePage`, `EntityInfo`, and the client
+`CollectionInfo`, `Document`, `NoSqlFilter`, `DataEnginePage`, `EntityInfo`, `FunctionInvokeOptions`, `FunctionsResult`, and the client
 classes (`BasefyioClient`, `AuthClient`, `QueryBuilder`, `StorageClient`, `StorageBucketApi`,
-`CollectionClient`, `DataEngineClient`, `RealtimeClient`, `RealtimeChannel`).
+`CollectionClient`, `DataEngineClient`, `RealtimeClient`, `RealtimeChannel`, `FunctionsClient`, `FunctionsError`, `FunctionsRelayError`,
+`FunctionsHttpError`, `FunctionsTransportError`).
 
 ## Node
 
@@ -351,4 +376,4 @@ second client with it on the server when you need to bypass policies.
 
 Source: `packages/sdk/src/BasefyioClient.ts`, `lib/fetch.ts`, `lib/types.ts`,
 `modules/auth.ts`, `modules/database.ts`, `modules/storage.ts`, `modules/collection.ts`,
-`modules/data-engine.ts`, `modules/realtime.ts`.
+`modules/data-engine.ts`, `modules/realtime.ts`, `modules/functions.ts`.

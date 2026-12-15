@@ -1,0 +1,96 @@
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
+import { FunctionLimits } from './function-limits';
+import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+
+export function usageMonth(now = new Date()): string {
+  return `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Metering of Functions (plan 3.5, Stage 3): calls and compute milliseconds per project and month in the
+ * durable Redis (`fn:usage:<project>:<YYYYMM>:inv|ms`, kept 40 days). A new month is a new key, so nothing is
+ * reset. The quota check reads the same counter before a call is relayed.
+ *
+ * A leader-only pass copies the current month's values into `project_usage` / `team_usage`
+ * (`function_invocations_month`, `function_compute_ms_month`) as absolute values: idempotent, so two
+ * replicas or a repeated run never double-count, and no existing usage counter or billing pass is touched.
+ * No invoice line and no Stripe change (D6).
+ */
+@Injectable()
+export class FunctionUsageService {
+  private readonly logger = new Logger(FunctionUsageService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly gates: EdgeFunctionsGatesService,
+    @Optional() private readonly redis?: RedisService,
+  ) {}
+
+  private key(projectId: string, kind: 'inv' | 'ms', month = usageMonth()): string {
+    return `fn:usage:${projectId}:${month}:${kind}`;
+  }
+
+  /** Count one call and say whether it is within the month's quota. A Redis failure admits the call. */
+  async admit(projectId: string, limits: FunctionLimits): Promise<boolean> {
+    if (!this.redis) return true;
+    try {
+      const d = this.redis.durable();
+      const k = this.key(projectId, 'inv');
+      const n = await d.incr(k);
+      if (n === 1) await d.expire(k, 40 * 86_400);
+      return n <= limits.invocationsMonth;
+    } catch (err) {
+      this.logger.warn(`Function quota not checked for ${projectId}: ${(err as Error)?.message ?? err}`);
+      return true;
+    }
+  }
+
+  async recordCompute(projectId: string, ms: number): Promise<void> {
+    if (!this.redis || !(ms > 0)) return;
+    const d = this.redis.durable();
+    const k = this.key(projectId, 'ms');
+    const n = await d.incrby(k, Math.round(ms));
+    if (n === Math.round(ms)) await d.expire(k, 40 * 86_400);
+  }
+
+  async current(projectId: string): Promise<{ invocationsMonth: number; computeMsMonth: number }> {
+    if (!this.redis) return { invocationsMonth: 0, computeMsMonth: 0 };
+    const [inv, ms] = await this.redis.durable().mget(this.key(projectId, 'inv'), this.key(projectId, 'ms'));
+    return { invocationsMonth: Number(inv ?? 0), computeMsMonth: Number(ms ?? 0) };
+  }
+
+  /** Every 10 minutes on the leader; a no-op while the server switch is off. */
+  @Cron('*/10 * * * *')
+  async flush(now = new Date()): Promise<number> {
+    if (!this.gates.serverEnabled() || !this.redis) return 0;
+    const month = usageMonth(now);
+    const keys = await this.redis.durable().keys(`fn:usage:*:${month}:inv`);
+    const projectIds = keys.map((k) => k.split(':')[2]).filter(Boolean);
+    let written = 0;
+    const teamTotals = new Map<string, { inv: number; ms: number }>();
+    for (const projectId of projectIds) {
+      const u = await this.current(projectId);
+      const project = await this.prisma.project.findUnique({ where: { id: projectId }, select: { teamId: true } });
+      if (!project) continue;
+      await this.prisma.projectUsage.updateMany({
+        where: { projectId },
+        data: { functionInvocationsMonth: BigInt(u.invocationsMonth), functionComputeMsMonth: BigInt(u.computeMsMonth) },
+      });
+      const t = teamTotals.get(project.teamId) ?? { inv: 0, ms: 0 };
+      t.inv += u.invocationsMonth;
+      t.ms += u.computeMsMonth;
+      teamTotals.set(project.teamId, t);
+      written++;
+    }
+    for (const [teamId, t] of teamTotals) {
+      await this.prisma.teamUsage.updateMany({
+        where: { teamId },
+        data: { functionInvocationsMonth: BigInt(t.inv), functionComputeMsMonth: BigInt(t.ms) },
+      });
+    }
+    return written;
+  }
+}

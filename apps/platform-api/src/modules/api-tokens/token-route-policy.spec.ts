@@ -29,6 +29,8 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/projects/project-api-keys.controller.ts': ['token', 'project keys (secrets:*)'],
   'modules/storage/s3-keys.controller.ts': ['token', 'project S3 access keys are credentials (secrets:*), never storage:*'],
   'modules/edge-functions/edge-functions.controller.ts': ['token', 'Functions control plane (functions:*); closed by four gates, off by default'],
+  'modules/edge-functions/functions-insights.controller.ts': ['token', 'Functions usage, egress allow-list (functions:write + secrets:write), sources, invocations and logs (functions:*)'],
+  'modules/edge-functions/function-schedules.controller.ts': ['token', 'Functions cron schedules (functions:*)'],
   'modules/edge-functions/function-secrets.controller.ts': ['token', 'function secrets are credentials (secrets:*); values are never returned'],
   'modules/projects/folders-tags.controller.ts': ['token', 'project folders and tags (settings:*)'],
   'modules/projects/backups/project-backups.controller.ts': ['token', 'backup health; operator reconcile is @JwtOnly'],
@@ -74,6 +76,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/realtime/realtime.controller.ts': ['jwt-only', 'dashboard event stream'],
 
   // ── Session or project key (data plane) ──────────────────────────────────
+  'modules/edge-functions/functions-gateway.controller.ts': ['no-session', 'function calls: the auth mode of the function decides (project key, user token or public); platform tokens and dashboard sessions are refused. The router ingest route is HMAC-signed'],
   'modules/agent/agent-creation.controller.ts': ['project-key', 'data plane: use the project key'],
   'modules/agent/agent.controller.ts': ['project-key', 'data plane: use the project key'],
   'modules/data-engine/data-engine.controller.ts': ['project-key', 'data plane: use the project key'],

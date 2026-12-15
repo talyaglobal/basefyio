@@ -94,6 +94,11 @@ async function bootstrap() {
       'x-metadata',
       // data engine optimistic concurrency (#173)
       'if-match',
+      // Functions (client contract v1): region hint (accepted, ignored) and trace context
+      'x-region',
+      'traceparent',
+      'tracestate',
+      'baggage',
     ],
     exposedHeaders: [
       'Content-Range',
@@ -113,6 +118,11 @@ async function bootstrap() {
       'ETag',
       'Content-Disposition',
       'Accept-Ranges',
+      // Functions: relay errors are told apart from a function's own answer by these
+      'x-relay-error',
+      'x-bf-relay-error',
+      'sb-error-code',
+      'x-bf-invocation-id',
     ],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });

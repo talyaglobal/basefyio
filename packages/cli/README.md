@@ -42,6 +42,8 @@ Keep that file out of version control.
 | `migration new`, `up`, `down`, `status` | Manage migrations |
 | `storage buckets`, `create-bucket`, `delete-bucket`, `status` | Manage storage buckets |
 | `storage keys`, `create-key`, `revoke-key` | Manage S3 access keys |
+| `functions new`, `deploy`, `list`, `versions`, `rollback`, `delete` | Create, deploy and manage Functions; `deploy --dir` also reads an existing `supabase/functions/<name>` (its `verify_jwt` from `supabase/config.toml`) |
+| `functions invoke`, `logs`, `secrets list/set/unset/import` | Call a function with the project key, read its logs (`--tail`), manage its server-side secrets |
 | `backup create`, `list`, `status`, `download` | Export the project and manage its backups |
 | `restore <target>` | Restore from a local archive or a cloud backup |
 | `logs` | Show SQL audit logs |

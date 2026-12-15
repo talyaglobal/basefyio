@@ -147,6 +147,19 @@ import type {
   PlatformCostReport,
   InfraCostConfig,
 } from './types';
+import type {
+  DeployResult,
+  EdgeFunction,
+  EdgeFunctionVersion,
+  FunctionAuthMode,
+  FunctionInvocationDetail,
+  FunctionSchedule,
+  FunctionSecret,
+  FunctionsCapability,
+  FunctionsUsage,
+  InvocationPage,
+  LogsPage,
+} from './functions';
 
 /** Parse JSON body regardless of Content-Type casing (some proxies send Application/JSON). */
 async function parseOkJsonBody<T>(res: Response): Promise<T> {
@@ -2610,6 +2623,140 @@ export const api = {
       );
       if (!res.ok) throw await responseError(res, 'Error report download failed');
       return { blob: await res.blob(), filename: dispositionFilename(res, `import-${jobId}-errors.csv`) };
+    },
+  },
+
+  functions: {
+    /** Hidden-unless-available switch: any failure (404 closed server, 403, network) reads as "not available". */
+    async capability(projectId: string): Promise<FunctionsCapability> {
+      try {
+        const cap = await request<FunctionsCapability>(`/projects/${projectId}/functions/capability`);
+        return cap && typeof cap.available === 'boolean' ? cap : { available: false, blockedBy: null, runtime: null };
+      } catch {
+        return { available: false, blockedBy: null, runtime: null };
+      }
+    },
+    list(projectId: string) {
+      return request<EdgeFunction[]>(`/projects/${projectId}/functions`);
+    },
+    get(projectId: string, slug: string) {
+      return request<EdgeFunction>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}`);
+    },
+    create(projectId: string, data: { slug: string; name?: string; authMode?: FunctionAuthMode }) {
+      return request<EdgeFunction>(`/projects/${projectId}/functions`, { method: 'POST', body: JSON.stringify(data) });
+    },
+    update(projectId: string, slug: string, data: { name?: string; authMode?: FunctionAuthMode; enabled?: boolean }) {
+      return request<EdgeFunction>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+    remove(projectId: string, slug: string) {
+      return request<{ deleted: boolean }>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+    },
+    versions(projectId: string, slug: string) {
+      return request<EdgeFunctionVersion[]>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/versions`);
+    },
+    activate(projectId: string, slug: string, version: number) {
+      return request<unknown>(
+        `/projects/${projectId}/functions/${encodeURIComponent(slug)}/versions/${version}/activate`,
+        { method: 'POST' },
+      );
+    },
+    /** The stored tar.gz of a version, as bytes. */
+    async source(projectId: string, slug: string, version: number): Promise<Uint8Array> {
+      const res = await authorizedFetch(
+        `/api/proxy/projects/${projectId}/functions/${encodeURIComponent(slug)}/versions/${version}/source`,
+      );
+      if (!res.ok) throw await responseError(res, 'Could not load the source');
+      return new Uint8Array(await res.arrayBuffer());
+    },
+    /** POST a tar.gz built in the browser; the build log and status come back in the version. */
+    async deploy(
+      projectId: string,
+      slug: string,
+      archive: Uint8Array,
+      opts: { activate?: boolean; authMode?: FunctionAuthMode; name?: string } = {},
+    ): Promise<DeployResult> {
+      const q = new URLSearchParams();
+      if (opts.activate === false) q.set('activate', 'false');
+      if (opts.authMode) q.set('authMode', opts.authMode);
+      if (opts.name) q.set('name', opts.name);
+      const qs = q.toString() ? `?${q.toString()}` : '';
+      const res = await authorizedFetch(
+        `/api/proxy/projects/${projectId}/functions/${encodeURIComponent(slug)}/deploy${qs}`,
+        { method: 'POST', headers: { 'Content-Type': 'application/gzip' }, body: archive as unknown as BodyInit },
+      );
+      if (!res.ok) throw await responseError(res, 'Deploy failed');
+      return (await res.json()) as DeployResult;
+    },
+    invocations(projectId: string, slug: string, query: string) {
+      return request<InvocationPage>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/invocations${query}`);
+    },
+    invocation(projectId: string, slug: string, invocationId: string) {
+      return request<FunctionInvocationDetail>(
+        `/projects/${projectId}/functions/${encodeURIComponent(slug)}/invocations/${encodeURIComponent(invocationId)}`,
+      );
+    },
+    logs(projectId: string, slug: string, opts: { since?: string | null; limit?: number; invocationId?: string } = {}) {
+      const q = new URLSearchParams();
+      q.set('limit', String(opts.limit ?? 200));
+      if (opts.since) q.set('since', opts.since);
+      if (opts.invocationId) q.set('invocationId', opts.invocationId);
+      return request<LogsPage>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/logs?${q.toString()}`);
+    },
+    usage(projectId: string) {
+      return request<FunctionsUsage>(`/projects/${projectId}/functions/usage`);
+    },
+    egress: {
+      get(projectId: string) {
+        return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`);
+      },
+      set(projectId: string, hosts: string[]) {
+        return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`, {
+          method: 'PUT',
+          body: JSON.stringify({ hosts }),
+        });
+      },
+    },
+    schedules: {
+      list(projectId: string, slug: string) {
+        return request<FunctionSchedule[]>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`);
+      },
+      create(projectId: string, slug: string, data: { cron: string; payload?: unknown; enabled?: boolean }) {
+        return request<FunctionSchedule>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`, {
+          method: 'POST',
+          body: JSON.stringify(data),
+        });
+      },
+      update(projectId: string, slug: string, id: string, data: { cron?: string; payload?: unknown; enabled?: boolean }) {
+        return request<FunctionSchedule>(
+          `/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`,
+          { method: 'PATCH', body: JSON.stringify(data) },
+        );
+      },
+      remove(projectId: string, slug: string, id: string) {
+        return request<{ deleted: boolean }>(
+          `/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`,
+          { method: 'DELETE' },
+        );
+      },
+    },
+    secrets: {
+      list(projectId: string) {
+        return request<FunctionSecret[]>(`/projects/${projectId}/function-secrets`);
+      },
+      set(projectId: string, name: string, value: string) {
+        return request<FunctionSecret[]>(`/projects/${projectId}/function-secrets`, {
+          method: 'PUT',
+          body: JSON.stringify({ secrets: [{ name, value }] }),
+        });
+      },
+      remove(projectId: string, name: string) {
+        return request<{ deleted: boolean }>(`/projects/${projectId}/function-secrets/${encodeURIComponent(name)}`, {
+          method: 'DELETE',
+        });
+      },
     },
   },
 

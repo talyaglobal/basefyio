@@ -1,0 +1,364 @@
+/**
+ * Functions end to end on one machine: HTTP -> gateway (this module) -> router (apps/fn-router, real
+ * process) -> runtime (apps/fn-runtime, real deno) and back; deploys build for real through the same path.
+ * Prisma, storage and the key guard are in-memory doubles. Skipped when `deno` is not on PATH.
+ */
+import { spawn, spawnSync, ChildProcess } from 'child_process';
+import { createServer, Server } from 'http';
+import { AddressInfo } from 'net';
+import { mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join, resolve } from 'path';
+import { Readable } from 'stream';
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { EntitlementService } from '../entitlement/entitlement.service';
+import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { EdgeFunctionsService } from './edge-functions.service';
+import { FunctionsGatewayService } from './functions-gateway.service';
+import { RouterFunctionRuntime } from './router-function-runtime';
+import { FunctionLimits, PLAN_FUNCTION_LIMITS } from './function-limits';
+import { fakePrisma, gateDeps, tgzOf } from './edge-functions.fakespec';
+import { encryptRequired, keyedDigest, resetFieldCryptoKeyCacheForTests } from '../../common/crypto/field-crypto';
+import { rewriteSupabasePaths } from '../../common/middleware/supabase-paths.middleware';
+
+const hasDeno = spawnSync('deno', ['--version']).status === 0;
+// The router runs from its TypeScript sources (Node type stripping, Node 23.6 and later).
+const nodeRunsTs = Number(process.versions.node.split('.')[0]) >= 24;
+const d = hasDeno && nodeRunsTs ? describe : describe.skip;
+
+const ROUTER_KEY = 'router-key-for-tests-0123456789';
+const RUNTIME_TOKEN = 'runtime-token-for-tests-0123456789';
+const ANON = 'anon-key-a';
+const SERVICE = 'service-key-a';
+const USER_TOKEN = 'user-token-a';
+
+jest.setTimeout(180_000);
+
+function freePort(): Promise<number> {
+  return new Promise((r) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const p = (s.address() as AddressInfo).port;
+      s.close(() => r(p));
+    });
+  });
+}
+
+async function waitFor(url: string) {
+  for (let i = 0; i < 300; i++) {
+    try {
+      if ((await fetch(url)).ok) return;
+    } catch {
+      /* not yet */
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error(`${url} did not come up`);
+}
+
+d('Functions gateway, end to end (real router and deno runtime)', () => {
+  let runtime: ChildProcess;
+  let router: ChildProcess | null;
+  let routerPort = 0;
+  let server: Server;
+  let base = '';
+  let work = '';
+  const objects = new Map<string, Buffer>();
+  let prisma: any;
+  let flags: any;
+  let config: any;
+  let svc: EdgeFunctionsService;
+  let limits: FunctionLimits = { ...PLAN_FUNCTION_LIMITS.pro };
+
+  const startRouter = async () => {
+    router = spawn(process.execPath, [resolve(__dirname, '../../../../fn-router/src/main.ts')], {
+      env: { PATH: process.env.PATH, PORT: String(routerPort), HOST: '127.0.0.1', FN_ROUTER_KEY: ROUTER_KEY, FN_RUNTIME_TOKEN: RUNTIME_TOKEN, FN_RUNTIME_URLS: `http://127.0.0.1:${runtimePort}` },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    await waitFor(`http://127.0.0.1:${routerPort}/healthz`);
+  };
+  let runtimePort = 0;
+
+  beforeAll(async () => {
+    process.env.DB_CRED_ENC_KEY = Buffer.alloc(32, 7).toString('base64');
+    resetFieldCryptoKeyCacheForTests();
+    runtimePort = await freePort();
+    routerPort = await freePort();
+    work = mkdtempSync(join(tmpdir(), 'bf-gw-e2e-'));
+    runtime = spawn('deno', ['run', '-A', resolve(__dirname, '../../../../fn-runtime/supervisor.ts')], {
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        FN_RUNTIME_PORT: String(runtimePort),
+        FN_RUNTIME_HOST: '127.0.0.1',
+        FN_RUNTIME_TOKEN: RUNTIME_TOKEN,
+        FN_WORK_DIR: work,
+        FN_SOCK_DIR: `/tmp/bff-g${runtimePort}`,
+        FN_BUILD_DENO_DIR: process.env.FN_TEST_BUILD_DENO_DIR ?? `${process.env.HOME}/.cache/bf-fn-test-deno`,
+      },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    await waitFor(`http://127.0.0.1:${runtimePort}/healthz`);
+    await startRouter();
+
+    prisma = fakePrisma();
+    Object.assign(prisma.project.rows[0], { anonKey: ANON, serviceKey: SERVICE, supabaseCompat: true });
+    Object.assign(prisma.project.rows[1], { anonKey: 'anon-key-b', serviceKey: 'service-key-b', supabaseCompat: false });
+    const deps = gateDeps();
+    flags = deps.flags;
+    const values: Record<string, unknown> = {
+      'edgeFunctions.enabled': true,
+      'edgeFunctions.gatewayMaxInflight': 50,
+      publicApiUrl: 'https://api.example.test',
+      'edgeFunctions.region': 'eu-central',
+    };
+    config = { get: jest.fn((k: string) => values[k]) };
+    const gates = new EdgeFunctionsGatesService(config, flags, prisma, new EntitlementService(prisma));
+    const storage = {
+      ensurePlatformBucket: async () => undefined,
+      putPlatformObjectStream: async (_b: string, key: string, stream: NodeJS.ReadableStream) => {
+        const chunks: Buffer[] = [];
+        for await (const c of stream as any) chunks.push(Buffer.from(c));
+        objects.set(key, Buffer.concat(chunks));
+      },
+      getPlatformObject: async (_b: string, key: string) => {
+        const buf = objects.get(key);
+        if (!buf) throw new Error('no such object');
+        return { stream: Readable.from(buf), stat: { size: buf.length } };
+      },
+      removePlatformObject: async (_b: string, key: string) => void objects.delete(key),
+    };
+    const rt = new RouterFunctionRuntime({ url: `http://127.0.0.1:${routerPort}`, key: ROUTER_KEY });
+    svc = new EdgeFunctionsService(prisma, gates, storage as any, rt);
+    const guard = {
+      canActivate: async (ctx: any) => {
+        const req = ctx.switchToHttp().getRequest();
+        const key = req.headers.apikey;
+        const auth = String(req.headers.authorization ?? '');
+        if (key === ANON) {
+          if (auth === `Bearer ${USER_TOKEN}`) req.apiKeyPayload = { projectId: 'proj-a', role: 'anon', dbRole: 'authenticated', jwtClaims: { sub: 'u1' } };
+          else if (auth && auth !== `Bearer ${ANON}`) throw new UnauthorizedException('Invalid or expired access token');
+          else req.apiKeyPayload = { projectId: 'proj-a', role: 'anon', dbRole: 'anon' };
+        } else if (key === SERVICE) req.apiKeyPayload = { projectId: 'proj-a', role: 'service', dbRole: 'service_role' };
+        else if (key === 'anon-key-b') req.apiKeyPayload = { projectId: 'proj-b', role: 'anon', dbRole: 'anon' };
+        else throw new UnauthorizedException('Invalid API key');
+        return true;
+      },
+    };
+    const gateway = new FunctionsGatewayService(prisma, config, gates, storage as any, { forProject: async () => limits } as any, guard as any, rt);
+
+    // A minimal Express stand-in: the path rewrite, then the gateway with Nest's NotFoundException mapping.
+    server = createServer((req: any, res: any) => {
+      res.status = (s: number) => {
+        res.statusCode = s;
+        return res;
+      };
+      rewriteSupabasePaths(req, res, () => undefined);
+      const u = new URL(req.url, 'http://x');
+      req.query = Object.fromEntries(u.searchParams);
+      req.ip = '203.0.113.5';
+      const m = /^\/api\/functions\/v1\/([^/?]+)(\/[^?]*)?/.exec(req.url);
+      if (!m) {
+        res.statusCode = 404;
+        res.end('not a function path');
+        return;
+      }
+      gateway.handle(req, res, decodeURIComponent(m[1]), m[2] ?? '').catch((err: unknown) => {
+        res.statusCode = err instanceof NotFoundException ? 404 : 500;
+        res.end(JSON.stringify({ statusCode: res.statusCode, message: (err as Error).message }));
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    const exited = (c: ChildProcess | null) => (c && c.exitCode === null && c.signalCode === null ? new Promise((r) => c.once('exit', r)) : Promise.resolve());
+    const done = Promise.all([exited(runtime), exited(router)]);
+    runtime?.kill('SIGTERM');
+    router?.kill('SIGTERM');
+    server?.closeAllConnections();
+    await new Promise((r) => server?.close(r));
+    await done;
+    rmSync(work, { recursive: true, force: true });
+  });
+
+  const deploy = async (slug: string, code: string, authMode = 'key', project = 'proj-a', owner = 'owner-a') => {
+    const out = await svc.deploy(project, slug, tgzOf([{ name: 'index.ts', body: code }]), { authMode }, owner);
+    expect(out.version.status).toBe('READY');
+    return out;
+  };
+
+  const ECHO = `export default { async fetch(req: Request, env: Record<string, string>) {
+    const h: Record<string, string> = {}; req.headers.forEach((v, k) => { h[k] = v; });
+    return Response.json({ url: req.url, method: req.method, body: await req.text(), headers: h,
+      env: Object.fromEntries(Object.entries(env).filter(([k]) => !/PROXY|DENO|NODE|PATH|__CF/.test(k))) });
+  } };`;
+
+  it('deploys through the control plane (real build) and answers on /functions/v1/<name> with a project key', async () => {
+    await deploy('echo', ECHO);
+    const r = await fetch(`${base}/functions/v1/echo/sub/path?x=1&forceFunctionRegion=us&apikey=${ANON}`, {
+      method: 'POST',
+      headers: { apikey: ANON, 'content-type': 'application/json', cookie: 'sid=platform', 'x-bf-version-id': 'forged', 'x-forwarded-host': 'evil.test', 'x-region': 'any' },
+      body: JSON.stringify({ hello: 'world' }),
+    });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(r.headers.get('x-bf-relay-error')).toBeNull();
+    const j = await r.json();
+    expect(j.method).toBe('POST');
+    expect(j.body).toBe('{"hello":"world"}');
+    expect(new URL(j.url).pathname).toBe('/echo/sub/path');
+    expect(new URL(j.url).search).toBe('?x=1');
+    expect(j.headers.apikey).toBe(ANON);
+    expect(j.headers.cookie).toBeUndefined();
+    expect(j.headers['x-region']).toBeUndefined();
+    expect(j.headers['x-bf-version-id']).toBeUndefined();
+    expect(j.headers['x-bf-invocation-id']).toMatch(/^[0-9a-f-]{36}$/);
+    // The environment holds the project's own variables and nothing of the API's.
+    expect(j.env).toMatchObject({
+      BASEFYIO_URL: 'https://api.example.test',
+      BASEFYIO_ANON_KEY: ANON,
+      BASEFYIO_SERVICE_ROLE_KEY: SERVICE,
+      BASEFYIO_PROJECT_ID: 'proj-a',
+      BASEFYIO_FUNCTION_NAME: 'echo',
+      SUPABASE_URL: 'https://api.example.test',
+    });
+    expect(j.env.DB_CRED_ENC_KEY).toBeUndefined();
+    expect(Object.keys(j.env).some((k) => /DATABASE|STRIPE|MINIO|KEYCLOAK/.test(k))).toBe(false);
+  });
+
+  it('the bare path and the /api/p/<project> path both reach the function', async () => {
+    const bare = await fetch(`${base}/functions/v1/echo`, { headers: { apikey: ANON } });
+    expect(bare.status).toBe(200);
+    await bare.body?.cancel();
+    const scoped = await fetch(`${base}/api/p/proj-a/functions/v1/echo`, { headers: { apikey: ANON } });
+    expect(scoped.status).toBe(200);
+    await scoped.body?.cancel();
+    // The path names another project than the key's: refused.
+    const mixed = await fetch(`${base}/api/p/proj-b/functions/v1/echo`, { headers: { apikey: ANON } });
+    expect(mixed.status).toBe(403);
+    await mixed.body?.cancel();
+  });
+
+  const relayOf = async (r: Response) => {
+    expect(r.headers.get('x-bf-relay-error')).toBe('true');
+    expect(r.headers.get('x-relay-error')).toBe('true');
+    const j = await r.json();
+    expect(r.headers.get('sb-error-code')).toBe(String(j.code).toUpperCase());
+    return j.code as string;
+  };
+
+  it('auth modes: key needs a key, user needs a verified user (or the service key), public needs neither', async () => {
+    expect(await relayOf(await fetch(`${base}/api/p/proj-a/functions/v1/echo`))).toBe('unauthorized');
+    await deploy('who', `export default { fetch(req: Request) { return new Response(req.headers.get("authorization") ?? "none"); } };`, 'user');
+    expect(await relayOf(await fetch(`${base}/functions/v1/who`, { headers: { apikey: ANON } }))).toBe('unauthorized');
+    const asUser = await fetch(`${base}/functions/v1/who`, { headers: { apikey: ANON, authorization: `Bearer ${USER_TOKEN}` } });
+    expect(asUser.status).toBe(200);
+    expect(await asUser.text()).toBe(`Bearer ${USER_TOKEN}`);
+    expect((await fetch(`${base}/functions/v1/who`, { headers: { apikey: SERVICE } })).status).toBe(200);
+    expect(await relayOf(await fetch(`${base}/functions/v1/who`, { headers: { apikey: ANON, authorization: 'Bearer forged' } }))).toBe('unauthorized');
+
+    await deploy('hook', `export default { fetch() { return new Response("public ok"); } };`, 'public');
+    const pub = await fetch(`${base}/api/p/proj-a/functions/v1/hook`, { method: 'POST', body: 'payload' });
+    expect(pub.status).toBe(200);
+    expect(await pub.text()).toBe('public ok');
+    // Without a project in the path or a key there is no project to call.
+    expect(await relayOf(await fetch(`${base}/functions/v1/hook`))).toBe('unauthorized');
+  });
+
+  it('a dashboard session token and a platform token are refused and never forwarded', async () => {
+    const masterJwt = ['e30', Buffer.from(JSON.stringify({ iss: 'https://auth.example.test/realms/master', sub: 'admin' })).toString('base64url'), 'sig'].join('.');
+    expect(await relayOf(await fetch(`${base}/functions/v1/echo`, { headers: { apikey: SERVICE, authorization: `Bearer ${masterJwt}` } }))).toBe('unauthorized');
+    expect(await relayOf(await fetch(`${base}/api/p/proj-a/functions/v1/hook`, { headers: { authorization: 'Bearer bf_pat_abc' } }))).toBe('unauthorized');
+  });
+
+  it('on the shared origin: no Set-Cookie, HTML served as text, a sandbox CSP; the function cannot drop nosniff', async () => {
+    await deploy('page', `export default { fetch() { return new Response("<script>alert(1)</script>", { headers: { "content-type": "text/html", "set-cookie": "a=b", "x-content-type-options": "sniff-please" } }); } };`);
+    const r = await fetch(`${base}/functions/v1/page`, { headers: { apikey: ANON } });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(r.headers.get('set-cookie')).toBeNull();
+    expect(r.headers.get('content-security-policy')).toContain('sandbox');
+    expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('F10: headers that act on the whole shared origin are dropped', async () => {
+    await deploy('origin', `export default { fetch() { return new Response("x", { headers: { "clear-site-data": '"cookies", "storage"', refresh: "0;url=https://evil.test", link: "<https://evil.test/x.js>; rel=preload", "service-worker-allowed": "/", "x-ok": "1" } }); } };`);
+    const r = await fetch(`${base}/functions/v1/origin`, { headers: { apikey: ANON } });
+    expect(r.status).toBe(200);
+    for (const h of ['clear-site-data', 'refresh', 'link', 'service-worker-allowed']) expect(r.headers.get(h)).toBeNull();
+    expect(r.headers.get('x-ok')).toBe('1');
+    await r.body?.cancel();
+  });
+
+  it('F7: one project cannot take more than its share of the gateway', async () => {
+    limits = { ...PLAN_FUNCTION_LIMITS.pro, concurrency: 1 };
+    await deploy('hold', `export default { async fetch() { await new Promise((r) => setTimeout(r, 1500)); return new Response("done"); } };`);
+    const calls = [0, 1, 2].map(() => fetch(`${base}/functions/v1/hold`, { headers: { apikey: ANON } }));
+    const res = await Promise.all(calls);
+    const statuses = res.map((r) => r.status).sort();
+    // Two in flight (twice the plan's concurrency); the third is refused at the gateway, not queued behind the others.
+    expect(statuses).toContain(429);
+    const refused = res.find((r) => r.status === 429)!;
+    expect(refused.headers.get('x-bf-relay-error')).toBe('true');
+    for (const r of res) await r.body?.cancel();
+    limits = { ...PLAN_FUNCTION_LIMITS.pro };
+  });
+
+  it("an unknown function is a relay 404; a function's own 404 is not a relay error", async () => {
+    expect(await relayOf(await fetch(`${base}/functions/v1/nope`, { headers: { apikey: ANON } }))).toBe('function_not_found');
+    await deploy('own404', `export default { fetch() { return new Response("mine", { status: 404 }); } };`);
+    const r = await fetch(`${base}/functions/v1/own404`, { headers: { apikey: ANON } });
+    expect(r.status).toBe(404);
+    expect(r.headers.get('x-bf-relay-error')).toBeNull();
+    expect(await r.text()).toBe('mine');
+  });
+
+  it('another project cannot call this function through its own key', async () => {
+    prisma.project.rows[1].modules = {};
+    expect(await relayOf(await fetch(`${base}/functions/v1/echo`, { headers: { apikey: 'anon-key-b' } }))).toBe('functions_disabled');
+    prisma.project.rows[1].modules = { edge_functions: true };
+    expect(await relayOf(await fetch(`${base}/functions/v1/echo`, { headers: { apikey: 'anon-key-b' } }))).toBe('function_not_found');
+  });
+
+  it('a body over the cap is 413; a wall clock past the limit is 504', async () => {
+    limits = { ...PLAN_FUNCTION_LIMITS.pro, maxBodyBytes: 1024, wallClockMs: 800 };
+    expect(await relayOf(await fetch(`${base}/functions/v1/echo`, { method: 'POST', headers: { apikey: ANON }, body: 'x'.repeat(4096) }))).toBe('payload_too_large');
+    await deploy('slow', `export default { async fetch() { await new Promise((r) => setTimeout(r, 30000)); return new Response("late"); } };`);
+    expect(await relayOf(await fetch(`${base}/functions/v1/slow`, { headers: { apikey: ANON } }))).toBe('function_timeout');
+    limits = { ...PLAN_FUNCTION_LIMITS.pro };
+  });
+
+  it('a secret set after the first call reaches the function (the environment digest reloads it); its value is never in a response header', async () => {
+    await deploy('secret', `export default { fetch(_r: Request, env: Record<string, string>) { return new Response(env.API_TOKEN ?? "unset"); } };`);
+    expect(await (await fetch(`${base}/functions/v1/secret`, { headers: { apikey: ANON } })).text()).toBe('unset');
+    prisma.projectFunctionSecret.rows.push({ id: 's1', projectId: 'proj-a', name: 'API_TOKEN', valueEnc: encryptRequired('tok-123456'), digest: keyedDigest('proj-a:API_TOKEN', 'tok-123456') });
+    await new Promise((r) => setTimeout(r, 5_100)); // the gateway's 5 s project cache
+    const r = await fetch(`${base}/functions/v1/secret`, { headers: { apikey: ANON } });
+    expect(await r.text()).toBe('tok-123456');
+    expect(JSON.stringify([...r.headers])).not.toContain('tok-123456');
+  });
+
+  it('gates: server switch or kill flag off is the ordinary 404; the project switch off is a relay 403', async () => {
+    flags.all.mockResolvedValueOnce({ edge_functions: false });
+    const off = await fetch(`${base}/functions/v1/echo`, { headers: { apikey: ANON } });
+    expect(off.status).toBe(404);
+    expect(off.headers.get('x-bf-relay-error')).toBeNull();
+    await off.body?.cancel();
+    const modules = prisma.project.rows[0].modules;
+    prisma.project.rows[0].modules = {};
+    expect(await relayOf(await fetch(`${base}/functions/v1/echo`, { headers: { apikey: ANON } }))).toBe('functions_disabled');
+    prisma.project.rows[0].modules = modules;
+  });
+
+  it('with the router stopped the gateway answers 503 runtime_unavailable', async () => {
+    router?.kill('SIGKILL');
+    await new Promise((r) => setTimeout(r, 300));
+    expect(await relayOf(await fetch(`${base}/functions/v1/echo`, { headers: { apikey: ANON } }))).toBe('runtime_unavailable');
+    await startRouter();
+    const back = await fetch(`${base}/functions/v1/echo`, { headers: { apikey: ANON } });
+    expect(back.status).toBe(200);
+    await back.body?.cancel();
+  });
+});

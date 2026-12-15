@@ -215,6 +215,16 @@ export default () => {
   edgeFunctions: {
     enabled: process.env.EDGE_FUNCTIONS_ENABLED === 'true',
     runtimeUrl: (process.env.EDGE_RUNTIME_URL || '').trim().replace(/\/+$/, ''),
+    /** HMAC key shared with the function router (apps/fn-router, FN_ROUTER_KEY). */
+    routerKey: process.env.EDGE_ROUTER_KEY || '',
+    /** Key that signs egress tokens (fn-egress FN_EGRESS_KEY); empty = functions get no proxy variables. */
+    egressKey: process.env.EDGE_EGRESS_KEY || '',
+    /** The egress proxy as the runtimes reach it, e.g. http://fn-egress:3128. */
+    egressProxyUrl: (process.env.EDGE_EGRESS_PROXY_URL || '').trim().replace(/\/+$/, ''),
+    /** Value of BASEFYIO_REGION inside functions. */
+    region: process.env.EDGE_FUNCTIONS_REGION || 'eu-central',
+    /** In-flight function calls one API replica relays at once (its own budget, apart from REST). */
+    gatewayMaxInflight: Number(process.env.EDGE_GATEWAY_MAX_INFLIGHT || 200),
   },
 
   /**

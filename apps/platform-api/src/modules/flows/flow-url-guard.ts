@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { lookup } from 'dns/promises';
 import { isIP } from 'net';
+import { isPublicAddress } from '../../common/net/public-address';
 
 /**
  * SSRF guard for the Flows `http.request` action.
@@ -114,48 +115,4 @@ async function resolveAll(host: string): Promise<Array<{ address: string; family
   }
 }
 
-/** True only for addresses that route on the public internet. */
-function isPublicAddress(address: string): boolean {
-  const version = isIP(address);
-  if (version === 4) return isPublicIPv4(address);
-  if (version === 6) return isPublicIPv6(address);
-  return false;
-}
-
-function isPublicIPv4(address: string): boolean {
-  const parts = address.split('.').map(Number);
-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-  const [a, b] = parts;
-
-  if (a === 0) return false; // this network
-  if (a === 10) return false; // RFC 1918
-  if (a === 127) return false; // loopback
-  if (a === 169 && b === 254) return false; // link-local, and the cloud metadata address
-  if (a === 172 && b >= 16 && b <= 31) return false; // RFC 1918
-  if (a === 192 && b === 168) return false; // RFC 1918
-  if (a === 192 && b === 0) return false; // IETF protocol assignments
-  if (a === 100 && b >= 64 && b <= 127) return false; // carrier-grade NAT
-  if (a === 198 && (b === 18 || b === 19)) return false; // benchmarking
-  if (a >= 224) return false; // multicast and reserved
-  return true;
-}
-
-function isPublicIPv6(address: string): boolean {
-  const a = address.toLowerCase();
-  if (a === '::' || a === '::1') return false;
-  if (a.startsWith('fe80')) return false; // link-local
-  if (/^f[cd]/.test(a)) return false; // unique local
-  if (a.startsWith('ff')) return false; // multicast
-  // An IPv4 address wearing an IPv6 coat is still that address. The URL
-  // parser normalises ::ffff:127.0.0.1 to ::ffff:7f00:1, so both the dotted
-  // and the hex form have to be recognised.
-  const dotted = a.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (dotted) return isPublicIPv4(dotted[1]);
-  const hex = a.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (hex) {
-    const high = parseInt(hex[1], 16);
-    const low = parseInt(hex[2], 16);
-    return isPublicIPv4(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`);
-  }
-  return true;
-}
+export { isPublicAddress };

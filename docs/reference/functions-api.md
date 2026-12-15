@@ -1,0 +1,364 @@
+# Functions API (`/api/projects/:projectId/functions`, `/api/functions/v1`)
+
+> **Functions is not generally available yet.** It is enabled per project, and only on plans
+> that include it. A project that does not have it answers the control-plane routes below with
+> 403 (`FUNCTIONS_NOT_ENABLED` or `FUNCTIONS_PLAN_REQUIRED`) and the invocation path with a
+> relay error (`functions_disabled`). On a server where Functions is switched off these
+> routes answer the API's ordinary 404, as if they did not exist. `GET .../functions/capability`
+> tells you which case you are in.
+
+A function is a piece of TypeScript or JavaScript that runs on the platform and answers HTTP
+calls at `/api/functions/v1/<name>`. You upload it as a `.tar.gz` of its directory; the
+platform bundles it, keeps every upload as an immutable version, and runs the active version.
+Secrets and the project's keys reach the function as environment variables.
+
+For everyday use prefer the tools: [`bf.functions`](./js-sdk.md#functions--bffunctions) in the
+JavaScript SDK calls a function, and [`basefyio functions`](./cli.md#functions) creates,
+deploys, rolls back, reads logs and manages secrets. This page is the HTTP contract behind both.
+
+## Writing a function
+
+Put the code in a directory (the CLI uses `basefyio/functions/<name>/`) with one of these files
+at its root as the entrypoint, first match wins: `index.ts`, `index.js`, `index.mjs`,
+`index.tsx`, `index.jsx`. Three forms are supported:
+
+```ts
+// 1. An object with fetch(request, env, ctx) — the form `basefyio functions new` writes
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+
+// 2. A default-exported function (req, info)
+export default async (req: Request) => new Response('ok');
+
+// 3. Deno.serve(handler) — captured; no port is opened
+Deno.serve((req) => new Response('ok'));
+```
+
+`env` is a frozen snapshot of the function's environment; `Deno.env.get(...)` reads the same
+values. A function that exports no handler answers 500 `no_handler`; one that throws answers
+500 `function_error` and the error goes to its logs. `console.log`, `info`, `warn`, `error` and
+`debug` are collected as the function's logs.
+
+Dependencies come in as `npm:` and `jsr:` specifiers (`import { z } from 'npm:zod@3'`) or from a
+`deno.json` import map in the directory. They are resolved when you deploy, not on each call. The
+build sets `minimumDependencyAge` to one day (`P1D`) unless your `deno.json` sets its own, so a
+package version published in the last day is not picked up; a pinned `deno.lock` bypasses the
+check. No dependency lifecycle scripts run. The names `_bf_*` and `out/` are reserved at the
+top level of the archive.
+
+What a function cannot do:
+
+- Open raw TCP or UDP sockets, or connect to a database directly. Use the project's HTTP APIs
+  (the SDK works), or an outside service over HTTP(S).
+- Reach any port other than 80 and 443, or any private, loopback or link-local address.
+- Use `node:http2` clients. Plain `fetch` and `node:http`/`node:https` clients go through the
+  egress proxy (see [Egress](#egress)).
+- Read or write files outside its own directory. Its own directory is private and may be
+  discarded between calls: do not keep state on disk.
+- Run beyond its [limits](#limits).
+
+## Authentication and scopes
+
+The control-plane routes take a dashboard session or an [API token](./api-tokens.md). The
+caller must be a member of the project's team. Reads need any member; every route that changes
+anything also needs the team's credentials permission (the one that guards S3 keys and the
+database password), because deployed code receives the project's service key and every secret.
+
+| Routes | Token scopes |
+|---|---|
+| `GET` capability, list, one function, versions, source, usage, egress, invocations, logs | `functions:read` |
+| `POST` create, `PATCH` update, `POST` deploy, `POST` activate a version | `functions:write` + `secrets:write` |
+| `DELETE` a function | `functions:write` |
+| `PUT .../functions/egress` | `functions:write` + `secrets:write` |
+| `GET .../function-secrets` | `secrets:read` |
+| `PUT`, `DELETE .../function-secrets` | `secrets:write` |
+| schedules (below) | `functions:read` to list; `functions:write` + `secrets:write` to create and change; `functions:write` to delete |
+
+A token that lacks a scope gets 403 `API token is missing required scope(s): …`.
+
+## Functions
+
+A function has a **name** (its `slug`, the URL segment) and a display `name`. A slug is 1 to 63
+characters: lower-case letters, digits, `-` and `_`, starting with a letter or digit. The slugs
+`capability`, `secrets`, `versions`, `v1`, `usage` and `egress` are reserved.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/projects/:projectId/functions/capability` | `{ available, blockedBy, runtime }`; `blockedBy` is `server`, `kill_switch`, `project`, `plan` or `null`. Answers even when Functions is closed |
+| GET | `/api/projects/:projectId/functions` | list, ordered by slug |
+| POST | `/api/projects/:projectId/functions` | create — `{ slug, name?, authMode? }` (`authMode` default `key`); 409 if the slug exists |
+| GET | `/api/projects/:projectId/functions/:slug` | one function |
+| PATCH | `/api/projects/:projectId/functions/:slug` | `{ name?, authMode?, enabled? }`; `enabled: false` makes the function answer 404 until it is switched on |
+| DELETE | `/api/projects/:projectId/functions/:slug` | stops it at once and removes its versions → `{ deleted: true, versionsRemoved }` |
+
+A function is `{ id, slug, name, authMode, enabled, activeVersion, path, createdAt, updatedAt }`;
+`path` is `/functions/v1/<slug>` and `activeVersion` is a version number or `null`. A project
+can hold at most 100 functions; the per-plan function count in [Limits](#limits) is reported
+by the usage route but the create route enforces only the cap of 100.
+
+### Auth modes
+
+| `authMode` | A call must carry |
+|---|---|
+| `key` (default) | the project's `apikey` header: anon or service key |
+| `user` | the anon key plus the signed-in user's access token as `Authorization: Bearer …`, or the service key |
+| `public` | nothing; the function decides who may call it |
+
+A dashboard session token or an API token (`bf_pat_…`) is never accepted on the invocation path
+and never forwarded to function code.
+
+## Versions and deploys
+
+Every deploy is a new immutable version, numbered from 1. The newest 10 versions are kept
+(never the active one); older ones are removed with their stored code.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/projects/:projectId/functions/:slug/deploy` | upload a version; query `activate=false`, `authMode`, `name`; creates the function on the first deploy |
+| GET | `/api/projects/:projectId/functions/:slug/versions` | versions, newest first |
+| POST | `/api/projects/:projectId/functions/:slug/versions/:version/activate` | make a READY version active (this is also the rollback) |
+| GET | `/api/projects/:projectId/functions/:slug/versions/:version/source` | download the stored `.tar.gz` of that version |
+
+`:version` is the version number. Deploy takes the archive as the **raw request body** with
+`Content-Type: application/gzip` (`application/x-gzip`, `application/x-tar+gzip`,
+`application/x-compressed-tar` and `application/octet-stream` are accepted too). It answers
+`{ function, version }`; a version is `{ id, number, status, active, sourceSha256, sourceSize,
+fileCount, unpackedSize, entrypoint, bundleSha256, buildLog, createdAt, builtAt }`. `status` is
+`READY` or `FAILED`; a failed build is **not** an HTTP error: the version is stored as `FAILED`
+with its `buildLog`, and the active version is unchanged. A READY version becomes active unless
+`activate=false`. Only a READY version can be activated (409 otherwise).
+
+```bash
+tar -czf fn.tar.gz -C basefyio/functions/hello .
+curl -X POST "https://api.basefyio.com/api/projects/$PROJECT/functions/hello/deploy?authMode=key" \
+  -H "Authorization: Bearer $BF_PAT" -H "Content-Type: application/gzip" --data-binary @fn.tar.gz
+```
+
+### Archive rules
+
+The upload is validated in memory and re-packed from the accepted entries; what is stored is
+never your original bytes.
+
+| Rule | Limit |
+|---|---|
+| packed size | 10 MB |
+| unpacked size | 50 MB |
+| files | 1,000 |
+| unpacked / packed ratio | 200 (archives under 1 MB are exempt) |
+| path length | 255 |
+| entries | regular files and directories only: no symlinks, hard links, devices or FIFOs |
+| paths | relative, no `..`, no backslashes, no duplicates |
+| entrypoint | one of `index.ts`, `index.js`, `index.mjs`, `index.tsx`, `index.jsx` at the root |
+| built bundle | 20 MB |
+| code stored per project | 256 MB (sources plus bundles, counting versions of deleted functions not yet purged) |
+
+Archive errors carry a `code`: 413 `ARCHIVE_TOO_LARGE`, `ARCHIVE_UNPACKED_TOO_LARGE`,
+`FUNCTIONS_STORAGE_QUOTA`; 415 `ARCHIVE_MEDIA_TYPE`; 400 `ARCHIVE_NOT_GZIP`, `ARCHIVE_CORRUPT`,
+`ARCHIVE_RATIO`, `ARCHIVE_TOO_MANY_FILES`, `ARCHIVE_ENTRY_TYPE`, `ARCHIVE_PATH`,
+`ARCHIVE_DUPLICATE`, `ARCHIVE_NO_ENTRYPOINT`, `ARCHIVE_EMPTY`, `ARCHIVE_UNSUPPORTED_HEADER`.
+
+### Deploy limits
+
+A project deploys one version at a time and at most **60 times an hour**. A second deploy while
+one runs answers 409 `DEPLOY_IN_PROGRESS`; the 61st in an hour answers 429
+`DEPLOY_RATE_LIMITED`. Retry after the running deploy finishes or in the next hour.
+
+## Calling a function
+
+```
+<any method> /api/functions/v1/<name>[/sub/path][?query]
+```
+
+Any method, any sub-path and query string reach the function (`/hello/a/b?x=1` arrives with that
+path and query). The caller sends the project key the way it does for any data route:
+
+```bash
+curl https://api.basefyio.com/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+The base URL `/api/p/<projectId>` and a project's custom domain work as well. `?apikey=` is
+removed before the request reaches the function, and `?forceFunctionRegion=` is accepted and
+ignored (there is one region). The function receives the request headers except hop-by-hop
+ones and platform headers (`x-bf-*`, `x-forwarded-*`, `forwarded`, `x-real-ip`); it can read
+`x-bf-invocation-id`, `x-bf-version-id` and the original host as `x-bf-forwarded-host` and
+`x-bf-forwarded-proto`. A request body is read in full up to the plan's body cap; the response
+streams, so Server-Sent Events and chunked bodies work.
+
+### What the response looks like
+
+The function's status, headers and body are passed through, with these changes on the shared API
+origin (`api.basefyio.com`), where a function must not be able to act as a page on the platform's
+own origin:
+
+- `Set-Cookie` from the function is dropped, and `Cookie` request headers are not forwarded.
+  Both pass through on a project's custom domain.
+- A response whose type a browser would render or run (`text/html`, XHTML, SVG, XML, JavaScript,
+  XSL) is served as `text/plain; charset=utf-8`.
+- Every response carries `Content-Security-Policy: sandbox; default-src 'none'`.
+
+Every response carries `X-Content-Type-Options: nosniff`. Return JSON or binary from a function,
+not pages; serve a page from your own domain.
+
+### Relay errors
+
+When the platform, not your code, ends the call, the body is `{ "code": "…", "message": "…" }`
+and three headers mark it so a client can tell it from the function's own error response:
+`x-bf-relay-error: true`, `x-relay-error: true` and `sb-error-code: <CODE in upper case>`. A
+function cannot set these headers; any it sends are dropped.
+
+| HTTP | `code` | Meaning |
+|---|---|---|
+| 400 | `bad_request` | the key or token was malformed |
+| 401 | `unauthorized` | no or invalid key; the function needs a signed-in user; a platform token or dashboard session was sent |
+| 403 | `forbidden` | the key belongs to another project, or the domain serves another project |
+| 403 | `functions_disabled` | Functions is not enabled for the project or not in the team's plan |
+| 404 | `function_not_found` | no such function, it is disabled, or it has no active version |
+| 413 | `payload_too_large` | the request body is over the plan's cap |
+| 429 | `rate_limited` | too many calls in flight for the project, or the gateway is saturated |
+| 429 | `quota_exceeded` | the month's call quota is used |
+| 502 | `function_crashed` | the function failed to start, died, or ran past its memory or CPU limit |
+| 503 | `runtime_unavailable` | the runtime is not reachable; retry shortly |
+| 504 | `function_timeout` | the call ran past its wall-clock limit |
+
+A 5xx or 4xx **without** these headers came from your function. The SDK reports the two as
+`FunctionsRelayError` and `FunctionsHttpError`. A project that is deactivated or asleep follows
+the same rules as the rest of the API (see [errors.md](./errors.md)).
+
+## Environment
+
+A function sees the project's secrets plus these variables, which a secret cannot override:
+
+| Variable | Value |
+|---|---|
+| `BASEFYIO_URL` | the project's API base URL |
+| `BASEFYIO_ANON_KEY` | the anon key |
+| `BASEFYIO_SERVICE_ROLE_KEY` | the service key: server side only, never return it |
+| `BASEFYIO_PROJECT_ID` | the project id |
+| `BASEFYIO_FUNCTION_NAME` | the function's slug |
+| `BASEFYIO_REGION` | the region |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | the same values, set only when the project has Supabase compatibility on |
+| `HTTP_PROXY`, `HTTPS_PROXY` (and lower case) | the egress proxy, with a credential scoped to the project |
+
+Secret names starting with `BASEFYIO_`, `BF_`, `SUPABASE_` or `DENO_` are reserved. A change to
+a secret, a key or the egress list reaches the function on its next call.
+
+## Secrets
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/projects/:projectId/function-secrets` | `[{ name, digest, createdAt, updatedAt }]` |
+| PUT | `/api/projects/:projectId/function-secrets` | create or replace, in one transaction |
+| DELETE | `/api/projects/:projectId/function-secrets/:name` | remove → `{ deleted: true }`; 404 if unknown |
+
+`PUT` takes `{ "secrets": [{ "name": "STRIPE_KEY", "value": "…" }] }` or
+`{ "secrets": { "STRIPE_KEY": "…" } }` and answers with the new list. A value is written once and
+**never read back**; `digest` is a keyed digest you can compare, not the value. Names are 1 to 64
+characters of `A-Z`, `0-9` and `_`, not starting with a digit; a value is at most 32 KB; a
+project holds at most 100. Values are stored encrypted; if the server has no encryption key the
+write is refused with 503 `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` rather than stored in clear.
+Setting and removing secrets is audited (names only).
+
+## Egress
+
+A function reaches the internet only through the platform's egress proxy, on ports 80 and 443.
+Private, loopback and link-local addresses are never reachable, whatever the list says.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/projects/:projectId/functions/egress` | `{ hosts }` |
+| PUT | `/api/projects/:projectId/functions/egress` | `{ hosts: ["api.example.com", "*.example.org"] }` → `{ hosts }` |
+
+The default list is `["*"]`: any public host. Narrow it to name the hosts your functions may
+call; a pattern is a host name or `*.domain`, at most 50. `["*"]` opens it again.
+
+## Limits
+
+Hard limits per plan; there is no overage billing. A plan whose name is not listed gets the
+`free` values and `legacy` gets `pro`.
+
+| | Free | Pro | Business | Enterprise |
+|---|---|---|---|---|
+| wall-clock time per call | 10 s | 60 s | 150 s | 150 s |
+| CPU time per call | 1 s | 2 s | 2 s | 2 s |
+| memory | 128 MB | 256 MB | 256 MB | 256 MB |
+| calls in flight per project | 2 | 10 | 30 | 30 |
+| functions per project | 3 | 25 | 100 | 100 |
+| calls per month | 100,000 | 2,000,000 | 10,000,000 | 50,000,000 |
+| request and response body | 10 MB | 10 MB | 10 MB | 10 MB |
+
+Wall-clock time covers the whole call, response body included: a stream still open at the limit
+is cut. `GET /api/projects/:projectId/functions/usage` returns
+`{ invocationsMonth, computeMsMonth, limits }` for the current calendar month (UTC). The quota is checked before the call and the counter is incremented first, so a call refused
+with `quota_exceeded` is counted too.
+
+## Invocations and logs
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/projects/:projectId/functions/:slug/invocations` | `?limit` (1 to 200, default 50), `?before` (ISO time), `?status=ok\|error` → `{ items, nextBefore }` |
+| GET | `/api/projects/:projectId/functions/:slug/invocations/:invocationId` | one invocation with up to 2,000 of its log lines |
+| GET | `/api/projects/:projectId/functions/:slug/logs` | `?limit` (1 to 1,000, default 200), `?since` (ISO time, default the last hour), `?invocationId` → `{ items, dropped }` |
+
+An invocation is `{ id, status, httpStatus, durationMs, cpuMs, trigger, startedAt, error }`.
+`status` is `ok`, `error`, `timeout`, `crashed` or `rejected` (refused before the function ran);
+`trigger` is `http` or `cron`. A log line is `{ id, ts, level, invocationId, message }` with
+`level` one of `debug`, `info`, `log`, `warn`, `error`; a message is cut at 10,000 characters.
+
+Invocations are kept **14 days** and logs **7 days**. A project stores at most **100,000 log
+lines a day**; lines past it are dropped and counted in `dropped` (today's count). Log lines can
+arrive a moment after the call ends.
+
+## Schedules
+
+A schedule calls a function on a cron timetable.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/projects/:projectId/functions/:slug/schedules` | list |
+| POST | `/api/projects/:projectId/functions/:slug/schedules` | create |
+| PATCH | `/api/projects/:projectId/functions/:slug/schedules/:id` | change |
+| DELETE | `/api/projects/:projectId/functions/:slug/schedules/:id` | remove |
+
+The body of create and change is `{ cron, payload?, enabled? }`.
+
+- `cron` is a 5-field expression (minute, hour, day of month, month, day of week), evaluated in
+  **UTC**.
+- The shortest interval between runs is **5 minutes on Free** and **1 minute on paid plans**.
+- A function can have at most **10** schedules.
+- Each run calls the function with `POST`; the JSON body is `payload`, the header
+  `x-bf-trigger: cron` is set, and the call runs as the service role: the request carries the
+  project's service key in `apikey` and `Authorization`. A function in `key` or `user` mode
+  therefore accepts it; check `x-bf-trigger` if a function must tell a schedule from a caller.
+- A run is **skipped** while the previous run of the same schedule is still active.
+- A failed run is **not retried**; the next one happens at the next tick.
+- A paused project is not woken by a schedule.
+- Runs appear in the invocations list with `trigger: "cron"` and count toward the monthly quota
+  and the limits above.
+
+- `payload` is at most **64 KiB** of JSON.
+- Deleting a function deletes its schedules.
+
+Errors are 400 `INVALID_CRON`, 400 `SCHEDULE_INTERVAL_TOO_SHORT`, 400 `TOO_MANY_SCHEDULES` and
+400 `PAYLOAD_TOO_LARGE`.
+
+## Errors on the control plane
+
+Beyond the envelope in [errors.md](./errors.md):
+
+| HTTP | `code` | When |
+|---|---|---|
+| 404 | — | Functions is switched off on the server |
+| 403 | `FUNCTIONS_NOT_ENABLED` | the project does not have Functions enabled |
+| 403 | `FUNCTIONS_PLAN_REQUIRED` | the team's plan does not include Functions |
+| 403 | — | not a member of the team, or a role without the credentials permission on a changing route |
+| 409 | `DEPLOY_IN_PROGRESS` | another deploy of the project is running |
+| 429 | `DEPLOY_RATE_LIMITED` | more than 60 deploys in an hour |
+| 413 / 415 / 400 | `ARCHIVE_*`, `FUNCTIONS_STORAGE_QUOTA` | the upload was refused, see [Archive rules](#archive-rules) |
+| 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | the server cannot encrypt secrets |
+
+Source: `apps/platform-api/src/modules/edge-functions/` (controllers, `function-limits.ts`,
+`function-archive.ts`, `function-egress.ts`, `deploy-guard.ts`), `apps/fn-runtime/`.

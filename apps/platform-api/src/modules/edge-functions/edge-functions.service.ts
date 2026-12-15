@@ -1,14 +1,16 @@
 import {
   BadRequestException,
+  ForbiddenException,
   ConflictException,
   HttpException,
   Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { Readable } from 'stream';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -19,13 +21,18 @@ import {
   FUNCTIONS_BUCKET,
   FUNCTION_SLUG_RE,
   FunctionAuthMode,
+  ARTEFACT_QUOTA_CODE,
   KEEP_VERSIONS,
+  MAX_BUNDLE_BYTES,
   MAX_FUNCTIONS_PER_PROJECT,
+  MAX_PROJECT_ARTEFACT_BYTES,
   RESERVED_FUNCTION_SLUGS,
   VERSION_STATUS,
 } from './edge-functions.constants';
 import { ArchiveError, validateFunctionArchive } from './function-archive';
 import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
+import { DeployGuard } from './deploy-guard';
+import { FunctionLimitsService } from './function-limits';
 
 export interface EdgeFunctionView {
   id: string;
@@ -87,6 +94,7 @@ type VersionRow = {
   entrypoint: string;
   bundleKey: string | null;
   bundleSha256: string | null;
+  bundleSize?: number | null;
   buildLog: string | null;
   createdAt: Date;
   builtAt: Date | null;
@@ -127,7 +135,14 @@ export class EdgeFunctionsService {
     private readonly gates: EdgeFunctionsGatesService,
     private readonly storage: StorageService,
     @Inject(FUNCTION_RUNTIME) private readonly runtime: FunctionRuntime,
+    @Optional() private readonly deployGuard: DeployGuard = new DeployGuard(),
+    @Optional() private readonly limits?: FunctionLimitsService,
   ) {}
+
+  /** One deploy per project at a time and an hourly budget (R11.3); the caller releases the slot. */
+  acquireDeploySlot(projectId: string): Promise<() => Promise<void>> {
+    return this.deployGuard.acquire(projectId);
+  }
 
   /** Every route: gates 1-2 (404), the caller's access, then gates 3-4 (403). */
   private async open(projectId: string, userId: string | undefined, manage: boolean): Promise<void> {
@@ -229,6 +244,14 @@ export class EdgeFunctionsService {
     if (count >= MAX_FUNCTIONS_PER_PROJECT) {
       throw new BadRequestException(`A project can have at most ${MAX_FUNCTIONS_PER_PROJECT} functions.`);
     }
+    const planMax = this.limits ? (await this.limits.forProject(projectId)).functions : MAX_FUNCTIONS_PER_PROJECT;
+    if (count >= planMax) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'FUNCTIONS_PLAN_LIMIT',
+        message: `This plan allows ${planMax} functions per project. Delete one or upgrade the plan.`,
+      });
+    }
     const name = validateName(input.name, slug);
     const authMode = validateAuthMode(input.authMode, 'key');
     if (existing) {
@@ -279,15 +302,79 @@ export class EdgeFunctionsService {
     return this.view(updated);
   }
 
-  /** Soft delete: the function stops answering; its versions stay until the project is removed. */
-  async remove(projectId: string, rawSlug: string, userId: string | undefined): Promise<{ deleted: true }> {
+  /**
+   * Delete: the function stops answering at once (soft delete keeps the slug restorable) and its versions
+   * and artefacts are purged (R11.2). A version whose artefact could not be removed stays, keeps counting
+   * toward the project's artefact quota, and is retried by the next deploy of the project.
+   */
+  async remove(projectId: string, rawSlug: string, userId: string | undefined): Promise<{ deleted: true; versionsRemoved: number }> {
     await this.open(projectId, userId, true);
     const fn = await this.findLive(projectId, validateSlug(rawSlug));
     await this.prisma.edgeFunction.update({
       where: { id: fn.id },
       data: { deletedAt: new Date(), enabled: false, activeVersionId: null },
     });
-    return { deleted: true };
+    // A deleted function has no schedules: nothing may fire it again, and a new function with the slug starts empty.
+    await this.prisma.edgeFunctionSchedule.deleteMany({ where: { projectId, functionId: fn.id } });
+    const versionsRemoved = await this.purgeVersions(projectId, fn.id);
+    return { deleted: true, versionsRemoved };
+  }
+
+  /** Remove every version of a function, artefacts first. Returns how many were removed. */
+  private async purgeVersions(projectId: string, functionId: string): Promise<number> {
+    const rows = (await this.prisma.edgeFunctionVersion.findMany({
+      where: { functionId, projectId },
+      select: { id: true, sourceKey: true, bundleKey: true },
+    })) as Array<{ id: string; sourceKey: string; bundleKey: string | null }>;
+    let removed = 0;
+    for (const r of rows) {
+      try {
+        await this.storage.removePlatformObject(FUNCTIONS_BUCKET, r.sourceKey);
+        if (r.bundleKey) await this.storage.removePlatformObject(FUNCTIONS_BUCKET, r.bundleKey);
+        await this.prisma.edgeFunctionVersion.delete({ where: { id: r.id } });
+        removed++;
+      } catch (err: any) {
+        this.logger.warn(`Version ${r.id} of a deleted function not purged yet: ${err?.message ?? err}`);
+      }
+    }
+    return removed;
+  }
+
+  /** Versions left behind by deleted functions (a failed purge) are retried before a deploy counts bytes. */
+  private async purgeDeletedLeftovers(projectId: string): Promise<void> {
+    const deleted = (await this.prisma.edgeFunction.findMany({
+      where: { projectId, deletedAt: { not: null } },
+      select: { id: true },
+    })) as Array<{ id: string }>;
+    for (const d of deleted) {
+      if ((await this.prisma.edgeFunctionVersion.count({ where: { functionId: d.id, projectId } })) > 0) {
+        await this.purgeVersions(projectId, d.id);
+      }
+    }
+  }
+
+  /** Bytes of every stored artefact of the project, deleted functions' leftovers included. */
+  async artefactBytes(projectId: string): Promise<number> {
+    const rows = (await this.prisma.edgeFunctionVersion.findMany({
+      where: { projectId },
+      select: { sourceSize: true, bundleSize: true },
+    })) as Array<{ sourceSize: number; bundleSize: number | null }>;
+    return rows.reduce((sum, r) => sum + (r.sourceSize ?? 0) + (r.bundleSize ?? 0), 0);
+  }
+
+  private async assertArtefactQuota(projectId: string, incoming: number): Promise<void> {
+    await this.purgeDeletedLeftovers(projectId);
+    const used = await this.artefactBytes(projectId);
+    if (used + incoming > MAX_PROJECT_ARTEFACT_BYTES) {
+      throw new HttpException(
+        {
+          statusCode: 413,
+          code: ARTEFACT_QUOTA_CODE,
+          message: `The project's functions already store ${used} bytes of code; the limit is ${MAX_PROJECT_ARTEFACT_BYTES}. Delete unused functions or versions first.`,
+        },
+        413,
+      );
+    }
   }
 
   async versions(projectId: string, rawSlug: string, userId: string | undefined): Promise<EdgeFunctionVersionView[]> {
@@ -341,7 +428,7 @@ export class EdgeFunctionsService {
 
     let validated;
     try {
-      validated = validateFunctionArchive(archive);
+      validated = await validateFunctionArchive(archive);
     } catch (err) {
       if (err instanceof ArchiveError) {
         throw new HttpException({ statusCode: err.status, code: err.code, message: err.message }, err.status);
@@ -349,7 +436,17 @@ export class EdgeFunctionsService {
       throw err;
     }
 
+    await this.assertArtefactQuota(projectId, validated.stored.size);
+
+    const wasLive = await this.prisma.edgeFunction.findFirst({ where: { projectId, slug, deletedAt: null }, select: { id: true } });
     const fn = await this.createRow(projectId, slug, { name: options.name, authMode: options.authMode }, userId, false);
+    // A first deploy whose upload cannot be stored must not leave an empty function behind (R4b).
+    const undoNewFunction = async () => {
+      if (wasLive) return;
+      await this.prisma.edgeFunction
+        .update({ where: { id: fn.id }, data: { deletedAt: new Date(), enabled: false, activeVersionId: null } })
+        .catch(() => undefined);
+    };
     if (options.authMode !== undefined && options.authMode !== fn.authMode) {
       await this.prisma.edgeFunction.update({
         where: { id: fn.id },
@@ -364,6 +461,7 @@ export class EdgeFunctionsService {
       await this.storage.putPlatformObjectStream(FUNCTIONS_BUCKET, sourceKey, Readable.from(validated.stored.bytes), 'application/gzip');
     } catch (err: any) {
       this.logger.error(`Function artefact upload failed for project ${projectId}: ${err?.message ?? err}`);
+      await undoNewFunction();
       throw new ServiceUnavailableException('The upload could not be stored. Nothing was deployed; try again.');
     }
 
@@ -398,6 +496,7 @@ export class EdgeFunctionsService {
     }
     if (!version) {
       await this.storage.removePlatformObject(FUNCTIONS_BUCKET, sourceKey).catch(() => undefined);
+      await undoNewFunction();
       throw new ConflictException('Another deploy of this function is in progress; try again.');
     }
 
@@ -410,16 +509,19 @@ export class EdgeFunctionsService {
         versionNumber: version.number,
         sourceSha256: validated.stored.sha256,
         entrypoint: validated.entrypoint,
+        source: validated.stored.bytes,
       })
       .catch((err: any) => ({ status: 'FAILED' as const, log: `The build could not be started: ${err?.message ?? err}` }));
 
+    const built = await this.storeBundle(projectId, fn.id, version.id, result);
     version = (await this.prisma.edgeFunctionVersion.update({
       where: { id: version.id },
       data: {
-        status: result.status === 'READY' ? VERSION_STATUS.READY : VERSION_STATUS.FAILED,
-        buildLog: String(result.log ?? '').slice(0, 64 * 1024),
-        bundleKey: result.status === 'READY' ? (result as any).bundleKey ?? null : null,
-        bundleSha256: result.status === 'READY' ? (result as any).bundleSha256 ?? null : null,
+        status: built.ready ? VERSION_STATUS.READY : VERSION_STATUS.FAILED,
+        buildLog: String(built.log ?? '').slice(0, 64 * 1024),
+        bundleKey: built.ready ? built.bundleKey : null,
+        bundleSha256: built.ready ? built.bundleSha256 : null,
+        bundleSize: built.ready ? built.bundleSize : null,
         builtAt: new Date(),
       },
     })) as VersionRow;
@@ -434,6 +536,38 @@ export class EdgeFunctionsService {
 
     await this.prune(fn.id, current.activeVersionId);
     return { function: await this.view(current), version: this.versionView(version, current.activeVersionId) };
+  }
+
+  /** Store the bundle a build returned; a missing, oversized or unstorable bundle fails the version. */
+  private async storeBundle(
+    projectId: string,
+    functionId: string,
+    versionId: string,
+    result: { status: string; log: string; bundle?: Buffer; bundleKey?: string; bundleSha256?: string },
+  ): Promise<{ ready: boolean; log: string; bundleKey: string | null; bundleSha256: string | null; bundleSize: number | null }> {
+    const log = String(result.log ?? '');
+    if (result.status !== 'READY') return { ready: false, log, bundleKey: null, bundleSha256: null, bundleSize: null };
+    if (!result.bundle) {
+      // A driver that stored the bundle itself (tests) reports its key.
+      return { ready: true, log, bundleKey: result.bundleKey ?? null, bundleSha256: result.bundleSha256 ?? null, bundleSize: null };
+    }
+    if (result.bundle.length > MAX_BUNDLE_BYTES) {
+      return { ready: false, log: `${log}\nThe built bundle is ${result.bundle.length} bytes; the limit is ${MAX_BUNDLE_BYTES}.`, bundleKey: null, bundleSha256: null, bundleSize: null };
+    }
+    const bundleKey = `${projectId}/${functionId}/${versionId}.js`;
+    try {
+      await this.storage.putPlatformObjectStream(FUNCTIONS_BUCKET, bundleKey, Readable.from(result.bundle), 'text/javascript');
+    } catch (err: any) {
+      this.logger.error(`Function bundle upload failed for project ${projectId}: ${err?.message ?? err}`);
+      return { ready: false, log: `${log}\nThe built bundle could not be stored; deploy again.`, bundleKey: null, bundleSha256: null, bundleSize: null };
+    }
+    return {
+      ready: true,
+      log,
+      bundleKey,
+      bundleSha256: createHash('sha256').update(result.bundle).digest('hex'),
+      bundleSize: result.bundle.length,
+    };
   }
 
   /** Remove versions past the newest KEEP_VERSIONS, never the active one, artefacts first. */

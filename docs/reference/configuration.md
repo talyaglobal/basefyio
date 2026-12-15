@@ -204,15 +204,29 @@ Behaviour is described in [storage-api.md](./storage-api.md).
 
 ## Functions
 
-Not available yet: the control plane exists, but no runtime runs function code. Every functions route stays
-closed until all four switches are on: `EDGE_FUNCTIONS_ENABLED`, the runtime flag `features.edge_functions`
-(root console), the project's `modules.edge_functions` set to `true`, and a plan whose `features` grants
-`edge_functions: true`. Function secrets need `DB_CRED_ENC_KEY`; without it a write is refused.
+Not generally available yet. Every functions route stays closed until all four switches are on:
+`EDGE_FUNCTIONS_ENABLED`, the runtime flag `features.edge_functions` (root console), the project's
+`modules.edge_functions` set to `true`, and a plan whose `features` grants `edge_functions: true`. Function
+secrets need `DB_CRED_ENC_KEY`; without it a write is refused.
+
+Function code runs in a separate runtime service (`apps/fn-runtime`, Deno), reached through the function router
+(`apps/fn-router`). The same router image in egress mode (`FN_ROLE=egress`) is the only way out for function
+code: HTTP and HTTPS on ports 80 and 443 to public addresses, limited to the project's allow-list. Functions
+cannot open database connections to outside hosts, other ports, or `node:http2` clients.
 
 | Variable | Default | Compose (dev / prod) | Purpose |
 |---|---|---|---|
 | `EDGE_FUNCTIONS_ENABLED` | off | no / no | `true` opens the functions routes on this server. Off, they answer 404 and the dashboard hides Functions. |
 | `EDGE_RUNTIME_URL` | empty | no / no | URL of the function router. Empty means no runtime on this server: a deploy is stored and its build is marked failed ("runtime not available"). |
+| `EDGE_ROUTER_KEY` | empty | no / no | Shared HMAC key between the API and the router (at least 16 characters; `openssl rand -hex 32`). Signs every call to the router and every log batch the router sends back. Without it the runtime is treated as absent. Same value as the router's `FN_ROUTER_KEY`. |
+| `EDGE_EGRESS_KEY` | empty | no / no | HMAC key of egress grants, shared with the egress proxy's `FN_EGRESS_KEY`. Without it (or without `EDGE_EGRESS_PROXY_URL`) function code gets no proxy and therefore no outbound network. |
+| `EDGE_EGRESS_PROXY_URL` | empty | no / no | URL of the egress proxy as the runtime reaches it, e.g. `http://fn-egress:3128`. |
+| `EDGE_FUNCTIONS_REGION` | `eu-central` | no / no | Value of `BASEFYIO_REGION` inside functions. |
+| `EDGE_GATEWAY_MAX_INFLIGHT` | `200` | no / no | Function calls one API process relays at once; beyond it calls wait briefly, then answer 429 `rate_limited`. |
+
+Limits per plan (wall clock, CPU time, memory, concurrency, functions, calls per month, request body) have code
+defaults per plan name and can be overridden per plan with `features.edge_functions_limits`, never above the
+server caps. Call history is kept 14 days and logs 7 days, at most 100,000 log lines per project per day.
 
 ## Redis
 

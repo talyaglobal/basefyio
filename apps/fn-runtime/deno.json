@@ -1,0 +1,6 @@
+{
+  "tasks": {
+    "test": "deno test -A supervisor_test.ts",
+    "start": "deno run -A supervisor.ts"
+  }
+}

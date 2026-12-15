@@ -1,0 +1,405 @@
+// Real-execution tests of the runtime supervisor: real deno builds, real function processes.
+// Run: deno test -A apps/fn-runtime/supervisor_test.ts  (the first build downloads esbuild into the cache)
+import { assert, assertEquals, assertMatch, assertStringIncludes } from "jsr:@std/assert@1";
+import { deploy, invoke, startSupervisor, type Supervisor } from "./test_helpers.ts";
+
+const opts = { sanitizeOps: false, sanitizeResources: false };
+
+let s: Supervisor;
+const P = "proj_a";
+
+Deno.test({ name: "setup", ...opts, fn: async () => {
+  s = await startSupervisor();
+} });
+
+Deno.test({ name: "every route but /healthz needs the runtime token", ...opts, fn: async () => {
+  for (const [path, method] of [["/v1/build", "POST"], ["/v1/fn/p/f", "PUT"], ["/v1/invoke/p/f", "GET"], ["/v1/fn/p", "DELETE"]]) {
+    const r = await s.call(path, { method, headers: { "x-bf-runtime-token": "wrong-token-wrong-token-wrong" } });
+    assertEquals(r.status, 401);
+    assertEquals(r.headers.get("x-bf-relay-error"), "true");
+    await r.body?.cancel();
+  }
+} });
+
+const HELLO = `
+export default {
+  async fetch(req: Request, env: Record<string, string>) {
+    const u = new URL(req.url);
+    console.log("hello called", u.pathname, "secret is", env.MY_SECRET);
+    return Response.json({ path: u.pathname, q: u.search, method: req.method, body: await req.text(), secret: env.MY_SECRET,
+      envKeys: Object.keys(Deno.env.toObject()).sort(), inv: req.headers.get("x-bf-invocation-id") });
+  },
+};`;
+
+let hello: { versionId: string; envDigest: string };
+
+Deno.test({ name: "builds with deno bundle, loads, and serves the export-default contract with its own env", ...opts, fn: async () => {
+  hello = await deploy(s, P, "hello", HELLO, { env: { MY_SECRET: "s3cr3t-value-123", BASEFYIO_PROJECT_ID: P } });
+  const r = await invoke(s, P, "hello", hello, { method: "POST", body: "ping", sub: "/a/b?x=1", id: "inv-1" });
+  assertEquals(r.status, 200);
+  const j = await r.json();
+  assertEquals(j.path, "/hello/a/b");
+  assertEquals(j.q, "?x=1");
+  assertEquals(j.body, "ping");
+  assertEquals(j.secret, "s3cr3t-value-123");
+  assertEquals(j.inv, "inv-1");
+  // Only the project's variables and the runtime's few: no supervisor token, no host environment.
+  const allowed = new Set(["MY_SECRET", "BASEFYIO_PROJECT_ID", "DENO_DIR", "NO_COLOR", "NODE_USE_ENV_PROXY", "DENO_NO_UPDATE_CHECK", "DENO_NODE_SHIM_ACTIVE", "PATH"]);
+  // macOS adds __CF_USER_TEXT_ENCODING to every process.
+  for (const k of j.envKeys) assert(allowed.has(k) || k.startsWith("__CF_"), `unexpected env var ${k}`);
+  assert(!j.envKeys.includes("FN_RUNTIME_TOKEN"));
+  assert(!j.envKeys.includes("BF_SOCKET"));
+} });
+
+Deno.test({ name: "console output is tagged with the invocation and secrets are redacted", ...opts, fn: async () => {
+  await new Promise((r) => setTimeout(r, 800));
+  const events = await (await s.call("/v1/debug/sink")).json();
+  const line = events.find((e: { type: string; message?: string }) => e.type === "log" && e.message?.includes("hello called"));
+  assert(line, JSON.stringify(events));
+  assertEquals(line.invocationId, "inv-1");
+  assertEquals(line.project, P);
+  assertStringIncludes(line.message, "[redacted]");
+  assert(!line.message.includes("s3cr3t-value-123"));
+  const end = events.find((e: { type: string; invocationId?: string }) => e.type === "end" && e.invocationId === "inv-1");
+  assert(end && typeof end.cpuMs === "number");
+} });
+
+Deno.test({ name: "a different version or environment asks for the bundle (409 need_bundle)", ...opts, fn: async () => {
+  for (const v of [{ ...hello, versionId: "other" }, { ...hello, envDigest: "env-changed" }]) {
+    const r = await invoke(s, P, "hello", v, { method: "GET" });
+    assertEquals(r.status, 409);
+    assertEquals((await r.json()).code, "need_bundle");
+  }
+  const r = await invoke(s, "proj_b", "hello", hello, { method: "GET" });
+  assertEquals(r.status, 409, "a function of another project is not reachable through its slug");
+  await r.body?.cancel();
+} });
+
+Deno.test({ name: "the Deno.serve contract shape works", ...opts, fn: async () => {
+  const v = await deploy(s, P, "served", `Deno.serve((req) => new Response("served " + req.method));`);
+  const r = await invoke(s, P, "served", v, { method: "PUT" });
+  assertEquals(await r.text(), "served PUT");
+} });
+
+const SIBLING = `export default { fetch() { return new Response("alive"); } };`;
+let sibling: { versionId: string; envDigest: string };
+
+async function siblingAlive() {
+  const r = await invoke(s, P, "sibling", sibling, { method: "GET" });
+  assertEquals(r.status, 200);
+  assertEquals(await r.text(), "alive");
+}
+
+Deno.test({ name: "a sleeper is cut at its wall clock (504) and a sibling keeps answering", ...opts, fn: async () => {
+  sibling = await deploy(s, P, "sibling", SIBLING, { limits: { concurrency: 10 } });
+  const v = await deploy(s, P, "sleeper", `export default { async fetch() { await new Promise((r) => setTimeout(r, 60000)); return new Response("late"); } };`, {
+    limits: { wallClockMs: 700, concurrency: 10 },
+  });
+  const t0 = Date.now();
+  const r = await invoke(s, P, "sleeper", v, { method: "GET" });
+  assertEquals(r.status, 504);
+  assertEquals((await r.json()).code, "function_timeout");
+  assert(Date.now() - t0 < 3000);
+  await siblingAlive();
+} });
+
+Deno.test({ name: "a stream past the wall clock is cut, not ended normally", ...opts, fn: async () => {
+  const v = await deploy(s, P, "streamer", `export default { fetch() {
+    let n = 0;
+    const body = new ReadableStream({ async pull(c) { await new Promise((r) => setTimeout(r, 100)); c.enqueue(new TextEncoder().encode("t" + n++ + " ")); } });
+    return new Response(body, { headers: { "content-type": "text/event-stream" } });
+  } };`, { limits: { wallClockMs: 800, concurrency: 10 } });
+  const r = await invoke(s, P, "streamer", v, { method: "GET" });
+  assertEquals(r.status, 200);
+  const reader = r.body!.getReader();
+  let text = "";
+  let failed = false;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += new TextDecoder().decode(value);
+    }
+  } catch {
+    failed = true;
+  }
+  assert(text.startsWith("t0 "), text);
+  assert(failed, "a cut stream must end with an error");
+} });
+
+Deno.test({ name: "a CPU spinner is stopped (502 function_crashed) and a sibling keeps answering", ...opts, fn: async () => {
+  const v = await deploy(s, P, "spinner", `export default { fetch() { const end = Date.now() + 30000; while (Date.now() < end) {} return new Response("done"); } };`, {
+    limits: { cpuMs: 400, wallClockMs: 20000, concurrency: 10 },
+  });
+  const r = await invoke(s, P, "spinner", v, { method: "GET" });
+  assertEquals(r.status, 502);
+  const j = await r.json();
+  assertEquals(j.code, "function_crashed");
+  assertStringIncludes(j.message, "CPU");
+  await siblingAlive();
+} });
+
+Deno.test({ name: "a memory hog is stopped (502) and a sibling keeps answering", ...opts, fn: async () => {
+  const v = await deploy(s, P, "hog", `export default { fetch() { const keep: unknown[] = []; for (;;) keep.push(new Array(100000).fill({ x: Math.random() })); } };`, {
+    limits: { memoryMb: 64, cpuMs: 20000, wallClockMs: 20000, concurrency: 10 },
+  });
+  const r = await invoke(s, P, "hog", v, { method: "GET" });
+  assertEquals(r.status, 502);
+  assertEquals((await r.json()).code, "function_crashed");
+  await siblingAlive();
+  // The next call starts the function again.
+  const again = await invoke(s, P, "hog", v, { method: "GET" });
+  assertEquals(again.status, 502);
+  await again.body?.cancel();
+} });
+
+Deno.test({ name: "no subprocess, no FFI, no file access outside its directory, no supervisor port", ...opts, fn: async () => {
+  const v = await deploy(s, P, "escape", `
+  async function attempt(f: () => unknown) { try { await f(); return "ALLOWED"; } catch (e) { return String((e as Error).name ?? e); } }
+  export default { async fetch() {
+    const out: Record<string, string> = {};
+    out.run = await attempt(() => new Deno.Command("/usr/bin/id").output());
+    out.runSh = await attempt(() => new Deno.Command("/bin/sh", { args: ["-c", "id"] }).output());
+    out.ffi = await attempt(() => Deno.dlopen("/usr/lib/libc.dylib", {}));
+    out.readEtc = await attempt(() => Deno.readTextFile("/etc/passwd"));
+    out.writeTmp = await attempt(() => Deno.writeTextFile("/tmp/bf-escape-test", "x"));
+    out.supervisor = await attempt(() => fetch("http://127.0.0.1:${s.port}/healthz"));
+    out.supervisorLocalhost = await attempt(() => fetch("http://localhost:${s.port}/healthz"));
+    out.metadata = await attempt(() => fetch("http://169.254.169.254/latest/meta-data/", { signal: AbortSignal.timeout(2000) }));
+    out.tcp = await attempt(() => Deno.connect({ hostname: "127.0.0.1", port: ${s.port} }));
+    return Response.json(out);
+  } };`);
+  const r = await invoke(s, P, "escape", v, { method: "GET" });
+  const j = await r.json();
+  for (const [k, val] of Object.entries(j)) assert(val !== "ALLOWED", `${k} was allowed`);
+  for (const k of ["run", "runSh", "ffi", "readEtc", "writeTmp", "supervisor", "supervisorLocalhost", "metadata", "tcp"]) assertMatch(String(j[k]), /NotCapable|PermissionDenied/, `${k}: ${j[k]}`);
+} });
+
+Deno.test({ name: "the project's concurrency cap answers 429", ...opts, fn: async () => {
+  const v = await deploy(s, "proj_c", "slow", `export default { async fetch() { await new Promise((r) => setTimeout(r, 1500)); return new Response("ok"); } };`, {
+    limits: { concurrency: 1, wallClockMs: 5000 },
+  });
+  const first = invoke(s, "proj_c", "slow", v, { method: "GET" });
+  await new Promise((r) => setTimeout(r, 300));
+  const second = await invoke(s, "proj_c", "slow", v, { method: "GET" });
+  assertEquals(second.status, 429);
+  assertEquals((await second.json()).code, "rate_limited");
+  assertEquals((await first).status, 200);
+  await (await first).body?.cancel();
+} });
+
+Deno.test({ name: "a build failure is FAILED with a log, not a crash", ...opts, fn: async () => {
+  const { gzip, ustar } = await import("./test_helpers.ts");
+  const r = await s.call("/v1/build", { method: "POST", body: await gzip(ustar({ "index.ts": `import x from "./missing.ts"; export default x;` })) });
+  const j = await r.json();
+  assertEquals(j.status, "FAILED");
+  assert(!j.bundle);
+  assert(j.log.length > 0);
+  assert(!j.log.includes("/bf-fn-test-"), "the build log hides the build directory");
+} });
+
+// ── security review 2026-12-15 (F1, F2, F4, F6, F8) ──────────────────────────
+
+async function buildRaw(files: Record<string, string>) {
+  const { gzip, ustar } = await import("./test_helpers.ts");
+  const r = await s.call("/v1/build", { method: "POST", body: await gzip(ustar(files)), headers: { "x-bf-entrypoint": "index.ts" } });
+  return await r.json() as { status: string; log: string; bundle?: string };
+}
+
+Deno.test({ name: "F1: a build cannot read files outside its own directory, and the log never shows them", ...opts, fn: async () => {
+  // A file the build must never see, next to the build root (stands for another project's code or /proc/<pid>/environ).
+  const secretDir = await Deno.makeTempDir({ prefix: "bf-f1-" });
+  const marker = "F1-SECRET-" + crypto.randomUUID();
+  await Deno.writeTextFile(`${secretDir}/secret.json`, JSON.stringify({ marker }));
+  await Deno.writeTextFile(`${secretDir}/secret.js`, `module.exports = ${JSON.stringify(marker)};`);
+  const attempts: Record<string, string>[] = [
+    { "index.ts": `import x from "${secretDir}/secret.json" with { type: "json" }; export default { fetch() { return Response.json(x); } };` },
+    { "index.ts": `import x from "file://${secretDir}/secret.json" with { type: "json" }; export default { fetch() { return Response.json(x); } };` },
+    { "index.ts": `const x = require("${secretDir}/secret.js"); export default { fetch() { return new Response(x); } };` },
+    { "index.ts": `import x from "../../../../../../../..${secretDir}/secret.json" with { type: "json" }; export default { fetch() { return Response.json(x); } };` },
+    { "index.ts": `import x from "/etc/passwd" with { type: "text" }; export default { fetch() { return new Response(x); } };` },
+    { "index.ts": `import x from "secret"; export default { fetch() { return Response.json(x); } };`, "deno.json": JSON.stringify({ imports: { secret: `file://${secretDir}/secret.json` } }) },
+    { "index.ts": `import x from "secret"; export default { fetch() { return Response.json(x); } };`, "package.json": JSON.stringify({ dependencies: { secret: `file:${secretDir}` } }) },
+    { "index.ts": `import x from "./link.json" with { type: "json" }; export default { fetch() { return Response.json(x); } };`, "deno.json": JSON.stringify({ links: [secretDir], unstable: ["raw-imports"] }) },
+  ];
+  for (const files of attempts) {
+    const out = await buildRaw(files);
+    assertEquals(out.status, "FAILED", `built: ${JSON.stringify(files)}`);
+    assert(!out.log.includes(marker), `log leaks the file: ${out.log}`);
+    assert(!out.log.includes("root:"), `log leaks /etc/passwd: ${out.log}`);
+  }
+  // A file the user ships is fine, and an unknown deno.json key is dropped rather than obeyed.
+  const ok = await buildRaw({
+    "index.ts": `import cfg from "./cfg.json" with { type: "json" }; export default { fetch() { return Response.json(cfg); } };`,
+    "cfg.json": JSON.stringify({ ok: true }),
+    "deno.json": JSON.stringify({ unstable: ["raw-imports"], lock: "/etc/passwd", nodeModulesDir: "manual", minimumDependencyAge: "P0D" }),
+  });
+  assertEquals(ok.status, "READY", ok.log);
+  await Deno.remove(secretDir, { recursive: true });
+} });
+
+Deno.test({ name: "N1: no build embeds or names a file outside its directory, however the import is spelled", ...opts, fn: async () => {
+  // Another build's directory next to ours, with an extensionless file that parses as JS, and a file outside everything.
+  await Deno.mkdir(s.buildWork, { recursive: true });
+  const other = `${await Deno.realPath(s.buildWork)}/build-other`;
+  await Deno.mkdir(other, { recursive: true });
+  const marker = "N1-SECRET-" + crypto.randomUUID();
+  await Deno.writeTextFile(`${other}/APIKEY`, `export default ${JSON.stringify(marker)};`);
+  await Deno.writeTextFile(`${other}/note.txt`, marker);
+  const outside = await Deno.makeTempDir({ prefix: "bf-n1-" });
+  await Deno.writeTextFile(`${outside}/token`, `export default ${JSON.stringify(marker)};`);
+  const up = "../".repeat(12);
+  const attempts = [
+    `import t from"./../build-other/APIKEY"; export default { fetch() { return new Response(t); } };`,
+    `const t = await import/**/("./../build-other/APIKEY"); export default { fetch() { return new Response(t.default); } };`,
+    `import t from "./\\u002e\\u002e/build-other/APIKEY"; export default { fetch() { return new Response(t); } };`,
+    `import t from "./../build-other/note.txt" with { type: "text" }; export default { fetch() { return new Response(t); } };`,
+    `import t from ".${"/" + up.slice(0, -1)}${outside}/token"; export default { fetch() { return new Response(t); } };`,
+    `const n = "APIKEY"; const t = await import(\`./../build-other/\${n}\`); export default { fetch() { return new Response(t.default); } };`,
+    `const n = "x"; const t = await import(\`./../\${n}/APIKEY\`); export default { fetch() { return new Response(t.default); } };`,
+  ];
+  for (const code of attempts) {
+    const out = await buildRaw({ "index.ts": code });
+    assertEquals(out.status, "FAILED", `built: ${code}\n${out.log}`);
+    // Names the user did not write never come back (a listing of other builds), nor any absolute path.
+    for (const leak of [marker, "build-other", "APIKEY", "note.txt", outside, s.buildWork, other]) {
+      if (code.includes(leak)) continue;
+      assert(!out.log.includes(leak), `log leaks ${leak}: ${out.log}`);
+    }
+  }
+  // A glob over the function's own files is refused too (it lists directories at build time).
+  const glob = await buildRaw({ "index.ts": `const n = "a"; const m = await import(\`./lib/\${n}.ts\`); export default { fetch() { return new Response(m.x); } };`, "lib/a.ts": `export const x = "a";` });
+  assertEquals(glob.status, "FAILED");
+  assertMatch(glob.log, /glob imports/);
+  await Deno.remove(other, { recursive: true });
+  await Deno.remove(outside, { recursive: true });
+} });
+
+Deno.test({ name: "F2: loader and runtime control variables are refused at load", ...opts, fn: async () => {
+  const { sha256Hex } = await import("./test_helpers.ts");
+  const built = await buildRaw({ "index.ts": `export default { fetch() { return new Response("x"); } };` });
+  const bin = atob(built.bundle!);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  for (const name of ["LD_PRELOAD", "LD_LIBRARY_PATH", "DYLD_INSERT_LIBRARIES", "GCONV_PATH", "DENO_DIR", "NODE_OPTIONS", "MALLOC_ARENA_MAX", "SSL_CERT_FILE", "HOME", "PATH", "NO_PROXY", "BF_SOCKET", "TMPDIR"]) {
+    const r = await s.call(`/v1/fn/${P}/envtest`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ versionId: "v1", envDigest: "e", bundle: built.bundle, bundleSha256: await sha256Hex(bytes), env: { [name]: "/tmp/x.so" }, limits: {} }),
+    });
+    assertEquals(r.status, 400, name);
+    await r.body?.cancel();
+  }
+} });
+
+Deno.test({ name: "F2: a function cannot write next to its code; it writes to its scratch directory only", ...opts, fn: async () => {
+  const v = await deploy(s, P, "writer", `
+  async function attempt(f: () => unknown) { try { await f(); return "ALLOWED"; } catch (e) { return String((e as Error).name ?? e); } }
+  export default { async fetch() {
+    const code = new URL(import.meta.url).pathname;
+    const codeDir = code.slice(0, code.lastIndexOf("/"));
+    return Response.json({
+      overwrite: await attempt(() => Deno.writeTextFile(code, "x")),
+      sibling: await attempt(() => Deno.writeTextFile(codeDir + "/evil.so", "x")),
+      scratch: await attempt(() => Deno.writeTextFile("note.txt", "x")),
+    });
+  } };`);
+  const j = await (await invoke(s, P, "writer", v, { method: "GET" })).json();
+  assertMatch(j.overwrite, /NotCapable|PermissionDenied/);
+  assertMatch(j.sibling, /NotCapable|PermissionDenied/);
+  assertEquals(j.scratch, "ALLOWED");
+} });
+
+Deno.test({ name: "F8: the IPv6 any address and the IPv6 metadata address are denied to functions", ...opts, fn: async () => {
+  const v = await deploy(s, P, "v6", `
+  async function attempt(f: () => unknown) { try { await f(); return "ALLOWED"; } catch (e) { return String((e as Error).name ?? e); } }
+  export default { async fetch() {
+    return Response.json({
+      any: await attempt(() => Deno.connect({ hostname: "::", port: ${s.port} })),
+      metadata: await attempt(() => Deno.connect({ hostname: "fd00:ec2::254", port: 80 })),
+      mapped: await attempt(() => Deno.connect({ hostname: "::ffff:169.254.169.254", port: 80 })),
+    });
+  } };`);
+  const j = await (await invoke(s, P, "v6", v, { method: "GET" })).json();
+  for (const k of ["any", "metadata", "mapped"]) assertMatch(String(j[k]), /NotCapable|PermissionDenied/, `${k}: ${j[k]}`);
+} });
+
+Deno.test({ name: "F4: CPU burnt after the answer stops the process", ...opts, fn: async () => {
+  const v = await deploy(s, P, "burner", `
+  let started = false;
+  export default { fetch() {
+    if (!started) { started = true; setInterval(() => { const end = Date.now() + 40; while (Date.now() < end) {} }, 45); }
+    return new Response("ok");
+  } };`);
+  const first = await invoke(s, P, "burner", v, { method: "GET" });
+  await first.body?.cancel();
+  await new Promise((r) => setTimeout(r, 3500));
+  const second = await invoke(s, P, "burner", v, { method: "GET" });
+  assertEquals(second.headers.get("x-bf-cold-start"), "1", "the burning process was stopped and started again");
+  await second.body?.cancel();
+} });
+
+Deno.test({ name: "F6: a function that fills its scratch space past the cap is stopped and its files removed", ...opts, fn: async () => {
+  const v = await deploy(s, P, "filler", `
+  export default { async fetch() {
+    let had = "no";
+    try { await Deno.stat("big.bin"); had = "yes"; } catch { /* none */ }
+    await Deno.writeFile("big.bin", new Uint8Array(3 * 1024 * 1024));
+    return new Response(had);
+  } };`);
+  assertEquals(await (await invoke(s, P, "filler", v, { method: "GET" })).text(), "no");
+  // Stopped within the idle check pace (5 s); a slow CI runner gets a few more seconds before this fails.
+  await new Promise((r) => setTimeout(r, 6500));
+  let again = await invoke(s, P, "filler", v, { method: "GET" });
+  for (let i = 0; i < 6 && again.headers.get("x-bf-cold-start") !== "1"; i++) {
+    await again.body?.cancel();
+    await new Promise((r) => setTimeout(r, 1500));
+    again = await invoke(s, P, "filler", v, { method: "GET" });
+  }
+  assertEquals(again.headers.get("x-bf-cold-start"), "1");
+  assertEquals(await again.text(), "no", "the files were removed");
+} });
+
+Deno.test({ name: "F4: idle CPU is metered across calls, not reset by each call", ...opts, fn: async () => {
+  // Each answer leaves ~120 ms of CPU behind: under the 400 ms test budget per idle stretch, far over it in total.
+  const v = await deploy(s, P, "drip", `
+  export default { fetch() {
+    setTimeout(() => { const end = Date.now() + 120; while (Date.now() < end) {} }, 0);
+    return new Response("ok");
+  } };`);
+  let cold = 0;
+  for (let i = 0; i < 10; i++) {
+    const r = await invoke(s, P, "drip", v, { method: "GET" });
+    if (i > 0 && r.headers.get("x-bf-cold-start") === "1") cold++;
+    await r.body?.cancel();
+    await new Promise((res) => setTimeout(res, 350));
+  }
+  assert(cold >= 1, "the process was stopped once its idle CPU over the window passed the budget");
+  // L3: the idle CPU is reported for metering, and every call has a fresh CPU reading at its end.
+  await new Promise((r) => setTimeout(r, 300));
+  const events = await (await s.call("/v1/debug/sink")).json() as Array<{ type: string; slug?: string; cpuMs?: number }>;
+  const idle = events.filter((e) => e.type === "idle" && e.slug === "drip").reduce((t, e) => t + (e.cpuMs ?? 0), 0);
+  assert(idle >= 250, `idle CPU reported: ${idle} ms`);
+  const ends = events.filter((e) => e.type === "end" && e.slug === "drip");
+  assert(ends.length >= 9, `end events: ${ends.length}`);
+} });
+
+Deno.test({ name: "F6: an active function's scratch is measured within seconds, not at the idle pace", ...opts, fn: async () => {
+  const v = await deploy(s, P, "filler2", `
+  export default { async fetch() {
+    let had = "no";
+    try { await Deno.stat("big.bin"); had = "yes"; } catch { /* none */ }
+    await Deno.writeFile("big.bin", new Uint8Array(3 * 1024 * 1024));
+    return new Response(had);
+  } };`);
+  assertEquals(await (await invoke(s, P, "filler2", v, { method: "GET" })).text(), "no");
+  // Well under the 5 s of an idle function's check (margin for a loaded CI runner).
+  await new Promise((r) => setTimeout(r, 3000));
+  const again = await invoke(s, P, "filler2", v, { method: "GET" });
+  assertEquals(again.headers.get("x-bf-cold-start"), "1");
+  assertEquals(await again.text(), "no", "the files were removed");
+} });
+
+Deno.test({ name: "teardown", ...opts, fn: async () => {
+  await s.stop();
+} });

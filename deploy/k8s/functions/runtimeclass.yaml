@@ -1,0 +1,19 @@
+# gVisor for tenant code, only on function nodes. The router sets runtimeClassName: gvisor-fn on every pod it
+# creates (FN_K8S_RUNTIME_CLASS), and the scheduling block pins those pods to the tainted pool.
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: gvisor-fn
+handler: runsc
+overhead:
+  podFixed:
+    cpu: 50m
+    memory: 64Mi
+scheduling:
+  nodeSelector:
+    basefyio.com/fn: "true"
+  tolerations:
+    - key: basefyio.com/fn
+      operator: Equal
+      value: "true"
+      effect: NoSchedule

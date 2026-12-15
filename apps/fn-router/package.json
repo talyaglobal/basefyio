@@ -1,0 +1,12 @@
+{
+  "name": "basefyio-fn-router",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Functions router and egress proxy (no runtime dependencies; Node 24 with type stripping)",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test --test-force-exit --test-timeout=120000 test/*.test.ts"
+  }
+}

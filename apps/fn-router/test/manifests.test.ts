@@ -1,0 +1,94 @@
+// The functions manifests stay consistent with the driver (security re-review 2026-12-15, N2/N4/N6/N7).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const dir = path.resolve(import.meta.dirname, '../../../deploy/k8s/functions');
+const read = (f: string) => readFileSync(path.join(dir, f), 'utf8');
+const router = read('router.yaml');
+const env = (name: string) => {
+  const m = new RegExp(`name: ${name}, value: "?([^"}]+?)"? }`).exec(router);
+  assert.ok(m, `${name} in router.yaml`);
+  return m[1].trim();
+};
+const cpu = (q: string) => (q.endsWith('m') ? Number(q.slice(0, -1)) / 1000 : Number(q));
+const mem = (q: string) => (q.endsWith('Gi') ? Number(q.slice(0, -2)) * 1024 : q.endsWith('Mi') ? Number(q.slice(0, -2)) : NaN);
+const quota = (key: string) => {
+  const m = new RegExp(`^\\s+${key.replace('.', '\\.')}: "?([^"\\n]+)"?$`, 'm').exec(read('sandboxes.yaml'));
+  assert.ok(m, key);
+  return m[1].trim();
+};
+
+test('N4: the router evicts before the namespace quota refuses a pod', () => {
+  const rc = read('runtimeclass.yaml');
+  const overheadCpu = cpu(/cpu: (\S+)/.exec(rc)![1]);
+  const overheadMem = mem(/memory: (\S+)/.exec(rc)![1]);
+  const sandboxes = Number(env('FN_K8S_MAX_PODS'));
+  const builds = Number(env('FN_K8S_MAX_BUILDS'));
+  const pods = [
+    { n: sandboxes, cpuReq: cpu(env('FN_K8S_SANDBOX_CPU_REQUEST')), memReq: mem(env('FN_K8S_SANDBOX_MEMORY_REQUEST')), cpuLim: cpu(env('FN_K8S_SANDBOX_CPU')), memLim: mem(env('FN_K8S_SANDBOX_MEMORY')), disk: mem(env('FN_K8S_SANDBOX_SCRATCH')) },
+    { n: builds, cpuReq: cpu(env('FN_K8S_BUILD_CPU_REQUEST')), memReq: mem(env('FN_K8S_BUILD_MEMORY_REQUEST')), cpuLim: cpu(env('FN_K8S_BUILD_CPU')), memLim: mem(env('FN_K8S_BUILD_MEMORY')), disk: mem(env('FN_K8S_BUILD_SCRATCH')) },
+  ];
+  const sum = (f: (p: (typeof pods)[number]) => number) => pods.reduce((t, p) => t + p.n * f(p), 0);
+  assert.ok(sandboxes + builds <= Number(quota('pods')), 'pods');
+  assert.ok(sum((p) => p.cpuReq + overheadCpu) <= cpu(quota('requests.cpu')), 'requests.cpu');
+  assert.ok(sum((p) => p.memReq + overheadMem) <= mem(quota('requests.memory')), 'requests.memory');
+  assert.ok(sum((p) => p.cpuLim + overheadCpu) <= cpu(quota('limits.cpu')), 'limits.cpu');
+  assert.ok(sum((p) => p.memLim + overheadMem) <= mem(quota('limits.memory')), 'limits.memory');
+  assert.ok(sum((p) => p.disk) <= mem(quota('requests.ephemeral-storage')), 'requests.ephemeral-storage');
+  assert.ok(sum((p) => 2 * p.disk) <= mem(quota('limits.ephemeral-storage')), 'limits.ephemeral-storage');
+});
+
+test('N2: function pods get no DNS egress; N6: gVisor is required by admission; N7: images by digest', () => {
+  const np = read('networkpolicies.yaml');
+  const fnPods = np.slice(np.indexOf('name: fn-pods'), np.indexOf('name: fn-router, namespace: fn-system'));
+  assert.ok(fnPods.length > 0);
+  assert.ok(!/port: 53/.test(fnPods), 'sandboxes reach no DNS server');
+  assert.match(env('FN_K8S_PIN_HOSTS'), /fn-egress\.fn-system\.svc/);
+  assert.equal(env('FN_K8S_RUNTIME_CLASS'), 'gvisor-fn');
+  const adm = read('admission.yaml');
+  assert.match(adm, /runtimeClassName == 'gvisor-fn'/);
+  assert.match(adm, /kubernetes\.io\/metadata\.name: fn-sandboxes/);
+  assert.match(read('kustomization.yaml'), /- admission\.yaml/);
+  assert.match(env('FN_K8S_IMAGE'), /@sha256:[0-9a-f]{64}$/);
+  assert.match(read('kustomization.yaml'), /digest: sha256:[0-9a-f]{64}/);
+  assert.ok(!/image: (?!basefyio-fn-router\b)\S+:(?!.*@sha256)/.test(read('router.yaml') + read('egress.yaml')), 'no image by tag');
+});
+
+const hasKubectl = spawnSync('kubectl', ['version', '--client'], { stdio: 'ignore' }).status === 0;
+
+test('L5/M2: render.sh fills the API server and cluster public addresses and fails closed on any placeholder', { skip: !hasKubectl }, () => {
+  const render = (d: string, env: Record<string, string>) => spawnSync('bash', [path.join(d, 'render.sh')], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
+  // Unset or malformed: refused, nothing printed.
+  for (const env of [{}, { FN_API_SERVER_CIDRS: '10.0.0.1/32' }, { FN_API_SERVER_CIDRS: 'x', FN_CLUSTER_PUBLIC_CIDRS: '5.9.10.0/24' }]) {
+    const r = render(dir, env);
+    assert.notEqual(r.status, 0);
+    assert.equal(r.stdout, '');
+  }
+  const env = { FN_API_SERVER_CIDRS: '10.0.0.2/32,10.0.0.3/32', FN_CLUSTER_PUBLIC_CIDRS: '5.9.10.0/24,2a01:4f8:1:2::/64' };
+  // The image digests are still zeros in the repository: refused.
+  assert.notEqual(render(dir, env).status, 0);
+  // With digests set, the output carries the addresses and no placeholder.
+  const copy = mkdtempSync(path.join(tmpdir(), 'fn-manifests-'));
+  cpSync(dir, copy, { recursive: true });
+  for (const f of ['kustomization.yaml', 'router.yaml']) {
+    writeFileSync(path.join(copy, f), readFileSync(path.join(copy, f), 'utf8').replace(/sha256:0{64}/g, `sha256:${'b'.repeat(64)}`));
+  }
+  const r = render(copy, env);
+  rmSync(copy, { recursive: true, force: true });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!/192\.0\.2\./.test(r.stdout));
+  assert.match(r.stdout, /cidr: 10\.0\.0\.2\/32/);
+  assert.match(r.stdout, /cidr: 10\.0\.0\.3\/32/);
+  assert.match(r.stdout, /- 5\.9\.10\.0\/24\n\s+- 2a01:4f8:1:2::\/64/);
+  assert.match(r.stdout, /FN_EGRESS_DENY_CIDRS\n\s+value: 5\.9\.10\.0\/24,2a01:4f8:1:2::\/64/);
+});
+
+test('L1: admission also guards updates of function pods', () => {
+  const adm = read('admission.yaml');
+  assert.match(adm, /operations: \[CREATE, UPDATE\]/);
+  assert.match(adm, /oldObject\.spec\.containers\.map\(c, c\.image\)/);
+});

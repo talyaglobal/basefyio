@@ -378,6 +378,12 @@ services:
       DATA_ENGINE_MAX_DOC_KB: ${DATA_ENGINE_MAX_DOC_KB:-1024}
       DATA_ENGINE_MAX_NESTING_DEPTH: ${DATA_ENGINE_MAX_NESTING_DEPTH:-8}
       DATA_ENGINE_MAX_ARRAY_ITEMS: ${DATA_ENGINE_MAX_ARRAY_ITEMS:-1000}
+      # Functions (off by default; the runtime services are in the "functions" profile below).
+      EDGE_FUNCTIONS_ENABLED: ${EDGE_FUNCTIONS_ENABLED:-false}
+      EDGE_RUNTIME_URL: ${EDGE_RUNTIME_URL:-}
+      EDGE_ROUTER_KEY: ${EDGE_ROUTER_KEY:-}
+      EDGE_EGRESS_KEY: ${EDGE_EGRESS_KEY:-}
+      EDGE_EGRESS_PROXY_URL: ${EDGE_EGRESS_PROXY_URL:-}
     ports:
       - "${PLATFORM_API_PORT:-4000}:4000"
     volumes:
@@ -396,6 +402,68 @@ services:
         condition: service_healthy
       docker-proxy:
         condition: service_started
+
+  # Functions runtime (not generally available). Opt-in:
+  #   docker compose --profile functions up -d fn-runtime fn-router fn-egress
+  # then set on platform-api: EDGE_FUNCTIONS_ENABLED=true, EDGE_RUNTIME_URL=http://fn-router:8080,
+  # EDGE_ROUTER_KEY, EDGE_EGRESS_KEY and EDGE_EGRESS_PROXY_URL=http://fn-egress:3128, plus FN_RUNTIME_TOKEN.
+  # Each key at least 16 characters (openssl rand -hex 32); the services refuse to start without them.
+  # One host, one trust domain: every project's code shares the fn-runtime container (separate processes,
+  # Deno permissions, memory and CPU caps), and builds share its build cache. Run it for one team's own projects;
+  # code from mutually untrusted tenants needs the Kubernetes driver (one gVisor pod per project and per build,
+  # deploy/k8s/functions). The runtime sits on an internal-only network; its only way out
+  # is fn-egress (public addresses, ports 80/443, per-project allow-list).
+  fn-runtime:
+    build:
+      context: apps/fn-runtime
+    profiles: ["functions"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      # Function code, scratch files and sockets: noexec (Docker's default for tmpfs).
+      - /tmp:size=2g,mode=1777,noexec,nosuid,nodev
+      # Build cache and build directories: the bundler runs a native helper from here.
+      - /var/cache/bf-build:size=2g,mode=1777,exec,nosuid,nodev
+    environment:
+      FN_RUNTIME_TOKEN: ${FN_RUNTIME_TOKEN:-}
+      FN_LOG_SINK_URL: http://fn-router:8080/v1/ingest
+    networks:
+      - functions
+
+  fn-router:
+    build:
+      context: apps/fn-router
+    profiles: ["functions"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      FN_ROLE: router
+      FN_ROUTER_KEY: ${EDGE_ROUTER_KEY:-}
+      FN_RUNTIME_TOKEN: ${FN_RUNTIME_TOKEN:-}
+      FN_RUNTIME_URLS: http://fn-runtime:9000
+      FN_INGEST_URL: http://platform-api:4000/api/internal/functions/ingest
+    networks:
+      - default
+      - functions
+
+  fn-egress:
+    build:
+      context: apps/fn-router
+    profiles: ["functions"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      FN_ROLE: egress
+      FN_EGRESS_KEY: ${EDGE_EGRESS_KEY:-}
+    networks:
+      - default
+      - functions
 
   # Least-privilege Docker Engine API for platform-api (the only other member
   # of the internal-only docker-api network). Same allow-list as
@@ -523,6 +591,9 @@ volumes:
   pgbouncer_config:
 
 networks:
+  # Functions runtime <-> router and egress proxy only (profile "functions"); no route out of the host.
+  functions:
+    internal: true
   # platform-api <-> docker-proxy only; `internal` = no route out of the host.
   docker-api:
     internal: true

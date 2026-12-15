@@ -134,6 +134,31 @@ final class FunctionsTests: XCTestCase {
         XCTAssertTrue(FnProtocol.requests.isEmpty)
     }
 
+    func testMethodsAndHeadersThatCouldSplitTheRequestAreRejectedBeforeAnyRequest() async throws {
+        let c = try fnClient(ok())
+        for bad in ["POST\r\nX-Evil: 1", "GET /x", "", "PO ST", "DELETE\n", "GE\u{0}T"] {
+            do {
+                _ = try await c.functions.invoke("f", method: bad)
+                XCTFail("expected method \(bad.debugDescription) to be rejected")
+            } catch let e as BasefyioError {
+                XCTAssertTrue(e.message.contains("invalid method"), bad)
+            }
+        }
+        for (name, value) in [("X-A", "1\r\nX-Evil: 2"), ("X-B", "line\nbreak"), ("X-C", "nul\u{0}"), ("Bad Name", "v"), ("X-D\r\n", "v"), ("", "v")] {
+            do {
+                _ = try await c.functions.invoke("f", headers: [name: value])
+                XCTFail("expected header \(name.debugDescription) to be rejected")
+            } catch let e as BasefyioError {
+                XCTAssertTrue(e.message.contains("invalid"), name)
+            }
+        }
+        XCTAssertTrue(FnProtocol.requests.isEmpty)
+        // Ordinary headers and lower-case methods still go out.
+        _ = try await c.functions.invoke("f", method: "patch", headers: ["X-Trace": "a b; c=d"])
+        XCTAssertEqual(sent().httpMethod, "PATCH")
+        XCTAssertEqual(sent().value(forHTTPHeaderField: "X-Trace"), "a b; c=d")
+    }
+
     func testServerSlugRuleIsNotCheckedByTheClient() async throws {
         let c = try fnClient(ok())
         _ = try await c.functions.invoke("UPPER_Case")

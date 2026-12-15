@@ -1,0 +1,88 @@
+# The router: verifies the api's signed requests and runs the kubernetes driver (one gVisor pod per project,
+# one pod per build, in fn-sandboxes).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fn-router
+  namespace: fn-system
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: fn-router }
+  template:
+    metadata:
+      labels: { app: fn-router }
+    spec:
+      serviceAccountName: fn-router
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: router
+          image: basefyio-fn-router
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: FN_ROLE, value: router }
+            - { name: FN_DRIVER, value: kubernetes }
+            - { name: FN_ROUTER_KEY, valueFrom: { secretKeyRef: { name: fn-keys, key: router-key } } }
+            - { name: FN_RUNTIME_TOKEN, valueFrom: { secretKeyRef: { name: fn-keys, key: runtime-token } } }
+            - { name: FN_INGEST_URL, value: http://api.basefyio-app.svc:4000/api/internal/functions/ingest }
+            - { name: FN_K8S_NAMESPACE, value: fn-sandboxes }
+            # Pinned by digest (the router refuses a tag); a new digest recycles idle sandboxes on the next sweep.
+            - { name: FN_K8S_IMAGE, value: "ghcr.io/talyaglobal/basefyio-fn-runtime@sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+            - { name: FN_K8S_RUNTIME_CLASS, value: gvisor-fn }
+            - { name: FN_K8S_LOG_SINK_URL, value: http://fn-router.fn-system.svc:8080/v1/ingest }
+            # Pods have no DNS (N2): the names they must reach are pinned in their /etc/hosts.
+            - { name: FN_K8S_PIN_HOSTS, value: "fn-egress.fn-system.svc,fn-router.fn-system.svc" }
+            # The router evicts idle sandboxes before the namespace quota refuses one (N4): MAX_PODS sandboxes plus
+            # FN_K8S_MAX_BUILDS build pods fit sandboxes.yaml (checked by apps/fn-router/test/manifests.test.ts).
+            - { name: FN_K8S_MAX_PODS, value: "30" }
+            - { name: FN_K8S_MAX_BUILDS, value: "10" }
+            # A team holds at most this many sandboxes; past it its own idle ones make room (N4).
+            - { name: FN_K8S_MAX_PODS_PER_TEAM, value: "5" }
+            - { name: FN_K8S_IDLE_MS, value: "600000" }
+            - { name: FN_K8S_EVICT_IDLE_MS, value: "60000" }
+            - { name: FN_K8S_SANDBOX_CPU, value: "1" }
+            - { name: FN_K8S_SANDBOX_CPU_REQUEST, value: 250m }
+            - { name: FN_K8S_SANDBOX_MEMORY, value: 1Gi }
+            - { name: FN_K8S_SANDBOX_MEMORY_REQUEST, value: 256Mi }
+            - { name: FN_K8S_SANDBOX_SCRATCH, value: 1Gi }
+            - { name: FN_K8S_BUILD_CPU, value: "1" }
+            - { name: FN_K8S_BUILD_CPU_REQUEST, value: 500m }
+            - { name: FN_K8S_BUILD_MEMORY, value: 1Gi }
+            - { name: FN_K8S_BUILD_MEMORY_REQUEST, value: 512Mi }
+            - { name: FN_K8S_BUILD_SCRATCH, value: 2Gi }
+            # Passed to every sandbox as FN_DENY_NET: function processes never dial cluster ranges, next to the
+            # NetworkPolicy. The supervisor splits a range around the egress proxy's pinned address (N3).
+            - { name: FN_POD_FN_DENY_NET, value: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,169.254.0.0/16" }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          readinessProbe: { httpGet: { path: /healthz, port: 8080 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: 8080 }, periodSeconds: 10, failureThreshold: 6 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fn-router
+  namespace: fn-system
+spec:
+  selector: { app: fn-router }
+  ports: [{ name: http, port: 8080, targetPort: 8080 }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fn-router
+  namespace: fn-system
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: fn-router }

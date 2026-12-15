@@ -1,0 +1,34 @@
+# Caps of the sandbox namespace as a whole. The router's own cap (FN_K8S_MAX_PODS) evicts idle sandboxes first, and
+# a pod the quota still refuses makes the router evict one and retry. Sized for 30 sandboxes (250m/256Mi requests,
+# 1 CPU/1Gi limits, 1Gi scratch) plus 10 build pods (500m/512Mi, 1/1Gi, 2Gi), each with the RuntimeClass overhead
+# (50m/64Mi); apps/fn-router/test/manifests.test.ts checks the arithmetic. Size the node pool to the requests.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: fn-sandboxes
+  namespace: fn-sandboxes
+spec:
+  hard:
+    pods: "40"
+    requests.cpu: "15"
+    requests.memory: 15Gi
+    limits.cpu: "42"
+    limits.memory: 43Gi
+    requests.ephemeral-storage: 50Gi
+    limits.ephemeral-storage: 100Gi
+    services: "0"
+    secrets: "0"
+    configmaps: "1" # kube-root-ca.crt
+    persistentvolumeclaims: "0"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: fn-sandboxes
+  namespace: fn-sandboxes
+spec:
+  limits:
+    - type: Container
+      default: { cpu: "1", memory: 1Gi, ephemeral-storage: 2Gi }
+      defaultRequest: { cpu: 250m, memory: 512Mi, ephemeral-storage: 1Gi }
+      max: { cpu: "2", memory: 2Gi, ephemeral-storage: 4Gi }
