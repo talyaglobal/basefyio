@@ -365,10 +365,11 @@ describe('Keycloak call sites against a stalled Keycloak', () => {
         prisma as any, {} as any, {} as any, {} as any,
         new HttpService(axios.create()), config() as any, {} as any, {} as any, {} as any,
       );
-      const slow = await Promise.all(Array.from({ length: 20 }, () => sdk.refresh('slow', 'r').catch((e) => e)));
+      const slow = await Promise.all(Array.from({ length: 60 }, () => sdk.refresh('slow', 'r').catch((e) => e)));
       expect(slow.every((e) => isKeycloakUnavailable(e))).toBe(true);
       expect(keycloakBreaker('auth', 'realm-slow').state).toBe('open');
-      expect(kc.maxActive).toBeLessThanOrEqual(16);
+      // The per-realm cap (KEYCLOAK_BREAKER_MAX_INFLIGHT, 48).
+      expect(kc.maxActive).toBeLessThanOrEqual(48);
 
       const { value, ms } = await elapsed(sdk.refresh('fast', 'r'));
       expect(value).toMatchObject({ refreshToken: 'r2' });

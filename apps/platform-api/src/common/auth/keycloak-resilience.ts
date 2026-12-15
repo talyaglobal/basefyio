@@ -123,7 +123,7 @@ export interface KeycloakResilienceSettings {
   maxInFlightMaster: number;
   /** Concurrent calls per class over all project realms together. */
   maxInFlightTotal: number;
-  /** Distinct realms whose timeouts within the window open the global breaker. */
+  /** Failing realms (2+ failures in the window, or an opened circuit) that open the global breaker. */
   globalRealms: number;
   /** Most per-realm breakers kept. */
   maxRealms: number;
@@ -140,14 +140,14 @@ export function keycloakResilienceSettings(): KeycloakResilienceSettings {
       jwks: envInt('KEYCLOAK_TIMEOUT_JWKS_MS', 5_000, 50),
     },
     longAdminTimeoutMs: envInt('KEYCLOAK_TIMEOUT_LONG_ADMIN_MS', 60_000, 50),
-    signInDeadlineMs: envInt('KEYCLOAK_SIGNIN_DEADLINE_MS', 12_000, 50),
-    optionalLookupMs: envInt('KEYCLOAK_TIMEOUT_OPTIONAL_MS', 3_000, 50),
+    signInDeadlineMs: envInt('KEYCLOAK_SIGNIN_DEADLINE_MS', 15_000, 50),
+    optionalLookupMs: envInt('KEYCLOAK_TIMEOUT_OPTIONAL_MS', 5_000, 50),
     failures: envInt('KEYCLOAK_BREAKER_FAILURES', 5, 1),
     windowMs: envInt('KEYCLOAK_BREAKER_WINDOW_MS', 30_000, 100),
     cooldownMs: envInt('KEYCLOAK_BREAKER_COOLDOWN_MS', 15_000, 100),
-    maxInFlight: envInt('KEYCLOAK_BREAKER_MAX_INFLIGHT', 16, 1),
+    maxInFlight: envInt('KEYCLOAK_BREAKER_MAX_INFLIGHT', 48, 1),
     maxInFlightMaster: envInt('KEYCLOAK_BREAKER_MAX_INFLIGHT_MASTER', 64, 1),
-    maxInFlightTotal: envInt('KEYCLOAK_BREAKER_MAX_INFLIGHT_TOTAL', 96, 1),
+    maxInFlightTotal: envInt('KEYCLOAK_BREAKER_MAX_INFLIGHT_TOTAL', 128, 1),
     globalRealms: envInt('KEYCLOAK_BREAKER_GLOBAL_REALMS', 3, 2),
     maxRealms: envInt('KEYCLOAK_BREAKER_MAX_REALMS', 2_000, 10),
     jwksStaleMaxMs: envInt('KEYCLOAK_JWKS_STALE_MAX_MS', 60 * 60 * 1000, 0),
@@ -350,16 +350,22 @@ export class CircuitBreaker {
 
 type GlobalOutcome = 'success' | 'connection' | 'realm_failure' | 'neutral';
 
+/** Bound on the realms the global breaker remembers (entries also expire with the window). */
+const REALM_FAILURE_ENTRIES_MAX = 4_096;
+
 /**
- * Opens on connection-level failures, or on realm failures (timeouts, 502-504) from at least
- * `globalRealms` distinct realms within the window. Gates project realms only.
+ * Opens on connection-level failures, or when at least `globalRealms` distinct realms are failing
+ * within the window. A realm is failing when it had at least 2 failures (full timeouts, 502-504)
+ * in the window or its own circuit opened in it; a single slow request per realm is not enough.
+ * Gates project realms only.
  */
 export class GlobalBreaker {
   private stateValue: BreakerState = 'closed';
   private openedAt = 0;
   private probeInFlight = false;
   private connectionFailures: number[] = [];
-  private realmFailures = new Map<string, number>();
+  /** Per realm, most recently updated last: failure times and when its own circuit last opened. */
+  private realmFailures = new Map<string, { times: number[]; openedAt: number }>();
   readonly target = 'keycloak-global';
 
   constructor(
@@ -397,7 +403,7 @@ export class GlobalBreaker {
     return { probe: true };
   }
 
-  report(ticket: { probe: boolean }, outcome: GlobalOutcome, realm: string): void {
+  report(ticket: { probe: boolean }, outcome: GlobalOutcome, realm: string, realmCircuitOpen = false): void {
     const now = this.now();
     if (ticket.probe) {
       this.probeInFlight = false;
@@ -412,14 +418,31 @@ export class GlobalBreaker {
       while (this.connectionFailures.length && this.connectionFailures[0] <= since) this.connectionFailures.shift();
       if (this.connectionFailures.length >= this.opts.failures) this.open(now);
     } else if (outcome === 'realm_failure') {
+      const entry = this.realmFailures.get(realm) ?? { times: [], openedAt: 0 };
       this.realmFailures.delete(realm);
-      this.realmFailures.set(realm, now);
-      for (const [r, at] of this.realmFailures) {
-        if (at > since) break; // insertion order = time order
+      entry.times.push(now);
+      if (realmCircuitOpen) entry.openedAt = now;
+      this.realmFailures.set(realm, entry);
+      for (const [r, e] of this.realmFailures) {
+        if (Math.max(e.times[e.times.length - 1] ?? 0, e.openedAt) > since) break; // insertion order = update order
         this.realmFailures.delete(r);
       }
-      if (this.realmFailures.size >= this.opts.globalRealms) this.open(now);
+      while (this.realmFailures.size > REALM_FAILURE_ENTRIES_MAX) {
+        this.realmFailures.delete(this.realmFailures.keys().next().value as string);
+      }
+      if (this.failingRealms(now) >= this.opts.globalRealms) this.open(now);
     }
+  }
+
+  /** Realms with 2+ failures in the window or a circuit that opened in it. */
+  private failingRealms(now: number): number {
+    const since = now - this.opts.windowMs;
+    let n = 0;
+    for (const e of this.realmFailures.values()) {
+      while (e.times.length && e.times[0] <= since) e.times.shift();
+      if (e.times.length >= 2 || e.openedAt > since) n++;
+    }
+    return n;
   }
 
   private open(now: number): void {
@@ -437,7 +460,7 @@ export class GlobalBreaker {
     const from = this.stateValue;
     if (from === to) return;
     this.stateValue = to;
-    const line = `Keycloak circuit "${this.target}" ${from} -> ${to} (connection failures: ${this.connectionFailures.length}, realms failing: ${this.realmFailures.size})`;
+    const line = `Keycloak circuit "${this.target}" ${from} -> ${to} (connection failures: ${this.connectionFailures.length}, realms failing: ${this.failingRealms(this.now())})`;
     if (to === 'open') logger.warn(line);
     else logger.log(line);
     if (to === 'open') {
@@ -591,13 +614,24 @@ export function currentKeycloakSignal(): AbortSignal | undefined {
 export interface KeycloakCallOptions {
   /** Replaces the class timeout for every Keycloak call inside. */
   timeoutMs?: number;
-  /** Calls inside run even while their circuit is open (still timed). For rollbacks. */
+  /**
+   * The FIRST Keycloak call started inside runs even while its circuit is open (still timed). For
+   * a rollback: it applies to that single call only, never to later calls in the scope nor to
+   * calls started from within it.
+   */
   ignoreOpenCircuit?: boolean;
   /** Epoch ms after which no further Keycloak call starts and running ones are cut. */
   deadline?: number;
 }
 
-const optionsContext = new AsyncLocalStorage<KeycloakCallOptions>();
+interface OptionsScope {
+  timeoutMs?: number;
+  deadline?: number;
+  /** One-shot: taken by the first guarded call that sees it. */
+  ignoreOpenOnce?: { taken: boolean };
+}
+
+const optionsContext = new AsyncLocalStorage<OptionsScope>();
 
 /** Run `fn` with these options applied to every Keycloak call it makes (nested: deadlines tighten). */
 export function withKeycloakCallOptions<T>(opts: KeycloakCallOptions, fn: () => Promise<T>): Promise<T> {
@@ -606,9 +640,9 @@ export function withKeycloakCallOptions<T>(opts: KeycloakCallOptions, fn: () => 
     parent.deadline !== undefined && opts.deadline !== undefined
       ? Math.min(parent.deadline, opts.deadline)
       : (opts.deadline ?? parent.deadline);
-  const merged: KeycloakCallOptions = {
+  const merged: OptionsScope = {
     timeoutMs: opts.timeoutMs ?? parent.timeoutMs,
-    ignoreOpenCircuit: !!(opts.ignoreOpenCircuit || parent.ignoreOpenCircuit),
+    ignoreOpenOnce: opts.ignoreOpenCircuit ? { taken: false } : parent.ignoreOpenOnce,
     deadline,
   };
   return optionsContext.run(merged, fn);
@@ -664,21 +698,28 @@ export async function guardedKeycloakCall<T>(
   const realm = normalizeRealm(opts.realm);
   const isMaster = realm === MASTER_REALM;
   const target = `keycloak-${cls}`;
-  const ignoreOpen = !!ctx.ignoreOpenCircuit;
+  const once = ctx.ignoreOpenOnce;
+  const ignoreOpen = !!once && !once.taken;
+  if (once) once.taken = true;
 
-  let timeoutMs = opts.timeoutMs ?? ctx.timeoutMs ?? s.timeoutMs[cls];
+  const classTimeoutMs = s.timeoutMs[cls];
+  let timeoutMs = opts.timeoutMs ?? ctx.timeoutMs ?? classTimeoutMs;
   if (ctx.deadline !== undefined) {
     const left = ctx.deadline - Date.now();
     if (left <= 0) throw new KeycloakUnavailableError(target, 'timeout', 5, realm);
     timeoutMs = Math.min(timeoutMs, left);
   }
+  // Only a call that waited the class's full timeout says Keycloak is slow. One cut shorter (an
+  // optional lookup's short limit, the end of a sign-in deadline) is not counted by any breaker.
+  const fullTimeout = timeoutMs >= classTimeoutMs;
 
   // Admission: global breaker (project realms only), the realm's breaker, the class-wide cap.
   const global = s.enabled && !isMaster ? globalKeycloakBreaker() : null;
   const ticket = global ? global.admit(realm, ignoreOpen) : { probe: false };
+  const breaker = keycloakBreaker(cls, realm);
   let permit: BreakerPermit;
   try {
-    permit = keycloakBreaker(cls, realm).acquire({ ignoreOpen });
+    permit = breaker.acquire({ ignoreOpen });
   } catch (err) {
     if (global) global.report(ticket, 'neutral', realm);
     throw err;
@@ -712,13 +753,17 @@ export async function guardedKeycloakCall<T>(
     timer.unref?.();
   });
 
-  const work = callContext.run({ signal: controller.signal }, () => {
-    try {
-      return Promise.resolve(fn(controller.signal));
-    } catch (err) {
-      return Promise.reject(err);
-    }
-  });
+  // Calls started from within `fn` keep the timeout and deadline but never the one-shot ignore.
+  const inner: OptionsScope = { timeoutMs: ctx.timeoutMs, deadline: ctx.deadline };
+  const work = optionsContext.run(inner, () =>
+    callContext.run({ signal: controller.signal }, () => {
+      try {
+        return Promise.resolve(fn(controller.signal));
+      } catch (err) {
+        return Promise.reject(err);
+      }
+    }),
+  );
   // The loser of the race must not surface as an unhandled rejection.
   work.catch(() => undefined);
 
@@ -726,7 +771,7 @@ export async function guardedKeycloakCall<T>(
     if (outcome === 'failure') permit.failure();
     else if (outcome === 'success') permit.success();
     else permit.neutral();
-    if (global) global.report(ticket, globalOutcome, realm);
+    if (global) global.report(ticket, globalOutcome, realm, breaker.state === 'open');
   };
 
   try {
@@ -735,7 +780,8 @@ export async function guardedKeycloakCall<T>(
     return result;
   } catch (err) {
     if (timedOut) {
-      settle('failure', 'realm_failure');
+      if (fullTimeout) settle('failure', 'realm_failure');
+      else settle('neutral', 'neutral');
       emit({ kind: 'timeout', cls, target, realm });
       throw err instanceof KeycloakUnavailableError ? err : new KeycloakUnavailableError(target, 'timeout', 5, realm);
     }

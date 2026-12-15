@@ -2,7 +2,14 @@ import { Logger } from '@nestjs/common';
 import { AllExceptionsFilter } from '../filters/all-exceptions.filter';
 import { GoTrueExceptionFilter } from '../../modules/projects/supabase-auth-compat.filter';
 import { KeycloakAdminService } from '../../modules/auth/keycloak-admin.service';
-import { KEYCLOAK_UNAVAILABLE_CODE, KeycloakUnavailableError } from './keycloak-resilience';
+import {
+  KEYCLOAK_UNAVAILABLE_CODE,
+  KeycloakUnavailableError,
+  guardKeycloakAdminClient,
+  guardedKeycloakCall,
+  keycloakBreaker,
+  resetKeycloakResilienceForTests,
+} from './keycloak-resilience';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { ApiKeyGuard } from '../guards/api-key.guard';
 import * as jwt from 'jsonwebtoken';
@@ -146,6 +153,32 @@ describe('KeycloakAdminService decisions and start-up with an unavailable Keyclo
       users: { findOne: async () => Promise.reject(new KeycloakUnavailableError('keycloak-admin', 'circuit_open', 5, 'master')) },
     });
     await expect(down.getPlatformUserById('u1')).rejects.toBeInstanceOf(KeycloakUnavailableError);
+  });
+
+  it('deleteRealm passes an open circuit for the delete only: not for ensureAuth, not for calls started inside it', async () => {
+    resetKeycloakResilienceForTests();
+    try {
+      for (let i = 0; i < 5; i++) keycloakBreaker('admin', 'p-gone').acquire().failure();
+      expect(keycloakBreaker('admin', 'p-gone').state).toBe('open');
+      const seen: string[] = [];
+      const probe = (label: string) =>
+        guardedKeycloakCall('admin', async () => 'answered', { realm: 'p-gone' }).then(
+          (v) => seen.push(`${label}:${v}`),
+          (e) => seen.push(`${label}:${e?.reason ?? e}`),
+        );
+      const del = jest.fn(async () => {
+        await probe('inside');
+      });
+      const svc = withClient(guardKeycloakAdminClient({ realms: { del } }));
+      (svc as any).ensureAuth = async () => {
+        await probe('ensureAuth');
+      };
+      await expect(svc.deleteRealm('p-gone')).resolves.toBeUndefined();
+      expect(del).toHaveBeenCalledTimes(1);
+      expect(seen).toEqual(['ensureAuth:circuit_open', 'inside:circuit_open']);
+    } finally {
+      resetKeycloakResilienceForTests();
+    }
   });
 
   it('start-up does not wait for Keycloak: onModuleInit returns at once and retries in the background', async () => {

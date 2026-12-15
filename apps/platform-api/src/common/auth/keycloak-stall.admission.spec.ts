@@ -216,9 +216,9 @@ describe('API under a Keycloak stall (admission gate enforced)', () => {
 
     expect(restStatuses.every((s) => s === 200)).toBe(true);
     expect(restMax).toBeLessThan(1_000);
-    // The per-realm cap (16): one project's sign-ins cannot hold more than that.
-    expect(kcMaxActive).toBeLessThanOrEqual(16);
-    expect(gateDuringStorm.inflight).toBeLessThanOrEqual(16);
+    // The per-realm cap (48): one project's sign-ins cannot hold more than that.
+    expect(kcMaxActive).toBeLessThanOrEqual(48);
+    expect(gateDuringStorm.inflight).toBeLessThanOrEqual(48);
     expect(authByStatus[503]).toBe(300);
     const sample = authResults.find((r) => r.status === 503)!;
     expect(sample.body).toMatchObject({ statusCode: 503, code: KEYCLOAK_UNAVAILABLE_CODE });

@@ -31,6 +31,8 @@ const ENV_KEYS = [
   'KEYCLOAK_BREAKER_MAX_INFLIGHT_TOTAL',
   'KEYCLOAK_BREAKER_MAX_REALMS',
   'KEYCLOAK_TIMEOUT_LONG_ADMIN_MS',
+  'KEYCLOAK_TIMEOUT_OPTIONAL_MS',
+  'KEYCLOAK_BREAKER_FAILURES',
 ];
 
 const never = () => new Promise<never>(() => undefined);
@@ -65,7 +67,7 @@ describe('keycloak-resilience: realms, global breaker, deadlines', () => {
     return Promise.all(calls);
   }
 
-  /** One hanging call on each realm, all at the same time. */
+  /** One hanging call per entry (a realm listed twice gets two), all at the same time. */
   async function timeoutsAcross(realms: string[]) {
     const calls = realms.map((realm) => guardedKeycloakCall('auth', never, { realm }).catch((e) => e));
     await jest.advanceTimersByTimeAsync(8_000);
@@ -108,8 +110,13 @@ describe('keycloak-resilience: realms, global breaker, deadlines', () => {
   });
 
   describe('global breaker', () => {
-    it('timeouts on 3 distinct realms open it: every project realm fails fast, master does not', async () => {
+    it('one timeout on each of 3 realms does not open it', async () => {
       await timeoutsAcross(['r1', 'r2', 'r3']);
+      expect(globalKeycloakBreaker().state).toBe('closed');
+    });
+
+    it('2 timeouts on each of 3 realms open it: every project realm fails fast, master does not', async () => {
+      await timeoutsAcross(['r1', 'r1', 'r2', 'r2', 'r3', 'r3']);
       expect(globalKeycloakBreaker().state).toBe('open');
       // None of the realms reached its own threshold.
       expect(keycloakBreaker('auth', 'r1').state).toBe('closed');
@@ -127,13 +134,23 @@ describe('keycloak-resilience: realms, global breaker, deadlines', () => {
       expect(globalKeycloakBreaker().state).toBe('closed');
     });
 
+    it('3 realms whose own circuits opened open it', async () => {
+      process.env.KEYCLOAK_BREAKER_FAILURES = '1';
+      await timeoutsAcross(['r1', 'r2']);
+      expect(globalKeycloakBreaker().state).toBe('closed');
+      await timeoutsAcross(['r3']);
+      expect(keycloakBreaker('auth', 'r3').state).toBe('open');
+      expect(globalKeycloakBreaker().state).toBe('open');
+    });
+
     it('connection failures open it whatever the realm count', async () => {
       for (let i = 0; i < 5; i++) await guardedKeycloakCall('auth', refused, { realm: 'only-one' }).catch(() => undefined);
       expect(globalKeycloakBreaker().state).toBe('open');
     });
 
     it('half-open after the cool-down; a successful probe closes it', async () => {
-      await timeoutsAcross(['r1', 'r2', 'r3']);
+      await timeoutsAcross(['r1', 'r1', 'r2', 'r2', 'r3', 'r3']);
+      expect(globalKeycloakBreaker().state).toBe('open');
       await jest.advanceTimersByTimeAsync(15_000);
       await expect(guardedKeycloakCall('auth', async () => 'ok', { realm: 'r4' })).resolves.toBe('ok');
       expect(globalKeycloakBreaker().state).toBe('closed');
@@ -227,6 +244,41 @@ describe('keycloak-resilience: realms, global breaker, deadlines', () => {
       expect(del).toHaveBeenCalledTimes(1);
     });
 
+    it('ignoreOpenCircuit covers the first call only: later calls in the scope and calls started inside it are refused', async () => {
+      for (let i = 0; i < 5; i++) {
+        await guardedKeycloakCall('admin', refused, { realm: 'gone' }).catch(() => undefined);
+      }
+      const nested = jest.fn(async () => 'nested');
+      const later = jest.fn(async () => 'later');
+      const del = jest.fn(async () => guardedKeycloakCall('admin', nested, { realm: 'gone' }).catch((e) => e));
+      const { inner, second } = await withLongKeycloakTimeout(
+        async () => {
+          const inner = await guardedKeycloakCall('admin', del, { realm: 'gone' });
+          const second = await guardedKeycloakCall('admin', later, { realm: 'gone' }).catch((e) => e);
+          return { inner, second };
+        },
+        { ignoreOpenCircuit: true },
+      );
+      expect(del).toHaveBeenCalledTimes(1);
+      expect(inner.reason).toBe('circuit_open');
+      expect(nested).not.toHaveBeenCalled();
+      expect(second.reason).toBe('circuit_open');
+      expect(later).not.toHaveBeenCalled();
+      // Nor after the scope.
+      expect((await guardedKeycloakCall('admin', later, { realm: 'gone' }).catch((e) => e)).reason).toBe('circuit_open');
+    });
+
+    it('a deadline that has passed refuses to start a call', async () => {
+      const fn = jest.fn(async () => 'x');
+      const p = withKeycloakDeadline(async () => {
+        await new Promise((r) => setTimeout(r, 1_000));
+        return guardedKeycloakCall('auth', fn, { realm: 'r' });
+      }, 500).catch((e) => e);
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect((await p).reason).toBe('timeout');
+      expect(fn).not.toHaveBeenCalled();
+    });
+
     it('a deadline bounds a chain of calls in total and refuses to start one past it', async () => {
       const started: number[] = [];
       const chain = withKeycloakDeadline(async () => {
@@ -245,6 +297,40 @@ describe('keycloak-resilience: realms, global breaker, deadlines', () => {
       const err = await chain;
       expect(err.reason).toBe('timeout');
       expect(started).toHaveLength(3);
+    });
+
+    it('lookups cut by the optional-lookup limit are not breaker failures (master answering in 1.2 s, limit 300 ms)', async () => {
+      process.env.KEYCLOAK_TIMEOUT_OPTIONAL_MS = '300';
+      const slow = () => new Promise<boolean>((r) => setTimeout(() => r(true), 1_200));
+      for (let i = 0; i < 5; i++) {
+        const p = optionalKeycloakLookup('admin', 'master', () => guardedKeycloakCall('admin', slow, { realm: 'master' }), false);
+        await jest.advanceTimersByTimeAsync(300);
+        await expect(p).resolves.toBe(false);
+      }
+      expect(keycloakBreaker('admin', 'master').state).toBe('closed');
+      expect(keycloakBreaker('admin', 'master').idle).toBe(true);
+      // Nor do they feed the global rule from project realms.
+      for (const realm of ['p1', 'p1', 'p2', 'p2', 'p3', 'p3']) {
+        const p = optionalKeycloakLookup('admin', realm, () => guardedKeycloakCall('admin', slow, { realm }), false);
+        await jest.advanceTimersByTimeAsync(300);
+        await p;
+      }
+      expect(globalKeycloakBreaker().state).toBe('closed');
+      await jest.advanceTimersByTimeAsync(1_200);
+    });
+
+    it('sign-in calls cut by the request deadline are not breaker failures (master answering in 0.4 s)', async () => {
+      for (let i = 0; i < 5; i++) {
+        const p = withKeycloakDeadline(
+          () => guardedKeycloakCall('auth', () => new Promise((r) => setTimeout(() => r('t'), 400)), { realm: 'master' }),
+          300,
+        ).catch((e: any) => e);
+        await jest.advanceTimersByTimeAsync(300);
+        expect(((await p) as any).reason).toBe('timeout');
+      }
+      expect(keycloakBreaker('auth', 'master').state).toBe('closed');
+      expect(keycloakBreaker('auth', 'master').idle).toBe(true);
+      await jest.advanceTimersByTimeAsync(400);
     });
 
     it('optionalKeycloakLookup is skipped at once while the circuit is not closed', async () => {

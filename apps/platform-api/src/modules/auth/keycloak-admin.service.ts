@@ -1198,13 +1198,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * must not leave an orphaned realm behind). It still fails when Keycloak does not answer.
    */
   async deleteRealm(realmName: string): Promise<void> {
-    await withLongKeycloakTimeout(
-      async () => {
-        await this.ensureAuth();
-        await this.client.realms.del({ realm: realmName });
-      },
-      { ignoreOpenCircuit: true },
-    );
+    await this.ensureAuth();
+    // Only the delete itself may pass an open circuit (it also undoes a half-created realm).
+    await withLongKeycloakTimeout(() => this.client.realms.del({ realm: realmName }), { ignoreOpenCircuit: true });
     this.logger.log(`Realm "${realmName}" deleted`);
   }
 
