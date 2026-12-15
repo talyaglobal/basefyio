@@ -3,7 +3,8 @@ name: Marketing screenshots
 # Keeps apps/website/public/shots in step with the live dashboard. A dashboard change reaches
 # the website's screenshots within hours: the job captures the demo project again, and when the
 # pictures changed it commits them to `development`, so the next release carries them.
-# Needs the repository secrets SHOTS_EMAIL, SHOTS_PASSWORD and SHOTS_PROJECT (the demo account).
+# Uses the E2E account's repository secrets (E2E_EMAIL, E2E_PASSWORD), which already exist for the
+# Playwright job; the account is named like a person and owns the sample project `todo-app`.
 on:
   schedule:
     - cron: "23 */4 * * *"
@@ -21,14 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.repository == 'talyaglobal/basefyio' }}
     env:
-      SHOTS_EMAIL: ${{ secrets.SHOTS_EMAIL }}
-      SHOTS_PASSWORD: ${{ secrets.SHOTS_PASSWORD }}
-      SHOTS_PROJECT: ${{ secrets.SHOTS_PROJECT }}
+      SHOTS_EMAIL: ${{ secrets.E2E_EMAIL }}
+      SHOTS_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      SHOTS_PROJECT: todo-app
     steps:
       - name: Check the demo account is configured
         id: cfg
         run: |
-          if [ -z "$SHOTS_EMAIL" ] || [ -z "$SHOTS_PROJECT" ]; then echo "configured=false" >> "$GITHUB_OUTPUT"; echo "::notice::SHOTS_* secrets not set; nothing to do"; else echo "configured=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -z "$SHOTS_EMAIL" ] || [ -z "$SHOTS_PASSWORD" ]; then echo "configured=false" >> "$GITHUB_OUTPUT"; echo "::notice::E2E_EMAIL and E2E_PASSWORD secrets not set; nothing to do"; else echo "configured=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.cfg.outputs.configured == 'true'
         with:
