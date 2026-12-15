@@ -80,3 +80,25 @@
 .bf-scope :is(input[type='checkbox'], input[type='radio']) {
   border-color: hsl(var(--faint));
 }
+
+/* Selected cards and chips: a light brand fill with a soft ring, not a dark outline. */
+.bf-scope .border-primary.bg-selected {
+  border-color: hsl(var(--brand-border));
+  background-color: hsl(var(--brand-subtle));
+  box-shadow: var(--shadow-soft-sm);
+  outline: 3px solid hsl(var(--primary) / 0.12);
+  outline-offset: 0;
+}
+
+/* Tinted chips and boxes: the edge is a faint shade of their own text colour, never a hard line. */
+.bf-scope :is(
+  .border-brand-border.bg-brand-subtle,
+  .border-gold-border.bg-gold-subtle,
+  .border-success-border.bg-success-subtle,
+  .border-warning-border.bg-warning-subtle,
+  .border-danger-border.bg-danger-subtle,
+  .border-info-border.bg-info-subtle,
+  .border-neutral-border.bg-neutral-subtle
+) {
+  border-color: color-mix(in srgb, currentColor 16%, transparent);
+}
