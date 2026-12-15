@@ -13,6 +13,8 @@ import { FunctionUsageService } from './function-usage.service';
 import { FunctionInvocationsService, LOG_LINES_PER_PROJECT_PER_DAY } from './function-invocations.service';
 import { FunctionsIngestController } from './functions-gateway.controller';
 import { FunctionsInsightsService } from './functions-insights.service';
+import { FunctionsGatewayService } from './functions-gateway.service';
+import { encryptRequired, resetFieldCryptoKeyCacheForTests } from '../../common/crypto/field-crypto';
 import { fakePrisma, gateDeps } from './edge-functions.fakespec';
 import { sha256Hex, signRequest, verifyRequest, verifyEgressToken } from '../../common/net/fn-wire';
 import { isFunctionInvoke, isJsonBody, rewriteSupabasePaths } from '../../common/middleware/supabase-paths.middleware';
@@ -293,6 +295,13 @@ describe('FunctionsInsightsService', () => {
     const prisma = fakePrisma();
     prisma.edgeFunction.rows.push({ id: 'fn-a', projectId: 'proj-a', slug: 'hello', deletedAt: null });
     prisma.edgeFunctionVersion.rows.push({ id: 'v1', functionId: 'fn-a', projectId: 'proj-a', number: 1, sourceKey: 'proj-a/fn-a/v1.tar.gz', sourceSize: 10 });
+    // jsonb_set on one key of Project.modules, as Postgres does it.
+    prisma.$executeRawUnsafe = jest.fn(async (sql: string, key: string, json: string, id: string) => {
+      expect(sql).toMatch(/^UPDATE "projects" SET "modules" = jsonb_set\(/);
+      const row = prisma.project.rows.find((r: any) => r.id === id);
+      if (row) row.modules = { ...(row.modules ?? {}), [key]: JSON.parse(json) };
+      return row ? 1 : 0;
+    });
     const { config, flags } = gateDeps(closed);
     const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
     const invocations = { list: jest.fn(async () => ({ items: [], nextBefore: null })), get: jest.fn(async () => null), logs: jest.fn(async () => ({ items: [], dropped: 0 })) };
@@ -324,6 +333,10 @@ describe('FunctionsInsightsService', () => {
     expect(await svc.setEgress('proj-a', { hosts: ['api.example.com'] }, 'owner-a')).toEqual({ hosts: ['api.example.com'] });
     expect(prisma.project.rows[0].modules).toMatchObject({ edge_functions: true, [EGRESS_MODULE_KEY]: ['api.example.com'] });
     expect(await svc.egress('proj-a', 'member-a')).toEqual({ hosts: ['api.example.com'] });
+    // F12: a single statement that touches one key; the values travel as parameters.
+    const call = prisma.$executeRawUnsafe.mock.calls.at(-1);
+    expect(call.slice(1)).toEqual([EGRESS_MODULE_KEY, JSON.stringify(['api.example.com']), 'proj-a']);
+    expect(prisma.project.update).not.toHaveBeenCalled();
   });
 
   it('source download is bound to the function of this project', async () => {
@@ -351,5 +364,61 @@ describe('path rewrite and body parsers for function calls', () => {
     }
     expect(isFunctionInvoke({ url: '/api/functions/hello' })).toBe(false);
     expect(isJsonBody({ url: '/api/projects/x/functions', method: 'POST', headers: { 'content-type': 'application/json' } } as any)).toBe(true);
+  });
+});
+
+describe('security review 2026-12-15', () => {
+  function gateway(rows: Array<{ name: string; valueEnc: string }>, cfg: Record<string, unknown> = {}) {
+    const prisma = { projectFunctionSecret: { findMany: jest.fn(async () => rows) } };
+    const config = { get: (k: string) => ({ publicApiUrl: 'https://api.example.test', 'edgeFunctions.egressKey': EGRESS_TEST_KEY, 'edgeFunctions.egressProxyUrl': 'http://egress:3128', ...cfg })[k] };
+    return new FunctionsGatewayService(prisma as any, config as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+  }
+
+  it('F2: a stored secret with a loader or runtime name never reaches the environment', async () => {
+    process.env.DB_CRED_ENC_KEY = Buffer.alloc(32, 3).toString('base64');
+    resetFieldCryptoKeyCacheForTests();
+    const rows = ['LD_PRELOAD', 'GCONV_PATH', 'NODE_OPTIONS', 'HTTPS_PROXY', 'HOME', 'API_TOKEN'].map((name) => ({ name, valueEnc: encryptRequired('/tmp/x.so') }));
+    const env = await gateway(rows).buildEnv('proj-a', 'hello', { id: 'proj-a', anonKey: 'a', serviceKey: 's', supabaseCompat: false, modules: {} } as any, rows, ['*']);
+    expect(env.API_TOKEN).toBe('/tmp/x.so');
+    for (const k of ['LD_PRELOAD', 'GCONV_PATH', 'NODE_OPTIONS', 'HOME']) expect(env[k]).toBeUndefined();
+    // The proxy variables are the platform's own, never the secret's value.
+    expect(env.HTTPS_PROXY).toMatch(/^http:\/\/proj-a:/);
+  });
+
+  it('F9: the egress grant in a function environment expires within a day and a half and renews with the digest', async () => {
+    const svc = gateway([]);
+    const env = await svc.buildEnv('proj-a', 'hello', { id: 'proj-a', anonKey: 'a', serviceKey: 's', supabaseCompat: false, modules: {} } as any, [], ['*']);
+    const grant = verifyEgressToken(EGRESS_TEST_KEY, decodeURIComponent(new URL(env.HTTPS_PROXY).password));
+    expect(grant?.x).toBeGreaterThan(Date.now() / 1000 + 12 * 3600 - 5);
+    expect(grant!.x!).toBeLessThanOrEqual(Date.now() / 1000 + 36 * 3600);
+    const p = { id: 'proj-a', anonKey: 'a', serviceKey: 's', supabaseCompat: false, modules: {} } as any;
+    const now = Date.now();
+    const spy = jest.spyOn(Date, 'now');
+    spy.mockReturnValue(now);
+    const d1 = svc.envDigest('v1', p, [], ['*'], PLAN_FUNCTION_LIMITS.pro);
+    spy.mockReturnValue(now + 13 * 3_600_000);
+    const d2 = svc.envDigest('v1', p, [], ['*'], PLAN_FUNCTION_LIMITS.pro);
+    spy.mockRestore();
+    expect(d2).not.toBe(d1);
+  });
+
+  it('F11: every x-bf-* header is covered by the router signature', () => {
+    const control = { 'x-bf-project': 'p1', 'x-bf-wall-clock-ms': '1000', 'content-type': 'application/json' };
+    const signed = { ...control, ...signRequest(KEY, 'POST', '/v1/build', 'UNSIGNED-PAYLOAD', Date.now(), control) };
+    expect(verifyRequest(KEY, 'POST', '/v1/build', signed).ok).toBe(true);
+    // A changed or added control header breaks it; other headers do not matter.
+    expect(verifyRequest(KEY, 'POST', '/v1/build', { ...signed, 'x-bf-project': 'p2' }).ok).toBe(false);
+    expect(verifyRequest(KEY, 'POST', '/v1/build', { ...signed, 'x-bf-build-proxy': 'http://evil' }).ok).toBe(false);
+    expect(verifyRequest(KEY, 'POST', '/v1/build', { ...signed, 'X-BF-Wall-Clock-Ms': '999999' } as any).ok).toBe(false);
+    expect(verifyRequest(KEY, 'POST', '/v1/build', { ...signed, 'content-type': 'text/plain' }).ok).toBe(true);
+  });
+
+  it('F11: the router driver signs the headers it sends', async () => {
+    const seen: any[] = [];
+    const rt = new RouterFunctionRuntime({ url: 'http://router', key: KEY, fetchImpl: (async (_u: string, init: any) => (seen.push(init), new Response('ok'))) as any });
+    await rt.invoke({ projectId: 'p1', slug: 's', subpath: '', search: '', method: 'GET', headers: { 'x-bf-version-id': 'v1', 'x-bf-env-digest': 'd' }, body: null, wallClockMs: 1234 } as any);
+    const h = seen[0].headers;
+    expect(verifyRequest(KEY, 'GET', '/v1/invoke/p1/s', h).ok).toBe(true);
+    expect(verifyRequest(KEY, 'GET', '/v1/invoke/p1/s', { ...h, 'x-bf-wall-clock-ms': '400000' }).ok).toBe(false);
   });
 });

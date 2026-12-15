@@ -12,7 +12,7 @@ import { mintEgressToken, sha256Hex } from '../../common/net/fn-wire';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
 import { FunctionLimits, FunctionLimitsService } from './function-limits';
-import { FUNCTIONS_BUCKET, FUNCTION_SLUG_RE } from './edge-functions.constants';
+import { FUNCTIONS_BUCKET, FUNCTION_SLUG_RE, isAllowedSecretName } from './edge-functions.constants';
 import { FunctionUsageService } from './function-usage.service';
 import { FunctionInvocationsService, InvocationStatus } from './function-invocations.service';
 import { egressAllowList } from './function-egress';
@@ -59,6 +59,10 @@ const DROP_INBOUND = new Set([
 /** Response headers never passed back from a function. */
 const DROP_OUTBOUND = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'content-length', 'x-bf-relay-error', 'x-relay-error', 'sb-error-code']);
 /** Media types a browser would render as a page or run as script on our origin. */
+/** Response headers a function may not send on the shared API origin (they act on the whole origin). */
+const SHARED_ORIGIN_DROP = new Set(['clear-site-data', 'refresh', 'link', 'service-worker-allowed', 'content-security-policy-report-only', 'reporting-endpoints', 'report-to', 'nel', 'origin-agent-cluster', 'access-control-allow-credentials']);
+/** Egress grants of running functions are valid for one window plus one, and renewed through the environment digest. */
+const EGRESS_GRANT_WINDOW_MS = 12 * 3_600_000;
 const ACTIVE_CONTENT = /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|text\/xml|application\/xml|text\/javascript|application\/javascript|application\/x-javascript|text\/xsl)\b/i;
 
 interface FunctionRow {
@@ -77,7 +81,6 @@ interface ProjectRow {
   modules: unknown;
 }
 
-const RESERVED_ENV = /^(BASEFYIO_|BF_|SUPABASE_|DENO_)/;
 
 /**
  * The invocation gateway: `ALL /api/functions/v1/<slug>[/sub]` (plan 3.4, client contract v1).
@@ -95,6 +98,9 @@ const RESERVED_ENV = /^(BASEFYIO_|BF_|SUPABASE_|DENO_)/;
 export class FunctionsGatewayService {
   private readonly logger = new Logger(FunctionsGatewayService.name);
   private readonly gate: ConcurrencyGate;
+  private readonly maxInflight: number;
+  /** Calls in flight per project on this API process (F7: one project cannot take the whole pool). */
+  private readonly inflight = new Map<string, number>();
   private readonly projectCache = new Map<string, { at: number; project: ProjectRow; secrets: Array<{ name: string; digest: string }> }>();
 
   constructor(
@@ -109,7 +115,8 @@ export class FunctionsGatewayService {
     @Optional() private readonly invocations?: FunctionInvocationsService,
     @Optional() private readonly customDomains?: CustomDomainsService,
   ) {
-    this.gate = new ConcurrencyGate({ maxInflight: Math.max(1, this.config.get<number>('edgeFunctions.gatewayMaxInflight') ?? 200), maxWaiting: 100, maxWaitMs: 2000 });
+    this.maxInflight = Math.max(1, this.config.get<number>('edgeFunctions.gatewayMaxInflight') ?? 200);
+    this.gate = new ConcurrencyGate({ maxInflight: this.maxInflight, maxWaiting: 100, maxWaitMs: 2000 });
   }
 
   /** Entry point of the controller. Never throws once the server gates are open: every failure is a relay answer. */
@@ -147,8 +154,19 @@ export class FunctionsGatewayService {
         throw new RelayError(429, 'quota_exceeded', `This project has used its ${limits.invocationsMonth} function calls for this month. Upgrade the plan for more.`);
       }
 
-      const slot = await this.gate.acquire();
+      const perProject = Math.max(1, Math.min(limits.concurrency * 2, Math.floor(this.maxInflight / 4)));
+      const mine = this.inflight.get(projectId) ?? 0;
+      if (mine >= perProject) throw new RelayError(429, 'rate_limited', 'This project has too many function calls in flight; try again shortly.');
+      this.inflight.set(projectId, mine + 1);
+      let slot;
+      try {
+        slot = await this.gate.acquire();
+      } catch (err) {
+        this.leave(projectId);
+        throw err;
+      }
       if (slot.decision === 'shed_full' || slot.decision === 'shed_timeout') {
+        this.leave(projectId);
         throw new RelayError(429, 'rate_limited', 'Too many function calls are in flight; try again shortly.');
       }
       try {
@@ -156,6 +174,7 @@ export class FunctionsGatewayService {
         await this.relay(req, res, { projectId, fn, subpath, body, limits, invocationId, sharedOrigin: !req.customDomainProjectId, caller: caller.payload });
       } finally {
         slot.release();
+        this.leave(projectId);
       }
       this.finish(ctx, invocationId, started, res.statusCode, res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'error' : 'ok', null);
     } catch (err) {
@@ -165,6 +184,12 @@ export class FunctionsGatewayService {
       else res.destroy?.();
       if (ctx) this.finish(ctx, invocationId, started, relay.status, this.statusOf(relay), relay.message);
     }
+  }
+
+  private leave(projectId: string): void {
+    const n = (this.inflight.get(projectId) ?? 1) - 1;
+    if (n <= 0) this.inflight.delete(projectId);
+    else this.inflight.set(projectId, n);
   }
 
   private statusOf(r: RelayError): InvocationStatus {
@@ -467,6 +492,7 @@ export class FunctionsGatewayService {
       const k = key.toLowerCase();
       if (DROP_OUTBOUND.has(k) || k === 'set-cookie') return;
       if (k.startsWith('x-bf-') && k !== 'x-bf-invocation-id' && k !== 'x-bf-cold-start') return;
+      if (sharedOrigin && SHARED_ORIGIN_DROP.has(k)) return;
       res.setHeader(key, value);
     });
     if (relayed) {
@@ -546,6 +572,7 @@ export class FunctionsGatewayService {
         e: allow,
         l: [limits.wallClockMs, limits.cpuMs, limits.memoryMb, limits.concurrency],
         r: this.config.get<string>('edgeFunctions.egressProxyUrl') ?? '',
+        w: Math.floor(Date.now() / EGRESS_GRANT_WINDOW_MS),
       }),
     ).slice(0, 32);
   }
@@ -605,7 +632,7 @@ export class FunctionsGatewayService {
     if (secrets.length) {
       const rows = (await this.prisma.projectFunctionSecret.findMany({ where: { projectId }, select: { name: true, valueEnc: true } })) as Array<{ name: string; valueEnc: string }>;
       for (const r of rows) {
-        if (RESERVED_ENV.test(r.name)) continue;
+        if (!isAllowedSecretName(r.name)) continue; // a name reserved after it was stored never reaches the runtime
         try {
           env[r.name] = decryptRequired(r.valueEnc);
         } catch {
@@ -630,7 +657,8 @@ export class FunctionsGatewayService {
     if (egressKey && proxyBase) {
       const u = new URL(proxyBase);
       u.username = projectId;
-      u.password = mintEgressToken(egressKey, { p: projectId, h: allow });
+      const window = Math.floor(Date.now() / EGRESS_GRANT_WINDOW_MS);
+      u.password = mintEgressToken(egressKey, { p: projectId, h: allow, x: Math.floor(((window + 2) * EGRESS_GRANT_WINDOW_MS) / 1000) });
       const proxy = u.toString().replace(/\/$/, '');
       env.HTTP_PROXY = env.HTTPS_PROXY = env.http_proxy = env.https_proxy = proxy;
     }

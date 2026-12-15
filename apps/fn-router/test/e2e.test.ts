@@ -65,7 +65,7 @@ async function freePort(): Promise<number> {
 }
 
 function signed(method: string, p: string, body: Buffer | null, extra: Record<string, string> = {}, key = ROUTER_KEY, now = Date.now()) {
-  const headers = { ...extra, ...signRequest(key, method, p, body ? sha256Hex(body) : UNSIGNED_PAYLOAD, now) };
+  const headers = { ...extra, ...signRequest(key, method, p, body ? sha256Hex(body) : UNSIGNED_PAYLOAD, now, extra) };
   return fetch(`${routerUrl}${p}`, { method, headers, body: body ?? undefined });
 }
 

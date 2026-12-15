@@ -14,14 +14,19 @@
  * The router holds no platform secret: the HMAC key shared with the API and the runtime token.
  */
 import http from 'node:http';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { sha256Hex, signRequest, UNSIGNED_PAYLOAD, verifyRequest } from './fn-wire.ts';
+import { projectRuntimeToken, sha256Hex, signRequest, UNSIGNED_PAYLOAD, verifyRequest } from './fn-wire.ts';
+import { type RuntimeDriver, StaticDriver } from './driver.ts';
+
+export { runtimeFor } from './driver.ts';
 
 export interface RouterOptions {
   key: string;
-  runtimeUrls: string[];
+  /** Static driver: the runtimes. Ignored when `driver` is given. */
+  runtimeUrls?: string[];
   runtimeToken: string;
+  driver?: RuntimeDriver;
   /** API ingest URL; empty = log batches are dropped. */
   ingestUrl?: string;
   /** Extra time the router allows past a call's wall clock before it cuts the call. */
@@ -32,11 +37,6 @@ export interface RouterOptions {
 
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'host', 'content-length']);
-
-export function runtimeFor(project: string, urls: string[]): string {
-  const h = createHash('sha256').update(project).digest();
-  return urls[h.readUInt32BE(0) % urls.length];
-}
 
 function relay(res: http.ServerResponse, status: number, code: string, message: string) {
   if (res.headersSent) {
@@ -61,7 +61,8 @@ async function readBody(req: http.IncomingMessage, max: number): Promise<Buffer 
 
 export function createRouter(opts: RouterOptions): http.Server {
   if (!opts.key || opts.key.length < 16) throw new Error('FN_ROUTER_KEY (at least 16 characters) is required');
-  if (!opts.runtimeUrls.length) throw new Error('FN_RUNTIME_URLS is required');
+  if (!opts.runtimeToken || opts.runtimeToken.length < 16) throw new Error('FN_RUNTIME_TOKEN (at least 16 characters) is required');
+  const driver: RuntimeDriver = opts.driver ?? new StaticDriver(opts.runtimeUrls ?? [], opts.runtimeToken);
   const slack = opts.wallClockSlackMs ?? 2000;
   const maxControl = opts.maxControlBodyBytes ?? 40 * 1024 * 1024;
   const log = opts.log ?? ((line) => process.stdout.write(JSON.stringify(line) + '\n'));
@@ -71,7 +72,7 @@ export function createRouter(opts: RouterOptions): http.Server {
     res: http.ServerResponse,
     target: string,
     body: Buffer | http.IncomingMessage | null,
-    extraHeaders: Record<string, string>,
+    token: string,
     wallClockMs: number | null,
   ) {
     const headers: Record<string, string> = {};
@@ -81,7 +82,7 @@ export function createRouter(opts: RouterOptions): http.Server {
       if (typeof v === 'string') headers[lk] = v;
       else if (Array.isArray(v)) headers[lk] = v.join(', ');
     }
-    Object.assign(headers, extraHeaders, { 'x-bf-runtime-token': opts.runtimeToken });
+    headers['x-bf-runtime-token'] = token;
     const abort = new AbortController();
     let timedOut = false;
     const timer = wallClockMs ? setTimeout(() => {
@@ -132,10 +133,31 @@ export function createRouter(opts: RouterOptions): http.Server {
     }
   }
 
+  /**
+   * Log batches from runtimes. The router's own runtime token (static driver, one trust domain) may name any
+   * project; a sandbox's project token speaks for its project only: every event is bound to it (F5).
+   */
   async function ingest(req: http.IncomingMessage, res: http.ServerResponse) {
-    if (!sameToken(req.headers['x-bf-runtime-token'], opts.runtimeToken)) return relay(res, 401, 'unauthorized', 'Runtime token required.');
-    const body = await readBody(req, 8 * 1024 * 1024);
+    const claimed = req.headers['x-bf-runtime-project'];
+    let bound: string | null = null;
+    if (typeof claimed === 'string' && SAFE_ID.test(claimed)) {
+      if (!sameToken(req.headers['x-bf-runtime-token'], projectRuntimeToken(opts.runtimeToken, claimed))) return relay(res, 401, 'unauthorized', 'Runtime token required.');
+      bound = claimed;
+    } else if (driver.kind !== 'static' || !sameToken(req.headers['x-bf-runtime-token'], opts.runtimeToken)) {
+      return relay(res, 401, 'unauthorized', 'Runtime token required.');
+    }
+    let body = await readBody(req, 8 * 1024 * 1024);
     if (!body) return relay(res, 413, 'payload_too_large', 'Batch too large.');
+    if (bound) {
+      let parsed: { events?: unknown };
+      try {
+        parsed = JSON.parse(body.toString('utf8'));
+      } catch {
+        return relay(res, 400, 'bad_request', 'JSON body required.');
+      }
+      const events = Array.isArray(parsed?.events) ? parsed.events : [];
+      body = Buffer.from(JSON.stringify({ ...parsed, events: events.map((e: unknown) => (e && typeof e === 'object' ? { ...(e as object), project: bound } : e)) }));
+    }
     if (!opts.ingestUrl) {
       res.writeHead(202).end();
       return;
@@ -156,7 +178,7 @@ export function createRouter(opts: RouterOptions): http.Server {
     const path = url.pathname;
     try {
       if (path === '/healthz') {
-        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, runtimes: opts.runtimeUrls.length }));
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, driver: driver.kind }));
         return;
       }
       if (path === '/v1/ingest' && req.method === 'POST') return await ingest(req, res);
@@ -171,8 +193,18 @@ export function createRouter(opts: RouterOptions): http.Server {
       if (m) {
         if (!SAFE_ID.test(m[1]) || !SAFE_ID.test(m[2])) return relay(res, 400, 'bad_request', 'Invalid project or function.');
         const wall = Number(req.headers['x-bf-wall-clock-ms']);
-        const base = runtimeFor(m[1], opts.runtimeUrls);
-        return await forward(req, res, `${base}/v1/invoke/${m[1]}/${m[2]}${m[3] ?? ''}${url.search}`, req, {}, Number.isFinite(wall) && wall > 0 ? wall : 150_000);
+        let t;
+        try {
+          t = await driver.target(m[1]);
+        } catch (err) {
+          log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
+          return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
+        }
+        try {
+          return await forward(req, res, `${t.base}/v1/invoke/${m[1]}/${m[2]}${m[3] ?? ''}${url.search}`, req, t.token, Number.isFinite(wall) && wall > 0 ? wall : 150_000);
+        } finally {
+          driver.touch(m[1]);
+        }
       }
 
       // Control routes carry a signed body.
@@ -183,17 +215,40 @@ export function createRouter(opts: RouterOptions): http.Server {
       if (path === '/v1/build' && req.method === 'POST') {
         const project = String(req.headers['x-bf-project'] ?? '');
         if (!SAFE_ID.test(project)) return relay(res, 400, 'bad_request', 'x-bf-project is required.');
-        return await forward(req, res, `${runtimeFor(project, opts.runtimeUrls)}/v1/build`, body, {}, null);
+        let t;
+        try {
+          t = await driver.buildTarget(project);
+        } catch (err) {
+          log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project, message: (err as Error)?.message });
+          return relay(res, 503, 'runtime_unavailable', 'No build runtime is available.');
+        }
+        try {
+          return await forward(req, res, `${t.base}/v1/build`, body, t.token, null);
+        } finally {
+          await t.release().catch(() => {});
+        }
       }
       m = /^\/v1\/fn\/([^/]+)\/([^/]+)$/.exec(path);
       if (m && req.method === 'PUT') {
         if (!SAFE_ID.test(m[1]) || !SAFE_ID.test(m[2])) return relay(res, 400, 'bad_request', 'Invalid project or function.');
-        return await forward(req, res, `${runtimeFor(m[1], opts.runtimeUrls)}/v1/fn/${m[1]}/${m[2]}`, body, {}, null);
+        let t;
+        try {
+          t = await driver.target(m[1]);
+        } catch (err) {
+          log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
+          return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
+        }
+        return await forward(req, res, `${t.base}/v1/fn/${m[1]}/${m[2]}`, body, t.token, null);
       }
       m = /^\/v1\/fn\/([^/]+)$/.exec(path);
       if (m && req.method === 'DELETE') {
         if (!SAFE_ID.test(m[1])) return relay(res, 400, 'bad_request', 'Invalid project.');
-        return await forward(req, res, `${runtimeFor(m[1], opts.runtimeUrls)}/v1/fn/${m[1]}`, null, {}, null);
+        const t = await driver.unload(m[1]);
+        if (!t) {
+          res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ unloaded: true }));
+          return;
+        }
+        return await forward(req, res, `${t.base}/v1/fn/${m[1]}`, null, t.token, null);
       }
       return relay(res, 404, 'not_found', 'Not found.');
     } catch (err) {

@@ -3,8 +3,10 @@
  * copies of this file must stay byte-identical; a spec in platform-api checks it.
  *
  * 1. Signed requests API -> router: `x-bf-signature: t=<unix seconds>,v1=<hex hmac-sha256>` over
- *    `v1.<t>.<METHOD>.<path and query>.<body sha256 hex | UNSIGNED-PAYLOAD>`, with the body hash in
- *    `x-bf-body-sha256`. A signature older or newer than 60 s is refused. Invocation bodies are the caller's
+ *    `v1.<t>.<METHOD>.<path and query>.<body sha256 hex | UNSIGNED-PAYLOAD>.<control headers hash>`, with the
+ *    body hash in `x-bf-body-sha256`. The control headers are every other `x-bf-*` header of the request
+ *    (project, entrypoint, build proxy, wall clock, version, environment digest, trigger ...), so none of them
+ *    can be changed on the way. A signature older or newer than 60 s is refused. Invocation bodies are the caller's
  *    own bytes and are sent UNSIGNED-PAYLOAD; control bodies (build, load) are hashed and checked.
  * 2. Egress tokens: `<base64url(JSON {p, h, b?, x?})>.<hex hmac-sha256>`: project id, allowed host patterns
  *    (`*` = any public host, `*.example.com`, `api.example.com`), build mode (registry list only), expiry.
@@ -29,10 +31,33 @@ function safeEqualHex(a: string, b: string): boolean {
   return timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
 
-/** Headers that sign a request. `bodyHash` is sha256Hex(body) or UNSIGNED_PAYLOAD. */
-export function signRequest(key: string, method: string, pathAndQuery: string, bodyHash: string, now = Date.now()): Record<string, string> {
+const UNSIGNED_CONTROL = new Set([SIGNATURE_HEADER, BODY_HASH_HEADER, 'x-bf-runtime-token']);
+
+/** sha256 of the request's `x-bf-*` headers (signature, body hash and runtime token excepted), sorted by name. */
+export function controlHeadersHash(headers: Record<string, string | string[] | undefined>): string {
+  const lines: string[] = [];
+  for (const [k, v] of Object.entries(headers)) {
+    const name = k.toLowerCase();
+    if (!name.startsWith('x-bf-') || UNSIGNED_CONTROL.has(name) || v === undefined) continue;
+    lines.push(`${name}:${Array.isArray(v) ? v.join(',') : v}`);
+  }
+  return sha256Hex(lines.sort().join('\n'));
+}
+
+/**
+ * Headers that sign a request. `bodyHash` is sha256Hex(body) or UNSIGNED_PAYLOAD; `control` holds every `x-bf-*`
+ * header the request will carry (they are covered by the signature).
+ */
+export function signRequest(
+  key: string,
+  method: string,
+  pathAndQuery: string,
+  bodyHash: string,
+  now = Date.now(),
+  control: Record<string, string> = {},
+): Record<string, string> {
   const t = Math.floor(now / 1000);
-  const v1 = hmacHex(key, `v1.${t}.${method.toUpperCase()}.${pathAndQuery}.${bodyHash}`);
+  const v1 = hmacHex(key, `v1.${t}.${method.toUpperCase()}.${pathAndQuery}.${bodyHash}.${controlHeadersHash(control)}`);
   return { [SIGNATURE_HEADER]: `t=${t},v1=${v1}`, [BODY_HASH_HEADER]: bodyHash };
 }
 
@@ -53,9 +78,17 @@ export function verifyRequest(
   if (!m || !(bodyHash === UNSIGNED_PAYLOAD || /^[0-9a-f]{64}$/.test(bodyHash))) return { ok: false, reason: 'malformed' };
   const t = Number(m[1]);
   if (Math.abs(now / 1000 - t) > SIGNATURE_TOLERANCE_S) return { ok: false, reason: 'stale' };
-  const expected = hmacHex(key, `v1.${t}.${method.toUpperCase()}.${pathAndQuery}.${bodyHash}`);
+  const expected = hmacHex(key, `v1.${t}.${method.toUpperCase()}.${pathAndQuery}.${bodyHash}.${controlHeadersHash(headers)}`);
   if (!safeEqualHex(m[2], expected)) return { ok: false, reason: 'mismatch' };
   return { ok: true, bodyHash };
+}
+
+/**
+ * The runtime token of one project's sandbox (Kubernetes driver): derived from the router's runtime token, so a
+ * sandbox never holds a token that speaks for another project. Log batches sent with it are bound to that project.
+ */
+export function projectRuntimeToken(runtimeToken: string, project: string): string {
+  return hmacHex(runtimeToken, `runtime.project.${project}`);
 }
 
 export interface EgressGrant {
@@ -65,7 +98,7 @@ export interface EgressGrant {
   h: string[];
   /** Build mode: only the package registries are reachable. */
   b?: boolean;
-  /** Expiry, unix seconds; absent = no expiry (runtime grants live as long as the loaded function). */
+  /** Expiry, unix seconds. Runtime grants are minted for at most a day and renewed with the environment digest. */
   x?: number;
 }
 

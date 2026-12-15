@@ -36,30 +36,61 @@ export function isPublicIPv4(address: string): boolean {
   return true;
 }
 
-function embeddedIPv4(high: string, low: string): string {
-  const h = parseInt(high, 16);
-  const l = parseInt(low, 16);
-  return `${h >> 8}.${h & 255}.${l >> 8}.${l & 255}`;
+/** The 16 bytes of an IPv6 literal in any spelling (compressed, long form, embedded dotted IPv4), or null. */
+export function parseIPv6(input: string): number[] | null {
+  const a = input.toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+  if (isIP(a) !== 6) return null;
+  let head = a;
+  const tail: number[] = [];
+  const dotted = a.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  if (dotted) {
+    const v4 = dotted[2].split('.').map(Number);
+    if (v4.length !== 4 || v4.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    head = dotted[1].endsWith('::') ? dotted[1] : dotted[1].slice(0, -1);
+    tail.push((v4[0] << 8) | v4[1], (v4[2] << 8) | v4[3]);
+  }
+  const halves = head.split('::');
+  if (halves.length > 2) return null;
+  const words = (s: string) => (s ? s.split(':').map((w) => parseInt(w, 16)) : []);
+  const left = words(halves[0]);
+  const right = halves.length === 2 ? words(halves[1]) : [];
+  const fill = 8 - tail.length - left.length - right.length;
+  if (halves.length === 1 ? fill !== 0 : fill < 0) return null;
+  const all = [...left, ...new Array(Math.max(0, fill)).fill(0), ...right, ...tail];
+  if (all.length !== 8 || all.some((w) => !Number.isInteger(w) || w < 0 || w > 0xffff)) return null;
+  const bytes: number[] = [];
+  for (const w of all) bytes.push(w >> 8, w & 255);
+  return bytes;
 }
 
+const v4of = (b: number[], i: number) => `${b[i]}.${b[i + 1]}.${b[i + 2]}.${b[i + 3]}`;
+
 export function isPublicIPv6(address: string): boolean {
-  const a = address.toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
-  if (isIP(a) !== 6) return false;
-  if (a === '::' || a === '::1') return false;
-  if (/^fe[89ab]/.test(a)) return false; // link-local
-  if (/^fe[c-f]/.test(a)) return false; // site-local (deprecated)
-  if (/^f[cd]/.test(a)) return false; // unique local
-  if (a.startsWith('ff')) return false; // multicast
-  if (/^2001:0?db8:/.test(a)) return false; // documentation
-  if (/^100::/.test(a) || /^100:0:0:0:/.test(a)) return false; // discard
-  // An IPv4 address wearing an IPv6 coat is still that address: mapped (::ffff:a.b.c.d), NAT64
-  // (64:ff9b::a.b.c.d) and the deprecated compatible form (::a.b.c.d). The URL parser normalises the
-  // dotted form to hex (::ffff:7f00:1), so both are recognised.
-  const dotted = a.match(/^(?:::ffff:|64:ff9b::|::)(\d+\.\d+\.\d+\.\d+)$/);
-  if (dotted) return isPublicIPv4(dotted[1]);
-  const hex = a.match(/^(?:::ffff:|64:ff9b::|::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (hex) return isPublicIPv4(embeddedIPv4(hex[1], hex[2]));
-  if (a.startsWith('::ffff:') || a.startsWith('64:ff9b:')) return false; // any other spelling of those prefixes
+  // Parsed to bytes first, so that every spelling of an address (long form, leading zeros, embedded dotted
+  // IPv4) is judged the same way (security review 2026-12-15, F3).
+  const b = parseIPv6(address);
+  if (!b) return false;
+  const zeros = (from: number, to: number) => b.slice(from, to).every((x) => x === 0);
+  // The first 64 bits zero: unspecified, loopback, IPv4-compatible, IPv4-mapped (::ffff:0:0/96), the SIIT form
+  // (::ffff:0:0:0/96) and anything else in ::/64. Mapped and compatible addresses are judged as the IPv4 address
+  // they carry; the rest of ::/64 is never public.
+  if (zeros(0, 8)) {
+    if (zeros(8, 10) && b[10] === 0xff && b[11] === 0xff) return isPublicIPv4(v4of(b, 12));
+    if (zeros(8, 12)) return !zeros(12, 14) && isPublicIPv4(v4of(b, 12));
+    return false;
+  }
+  if (b[0] === 0x00 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b) {
+    // NAT64: the well-known prefix 64:ff9b::/96 carries an IPv4 address; the local-use 64:ff9b:1::/48 is private.
+    return zeros(4, 12) ? isPublicIPv4(v4of(b, 12)) : false;
+  }
+  if (b[0] === 0x20 && b[1] === 0x02) return isPublicIPv4(v4of(b, 2)); // 6to4 carries an IPv4 address
+  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && b[3] === 0x00) return false; // Teredo
+  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x0d && b[3] === 0xb8) return false; // documentation
+  if (b[0] === 0x01 && b[1] === 0x00 && zeros(2, 8)) return false; // discard 100::/64
+  if (b[0] === 0xfe && (b[1] & 0xc0) === 0x80) return false; // link-local fe80::/10
+  if (b[0] === 0xfe && (b[1] & 0xc0) === 0xc0) return false; // site-local fec0::/10 (deprecated)
+  if ((b[0] & 0xfe) === 0xfc) return false; // unique local fc00::/7 (also fd00:ec2::254, the IPv6 metadata address)
+  if (b[0] === 0xff) return false; // multicast
   return true;
 }
 

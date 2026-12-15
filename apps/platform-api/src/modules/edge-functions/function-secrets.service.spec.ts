@@ -178,7 +178,10 @@ describe('FunctionSecretsService', () => {
 
 describe('secret names', () => {
   it.each(['A', 'STRIPE_KEY', '_X', 'A1_B2'])('accepts %s', (n) => expect(validateSecretName(n)).toBe(n));
-  it.each(['', 'a', '1A', 'A-B', 'A B', 'X'.repeat(65), 'BASEFYIO_URL', 'BF_X', 'SUPABASE_URL', 'DENO_DIR'])('refuses %j', (n) => {
+  it.each(['', 'a', '1A', 'A-B', 'A B', 'X'.repeat(65), 'BASEFYIO_URL', 'BF_X', 'SUPABASE_URL', 'DENO_DIR',
+    // Security review 2026-12-15 (F2): loader, libc, TLS, proxy and process settings.
+    'LD_PRELOAD', 'LD_LIBRARY_PATH', 'LD_AUDIT', 'DYLD_INSERT_LIBRARIES', 'GCONV_PATH', 'MALLOC_CHECK_', 'GLIBC_TUNABLES', 'NODE_OPTIONS',
+    'NPM_CONFIG_REGISTRY', 'RUST_LOG', 'SSL_CERT_FILE', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'ALL_PROXY', 'HOME', 'PATH', 'TMPDIR', 'LOCPATH', 'HOSTALIASES', 'RES_OPTIONS'])('refuses %j', (n) => {
     expect(() => validateSecretName(n)).toThrow(BadRequestException);
   });
 

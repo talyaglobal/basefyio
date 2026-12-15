@@ -16,17 +16,29 @@ import { buildFunction } from "./build.ts";
 const PORT = Number(Deno.env.get("FN_RUNTIME_PORT") ?? 9000);
 const HOST = Deno.env.get("FN_RUNTIME_HOST") ?? "0.0.0.0";
 const TOKEN = Deno.env.get("FN_RUNTIME_TOKEN") ?? "";
-const WORK = Deno.env.get("FN_WORK_DIR") ?? "/tmp/bf-fn";
+// Canonical path: Deno's permission flags compare against the real path a relative file name resolves to.
+await Deno.mkdir(Deno.env.get("FN_WORK_DIR") ?? "/tmp/bf-fn", { recursive: true });
+const WORK = await Deno.realPath(Deno.env.get("FN_WORK_DIR") ?? "/tmp/bf-fn");
 // Unix socket paths are limited to about 104 bytes, so sockets live under a short root of their own.
 const SOCK_ROOT = Deno.env.get("FN_SOCK_DIR") ?? "/tmp/bff";
 const DENO_DIR_BUILD = Deno.env.get("FN_BUILD_DENO_DIR") ?? "/tmp/bf-fn-build-cache";
 const BUILD_PROXY = Deno.env.get("FN_BUILD_PROXY_URL") ?? "";
+// Builds work outside the functions' directories (and the build cache needs an exec mount for the bundler).
+const BUILD_WORK = Deno.env.get("FN_BUILD_WORK_DIR") ?? "/tmp/bf-build-work";
+const BUILD_HOSTS = (Deno.env.get("FN_BUILD_HOSTS") ?? "").split(",").map((h) => h.trim()).filter(Boolean);
 const BUILD_TIMEOUT_MS = Number(Deno.env.get("FN_BUILD_TIMEOUT_MS") ?? 120_000);
 const SINK_URL = Deno.env.get("FN_LOG_SINK_URL") ?? "";
 const IDLE_MS = Number(Deno.env.get("FN_IDLE_MS") ?? 10 * 60_000);
 const START_TIMEOUT_MS = Number(Deno.env.get("FN_START_TIMEOUT_MS") ?? 10_000);
 const EXTRA_DENY = (Deno.env.get("FN_DENY_NET") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const IS_LINUX = Deno.build.os === "linux";
+/**
+ * Sandbox mode (Kubernetes driver): this runtime serves one project only. Its token is that project's token, its
+ * log batches name the project, and a request for any other project is refused. FN_BUILD_ONLY: a build pod, which
+ * never loads or runs a function.
+ */
+const ONLY_PROJECT = Deno.env.get("FN_PROJECT") ?? "";
+const BUILD_ONLY = Deno.env.get("FN_BUILD_ONLY") === "1";
 
 if (!TOKEN || TOKEN.length < 16) {
   console.error("FN_RUNTIME_TOKEN (at least 16 characters) is required");
@@ -85,6 +97,10 @@ interface Fn {
   rssMb: number;
   client: Deno.HttpClient | null;
   generation: number;
+  /** CPU time of the process when its last call ended (CPU used between calls is limited too). */
+  idleCpuMark: number;
+  /** When the scratch directory was last measured. */
+  diskCheckedAt: number;
 }
 
 const fns = new Map<string, Fn>();
@@ -93,6 +109,16 @@ const projectLimit = new Map<string, number>();
 const fnKey = (project: string, slug: string) => `${project}/${slug}`;
 
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+/** Scratch space one function may fill, in MB (FN_SCRATCH_MB). */
+const SCRATCH_MB = Number(Deno.env.get("FN_SCRATCH_MB") ?? 64);
+/** CPU a function may use while no call is in flight, per idle stretch, in ms (timers left running after an answer). */
+const IDLE_CPU_MS = Number(Deno.env.get("FN_IDLE_CPU_MS") ?? 1_000);
+/**
+ * Variables a function's environment may never carry, whatever the API sends: the dynamic loader, libc, Deno, Node
+ * and TLS controls, and the proxy and home settings the supervisor owns. A secret named LD_PRELOAD would otherwise
+ * make the next start load a library the function wrote itself.
+ */
+export const FORBIDDEN_ENV = /^(LD_|DYLD_|DENO_|NODE_|NPM_|RUST_|MALLOC_|GLIBC_|SSL_CERT_|GCONV_PATH$|LOCPATH$|NLSPATH$|HOSTALIASES$|RES_OPTIONS$|LOCALDOMAIN$|TZDIR$|TMPDIR$|HOME$|PATH$|SHELL$|ALL_PROXY$|all_proxy$|NO_PROXY$|no_proxy$|BF_)/;
 
 // ── relay errors (contract v1) ───────────────────────────────────────────────
 
@@ -128,7 +154,7 @@ async function flushSink() {
   try {
     const res = await fetch(SINK_URL, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-bf-runtime-token": TOKEN },
+      headers: { "content-type": "application/json", "x-bf-runtime-token": TOKEN, ...(ONLY_PROJECT ? { "x-bf-runtime-project": ONLY_PROJECT } : {}) },
       body: JSON.stringify({ events: batch, dropped: sinkDropped }),
       signal: AbortSignal.timeout(5000),
     });
@@ -232,6 +258,31 @@ async function procStats(pid: number): Promise<{ cpuMs: number; rssMb: number } 
   }
 }
 
+/** Bytes under a directory (stops counting past 20,000 entries; then it is surely too much). */
+async function dirBytes(path: string): Promise<number> {
+  let total = 0;
+  let entries = 0;
+  const walk = async (p: string): Promise<void> => {
+    for await (const e of Deno.readDir(p)) {
+      if (++entries > 20_000) {
+        total = Number.MAX_SAFE_INTEGER;
+        return;
+      }
+      const full = `${p}/${e.name}`;
+      if (e.isDirectory) await walk(full);
+      else {
+        try {
+          total += (await Deno.lstat(full)).size;
+        } catch { /* gone */ }
+      }
+    }
+  };
+  try {
+    await walk(path);
+  } catch { /* missing */ }
+  return total;
+}
+
 function kill(fn: Fn, reason: string) {
   if (!fn.proc) return;
   fn.exitReason = reason;
@@ -255,6 +306,20 @@ setInterval(async () => {
       if (!st) continue;
       fn.cpuMs = st.cpuMs;
       fn.rssMb = st.rssMb;
+      if (fn.calls.size === 0 && st.cpuMs - fn.idleCpuMark > Math.max(IDLE_CPU_MS, 50)) {
+        kill(fn, `The function kept using CPU after answering (more than ${IDLE_CPU_MS} ms between calls) and was stopped.`);
+        continue;
+      }
+      if (Date.now() - fn.diskCheckedAt > 5_000) {
+        fn.diskCheckedAt = Date.now();
+        const used = await dirBytes(`${fn.dir}/scratch`);
+        if (used > SCRATCH_MB * 1024 * 1024) {
+          kill(fn, `The function wrote more than ${SCRATCH_MB} MB of files and was stopped; its files were removed.`);
+          await Deno.remove(`${fn.dir}/scratch`, { recursive: true }).catch(() => {});
+          await Deno.mkdir(`${fn.dir}/scratch`, { recursive: true, mode: 0o700 }).catch(() => {});
+          continue;
+        }
+      }
       // Memory outside the JS heap is caught here, at twice the limit (the heap flag catches the rest).
       if (st.rssMb > fn.limits.memoryMb * 2 + 64) {
         kill(fn, `The function used more than its memory limit (${fn.limits.memoryMb} MB) and was stopped.`);
@@ -299,11 +364,13 @@ export function denyNet(proxyUrl: string | undefined): string[] {
   try {
     if (proxyUrl) proxyHost = new URL(proxyUrl).hostname;
   } catch { /* none */ }
-  const deny = ["169.254.0.0/16", "0.0.0.0", ...EXTRA_DENY];
+  // Deno takes IPv6 only as single addresses (no IPv6 ranges); link-local and unique-local IPv6 ranges are left to the
+  // network policy, which allows the runtime nothing but the router and the egress proxy.
+  const deny = ["169.254.0.0/16", "0.0.0.0", "[::]", "[fd00:ec2::254]", ...EXTRA_DENY];
   if (proxyHost && isLoopbackHost(proxyHost)) {
     deny.push(`127.0.0.1:${PORT}`, `localhost:${PORT}`);
   } else {
-    deny.push("127.0.0.0/8", "localhost", "[::1]");
+    deny.push("127.0.0.0/8", "localhost", "[::1]", "[::ffff:127.0.0.1]");
   }
   for (const a of ownAddresses) {
     if (a === proxyHost || isLoopbackHost(a) || a.includes("%")) continue;
@@ -329,13 +396,15 @@ function start(fn: Fn): Promise<void> {
         "--allow-env",
         "--allow-net",
         `--deny-net=${denyNet(fn.env.HTTPS_PROXY).join(",")}`,
-        `--allow-read=${fn.dir},${fn.sockDir}`,
-        `--allow-write=${fn.dir},${fn.sockDir}`,
-        `${fn.dir}/index.js`,
+        // Code is readable, never writable; files go to scratch (noexec mounts in compose and Kubernetes).
+        `--allow-read=${fn.dir}/code,${fn.dir}/scratch,${fn.sockDir}`,
+        `--allow-write=${fn.dir}/scratch,${fn.sockDir}`,
+        `${fn.dir}/code/index.js`,
       ];
-      const proc = new Deno.Command(Deno.execPath(), { args, env, clearEnv: true, cwd: fn.dir, stdin: "null", stdout: "piped", stderr: "piped" }).spawn();
+      const proc = new Deno.Command(Deno.execPath(), { args, env, clearEnv: true, cwd: `${fn.dir}/scratch`, stdin: "null", stdout: "piped", stderr: "piped" }).spawn();
       fn.proc = proc;
       fn.generation++;
+      fn.idleCpuMark = Number.POSITIVE_INFINITY; // checked from the end of the first call
       const gen = fn.generation;
       void pump(fn, proc.stdout, "stdout");
       void pump(fn, proc.stderr, "stderr");
@@ -412,7 +481,7 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
   if ((await sha256Hex(bundle)) !== body.bundleSha256) return relay(400, "bad_request", "The bundle does not match its sha256.");
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(body.env ?? {})) {
-    if (!ENV_NAME.test(k) || typeof v !== "string" || k === "BF_SOCKET") return relay(400, "bad_request", `Invalid environment variable ${JSON.stringify(k)}.`);
+    if (!ENV_NAME.test(k) || FORBIDDEN_ENV.test(k) || typeof v !== "string") return relay(400, "bad_request", `Invalid environment variable ${JSON.stringify(k)}.`);
     env[k] = v;
   }
   const limits = clampLimits(body.limits);
@@ -420,8 +489,9 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
   const old = fns.get(key);
   if (old) await unloadFn(old);
   const dir = `${WORK}/${project}/${slug}-${body.versionId}`;
-  await Deno.mkdir(dir, { recursive: true, mode: 0o700 });
-  await Deno.writeFile(`${dir}/index.js`, bundle, { mode: 0o400 });
+  await Deno.mkdir(`${dir}/code`, { recursive: true, mode: 0o700 });
+  await Deno.mkdir(`${dir}/scratch`, { recursive: true, mode: 0o700 });
+  await Deno.writeFile(`${dir}/code/index.js`, bundle, { mode: 0o400 });
   // Values worth redacting: the secrets and keys the platform injected (variable names are not secret).
   const secrets = Object.entries(env)
     .filter(([k]) => !/^(BASEFYIO_URL|BASEFYIO_PROJECT_ID|BASEFYIO_FUNCTION_NAME|BASEFYIO_REGION|SUPABASE_URL|HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy)$/.test(k))
@@ -459,6 +529,8 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
     rssMb: 0,
     client: null,
     generation: 0,
+    idleCpuMark: Number.POSITIVE_INFINITY,
+    diskCheckedAt: 0,
   };
   fns.set(key, fn);
   projectLimit.set(project, limits.concurrency);
@@ -498,6 +570,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     released = true;
     projectActive.set(project, Math.max(0, (projectActive.get(project) ?? 1) - 1));
     fn.calls.delete(id);
+    if (fn.calls.size === 0) fn.idleCpuMark = fn.cpuMs;
     fn.lastUsed = Date.now();
     callLogBytes.delete(id);
     emit({ type: "end", project, slug, invocationId: id, ts: new Date().toISOString(), cpuMs: Math.max(0, Math.round(fn.cpuMs - call.cpuStart)), outcome });
@@ -636,9 +709,10 @@ async function build(req: Request): Promise<Response> {
   if (source.length > 16 * 1024 * 1024) return relay(413, "payload_too_large", "The source archive is too large.");
   buildsRunning++;
   try {
-    await Deno.mkdir(WORK, { recursive: true });
+    await Deno.mkdir(BUILD_WORK, { recursive: true, mode: 0o700 });
+    await Deno.mkdir(DENO_DIR_BUILD, { recursive: true, mode: 0o700 });
     const proxyUrl = req.headers.get("x-bf-build-proxy") || BUILD_PROXY || undefined;
-    const out = await buildFunction({ source, entrypoint, proxyUrl, denoDir: DENO_DIR_BUILD, workRoot: WORK, timeoutMs: BUILD_TIMEOUT_MS });
+    const out = await buildFunction({ source, entrypoint, proxyUrl, denoDir: DENO_DIR_BUILD, workRoot: BUILD_WORK, timeoutMs: BUILD_TIMEOUT_MS, registryHosts: BUILD_HOSTS.length ? BUILD_HOSTS : undefined });
     let b64: string | undefined;
     if (out.bundle) {
       let bin = "";
@@ -668,6 +742,9 @@ export async function handle(req: Request): Promise<Response> {
   if (!authorised(req)) return relay(401, "unauthorized", "Runtime token required.");
 
   if (path === "/v1/build" && req.method === "POST") return build(req);
+  if (BUILD_ONLY) return relay(403, "forbidden", "This runtime only builds.");
+  const named = /^\/v1\/(?:fn|invoke)\/([^/]+)/.exec(path)?.[1];
+  if (ONLY_PROJECT && named !== undefined && named !== ONLY_PROJECT) return relay(403, "forbidden", "This runtime serves another project.");
 
   let m = /^\/v1\/fn\/([^/]+)\/([^/]+)$/.exec(path);
   if (m && req.method === "PUT") {

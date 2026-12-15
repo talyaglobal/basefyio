@@ -57,10 +57,13 @@ export class FunctionsInsightsService {
   async setEgress(projectId: string, body: unknown, userId: string | undefined): Promise<{ hosts: string[] }> {
     await this.open(projectId, userId, true);
     const hosts = parseEgressAllowList(body);
-    const p = await this.prisma.project.findUnique({ where: { id: projectId }, select: { modules: true } });
-    const modules = p?.modules && typeof p.modules === 'object' && !Array.isArray(p.modules) ? { ...(p.modules as Record<string, unknown>) } : {};
-    modules[EGRESS_MODULE_KEY] = hosts;
-    await this.prisma.project.update({ where: { id: projectId }, data: { modules: modules as any } });
+    // One statement on the JSON column, so a concurrent change of another module key is not lost (F12).
+    await this.prisma.$executeRawUnsafe(
+      `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], $2::jsonb, true) WHERE "id" = $3`,
+      EGRESS_MODULE_KEY,
+      JSON.stringify(hosts),
+      projectId,
+    );
     return { hosts };
   }
 

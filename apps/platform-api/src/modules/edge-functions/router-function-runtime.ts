@@ -61,8 +61,9 @@ export class RouterFunctionRuntime implements FunctionRuntime {
     }
   }
 
-  private signed(method: string, path: string, body: Buffer | null): Record<string, string> {
-    return signRequest(this.opts.key, method, path, body ? sha256Hex(body) : UNSIGNED_PAYLOAD, this.now());
+  /** The request's headers plus the signature over method, path, body hash and every x-bf-* header among them. */
+  private signed(method: string, path: string, body: Buffer | null, headers: Record<string, string> = {}): Record<string, string> {
+    return { ...headers, ...signRequest(this.opts.key, method, path, body ? sha256Hex(body) : UNSIGNED_PAYLOAD, this.now(), headers) };
   }
 
   /** Proxy URL with a build grant (registries only, 10 minutes), or undefined without an egress proxy. */
@@ -77,14 +78,14 @@ export class RouterFunctionRuntime implements FunctionRuntime {
 
   async build(r: FunctionBuildRequest): Promise<FunctionBuildResult> {
     const path = '/v1/build';
-    const headers: Record<string, string> = {
-      ...this.signed('POST', path, r.source),
+    const plain: Record<string, string> = {
       'content-type': 'application/gzip',
       'x-bf-project': r.projectId,
       'x-bf-entrypoint': r.entrypoint,
     };
     const proxy = this.buildProxy(r.projectId);
-    if (proxy) headers['x-bf-build-proxy'] = proxy;
+    if (proxy) plain['x-bf-build-proxy'] = proxy;
+    const headers = this.signed('POST', path, r.source, plain);
     let res: Response;
     try {
       res = await this.fetchImpl(`${this.opts.url}${path}`, {
@@ -119,7 +120,7 @@ export class RouterFunctionRuntime implements FunctionRuntime {
     try {
       res = await this.fetchImpl(`${this.opts.url}${path}`, {
         method: 'PUT',
-        headers: { ...this.signed('PUT', path, body), 'content-type': 'application/json' },
+        headers: this.signed('PUT', path, body, { 'content-type': 'application/json' }),
         body,
         signal: AbortSignal.timeout(30_000),
       });
@@ -146,7 +147,7 @@ export class RouterFunctionRuntime implements FunctionRuntime {
     try {
       const res = await this.fetchImpl(`${this.opts.url}${path}`, {
         method: r.method,
-        headers: { ...r.headers, ...this.signed(r.method, path, null), 'x-bf-wall-clock-ms': String(r.wallClockMs) },
+        headers: this.signed(r.method, path, null, { ...r.headers, 'x-bf-wall-clock-ms': String(r.wallClockMs) }),
         body: r.body && r.method !== 'GET' && r.method !== 'HEAD' ? new Uint8Array(r.body) : undefined,
         redirect: 'manual',
         signal: r.signal,

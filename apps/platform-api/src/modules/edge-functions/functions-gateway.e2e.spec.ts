@@ -283,6 +283,29 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     expect(r.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
+  it('F10: headers that act on the whole shared origin are dropped', async () => {
+    await deploy('origin', `export default { fetch() { return new Response("x", { headers: { "clear-site-data": '"cookies", "storage"', refresh: "0;url=https://evil.test", link: "<https://evil.test/x.js>; rel=preload", "service-worker-allowed": "/", "x-ok": "1" } }); } };`);
+    const r = await fetch(`${base}/functions/v1/origin`, { headers: { apikey: ANON } });
+    expect(r.status).toBe(200);
+    for (const h of ['clear-site-data', 'refresh', 'link', 'service-worker-allowed']) expect(r.headers.get(h)).toBeNull();
+    expect(r.headers.get('x-ok')).toBe('1');
+    await r.body?.cancel();
+  });
+
+  it('F7: one project cannot take more than its share of the gateway', async () => {
+    limits = { ...PLAN_FUNCTION_LIMITS.pro, concurrency: 1 };
+    await deploy('hold', `export default { async fetch() { await new Promise((r) => setTimeout(r, 1500)); return new Response("done"); } };`);
+    const calls = [0, 1, 2].map(() => fetch(`${base}/functions/v1/hold`, { headers: { apikey: ANON } }));
+    const res = await Promise.all(calls);
+    const statuses = res.map((r) => r.status).sort();
+    // Two in flight (twice the plan's concurrency); the third is refused at the gateway, not queued behind the others.
+    expect(statuses).toContain(429);
+    const refused = res.find((r) => r.status === 429)!;
+    expect(refused.headers.get('x-bf-relay-error')).toBe('true');
+    for (const r of res) await r.body?.cancel();
+    limits = { ...PLAN_FUNCTION_LIMITS.pro };
+  });
+
   it("an unknown function is a relay 404; a function's own 404 is not a relay error", async () => {
     expect(await relayOf(await fetch(`${base}/functions/v1/nope`, { headers: { apikey: ANON } }))).toBe('function_not_found');
     await deploy('own404', `export default { fetch() { return new Response("mine", { status: 404 }); } };`);

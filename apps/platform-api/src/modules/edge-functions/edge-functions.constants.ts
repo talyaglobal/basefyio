@@ -51,6 +51,18 @@ export const ENTRYPOINTS = ['index.ts', 'index.js', 'index.mjs', 'index.tsx', 'i
 /** Secret names: environment-variable style. */
 export const SECRET_NAME_RE = /^[A-Z_][A-Z0-9_]{0,63}$/;
 /** Prefixes the platform keeps for the variables it injects. */
-export const RESERVED_SECRET_PREFIXES = ['BASEFYIO_', 'BF_', 'SUPABASE_', 'DENO_'] as const;
+export const RESERVED_SECRET_PREFIXES = ['BASEFYIO_', 'BF_', 'SUPABASE_', 'DENO_', 'NODE_', 'NPM_', 'LD_', 'DYLD_', 'RUST_', 'MALLOC_', 'GLIBC_', 'SSL_CERT_'] as const;
+/**
+ * Names a secret can never take: the dynamic loader, libc, TLS, proxy and process settings (security review
+ * 2026-12-15, F2). The runtime refuses the same names again when it starts a function.
+ */
+export const RESERVED_SECRET_NAMES = new Set([
+  'GCONV_PATH', 'LOCPATH', 'NLSPATH', 'HOSTALIASES', 'RES_OPTIONS', 'LOCALDOMAIN', 'TZDIR', 'TMPDIR', 'HOME', 'PATH', 'SHELL',
+  'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY',
+]);
+/** True when a variable name may come from a project's secrets into a function's environment. */
+export function isAllowedSecretName(name: string): boolean {
+  return SECRET_NAME_RE.test(name) && !RESERVED_SECRET_PREFIXES.some((p) => name.startsWith(p)) && !RESERVED_SECRET_NAMES.has(name);
+}
 export const MAX_SECRETS_PER_PROJECT = 100;
 export const MAX_SECRET_VALUE_BYTES = 32 * 1024;

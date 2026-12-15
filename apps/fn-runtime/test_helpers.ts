@@ -64,6 +64,9 @@ export async function startSupervisor(extraEnv: Record<string, string> = {}): Pr
     FN_WORK_DIR: work,
     FN_SOCK_DIR: `/tmp/bff-t${port}`,
     FN_BUILD_DENO_DIR: Deno.env.get("FN_TEST_BUILD_DENO_DIR") ?? `${Deno.env.get("HOME")}/.cache/bf-fn-test-deno`,
+    FN_BUILD_WORK_DIR: `${work}-build`,
+    FN_SCRATCH_MB: "2",
+    FN_IDLE_CPU_MS: "400",
     FN_DEBUG_SINK: "1",
     PATH: Deno.env.get("PATH") ?? "/usr/bin:/bin",
     HOME: Deno.env.get("HOME") ?? "/tmp",
@@ -96,6 +99,7 @@ export async function startSupervisor(extraEnv: Record<string, string> = {}): Pr
       } catch { /* gone */ }
       await proc.status;
       await Deno.remove(work, { recursive: true }).catch(() => {});
+      await Deno.remove(`${work}-build`, { recursive: true }).catch(() => {});
     },
     call(path, init = {}) {
       const headers = new Headers(init.headers);

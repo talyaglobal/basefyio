@@ -420,7 +420,10 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     tmpfs:
-      - /tmp:size=2g,mode=1777
+      # Function code, scratch files and sockets: noexec (Docker's default for tmpfs).
+      - /tmp:size=2g,mode=1777,noexec,nosuid,nodev
+      # Build cache and build directories: the bundler runs a native helper from here.
+      - /var/cache/bf-build:size=2g,mode=1777,exec,nosuid,nodev
     environment:
       FN_RUNTIME_TOKEN: ${FN_RUNTIME_TOKEN:-}
       FN_LOG_SINK_URL: http://fn-router:8080/v1/ingest

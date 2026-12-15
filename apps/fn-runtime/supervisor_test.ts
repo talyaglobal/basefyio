@@ -198,6 +198,125 @@ Deno.test({ name: "a build failure is FAILED with a log, not a crash", ...opts, 
   assert(!j.log.includes("/bf-fn-test-"), "the build log hides the build directory");
 } });
 
+// ── security review 2026-12-15 (F1, F2, F4, F6, F8) ──────────────────────────
+
+async function buildRaw(files: Record<string, string>) {
+  const { gzip, ustar } = await import("./test_helpers.ts");
+  const r = await s.call("/v1/build", { method: "POST", body: await gzip(ustar(files)), headers: { "x-bf-entrypoint": "index.ts" } });
+  return await r.json() as { status: string; log: string; bundle?: string };
+}
+
+Deno.test({ name: "F1: a build cannot read files outside its own directory, and the log never shows them", ...opts, fn: async () => {
+  // A file the build must never see, next to the build root (stands for another project's code or /proc/<pid>/environ).
+  const secretDir = await Deno.makeTempDir({ prefix: "bf-f1-" });
+  const marker = "F1-SECRET-" + crypto.randomUUID();
+  await Deno.writeTextFile(`${secretDir}/secret.json`, JSON.stringify({ marker }));
+  await Deno.writeTextFile(`${secretDir}/secret.js`, `module.exports = ${JSON.stringify(marker)};`);
+  const attempts: Record<string, string>[] = [
+    { "index.ts": `import x from "${secretDir}/secret.json" with { type: "json" }; export default { fetch() { return Response.json(x); } };` },
+    { "index.ts": `import x from "file://${secretDir}/secret.json" with { type: "json" }; export default { fetch() { return Response.json(x); } };` },
+    { "index.ts": `const x = require("${secretDir}/secret.js"); export default { fetch() { return new Response(x); } };` },
+    { "index.ts": `import x from "../../../../../../../..${secretDir}/secret.json" with { type: "json" }; export default { fetch() { return Response.json(x); } };` },
+    { "index.ts": `import x from "/etc/passwd" with { type: "text" }; export default { fetch() { return new Response(x); } };` },
+    { "index.ts": `import x from "secret"; export default { fetch() { return Response.json(x); } };`, "deno.json": JSON.stringify({ imports: { secret: `file://${secretDir}/secret.json` } }) },
+    { "index.ts": `import x from "secret"; export default { fetch() { return Response.json(x); } };`, "package.json": JSON.stringify({ dependencies: { secret: `file:${secretDir}` } }) },
+    { "index.ts": `import x from "./link.json" with { type: "json" }; export default { fetch() { return Response.json(x); } };`, "deno.json": JSON.stringify({ links: [secretDir], unstable: ["raw-imports"] }) },
+  ];
+  for (const files of attempts) {
+    const out = await buildRaw(files);
+    assertEquals(out.status, "FAILED", `built: ${JSON.stringify(files)}`);
+    assert(!out.log.includes(marker), `log leaks the file: ${out.log}`);
+    assert(!out.log.includes("root:"), `log leaks /etc/passwd: ${out.log}`);
+  }
+  // A file the user ships is fine, and an unknown deno.json key is dropped rather than obeyed.
+  const ok = await buildRaw({
+    "index.ts": `import cfg from "./cfg.json" with { type: "json" }; export default { fetch() { return Response.json(cfg); } };`,
+    "cfg.json": JSON.stringify({ ok: true }),
+    "deno.json": JSON.stringify({ unstable: ["raw-imports"], lock: "/etc/passwd", nodeModulesDir: "manual", minimumDependencyAge: "P0D" }),
+  });
+  assertEquals(ok.status, "READY", ok.log);
+  await Deno.remove(secretDir, { recursive: true });
+} });
+
+Deno.test({ name: "F2: loader and runtime control variables are refused at load", ...opts, fn: async () => {
+  const { sha256Hex } = await import("./test_helpers.ts");
+  const built = await buildRaw({ "index.ts": `export default { fetch() { return new Response("x"); } };` });
+  const bin = atob(built.bundle!);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  for (const name of ["LD_PRELOAD", "LD_LIBRARY_PATH", "DYLD_INSERT_LIBRARIES", "GCONV_PATH", "DENO_DIR", "NODE_OPTIONS", "MALLOC_ARENA_MAX", "SSL_CERT_FILE", "HOME", "PATH", "NO_PROXY", "BF_SOCKET", "TMPDIR"]) {
+    const r = await s.call(`/v1/fn/${P}/envtest`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ versionId: "v1", envDigest: "e", bundle: built.bundle, bundleSha256: await sha256Hex(bytes), env: { [name]: "/tmp/x.so" }, limits: {} }),
+    });
+    assertEquals(r.status, 400, name);
+    await r.body?.cancel();
+  }
+} });
+
+Deno.test({ name: "F2: a function cannot write next to its code; it writes to its scratch directory only", ...opts, fn: async () => {
+  const v = await deploy(s, P, "writer", `
+  async function attempt(f: () => unknown) { try { await f(); return "ALLOWED"; } catch (e) { return String((e as Error).name ?? e); } }
+  export default { async fetch() {
+    const code = new URL(import.meta.url).pathname;
+    const codeDir = code.slice(0, code.lastIndexOf("/"));
+    return Response.json({
+      overwrite: await attempt(() => Deno.writeTextFile(code, "x")),
+      sibling: await attempt(() => Deno.writeTextFile(codeDir + "/evil.so", "x")),
+      scratch: await attempt(() => Deno.writeTextFile("note.txt", "x")),
+    });
+  } };`);
+  const j = await (await invoke(s, P, "writer", v, { method: "GET" })).json();
+  assertMatch(j.overwrite, /NotCapable|PermissionDenied/);
+  assertMatch(j.sibling, /NotCapable|PermissionDenied/);
+  assertEquals(j.scratch, "ALLOWED");
+} });
+
+Deno.test({ name: "F8: the IPv6 any address and the IPv6 metadata address are denied to functions", ...opts, fn: async () => {
+  const v = await deploy(s, P, "v6", `
+  async function attempt(f: () => unknown) { try { await f(); return "ALLOWED"; } catch (e) { return String((e as Error).name ?? e); } }
+  export default { async fetch() {
+    return Response.json({
+      any: await attempt(() => Deno.connect({ hostname: "::", port: ${s.port} })),
+      metadata: await attempt(() => Deno.connect({ hostname: "fd00:ec2::254", port: 80 })),
+      mapped: await attempt(() => Deno.connect({ hostname: "::ffff:169.254.169.254", port: 80 })),
+    });
+  } };`);
+  const j = await (await invoke(s, P, "v6", v, { method: "GET" })).json();
+  for (const k of ["any", "metadata", "mapped"]) assertMatch(String(j[k]), /NotCapable|PermissionDenied/, `${k}: ${j[k]}`);
+} });
+
+Deno.test({ name: "F4: CPU burnt after the answer stops the process", ...opts, fn: async () => {
+  const v = await deploy(s, P, "burner", `
+  let started = false;
+  export default { fetch() {
+    if (!started) { started = true; setInterval(() => { const end = Date.now() + 40; while (Date.now() < end) {} }, 45); }
+    return new Response("ok");
+  } };`);
+  const first = await invoke(s, P, "burner", v, { method: "GET" });
+  await first.body?.cancel();
+  await new Promise((r) => setTimeout(r, 3500));
+  const second = await invoke(s, P, "burner", v, { method: "GET" });
+  assertEquals(second.headers.get("x-bf-cold-start"), "1", "the burning process was stopped and started again");
+  await second.body?.cancel();
+} });
+
+Deno.test({ name: "F6: a function that fills its scratch space past the cap is stopped and its files removed", ...opts, fn: async () => {
+  const v = await deploy(s, P, "filler", `
+  export default { async fetch() {
+    let had = "no";
+    try { await Deno.stat("big.bin"); had = "yes"; } catch { /* none */ }
+    await Deno.writeFile("big.bin", new Uint8Array(3 * 1024 * 1024));
+    return new Response(had);
+  } };`);
+  assertEquals(await (await invoke(s, P, "filler", v, { method: "GET" })).text(), "no");
+  await new Promise((r) => setTimeout(r, 6500));
+  const again = await invoke(s, P, "filler", v, { method: "GET" });
+  assertEquals(again.headers.get("x-bf-cold-start"), "1");
+  assertEquals(await again.text(), "no", "the files were removed");
+} });
+
 Deno.test({ name: "teardown", ...opts, fn: async () => {
   await s.stop();
 } });
