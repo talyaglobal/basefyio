@@ -2,6 +2,9 @@
 // Captures the dashboard screenshots shown on the marketing site (apps/website/public/shots/):
 // project overview, table editor and SQL editor of the e2e fixture project, light and dark.
 // Run from the repository root (needs e2e/ installed for Playwright and apps/website/ for sharp):
+//   SHOTS_EMAIL=... SHOTS_PASSWORD=... SHOTS_PROJECT=todo-app node scripts/evidence/shots.mjs
+// (SHOTS_* name the demo account and its sample project; without SHOTS_PROJECT the E2E_* fixture is captured
+// and the manifest says so, which keeps the screenshots off the home page hero.)
 //   E2E_EMAIL=... E2E_PASSWORD=... node scripts/evidence/shots.mjs [--out apps/website/public/shots] [--themes light,dark]
 //
 // Read-only: it opens pages, closes the assistant panel, selects a table and runs one SELECT on
@@ -23,7 +26,14 @@ const SCALE = 2;
 const CLIP = { x: 0, y: 0, width: 1440, height: 660 };
 /** Width of the published file in pixels: the site shows it at up to 1104 CSS px, at 2x. */
 const OUT_WIDTH = 2208;
-const SQL = "select table_name, table_type\nfrom information_schema.tables\nwhere table_schema = 'public'\norder by table_name;";
+const DEMO = Boolean(process.env.SHOTS_PROJECT);
+const SQL = DEMO
+  ? 'select id, title, done, created_at\nfrom todos\norder by created_at;'
+  : "select table_name, table_type\nfrom information_schema.tables\nwhere table_schema = 'public'\norder by table_name;";
+const ACCOUNT = {
+  email: process.env.SHOTS_EMAIL || process.env.E2E_EMAIL,
+  password: process.env.SHOTS_PASSWORD || process.env.E2E_PASSWORD,
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function fail(msg) {
@@ -42,7 +52,7 @@ function apiBase(baseURL, env) {
 
 async function resolveProject(env, api) {
   const post = (p, body) => fetch(api + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const login = await post('/auth/login', { email: env.E2E_EMAIL, password: env.E2E_PASSWORD });
+  const login = await post('/auth/login', { email: ACCOUNT.email, password: ACCOUNT.password });
   if (!login.ok) fail(`API sign-in failed (${login.status})`);
   const h = { authorization: `Bearer ${(await login.json()).accessToken}` };
   const get = async (p) => (await fetch(api + p, { headers: h })).json();
@@ -50,7 +60,7 @@ async function resolveProject(env, api) {
   const team = teams.find((t) => t.isPersonal) ?? teams[0];
   const list = await get(`/projects?teamId=${team.id}`);
   const projects = Array.isArray(list) ? list : (list.projects ?? []);
-  const name = env.E2E_PROJECT_NAME || 'e2e-nav-v2';
+  const name = env.SHOTS_PROJECT || env.E2E_PROJECT_NAME || 'e2e-nav-v2';
   const p = projects.find((x) => x.name === name && x.status !== 'DELETED');
   if (!p) fail(`no project named ${name}. This script never creates a project.`);
   return p.id;
@@ -93,11 +103,12 @@ const ROUTES = [
     name: 'tables',
     path: '/tables',
     async prepare(page) {
-      const row = page.getByText(/^vfy530_ite/).first();
+      const row = page.getByText(DEMO ? /^todos$/ : /^vfy530_ite/).first();
       if (await row.count()) await row.click().catch(() => {});
       await sleep(2500);
     },
   },
+  { name: 'rest', path: '/api-explorer', async prepare() { await sleep(2500); } },
   {
     name: 'sql',
     path: '/sql',
@@ -136,7 +147,7 @@ async function main() {
     },
   });
   const env = process.env;
-  if (!env.E2E_EMAIL || !env.E2E_PASSWORD) fail('E2E_EMAIL and E2E_PASSWORD must be set');
+  if (!ACCOUNT.email || !ACCOUNT.password) fail('SHOTS_EMAIL and SHOTS_PASSWORD (or E2E_EMAIL and E2E_PASSWORD) must be set');
   const baseURL = (env.E2E_BASE_URL || 'https://app.basefyio.com').replace(/\/$/, '');
   const api = apiBase(baseURL, env);
   const projectId = await resolveProject(env, api);
@@ -164,8 +175,8 @@ async function main() {
   await signIn.addInitScript(quiet);
   const lp = await signIn.newPage();
   await lp.goto('/login');
-  await lp.locator('input[type="email"], input[name="email"]').first().fill(env.E2E_EMAIL);
-  await lp.locator('input[type="password"]').first().fill(env.E2E_PASSWORD);
+  await lp.locator('input[type="email"], input[name="email"]').first().fill(ACCOUNT.email);
+  await lp.locator('input[type="password"]').first().fill(ACCOUNT.password);
   await lp.getByRole('button', { name: /^sign in$/i }).first().click();
   await lp.waitForURL(/\/dashboard/, { timeout: 45_000 });
   const state = await signIn.storageState();
@@ -204,7 +215,7 @@ async function main() {
     await ctx.close();
   }
   await browser.close();
-  writeFileSync(join(outDir, 'manifest.json'), JSON.stringify({ generatedBy: 'scripts/evidence/shots.mjs', baseHost: new URL(baseURL).host, shots }, null, 2) + '\n');
+  writeFileSync(join(outDir, 'manifest.json'), JSON.stringify({ generatedBy: 'scripts/evidence/shots.mjs', source: DEMO ? 'demo' : 'fixture', baseHost: new URL(baseURL).host, shots }, null, 2) + '\n');
   for (const m of refused) console.error(`REFUSED  ${m}`);
   if (refused.length) process.exit(1);
 }

@@ -5,6 +5,7 @@ import { Hosting } from "@/components/home/hosting";
 import { HomePricing } from "@/components/home/pricing";
 import { Shipped } from "@/components/home/shipped";
 import { Showcase } from "@/components/home/showcase";
+import { heroShotsReady } from "@/lib/shots";
 import { WorksWith } from "@/components/home/works-with";
 import { HomeFaq } from "@/components/home-faq";
 import { SiteShell } from "@/components/site-shell";
@@ -65,7 +66,7 @@ export default async function Home() {
       />
       <Capabilities />
       <WorksWith />
-      <Showcase />
+      {heroShotsReady() ? null : <Showcase />}
       <Hosting status={status} npm={{ js: jsVersion, cli: cliVersion }} />
       <HomePricing reading={plans} signupUrl={signupUrl} />
       <Shipped changelog={changelog} changelogUrl={nav.changelog} />

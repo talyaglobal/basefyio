@@ -5,7 +5,7 @@ import manifest from "../../public/shots/manifest.json";
  * one captured from the live dashboard (e2e fixture project), light and dark, with the platform
  * version and the time of capture. The site prints that source under every shot.
  */
-export type ShotName = "overview" | "tables" | "sql";
+export type ShotName = "overview" | "tables" | "sql" | "rest";
 
 export interface ShotFile {
   src: string;
@@ -40,4 +40,17 @@ export function getShot(name: ShotName): Shot {
 export function shotSourceLine(name: ShotName = "overview"): string {
   const s = getShot(name);
   return `Captured from the dashboard, v${s.version}, ${s.capturedOn}.`;
+}
+
+/**
+ * True when the hero may show the screenshots: the manifest says they were captured from the demo
+ * project (`source: "demo"`) and holds the three views. Until then the hero keeps its drawn windows,
+ * so a capture of a test project never reaches the home page.
+ */
+export function heroShotsReady(): boolean {
+  const m = manifest as { source?: string; shots: Array<{ name: string; theme: string }> };
+  if (m.source !== "demo") return false;
+  return (["tables", "sql", "rest"] as const).every((n) =>
+    (["light", "dark"] as const).every((t) => m.shots.some((s) => s.name === n && s.theme === t)),
+  );
 }
