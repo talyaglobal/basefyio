@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { padVersion } from "@/lib/version-format";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!entry) return { title: "Release not found", robots: { index: false, follow: false } };
   return buildMetadata({
     path: `/changelog/${entry.slug}`,
-    title: entry.version ? `${entry.title} (${entry.version})` : entry.title,
+    title: entry.version ? `${entry.title} (v${padVersion(entry.version)})` : entry.title,
     description: entry.summary || `${entry.title}, a basefyio release.`,
   });
 }
@@ -54,7 +55,7 @@ export default async function ReleasePage({ params }: { params: Promise<Params> 
         <article className="max-w-[45rem]">
           <header className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
-              {entry.version ? <Badge tone="brand">{entry.version}</Badge> : null}
+              {entry.version ? <Badge tone="brand">v{padVersion(entry.version)}</Badge> : null}
               {entry.kind ? <Badge tone={KIND_TONE[entry.kind]}>{KIND_LABEL[entry.kind]}</Badge> : null}
               <time dateTime={entry.date}>{formatDate(entry.date)}</time>
             </div>

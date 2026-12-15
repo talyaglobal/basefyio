@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { padVersion } from "@/lib/version-format";
 import NextLink from "next/link";
 import type { ChangelogReading } from "@/lib/platform-data";
 import { Container } from "@/ui/container";
@@ -52,7 +53,7 @@ export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReadi
                         <time dateTime={r.date} className="tabular-nums text-muted-foreground">
                           {isoDay(r.date)}
                         </time>
-                        <span className="tabular-nums font-medium text-brand-text">{r.version}</span>
+                        <span className="tabular-nums font-medium text-brand-text">v{padVersion(r.version)}</span>
                       </span>
                       <span className="min-w-0 text-prose text-foreground group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[3px]">
                         {r.title}

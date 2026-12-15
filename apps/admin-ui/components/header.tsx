@@ -358,12 +358,14 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           {/* The mark also stands in for the wordmark while the sidebar is collapsed. */}
           <Logo variant="mark" height={26} title="" className={cn(NAVY_LOGO, sidebarRail ? '' : 'lg:hidden')} />
           {!sidebarRail && (
-            <TypedLogo
-              height={19}
-              title=""
-              className={cn(NAVY_LOGO, 'hidden lg:inline-flex')}
-              trailing={<BetaBadge className="h-4 px-1" />}
-            />
+            <span className="hidden lg:inline-flex">
+              <TypedLogo
+                height={19}
+                title=""
+                className={NAVY_LOGO}
+                trailing={<BetaBadge className="h-4 px-1" />}
+              />
+            </span>
           )}
         </Link>
 
@@ -729,7 +731,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         <Button
           variant="ghost"
           size="sm"
-          className="hidden h-control-xs px-2 text-sm font-semibold hover:bg-transparent xl:inline-flex"
+          className="hidden h-control-xs px-2 text-sm font-semibold hover:bg-transparent lg:inline-flex"
           data-tour="shell-feedback"
           onClick={() => { setFeedbackOpen(true); }}
         >

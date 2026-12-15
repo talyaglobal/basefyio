@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { padVersion } from "@/lib/version-format";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/ui/breadcrumb";
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 async function docsVersion(): Promise<{ value: string; href: string } | undefined> {
   const changelog = `${getAppPortalUrl()}/changelog`;
   const release = latestRelease(await getChangelog());
-  const value = (release?.version ?? process.env.NEXT_PUBLIC_RELEASE_VERSION ?? "").replace(/^v/, "");
+  const value = padVersion(release?.version ?? process.env.NEXT_PUBLIC_RELEASE_VERSION ?? "");
   if (!value) return undefined;
   return { value, href: release ? `${changelog}/${release.slug}` : changelog };
 }

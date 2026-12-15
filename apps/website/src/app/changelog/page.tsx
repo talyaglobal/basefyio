@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { padVersion } from "@/lib/version-format";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { PageHeader } from "@/components/page/parts";
@@ -46,7 +47,7 @@ export default async function ChangelogPage() {
                 <div className="flex flex-col gap-2 text-body-sm text-muted-foreground">
                   <time dateTime={e.date}>{formatDate(e.date)}</time>
                   <div className="flex flex-wrap items-center gap-2">
-                    {e.version ? <Badge tone="brand">{e.version}</Badge> : null}
+                    {e.version ? <Badge tone="brand">v{padVersion(e.version)}</Badge> : null}
                     {e.kind ? <Badge tone={KIND_TONE[e.kind]}>{KIND_LABEL[e.kind]}</Badge> : null}
                   </div>
                 </div>
