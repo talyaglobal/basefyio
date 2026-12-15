@@ -27,6 +27,7 @@ import { filterNavByFunctions } from '@/lib/functions';
 import { useFunctionsCapability } from '@/components/functions/use-functions-capability';
 import { ContextHelpPanel } from '@/components/context-help-panel';
 import { useTourActive } from '@/components/tour/tour-provider';
+import { movedToTrashHere } from '@/components/move-to-trash-dialog';
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import {
@@ -265,7 +266,8 @@ export default function ProjectLayout({
       // the same user's other tabs still need the refetch, and refreshProject
       // is an idempotent GET so the acting tab reloading too is harmless.
       if (event.action === 'deleted' && event.entityId === id) {
-        toast.error('This project has been deleted');
+        // This tab moved it to trash and already said so; only other tabs and other members learn it here.
+        if (!movedToTrashHere(id)) toast.info('This project was moved to trash');
         router.push('/dashboard/projects');
         return;
       }
