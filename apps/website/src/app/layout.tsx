@@ -8,26 +8,31 @@ import { SITE } from "@/lib/seo/site";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
-// The two families of the design system, from packages/ui (no network at build time, no
+// The three families of the design system, from packages/ui (no network at build time, no
 // third-party request). next/font names the @font-face family after the declaration below,
-// so devtools shows "Schibsted Grotesk" and "JetBrains Mono" (the names base.css falls back to).
-const SchibstedGrotesk = localFont({
+// so devtools shows "Inter", "Manrope" and "Source Code Pro" (the names base.css falls back to).
+const Inter = localFont({
   src: [
-    { path: "../../node_modules/@basefyio/ui/fonts/SchibstedGrotesk-Variable.woff2", weight: "400 700", style: "normal" },
-    { path: "../../node_modules/@basefyio/ui/fonts/SchibstedGrotesk-Italic-Variable.woff2", weight: "400 700", style: "italic" },
+    { path: "../../node_modules/@basefyio/ui/fonts/Inter-Variable.woff2", weight: "100 900", style: "normal" },
+    { path: "../../node_modules/@basefyio/ui/fonts/Inter-Italic-Variable.woff2", weight: "100 900", style: "italic" },
   ],
-  declarations: [{ prop: "font-family", value: "'Schibsted Grotesk'" }],
   variable: "--font-bf-sans",
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
-const JetBrainsMono = localFont({
+const Manrope = localFont({
+  src: [{ path: "../../node_modules/@basefyio/ui/fonts/Manrope-Variable.woff2", weight: "200 800", style: "normal" }],
+  variable: "--font-bf-display",
+  display: "swap",
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+});
+
+const SourceCodePro = localFont({
   src: [
-    { path: "../../node_modules/@basefyio/ui/fonts/JetBrainsMono-Variable.woff2", weight: "400 700", style: "normal" },
-    { path: "../../node_modules/@basefyio/ui/fonts/JetBrainsMono-Italic-Variable.woff2", weight: "400 700", style: "italic" },
+    { path: "../../node_modules/@basefyio/ui/fonts/SourceCodePro-Variable.woff2", weight: "200 900", style: "normal" },
+    { path: "../../node_modules/@basefyio/ui/fonts/SourceCodePro-Italic-Variable.woff2", weight: "200 900", style: "italic" },
   ],
-  declarations: [{ prop: "font-family", value: "'JetBrains Mono'" }],
   variable: "--font-bf-mono",
   display: "swap",
   // Only code blocks use it, mostly below the first screen: no preload.
@@ -130,7 +135,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`bf-scope ${SchibstedGrotesk.variable} ${JetBrainsMono.variable}`}
+      className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
         <ThemeProvider>

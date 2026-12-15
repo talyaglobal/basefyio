@@ -92,7 +92,7 @@ export function QuestionsSection() {
             <p>Every token and component has to work in both, and side by side is the quickest way to check.</p>
           </Details>
           <Details summary="Which fonts does it load?">
-            <p>Schibsted Grotesk and JetBrains Mono, from the design package. No other route loads them yet.</p>
+            <p>Inter, Manrope and Source Code Pro, from the design package.</p>
           </Details>
         </div>
       )}

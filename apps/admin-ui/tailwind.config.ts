@@ -44,8 +44,9 @@ const config: Config = {
       },
       // The design system families (root layout, next/font/local from packages/ui).
       fontFamily: {
-        sans: ['var(--font-bf-sans)', 'Schibsted Grotesk', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-bf-mono)', 'JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        sans: ['var(--font-bf-sans)', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-bf-display)', 'Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-bf-mono)', 'Source Code Pro', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {
         // Dashboard base text is 13/20: text-sm (used across older screens) follows it.

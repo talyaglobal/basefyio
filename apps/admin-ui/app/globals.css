@@ -183,7 +183,7 @@
   opacity: 0.8;
 }
 .changelog-prose code {
-  font-family: var(--font-bf-mono, 'JetBrains Mono'), ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--font-bf-mono, 'Source Code Pro'), ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.96em;
   background: hsl(var(--muted));
   border-radius: 0.25rem;

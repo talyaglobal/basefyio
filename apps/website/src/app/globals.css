@@ -64,3 +64,8 @@
 .prose :not(pre) > code {
   overflow-wrap: anywhere;
 }
+
+/* Headings on the website use the display family (Manrope); body text and the dashboard stay on Inter. */
+.bf-scope :is(h1, h2, h3) {
+  font-family: var(--font-bf-display, 'Manrope'), var(--font-bf-sans, 'Inter'), ui-sans-serif, system-ui, sans-serif;
+}

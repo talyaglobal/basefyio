@@ -12,26 +12,35 @@ import { VersionSkewGuard } from '@/components/version-skew-guard';
 import { ConfirmDialogHost } from '@/components/ui/confirm-dialog';
 import './globals.css';
 
-// The two families of the design system, from packages/ui: no network at build time and no
+// The three families of the design system, from packages/ui: no network at build time and no
 // third-party request. No `declarations` option: Turbopack does not apply it to the variable
 // (found while moving the site to Next 16), and base.css falls back to the family names anyway.
-const SchibstedGrotesk = localFont({
+const Inter = localFont({
   src: [
-    { path: '../node_modules/@basefyio/ui/fonts/SchibstedGrotesk-Variable.woff2', weight: '400 700', style: 'normal' },
-    { path: '../node_modules/@basefyio/ui/fonts/SchibstedGrotesk-Italic-Variable.woff2', weight: '400 700', style: 'italic' },
+    { path: '../node_modules/@basefyio/ui/fonts/Inter-Variable.woff2', weight: '100 900', style: 'normal' },
+    { path: '../node_modules/@basefyio/ui/fonts/Inter-Italic-Variable.woff2', weight: '100 900', style: 'italic' },
   ],
   variable: '--font-bf-sans',
   display: 'swap',
   fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
 });
 
-const JetBrainsMono = localFont({
+const Manrope = localFont({
+  src: [{ path: '../node_modules/@basefyio/ui/fonts/Manrope-Variable.woff2', weight: '200 800', style: 'normal' }],
+  variable: '--font-bf-display',
+  display: 'swap',
+  fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+});
+
+const SourceCodePro = localFont({
   src: [
-    { path: '../node_modules/@basefyio/ui/fonts/JetBrainsMono-Variable.woff2', weight: '400 700', style: 'normal' },
-    { path: '../node_modules/@basefyio/ui/fonts/JetBrainsMono-Italic-Variable.woff2', weight: '400 700', style: 'italic' },
+    { path: '../node_modules/@basefyio/ui/fonts/SourceCodePro-Variable.woff2', weight: '200 900', style: 'normal' },
+    { path: '../node_modules/@basefyio/ui/fonts/SourceCodePro-Italic-Variable.woff2', weight: '200 900', style: 'italic' },
   ],
   variable: '--font-bf-mono',
   display: 'swap',
+  // Only code blocks use it, mostly below the first screen: no preload.
+  preload: false,
   fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
 });
 
@@ -78,7 +87,7 @@ export default function RootLayout({
   return (
     // .bf-scope on <html>: the base styles of packages/ui (fonts, mono, selection, focus, reduced
     // motion) apply to every page; next-themes adds .dark to the same element.
-    <html lang="en" suppressHydrationWarning className={`bf-scope ${SchibstedGrotesk.variable} ${JetBrainsMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}>
       <body>
         <GlobalErrorCatcher />
         <VersionSkewGuard />
