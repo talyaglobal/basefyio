@@ -81,6 +81,54 @@ class HttpLayer {
     throw errorFromResponse(response);
   }
 
+  /// A raw send path for modules that need the answer as it is (Functions): any body, no throw on a
+  /// non-2xx status, the body not read yet. It returns when the response headers arrive; [timeout]
+  /// covers that wait only. `apikey` is always the project key and cannot be overridden; an explicit
+  /// non-blank `Authorization` in [extraHeaders] wins over the session token (a blank one is ignored). A transport failure or a timeout
+  /// is thrown as the original error ([TimeoutException] included) for the caller to classify.
+  Future<http.StreamedResponse> sendRaw(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    List<int>? bodyBytes,
+    String? contentType,
+    Map<String, String>? extraHeaders,
+    Duration? timeout,
+  }) async {
+    var uri = Uri.parse('$baseUrl$path');
+    if (query != null && query.isNotEmpty) {
+      uri = uri.replace(queryParameters: query);
+    }
+    final request = http.Request(method, uri);
+    request.headers.addAll(headers);
+    if (bodyBytes != null) {
+      if (contentType != null) request.headers['Content-Type'] = contentType;
+      request.bodyBytes = bodyBytes;
+    } else {
+      // No body, no Content-Type, even a client-wide one. One set on the call itself is sent below.
+      request.headers.remove('content-type');
+    }
+    var callerAuth = false;
+    extraHeaders?.forEach((name, value) {
+      final lower = name.toLowerCase();
+      if (lower == 'apikey') return;
+      if (lower == 'authorization') {
+        // An empty or blank value is ignored: the session token is sent as usual.
+        if (value.trim().isEmpty) return;
+        callerAuth = true;
+      }
+      request.headers[name] = value;
+    });
+    request.headers['apikey'] = apiKey;
+    if (!callerAuth) {
+      final token = await tokenProvider();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    return client.send(request).timeout(timeout ?? this.timeout);
+  }
+
   /// Send a request and decode the JSON body (null when there is none).
   Future<Object?> json(String method, String path,
       {Map<String, String>? query,

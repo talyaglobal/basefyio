@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 
 import 'auth.dart';
 import 'errors.dart';
+import 'functions.dart';
 import 'http.dart';
 import 'query.dart';
 import 'storage.dart';
@@ -87,6 +88,9 @@ class BasefyioClient {
   /// The project's buckets. Needs [projectId].
   StorageClient get storage =>
       StorageClient(_http, _requireProjectId('storage'));
+
+  /// The project's Functions. Works without a [projectId]: the key identifies the project.
+  late final FunctionsClient functions = FunctionsClient(_http);
 
   void close() => _http.client.close();
 

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// A client for one project.
 ///
@@ -32,6 +35,9 @@ public final class BasefyioClient: @unchecked Sendable {
         self.auth = auth
         self.projectId = projectId
     }
+
+    /// Calls to the project's Functions. Needs no `projectId`: the key identifies the project.
+    public var functions: FunctionsClient { FunctionsClient(http) }
 
     /// Start a query on `table`.
     public func from(_ table: String) -> Query { Query(http, table) }
