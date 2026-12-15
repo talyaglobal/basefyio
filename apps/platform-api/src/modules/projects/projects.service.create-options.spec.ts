@@ -73,6 +73,7 @@ function build(
   svc.keycloak = {
     assertHealthy: async () => undefined,
     createRealm: jest.fn(async () => undefined),
+    finishRealmSetup: jest.fn(async () => undefined),
     createClients: async () => ({ anonKey: 'anon', serviceKey: 'service' }),
     deleteRealm: jest.fn(async () => undefined),
   };

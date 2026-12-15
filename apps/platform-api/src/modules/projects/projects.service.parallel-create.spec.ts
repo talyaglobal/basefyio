@@ -55,6 +55,7 @@ function build(opts: { dedicated?: boolean } = {}) {
   svc.keycloak = {
     assertHealthy: jest.fn(async () => undefined),
     createRealm: jest.fn(async () => void log.push('createRealm')),
+    finishRealmSetup: jest.fn(async () => undefined),
     createClients: jest.fn(async () => {
       log.push('createClients');
       return { anonKey: 'anon', serviceKey: 'service' };
@@ -124,7 +125,8 @@ describe('ProjectsService.create — database and authentication side by side (#
   it('creates the realm of a new project with the new-project defaults (#439, #445)', async () => {
     const { svc } = build();
     await create(svc);
-    expect(svc.keycloak.createRealm).toHaveBeenCalledWith(expect.any(String), { newProject: true });
+    expect(svc.keycloak.createRealm).toHaveBeenCalledWith(expect.any(String), { newProject: true, deferSetup: true });
+    expect(svc.keycloak.finishRealmSetup).toHaveBeenCalledTimes(1);
   });
 
   it('logs every step and one summary line', async () => {

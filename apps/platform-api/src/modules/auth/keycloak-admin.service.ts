@@ -838,11 +838,45 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       grantType: 'password',
       clientId: this.config.get<string>('keycloak.adminClientId')!,
     });
+    // 15 s of margin so a call that starts just before expiry is not rejected.
+    const exp = KeycloakAdminService.tokenExpiryMs(this.client.accessToken);
+    this.adminClientValidUntil = exp ? exp - 15_000 : 0;
   }
 
-  private async ensureAuth() {
+  /** `exp` of a JWT in epoch ms, or 0 when it cannot be read. */
+  private static tokenExpiryMs(token?: string): number {
     try {
-      await this.withRetry('ensureAuth', () => this.authenticate());
+      const payload = JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8'));
+      return typeof payload.exp === 'number' ? payload.exp * 1000 : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  /** When the admin client's current access token stops being safe to use (epoch ms). */
+  private adminClientValidUntil = 0;
+  private adminClientAuthInflight: Promise<void> | null = null;
+
+  /**
+   * Every admin call used to begin with a full password sign-in to the master realm, which costs
+   * Keycloak a second or more under load; project creation made several in a row. The token is
+   * reused until shortly before it expires and concurrent callers share one sign-in.
+   */
+  private async ensureAuth() {
+    if (Date.now() < this.adminClientValidUntil) return;
+    if (this.adminClientAuthInflight) {
+      try {
+        await this.adminClientAuthInflight;
+        return;
+      } catch {
+        // fall through and try on our own
+      }
+    }
+    try {
+      this.adminClientAuthInflight = this.withRetry('ensureAuth', () => this.authenticate()).finally(() => {
+        this.adminClientAuthInflight = null;
+      });
+      await this.adminClientAuthInflight;
     } catch (err: any) {
       if (isKeycloakUnavailable(err)) throw err;
       this.logger.error('Failed to re-authenticate with Keycloak', err);
@@ -875,11 +909,17 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       await this.withRetry(
         'healthCheck',
         async () => {
-          await this.authenticate();
+          if (Date.now() >= this.adminClientValidUntil) await this.authenticate();
           // One realm, not the list: GET /admin/realms walks every project realm and, with
           // ~150 of them, does not answer within 30 s. That made every project create fail its
           // health check after ~10 s even though Keycloak was up.
-          await this.client.realms.findOne({ realm: 'master' });
+          try {
+            await this.client.realms.findOne({ realm: 'master' });
+          } catch (err) {
+            // A rejected token (Keycloak restarted, keys rotated) must trigger a fresh sign-in on retry.
+            this.adminClientValidUntil = 0;
+            throw err;
+          }
         },
         4,
         1000,
@@ -900,8 +940,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * with single-use refresh tokens (rotation with reuse detection) and the 8-character minimum
    * new projects' auth config has. A realm rebuilt for an existing project (reactivation, repair,
    * reprovision) keeps the older defaults, so an app built against it behaves as before.
+   *
+   * `deferSetup` skips the best-effort steps of finishRealmSetup so the caller can run them
+   * beside createClients instead of one after another.
    */
-  async createRealm(realmName: string, opts: { newProject?: boolean } = {}): Promise<void> {
+  async createRealm(realmName: string, opts: { newProject?: boolean; deferSetup?: boolean } = {}): Promise<void> {
     await this.ensureAuth();
     // If a disabled (archived) realm with this name exists, remove it first
     // so we can create a fresh one without conflict.
@@ -940,6 +983,17 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       })),
     );
 
+    if (!opts.deferSetup) await this.finishRealmSetup(realmName);
+
+    this.logger.log(`Realm "${realmName}" created`);
+  }
+
+  /**
+   * Best-effort settings applied after a realm exists: no default VERIFY_EMAIL action and the
+   * social sign-in profile. Never throws. Independent of the clients, so project creation runs
+   * it in parallel with createClients.
+   */
+  async finishRealmSetup(realmName: string): Promise<void> {
     try {
       const baseUrl = this.config.get<string>('keycloak.url');
       const adminToken = await this.getAdminAccessToken();
@@ -966,8 +1020,6 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     if (socialProblems.length) {
       this.logger.warn(`Social sign-in setup for "${realmName}" reported: ${socialProblems.join('; ')}`);
     }
-
-    this.logger.log(`Realm "${realmName}" created`);
   }
 
   /**
@@ -1061,7 +1113,8 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const anonClientId = `${realmName}-anon`;
     const serviceClientId = `${realmName}-service`;
 
-    await this.withRetry(`createClient(${anonClientId})`, () =>
+    // The three clients are independent: create them together, not one after another.
+    const anon = this.withRetry(`createClient(${anonClientId})`, () =>
       this.client.clients.create({
         realm: realmName,
         clientId: anonClientId,
@@ -1075,10 +1128,10 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
 
     // A session that passed a second factor is minted through this twin of the
     // anon client; the only difference is what its tokens say about `aal`.
-    await this.createAal2Client(realmName);
+    const aal2 = this.createAal2Client(realmName);
 
     const serviceSecret = uuid();
-    await this.withRetry(`createClient(${serviceClientId})`, () =>
+    const service = this.withRetry(`createClient(${serviceClientId})`, () =>
       this.client.clients.create({
         realm: realmName,
         clientId: serviceClientId,
@@ -1089,6 +1142,10 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         secret: serviceSecret,
       }),
     );
+    // allSettled so no rejection is left unhandled when one fails; the first failure is thrown.
+    const settled = await Promise.allSettled([anon, aal2, service]);
+    const failed = settled.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
+    if (failed) throw failed.reason;
 
     this.logger.log(`Clients created for realm "${realmName}"`);
 
