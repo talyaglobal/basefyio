@@ -19,11 +19,23 @@ export type UseCase = {
   codeTitle: string;
   code: string;
   faqs: FaqItem[];
+  /** The platform capabilities this use case leans on, taken from its benefits; shown as chips on the index. */
+  uses: UseCapability[];
+};
+
+export type UseCapability = "database" | "auth" | "storage" | "rest-api";
+
+export const USE_CAPABILITY_LABEL: Record<UseCapability, string> = {
+  database: "Database",
+  auth: "Auth",
+  storage: "Storage",
+  "rest-api": "REST API",
 };
 
 export const USE_CASES: UseCase[] = [
   {
     slug: "saas-applications",
+    uses: ["database", "auth", "rest-api"],
     label: "SaaS apps",
     title: "The Backend for SaaS Applications — Database, Auth & REST API",
     description:
@@ -69,6 +81,7 @@ create policy "members read their org's projects"
   },
   {
     slug: "mobile-apps",
+    uses: ["rest-api", "auth", "storage"],
     label: "Mobile apps",
     title: "A Backend for Mobile Apps — REST API, Auth & Storage",
     description:
@@ -114,6 +127,7 @@ create policy "members read their org's projects"
   },
   {
     slug: "ecommerce",
+    uses: ["database", "auth", "rest-api"],
     label: "E-commerce",
     title: "A Backend for E-commerce — Products, Orders, and Auth",
     description:
@@ -160,6 +174,7 @@ commit;`,
   },
   {
     slug: "internal-tools",
+    uses: ["database", "auth", "rest-api"],
     label: "Internal tools",
     title: "A Backend for Internal Tools — An API Over Your Data",
     description:
@@ -205,6 +220,7 @@ commit;`,
   },
   {
     slug: "ai-applications",
+    uses: ["database", "auth", "storage"],
     label: "AI apps",
     title: "A Backend for AI Applications — Database, Auth, and Storage for LLM Apps",
     description:
@@ -250,6 +266,7 @@ commit;`,
   },
   {
     slug: "realtime-chat",
+    uses: ["database", "auth", "rest-api"],
     label: "Chat & messaging",
     title: "A Backend for Chat & Messaging Apps",
     description:
@@ -295,6 +312,7 @@ commit;`,
   },
   {
     slug: "analytics-dashboards",
+    uses: ["database", "auth", "rest-api"],
     label: "Analytics dashboards",
     title: "A Backend for Analytics Dashboards — Full SQL Power",
     description:
