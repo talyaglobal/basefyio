@@ -54,7 +54,8 @@ export function projectStatusBadgeClass(status: string | null | undefined): stri
     case 'ACTIVE':
       return 'border-success-border bg-success-subtle text-success-text hover:bg-success-subtle';
     case 'PAUSED':
-      return 'border-warning-border bg-warning-subtle text-warning-text hover:bg-warning-subtle';
+      // Deactivated is a calm, bordered neutral: amber/gold is never a status colour.
+      return 'border-border bg-transparent text-muted-foreground hover:bg-transparent';
     case 'DEACTIVATED':
       return 'border-neutral-border bg-neutral-subtle text-muted-foreground hover:bg-neutral-subtle';
     case 'DELETED':

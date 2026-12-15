@@ -25,6 +25,9 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import {
@@ -36,6 +39,7 @@ import {
   Moon,
   ChevronDown,
   Copy,
+  MoreHorizontal,
 } from 'lucide-react';
 import { CreateProjectDialog } from '@/components/create-project-dialog';
 import { ProjectAdvisorSection } from '@/components/project-advisor-section';
@@ -94,7 +98,7 @@ const STATUS_OPTIONS: Array<{
     label: 'Deactivated',
     hint: 'Its API, sign-in, storage and realtime answer 423 until a team member activates it again; requests do not activate it. Nothing is deleted, ever.',
     icon: Moon,
-    tone: 'text-warning-text',
+    tone: 'text-muted-foreground',
   },
   {
     value: 'DELETE',
@@ -137,13 +141,11 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
   const router = useRouter();
   const { refreshProject } = useProject();
 
-  const [deleting, setDeleting] = useState(false);
   const [commits, setCommits] = useState<GitHubCommit[]>([]);
   const [deployments, setDeployments] = useState<VercelDeployment[]>([]);
   const [githubStatus, setGithubStatus] = useState<GitHubIntegration | null>(null);
   const [vercelStatus, setVercelStatus] = useState<VercelIntegration | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
-  const [teamsLoaded, setTeamsLoaded] = useState(false);
   const [moveTeamOpen, setMoveTeamOpen] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [movingTeam, setMovingTeam] = useState(false);
@@ -204,7 +206,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
   }, [nameEditing]);
 
   useEffect(() => {
-    api.teams.list().then(setTeams).catch(() => {}).finally(() => setTeamsLoaded(true));
+    api.teams.list().then(setTeams).catch(() => {});
   }, []);
 
   async function saveProjectName() {
@@ -305,8 +307,9 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col items-stretch gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="min-w-0 md:flex-1">
+      {/* One row: the name takes the free space (never truncated), the actions stay on the right. */}
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
           {nameEditing ? (
             <Input
               ref={nameInputRef}
@@ -332,28 +335,30 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                   setNameEditing(false);
                 }
               }}
-              className="h-10 max-w-xl text-display"
+              className="h-10 max-w-xl font-display text-title-lg tracking-normal"
               aria-label="Project name"
               autoComplete="off"
             />
           ) : (
             <div className="group relative w-full min-w-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setNameDraft(project.name);
-                  setNameEditing(true);
-                }}
-                className={cn(
-                  'block w-full min-w-0 truncate text-left text-display text-foreground',
-                  'rounded-md px-1 -mx-1 py-0.5',
-                  'transition-colors hover:bg-accent/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                )}
-                title="Rename"
-                data-tour="project-overview-name"
-              >
-                {project.name}
-              </button>
+              <h1 className="min-w-0 font-display text-title-lg tracking-normal text-foreground">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNameDraft(project.name);
+                    setNameEditing(true);
+                  }}
+                  className={cn(
+                    'block max-w-full break-words text-left',
+                    'rounded-md px-1 -mx-1',
+                    'transition-colors hover:bg-accent/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  )}
+                  title="Rename"
+                  data-tour="project-overview-name"
+                >
+                  {project.name}
+                </button>
+              </h1>
               <span
                 className="pointer-events-none absolute -top-7 left-0 whitespace-nowrap rounded-md border border-border bg-muted/95 px-2 py-0.5 text-xs font-medium text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100"
                 aria-hidden
@@ -363,13 +368,23 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             </div>
           )}
           {project.description && (
-            <p className="mt-1 text-muted-foreground">{project.description}</p>
+            <p className="mt-1 text-body-sm text-muted-foreground">{project.description}</p>
           )}
           <p className="mt-1 text-xs text-muted-foreground">
             Created {formatDateTime(project.createdAt)}
           </p>
+          {project.previewBranch && (
+            <Link
+              href={`/dashboard/projects/${project.previewBranch.parentProjectId}`}
+              title={`Preview branch "${project.previewBranch.branchName}" — open the parent project`}
+              className="mt-2 inline-flex items-center gap-1 rounded-xs border border-info-border bg-info-subtle px-2.5 py-0.5 text-xs font-semibold text-info-text transition-colors hover:bg-info-subtle"
+            >
+              <GitBranch className="h-3 w-3" />
+              Preview branch of {project.previewBranch.parentName ?? 'another project'}
+            </Link>
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={openStatusDialog}
@@ -386,25 +401,6 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               <ChevronDown className="h-3 w-3" />
             </Badge>
           </button>
-          {project.previewBranch && (
-            <Link
-              href={`/dashboard/projects/${project.previewBranch.parentProjectId}`}
-              title={`Preview branch "${project.previewBranch.branchName}" — open the parent project`}
-              className="inline-flex items-center gap-1 rounded-xs border border-info-border bg-info-subtle px-2.5 py-0.5 text-xs font-semibold text-info-text transition-colors hover:bg-info-subtle"
-            >
-              <GitBranch className="h-3 w-3" />
-              Preview branch of {project.previewBranch.parentName ?? 'another project'}
-            </Link>
-          )}
-          {otherTeams.length > 0 ? (
-            <Button variant="outline" size="sm" onClick={() => setMoveTeamOpen(true)}>
-              <ArrowRightLeft className="mr-2 h-4 w-4" />
-              Move to Team
-            </Button>
-          ) : !teamsLoaded ? (
-            // Hold the button's place until the team list arrives so the header does not shift.
-            <span className="inline-block h-9 w-[8.5rem]" aria-hidden />
-          ) : null}
           {reimportSource === 'supabase' && (
             <Button
               variant="outline"
@@ -415,32 +411,47 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               }}
               title="Fetch only what the source has gained since the last import"
             >
-              <GitCompareArrows className="mr-2 h-4 w-4" />
-              Sync Changes
+              <GitCompareArrows className="mr-2 h-4 w-4 max-sm:mr-0" />
+              <span className="max-sm:sr-only">Sync Changes</span>
             </Button>
           )}
-          {reimportSource && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setReimportMode('full');
-                setReimportOpen(true);
-              }}
-            >
-              <RotateCcw className="mr-2 h-4 w-4" />
-              {reimportLabel}
-            </Button>
-          )}
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => setDeleteDialogOpen(true)}
-            disabled={deleting}
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            {deleting ? 'Deleting...' : 'Delete'}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-8 w-8" aria-label="More project actions" title="More actions">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              {otherTeams.length > 0 && (
+                <DropdownMenuItem onSelect={() => setMoveTeamOpen(true)}>
+                  <ArrowRightLeft className="mr-2 h-4 w-4" />
+                  Move to Team
+                </DropdownMenuItem>
+              )}
+              {reimportSource && (
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setReimportMode('full');
+                    setReimportOpen(true);
+                  }}
+                >
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  {reimportLabel}
+                </DropdownMenuItem>
+              )}
+              {(otherTeams.length > 0 || reimportSource) && <DropdownMenuSeparator />}
+              <DropdownMenuItem
+                onSelect={() => {
+                  // Opens the status dialog with the change preselected; nothing happens before Apply.
+                  setStatusChoice(project.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED');
+                  setStatusDialogOpen(true);
+                }}
+              >
+                <Power className="mr-2 h-4 w-4" />
+                {project.status === 'PAUSED' ? 'Activate' : 'Deactivate'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 

@@ -86,6 +86,7 @@ import { parseJwt, getAccessToken } from '@/lib/auth';
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { formatDateTime } from '@/lib/format';
+import { PageHeader } from '@/components/ui/page-header';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const STATUS_COLORS: Record<string, string> = {
@@ -99,7 +100,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 const STATUS_DOT: Record<string, string> = {
   ACTIVE: 'bg-success',
-  PAUSED: 'bg-warning',
+  PAUSED: 'bg-faint',
   DEACTIVATED: 'bg-faint',
   DELETED: 'bg-danger',
   PROVISIONING: 'bg-info',
@@ -1335,7 +1336,7 @@ export default function ProjectsPage() {
           {/* ── Main content ──────────────────────────────────────────────────── */}
           {/* projects-main marks the page as ready for its tour: only once the list has loaded. */}
           <div className="flex-1 overflow-y-auto" data-tour={loading ? undefined : 'projects-main'}>
-            <h1 className="sr-only">Projects</h1>
+            <PageHeader className="px-6 pt-6" title="Projects" />
             {showTrash ? (
               /* ── Trash view ────────────────────────────────────────────────────── */
               <div className="p-6">
@@ -2148,9 +2149,9 @@ function ProjectListRow({
       <span className={`status-badge ${STATUS_COLORS[project.status] ?? 'status-pending'}`}>
         {projectStatusLabel(project.status).toUpperCase()}
       </span>
-      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-        {project.databaseType === 'NOSQL' ? 'NoSQL' : 'PostgreSQL'}
-      </span>
+      {project.databaseType === 'NOSQL' && (
+        <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">NoSQL</span>
+      )}
       <button
         type="button"
         aria-label={`Actions for ${project.name}`}
@@ -2625,16 +2626,12 @@ function DroppableProjectCard({
             <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[project.status] ?? 'bg-faint'}`} />
             {projectStatusLabel(project.status)}
           </span>
-          <span
-            className={`status-badge ${
-              project.databaseType === 'NOSQL'
-                ? 'border-gold-border bg-gold-subtle text-gold-text'
-                : 'border-brand-border bg-brand-subtle text-brand-text'
-            }`}
-            title="Database type"
-          >
-            {project.databaseType === 'NOSQL' ? 'NoSQL' : 'PostgreSQL'}
-          </span>
+          {/* Only the exception is labelled: every other project is the same SQL database. */}
+          {project.databaseType === 'NOSQL' && (
+            <span className="status-badge border-border text-muted-foreground" title="Database type">
+              NoSQL
+            </span>
+          )}
           {project.parentProjectId && (
             <span
               className="status-badge inline-flex items-center gap-1 bg-info-subtle text-info-text"
