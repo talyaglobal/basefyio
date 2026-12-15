@@ -165,6 +165,6 @@ pictures (`heroShotsReady()` in `apps/website/src/lib/shots.ts`). A capture of t
 says `"source": "fixture"` and never reaches the home page.
 
 `.github/workflows/marketing-shots.yml` runs every four hours (and on demand) with the repository
-secrets `SHOTS_EMAIL`, `SHOTS_PASSWORD`, `SHOTS_PROJECT`. It captures the live dashboard,
+secrets `E2E_EMAIL` and `E2E_PASSWORD` (the account is named like a person, `John Mercer`, and owns `todo-app`). It captures the live dashboard,
 `shots-sync.mjs` replaces only the pictures that changed by pixels, and the job commits them to
 `development`; they reach the live site with the next release.
