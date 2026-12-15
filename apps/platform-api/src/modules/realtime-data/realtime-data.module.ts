@@ -10,6 +10,7 @@ import { QueryAccessTokenGuard } from './query-access-token.guard';
 import { FeaturesModule } from '../features/features.module';
 import { WalGatesService } from './wal/wal-gates.service';
 import { WalSourceService } from './wal/wal-source.service';
+import { WalDecoderService } from './wal/wal-decoder.service';
 import {
   RealtimeApiController,
   RealtimeBindingsController,
@@ -40,6 +41,7 @@ import {
     // Realtime from the database log: gates and source arbiter (REALTIME_WAL_MODE=off by default).
     WalGatesService,
     WalSourceService,
+    WalDecoderService,
   ],
   // The fan-out is exported for the metrics scrape, which counts the realtime
   // connections this process holds.

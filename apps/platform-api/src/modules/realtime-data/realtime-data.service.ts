@@ -36,6 +36,7 @@ import type {
   FanoutMessage,
   RealtimeKind,
   SubscriberRole,
+  SystemFrame,
 } from './realtime-data.types';
 
 export type { DataChangeEvent, DataChangeType, RealtimeKind } from './realtime-data.types';
@@ -362,6 +363,9 @@ export class RealtimeDataService {
 
   /** The subscriber listens to the channel and, for a data change, its row filters (#432) pass. */
   private subscriberWants(sub: Subscriber, kind: FanoutMessage['kind'], channel: string, event: unknown): boolean {
+    // A system frame for the whole project ('*') reaches every subscriber of it; one for a channel
+    // reaches those listening to that channel or to every data channel.
+    if (kind === 'system') return channel === '*' || sub.channels.has(channel) || sub.channels.has('*');
     const listens = sub.channels.has(channel) || (kind === 'data_change' && sub.channels.has('*'));
     if (!listens) return false;
     if (kind !== 'data_change' || !sub.filters?.length) return true;
@@ -521,6 +525,11 @@ export class RealtimeDataService {
     const candidates = this.match(msg);
     if (candidates.length === 0) return;
 
+    if (msg.kind === 'system') {
+      const frame = msg.event as SystemFrame | null;
+      if (frame?.frame === 'warning' && frame.data) this.writeAll(candidates, frame.frame, frame.data);
+      return;
+    }
     if (msg.kind !== 'data_change') {
       this.writeAll(candidates, msg.kind, msg.event);
       return;
