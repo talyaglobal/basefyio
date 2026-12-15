@@ -59,6 +59,33 @@ module.exports = {
         danger: tone('danger'),
         info: tone('info'),
         neutral: tone('neutral'),
+        // Brand identity: cobalt fill (primary buttons), its tints, the gold accent and the navy surface.
+        brand: {
+          DEFAULT: c('brand'),
+          foreground: c('brand-foreground'),
+          hover: c('brand-hover'),
+          active: c('brand-active'),
+          subtle: c('brand-subtle'),
+          'subtle-strong': c('brand-subtle-strong'),
+          border: c('brand-border'),
+          text: c('brand-text'),
+        },
+        gold: {
+          DEFAULT: c('gold'),
+          foreground: c('gold-foreground'),
+          hover: c('gold-hover'),
+          subtle: c('gold-subtle'),
+          border: c('gold-border'),
+          text: c('gold-text'),
+        },
+        'surface-navy': {
+          DEFAULT: c('surface-navy'),
+          foreground: c('surface-navy-foreground'),
+          muted: c('surface-navy-muted'),
+          accent: c('surface-navy-accent'),
+          border: c('surface-navy-border'),
+          hover: c('surface-navy-hover'),
+        },
         syntax: {
           keyword: c('syntax-keyword'),
           string: c('syntax-string'),

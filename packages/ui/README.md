@@ -24,43 +24,58 @@ light by default; dark under `.dark .bf-scope`, `.bf-scope.dark` or `.bf-scope[d
 
 Variables hold `H S% L%` triples; use them as `hsl(var(--x))` or `hsl(var(--x) / 0.5)`.
 
+Brand identity: cobalt is the primary fill, text is navy ink on white or blue-tinted grounds, one
+gold accent, and a navy surface for footers, hero bands and sign-in panels. All flat fills: no
+gradients, no glow, no glass; the only shadow is `shadow-float` on floating layers.
+
 | Variable | Step | Light | Dark | Role |
 |---|---|---|---|---|
-| `--background`, `--card` | n1 | `#FBFAF8` | `#11100F` | App ground |
-| `--subtle` | n2 | `#F6F4F1` | `#181715` | Subtle ground |
-| `--muted`, `--secondary` | n3 | `#EEECE9` | `#201F1D` | Component ground |
-| `--hover`, `--accent` | n4 | `#E7E5E1` | `#272624` | Hover surface (`accent` is kept only for existing classes; it is never cobalt) |
-| `--active` | n5 | `#DFDDD8` | `#2F2D2B` | Active / pressed surface |
-| `--border` | n6 | `#D6D4CF` | `#383633` | Hairline, decorative only |
-| `--border-strong` | n7 | `#C4C1BA` | `#47453F` | Stronger rule, decorative only |
-| `--input` | n8 | `#807D76` | `#75726C` | Control edge: the only border of inputs, selects, checkboxes (≥ 3:1) |
-| `--faint` | n9 | `#6B6862` | `#8A8781` | Icons, placeholder |
-| `--muted-foreground` | n11 | `#55524C` | `#B6B4AF` | Secondary text |
-| `--foreground`, `--primary`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground` | n12 | `#191713` | `#EEEDEA` | Primary text, primary button fill |
-| `--primary-foreground` | n1 | `#FBFAF8` | `#11100F` | Text on the primary fill |
-| `--popover` | n1 / n2 | `#FBFAF8` | `#181715` | Floating layers |
-| `--link`, `--ring` | cobalt | `#0047AB` | `#90AEFE` | Link text, focus ring, selected-tab rule, checked control |
-| `--selected` | cobalt tint | `#E6EEFB` | `#182448` | Selection fill |
+| `--background`, `--card` | n1 | `#FFFFFF` | `#0B1220` | App ground |
+| `--subtle` | n2 | `#F5F8FC` | `#101A2E` | Subtle ground, code blocks |
+| `--muted`, `--secondary` | n3 | `#EBF1FA` | `#16223A` | Component ground |
+| `--hover`, `--accent` | n4 | `#E1EAF7` | `#1D2B48` | Hover surface (`accent` stays the shadcn hover surface; the gold accent is `--gold`) |
+| `--active` | n5 | `#D7E1F0` | `#23345A` | Active / pressed surface |
+| `--border` | n6 | `#DCE3EE` | `#243350` | Hairline, decorative only |
+| `--border-strong` | n7 | `#C5CFDF` | `#34466A` | Stronger rule, decorative only |
+| `--input` | n8 | `#7D8AA3` | `#6A7C9E` | Control edge: the only border of inputs, selects, checkboxes (≥ 3:1) |
+| `--faint` | n9 | `#5E6B85` | `#8796B3` | Icons, placeholder |
+| `--muted-foreground` | n11 | `#4A5878` | `#A9B7D0` | Secondary text (7.1:1 / 9.2:1) |
+| `--foreground`, `--card-foreground`, `--popover-foreground`, `--secondary-foreground`, `--accent-foreground` | n12 | `#0B1B3A` | `#EAF0FA` | Navy ink: text and headings |
+| `--popover` | n1 / n2 | `#FFFFFF` | `#101A2E` | Floating layers |
+| `--primary`, `--brand`, `--chart-1` | brand | `#0047AB` | `#4C86F0` | Brand fill: primary buttons |
+| `--primary-foreground`, `--brand-foreground` | on-brand | `#FFFFFF` | `#0B1B3A` | Text on the brand fill (8.4:1 / 4.9:1) |
+| `--brand-hover` / `--brand-active` | | `#003A8C` / `#002F73` | `#5E93F2` / `#7AA6F5` | Brand fill hover / pressed (dark gets lighter so the navy text keeps its contrast) |
+| `--link`, `--ring`, `--brand-text` | cobalt | `#0047AB` | `#8FB4FF` | Links, focus ring, selected-tab rule, checked control |
+| `--brand-subtle` | brand-tint | `#EAF1FC` | `#13244A` | Brand tint |
+| `--selected`, `--brand-subtle-strong` | cobalt-tint | `#D5E3F8` | `#1B3266` | Selection fill, strong brand tint |
+| `--brand-border` | brand-edge | `#A9C3EE` | `#2E4F8F` | Edge of brand tints, decorative only |
+| `--gold` / `--gold-hover` | | `#F2B707` / `#D9A406` | `#F2B707` / `#FFC933` | Gold accent fill, one per view |
+| `--gold-foreground` | gold-ink | `#2B2000` | `#2B2000` | Text on gold (≥ 7:1) |
+| `--gold-subtle` / `--gold-border` / `--gold-text` | | `#FFF6DA` / `#EBCB6A` / `#6B4B00` | `#2A2209` / `#6B5414` / `#F2C94C` | Gold tint, its edge, gold-family text |
+| `--surface-navy` / `--surface-navy-hover` | navy | `#0B1B3A` / `#142850` | `#14254A` / `#1B3160` | Navy brand surface |
+| `--surface-navy-foreground` / `-muted` / `-accent` | | `#EAF0FA` / `#A9B7D0` / `#8FB4FF` | same | Text, secondary text, links on navy |
+| `--surface-navy-border` | navy-edge | `#22355E` | `#2A3E6A` | Hairline on navy, decorative only |
 
 Tones: `--{tone}` (solid fill), `--{tone}-foreground` (text on the solid, n1), `--{tone}-subtle`
 (tinted fill), `--{tone}-border` (decorative edge of the tint), `--{tone}-text`.
 
 | Tone | Text = solid (light / dark) | Subtle (light / dark) | Border |
 |---|---|---|---|
-| success | `#0B5D2A` / `#7CD591` | `#E5F7E7` / `#132717` | 30% from the tint to the text: `#A4C9AE` / `#335B3C` |
-| warning | `#724400` / `#E9B452` | `#FAF0DC` / `#2C1F09` | 30% from the tint to the text: `#D1BC9A` / `#654C1F` |
-| danger | `#94020D` / `#FE8C80` | `#FFEBE7` / `#321A17` | 30% from the tint to the text: `#DFA5A6` / `#6F3C37` |
+| success | `#0B5D2A` / `#7CD591` | `#E5F7E7` / `#0F2A22` | 30% from the tint to the text: `#A4C9AE` / `#305D43` |
+| warning | `#724400` / `#E9B452` | `#FAF0DC` / `#2B230F` | 30% from the tint to the text: `#D1BC9A` / `#644F23` |
+| danger | `#94020D` / `#FE8C80` | `#FFEBE7` / `#33181E` | 30% from the tint to the text: `#DFA5A6` / `#703B3B` |
 | info | n11 | n3 | n7 |
 | neutral | n12 | n3 | n6 |
 
 "30% from the tint to the text" is each 8-bit sRGB channel of the tint moved 30% of the way to
 the text colour, rounded (`{ "mix": [tint, text, 0.3] }` in `tokens.json`). Info is neutral on
-purpose: blue always means "interactive". `--destructive` / `--destructive-foreground` alias danger.
+purpose: blue always means "brand or interactive". `--destructive` / `--destructive-foreground` alias danger.
 
 Syntax (no blue): `--syntax-keyword`, `--syntax-string`, `--syntax-number`, `--syntax-function`,
-`--syntax-comment`. Charts: `--chart-1` ink, `--chart-2` cobalt, `--chart-3` teal (function),
-`--chart-4` rust (number), `--chart-5` plum (keyword), `--chart-6` green (string); each ≥ 3:1 on
-the background in both themes.
+`--syntax-comment`. Charts, hues far apart for colour-blind readers: `--chart-1` cobalt,
+`--chart-2` teal (`#0B7A70` / `#3CC2B4`), `--chart-3` gold (`#9A6B00` / `#F2B707`), `--chart-4`
+violet (`#7B4FD0` / `#B69AF5`), `--chart-5` rose (`#C8366B` / `#F27BA5`), `--chart-6` slate
+(`#5E6B85` / `#A9B7D0`); each ≥ 3:1 on the ground and the subtle ground in both themes.
 
 Other variables: `--radius` 12px (scale xs 4, sm 6, md 8, lg 12; nothing larger in new code),
 `--shadow-float`, `--scrim` (dialog backdrop, a full colour value), `--control-xs` 24px,
@@ -69,8 +84,12 @@ Other variables: `--radius` 12px (scale xs 4, sm 6, md 8, lg 12; nothing larger 
 
 ## Rules that matter
 
-- **Cobalt only for links, selection and focus** (and the selected-tab rule, checked controls).
-  Never a button fill, heading, icon or logo colour.
+- **Cobalt is the brand**: the primary button fill, links, selection, focus, the selected-tab rule
+  and checked controls. Headings stay navy ink; the logo stays one colour (ink or reversed).
+- **Gold once per view**, as a flat fill with `gold-foreground` text, or as the gold tint. Never a
+  link, never a warning (warning is its own tone).
+- **Navy surface** (`bg-surface-navy`) for footers, hero bands and sign-in side panels, with the
+  `surface-navy-*` text colours only.
 - **Borders**: `--border` / `--border-strong` are decorative. `--input` is the only control edge.
 - **One shadow**: `shadow-float`, for floating layers only (menu, popover, dialog, toast).
 - **Named sizes only**: `text-caption` (12/16, 500), `text-body-sm` (13/20), `text-body` (14/20),
@@ -85,7 +104,10 @@ Other variables: `--radius` 12px (scale xs 4, sm 6, md 8, lg 12; nothing larger 
 
 `presets: [require('@basefyio/ui/tailwind-preset')]` (or `import uiPreset from '@basefyio/ui/tailwind-preset'`).
 It only adds names: colours `subtle`, `hover`, `active`, `faint`, `link`, `selected`,
-`border-strong`, `syntax-{keyword,string,number,function,comment}`, `chart-{1..6}`, the tones
+`border-strong`, `syntax-{keyword,string,number,function,comment}`, `chart-{1..6}`, `brand`
+(`DEFAULT`, `foreground`, `hover`, `active`, `subtle`, `subtle-strong`, `border`, `text`), `gold`
+(`DEFAULT`, `foreground`, `hover`, `subtle`, `border`, `text`), `surface-navy` (`DEFAULT`,
+`foreground`, `muted`, `accent`, `border`, `hover`), the tones
 `success`, `warning`, `danger`, `info`, `neutral` (`DEFAULT`, `foreground`, `subtle`, `border`,
 `text`); the named font sizes above; `h-`/`w-control-xs|control-sm|control|control-lg`;
 `shadow-float`; `duration-fast` (110ms) and `duration-moderate` (150ms); `font-bf-sans`,
