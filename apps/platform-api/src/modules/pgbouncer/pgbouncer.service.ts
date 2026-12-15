@@ -524,12 +524,17 @@ ${this.serverResetLines()}${tlsLines}`;
 
   private buildUserlist(projects: PoolerProject[]): string {
     const lines: string[] = [];
+    // PgBouncer reads two quotes inside a quoted field as one literal quote. A password with a single
+    // quote used to end the field early and swallow the next line (another tenant's entry, or
+    // the admin entry), so every value is escaped, and a value that would break the line is left out.
+    const q = (v: string) => '"' + String(v).replace(/"/g, '""') + '"';
+    const safe = (v?: string | null): v is string => !!v && !/[\r\n\0]/.test(v);
     for (const p of projects) {
-      lines.push(`"${p.dbUser}" "${p.dbPassword}"`);
+      if (safe(p.dbUser) && safe(p.dbPassword)) lines.push(`${q(p.dbUser)} ${q(p.dbPassword)}`);
       // The read-only companion logs in through the pooler too, so it needs its
       // own entry — only once both halves of the credential exist.
-      if (p.dbReadonlyUser && p.dbReadonlyPassword) {
-        lines.push(`"${p.dbReadonlyUser}" "${p.dbReadonlyPassword}"`);
+      if (safe(p.dbReadonlyUser) && safe(p.dbReadonlyPassword)) {
+        lines.push(`${q(p.dbReadonlyUser)} ${q(p.dbReadonlyPassword)}`);
       }
       for (const r of p.extraRoles ?? []) {
         // Names are generated (kb_xr_<hex>) and passwords base64url, but a quote would
@@ -540,12 +545,12 @@ ${this.serverResetLines()}${tlsLines}`;
         // refuse every login of an extra role (the role itself works on a direct connection).
         const password = decryptField(r.password);
         if (/^[a-z0-9_]{1,63}$/.test(r.roleName) && password && !/["\s]/.test(password)) {
-          lines.push(`"${r.roleName}" "${password}"`);
+          lines.push(`${q(r.roleName)} ${q(password)}`);
         }
       }
     }
 
-    lines.push(`"pgbouncer_admin" "${this.adminPassword}"`);
+    lines.push(`${q('pgbouncer_admin')} ${q(this.adminPassword)}`);
 
     return lines.join('\n') + '\n';
   }

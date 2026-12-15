@@ -189,6 +189,24 @@ describe('buildUserlist', () => {
   });
 });
 
+describe('buildUserlist - quotes in a password', () => {
+  it('escapes a quote so it cannot swallow the next entry or the admin entry', () => {
+    const attacker = { dbName: 'kb_c', dbUser: 'kb_user_c', dbPassword: 'Attacker1!"' };
+    const out = userlist(service(), [attacker, owner]);
+    expect(out).toContain('"kb_user_c" "Attacker1!"""');
+    expect(out).toContain('"kb_user_a" "pa"');
+    expect(out).toContain('"pgbouncer_admin" "adm"');
+    expect(out.trim().split('\n')).toHaveLength(3);
+  });
+
+  it('leaves out a value with a line break instead of writing a broken line', () => {
+    const bad = { dbName: 'kb_d', dbUser: 'kb_user_d', dbPassword: 'x\ny' };
+    const out = userlist(service(), [bad, owner]);
+    expect(out).not.toContain('kb_user_d');
+    expect(out).toContain('"kb_user_a" "pa"');
+  });
+});
+
 describe('buildUserlist — extra database roles', () => {
   it('lets a project\'s extra roles log in through the pooler, and leaves out a malformed entry', () => {
     const out = userlist(service(), [
