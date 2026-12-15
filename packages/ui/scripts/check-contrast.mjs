@@ -88,6 +88,10 @@ pairs.push(['foreground', 'gold-subtle', 4.5, 'text on gold tint']);
 for (const fg of ['surface-navy-foreground', 'surface-navy-muted', 'surface-navy-accent']) {
   for (const bg of ['surface-navy', 'surface-navy-hover']) pairs.push([fg, bg, 4.5, 'text on navy surface']);
 }
+// The site's navy band (apps/website .band-navy): gold column titles, and the primary button,
+// whose fill becomes the surface accent with navy text (hover: the light surface text).
+pairs.push(['gold', 'surface-navy', 4.5, 'gold title on navy surface']);
+for (const bg of ['surface-navy-accent', 'surface-navy-foreground', 'surface-navy-muted']) pairs.push(['surface-navy', bg, 4.5, 'button text on navy-band primary']);
 
 pairs.push(['input', 'background', 3, 'control edge']);
 pairs.push(['ring', 'background', 3, 'focus ring']);
