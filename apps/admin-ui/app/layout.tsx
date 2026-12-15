@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import { Toaster } from 'sonner';
 import { ImportProgressProvider } from '@/lib/import-progress-context';
 import { ImportProgressToast } from '@/components/import-progress-toast';
@@ -10,6 +11,29 @@ import { GlobalErrorCatcher } from '@/components/global-error-catcher';
 import { VersionSkewGuard } from '@/components/version-skew-guard';
 import { ConfirmDialogHost } from '@/components/ui/confirm-dialog';
 import './globals.css';
+
+// The two families of the design system, from packages/ui: no network at build time and no
+// third-party request. No `declarations` option: Turbopack does not apply it to the variable
+// (found while moving the site to Next 16), and base.css falls back to the family names anyway.
+const SchibstedGrotesk = localFont({
+  src: [
+    { path: '../node_modules/@basefyio/ui/fonts/SchibstedGrotesk-Variable.woff2', weight: '400 700', style: 'normal' },
+    { path: '../node_modules/@basefyio/ui/fonts/SchibstedGrotesk-Italic-Variable.woff2', weight: '400 700', style: 'italic' },
+  ],
+  variable: '--font-bf-sans',
+  display: 'swap',
+  fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+});
+
+const JetBrainsMono = localFont({
+  src: [
+    { path: '../node_modules/@basefyio/ui/fonts/JetBrainsMono-Variable.woff2', weight: '400 700', style: 'normal' },
+    { path: '../node_modules/@basefyio/ui/fonts/JetBrainsMono-Italic-Variable.woff2', weight: '400 700', style: 'italic' },
+  ],
+  variable: '--font-bf-mono',
+  display: 'swap',
+  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+});
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.basefyio.com';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com';
@@ -24,7 +48,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   icons: {
     icon: '/icon.svg',
-    apple: '/icon.svg',
+    apple: '/apple-icon.svg',
   },
   openGraph: {
     type: 'website',
@@ -52,13 +76,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-      </head>
-      <body style={{ fontFamily: "'Inter', sans-serif" }}>
+    // .bf-scope on <html>: the base styles of packages/ui (fonts, mono, selection, focus, reduced
+    // motion) apply to every page; next-themes adds .dark to the same element.
+    <html lang="en" suppressHydrationWarning className={`bf-scope ${SchibstedGrotesk.variable} ${JetBrainsMono.variable}`}>
+      <body>
         <GlobalErrorCatcher />
         <VersionSkewGuard />
         <ThemeProvider>

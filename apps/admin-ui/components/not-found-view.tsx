@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Database, FolderOpen, LayoutDashboard, RotateCcw, SearchX } from 'lucide-react';
+import { ArrowLeft, FolderOpen, LayoutDashboard, RotateCcw, SearchX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Logo } from '@/components/ui/logo';
 
 interface NotFoundAction {
   label: string;
@@ -82,13 +83,10 @@ export function NotFoundView({
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b bg-card/95">
+      <header className="border-b bg-background">
         <div className="flex h-14 items-center px-4 sm:px-6">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-md">
-              <Database className="h-4 w-4" />
-            </span>
-            <span className="text-lg font-bold gradient-text">basefyio</span>
+          <Link href="/dashboard" className="flex items-center gap-2 text-foreground">
+            <Logo height={20} title="basefyio" />
           </Link>
         </div>
       </header>

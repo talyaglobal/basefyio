@@ -2,6 +2,7 @@
 
 import { useState, Suspense, useEffect } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
+import { Logo } from '@/components/ui/logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -10,7 +11,7 @@ import { setTokens, startProactiveRefresh } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
-import { Database, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import {
   PLATFORM_PASSWORD_RULES,
   validatePlatformPassword,
@@ -199,14 +200,11 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40">
-      <div className="w-full max-w-sm space-y-6 rounded-lg border bg-card p-8 shadow-sm">
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Database className="h-6 w-6" />
-          </div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            basefyio
+    <div className="flex min-h-screen items-center justify-center bg-subtle px-4">
+      <div className="w-full max-w-sm space-y-6 rounded-md border bg-background p-8">
+        <div className="flex flex-col items-start gap-2">
+          <h1 className="flex items-center gap-2 text-foreground">
+            <Logo height={24} title="basefyio" />
             <BetaBadge />
           </h1>
           <p className="text-sm text-muted-foreground">

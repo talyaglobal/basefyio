@@ -1,135 +1,37 @@
-/* app/globals.css — basefyio design system v2
-   Drop-in replacement for the :root / .dark blocks. Colors are HSL triplets,
-   consumed as hsl(var(--token)) or hsl(var(--token) / <alpha>). */
-/* basefyio tokens scoped to .bf-scope (nothing uses that class yet): no effect outside it. */
-@import "@basefyio/ui/tokens-scoped.css";
+/* app/globals.css — basefyio dashboard
+   Colours, radius, shadow and control sizes come from @basefyio/ui (packages/ui/tokens.json):
+   light on :root, dark on .dark. The root layout also puts .bf-scope on <html>, so the package's
+   base styles (fonts, mono rules, selection, focus ring, reduced motion) apply everywhere.
+   Colours are HSL triplets, consumed as hsl(var(--token)) or hsl(var(--token) / <alpha>). */
+@import "@basefyio/ui/tokens.css";
+@import "@basefyio/ui/base.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* Dashboard-only names, mapped onto the shared tokens. One shadow (floating layers only);
+     resting surfaces have none. The legacy names stay so older classes keep working. */
   :root {
-    --background: 220 20% 98%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 214 89% 40%; /* 46% failed 4.5:1 with white text (#156) */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 95%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 218 11% 40%;
-    --accent: 220 14% 94%;
-    --accent-foreground: 222 47% 11%;
-    --border: 220 13% 89%;
-    --input: 220 13% 82%;
-    --ring: 214 89% 40%;
-    --success: 152 76% 28%;
-    --success-foreground: 0 0% 100%;
-    --success-subtle: 145 65% 95%;
-    --success-border: 146 45% 76%;
-    --success-text: 152 80% 22%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 26 83% 14%;
-    --warning-subtle: 46 100% 94%;
-    --warning-border: 42 85% 68%;
-    --warning-text: 28 90% 28%;
-    --danger: 0 72% 45%;
-    --danger-foreground: 0 0% 100%;
-    --danger-subtle: 0 86% 97%;
-    --danger-border: 0 75% 84%;
-    --danger-text: 0 72% 38%;
-    --info: 199 89% 34%;
-    --info-foreground: 0 0% 100%;
-    --info-subtle: 199 90% 95%;
-    --info-border: 199 70% 78%;
-    --info-text: 200 85% 27%;
-    --neutral: 215 16% 38%;
-    --neutral-foreground: 0 0% 100%;
-    --neutral-subtle: 214 24% 95%;
-    --neutral-border: 214 20% 84%;
-    --neutral-text: 215 22% 30%;
-    --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
-    --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.10), 0 2px 4px -2px rgb(15 23 42 / 0.06);
-    --shadow-lg: 0 16px 40px -8px rgb(15 23 42 / 0.20), 0 4px 12px -4px rgb(15 23 42 / 0.10);
-    --overlay: rgb(15 23 42 / 0.35);
-    --destructive: var(--danger);
-    --destructive-foreground: var(--danger-foreground);
-    --radius: 0.75rem;
-    --brand-gradient: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #2563eb 100%); /* logo tile only */
-    /* legacy glass tokens (kept until .glass users are migrated) */
-    --glass-bg: rgba(255, 255, 255, 0.75);
-    --glass-bg-strong: rgba(255, 255, 255, 0.96);
-    --glass-border: rgba(0, 0, 0, 0.08);
-    --glass-border-subtle: rgba(0, 0, 0, 0.05);
-    --glass-shadow: 0 2px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
-    --glass-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
-    --glass-blur: 16px;
-    --brand-gradient-subtle: linear-gradient(135deg, rgba(30,58,138,0.08) 0%, rgba(37,99,235,0.08) 100%);
-  }
-
-  .dark {
-    --background: 230 25% 8%;
-    --foreground: 210 40% 96%;
-    --card: 230 22% 12%;
-    --card-foreground: 210 40% 96%;
-    --popover: 230 22% 13%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 214 85% 62%;
-    --primary-foreground: 230 25% 8%;
-    --secondary: 228 20% 17%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 228 20% 16%;
-    --muted-foreground: 218 16% 66%;
-    --accent: 228 18% 19%;
-    --accent-foreground: 210 40% 96%;
-    --border: 228 18% 21%;
-    --input: 228 16% 27%;
-    --ring: 214 85% 62%;
-    --success: 150 60% 44%;
-    --success-foreground: 150 80% 6%;
-    --success-subtle: 152 40% 12%;
-    --success-border: 150 38% 24%;
-    --success-text: 145 60% 66%;
-    --warning: 40 92% 56%;
-    --warning-foreground: 30 80% 8%;
-    --warning-subtle: 38 45% 11%;
-    --warning-border: 38 48% 26%;
-    --warning-text: 43 92% 64%;
-    --danger: 0 70% 50%;
-    --danger-foreground: 0 0% 100%;
-    --danger-subtle: 0 40% 13%;
-    --danger-border: 0 42% 28%;
-    --danger-text: 0 90% 74%;
-    --info: 199 85% 52%;
-    --info-foreground: 200 80% 7%;
-    --info-subtle: 200 45% 12%;
-    --info-border: 200 42% 26%;
-    --info-text: 198 85% 70%;
-    --neutral: 215 14% 55%;
-    --neutral-foreground: 230 25% 8%;
-    --neutral-subtle: 225 18% 16%;
-    --neutral-border: 222 16% 27%;
-    --neutral-text: 215 20% 74%;
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
-    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.4);
-    --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.65), 0 4px 12px -4px rgb(0 0 0 / 0.5);
-    --overlay: rgb(0 0 0 / 0.6);
-    --destructive: var(--danger);
-    --destructive-foreground: var(--danger-foreground);
-    --glass-bg: rgba(22, 24, 30, 0.85);
-    --glass-bg-strong: rgba(22, 24, 30, 0.97);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-border-subtle: rgba(255, 255, 255, 0.05);
-    --glass-shadow: 0 2px 12px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);
-    --glass-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: var(--shadow-float);
+    --overlay: var(--scrim);
+    --brand-gradient: linear-gradient(hsl(var(--primary)), hsl(var(--primary)));
+    --brand-gradient-subtle: linear-gradient(hsl(var(--muted)), hsl(var(--muted)));
+    --glass-bg: hsl(var(--card));
+    --glass-bg-strong: hsl(var(--popover));
+    --glass-border: hsl(var(--border));
+    --glass-border-subtle: hsl(var(--border));
+    --glass-shadow: none;
+    --glass-shadow-lg: var(--shadow-float);
+    --glass-blur: 0px;
   }
 
   * { @apply border-border; }
-  html, body { font-variant-numeric: tabular-nums; }
-  body { @apply bg-background text-foreground font-sans text-body antialiased; }
+  body { @apply bg-background text-foreground font-sans text-body-sm antialiased; }
+  /* Tabular figures where digits must line up: tables and number inputs. */
+  table, input[type='number'] { font-variant-numeric: tabular-nums; }
 
   /* One focus ring for every control: 2px ring, 2px offset */
   :where(a, button, [role='button'], [role='tab'], [role='checkbox'], [role='switch'], [role='menuitem'], summary, [tabindex='0']):focus-visible {
@@ -139,79 +41,61 @@
 }
 
 @layer components {
-  /* ── Glass card (cards / panels) ────────────────────────── */
+  /* Legacy panel classes: a 1px hairline on the app ground, 8px radius, no shadow. */
   .glass {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    box-shadow: var(--glass-shadow);
-    border-radius: var(--radius);
+    border-radius: calc(var(--radius) - 4px);
   }
 
-  /* ── Glass-strong (menus / dropdowns / modals) — fully opaque ── */
+  /* Floating layers (menus, popovers): the one shadow token. */
   .glass-strong {
-    background: hsl(var(--card));
+    background: hsl(var(--popover));
     border: 1px solid hsl(var(--border));
-    box-shadow: var(--glass-shadow-lg);
-    border-radius: var(--radius);
+    box-shadow: var(--shadow-float);
+    border-radius: calc(var(--radius) - 4px);
   }
 
   .glass-subtle {
-    background: hsl(var(--muted));
+    background: hsl(var(--subtle));
     border: 1px solid hsl(var(--border));
-    border-radius: var(--radius);
+    border-radius: calc(var(--radius) - 4px);
   }
 
-  /* ── Gradient text ──────────────────────────────────────── */
+  /* Former gradient text: plain ink now (no clipped gradients). */
   .gradient-text {
-    background: var(--brand-gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  /* The navy gradient reads at about 1.6:1 on the dark background; use its light blue counterpart there. */
-  .dark .gradient-text {
-    background-image: linear-gradient(135deg, #bfdbfe 0%, #93c5fd 60%, #60a5fa 100%);
+    color: hsl(var(--foreground));
   }
 
-  /* Red text reads at 3.2:1 on the dark surfaces; use its light counterpart (pills with their own red background keep theirs). */
-  .dark .text-destructive,
-  .dark .text-red-500:not([class*="bg-red"]),
-  .dark .text-red-600:not([class*="bg-red"]) {
-    color: hsl(0 91% 71%);
-  }
-
-  /* ── Hover lift ─────────────────────────────────────────── */
+  /* Former hover lift: a border change only, no movement. */
   .hover-lift {
-    transition: transform 200ms ease, box-shadow 200ms ease;
+    transition: border-color var(--duration-fast) ease;
   }
   .hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--glass-shadow-lg);
+    border-color: hsl(var(--border-strong));
   }
 
-  /* ── Status badge pill ──────────────────────────────────── */
+  /* ── Status badge ───────────────────────────────────────── */
   .status-badge {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center gap-1.5 rounded-xs border px-2 py-0.5 text-caption;
   }
-  /* Active = light green / turquoise blend (teal). */
-  .status-active      { @apply bg-teal-100  text-teal-700  dark:bg-teal-900/30  dark:text-teal-300; }
-  .status-paused      { @apply bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400; }
-  /* Deactivated = neutral gray (frozen, not deleted). */
-  .status-deactivated { @apply bg-slate-200 text-slate-600 dark:bg-slate-700/40 dark:text-slate-300; }
-  .status-deleted     { @apply bg-red-100   text-red-700   dark:bg-red-900/30   dark:text-red-400; }
-  .status-pending     { @apply bg-sky-100   text-sky-700   dark:bg-sky-900/30   dark:text-sky-400; }
+  .status-active      { @apply border-success-border bg-success-subtle text-success-text; }
+  .status-paused      { @apply border-warning-border bg-warning-subtle text-warning-text; }
+  .status-deactivated { @apply border-neutral-border bg-neutral-subtle text-muted-foreground; }
+  .status-deleted     { @apply border-danger-border bg-danger-subtle text-danger-text; }
+  .status-pending     { @apply border-info-border bg-info-subtle text-info-text; }
 
   /* ── Tag pill ───────────────────────────────────────────── */
   .tag-pill {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border;
+    @apply inline-flex items-center gap-1 rounded-xs border px-2 py-0.5 text-caption;
   }
 
   /* ── Grid list hover (card / tile grids) ───────────────── */
   .basefyio-grid-row-hover > * {
-    @apply transition-colors duration-200;
+    @apply transition-colors duration-fast;
   }
   .basefyio-grid-row-hover > *:hover {
-    @apply bg-accent/55 dark:bg-accent/30;
+    @apply bg-hover;
   }
 }
 
@@ -252,8 +136,8 @@
 .changelog-prose h2 {
   margin-top: 2.25rem;
   margin-bottom: 0.75rem;
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 1.375rem;
+  font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.3;
 }
@@ -281,7 +165,7 @@
   font-style: italic;
 }
 .changelog-prose a {
-  color: hsl(var(--primary));
+  color: hsl(var(--link));
   text-decoration: underline;
   text-underline-offset: 2px;
   transition: opacity 0.15s;
@@ -290,8 +174,8 @@
   opacity: 0.8;
 }
 .changelog-prose code {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.875em;
+  font-family: var(--font-bf-mono, 'JetBrains Mono'), ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.96em;
   background: hsl(var(--muted));
   border-radius: 0.25rem;
   padding: 0.15em 0.4em;
@@ -299,8 +183,8 @@
 .changelog-prose pre {
   margin: 1.5rem 0;
   padding: 1rem 1.25rem;
-  border-radius: 0.75rem;
-  background: hsl(var(--muted) / 0.6);
+  border-radius: calc(var(--radius) - 4px);
+  background: hsl(var(--subtle));
   border: 1px solid hsl(var(--border));
   overflow-x: auto;
   font-size: 0.8125rem;
@@ -333,9 +217,7 @@
 .changelog-prose blockquote {
   margin: 1.5rem 0;
   padding: 0.75rem 1.25rem;
-  border-left: 3px solid hsl(var(--primary) / 0.4);
-  background: hsl(var(--muted) / 0.3);
-  border-radius: 0 0.5rem 0.5rem 0;
+  border-left: 2px solid hsl(var(--border-strong));
   color: hsl(var(--muted-foreground));
 }
 .changelog-prose blockquote p {
@@ -349,4 +231,30 @@
 .changelog-prose del {
   text-decoration: line-through;
   opacity: 0.6;
+}
+
+/* Toasts (sonner): token colours in both themes. Higher specificity than sonner's own
+   [data-sonner-toaster][data-theme] variables. */
+html [data-sonner-toaster][data-theme] {
+  --normal-bg: hsl(var(--popover));
+  --normal-border: hsl(var(--border));
+  --normal-text: hsl(var(--foreground));
+  --success-bg: hsl(var(--success-subtle));
+  --success-border: hsl(var(--success-border));
+  --success-text: hsl(var(--success-text));
+  --info-bg: hsl(var(--popover));
+  --info-border: hsl(var(--border));
+  --info-text: hsl(var(--foreground));
+  --warning-bg: hsl(var(--warning-subtle));
+  --warning-border: hsl(var(--warning-border));
+  --warning-text: hsl(var(--warning-text));
+  --error-bg: hsl(var(--danger-subtle));
+  --error-border: hsl(var(--danger-border));
+  --error-text: hsl(var(--danger-text));
+  --border-radius: calc(var(--radius) - 4px);
+  font-family: inherit;
+}
+html [data-sonner-toast] {
+  box-shadow: var(--shadow-float);
+  font-size: 0.8125rem;
 }

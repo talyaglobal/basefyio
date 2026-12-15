@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
+import { Logo } from '@/components/ui/logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -12,7 +13,7 @@ import { TurnstileWidget } from '@/components/turnstile-widget';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
-import { Database, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -282,12 +283,9 @@ function SignupForm() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 py-8">
       <div className="w-full max-w-lg space-y-6 rounded-lg border bg-card p-8 shadow-sm">
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Database className="h-6 w-6" />
-          </div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            basefyio
+        <div className="flex flex-col items-start gap-2">
+          <h1 className="flex items-center gap-2 text-foreground">
+            <Logo height={24} title="basefyio" />
             <BetaBadge />
           </h1>
           <p className="text-sm text-muted-foreground">

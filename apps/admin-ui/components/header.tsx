@@ -3,6 +3,7 @@
 import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
+import { Logo } from '@/components/ui/logo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
@@ -330,15 +331,14 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   }
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-50 shrink-0 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
+    <header ref={headerRef} className="sticky top-0 z-50 shrink-0 bg-background border-b border-border">
       <div className="flex h-14 items-center gap-2 px-3 sm:px-4 md:px-6">
       {/* ── Left: logo + nav ─────────────────────────────────────── */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-3 md:gap-4">
         <Link href="/dashboard" aria-label="basefyio dashboard" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-md">
-            <Database className="h-4 w-4" />
-          </div>
-          <span className="hidden text-lg font-bold gradient-text lg:inline">basefyio</span>
+          {/* Mark where the header is tight, wordmark from lg up (never both: packages/ui/logo/README.md). */}
+          <Logo variant="mark" height={24} title="" className="text-foreground lg:hidden" />
+          <Logo height={18} title="" className="hidden text-foreground lg:inline-block" />
           <BetaBadge className="hidden lg:inline-flex" />
         </Link>
 
@@ -479,7 +479,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                           : 'hover:bg-accent'
                       }`}
                     >
-                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-gradient text-white text-xs font-bold shadow-sm shrink-0">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-sm border bg-muted text-foreground text-xs font-medium shrink-0">
                         {orgUi ? (
                           <OrganizationKindIcon kind={team.kind} className="h-3.5 w-3.5" />
                         ) : (
