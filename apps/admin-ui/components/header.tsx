@@ -493,7 +493,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                             <span className="text-xs font-semibold text-warning-text shrink-0 bg-warning-subtle px-1 rounded">Owner</span>
                           )}
                           {orgUi && customerPlanLabel(team.plan, profile?.role === 'ROOT') && (
-                            <span className="text-xs font-semibold text-primary shrink-0 bg-selected px-1 rounded">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</span>
+                            <span className="text-xs font-medium text-muted-foreground shrink-0 bg-muted px-1 rounded-xs">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</span>
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -751,7 +751,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               <Users className="h-4 w-4" />
               {noun}
               {inviteCount > 0 && (
-                <span className="ml-auto rounded-full bg-selected px-1.5 text-xs font-semibold text-primary">
+                <span className="ml-auto rounded-xs bg-muted px-1.5 text-xs font-medium text-muted-foreground">
                   {inviteCount} invite{inviteCount > 1 ? 's' : ''}
                 </span>
               )}
@@ -1010,7 +1010,7 @@ function UserMenu({
           {avatarUrl ? (
             <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div className="h-full w-full bg-selected flex items-center justify-center text-xs font-semibold text-primary">
+            <div className="h-full w-full bg-muted flex items-center justify-center text-xs font-semibold text-primary">
               {initials}
             </div>
           )}
@@ -1034,7 +1034,7 @@ function UserMenu({
                 {avatarUrl ? (
                   <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <div className="h-full w-full bg-selected flex items-center justify-center text-sm font-semibold text-primary">
+                  <div className="h-full w-full bg-muted flex items-center justify-center text-sm font-semibold text-primary">
                     {initials}
                   </div>
                 )}

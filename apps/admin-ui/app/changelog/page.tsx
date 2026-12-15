@@ -123,7 +123,7 @@ export default function PublicChangelogPage() {
             {groups.map((group) => (
               <div key={group.label}>
                 <div className="mb-6 flex items-center gap-4">
-                  <span className="rounded-full bg-selected px-4 py-1.5 text-sm font-semibold text-primary">
+                  <span className="rounded-xs border bg-muted px-3 py-1 text-sm font-medium text-foreground">
                     {group.label}
                   </span>
                   <div className="h-px flex-1 bg-border" />

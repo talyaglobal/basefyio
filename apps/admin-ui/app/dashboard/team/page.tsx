@@ -994,7 +994,7 @@ export default function TeamSettingsPage() {
                         {m.avatarUrl ? (
                           <img src={m.avatarUrl} alt={displayName} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="h-full w-full bg-selected flex items-center justify-center text-xs font-semibold text-primary">
+                          <div className="h-full w-full bg-muted flex items-center justify-center text-xs font-semibold text-primary">
                             {initials}
                           </div>
                         )}

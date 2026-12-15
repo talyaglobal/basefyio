@@ -1250,7 +1250,7 @@ export function CreateProjectDialog({
             <button
               type="button"
               onClick={() => setView('advisor')}
-              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-selected px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-hover"
+              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-sm border border-input bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-hover"
             >
               <HelpCircle className="h-3.5 w-3.5" />
               Not sure which to pick? Answer a few questions — basefyio will recommend
