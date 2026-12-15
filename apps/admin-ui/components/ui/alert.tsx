@@ -4,7 +4,7 @@ import { CircleCheck, TriangleAlert, OctagonAlert, Info, CirclePause, type Lucid
 import { cn } from '@/lib/utils';
 
 /** Inline Alert / Callout — persistent page state. Never use a toast for this. */
-const alertVariants = cva('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-3.5 py-2.5', {
+const alertVariants = cva('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-3.5 py-2.5 shadow-soft-sm', {
   variants: { variant: {
     success: 'border-success-border bg-success-subtle text-success-text',
     warning: 'border-warning-border bg-warning-subtle text-warning-text',

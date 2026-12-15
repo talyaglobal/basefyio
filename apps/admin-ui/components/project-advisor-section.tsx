@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type {
+  CloudBackupItem,
   Project,
   ProjectSupabaseImportLog,
   GitHubIntegration,
@@ -13,6 +14,7 @@ import { StatusTile, IconTile } from '@/components/ui/icon-tile';
 import { StatusDot } from '@/components/ui/badge';
 import {
   Activity,
+  DatabaseBackup,
   CheckCircle2,
   History,
   Plug,
@@ -27,6 +29,16 @@ import {
 } from 'lucide-react';
 import { cn, projectStatusLabel } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
+
+function ago(iso: string): string {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (s < 90) return 'just now';
+  const m = Math.round(s / 60);
+  if (m < 90) return `${m} minutes ago`;
+  const h = Math.round(m / 60);
+  if (h < 36) return `${h} hours ago`;
+  return `${Math.round(h / 24)} days ago`;
+}
 import { api } from '@/lib/api';
 import { userTableSnapshot } from '@/lib/user-tables';
 
@@ -222,9 +234,30 @@ export function ProjectAdvisorSection({
   githubIntegration?: GitHubIntegration | null;
   vercelIntegration?: VercelIntegration | null;
 }) {
-  const gh = githubIntegration ?? project.github;
-  const vc = vercelIntegration ?? project.vercel;
-  const integrationsPath = `/dashboard/projects/${project.id}/integrations`;
+  const [liveGh, setLiveGh] = useState<GitHubIntegration | null>(null);
+  const [liveVc, setLiveVc] = useState<VercelIntegration | null>(null);
+  const [lastBackupAt, setLastBackupAt] = useState<string | null | undefined>(undefined);
+  // The project record does not always carry the connection state, so ask the integrations themselves.
+  useEffect(() => {
+    let cancelled = false;
+    api.integrations.getGitHub(project.id).then((s) => !cancelled && setLiveGh(s as GitHubIntegration)).catch(() => {});
+    api.integrations.getVercel(project.id).then((s) => !cancelled && setLiveVc(s as VercelIntegration)).catch(() => {});
+    api.projects
+      .listCloudBackups(project.id)
+      .then((list: CloudBackupItem[]) => {
+        if (cancelled) return;
+        const times = list.map((b) => b.takenAt ?? b.lastModified).filter(Boolean).sort();
+        setLastBackupAt(times.length ? times[times.length - 1] : null);
+      })
+      .catch(() => !cancelled && setLastBackupAt(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [project.id]);
+  const gh = liveGh ?? githubIntegration ?? project.github;
+  const vc = liveVc ?? vercelIntegration ?? project.vercel;
+  const base = `/dashboard/projects/${project.id}`;
+  const integrationsPath = `${base}/integrations`;
 
   // The card shows the database as it is now; the import log is a separate, labelled line.
   const [liveTables, setLiveTables] = useState<{ count: number; rows: number } | null>(null);
@@ -258,69 +291,49 @@ export function ProjectAdvisorSection({
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4" data-tour="project-overview-summary">
         <StatusTile
-          icon={Activity}
-          tone={project.status === 'ACTIVE' ? 'success' : project.status === 'PAUSED' ? 'warning' : 'info'}
-          label="Status"
-          value={
-            <span
-              className={cn(
-                'inline-flex items-center gap-2',
-                project.status === 'ACTIVE' ? 'text-success-text' : project.status === 'PAUSED' ? 'text-warning-text' : 'text-foreground',
-              )}
-            >
-              <StatusDot />
-              {projectStatusLabel(project.status)}
-            </span>
-          }
+          icon={DatabaseBackup}
+          tone="success"
+          label="Last backup"
+          href={`${base}/backup`}
+          value={lastBackupAt === undefined ? '…' : lastBackupAt ? ago(lastBackupAt) : 'No backup yet'}
+          sub={lastBackupAt ? formatDateTime(lastBackupAt) : undefined}
         />
         <StatusTile
           icon={History}
           tone="info"
           label="Last import"
+          href={`${base}/connect`}
           value={
             importLog?.completedAt || project.lastImportAt
               ? formatDateTime((importLog?.completedAt ?? project.lastImportAt)!)
               : '—'
           }
         />
-        <StatusTile icon={Plug} tone="gold" label="Integrations">
+        <StatusTile icon={Plug} tone="gold" label="Integrations" href={integrationsPath}>
           {gh?.connected || vc?.connected ? (
-            <div className="mt-0.5 flex flex-col gap-1">
+            <div className="mt-2 flex flex-col gap-1 text-body font-medium text-foreground">
               {gh?.connected && (
-                <a
-                  href={githubLinkTarget(gh) || integrationsPath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex min-h-7 items-center gap-2 rounded-sm text-body font-medium text-foreground transition-colors hover:text-link -mx-1 px-1"
-                >
-                  <Github className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-link" />
-                  <span className="min-w-0 truncate underline-offset-2 group-hover:underline">
-                    {githubDisplayName(gh)}
-                  </span>
-                </a>
+                <span className="flex min-w-0 items-center gap-2">
+                  <Github className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 truncate">{githubDisplayName(gh)}</span>
+                </span>
               )}
               {vc?.connected && (
-                <a
-                  href={vercelLinkTarget(vc) || integrationsPath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex min-h-7 items-center gap-2 rounded-sm text-body font-medium text-foreground transition-colors hover:text-link -mx-1 px-1"
-                >
-                  <VercelMark className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-link" />
-                  <span className="min-w-0 truncate underline-offset-2 group-hover:underline">
-                    {vercelDisplayName(vc)}
-                  </span>
-                </a>
+                <span className="flex min-w-0 items-center gap-2">
+                  <VercelMark className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 truncate">{vercelDisplayName(vc)}</span>
+                </span>
               )}
             </div>
           ) : (
-            <p className="mt-0.5 text-title-sm text-muted-foreground">None linked</p>
+            <p className="mt-2 text-title text-muted-foreground">None linked</p>
           )}
         </StatusTile>
         <StatusTile
           icon={Table2}
           tone="brand"
           label="Data snapshot"
+          href={`${base}/tables`}
           value={
             liveTables
               ? `${liveTables.count.toLocaleString('en-US')} ${liveTables.count === 1 ? 'table' : 'tables'} · ~${liveTables.rows.toLocaleString('en-US')} rows`

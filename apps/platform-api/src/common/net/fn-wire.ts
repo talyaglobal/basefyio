@@ -91,6 +91,22 @@ export function projectRuntimeToken(runtimeToken: string, project: string): stri
   return hmacHex(runtimeToken, `runtime.project.${project}`);
 }
 
+/**
+ * Proof that an answer marked `x-bf-relay-error` comes from the runtime or the router, never from function code
+ * (HIGH-1): HMAC(key, "relay.<status>.<bind>"). The runtime proves its answers to the router with its runtime
+ * token, bound to the invocation id; the router proves them to the API with the router key, bound to the
+ * request's signature header, so a proof is good for one request only.
+ */
+export function relayProof(key: string, status: number, bind: string): string {
+  return hmacHex(key, `relay.${status}.${bind}`);
+}
+
+/** Constant-time check of a relay proof. */
+export function relayProofValid(key: string, status: number, bind: string, proof: string | null | undefined): boolean {
+  if (typeof proof !== 'string' || !/^[0-9a-f]{64}$/.test(proof)) return false;
+  return timingSafeEqual(Buffer.from(relayProof(key, status, bind), 'hex'), Buffer.from(proof, 'hex'));
+}
+
 export interface EgressGrant {
   /** Project id. */
   p: string;

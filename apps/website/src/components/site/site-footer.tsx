@@ -41,7 +41,7 @@ export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterPro
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))]">
           <div className="col-span-2 flex flex-col items-start gap-4 sm:col-span-3 md:col-span-5 lg:col-span-1 lg:pr-6">
             <NavLink href={nav.home} className="inline-flex rounded-[6px] text-foreground" aria-label="basefyio home">
-              <Logo height={22} title="" />
+              <Logo height={22} title="" className="text-logo" />
             </NavLink>
             <p className="max-w-[18rem] text-body text-muted-foreground">
               Every project gets its own SQL database, with auth, storage, realtime and vector search on top.

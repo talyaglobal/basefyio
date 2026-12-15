@@ -15,19 +15,19 @@
   --background: 0 0% 100%; /* #FFFFFF */
   --foreground: 219.6 68.1% 13.5%; /* #0B1B3A */
   --subtle: 217.5 100% 98.4%; /* #F7FAFF */
-  --muted: 216.7 100% 96.5%; /* #EDF4FF */
+  --muted: 217 87% 97%; /* #F1F6FE */
   --muted-foreground: 219.1 35.4% 38.2%; /* #3F5784 */
-  --hover: 216 87% 94%; /* #E2EDFD */
-  --active: 215 76% 90%; /* #D2E2F9 */
+  --hover: 214.3 77.8% 94.7%; /* #E7F0FC */
+  --active: 215.6 76.2% 91.8%; /* #DAE7FA */
   --border: 216 66.7% 94.1%; /* #E6EEFA */
   --border-strong: 216.4 57.9% 88.8%; /* #D2DFF3 */
-  --input: 217.2 28.2% 59.6%; /* #7B91B5 */
+  --input: 216.3 48.3% 82.5%; /* #BDCEE8 */
   --faint: 218.1 27% 45.7%; /* #556C94 */
   --primary: 215.1 100% 33.5%; /* #0047AB */
   --primary-foreground: 0 0% 100%; /* #FFFFFF */
-  --secondary: 216.7 100% 96.5%; /* #EDF4FF */
+  --secondary: 217 87% 97%; /* #F1F6FE */
   --secondary-foreground: 219.6 68.1% 13.5%; /* #0B1B3A */
-  --accent: 216 87% 94%; /* #E2EDFD */
+  --accent: 214.3 77.8% 94.7%; /* #E7F0FC */
   --accent-foreground: 219.6 68.1% 13.5%; /* #0B1B3A */
   --card: 0 0% 100%; /* #FFFFFF */
   --card-foreground: 219.6 68.1% 13.5%; /* #0B1B3A */
@@ -35,15 +35,16 @@
   --popover-foreground: 219.6 68.1% 13.5%; /* #0B1B3A */
   --link: 215.1 100% 33.5%; /* #0047AB */
   --ring: 215.1 100% 33.5%; /* #0047AB */
-  --selected: 216 71.4% 90.4%; /* #D5E3F8 */
+  --selected: 215 80% 94.1%; /* #E4EEFC */
   --brand: 215.1 100% 33.5%; /* #0047AB */
   --brand-foreground: 0 0% 100%; /* #FFFFFF */
   --brand-hover: 215.1 100% 27.5%; /* #003A8C */
   --brand-active: 215.5 100% 22.5%; /* #002F73 */
   --brand-subtle: 216.7 75% 95.3%; /* #EAF1FC */
-  --brand-subtle-strong: 216 71.4% 90.4%; /* #D5E3F8 */
+  --brand-subtle-strong: 215 80% 94.1%; /* #E4EEFC */
   --brand-border: 217.4 67% 79.8%; /* #A9C3EE */
   --brand-text: 215.1 100% 33.5%; /* #0047AB */
+  --logo: 219.8 84.6% 25.5%; /* #0A2F78 */
   --gold: 44.9 94.4% 48.8%; /* #F2B707 */
   --gold-foreground: 44.7 100% 8.4%; /* #2B2000 */
   --gold-hover: 44.9 94.6% 43.7%; /* #D9A406 */
@@ -61,11 +62,11 @@
   --success-subtle: 126.7 52.9% 93.3%; /* #E5F7E7 */
   --success-border: 136.2 25.5% 71.6%; /* #A4C9AE */
   --success-text: 142.7 78.8% 20.4%; /* #0B5D2A */
-  --warning: 35.8 100% 22.4%; /* #724400 */
-  --warning-foreground: 0 0% 100%; /* #FFFFFF */
-  --warning-subtle: 40 75% 92.2%; /* #FAF0DC */
-  --warning-border: 37.1 37.4% 71.2%; /* #D1BC9A */
-  --warning-text: 35.8 100% 22.4%; /* #724400 */
+  --warning: 38 82% 57%; /* #EBA937 */
+  --warning-foreground: 44.7 100% 8.4%; /* #2B2000 */
+  --warning-subtle: 42.9 100% 94.5%; /* #FFF7E3 */
+  --warning-border: 39.3 46.6% 74.3%; /* #DCC79F */
+  --warning-text: 37.4 100% 27.1%; /* #8A5600 */
   --danger: 355.5 97.3% 29.4%; /* #94020D */
   --danger-foreground: 0 0% 100%; /* #FFFFFF */
   --danger-subtle: 10 100% 95.3%; /* #FFEBE7 */
@@ -73,12 +74,12 @@
   --danger-text: 355.5 97.3% 29.4%; /* #94020D */
   --info: 219.1 35.4% 38.2%; /* #3F5784 */
   --info-foreground: 0 0% 100%; /* #FFFFFF */
-  --info-subtle: 216.7 100% 96.5%; /* #EDF4FF */
+  --info-subtle: 217 87% 97%; /* #F1F6FE */
   --info-border: 216.4 57.9% 88.8%; /* #D2DFF3 */
   --info-text: 219.1 35.4% 38.2%; /* #3F5784 */
   --neutral: 219.6 68.1% 13.5%; /* #0B1B3A */
   --neutral-foreground: 0 0% 100%; /* #FFFFFF */
-  --neutral-subtle: 216.7 100% 96.5%; /* #EDF4FF */
+  --neutral-subtle: 217 87% 97%; /* #F1F6FE */
   --neutral-border: 216 66.7% 94.1%; /* #E6EEFA */
   --neutral-text: 219.6 68.1% 13.5%; /* #0B1B3A */
   --destructive: 355.5 97.3% 29.4%; /* #94020D */
@@ -128,7 +129,7 @@
   --active: 221.5 44% 24.5%; /* #23345A */
   --border: 219.5 37.9% 22.7%; /* #243350 */
   --border-strong: 220 34% 31%; /* #34466A */
-  --input: 219.2 21.1% 51.8%; /* #6A7C9E */
+  --input: 219.7 33.7% 34.3%; /* #3A4E75 */
   --faint: 219.5 22.4% 61.6%; /* #8796B3 */
   --primary: 218.8 84.5% 62%; /* #4C86F0 */
   --primary-foreground: 219.6 68.1% 13.5%; /* #0B1B3A */
@@ -151,6 +152,7 @@
   --brand-subtle-strong: 221.6 58.1% 25.3%; /* #1B3266 */
   --brand-border: 219.6 51.3% 37.1%; /* #2E4F8F */
   --brand-text: 220 100% 78%; /* #8FB4FF */
+  --logo: 217 62% 95%; /* #EAF0FA */
   --gold-hover: 44 100% 60%; /* #FFC933 */
   --gold-subtle: 45 65% 10%; /* #2A2209 */
   --gold-border: 44.1 68.5% 24.9%; /* #6B5414 */
@@ -164,7 +166,6 @@
   --success-border: 145.3 31.9% 27.6%; /* #305D43 */
   --success-text: 134 51% 66%; /* #7CD591 */
   --warning: 38.9 77.4% 61.8%; /* #E9B452 */
-  --warning-foreground: 220 48.8% 8.4%; /* #0B1220 */
   --warning-subtle: 42.9 48.3% 11.4%; /* #2B230F */
   --warning-border: 40.6 48.1% 26.5%; /* #644F23 */
   --warning-text: 38.9 77.4% 61.8%; /* #E9B452 */

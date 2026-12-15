@@ -421,7 +421,7 @@ export default function AccountPage() {
           />
         </div>
         {isExternalAuth && !canEditIdentity && (
-          <div className="flex items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning-text">
+          <div className="flex items-center justify-between gap-3 rounded-md border border-info-border bg-info-subtle px-3.5 py-2.5 text-xs text-info-text">
             <span>
               This account signs in with {providerLabel}. Your name, email and password are managed there.
             </span>

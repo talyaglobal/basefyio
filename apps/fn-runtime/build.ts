@@ -33,7 +33,12 @@ export interface BuildInput {
   maxLogBytes?: number;
   /** Hosts the bundler may download from (directly, or through the proxy). */
   registryHosts?: string[];
+  /** Largest bundle returned (MEDIUM-1); the API refuses anything larger anyway. Default MAX_BUNDLE_BYTES. */
+  maxBundleBytes?: number;
 }
+
+/** The API's bundle limit (edge-functions.constants.ts MAX_BUNDLE_BYTES): a larger bundle is never sent back. */
+export const MAX_BUNDLE_BYTES = 20 * 1024 * 1024;
 
 export interface BuildOutput {
   status: "READY" | "FAILED";
@@ -340,6 +345,9 @@ export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
     } catch { /* no result */ }
     if (!result) return fail("The bundler stopped without a result.");
     if (!result.ok) return fail(cap(["The bundle step failed:", ...result.errors.map((e) => errorLine(e, dir, made))].join("\n")));
+    const maxBundle = input.maxBundleBytes ?? MAX_BUNDLE_BYTES;
+    const size = (await Deno.stat(`${dir}/out/_bf_entry.js`)).size;
+    if (size > maxBundle) return fail(`The built bundle is ${size} bytes; the limit is ${maxBundle}. Import fewer or smaller packages.`);
     const bytes = await Deno.readFile(`${dir}/out/_bf_entry.js`);
     const code = new TextDecoder().decode(bytes);
     const refused = () => fail("The bundle would include a file from outside the function's own files and the package cache; the build was refused.");

@@ -72,6 +72,7 @@ module.exports = {
           border: c('brand-border'),
           text: c('brand-text'),
         },
+        logo: c('logo'),
         gold: {
           DEFAULT: c('gold'),
           foreground: c('gold-foreground'),

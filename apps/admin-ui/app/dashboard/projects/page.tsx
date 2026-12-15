@@ -139,15 +139,6 @@ type SortValue = typeof SORT_OPTIONS[number]['value'];
 // ── Session state key ─────────────────────────────────────────────────────────
 const SESSION_KEY = 'basefyio_projects_state';
 
-interface ProjectsState {
-  selectedFolder: string;
-  selectedTags: string[];
-  searchQuery: string;
-  statusFilter: string | null;
-  thisMonthOnly: boolean;
-  sortBy: SortValue;
-}
-
 type ProjectsViewMode = 'grid' | 'list';
 const PROJECTS_VIEW_MODE_KEY = 'basefyio_projects_view_mode';
 
@@ -170,17 +161,6 @@ function formatSize(bytes?: number | null) {
   return `${value.toFixed(digits)} ${units[unitIndex]}`;
 }
 
-function saveProjectsState(state: ProjectsState) {
-  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(state)); } catch {}
-}
-
-function loadProjectsState(): ProjectsState | null {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as ProjectsState) : null;
-  } catch { return null; }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function ProjectsPage() {
@@ -200,23 +180,16 @@ export default function ProjectsPage() {
   const urlView = searchParams.get('view');
   const hasUrlParams = !!(urlStatus || urlFilter);
 
-  // Restore from sessionStorage on first mount (unless URL params override)
-  // When URL params are present (coming from dashboard), clear saved state so it doesn't bleed
-  const savedState = (() => {
-    if (hasUrlParams) {
-      try { sessionStorage.removeItem(SESSION_KEY); } catch {}
-      return null;
-    }
-    return loadProjectsState();
-  })();
+  // Filters are never persisted; drop any state saved by older versions.
+  useEffect(() => { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }, []);
 
-  const [selectedFolder, setSelectedFolder] = useState<string | 'all'>(savedState?.selectedFolder ?? 'all');
-  const [selectedTags, setSelectedTags]     = useState<string[]>(savedState?.selectedTags ?? []);
-  const [searchQuery, setSearchQuery]       = useState(savedState?.searchQuery ?? '');
-  const [statusFilter, setStatusFilter]     = useState<string | null>(urlStatus ?? savedState?.statusFilter ?? null);
-  const [thisMonthOnly, setThisMonthOnly]   = useState(urlFilter === 'this-month' ? true : (savedState?.thisMonthOnly ?? false));
+  const [selectedFolder, setSelectedFolder] = useState<string | 'all'>('all');
+  const [selectedTags, setSelectedTags]     = useState<string[]>([]);
+  const [searchQuery, setSearchQuery]       = useState('');
+  const [statusFilter, setStatusFilter]     = useState<string | null>(urlStatus ?? null);
+  const [thisMonthOnly, setThisMonthOnly]   = useState(urlFilter === 'this-month' ? true : false);
   const [sortBy, setSortBy]                 = useState<SortValue>(() => {
-    const raw = savedState?.sortBy ?? 'newest';
+    const raw = 'newest';
     return SORT_OPTIONS.some((o) => o.value === raw) ? raw : 'newest';
   });
   const [sortOpen, setSortOpen]             = useState(false);
@@ -401,16 +374,29 @@ export default function ProjectsPage() {
     localStorage.setItem(PROJECTS_VIEW_MODE_KEY, viewMode);
   }, [viewMode]);
 
-  // ── Tag project counts ────────────────────────────────────────────────────────
+  // ── Sidebar counts follow the search and filters (not folder / tag selection) ──
+  const monthStartForCounts = startOfMonth(new Date());
+  const countBase = useMemo(() => projects.filter((p) => {
+    if (statusFilter && p.status !== statusFilter) return false;
+    if (createdByMe && currentUserId && p.createdBy !== currentUserId) return false;
+    if (thisMonthOnly && !isWithinInterval(parseISO(p.createdAt), { start: monthStartForCounts, end: new Date() })) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      if (!p.name.toLowerCase().includes(q) && !(p.description ?? '').toLowerCase().includes(q)) return false;
+    }
+    return true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [projects, statusFilter, createdByMe, currentUserId, thisMonthOnly, searchQuery]);
+
   const tagProjectCount = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const p of projects) {
+    for (const p of countBase) {
       for (const { tag } of (p.tags ?? [])) {
         counts[tag.id] = (counts[tag.id] ?? 0) + 1;
       }
     }
     return counts;
-  }, [projects]);
+  }, [countBase]);
 
   // ── Filtered + sorted projects ────────────────────────────────────────────────
   const monthStart = startOfMonth(new Date());
@@ -454,7 +440,6 @@ export default function ProjectsPage() {
 
   // ── Navigate to project (saves state first) ──────────────────────────────────
   function openProject(projectId: string) {
-    saveProjectsState({ selectedFolder, selectedTags, searchQuery, statusFilter, thisMonthOnly, sortBy });
     router.push(`/dashboard/projects/${projectId}`);
   }
 
@@ -1258,7 +1243,7 @@ export default function ProjectsPage() {
             <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5">
               <AllFolderDrop
                 active={selectedFolder === 'all' && !showTrash && !showDeactivated}
-                count={projects.length}
+                count={countBase.length}
                 onClick={() => pickFolder('all')}
                 dropHighlight={projectDragActive && dropTargetId === 'folder-none'}
               />
@@ -1269,7 +1254,7 @@ export default function ProjectsPage() {
                     folder={folder}
                     orgName={isAllTeams && teams.length > 1 ? teams.find((t) => t.id === folder.teamId)?.name : undefined}
                     active={selectedFolder === folder.id && !showTrash && !showDeactivated}
-                    count={projects.filter((p) => p.folderId === folder.id).length}
+                    count={countBase.filter((p) => p.folderId === folder.id).length}
                     onClick={() => pickFolder(folder.id)}
                     onEdit={() => { setFolderModal({ open: true, editing: folder }); setFolderName(folder.name); setFolderColor(folder.color); }}
                     onDelete={() => askDeleteFolder(folder)}

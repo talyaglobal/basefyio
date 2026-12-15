@@ -9,13 +9,13 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        success: 'border-success-border bg-success-subtle text-success-text',
-        warning: 'border-warning-border bg-warning-subtle text-warning-text',
-        danger: 'border-danger-border bg-danger-subtle text-danger-text',
-        info: 'border-info-border bg-info-subtle text-info-text',
-        neutral: 'border-neutral-border bg-neutral-subtle text-neutral-text',
-        brand: 'border-brand-border bg-brand-subtle text-brand-text',
-        gold: 'border-gold-border bg-gold-subtle text-gold-text',
+        success: 'border-transparent bg-success-subtle text-success-text',
+        warning: 'border-transparent bg-warning-subtle text-warning-text',
+        danger: 'border-transparent bg-danger-subtle text-danger-text',
+        info: 'border-transparent bg-info-subtle text-info-text',
+        neutral: 'border-transparent bg-neutral-subtle text-neutral-text',
+        brand: 'border-transparent bg-brand-subtle text-brand-text',
+        gold: 'border-transparent bg-gold-subtle text-gold-text',
         default: 'border-transparent bg-primary text-primary-foreground',
         destructive: 'border-transparent bg-danger text-danger-foreground',
         outline: 'border-border text-foreground',

@@ -690,7 +690,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
 
         <Button
           size="sm"
-          className="hidden h-control-xs gap-1 bg-gold px-2 text-xs text-gold-foreground hover:bg-gold-hover active:bg-gold-hover xl:inline-flex"
+          className="hidden h-control-xs gap-1 border border-gold-border bg-gold-subtle px-2.5 text-xs font-medium text-gold-text shadow-soft-sm hover:bg-gold-subtle hover:border-gold-hover active:bg-gold-subtle xl:inline-flex"
           data-tour="shell-feedback"
           onClick={() => { setFeedbackOpen(true); }}
         >
@@ -902,7 +902,7 @@ const FALLBACK_DOCS_LINKS: DocsLink[] = [
 ];
 
 /** The logo is always the navy brand color; the light ink in the dark theme. */
-const NAVY_LOGO = 'text-surface-navy dark:text-foreground';
+const NAVY_LOGO = 'text-logo';
 
 function DocsMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [docsLinks, setDocsLinks] = useState<DocsLink[]>(FALLBACK_DOCS_LINKS);

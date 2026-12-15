@@ -166,7 +166,7 @@ export function ApiTokens() {
               key={f.key}
               type="button"
               onClick={() => setStatusFilter(f.key)}
-              className={`flex items-center gap-1.5 rounded-xs border px-3 py-1 text-xs font-medium transition-colors ${
+              className={`flex items-center gap-1.5 rounded-sm border px-3 py-1 text-xs font-medium transition-colors ${
                 statusFilter === f.key
                   ? 'border-primary bg-selected text-primary'
                   : 'border-border text-muted-foreground hover:bg-accent'
