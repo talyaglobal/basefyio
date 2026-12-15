@@ -608,8 +608,10 @@ export default function ProjectLayout({
       <div className="relative flex min-h-0 min-w-0 flex-1">
         <div
           className={cn(
-            'h-full min-h-0 min-w-0 flex-1 p-3 md:p-6',
-            (isLogsRoute || isFullHeightRoute) ? 'flex flex-col overflow-hidden' : 'overflow-y-auto',
+            'h-full min-h-0 min-w-0 flex-1',
+            // Tool pages (Data, SQL Editor, Logs) use the full width; every other page the one
+            // content width (1200px, 32px padding) the rest of the dashboard uses.
+            (isLogsRoute || isFullHeightRoute) ? 'flex flex-col overflow-hidden p-3 md:p-6' : 'overflow-y-auto px-4 py-6 md:p-8',
           )}
         >
           {/* Every project page gets a level-one heading (#155); pages that show their own title keep it. */}
@@ -618,7 +620,9 @@ export default function ProjectLayout({
             {' · '}
             {project?.name}
           </h1>
-          {projectLoading ? <ContentLoader /> : children}
+          {projectLoading ? <ContentLoader /> : (isLogsRoute || isFullHeightRoute) ? children : (
+            <div className="mx-auto w-full max-w-[1200px]">{children}</div>
+          )}
         </div>
         <ContextHelpPanel />
       </div>

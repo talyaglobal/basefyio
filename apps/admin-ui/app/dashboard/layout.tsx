@@ -174,6 +174,9 @@ export default function DashboardLayout({
   const isProjectDetailRoute =
     pathname.startsWith('/dashboard/projects/') &&
     pathname !== '/dashboard/projects';
+  // Pages that lay out their own full-width shell (the projects list with its folder rail, the
+  // internal admin tools). Every other page gets the one content width: 1200px, 32px padding.
+  const isFullWidthRoute = pathname === '/dashboard/projects' || pathname.startsWith('/dashboard/admin');
 
   const tabProjectName = useTabProjectName();
   useEffect(() => {
@@ -683,7 +686,9 @@ export default function DashboardLayout({
               className={
                 isProjectDetailRoute
                   ? 'relative flex h-full min-h-0 flex-1'
-                  : 'flex-1 p-3 sm:p-4 md:p-6'
+                  : isFullWidthRoute
+                    ? 'flex-1 p-3 sm:p-4 md:p-6'
+                    : 'flex-1 px-4 py-6 md:p-8'
               }
             >
               {/* Gate children until account status is resolved to prevent frozen-user flash */}
@@ -691,8 +696,10 @@ export default function DashboardLayout({
                 <div className="flex flex-1" data-tour-block>
                   <ContentLoader />
                 </div>
-              ) : (
+              ) : isProjectDetailRoute || isFullWidthRoute ? (
                 children
+              ) : (
+                <div className="mx-auto w-full max-w-[1200px]">{children}</div>
               )}
             </div>
           </main>
