@@ -415,7 +415,8 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               <span className="max-sm:sr-only">Sync Changes</span>
             </Button>
           )}
-          <DropdownMenu>
+          {/* Non-modal: the items open dialogs, which then own focus and the page. */}
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" className="h-8 w-8" aria-label="More project actions" title="More actions">
                 <MoreHorizontal className="h-4 w-4" />

@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { PageHeader } from '@/components/ui/page-header';
 import {
   Bug,
   CheckCircle2,
@@ -23,6 +25,7 @@ import {
   RefreshCw,
   XCircle,
   Trash2,
+  MoreHorizontal,
   Pencil,
   Send,
   Paperclip,
@@ -351,21 +354,19 @@ export default function FeedbacksPage() {
   const remaining = showDeleted ? null : Math.max(matchingCount - feedbacks.filter((f) => !f.deletedAt).length, 0);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-display text-foreground">Feedback</h1>
-          <p className="text-sm text-muted-foreground">
-            {isRoot
-              ? `${totalCount} total feedback${totalCount !== 1 ? 's' : ''}`
-              : `Track all your feedbacks and developer actions (${totalCount})`}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
-          <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Feedback"
+        description={isRoot
+          ? `${totalCount} total feedback${totalCount !== 1 ? 's' : ''}`
+          : `Track all your feedbacks and developer actions (${totalCount})`}
+        actions={
+          <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
+            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+        }
+      />
 
       <div className="flex flex-wrap gap-2" data-tour="feedbacks-status-filter">
         <button
@@ -1025,25 +1026,34 @@ export default function FeedbacksPage() {
                             <Pencil className="mr-1 h-3.5 w-3.5" />
                             Edit
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={async () => {
-                              if (!(await confirmDialog({ title: 'Delete feedback', description: 'Are you sure you want to delete this feedback?', destructive: true }))) {
-                                return;
-                              }
-                              try {
-                                await api.feedback.remove(fb.id);
-                                setFeedbacks((prev) => prev.filter((x) => x.id !== fb.id));
-                                toast.success('Feedback deleted');
-                              } catch (err: any) {
-                                toast.error(err.message || 'Delete failed');
-                              }
-                            }}
-                          >
-                            <Trash2 className="mr-1 h-3.5 w-3.5" />
-                            Delete
-                          </Button>
+                          {/* Delete lives in the more menu, never as a red filled button on every item. */}
+                          <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild>
+                              <Button size="sm" variant="outline" aria-label={`More actions: ${fb.title}`} title="More actions">
+                                <MoreHorizontal className="h-3.5 w-3.5" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                className="text-danger-text focus:text-danger-text"
+                                onSelect={async () => {
+                                  if (!(await confirmDialog({ title: 'Delete feedback', description: 'Are you sure you want to delete this feedback?', destructive: true }))) {
+                                    return;
+                                  }
+                                  try {
+                                    await api.feedback.remove(fb.id);
+                                    setFeedbacks((prev) => prev.filter((x) => x.id !== fb.id));
+                                    toast.success('Feedback deleted');
+                                  } catch (err: any) {
+                                    toast.error(err.message || 'Delete failed');
+                                  }
+                                }}
+                              >
+                                <Trash2 className="mr-2 h-3.5 w-3.5" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </>
                       )}
                     </div>
