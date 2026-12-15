@@ -40,7 +40,7 @@ export function webSiteSchema(url: string): Thing {
     publisher: { "@id": `${url}/#organization` },
     inLanguage: SITE.lang,
     description:
-      "Hosted database, auth, REST API, SDK and CLI for building production backends quickly.",
+      "Hosted database, auth, REST API, SDK and CLI for building production backends.",
   };
 }
 

@@ -27,9 +27,9 @@ export const USE_CASES: UseCase[] = [
     label: "SaaS apps",
     title: "The Backend for SaaS Applications — Database, Auth & REST API",
     description:
-      "Build multi-tenant SaaS faster with basefyio: per-project dedicated database, row-level security, authentication, and an auto-generated REST API. Ship features, not plumbing.",
+      "Build multi-tenant SaaS faster with basefyio: a database for each project, row-level security, authentication, and an auto-generated REST API. Ship features, not plumbing.",
     intro:
-      "SaaS products live and die by their data model and access control. basefyio gives you a dedicated database with row-level security and auth built in, so multi-tenant isolation is enforced at the database — not bolted on in application code.",
+      "SaaS products live and die by their data model and access control. basefyio gives each project its own database with row-level security and auth built in, so multi-tenant isolation is enforced at the database — not bolted on in application code.",
     benefits: [
       {
         title: "Tenant isolation with RLS",
@@ -37,11 +37,11 @@ export const USE_CASES: UseCase[] = [
       },
       {
         title: "Auth that's ready on day one",
-        body: "Email and OAuth sign-in via a dedicated auth realm — no need to build sessions, password resets, or token rotation yourself.",
+        body: "Email and OAuth sign-in via its own auth realm — no need to build sessions, password resets, or token rotation yourself.",
       },
       {
         title: "An API that tracks your schema",
-        body: "Add a table and it's instantly available over a filtered, paginated REST API. No CRUD controllers to write or keep in sync.",
+        body: "Add a table and it is available over a filtered, paginated REST API. No CRUD controllers to write or keep in sync.",
       },
       {
         title: "Predictable, self-hostable",
@@ -70,9 +70,9 @@ create policy "members read their org's projects"
   {
     slug: "mobile-apps",
     label: "Mobile apps",
-    title: "A Backend for Mobile Apps — Instant REST API, Auth & Storage",
+    title: "A Backend for Mobile Apps — REST API, Auth & Storage",
     description:
-      "Power your iOS, Android, or React Native app with basefyio: a dedicated database, authentication, file storage, and a REST API the SDK talks to directly. No server code to maintain.",
+      "Power your iOS, Android, or React Native app with basefyio: its own database, authentication, file storage, and a REST API the SDK talks to directly. No server code to maintain.",
     intro:
       "Mobile apps need a backend, but you don't want to run servers for every endpoint. basefyio exposes your data over a secure REST API your app calls directly, with auth and file storage included.",
     benefits: [
@@ -161,15 +161,15 @@ commit;`,
   {
     slug: "internal-tools",
     label: "Internal tools",
-    title: "A Backend for Internal Tools — Instant API Over Your Data",
+    title: "A Backend for Internal Tools — An API Over Your Data",
     description:
-      "Power dashboards, admin panels, and internal tools with basefyio: a dedicated database, an instant REST API, auth, and role-based access without building a backend.",
+      "Power dashboards, admin panels, and internal tools with basefyio: its own database, a REST API generated from your tables, auth, and role-based access without building a backend.",
     intro:
-      "Internal tools usually need the same thing: a database, an API over it, and access control — fast. basefyio turns your database schema into a secured REST API instantly, so you can focus on the tool's UI instead of plumbing.",
+      "Internal tools usually need the same thing: a database, an API over it, and access control. basefyio turns your database schema into a secured REST API, so you can focus on the tool's UI instead of plumbing.",
     benefits: [
       {
-        title: "Instant CRUD API",
-        body: "Define tables and get filtered, paginated endpoints immediately — perfect for admin panels and dashboards.",
+        title: "A CRUD API from your tables",
+        body: "Define tables and get filtered, paginated endpoints — suited for admin panels and dashboards.",
       },
       {
         title: "Role-based access",
@@ -194,7 +194,7 @@ commit;`,
       {
         question: "Is basefyio good for admin panels and dashboards?",
         answer:
-          "Yes. The instant REST API over your database is ideal for internal CRUD tools, and full SQL access makes reporting and aggregation straightforward.",
+          "Yes. The REST API generated from your database is ideal for internal CRUD tools, and full SQL access makes reporting and aggregation straightforward.",
       },
       {
         question: "Can I restrict which team members see which data?",
@@ -208,7 +208,7 @@ commit;`,
     label: "AI apps",
     title: "A Backend for AI Applications — Database, Auth, and Storage for LLM Apps",
     description:
-      "Build AI and LLM applications on basefyio: store users, conversations, and documents in a dedicated database, manage auth and file uploads, and serve it all through a REST API.",
+      "Build AI and LLM applications on basefyio: store users, conversations, and documents in their own database, manage auth and file uploads, and serve it all through a REST API.",
     intro:
       "AI apps still need a normal backend: user accounts, conversation history, uploaded documents, and usage tracking. basefyio handles that foundation — database, auth, storage, and a REST API — so you can focus on the model and the product.",
     benefits: [
@@ -253,7 +253,7 @@ commit;`,
     label: "Chat & messaging",
     title: "A Backend for Chat & Messaging Apps",
     description:
-      "Build messaging and chat apps with basefyio: store conversations and messages in a dedicated database, authenticate users, and serve message history through a fast REST API.",
+      "Build messaging and chat apps with basefyio: store conversations and messages in their own database, authenticate users, and serve message history through a REST API.",
     intro:
       "Messaging apps need durable, queryable history and solid access control. basefyio stores conversations and messages in a relational database, authenticates users, and exposes message history over a REST API your client reads directly.",
     benefits: [

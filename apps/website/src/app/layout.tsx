@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import { VersionSkewGuard } from "@/components/version-skew-guard";
+import { SITE } from "@/lib/seo/site";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
@@ -34,10 +35,9 @@ const JetBrainsMono = localFont({
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
 });
 
-const defaultTitle =
-  "basefyio — database BaaS & REST API for Developers";
-const defaultDescription =
-  "basefyio: hosted database, auth, storage, and auto REST API for developers. SDK, CLI, powerful query syntax. Ship backends in minutes.";
+// One source for the default title and description: lib/seo/site.ts (also read by buildMetadata and the feed).
+const defaultTitle = SITE.defaultTitle;
+const defaultDescription = SITE.defaultDescription;
 
 /**
  * Search Console / Bing Webmaster verification tags, read from the server

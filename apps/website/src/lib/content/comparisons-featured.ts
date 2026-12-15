@@ -28,11 +28,11 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
     intro:
       "Both basefyio and Supabase give you a SQL database with an auto-generated REST API, authentication, storage and realtime. The practical differences are maturity and ecosystem, licensing, and the extra platform features each one ships.",
     positioning:
-      "basefyio is newer (currently in beta) and is built to be self-hosted with Docker Compose. Each project gets a dedicated database and its own authentication realm, and the platform adds automation flows, AI search and an App Builder on top. Supabase is the more established choice with a bigger community and edge functions.",
+      "basefyio is newer (currently in beta) and is built to be self-hosted with Docker Compose. Each project gets its own database and its own authentication realm, and the platform adds automation flows, AI search and an App Builder on top. Supabase is the more established choice with a bigger community and edge functions.",
     rows: [
       {
         feature: "Database",
-        basefyio: "Dedicated SQL database per project, with a SQL editor and direct connection details",
+        basefyio: "Its own SQL database per project, with a SQL editor and direct connection details",
         // CHECKED 2026-11-26: database overview: "Every Supabase project gets a full Postgres database".
         competitor: "Dedicated Postgres database per project",
         competitorSource: "https://supabase.com/docs/guides/database/overview",
@@ -121,7 +121,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
     ],
     whenBasefyio: [
       "You want to run the whole platform on your own infrastructure with Docker Compose, under an AGPL server license.",
-      "You want each project to have its own authentication realm and dedicated database.",
+      "You want each project to have its own authentication realm and its own database.",
       "You want automation flows, AI search and an App Builder (spreadsheet to tables) built into the same dashboard.",
       "You are moving off Supabase: basefyio can import a project's schema, data and users.",
     ],
@@ -162,11 +162,11 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       "basefyio vs. Firebase compared on data model, auth, storage, realtime, self-hosting, lock-in and mobile SDKs, with sources and when to pick each one.",
     lastUpdated: UPDATED,
     quickAnswer:
-      "Firebase is Google's managed app platform built around NoSQL document databases and strong mobile SDKs. basefyio is a SQL-first backend with a dedicated database per project that you can self-host. Pick Firebase for mobile-first apps inside the Google ecosystem, and basefyio when you want relational data, plain SQL and control over where it runs.",
+      "Firebase is Google's managed app platform built around NoSQL document databases and strong mobile SDKs. basefyio is a SQL-first backend with its own database per project that you can self-host. Pick Firebase for mobile-first apps inside the Google ecosystem, and basefyio when you want relational data, plain SQL and control over where it runs.",
     intro:
       "Firebase and basefyio both remove the need to write a backend from scratch, but they start from different data models: Firebase from document databases, basefyio from a relational SQL database (with an optional document store).",
     positioning:
-      "basefyio gives each project a dedicated SQL database you can query directly, with a REST API generated from your tables, and it can run on infrastructure you control. Firebase is a managed Google service with deep mobile SDKs and a long track record.",
+      "basefyio gives each project its own SQL database you can query directly, with a REST API generated from your tables, and it can run on infrastructure you control. Firebase is a managed Google service with deep mobile SDKs and a long track record.",
     rows: [
       {
         feature: "Data model",
@@ -246,7 +246,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
     whenBasefyio: [
       "Your data is relational and you want joins, constraints and plain SQL.",
       "You want to self-host or choose where your data lives.",
-      "You want a dedicated database per project that any SQL tool can connect to.",
+      "You want each project to have its own database that any SQL tool can connect to.",
       "You want to avoid building on a proprietary data model.",
     ],
     sources: [
@@ -258,7 +258,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       {
         question: "Is basefyio SQL or NoSQL?",
         answer:
-          "SQL first: every project gets a dedicated relational database. basefyio also offers schema-flexible document collections through its data engine, so you can mix both in one project.",
+          "SQL first: every project gets its own relational database. basefyio also offers schema-flexible document collections through its data engine, so you can mix both in one project.",
       },
       {
         question: "Can I self-host basefyio but not Firebase?",
@@ -286,7 +286,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       "basefyio vs. Appwrite compared on database access, auth, storage, functions, SDKs, self-hosting and licensing, with sources and when to pick each one.",
     lastUpdated: UPDATED,
     quickAnswer:
-      "Appwrite and basefyio are both open-source backends you can self-host with Docker. Appwrite offers broader client SDKs and built-in functions and messaging; basefyio gives each project a dedicated SQL database you can query directly, with a per-project auth realm and built-in AI search. Appwrite's databases sit behind its own API, with native SQL engines available on dedicated infrastructure. Choose Appwrite for multi-platform app development and basefyio when direct SQL access to every project's database matters most.",
+      "Appwrite and basefyio are both open-source backends you can self-host with Docker. Appwrite offers broader client SDKs and built-in functions and messaging; basefyio gives each project its own SQL database you can query directly, with a per-project auth realm and built-in AI search. Appwrite's databases sit behind its own API, with native SQL engines available on dedicated infrastructure. Choose Appwrite for multi-platform app development and basefyio when direct SQL access to every project's database matters most.",
     intro:
       "Appwrite and basefyio are both self-hostable backend platforms with a database, authentication, storage and an API. They differ most in how you reach your data and in the surrounding tooling.",
     positioning:
@@ -294,7 +294,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
     rows: [
       {
         feature: "Database access",
-        basefyio: "Dedicated SQL database per project, queryable with SQL and standard connection details",
+        basefyio: "Its own SQL database per project, queryable with SQL and standard connection details",
         // CHECKED 2026-11-26: the databases page lists managed databases with an Appwrite API on top, and native engines with direct connections on dedicated infrastructure.
         competitor: "Managed databases through the Appwrite API and SDKs; native SQL engines with direct connections on dedicated infrastructure",
         competitorSource: "https://appwrite.io/docs/products/databases",
@@ -386,7 +386,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       {
         question: "How is database access different?",
         answer:
-          "basefyio gives each project a dedicated SQL database with a SQL editor, direct connection details and an optional read-only role. Appwrite's managed databases are reached through its own API and SDKs; its documentation also lists native SQL engines with direct connections on dedicated infrastructure.",
+          "basefyio gives each project its own SQL database with a SQL editor, direct connection details and an optional read-only role. Appwrite's managed databases are reached through its own API and SDKs; its documentation also lists native SQL engines with direct connections on dedicated infrastructure.",
       },
       {
         question: "Does basefyio have as many SDKs as Appwrite?",

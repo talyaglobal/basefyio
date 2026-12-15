@@ -16,7 +16,7 @@ export const SITE = {
   defaultTitle:
     "basefyio — Backend-as-a-Service & REST API for Developers",
   defaultDescription:
-    "basefyio: hosted database, auth, storage, and auto REST API for developers. SDK, CLI, powerful query syntax. Ship backends in minutes.",
+    "basefyio: hosted SQL database, auth, storage and an auto-generated REST API for developers, with a JavaScript SDK and a CLI.",
   /** Path (relative to site root) of the default social share image. */
   defaultOgImage: "/og-image.png",
   keywords: [

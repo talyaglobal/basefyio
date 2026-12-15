@@ -112,7 +112,7 @@ function newComparison(competitor) {
     ],
     faqs: [
       {
-        question: "Is basefyio a ${competitor} alternative?",
+        question: "How does basefyio differ from ${competitor}?",
         answer: "TODO",
       },
       {
