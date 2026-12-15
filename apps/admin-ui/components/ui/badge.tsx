@@ -14,6 +14,8 @@ const badgeVariants = cva(
         danger: 'border-danger-border bg-danger-subtle text-danger-text',
         info: 'border-info-border bg-info-subtle text-info-text',
         neutral: 'border-neutral-border bg-neutral-subtle text-neutral-text',
+        brand: 'border-brand-border bg-brand-subtle text-brand-text',
+        gold: 'border-gold-border bg-gold-subtle text-gold-text',
         default: 'border-transparent bg-primary text-primary-foreground',
         destructive: 'border-transparent bg-danger text-danger-foreground',
         outline: 'border-border text-foreground',
@@ -27,12 +29,27 @@ const badgeVariants = cva(
 const ICON: Record<string, LucideIcon> = { success: CircleCheck, warning: TriangleAlert, danger: OctagonAlert, info: Info, neutral: CirclePause };
 
 export { badgeVariants };
+/** A status dot in the badge's own colour (an SVG circle, so it needs no rounded box). */
+export function StatusDot({ className }: { className?: string }) {
+  return (
+    // Inline size: a parent's [&_svg]:size-* rule (Button, Badge) must not blow the dot up.
+    <svg viewBox="0 0 6 6" style={{ width: 6, height: 6 }} className={cn('shrink-0', className)} aria-hidden>
+      <circle cx="3" cy="3" r="3" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function Badge({
-  className, variant, icon, children, ...props
-}: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants> & { icon?: LucideIcon | false }) {
-  const Icon = icon === false ? null : icon ?? (variant ? ICON[variant] : undefined);
+  className, variant, icon, dot, children, ...props
+}: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants> & {
+  icon?: LucideIcon | false;
+  /** A coloured dot in place of the icon (status lists, plan and role chips). */
+  dot?: boolean;
+}) {
+  const Icon = dot || icon === false ? null : icon ?? (variant ? ICON[variant] : undefined);
   return (
     <span className={cn(badgeVariants({ variant }), className)} {...props}>
+      {dot && <StatusDot />}
       {Icon && <Icon aria-hidden />}
       {children}
     </span>
