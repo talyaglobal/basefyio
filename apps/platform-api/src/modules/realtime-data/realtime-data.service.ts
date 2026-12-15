@@ -88,6 +88,8 @@ export interface SubscribeOptions {
    * reconnect with a fresh token (#436). Absent: the stream has no expiry.
    */
   expiresAt?: number;
+  /** Where the project's change events come from right now; reported in `ready` (SDK `channel.source`). */
+  source?: 'api' | 'database_log';
 }
 
 const BINDING_CACHE_TTL_MS = 30_000;
@@ -161,6 +163,7 @@ export class RealtimeDataService {
       ...(replayFrom ? { resumedAfter: replayFrom } : {}),
       ...(opts.filters?.length ? { filters: opts.filters } : {}),
       ...(opts.expiresAt ? { expiresAt: new Date(opts.expiresAt).toISOString() } : {}),
+      ...(opts.source ? { source: opts.source } : {}),
     });
     if (opts.expiresAt) this.scheduleExpiry(sub, opts.expiresAt);
     if (opts.inactive?.length) {
@@ -190,6 +193,16 @@ export class RealtimeDataService {
         .catch((err) => this.logger.warn(`presence join failed: ${err?.message}`));
     }
     return id;
+  }
+
+  /**
+   * The source of the project's change events right now, for the `ready` frame. With the database-log gates
+   * closed this makes no Redis call (WalSourceService answers from the gates alone) and reports `api`.
+   */
+  async currentSource(projectId: string): Promise<'api' | 'database_log' | undefined> {
+    if (!this.walSource) return undefined;
+    const apiPublishes = await this.walSource.apiShouldPublish(projectId).catch(() => true);
+    return apiPublishes ? 'api' : 'database_log';
   }
 
   unsubscribe(clientId: string): void {

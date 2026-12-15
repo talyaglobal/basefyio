@@ -115,7 +115,7 @@ describe('RealtimeDataStreamController', () => {
   });
 
   it('stream subscribes with the role and claims the guard resolved, and the presence it parsed', async () => {
-    const realtime = { subscribe: jest.fn().mockReturnValue('sub-1'), heartbeat: jest.fn(), unsubscribe: jest.fn() };
+    const realtime = { currentSource: jest.fn().mockResolvedValue('api'), subscribe: jest.fn().mockReturnValue('sub-1'), heartbeat: jest.fn(), unsubscribe: jest.fn() };
     const ctl = new RealtimeDataStreamController(realtime as any, {} as any);
     const req: any = { apiKeyPayload: user, headers: {}, on: jest.fn() };
     const res: any = { setHeader: jest.fn(), flushHeaders: jest.fn(), end: jest.fn() };
@@ -127,6 +127,7 @@ describe('RealtimeDataStreamController', () => {
       jwtClaims: { sub: 'user-1' },
       presenceKey: 'user-1',
       presenceMeta: { a: 1, verified_user_id: 'user-1' },
+      source: 'api',
     });
     const close = req.on.mock.calls.find(([evt]: [string]) => evt === 'close')[1];
     close();
@@ -136,7 +137,7 @@ describe('RealtimeDataStreamController', () => {
   });
 
   it('stream refuses a bad presence request before any header is written', async () => {
-    const realtime = { subscribe: jest.fn() };
+    const realtime = { currentSource: jest.fn().mockResolvedValue('api'), subscribe: jest.fn() };
     const ctl = new RealtimeDataStreamController(realtime as any, {} as any);
     const res: any = { setHeader: jest.fn(), flushHeaders: jest.fn() };
     await expect(ctl.stream(undefined, 'alice', undefined, { apiKeyPayload: anon, headers: {} } as any, res)).rejects.toBeInstanceOf(
@@ -150,7 +151,7 @@ describe('RealtimeDataStreamController', () => {
     const off = { id: 'p1', dataApiEnabled: false };
     const service: ApiKeyPayload = { projectId: 'p1', role: 'service_role', dbRole: 'service_role' } as any;
     const run = (channels: string | undefined, payload: ApiKeyPayload = anon) => {
-      const realtime = { subscribe: jest.fn().mockReturnValue('sub-1'), heartbeat: jest.fn(), unsubscribe: jest.fn(), isEnabled: jest.fn().mockResolvedValue(true) };
+      const realtime = { currentSource: jest.fn().mockResolvedValue('api'), subscribe: jest.fn().mockReturnValue('sub-1'), heartbeat: jest.fn(), unsubscribe: jest.fn(), isEnabled: jest.fn().mockResolvedValue(true) };
       const ctl = new RealtimeDataStreamController(realtime as any, {} as any);
       const req: any = { apiKeyPayload: payload, apiKeyProject: off, headers: {}, query: {}, on: jest.fn() };
       const res: any = { setHeader: jest.fn(), flushHeaders: jest.fn(), end: jest.fn() };
@@ -220,7 +221,7 @@ describe('tokenExpiryOf (#436)', () => {
 
 describe('stream tickets, filters and expiry on the stream route (#432, #433, #436)', () => {
   const setup = (payload: ApiKeyPayload, query: Record<string, unknown>, tickets?: any) => {
-    const realtime = { subscribe: jest.fn().mockReturnValue('sub-1'), heartbeat: jest.fn(), unsubscribe: jest.fn(), isEnabled: jest.fn().mockResolvedValue(true) };
+    const realtime = { currentSource: jest.fn().mockResolvedValue('api'), subscribe: jest.fn().mockReturnValue('sub-1'), heartbeat: jest.fn(), unsubscribe: jest.fn(), isEnabled: jest.fn().mockResolvedValue(true) };
     const ctl = new RealtimeDataStreamController(realtime as any, {} as any, tickets);
     const req: any = { apiKeyPayload: payload, headers: {}, query, on: jest.fn() };
     const res: any = { setHeader: jest.fn(), flushHeaders: jest.fn(), end: jest.fn() };

@@ -57,6 +57,20 @@ describe('RealtimeDataService', () => {
     expect(svc.getSubscriber(id)!.policyGroup).toHaveLength(32);
   });
 
+  it('names the source of change events in ready when it is known', async () => {
+    const { prisma, fanout, policy, presence, res, frames } = build();
+    const walSource = { apiShouldPublish: jest.fn().mockResolvedValue(false) } as any;
+    const svc = new RealtimeDataService(prisma, fanout, policy, presence, undefined, walSource);
+    const source = await svc.currentSource('p1');
+    expect(source).toBe('database_log');
+    const r = res();
+    svc.subscribe('p1', [], r, { source });
+    expect(JSON.parse(frames(r)[0].split('data: ')[1])).toMatchObject({ source: 'database_log' });
+    walSource.apiShouldPublish.mockRejectedValueOnce(new Error('redis down'));
+    expect(await svc.currentSource('p1')).toBe('api');
+    expect(await build().svc.currentSource('p1')).toBeUndefined();
+  });
+
   it('defaults to the anon role', () => {
     const { svc, res } = build();
     const id = svc.subscribe('p1', ['table:orders'], res());

@@ -291,6 +291,7 @@ export class RealtimeDataStreamController {
     const filters = parseRowFilters(query.filter);
     const presence = parsePresence(presenceRaw, presenceMetaRaw, payload, channels);
     const inactive = await this.inactiveChannels(payload.projectId, channels);
+    const source = await this.realtime.currentSource(payload.projectId);
     const strict = (req.query as Record<string, unknown> | undefined)?.strict;
     if (inactive.length > 0 && (strict === 'true' || strict === '1')) {
       throw new NotFoundException(
@@ -315,6 +316,7 @@ export class RealtimeDataStreamController {
       ...(lastEventId ? { lastEventId } : {}),
       ...(filters.length ? { filters } : {}),
       ...(expiresAt ? { expiresAt } : {}),
+      ...(source ? { source } : {}),
     });
     const ping = setInterval(() => this.realtime.heartbeat(clientId), HEARTBEAT_MS);
 
@@ -626,6 +628,7 @@ export class RealtimeBindingsController {
   ) {
     await this.assertMember(projectId, user.sub);
     const channels = requireValidChannels(channelsRaw);
+    const source = await this.realtime.currentSource(projectId);
 
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -633,7 +636,7 @@ export class RealtimeBindingsController {
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders();
 
-    const clientId = this.realtime.subscribe(projectId, channels, res, { role: 'service_role' });
+    const clientId = this.realtime.subscribe(projectId, channels, res, { role: 'service_role', ...(source ? { source } : {}) });
     const ping = setInterval(() => this.realtime.heartbeat(clientId), HEARTBEAT_MS);
     req.on('close', () => {
       clearInterval(ping);
