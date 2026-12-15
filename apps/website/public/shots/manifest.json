@@ -1,5 +1,6 @@
 {
   "generatedBy": "scripts/evidence/shots.mjs",
+  "source": "demo",
   "baseHost": "app.basefyio.com",
   "shots": [
     {
@@ -8,9 +9,9 @@
       "file": "overview-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 74870,
-      "capturedAt": "2026-12-15T16:57:21.341Z",
-      "platformVersion": "5.7.10"
+      "bytes": 77694,
+      "capturedAt": "2026-12-15T17:54:19.909Z",
+      "platformVersion": "5.7.17"
     },
     {
       "name": "tables",
@@ -18,19 +19,29 @@
       "file": "tables-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 74752,
-      "capturedAt": "2026-12-15T16:57:31.660Z",
-      "platformVersion": "5.7.10"
+      "bytes": 89146,
+      "capturedAt": "2026-12-15T17:54:30.376Z",
+      "platformVersion": "5.7.17"
+    },
+    {
+      "name": "rest",
+      "theme": "light",
+      "file": "rest-light.webp",
+      "width": 2208,
+      "height": 1012,
+      "bytes": 76320,
+      "capturedAt": "2026-12-15T17:54:40.664Z",
+      "platformVersion": "5.7.17"
     },
     {
       "name": "sql",
       "theme": "light",
       "file": "sql-light.webp",
       "width": 2208,
-      "height": 1012,
-      "bytes": 66956,
-      "capturedAt": "2026-12-15T16:57:44.390Z",
-      "platformVersion": "5.7.10"
+      "height": 1319,
+      "bytes": 85508,
+      "capturedAt": "2026-12-15T17:54:53.725Z",
+      "platformVersion": "5.7.17"
     },
     {
       "name": "overview",
@@ -38,9 +49,9 @@
       "file": "overview-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 67662,
-      "capturedAt": "2026-12-15T16:57:52.697Z",
-      "platformVersion": "5.7.10"
+      "bytes": 70960,
+      "capturedAt": "2026-12-15T17:55:02.313Z",
+      "platformVersion": "5.7.17"
     },
     {
       "name": "tables",
@@ -48,19 +59,29 @@
       "file": "tables-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 66512,
-      "capturedAt": "2026-12-15T16:58:03.092Z",
-      "platformVersion": "5.7.10"
+      "bytes": 80924,
+      "capturedAt": "2026-12-15T17:55:12.761Z",
+      "platformVersion": "5.7.17"
+    },
+    {
+      "name": "rest",
+      "theme": "dark",
+      "file": "rest-dark.webp",
+      "width": 2208,
+      "height": 1012,
+      "bytes": 70326,
+      "capturedAt": "2026-12-15T17:55:22.985Z",
+      "platformVersion": "5.7.17"
     },
     {
       "name": "sql",
       "theme": "dark",
       "file": "sql-dark.webp",
       "width": 2208,
-      "height": 1012,
-      "bytes": 59746,
-      "capturedAt": "2026-12-15T16:58:15.703Z",
-      "platformVersion": "5.7.10"
+      "height": 1319,
+      "bytes": 77792,
+      "capturedAt": "2026-12-15T17:55:35.864Z",
+      "platformVersion": "5.7.17"
     }
   ]
 }

@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes } from "react";
+import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { cn as cx } from "@/lib/utils";
 import css from "./typed-logo.module.css";
 
@@ -13,12 +13,14 @@ const WORDMARK_PATH =
 const RATIO = 3926.45 / 961.52;
 
 export interface TypedLogoProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
+  /** Shown after the name once it is typed out (the Beta badge); hidden while only "b_" shows. */
+  trailing?: ReactNode;
   /** Rendered height in px (minimum 12). */
   height?: number;
   title?: string;
 }
 
-export function TypedLogo({ height = 20, title = "basefyio", className, style, ...rest }: TypedLogoProps) {
+export function TypedLogo({ height = 20, title = "basefyio", trailing, className, style, ...rest }: TypedLogoProps) {
   const h = Math.max(height, 12);
   const a11y = title ? { role: "img", "aria-label": title } : { "aria-hidden": true as const };
   return (
@@ -41,6 +43,7 @@ export function TypedLogo({ height = 20, title = "basefyio", className, style, .
         </svg>
       </span>
       <span className={css.caret} aria-hidden="true" />
+      {trailing ? <span className={css.trail} aria-hidden="true">{trailing}</span> : null}
     </span>
   );
 }

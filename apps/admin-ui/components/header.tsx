@@ -357,8 +357,14 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           {/* Mark where the header is tight, wordmark from lg up (never both: packages/ui/logo/README.md). */}
           {/* The mark also stands in for the wordmark while the sidebar is collapsed. */}
           <Logo variant="mark" height={26} title="" className={cn(NAVY_LOGO, sidebarRail ? '' : 'lg:hidden')} />
-          {!sidebarRail && <TypedLogo height={19} title="" className={cn(NAVY_LOGO, 'hidden lg:inline-flex')} />}
-          {!sidebarRail && <BetaBadge className="hidden lg:inline-flex" />}
+          {!sidebarRail && (
+            <TypedLogo
+              height={19}
+              title=""
+              className={cn(NAVY_LOGO, 'hidden lg:inline-flex')}
+              trailing={<BetaBadge className="h-4 px-1" />}
+            />
+          )}
         </Link>
 
         <nav aria-label="Organization and project" className="hidden min-w-0 items-center gap-1 md:flex">

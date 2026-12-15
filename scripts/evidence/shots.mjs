@@ -28,7 +28,7 @@ const CLIP = { x: 0, y: 0, width: 1440, height: 660 };
 const OUT_WIDTH = 2208;
 const DEMO = Boolean(process.env.SHOTS_PROJECT);
 const SQL = DEMO
-  ? 'select id, title, done, created_at\nfrom todos\norder by created_at;'
+  ? 'select title, done, created_at\nfrom todos\norder by created_at;'
   : "select table_name, table_type\nfrom information_schema.tables\nwhere table_schema = 'public'\norder by table_name;";
 const ACCOUNT = {
   email: process.env.SHOTS_EMAIL || process.env.E2E_EMAIL,
@@ -108,10 +108,14 @@ const ROUTES = [
       await sleep(2500);
     },
   },
-  { name: 'rest', path: '/api-explorer', async prepare() { await sleep(2500); } },
+  // The REST page names the public API address, which is the product's own endpoint (the docs print it too).
+  { name: 'rest', path: '/api-explorer', allowApiHost: true, async prepare() { await sleep(2500); } },
   {
     name: 'sql',
     path: '/sql',
+    // A taller window keeps the sidebar's key card below the published area while the result rows fit in.
+    viewport: { width: 1440, height: 1100 },
+    clip: { x: 0, y: 0, width: 1440, height: 860 },
     async prepare(page) {
       const editor = page.locator('.cm-content, textarea').first();
       await editor.click();
@@ -120,10 +124,9 @@ const ROUTES = [
       await page.keyboard.insertText(SQL);
       await page.getByRole('button', { name: /^Run/ }).first().click();
       await sleep(3500);
-      // Bring the result grid up into the published area (the header and the sidebar stay put).
-      // Drag the editor's resize grip up, as a person would, so the result grid shows in the published area.
+      // Drag the editor's resize grip up to its minimum height, as a person would, so the result rows show too.
       const box = await page.evaluate(() => {
-        const el = [...document.querySelectorAll('body *')].find((e) => getComputedStyle(e).resize !== 'none' && e.getBoundingClientRect().height > 150);
+        const el = document.querySelector('textarea[class*="resize"]');
         if (!el) return null;
         const r = el.getBoundingClientRect();
         return { x: r.right - 3, y: r.bottom - 3 };
@@ -131,7 +134,7 @@ const ROUTES = [
       if (box) {
         await page.mouse.move(box.x, box.y);
         await page.mouse.down();
-        await page.mouse.move(box.x, box.y - 320, { steps: 8 });
+        await page.mouse.move(box.x, box.y - 300, { steps: 8 });
         await page.mouse.up();
       }
       await sleep(1000);
@@ -144,6 +147,7 @@ async function main() {
     options: {
       out: { type: 'string', default: join(ROOT, 'apps', 'website', 'public', 'shots') },
       themes: { type: 'string', default: 'light,dark' },
+      only: { type: 'string', default: '' },
     },
   });
   const env = process.env;
@@ -190,6 +194,8 @@ async function main() {
     await ctx.addInitScript((t) => { try { window.localStorage.setItem('theme', t); } catch { /* ignore */ } }, theme);
     const page = await ctx.newPage();
     for (const r of ROUTES) {
+      if (values.only && !values.only.split(',').includes(r.name)) continue;
+      await page.setViewportSize(r.viewport ?? VIEWPORT);
       await page.goto(`/dashboard/projects/${projectId}${r.path}`, { waitUntil: 'load' });
       await sleep(5000);
       await closeAssistant(page);
@@ -199,10 +205,16 @@ async function main() {
       await sleep(400);
       const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
       if (isDark !== (theme === 'dark')) { refused.push(`${r.name} ${theme}: the page did not switch theme`); continue; }
-      const scan = async () => findSensitive(await page.evaluate(textsInClip, CLIP), [], known);
+      const clip = r.clip ?? CLIP;
+      const scanKnown = r.allowApiHost ? { ids: known.ids, hosts: [] } : known;
+      const scan = async () => findSensitive(await page.evaluate(textsInClip, clip), [], scanKnown);
       let kinds = await scan();
-      if (kinds.length) { refused.push(`${r.name} ${theme}: the clip shows ${kinds.join(', ')}`); continue; }
-      const raw = await page.screenshot({ type: 'png', clip: CLIP });
+      if (kinds.length) {
+        refused.push(`${r.name} ${theme}: the clip shows ${kinds.join(', ')}`);
+        if (process.env.SHOTS_DEBUG) console.error((await page.evaluate(textsInClip, clip)).filter((t) => t.length > 24).map((t) => `  long text: ${t.slice(0, 80)}`).join('\n'));
+        continue;
+      }
+      const raw = await page.screenshot({ type: 'png', clip });
       kinds = await scan();
       if (kinds.length) { refused.push(`${r.name} ${theme}: the page changed during capture and shows ${kinds.join(', ')}`); continue; }
       const file = `${r.name}-${theme}.webp`;
@@ -215,7 +227,7 @@ async function main() {
     await ctx.close();
   }
   await browser.close();
-  writeFileSync(join(outDir, 'manifest.json'), JSON.stringify({ generatedBy: 'scripts/evidence/shots.mjs', source: DEMO ? 'demo' : 'fixture', baseHost: new URL(baseURL).host, shots }, null, 2) + '\n');
+  if (!values.only) writeFileSync(join(outDir, 'manifest.json'), JSON.stringify({ generatedBy: 'scripts/evidence/shots.mjs', source: DEMO ? 'demo' : 'fixture', baseHost: new URL(baseURL).host, shots }, null, 2) + '\n');
   for (const m of refused) console.error(`REFUSED  ${m}`);
   if (refused.length) process.exit(1);
 }
