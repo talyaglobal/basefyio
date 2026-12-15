@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Prose } from "@/ui/prose";
+import { ProseTable } from "@/ui/prose-table";
 
 /**
  * A small, safe Markdown renderer for the posting's sections. The text comes from the API and is
@@ -16,12 +17,20 @@ type Block =
   | { kind: "h"; level: 3 | 4; text: string }
   | { kind: "ul" | "ol"; items: string[] }
   | { kind: "quote"; text: string }
-  | { kind: "code"; text: string };
+  | { kind: "code"; text: string }
+  | { kind: "hr" }
+  | { kind: "table"; head: string[]; rows: string[][] };
 
 const BULLET = /^\s{0,3}[-*+]\s+(.*)$/;
 const ORDERED = /^\s{0,3}\d{1,3}[.)]\s+(.*)$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const TABLE_RULE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 const MAX_LENGTH = 20_000;
+
+function cells(line: string): string[] {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+}
 
 export function parseBlocks(source: string): Block[] {
   const lines = source.slice(0, MAX_LENGTH).replace(/\r\n?/g, "\n").split("\n");
@@ -43,6 +52,19 @@ export function parseBlocks(source: string): Block[] {
     }
     if (!line.trim()) {
       flush();
+      continue;
+    }
+    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line) && !para.length) {
+      blocks.push({ kind: "hr" });
+      continue;
+    }
+    if (TABLE_ROW.test(line) && TABLE_RULE.test(lines[i + 1] ?? "")) {
+      flush();
+      const head = cells(line);
+      const rows: string[][] = [];
+      for (i += 2; i < lines.length && TABLE_ROW.test(lines[i]); i++) rows.push(cells(lines[i]));
+      i--;
+      blocks.push({ kind: "table", head, rows });
       continue;
     }
     const heading = HEADING.exec(line);
@@ -153,6 +175,29 @@ export function PostingMarkdown({ source, className, sectionHeadings = false }: 
             );
           case "quote":
             return <blockquote key={key}>{inline(b.text, key)}</blockquote>;
+          case "hr":
+            return <hr key={key} />;
+          case "table":
+            return (
+              <ProseTable key={key}>
+                <thead>
+                  <tr>
+                    {b.head.map((c, j) => (
+                      <th key={j} scope="col">{inline(c, `${key}-h${j}`)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {b.rows.map((r, j) => (
+                    <tr key={j}>
+                      {r.map((c, k) => (
+                        <td key={k}>{inline(c, `${key}-${j}-${k}`)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </ProseTable>
+            );
           case "code":
             return (
               <pre key={key} tabIndex={0}>
