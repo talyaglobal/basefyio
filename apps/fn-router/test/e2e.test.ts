@@ -75,7 +75,7 @@ async function deploy(slug: string, code: string, limits: Record<string, number>
   const built = (await b.json()) as { status: string; log: string; bundle: string };
   assert.equal(built.status, 'READY', built.log);
   const bundle = Buffer.from(built.bundle, 'base64');
-  const proxy = `http://${P}:${mintEgressToken(EGRESS_KEY, { p: P, h: hosts })}@127.0.0.1:${egressPort}`;
+  const proxy = `http://${P}:${mintEgressToken(EGRESS_KEY, { p: P, h: hosts, x: Math.floor(Date.now() / 1000) + 3600 })}@127.0.0.1:${egressPort}`;
   const env = { HTTP_PROXY: proxy, HTTPS_PROXY: proxy, http_proxy: proxy, https_proxy: proxy, BASEFYIO_PROJECT_ID: P };
   const versionId = `v${Date.now().toString(36)}`;
   const body = Buffer.from(JSON.stringify({ versionId, envDigest: 'd1', bundle: built.bundle, bundleSha256: sha256Hex(bundle), env, limits }));

@@ -120,7 +120,8 @@ export function verifyEgressToken(key: string, token: string, now = Date.now()):
     return null;
   }
   if (!grant || typeof grant.p !== 'string' || !Array.isArray(grant.h) || grant.h.some((x) => typeof x !== 'string')) return null;
-  if (typeof grant.x === 'number' && now / 1000 > grant.x) return null;
+  // Every grant expires (a grant without an expiry is refused, F9).
+  if (typeof grant.x !== 'number' || now / 1000 > grant.x) return null;
   return grant;
 }
 

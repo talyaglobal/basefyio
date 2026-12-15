@@ -101,6 +101,7 @@ export class FunctionsGatewayService {
   private readonly maxInflight: number;
   /** Calls in flight per project on this API process (F7: one project cannot take the whole pool). */
   private readonly inflight = new Map<string, number>();
+  private totalInflight = 0;
   private readonly projectCache = new Map<string, { at: number; project: ProjectRow; secrets: Array<{ name: string; digest: string }> }>();
 
   constructor(
@@ -154,27 +155,12 @@ export class FunctionsGatewayService {
         throw new RelayError(429, 'quota_exceeded', `This project has used its ${limits.invocationsMonth} function calls for this month. Upgrade the plan for more.`);
       }
 
-      const perProject = Math.max(1, Math.min(limits.concurrency * 2, Math.floor(this.maxInflight / 4)));
-      const mine = this.inflight.get(projectId) ?? 0;
-      if (mine >= perProject) throw new RelayError(429, 'rate_limited', 'This project has too many function calls in flight; try again shortly.');
-      this.inflight.set(projectId, mine + 1);
-      let slot;
-      try {
-        slot = await this.gate.acquire();
-      } catch (err) {
-        this.leave(projectId);
-        throw err;
-      }
-      if (slot.decision === 'shed_full' || slot.decision === 'shed_timeout') {
-        this.leave(projectId);
-        throw new RelayError(429, 'rate_limited', 'Too many function calls are in flight; try again shortly.');
-      }
+      const release = await this.enter(projectId, limits);
       try {
         const body = await this.readBody(req, limits.maxBodyBytes);
         await this.relay(req, res, { projectId, fn, subpath, body, limits, invocationId, sharedOrigin: !req.customDomainProjectId, caller: caller.payload });
       } finally {
-        slot.release();
-        this.leave(projectId);
+        release();
       }
       this.finish(ctx, invocationId, started, res.statusCode, res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'error' : 'ok', null);
     } catch (err) {
@@ -186,7 +172,48 @@ export class FunctionsGatewayService {
     }
   }
 
+  /**
+   * How many calls one project may have in flight on this API process right now (F7). Never more than twice its plan
+   * concurrency nor an eighth of the pool; once the pool is half full, no more than an equal share among the
+   * projects with calls in flight, so a few busy projects cannot starve the others.
+   */
+  projectCap(projectId: string, concurrency: number): number {
+    let cap = Math.max(1, Math.min(concurrency * 2, Math.floor(this.maxInflight / 8)));
+    if (this.totalInflight >= this.maxInflight / 2) {
+      const active = this.inflight.size + (this.inflight.has(projectId) ? 0 : 1);
+      cap = Math.min(cap, Math.max(1, Math.floor(this.maxInflight / active)));
+    }
+    return cap;
+  }
+
+  /** Admission of one call (HTTP or schedule) to the per-project cap and the process pool. Returns the release. */
+  private async enter(projectId: string, limits: { concurrency: number }): Promise<() => void> {
+    const mine = this.inflight.get(projectId) ?? 0;
+    if (mine >= this.projectCap(projectId, limits.concurrency)) throw new RelayError(429, 'rate_limited', 'This project has too many function calls in flight; try again shortly.');
+    this.inflight.set(projectId, mine + 1);
+    this.totalInflight++;
+    let slot;
+    try {
+      slot = await this.gate.acquire();
+    } catch (err) {
+      this.leave(projectId);
+      throw err;
+    }
+    if (slot.decision === 'shed_full' || slot.decision === 'shed_timeout') {
+      this.leave(projectId);
+      throw new RelayError(429, 'rate_limited', 'Too many function calls are in flight; try again shortly.');
+    }
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      slot.release();
+      this.leave(projectId);
+    };
+  }
+
   private leave(projectId: string): void {
+    this.totalInflight = Math.max(0, this.totalInflight - 1);
     const n = (this.inflight.get(projectId) ?? 1) - 1;
     if (n <= 0) this.inflight.delete(projectId);
     else this.inflight.set(projectId, n);
@@ -424,6 +451,15 @@ export class FunctionsGatewayService {
       this.finish(ctx, invocationId, started, 429, 'rejected', 'Monthly call quota reached.', 'cron');
       return { status: 'rejected', httpStatus: 429, error: 'Monthly call quota reached.' };
     }
+    // Same admission as an HTTP call (N5): the project's cap and the process pool.
+    let release: () => void;
+    try {
+      release = await this.enter(projectId, limits);
+    } catch (err) {
+      const r = this.toRelay(err);
+      this.finish(ctx, invocationId, started, r.status, 'rejected', r.message, 'cron');
+      return { status: 'rejected', httpStatus: r.status, error: r.message };
+    }
     const abort = new AbortController();
     const wall = setTimeout(() => abort.abort(), limits.wallClockMs + 5_000);
     try {
@@ -472,6 +508,7 @@ export class FunctionsGatewayService {
       return { status: this.statusOf(relay), httpStatus: relay.status, error: relay.message };
     } finally {
       clearTimeout(wall);
+      release();
     }
   }
 

@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
@@ -13,9 +14,15 @@ import { FunctionsGatewayService } from './functions-gateway.service';
 const { parseExpression } = require('cron-parser') as typeof import('cron-parser');
 
 export const MAX_SCHEDULES_PER_FUNCTION = 10;
+const RELEASE_IF_OWNER = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0";
 export const MAX_SCHEDULE_PAYLOAD_BYTES = 64 * 1024;
 /** Due schedules one tick starts at most; the rest wait for the next minute. */
 export const SCHEDULES_PER_TICK = 100;
+/** Runs one project may start in one tick (N5): one project's many schedules cannot take every slot. */
+export const SCHEDULES_PER_PROJECT_PER_TICK = 10;
+/** Due rows looked at per page, and pages per tick. */
+const TICK_PAGE = 200;
+const TICK_PAGES = 5;
 
 export interface ScheduleView {
   id: string;
@@ -182,34 +189,55 @@ export class FunctionSchedulesService {
     return { deleted: true };
   }
 
-  /** Every minute on the leader. A no-op while the server switch is off. Returns how many runs it started. */
+  /**
+   * Every minute on the leader. A no-op while the server switch is off. Returns how many runs it started.
+   * Fair across projects (N5): at most SCHEDULES_PER_PROJECT_PER_TICK runs per project per tick; a project's further
+   * due schedules stay due and go first next minute. A plan whose minimum interval grew since a schedule was made
+   * (downgrade, N10) is honoured here: the next run is never sooner than that minimum.
+   */
   @Cron(CronExpression.EVERY_MINUTE)
   async tick(now = new Date()): Promise<number> {
     if (!this.gates.serverEnabled()) return 0;
-    const due = await this.prisma.edgeFunctionSchedule.findMany({
-      where: { enabled: true, nextRunAt: { lte: now } },
-      orderBy: { nextRunAt: 'asc' },
-      take: SCHEDULES_PER_TICK,
-    });
     let started = 0;
-    for (const s of due) {
-      // Claim the slot: only the update that still sees the old nextRunAt wins. A late tick fires once, for the
-      // latest missed slot, and moves to the next slot after now.
-      const next = nextRun(s.cron, now);
-      const claimed = await this.prisma.edgeFunctionSchedule.updateMany({ where: { id: s.id, nextRunAt: s.nextRunAt }, data: { nextRunAt: next } });
-      if (claimed.count !== 1) continue;
-      if (!(await this.acquire(s.id))) {
-        await this.prisma.edgeFunctionSchedule.update({ where: { id: s.id }, data: { lastRunAt: now, lastStatus: 'skipped' } }).catch(() => undefined);
-        continue;
+    const perProject = new Map<string, number>();
+    const minMinutes = new Map<string, number>();
+    for (let page = 0; page < TICK_PAGES && started < SCHEDULES_PER_TICK; page++) {
+      const due = (await this.prisma.edgeFunctionSchedule.findMany({
+        where: { enabled: true, nextRunAt: { lte: now } },
+        orderBy: { nextRunAt: 'asc' },
+        skip: page * TICK_PAGE,
+        take: TICK_PAGE,
+      })) as Array<{ id: string; projectId: string; functionId: string; cron: string; payload: unknown; nextRunAt: Date }>;
+      for (const s of due) {
+        if (started >= SCHEDULES_PER_TICK) break;
+        const used = perProject.get(s.projectId) ?? 0;
+        if (used >= SCHEDULES_PER_PROJECT_PER_TICK) continue;
+        if (!minMinutes.has(s.projectId)) {
+          const limits = await this.limits.forProject(s.projectId).catch(() => null);
+          minMinutes.set(s.projectId, limits?.scheduleMinMinutes ?? 1);
+        }
+        // Claim the slot: only the update that still sees the old nextRunAt wins. A late tick fires once, for the
+        // latest missed slot, and moves to the next slot after now (and at least the plan's minimum away).
+        const floor = new Date(now.getTime() + (minMinutes.get(s.projectId)! - 1) * 60_000);
+        const next = nextRun(s.cron, floor);
+        const claimed = await this.prisma.edgeFunctionSchedule.updateMany({ where: { id: s.id, nextRunAt: s.nextRunAt }, data: { nextRunAt: next } });
+        if (claimed.count !== 1) continue;
+        perProject.set(s.projectId, used + 1);
+        const token = await this.acquire(s.id);
+        if (!token) {
+          await this.prisma.edgeFunctionSchedule.update({ where: { id: s.id }, data: { lastRunAt: now, lastStatus: 'skipped' } }).catch(() => undefined);
+          continue;
+        }
+        started++;
+        void this.run(s, now, token);
       }
-      started++;
-      void this.run(s, now);
+      if (due.length < TICK_PAGE) break;
     }
     return started;
   }
 
   /** Runs one schedule; the outcome lands on the row and in the call history. */
-  async run(s: { id: string; projectId: string; functionId: string; payload: unknown }, at: Date): Promise<void> {
+  async run(s: { id: string; projectId: string; functionId: string; payload: unknown }, at: Date, token = ''): Promise<void> {
     try {
       const out = await this.gateway.invokeScheduled(s.projectId, s.functionId, s.payload ?? null);
       await this.prisma.edgeFunctionSchedule.update({ where: { id: s.id }, data: { lastRunAt: at, lastStatus: out.status } }).catch(() => undefined);
@@ -217,7 +245,7 @@ export class FunctionSchedulesService {
       this.logger.warn(`Scheduled run of ${s.id} failed: ${(err as Error)?.message ?? err}`);
       await this.prisma.edgeFunctionSchedule.update({ where: { id: s.id }, data: { lastRunAt: at, lastStatus: 'error' } }).catch(() => undefined);
     } finally {
-      await this.release(s.id);
+      await this.release(s.id, token);
     }
   }
 
@@ -225,27 +253,29 @@ export class FunctionSchedulesService {
     return `fn:sched-run:${id}`;
   }
 
-  /** Overlap guard: false while the previous run of this schedule is active (on any replica). */
-  private async acquire(id: string): Promise<boolean> {
-    if (this.active.has(id)) return false;
+  /** Overlap guard: null while the previous run of this schedule is active (on any replica); else this run's token. */
+  private async acquire(id: string): Promise<string | null> {
+    if (this.active.has(id)) return null;
+    const token = randomUUID();
     const client = this.redis?.getDurableClient?.();
     if (client) {
       try {
         // Longest wall clock plus slack; a crashed replica's key expires by itself.
-        const ok = await client.set(this.key(id), '1', 'PX', 160_000, 'NX');
-        if (ok !== 'OK') return false;
+        const ok = await client.set(this.key(id), token, 'PX', 160_000, 'NX');
+        if (ok !== 'OK') return null;
       } catch {
         /* Redis down: in-process guard only */
       }
     }
     this.active.add(id);
-    return true;
+    return token;
   }
 
-  private async release(id: string): Promise<void> {
+  /** Releases only this run's key (N10): a key that expired and was taken by a later run stays. */
+  private async release(id: string, token: string): Promise<void> {
     this.active.delete(id);
     try {
-      await this.redis?.getDurableClient?.().del(this.key(id));
+      await this.redis?.getDurableClient?.().eval(RELEASE_IF_OWNER, 1, this.key(id), token);
     } catch {
       /* expires by itself */
     }

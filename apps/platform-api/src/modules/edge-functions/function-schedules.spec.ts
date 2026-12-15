@@ -3,7 +3,7 @@ import { EntitlementService } from '../entitlement/entitlement.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { fakePrisma, gateDeps } from './edge-functions.fakespec';
 import { PLAN_FUNCTION_LIMITS } from './function-limits';
-import { FunctionSchedulesService, MAX_SCHEDULES_PER_FUNCTION, nextRun, parseCron, shortestIntervalMinutes } from './function-schedules.service';
+import { FunctionSchedulesService, MAX_SCHEDULES_PER_FUNCTION, SCHEDULES_PER_PROJECT_PER_TICK, nextRun, parseCron, shortestIntervalMinutes } from './function-schedules.service';
 import { FunctionsGatewayService } from './functions-gateway.service';
 
 function setup(opts: { plan?: 'free' | 'pro'; closed?: 'server' } = {}) {
@@ -131,6 +131,43 @@ describe('FunctionSchedulesService.tick', () => {
     expect(await svc.tick(new Date('2026-12-15T10:10:05Z'))).toBe(1);
   });
 
+  it('N5: one project cannot take every slot of a tick; its other due schedules go first next minute', async () => {
+    const { svc, prisma, gateway } = setup();
+    const at = new Date('2026-12-15T10:00:00Z');
+    for (let i = 0; i < 30; i++) due(prisma, at);
+    for (let i = 0; i < 3; i++) due(prisma, new Date(at.getTime() + 1000), { projectId: 'proj-b', functionId: 'fn-b' });
+    expect(await svc.tick(new Date('2026-12-15T10:00:30Z'))).toBe(SCHEDULES_PER_PROJECT_PER_TICK + 3);
+    const byProject = (gateway.invokeScheduled.mock.calls as any[]).reduce((m: Record<string, number>, c) => ((m[c[0]] = (m[c[0]] ?? 0) + 1), m), {});
+    expect(byProject).toEqual({ 'proj-a': SCHEDULES_PER_PROJECT_PER_TICK, 'proj-b': 3 });
+    // The rest of project A's due rows were not claimed: still due.
+    expect(prisma.edgeFunctionSchedule.rows.filter((r: any) => r.projectId === 'proj-a' && r.nextRunAt <= at)).toHaveLength(30 - SCHEDULES_PER_PROJECT_PER_TICK);
+  });
+
+  it("N10: after a downgrade a schedule runs no more often than the plan's minimum interval", async () => {
+    const { svc, prisma } = setup({ plan: 'free' });
+    const row = due(prisma, new Date('2026-12-15T10:00:00Z'), { cron: '* * * * *' });
+    expect(await svc.tick(new Date('2026-12-15T10:00:10Z'))).toBe(1);
+    expect(row.nextRunAt.toISOString()).toBe('2026-12-15T10:05:00.000Z');
+  });
+
+  it('N10: a run releases only its own overlap key', async () => {
+    const store = new Map<string, string>();
+    const client = {
+      set: jest.fn(async (k: string, v: string, _px: string, _ms: number, nx: string) => (nx === 'NX' && store.has(k) ? null : (store.set(k, v), 'OK'))),
+      eval: jest.fn(async (_script: string, _n: number, k: string, token: string) => (store.get(k) === token ? (store.delete(k), 1) : 0)),
+    };
+    const { prisma, gates, limits, gateway, finish } = setup();
+    const svc = new FunctionSchedulesService(prisma, gates, limits as any, gateway as any, { getDurableClient: () => client } as any);
+    const row = due(prisma, new Date('2026-12-15T10:00:00Z'));
+    expect(await svc.tick(new Date('2026-12-15T10:00:05Z'))).toBe(1);
+    // The key expired meanwhile and another replica's run holds it now.
+    store.set(`fn:sched-run:${row.id}`, 'someone-else');
+    finish();
+    await flush();
+    await flush();
+    expect(store.get(`fn:sched-run:${row.id}`)).toBe('someone-else');
+  });
+
   it('disabled schedules are not picked', async () => {
     const { svc, prisma, gateway } = setup();
     due(prisma, new Date('2026-12-15T10:00:00Z'), { enabled: false });
@@ -158,6 +195,33 @@ describe('FunctionsGatewayService.invokeScheduled', () => {
       expect(out.status).toBe('skipped');
       expect(runtime.invoke).not.toHaveBeenCalled();
     }
+  });
+
+  it('N5: a scheduled run is admitted like an HTTP call: refused past the project cap', async () => {
+    const { svc, runtime } = gw();
+    const waiting: Array<() => void> = [];
+    runtime.invoke.mockImplementation(() => new Promise((r) => waiting.push(() => r(new Response('ok')))) as any);
+    const open = () => waiting.splice(0).forEach((f) => f());
+    // Pro concurrency 10: twenty in flight at most for one project (an eighth of the default pool of 200 is 25).
+    const runs = Array.from({ length: 21 }, () => svc.invokeScheduled('proj-a', 'fn-a', null));
+    await new Promise((r) => setTimeout(r, 50));
+    open();
+    const out = await Promise.race([Promise.all(runs), new Promise((r) => setTimeout(() => r(null), 3000))]);
+    expect(out).not.toBeNull();
+    const rejected = (out as any[]).filter((o) => o.status === 'rejected' && o.httpStatus === 429);
+    expect(rejected.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('F7: the per-project cap is at most an eighth of the pool, and an equal share once the pool is half full', () => {
+    const { svc } = gw();
+    const s = svc as any;
+    expect(svc.projectCap('p', 100)).toBe(25); // 200 / 8
+    expect(svc.projectCap('p', 2)).toBe(4); // twice the plan
+    s.totalInflight = 150;
+    for (let i = 0; i < 9; i++) s.inflight.set(`busy-${i}`, 10);
+    expect(svc.projectCap('new', 100)).toBe(20); // 200 / 10 active projects
+    for (let i = 9; i < 40; i++) s.inflight.set(`busy-${i}`, 1);
+    expect(svc.projectCap('new', 100)).toBe(4); // 200 / 41
   });
 
   it('calls the function with POST, the payload, x-bf-trigger: cron and the service key, whatever its auth mode', async () => {

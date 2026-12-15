@@ -63,7 +63,7 @@ function table(rows: Row[], unique: string[][] = [], defaults: () => Row = () =>
     findUnique: jest.fn(async (a: Row = {}) => pick(rows.find((r) => matches(r, a.where)), a.select)),
     findMany: jest.fn(async (a: Row = {}) =>
       sortRows(rows.filter((r) => matches(r, a.where)), a.orderBy)
-        .slice(0, a.take ?? undefined)
+        .slice(a.skip ?? 0, a.take === undefined ? undefined : (a.skip ?? 0) + a.take)
         .map((r) => pick(r, a.select)),
     ),
     count: jest.fn(async (a: Row = {}) => rows.filter((r) => matches(r, a.where)).length),

@@ -21,8 +21,11 @@ test('a signed request verifies; a wrong key, a changed path or body hash, and a
 });
 
 test('egress tokens: signed, project-bound, expiring', () => {
-  const t = mintEgressToken(KEY, { p: 'proj', h: ['api.stripe.com'] });
-  assert.deepEqual(verifyEgressToken(KEY, t), { p: 'proj', h: ['api.stripe.com'] });
+  const x = Math.floor(Date.now() / 1000) + 3600;
+  const t = mintEgressToken(KEY, { p: 'proj', h: ['api.stripe.com'], x });
+  assert.deepEqual(verifyEgressToken(KEY, t), { p: 'proj', h: ['api.stripe.com'], x });
+  // A grant without an expiry is refused (F9).
+  assert.equal(verifyEgressToken(KEY, mintEgressToken(KEY, { p: 'proj', h: ['*'] })), null);
   assert.equal(verifyEgressToken('x'.repeat(32), t), null);
   const [body, sig] = t.split('.');
   const forged = Buffer.from(JSON.stringify({ p: 'other', h: ['*'] })).toString('base64url');

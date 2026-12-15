@@ -14,7 +14,7 @@ let upPort: number;
 const logs: Record<string, unknown>[] = [];
 let rebindCalls = 0;
 
-const auth = (grant: Parameters<typeof mintEgressToken>[1]) => 'Basic ' + Buffer.from(`${grant.p}:${mintEgressToken(KEY, grant)}`).toString('base64');
+const auth = (grant: Parameters<typeof mintEgressToken>[1]) => 'Basic ' + Buffer.from(`${grant.p}:${mintEgressToken(KEY, { x: Math.floor(Date.now() / 1000) + 3600, ...grant })}`).toString('base64');
 const ANY = auth({ p: 'proj', h: ['*'] });
 
 before(async () => {
@@ -148,7 +148,7 @@ test('ws:// upgrade is passed through', async () => {
 test('no token, a forged token, a token of another key: 407', async () => {
   assert.equal((await viaProxy(`http://up.example.com:${upPort}/`)).status, 407);
   assert.equal((await viaProxy(`http://up.example.com:${upPort}/`, 'Basic ' + Buffer.from('proj:abc.def').toString('base64'))).status, 407);
-  const other = 'Basic ' + Buffer.from(`proj:${mintEgressToken('z'.repeat(32), { p: 'proj', h: ['*'] })}`).toString('base64');
+  const other = 'Basic ' + Buffer.from(`proj:${mintEgressToken('z'.repeat(32), { p: 'proj', h: ['*'], x: Math.floor(Date.now() / 1000) + 3600 })}`).toString('base64');
   assert.equal((await connect(`up.example.com:${upPort}`, other)).status, 407);
 });
 
