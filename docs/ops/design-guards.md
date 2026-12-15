@@ -26,6 +26,18 @@ Notes on how they match:
 
 Useful flags: `--rule <id>`, `--path <glob>` (skips the ratchet comparison, strict paths still fail), `--list` (print every violation, not only the strict ones), `--json`.
 
+## What the brand direction allows (owner, 2026-12-15)
+
+The marketing site moved from a flat, text-only look to a colourful brand look. None of the following is on the "never" list, and the linter's tests pin that down (`brand direction` test):
+
+- Brand-colour buttons (`bg-primary`, cobalt) and brand-colour accents in headings (`text-brand-text`), short gold or cobalt rules (`bg-gold`, `bg-primary`).
+- Tinted bands and panels (`bg-brand-subtle`, `bg-gold-subtle`) and the navy band (`band-navy`, the surface-navy tokens) with light text.
+- Colour icons in tinted rounded squares (`ui/icon-tile.tsx`: 32px, 8px corners).
+- Line-art illustrations (`apps/website/src/components/illustrations/`): inline SVG, 1.5px strokes and flat fills from tokens (`stroke-foreground`, `stroke-primary`, `fill-brand-subtle-strong`, `fill-gold`).
+- Real dashboard screenshots (`apps/website/public/shots/`, captured with `scripts/evidence/shots.mjs`) in a 1px frame with 8px corners.
+
+Still forbidden, unchanged: gradients (brand colours included), glow and decorative shadows, glass and blur, radii of 12px and more, hover transforms, attention animations, raw colours.
+
 ## Strict paths and the ratchet
 
 - **Strict paths** (zero tolerance): `apps/website/src/ui/**`, `apps/website/src/app/design/**`, `packages/ui/**`. Any violation fails the run.
