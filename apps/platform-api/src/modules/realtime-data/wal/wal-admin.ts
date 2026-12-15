@@ -85,7 +85,7 @@ export async function dropWalSlot(target: AdminTarget, slot: string, database: s
 }
 
 /** Drop every one of our slots that lives in `database` (before a rename, drop or restore). */
-export async function dropWalSlotsInDatabase(c: Client, target: AdminTarget, database: string): Promise<string[]> {
+export async function dropWalSlotsInDatabase(c: Pick<Client, 'query'>, target: AdminTarget, database: string): Promise<string[]> {
   const r = await c.query(
     `SELECT slot_name FROM pg_replication_slots WHERE slot_type = 'logical' AND database = $1 AND slot_name LIKE $2`,
     [database, `${WAL_SLOT_PREFIX.replace(/_/g, '\\_')}%`],

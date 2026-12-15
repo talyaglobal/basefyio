@@ -26,6 +26,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
 import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
+import { WalLifecycleService } from '../realtime-data/wal/wal-lifecycle.service';
 import { QuotaService, QuotaExceededException } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
 import { buildProjectResources, type ProjectResources } from './project-resources';
@@ -218,6 +219,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     @Optional() private readonly storage?: StorageService,
     @Optional() private readonly s3Keys?: S3KeysService,
     @Optional() private readonly edgeFunctionsCleanup?: EdgeFunctionsCleanupService,
+    @Optional() private readonly walLifecycle?: WalLifecycleService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
@@ -2645,7 +2647,7 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     // Rename DB + user so the original names are free for re-import immediately.
     // All data (tables, auth users, storage) remains intact for a potential restore.
-    await this.renameDatabase(project.dbName, archivedDbName);
+    await this.renameDatabase(project.dbName, archivedDbName, project.id);
 
     const pool = this.getAdminPool();
     const client = await pool.connect();
@@ -3210,7 +3212,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const originalRealm  = project.keycloakRealm.replace(/(_del\d+)+$/, '');
 
     // Restore database and user names
-    await this.renameDatabase(project.dbName, originalDbName);
+    await this.renameDatabase(project.dbName, originalDbName, project.id);
 
     const pool = this.getAdminPool();
     const client = await pool.connect();
@@ -3559,12 +3561,16 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
   }
 
-  private async renameDatabase(oldName: string, newName: string) {
+  private async renameDatabase(oldName: string, newName: string, projectId?: string) {
     const pool = this.getAdminPool();
     const client = await pool.connect();
     const sanitizedOld = oldName.replace(/[^a-z0-9_]/g, '');
     const sanitizedNew = newName.replace(/[^a-z0-9_]/g, '');
+    // A stream from the database log must not reconnect while the database changes its name.
+    if (projectId) await this.walLifecycle?.hold(projectId);
     try {
+      // Our log slots keep a walsender connected and would make the rename fail.
+      await this.walLifecycle?.beforeDatabaseGone(client, sanitizedOld);
       // Terminate all active connections to the DB before renaming
       await client.query(
         `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
@@ -3577,6 +3583,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     } finally {
       client.release();
       await pool.end();
+      if (projectId) await this.walLifecycle?.release(projectId);
     }
   }
 
@@ -3665,6 +3672,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     const client = await pool.connect();
     try {
       const sanitized = dbName.replace(/[^a-z0-9_]/g, '');
+      // A logical slot in the database makes DROP DATABASE fail; ours go first.
+      await this.walLifecycle?.beforeDatabaseGone(client, sanitized);
       await client.query(
         `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
         [sanitized],

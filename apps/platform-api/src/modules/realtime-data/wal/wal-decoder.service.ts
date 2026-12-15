@@ -16,6 +16,7 @@ import { RealtimeSink } from './realtime-sink';
 import type { ReplicationTarget } from './replication-connection';
 import { dropWalSlot, type AdminTarget } from './wal-admin';
 import { WalGatesService } from './wal-gates.service';
+import { WalPublicationService } from './wal-publication.service';
 import { WalSourceService } from './wal-source.service';
 import { WalStream } from './wal-stream';
 import {
@@ -47,6 +48,8 @@ end
 return 0`;
 
 const LEASE_TTL_MS = 20_000;
+/** Publication membership is re-checked this often while a stream runs. */
+const RECONCILE_MS = 60_000;
 /** A failed stream waits this long before the next attempt, doubling up to 5 minutes. */
 const RETRY_BASE_MS = 10_000;
 const RETRY_MAX_MS = 5 * 60_000;
@@ -89,6 +92,7 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
   private leader = false;
   private overCapLogged = new Set<string>();
   private slotKind: { temporary: boolean; at: number } | null = null;
+  private readonly reconciledAt = new Map<string, number>();
 
   constructor(
     private readonly config: ConfigService,
@@ -99,6 +103,7 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
     private readonly realtime: RealtimeDataService,
     private readonly entitlement: EntitlementService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly publications?: WalPublicationService,
   ) {}
 
   /** This process may run streams: inline mode, or worker mode inside the wal-worker entry. */
@@ -215,6 +220,7 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
       for (const [projectId, r] of this.running) {
         if (r.stream.state === 'live') await this.source.markLive(projectId, this.holder).catch(() => undefined);
       }
+      await this.reconcileRunning();
     } catch (err: any) {
       this.logger.warn(`wal reconcile failed: ${err?.message ?? err}`);
     } finally {
@@ -262,9 +268,26 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
     return temporary;
   }
 
-  /** Publications the stream reads (Stage 2 creates and reconciles them). */
-  protected async publicationsFor(_projectId: string, _dbName: string): Promise<string[]> {
+  /** Publications the stream reads, reconciled with the bindings first (plan 2.3). */
+  protected async publicationsFor(projectId: string, dbName: string): Promise<string[]> {
+    if (this.publications) {
+      await this.publications.reconcile(projectId, dbName);
+      this.reconciledAt.set(projectId, Date.now());
+    }
     return [WAL_PUBLICATION, WAL_PUBLICATION_INSERT_ONLY];
+  }
+
+  /** Every 60 s per running stream: a table that lost its key moves to the insert-only publication (R1). */
+  private async reconcileRunning(): Promise<void> {
+    if (!this.publications) return;
+    for (const [projectId, r] of this.running) {
+      if (r.stream.state !== 'live') continue;
+      if (Date.now() - (this.reconciledAt.get(projectId) ?? 0) < RECONCILE_MS) continue;
+      this.reconciledAt.set(projectId, Date.now());
+      await this.publications
+        .reconcile(projectId, r.dbName)
+        .catch((err) => this.logger.warn(`publication reconcile for ${projectId} failed: ${err?.message}`));
+    }
   }
 
   protected sinksFor(projectId: string, parsers: TypeParsers, fill: RealtimeSinkFill | undefined): ChangeSink[] {
@@ -333,6 +356,11 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
         this.logger.warn(`could not drop slot of ${projectId}: ${err?.message}`),
       );
     }
+    if (dropSlot && reason === 'switched_off') {
+      // Switched off for good: the publications go too (plan 2.3); a later switch-on recreates them.
+      await this.publications?.drop(r.dbName).catch((err) => this.logger.warn(`could not drop publications of ${projectId}: ${err?.message}`));
+    }
+    this.reconciledAt.delete(projectId);
     this.logger.log(`database stream of ${projectId} stopped (${reason})`);
   }
 

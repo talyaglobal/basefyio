@@ -231,6 +231,7 @@ export class ProjectBranchService {
           '--format=custom',
           '--no-owner',
           '--no-acl',
+          '--no-publications',
           // The platform installs its own schema in every project database; the branch has it already,
           // and the branch role may neither drop nor create it (#392).
           `--exclude-schema=${DATA_ACCESS_SCHEMA}`,

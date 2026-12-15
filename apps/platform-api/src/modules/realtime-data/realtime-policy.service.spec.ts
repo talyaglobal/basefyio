@@ -250,6 +250,17 @@ describe('RealtimePolicyService.filterByPolicy', () => {
       anon: { canSelect: true, list: [] },
     };
 
+    it('a key-only DELETE from the database log reaches only the subscribers that need no check', async () => {
+      const { svc, client } = build(
+        { meta: { rls: true, pk: ['id'] }, visible: () => [], policies, deletedVisible: ownerOnly },
+        { REALTIME_RLS_FILTER: 'all' },
+      );
+      const subs = [sub('a', 'anon'), sub('owner', 'authenticated', { sub: 'u1' }), sub('s', 'service_role')];
+      const r = await svc.filterByPolicy('p1', { ...del, old: { id: 7 }, oldKeyOnly: true }, subs);
+      expect(ids(r.deliverTo)).toEqual(['s']);
+      expect(client.query.mock.calls.some(([sql]) => /__bf_ord/.test(sql))).toBe(false);
+    });
+
     it('reaches only the subscribers whose policies admit the deleted row, with the whole row', async () => {
       const { svc, client } = build(
         { meta: { rls: true, pk: ['id'] }, visible: () => [], policies, deletedVisible: ownerOnly },

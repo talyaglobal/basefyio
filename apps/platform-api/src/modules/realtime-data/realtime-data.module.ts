@@ -11,6 +11,8 @@ import { FeaturesModule } from '../features/features.module';
 import { WalGatesService } from './wal/wal-gates.service';
 import { WalSourceService } from './wal/wal-source.service';
 import { WalDecoderService } from './wal/wal-decoder.service';
+import { WalPublicationService } from './wal/wal-publication.service';
+import { WalLifecycleService } from './wal/wal-lifecycle.service';
 import {
   RealtimeApiController,
   RealtimeBindingsController,
@@ -42,9 +44,11 @@ import {
     WalGatesService,
     WalSourceService,
     WalDecoderService,
+    WalPublicationService,
+    WalLifecycleService,
   ],
   // The fan-out is exported for the metrics scrape, which counts the realtime
   // connections this process holds.
-  exports: [RealtimeDataService, RealtimeFanoutService],
+  exports: [RealtimeDataService, RealtimeFanoutService, WalLifecycleService],
 })
 export class RealtimeDataModule {}

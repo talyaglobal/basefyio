@@ -1,3 +1,4 @@
+import { WalLifecycleService } from '../realtime-data/wal/wal-lifecycle.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -157,6 +158,7 @@ export class ProjectPitrService {
     private readonly offsite: BackupOffsiteService,
     private readonly alerts: PlatformAlertsService,
     @Optional() private readonly cluster?: PitrClusterService,
+    @Optional() private readonly walLifecycle?: WalLifecycleService,
   ) {}
 
   /** The Kubernetes driver; only reached when `pitrDriver()` is `cluster`. */
@@ -511,6 +513,7 @@ export class ProjectPitrService {
             '--no-owner',
             '--no-acl',
             '--no-subscriptions',
+            '--no-publications',
             '-f', dumpPath,
           ],
           {
@@ -995,7 +998,7 @@ export class ProjectPitrService {
       await ctx.phase('extracting', 'Extracting your database from the recovered copy');
       const dumped = await this.runInContainer(recovery, [
         'pg_dump', '-U', owner, '-d', dbName,
-        '--format=custom', '--no-owner', '--no-acl', '-f', dumpPath,
+        '--format=custom', '--no-owner', '--no-acl', '--no-publications', '-f', dumpPath,
       ]);
       throwIfAborted(ctx.signal);
       if (dumped.exitCode !== 0) {
@@ -1181,6 +1184,18 @@ export class ProjectPitrService {
    * nightly snapshot is restored and the result says so.
    */
   async executeRestore(
+    project: PitrProject,
+    target: Date,
+    userId: string | null,
+    ctx: PitrRestoreContext,
+  ): Promise<PitrRestoreResult> {
+    // A stream from the database log stops (and its slot goes) while the database is rewritten; it
+    // starts again afterwards and announces the gap. No-op with REALTIME_WAL_MODE=off.
+    if (!this.walLifecycle) return this.executeRestoreHeld(project, target, userId, ctx);
+    return this.walLifecycle.withHold(project.id, () => this.executeRestoreHeld(project, target, userId, ctx));
+  }
+
+  private async executeRestoreHeld(
     project: PitrProject,
     target: Date,
     userId: string | null,

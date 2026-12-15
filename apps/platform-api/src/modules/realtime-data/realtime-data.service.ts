@@ -30,6 +30,7 @@ import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { eventMatchesFilters, type RowFilter } from './realtime-filter';
 import { WalSourceService } from './wal/wal-source.service';
+import { WalPublicationService } from './wal/wal-publication.service';
 import type {
   DataChangeEvent,
   DataChangeType,
@@ -113,6 +114,7 @@ export class RealtimeDataService {
     private readonly presence: RealtimePresenceService,
     @Optional() private readonly replay?: RealtimeReplayService,
     @Optional() private readonly walSource?: WalSourceService,
+    @Optional() private readonly walPublications?: WalPublicationService,
   ) {
     this.fanout.setLocalDeliverer((msg) => this.deliverLocal(msg));
     if (this.replay) {
@@ -641,6 +643,9 @@ export class RealtimeDataService {
       });
     }
     this.bindingCache.delete(projectId);
+    // Publication membership follows the bindings when the project streams from the database log.
+    // Background, never fails the request; nothing happens with REALTIME_WAL_MODE=off.
+    this.walPublications?.requestReconcile(projectId);
     return { kind, entity, enabled };
   }
 }
