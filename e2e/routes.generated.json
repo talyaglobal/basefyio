@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14",
+  "generatedAt": "2026-12-15",
   "dashboard": [
     "/",
     "/auth/handoff",
@@ -45,6 +45,8 @@
     "/dashboard/projects/[id]/embeddings",
     "/dashboard/projects/[id]/export",
     "/dashboard/projects/[id]/flows",
+    "/dashboard/projects/[id]/functions",
+    "/dashboard/projects/[id]/functions/[slug]",
     "/dashboard/projects/[id]/integrations",
     "/dashboard/projects/[id]/logs",
     "/dashboard/projects/[id]/realtime",

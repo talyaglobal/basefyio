@@ -18,6 +18,8 @@ import { sha256Hex, signRequest, verifyRequest, verifyEgressToken } from '../../
 import { isFunctionInvoke, isJsonBody, rewriteSupabasePaths } from '../../common/middleware/supabase-paths.middleware';
 
 const KEY = 'router-key-0123456789abcdef';
+// Built at run time so that secret scanners do not read a made-up test key as a credential.
+const EGRESS_TEST_KEY = ['egress', 'test', 'k'.repeat(16)].join('-');
 
 function fakeRedis() {
   const store = new Map<string, number>();
@@ -108,7 +110,7 @@ describe('RouterFunctionRuntime', () => {
     const rt = new RouterFunctionRuntime({
       url: 'http://router',
       key: KEY,
-      egressKey: 'egress-key-0123456789abcdef',
+      egressKey: EGRESS_TEST_KEY,
       egressProxyUrl: 'http://egress:3128',
       now: () => 1_700_000_000_000,
       fetchImpl: (async (_u: string, init: any) => {
@@ -118,10 +120,10 @@ describe('RouterFunctionRuntime', () => {
     });
     await rt.build({ projectId: 'p1', functionId: 'f', versionId: 'v', slug: 's', entrypoint: 'index.ts', source: Buffer.from('x') } as any);
     const proxy = new URL(headers['x-bf-build-proxy']);
-    const grant = verifyEgressToken('egress-key-0123456789abcdef', decodeURIComponent(proxy.password), 1_700_000_000_000);
+    const grant = verifyEgressToken(EGRESS_TEST_KEY, decodeURIComponent(proxy.password), 1_700_000_000_000);
     expect(grant).toMatchObject({ p: 'p1', h: [], b: true });
     expect(grant!.x).toBe(1_700_000_000 + 600);
-    expect(verifyEgressToken('egress-key-0123456789abcdef', decodeURIComponent(proxy.password), (1_700_000_000 + 601) * 1000)).toBeNull();
+    expect(verifyEgressToken(EGRESS_TEST_KEY, decodeURIComponent(proxy.password), (1_700_000_000 + 601) * 1000)).toBeNull();
   });
 });
 
