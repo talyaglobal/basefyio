@@ -6,6 +6,7 @@ import { spawnSync } from 'child_process';
 import type { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import type { BucketSummary, S3ConnectionInfo, S3KeyCreated, S3KeyView } from './storage.js';
+import type { LogItem } from './functions.js';
 import type { DbRole } from '../commands/db-roles.js';
 import { getApiUrl, getAccessToken, setAccessToken, getRefreshToken, setRefreshToken, clearAuthTokens } from './config.js';
 import {
@@ -66,6 +67,38 @@ export interface ProjectSecrets {
   poolerUri: string;
   serviceKey: string | null;
   serviceKeyRevealable: boolean;
+}
+
+export interface FunctionSummary {
+  id: string;
+  slug: string;
+  name?: string | null;
+  authMode: string;
+  enabled: boolean;
+  activeVersion: number | null;
+  path?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface FunctionVersion {
+  id: string;
+  number: number;
+  status: string;
+  active: boolean;
+  fileCount?: number;
+  unpackedSize?: number;
+  entrypoint?: string;
+  buildLog?: string | null;
+  createdAt?: string;
+  builtAt?: string | null;
+}
+
+export interface FunctionSecretSummary {
+  name: string;
+  digest?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export class AuthError extends Error {
@@ -441,6 +474,71 @@ export class ApiClient {
       throw err;
     }
     return { bytes: received, contentLength: total };
+  }
+
+  // ── Functions ───────────────────────────────────────────
+
+  async listFunctions(projectId: string) {
+    const { data } = await this.client.get(`/api/projects/${projectId}/functions`);
+    return data as FunctionSummary[];
+  }
+
+  async deployFunction(
+    projectId: string,
+    slug: string,
+    archive: Buffer,
+    query: { activate?: boolean; authMode?: string },
+  ) {
+    const params: Record<string, string> = {};
+    if (query.activate === false) params.activate = 'false';
+    if (query.authMode) params.authMode = query.authMode;
+    const { data } = await this.client.post(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/deploy`, archive, {
+      params,
+      headers: { 'Content-Type': 'application/gzip' },
+      timeout: 180000,
+      maxBodyLength: Infinity,
+      transformRequest: [(body) => body],
+    });
+    return data as { function: FunctionSummary; version: FunctionVersion };
+  }
+
+  async deleteFunction(projectId: string, slug: string) {
+    const { data } = await this.client.delete(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}`);
+    return data as { deleted: boolean; versionsRemoved?: number };
+  }
+
+  async listFunctionVersions(projectId: string, slug: string) {
+    const { data } = await this.client.get(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/versions`);
+    return data as FunctionVersion[];
+  }
+
+  async activateFunctionVersion(projectId: string, slug: string, version: number) {
+    const { data } = await this.client.post(
+      `/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/versions/${version}/activate`,
+    );
+    return data as FunctionSummary;
+  }
+
+  async getFunctionLogs(projectId: string, slug: string, query: { limit?: number; since?: string; invocationId?: string }) {
+    const { data } = await this.client.get(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/logs`, {
+      params: query,
+    });
+    return data as { items: LogItem[]; dropped?: number };
+  }
+
+  async listFunctionSecrets(projectId: string) {
+    const { data } = await this.client.get(`/api/projects/${projectId}/function-secrets`);
+    return data as FunctionSecretSummary[];
+  }
+
+  async setFunctionSecrets(projectId: string, secrets: Record<string, string>) {
+    const { data } = await this.client.put(`/api/projects/${projectId}/function-secrets`, { secrets });
+    return data as FunctionSecretSummary[];
+  }
+
+  async unsetFunctionSecret(projectId: string, name: string) {
+    const { data } = await this.client.delete(`/api/projects/${projectId}/function-secrets/${encodeURIComponent(name)}`);
+    return data as unknown;
   }
 
   // ── Storage and S3 access keys ──────────────────────────
