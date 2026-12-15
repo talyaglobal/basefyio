@@ -122,7 +122,8 @@ function inline(text: string, keyBase: string): ReactNode[] {
   return out;
 }
 
-export function PostingMarkdown({ source, className }: { source: string; className?: string }) {
+/** `sectionHeadings`: "#" to "###" render as h2 (a page whose own title is the h1, such as a release). */
+export function PostingMarkdown({ source, className, sectionHeadings = false }: { source: string; className?: string; sectionHeadings?: boolean }) {
   const blocks = parseBlocks(source);
   return (
     <Prose size="lg" className={className}>
@@ -132,6 +133,7 @@ export function PostingMarkdown({ source, className }: { source: string; classNa
           case "p":
             return <p key={key}>{inline(b.text, key)}</p>;
           case "h":
+            if (sectionHeadings && b.level === 3) return <h2 key={key}>{inline(b.text, key)}</h2>;
             return b.level === 3 ? <h3 key={key}>{inline(b.text, key)}</h3> : <h4 key={key}>{inline(b.text, key)}</h4>;
           case "ul":
             return (

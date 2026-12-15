@@ -4,6 +4,7 @@ import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
 import { Logo } from '@/components/ui/logo';
+import { TypedLogo } from '@/components/ui/typed-logo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
@@ -345,7 +346,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           {/* Mark where the header is tight, wordmark from lg up (never both: packages/ui/logo/README.md). */}
           {/* The mark also stands in for the wordmark while the sidebar is collapsed. */}
           <Logo variant="mark" height={26} title="" className={cn(NAVY_LOGO, sidebarRail ? '' : 'lg:hidden')} />
-          {!sidebarRail && <Logo height={19} title="" className={cn(NAVY_LOGO, 'hidden lg:inline-block')} />}
+          {!sidebarRail && <TypedLogo height={19} title="" className={cn(NAVY_LOGO, 'hidden lg:inline-flex')} />}
           {!sidebarRail && <BetaBadge className="hidden lg:inline-flex" />}
         </Link>
 
