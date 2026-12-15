@@ -106,12 +106,20 @@ export function CareersView({
               and the source are public.
             </Lead>
             <div className="flex flex-wrap gap-3">
-              <Button href="#roles" variant="primary" size="lg">
-                {count > 0 ? `See open roles (${count})` : "See open roles"}
-              </Button>
-              <Button href="#how-we-hire" variant="secondary" size="lg">
-                How we hire
-              </Button>
+              {count > 0 ? (
+                <>
+                  <Button href="#roles" variant="primary" size="lg">
+                    {`See open roles (${count})`}
+                  </Button>
+                  <Button href="#how-we-hire" variant="secondary" size="lg">
+                    How we hire
+                  </Button>
+                </>
+              ) : (
+                <Button href="#how-we-hire" variant="primary" size="lg">
+                  How we hire
+                </Button>
+              )}
             </div>
           </div>
           {changelog ? <HeroWindow changelog={changelog} changelogUrl={nav.changelog} /> : null}

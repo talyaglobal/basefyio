@@ -105,6 +105,8 @@ export interface IndexItem {
   title: ReactNode;
   description: ReactNode;
   meta?: ReactNode;
+  /** A line under the description, e.g. the "Uses" chips of a use case. */
+  extra?: ReactNode;
 }
 
 /**
@@ -141,6 +143,7 @@ export function IndexList({
                 {item.meta ? <span className="text-body-sm text-muted-foreground">{item.meta}</span> : null}
               </div>
               <p className="mt-1 max-w-[42rem] text-body text-muted-foreground">{item.description}</p>
+              {item.extra ? <div className="mt-3">{item.extra}</div> : null}
             </div>
             <ArrowRight
               aria-hidden="true"

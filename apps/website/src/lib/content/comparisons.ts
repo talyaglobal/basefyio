@@ -48,7 +48,7 @@ const BASE_COMPARISONS: Comparison[] = [
   {
     slug: "basefyio-vs-supabase",
     competitor: "Supabase",
-    title: "basefyio vs. Supabase: Which Backend Should You Use?",
+    title: "basefyio and Supabase compared",
     description:
       "A detailed, honest comparison of basefyio and Supabase: hosting model, database isolation, REST API, auth, pricing, and lock-in. Find the right backend for your stack.",
     intro:
@@ -471,7 +471,7 @@ const BASE_COMPARISONS: Comparison[] = [
         feature: "Database",
         basefyio: "Standard SQL database",
         // CHECKED 2026-11-26: data is DynamoDB via AppSync; existing MySQL/Postgres databases can be connected.
-        competitor: "DynamoDB through AppSync; existing MySQL or Postgres databases can be connected",
+        competitor: "DynamoDB through AppSync; existing SQL databases can be connected",
         competitorSource: "https://docs.amplify.aws/react/build-a-backend/data/set-up-data/",
       },
       {
@@ -764,15 +764,15 @@ const BASE_COMPARISONS: Comparison[] = [
     description:
       "Compare basefyio and Xata: Xata is a serverless data platform with branching and search; basefyio is a full backend with auth, storage, and a REST API.",
     intro:
-      "Xata is a branch-native Postgres platform with copy-on-write branches and anonymized clones. basefyio is a complete backend that adds authentication, storage and a REST API around the database, with preview branches of its own.",
+      "Xata is a branch-native SQL database platform with copy-on-write branches and anonymized clones. basefyio is a complete backend that adds authentication, storage and a REST API around the database, with preview branches of its own.",
     positioning:
       "Xata is a strong choice if you want a branching database layer to plug into your own app code. basefyio is for teams who want the backend itself, with auth, storage and an API included, and the option to self-host the whole stack.",
     rows: [
       {
         feature: "What it is",
         basefyio: "Full backend (DB + auth + storage + API)",
-        // CHECKED 2026-11-26: docs describe a branch-native Postgres platform.
-        competitor: "Branch-native Postgres platform",
+        // CHECKED 2026-11-26: docs describe a branch-native SQL database platform.
+        competitor: "Branch-native SQL database platform",
         competitorSource: "https://xata.io/docs",
       },
       {
@@ -791,7 +791,7 @@ const BASE_COMPARISONS: Comparison[] = [
         feature: "Search",
         basefyio: "Full-text search filters in the REST API",
         // CHECKED 2026-11-26: no search-engine product in its docs; Postgres extensions for trigram and vector similarity search are listed.
-        competitor: "Postgres extensions for text and vector similarity search",
+        competitor: "Database extensions for text and vector similarity search",
         competitorSource: "https://xata.io/docs/platform/extensions.md",
       },
       {
@@ -811,12 +811,12 @@ const BASE_COMPARISONS: Comparison[] = [
       {
         question: "How does basefyio compare to Xata?",
         answer:
-          "Xata is a branch-native Postgres platform with copy-on-write branches. basefyio is a full backend with authentication, storage and a REST API around its own database, and it can be self-hosted. Both offer branching: basefyio's preview branches are disposable projects created from a project's schema.",
+          "Xata is a branch-native SQL database platform with copy-on-write branches. basefyio is a full backend with authentication, storage and a REST API around its own database, and it can be self-hosted. Both offer branching: basefyio's preview branches are disposable projects created from a project's schema.",
       },
       {
         question: "Does basefyio have search?",
         answer:
-          "basefyio's REST API supports full-text search filters. Xata's documentation lists Postgres extensions for text and vector similarity search rather than a separate search engine.",
+          "basefyio's REST API supports full-text search filters. Xata's documentation lists Database extensions for text and vector similarity search rather than a separate search engine.",
       },
     ],
   },

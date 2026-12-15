@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useRunShortcutLabel } from '@/lib/run-shortcut';
 import * as XLSX from 'xlsx';
 import { downloadCsv } from '@/lib/csv-download';
 import { api } from '@/lib/api';
@@ -122,6 +123,7 @@ function createTab(index: number): SqlTab {
 }
 
 export function SqlEditor({ projectId }: SqlEditorProps) {
+  const runKey = useRunShortcutLabel();
   const storageKey = `basefyio_sql_editor_tabs_${projectId}`;
   const [tabs, setTabs] = useState<SqlTab[]>([createTab(1)]);
   const [activeTabId, setActiveTabId] = useState<string>('');
@@ -771,7 +773,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             ) : (
               <Play className="mr-2 h-4 w-4" />
             )}
-            Run (Ctrl+Enter)
+            Run ({runKey})
           </Button>
         </div>
       </div>

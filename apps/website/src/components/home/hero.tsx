@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { padVersion } from "@/lib/version-format";
 import NextLink from "next/link";
 import { GITHUB_URL, REGION_LINE } from "@/components/site/nav";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
@@ -63,7 +64,7 @@ const stageLink =
  */
 export async function Hero({ release, changelogUrl, freePlan, status, signupUrl }: HeroProps) {
   const buildVersion = process.env.NEXT_PUBLIC_RELEASE_VERSION;
-  const versionValue = (release?.version ?? buildVersion ?? "").replace(/^v/, "");
+  const versionValue = padVersion(release?.version ?? buildVersion ?? "");
   const versionHref = release ? `${changelogUrl}/${release.slug}` : changelogUrl;
   const live = serviceState(status);
 
@@ -88,7 +89,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             className="mb-6 inline-flex h-8 max-w-full items-center gap-2 self-start rounded-[10px] border border-border bg-background pl-1.5 pr-2.5 text-body-sm text-muted-foreground shadow-soft-sm transition-colors duration-fast ease-site hover:border-border-strong hover:text-foreground md:mb-8"
           >
             <span className="inline-flex h-5 shrink-0 items-center rounded-[6px] bg-brand-subtle px-1.5 text-caption tabular-nums text-brand-text">
-              v{release.version.replace(/^v/, "")}
+              v{padVersion(release.version)}
             </span>
             <span className="min-w-0 truncate">{release.title}</span>
             <ChevronRight aria-hidden="true" size={14} strokeWidth={1.75} className="shrink-0" />
@@ -97,7 +98,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
 
         <h1
           id="home-title"
-          className="max-w-[15ch] text-balance text-display-sm font-semibold text-foreground md:max-w-none md:text-site-h1 lg:text-display"
+          className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none"
         >
           Every project gets <span className="text-brand-text md:block">its own SQL database</span>
         </h1>

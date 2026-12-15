@@ -68,9 +68,10 @@ const config: Config = {
         site: "cubic-bezier(0.33, 1, 0.68, 1)",
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        // Cards 12px, controls and tags 10px (owner decision); independent of the shared --radius token.
+        lg: "12px",
+        md: "12px",
+        sm: "10px",
       },
     },
   },

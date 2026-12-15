@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { padVersion } from "@/lib/version-format";
 import { getChangelog, getStatusSummary, latestRelease } from "@/lib/platform-data";
 import type { ComponentState, PublicStatus } from "@/lib/status-types";
 import type { ServiceState } from "@/ui/status-pill";
@@ -27,7 +28,7 @@ export async function getShellRelease(changelogUrl: string): Promise<ShellReleas
   const entry = latestRelease(await getChangelog());
   if (!entry?.version) return null;
   return {
-    version: entry.version.replace(/^v/, ""),
+    version: padVersion(entry.version),
     title: entry.title,
     date: entry.date,
     href: `${changelogUrl}/${entry.slug}`,

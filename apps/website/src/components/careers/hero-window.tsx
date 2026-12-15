@@ -1,4 +1,5 @@
 import type { ChangelogReading } from "@/lib/platform-data";
+import { padVersion } from "@/lib/version-format";
 import { Stage } from "@/ui/stage";
 import { Window } from "@/ui/window";
 import { Link } from "@/ui/link";
@@ -16,7 +17,7 @@ export function HeroWindow({ changelog, changelogUrl }: { changelog: ChangelogRe
       <Window
         title="Changelog"
         toolbar={
-          <Link href={changelogUrl} className="px-2 text-body-sm">
+          <Link href={changelogUrl} variant="quiet" className="px-2 text-body-sm">
             Open
           </Link>
         }
@@ -29,7 +30,7 @@ export function HeroWindow({ changelog, changelogUrl }: { changelog: ChangelogRe
               key={entry.slug}
               className="flex items-baseline gap-3 border-b border-border px-3 py-2.5 last:border-b-0"
             >
-              <code className="w-14 shrink-0 text-body-sm text-brand-text">{entry.version ? `v${entry.version.replace(/^v/, "")}` : "—"}</code>
+              <code className="w-20 shrink-0 text-body-sm text-brand-text">{entry.version ? `v${padVersion(entry.version)}` : "—"}</code>
               <span className="min-w-0 flex-1 truncate text-body text-foreground" title={entry.title}>
                 {entry.title}
               </span>

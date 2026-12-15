@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { useRunShortcutLabel } from '@/lib/run-shortcut';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import * as XLSX from 'xlsx';
 import { downloadCsv } from '@/lib/csv-download';
@@ -93,6 +94,7 @@ function formatCellValue(value: unknown): string {
 }
 
 export function QueryEditor({ projectId }: QueryEditorProps) {
+  const runKey = useRunShortcutLabel();
   const storageKey = `basefyio_query_editor_tabs_${projectId}`;
   const [tabs, setTabs] = useState<QueryTab[]>([createTab(1)]);
   const [activeTabId, setActiveTabId] = useState<string>('');
@@ -790,7 +792,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             ) : (
               <Play className="mr-2 h-4 w-4" />
             )}
-            Run (Ctrl+Enter)
+            Run ({runKey})
           </Button>
         </div>
       </div>

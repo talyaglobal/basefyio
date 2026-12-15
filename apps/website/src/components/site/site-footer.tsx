@@ -1,4 +1,5 @@
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
+import { padVersion } from "@/lib/version-format";
 import { MarketingFeedback } from "@/components/marketing-feedback";
 import { RegionalPrivacyLink } from "@/components/regional-privacy-link";
 import { getAppPortalUrl } from "@/lib/site-url";
@@ -103,7 +104,7 @@ export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterPro
               {version ? (
                 <>
                   <NavLink href={nav.changelog} className={metaLink}>
-                    v{version}
+                    v{padVersion(version)}
                   </NavLink>
                   <span aria-hidden="true">·</span>
                 </>

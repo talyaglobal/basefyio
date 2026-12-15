@@ -19,7 +19,7 @@ export async function HomeFaq() {
   if (faqs.length === 0) return null;
 
   return (
-    <Section id="faq" spacing="spacious" aria-labelledby="faq-title" data-home-section="faq">
+    <Section id="faq" spacing="default" aria-labelledby="faq-title" data-home-section="faq">
       <Container className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="lg:col-span-4">
           <h2

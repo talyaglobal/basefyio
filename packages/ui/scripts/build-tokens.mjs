@@ -231,7 +231,7 @@ export declare const font: {
   mono: { family: string; variable: string; scale: string; ligatures: string };
 };
 /** Named sizes in px: [size, lineHeight, weight, letterSpacing]. */
-export declare const fontSize: Record<FontSizeName, [number, number, number | null, string | null]>;
+export declare const fontSize: Record<FontSizeName, [number | string, number | string, number | null, string | null]>;
 `;
 
 // ---------- write or check ----------

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
-import { IndexList, PageHeader } from "@/components/page/parts";
+import { IndexList } from "@/components/page/parts";
+import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
@@ -39,7 +40,7 @@ export default async function LearnIndex() {
         )}
       />
       <Container className="py-10 md:py-14">
-        <PageHeader title={TITLE} lead={DESCRIPTION} />
+        <HubHeader title={TITLE} lead={DESCRIPTION} shot="overview" windowTitle="Project overview · sample project" shotAlt="The project overview of a sample project in the dashboard" />
 
         <HubIntro
           base={base}

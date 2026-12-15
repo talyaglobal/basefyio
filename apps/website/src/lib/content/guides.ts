@@ -175,9 +175,9 @@ export const GUIDES: Guide[] = [
 
   {
     slug: "migrate-from-supabase",
-    title: "Moving a Supabase project to basefyio",
+    title: "Importing a Supabase project into basefyio",
     description:
-      "What moving a Supabase project to basefyio involves: schema, data and users, what to check before you start, and what to test after.",
+      "What importing a Supabase project into basefyio involves: schema, data and users, what to check before you start, and what to test after.",
     updated: UPDATED,
     answer:
       "basefyio can import an existing Supabase project, bringing over the schema, the data and the users. Plan the move as a rehearsal first: import into a new basefyio project, test your application against it, and only then switch traffic.",
@@ -529,7 +529,7 @@ export const GUIDES: Guide[] = [
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
-          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted Postgres backend"],
+          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted SQL database backend"],
           ],
         },
         paragraphs: [
@@ -606,7 +606,7 @@ export const GUIDES: Guide[] = [
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
-          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted Postgres backend"],
+          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted SQL database backend"],
           ],
         },
         paragraphs: [
@@ -683,7 +683,7 @@ export const GUIDES: Guide[] = [
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
-          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted Postgres backend"],
+          ["Supabase", "Pro from $25/month, Team from $599/month", "Free: 500 MB database, 50,000 MAU, 1 GB storage, 2 active projects", "Developers who want a hosted SQL database backend"],
           ],
         },
         paragraphs: [

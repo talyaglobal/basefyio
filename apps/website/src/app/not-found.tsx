@@ -1,10 +1,16 @@
 import { SiteShell } from "@/components/site-shell";
+import type { Metadata } from "next";
 import { docsUrl } from "@/lib/public-hosts";
 import { Button } from "@/ui/button";
 import { Container } from "@/ui/container";
 import { Heading } from "@/ui/heading";
 import { Lead } from "@/ui/lead";
 import { Link } from "@/ui/link";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   return (

@@ -20,10 +20,10 @@ const rem = (px) => `${px / 16}rem`;
 
 const fontSize = {};
 for (const [name, [size, lineHeight, fontWeight, letterSpacing]] of Object.entries(tokens.fontSize)) {
-  const meta = { lineHeight: rem(lineHeight) };
+  const meta = { lineHeight: typeof lineHeight === 'string' ? lineHeight : rem(lineHeight) };
   if (fontWeight) meta.fontWeight = String(fontWeight);
   if (letterSpacing) meta.letterSpacing = letterSpacing;
-  fontSize[name] = [rem(size), meta];
+  fontSize[name] = [typeof size === 'string' ? size : rem(size), meta];
 }
 
 const controls = {};
