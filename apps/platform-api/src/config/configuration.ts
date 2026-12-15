@@ -207,6 +207,19 @@ export default () => {
   publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:4000',
 
   /**
+   * Realtime from the database log (plan .claude/notes/wal-realtime-plan.md). Server gate, one of four:
+   * `off` (default) makes no replication code path reachable. See modules/realtime-data/wal.
+   */
+  realtimeWal: {
+    mode: process.env.REALTIME_WAL_MODE || 'off',
+    maxStreams: Math.max(0, Number(process.env.REALTIME_WAL_MAX_STREAMS || 4) || 0),
+    slotSoftBytes: Math.max(1, Number(process.env.REALTIME_WAL_SLOT_SOFT_MB || 256)) * 1024 * 1024,
+    slotHardBytes: Math.max(1, Number(process.env.REALTIME_WAL_SLOT_HARD_MB || 1024)) * 1024 * 1024,
+    diskBreakerPct: Math.min(99, Math.max(1, Number(process.env.REALTIME_WAL_DISK_BREAKER_PCT || 80))),
+    volumeBytes: Number(process.env.REALTIME_WAL_VOLUME_BYTES || 0) || 0,
+  },
+
+  /**
    * Functions (customer TypeScript, plan .claude/notes/edge-functions-plan.md). Server gate, one of four:
    * EDGE_FUNCTIONS_ENABLED=true is needed before any functions route answers (otherwise 404 and the dashboard
    * hides the screens). EDGE_RUNTIME_URL names the function router; empty = no runtime on this server, so a

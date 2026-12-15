@@ -7,6 +7,15 @@ import { RealtimeBroadcastService } from './realtime-broadcast.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { RealtimeTicketService } from './realtime-ticket.service';
 import { QueryAccessTokenGuard } from './query-access-token.guard';
+import { FeaturesModule } from '../features/features.module';
+import { WalGatesService } from './wal/wal-gates.service';
+import { WalSourceService } from './wal/wal-source.service';
+import { WalDecoderService } from './wal/wal-decoder.service';
+import { WalPublicationService } from './wal/wal-publication.service';
+import { WalLifecycleService } from './wal/wal-lifecycle.service';
+import { WalSlotGuardService } from './wal/wal-slot-guard.service';
+import { WalConsoleController } from './wal/wal-console.controller';
+import { PlatformAlertsModule } from '../platform-alerts/platform-alerts.module';
 import {
   RealtimeApiController,
   RealtimeBindingsController,
@@ -19,10 +28,12 @@ import {
  */
 @Global()
 @Module({
+  imports: [FeaturesModule, PlatformAlertsModule],
   controllers: [
     RealtimeDataStreamController,
     RealtimeBindingsController,
     RealtimeApiController,
+    WalConsoleController,
   ],
   providers: [
     RealtimeDataService,
@@ -33,9 +44,16 @@ import {
     RealtimeReplayService,
     RealtimeTicketService,
     QueryAccessTokenGuard,
+    // Realtime from the database log: gates and source arbiter (REALTIME_WAL_MODE=off by default).
+    WalGatesService,
+    WalSourceService,
+    WalDecoderService,
+    WalPublicationService,
+    WalLifecycleService,
+    WalSlotGuardService,
   ],
   // The fan-out is exported for the metrics scrape, which counts the realtime
   // connections this process holds.
-  exports: [RealtimeDataService, RealtimeFanoutService],
+  exports: [RealtimeDataService, RealtimeFanoutService, WalLifecycleService],
 })
 export class RealtimeDataModule {}

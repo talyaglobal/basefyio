@@ -29,12 +29,15 @@ import { RealtimePolicyService, policyGroupOf } from './realtime-policy.service'
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { eventMatchesFilters, type RowFilter } from './realtime-filter';
+import { WalSourceService } from './wal/wal-source.service';
+import { WalPublicationService } from './wal/wal-publication.service';
 import type {
   DataChangeEvent,
   DataChangeType,
   FanoutMessage,
   RealtimeKind,
   SubscriberRole,
+  SystemFrame,
 } from './realtime-data.types';
 
 export type { DataChangeEvent, DataChangeType, RealtimeKind } from './realtime-data.types';
@@ -110,6 +113,8 @@ export class RealtimeDataService {
     private readonly policy: RealtimePolicyService,
     private readonly presence: RealtimePresenceService,
     @Optional() private readonly replay?: RealtimeReplayService,
+    @Optional() private readonly walSource?: WalSourceService,
+    @Optional() private readonly walPublications?: WalPublicationService,
   ) {
     this.fanout.setLocalDeliverer((msg) => this.deliverLocal(msg));
     if (this.replay) {
@@ -360,6 +365,9 @@ export class RealtimeDataService {
 
   /** The subscriber listens to the channel and, for a data change, its row filters (#432) pass. */
   private subscriberWants(sub: Subscriber, kind: FanoutMessage['kind'], channel: string, event: unknown): boolean {
+    // A system frame for the whole project ('*') reaches every subscriber of it; one for a channel
+    // reaches those listening to that channel or to every data channel.
+    if (kind === 'system') return channel === '*' || sub.channels.has(channel) || sub.channels.has('*');
     const listens = sub.channels.has(channel) || (kind === 'data_change' && sub.channels.has('*'));
     if (!listens) return false;
     if (kind !== 'data_change' || !sub.filters?.length) return true;
@@ -452,6 +460,9 @@ export class RealtimeDataService {
   ): Promise<void> {
     if (!(await this.hasAnySubscribers(projectId)) && !(await this.replay?.isWarm(projectId))) return;
     if (!(await this.isEnabled(projectId, input.kind, input.entity))) return;
+    // Source arbitration: while a live stream from the database log covers the project, it publishes
+    // this change (and every other write); the API path steps aside. Gates closed: no Redis read.
+    if (this.walSource && !(await this.walSource.apiShouldPublish(projectId))) return;
 
     let old = input.old ?? null;
     if (input.type === 'UPDATE' && !old && input.new) {
@@ -516,6 +527,11 @@ export class RealtimeDataService {
     const candidates = this.match(msg);
     if (candidates.length === 0) return;
 
+    if (msg.kind === 'system') {
+      const frame = msg.event as SystemFrame | null;
+      if (frame?.frame === 'warning' && frame.data) this.writeAll(candidates, frame.frame, frame.data);
+      return;
+    }
     if (msg.kind !== 'data_change') {
       this.writeAll(candidates, msg.kind, msg.event);
       return;
@@ -627,6 +643,9 @@ export class RealtimeDataService {
       });
     }
     this.bindingCache.delete(projectId);
+    // Publication membership follows the bindings when the project streams from the database log.
+    // Background, never fails the request; nothing happens with REALTIME_WAL_MODE=off.
+    this.walPublications?.requestReconcile(projectId);
     return { kind, entity, enabled };
   }
 }

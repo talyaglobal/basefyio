@@ -51,6 +51,7 @@ function baseDumpArgs(outputPath: string) {
     '--format=plain',
     '--no-owner',
     '--no-subscriptions',
+    '--no-publications',
     '--clean',
     '--if-exists',
     '-f', outputPath,

@@ -190,6 +190,10 @@ export class RealtimePolicyService implements OnModuleDestroy {
       return { deliverTo: candidates, event: { ...event, old: pickPk(event.old, meta.pk) } };
     }
 
+    // A DELETE from the database log of a table that keeps no previous values carries only the key: a
+    // policy cannot be judged on it, so policy-checked subscribers do not receive it (fails closed).
+    if (event.type === 'DELETE' && event.oldKeyOnly) return { deliverTo: passThrough, event };
+
     if (event.type === 'DELETE') {
       const old = event.old;
       if (!old) return { deliverTo: passThrough, event };

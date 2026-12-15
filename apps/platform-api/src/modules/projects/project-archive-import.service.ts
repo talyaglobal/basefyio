@@ -1,6 +1,8 @@
+import { WalLifecycleService } from '../realtime-data/wal/wal-lifecycle.service';
 import {
   BadRequestException,
   Injectable,
+  Optional,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
@@ -78,6 +80,7 @@ export class ProjectArchiveImportService {
     private readonly storage: StorageService,
     private readonly activity: ProjectActivityService,
     private readonly prisma?: PrismaService,
+    @Optional() private readonly walLifecycle?: WalLifecycleService,
   ) {}
 
   async importArchive(
@@ -199,13 +202,17 @@ export class ProjectArchiveImportService {
         );
         const scan = await scanDumpFile(dumpPath);
         const withAcl = dumpCarriesAcl(manifest, scan.hasAcl);
-        const replay = await this.restoreDatabaseDump(project, dumpPath, {
-          sourceOwner: typeof meta?.dbUser === 'string' ? meta.dbUser : null,
-          withAcl,
-          overwrite: useExistingProject,
-          relations: scan.relations,
-          autoGrantNewTables: flags.autoGrantNewTables,
-        });
+        const runReplay = () =>
+          this.restoreDatabaseDump(project, dumpPath, {
+            sourceOwner: typeof meta?.dbUser === 'string' ? meta.dbUser : null,
+            withAcl,
+            overwrite: useExistingProject,
+            relations: scan.relations,
+            autoGrantNewTables: flags.autoGrantNewTables,
+          });
+        // Overwriting a live project: its stream from the database log (if any) stops for the replay.
+        const replay =
+          useExistingProject && this.walLifecycle ? await this.walLifecycle.withHold(project.id, runReplay) : await runReplay();
         if (replay.metaCommandsSkipped > 0) {
           warnings.push(
             `${replay.metaCommandsSkipped} psql command line(s) in database/dump.sql were not run: a restore replays SQL statements only.`,

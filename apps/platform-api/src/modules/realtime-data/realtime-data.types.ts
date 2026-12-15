@@ -21,6 +21,16 @@ export interface DataChangeEvent {
    * than append (#434). Absent on a plain insert.
    */
   upsert?: true;
+  /**
+   * Events read from the database log only (all optional, so older consumers are unaffected):
+   * `partial` names columns whose value the log did not carry (large unchanged values);
+   * `truncated` marks a row larger than the event limit, sent as its key only;
+   * `oldKeyOnly` marks a DELETE whose `old` holds only the key (the table keeps no previous values),
+   * which policy-checked subscribers of a row-level-security table do not receive.
+   */
+  partial?: string[];
+  truncated?: true;
+  oldKeyOnly?: true;
 }
 
 /** Postgres role a subscriber is evaluated as. Mirrors ApiKeyPayload.dbRole. */
@@ -36,7 +46,16 @@ export interface PolicySubscriber {
 }
 
 /** Events a subscriber can receive besides the SSE `ready` and `ping` frames. */
-export type FanoutKind = 'data_change' | 'broadcast' | 'presence';
+export type FanoutKind = 'data_change' | 'broadcast' | 'presence' | 'system';
+
+/**
+ * A `system` fan-out message: a frame for every subscriber of the project (or of one channel), such as
+ * the `warning` frames `stream_gap` and `changes_skipped` of Realtime from the database log. Not replayed.
+ */
+export interface SystemFrame {
+  frame: 'warning';
+  data: { code: string; message: string; [k: string]: unknown };
+}
 
 /** One message on its way to subscribers, locally or through Redis. */
 export interface FanoutMessage {

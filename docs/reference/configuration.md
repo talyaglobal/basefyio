@@ -355,6 +355,12 @@ Anonymous sign-in itself is switched on per project in the dashboard, not here. 
 | `REALTIME_BROADCAST_RATE_PER_MIN` | `600` | no / no | Broadcasts per sender per minute (the service key is exempt). |
 | `REALTIME_BROADCAST_PROJECT_RATE_PER_MIN` | `6000` | no / no | Broadcasts per project per minute. |
 | `REALTIME_BROADCAST_REQUIRE_JWT` | `0` | no / no | `1` = only a signed-in user (or the service key) may broadcast. |
+| `REALTIME_WAL_MODE` | `off` | no / no | Realtime from the database log. `off` (default) reads no log at all: changes come from API writes only. `inline` runs the log reader in the API process that holds the `basefyio:wal-decoder` lease; `worker` is for a separate reader deployment. Also needs Postgres `wal_level=logical`, the runtime flag `realtime_wal`, the project switch `modules.realtime_wal` and a plan that grants `realtime_wal`. |
+| `REALTIME_WAL_MAX_STREAMS` | `4` | no / no | Most projects read from the log at once (each holds one replication connection and one slot). Never set it above `max_wal_senders - 4`. |
+| `REALTIME_WAL_SLOT_SOFT_MB` | `256` | no / no | WAL a slot may hold back before a `wal_slot_lagging` warning. |
+| `REALTIME_WAL_SLOT_HARD_MB` | `1024` | no / no | WAL a slot may hold back before the guard drops it (the stream restarts and announces a gap). |
+| `REALTIME_WAL_DISK_BREAKER_PCT` | `80` | no / no | Database volume use at which the guard drops every log slot and closes the feature until a root user reopens it (needs `REALTIME_WAL_VOLUME_BYTES`). |
+| `REALTIME_WAL_VOLUME_BYTES` | unset | no / no | Size of the Postgres data volume in bytes, for the breaker above. Unset: the volume check is skipped; the WAL-directory check (20 GB) still applies. |
 | `KB_REALTIME_DISABLE` | unset | no / no | `1` turns off the dashboard's own live updates (it then polls). Does not affect the project stream. |
 
 Details: [REALTIME_API.md](realtime-api.md).

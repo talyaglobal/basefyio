@@ -283,6 +283,8 @@ export function buildExportDumpArgs(login: { host: string; port: number; user: s
     // A superuser would also dump subscriptions, which the project role can
     // neither read nor recreate on restore; the project-role dump never had them.
     '--no-subscriptions',
+    // The platform's Realtime publications (bf_realtime*) belong to the source database only.
+    '--no-publications',
     '--clean',
     '--if-exists',
     '-f', outputPath,

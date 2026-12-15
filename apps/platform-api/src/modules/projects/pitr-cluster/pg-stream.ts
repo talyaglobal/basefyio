@@ -120,6 +120,7 @@ export class PitrPgTools {
         '--no-owner',
         '--no-acl',
         '--no-subscriptions',
+        '--no-publications',
         '--no-password',
       ],
       {
