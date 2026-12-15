@@ -1,0 +1,35 @@
+{
+  "$comment": "Order of the docs tree: tabs, then groups, then page slugs (file names without .mdx; index is /docs). Every .mdx file appears exactly once. After a change run `npm run docs:manifest`.",
+  "tabs": [
+    {
+      "id": "guides",
+      "label": "Guides",
+      "groups": [
+        { "title": "First steps", "pages": ["index", "quickstart"] },
+        { "title": "Database", "pages": ["connect", "branches", "backups", "advisors"] },
+        { "title": "Documents", "pages": ["data-engine", "document-stores"] },
+        { "title": "Auth", "pages": ["auth"] },
+        { "title": "Storage", "pages": ["storage"] },
+        { "title": "Realtime", "pages": ["realtime"] },
+        { "title": "AI and vectors", "pages": ["ai"] },
+        { "title": "Flows", "pages": ["flows"] },
+        { "title": "Platform", "pages": ["integrations", "api-tokens", "pricing-and-limits"] },
+        { "title": "Security", "pages": ["security"] },
+        { "title": "Troubleshooting", "pages": ["errors"] }
+      ]
+    },
+    {
+      "id": "reference",
+      "label": "Reference",
+      "groups": [
+        { "title": "HTTP API", "pages": ["api"] },
+        { "title": "Clients and tools", "pages": ["sdk", "cli", "mcp"] }
+      ]
+    },
+    {
+      "id": "self-hosting",
+      "label": "Self-hosting",
+      "groups": [{ "title": "Self-hosting", "pages": ["self-hosting"] }]
+    }
+  ]
+}

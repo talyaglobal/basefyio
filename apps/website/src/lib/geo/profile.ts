@@ -14,6 +14,8 @@ import { GUIDES } from "@/lib/content/guides";
 import { GLOSSARY } from "@/lib/content/glossary";
 import { INTEGRATIONS } from "@/lib/content/integrations";
 import { PLAN } from "@/lib/content/plan-facts";
+import { DOCS_PAGES } from "@/lib/docs/tree";
+import { docsUrl } from "@/lib/public-hosts";
 
 /**
  * Build the dynamic content sections that surface every blog post, comparison,
@@ -150,14 +152,9 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
     sections: [
       {
         title: "Documentation",
-        description: "Reference for building on basefyio.",
-        links: [
-          { title: "Documentation home", url: "/docs", note: "Start here" },
-          { title: "REST API reference", url: "/docs/api", note: "Endpoints, auth, and query syntax" },
-          { title: "SDK and client libraries", url: "/docs/sdk", note: "basefyio-js, plus Python, Go, Dart and Swift clients" },
-          { title: "Advisors", url: "/docs/advisors", note: "Security and performance checks and slow queries" },
-          { title: "CLI reference", url: "/docs/cli", note: "The basefyio command-line tool" },
-        ],
+        description:
+          "Every page of the documentation, in the order of its contents. Each page is also served as Markdown: add .md to its address (the home is index.md).",
+        links: DOCS_PAGES.map((p) => ({ title: `${p.group}: ${p.heading}`, url: docsUrl(p.href), note: p.description })),
       },
       {
         title: "Guides and company",

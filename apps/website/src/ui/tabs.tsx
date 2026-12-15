@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "./cx";
 
 export interface TabItem {
@@ -15,8 +15,13 @@ export interface TabsProps {
   /** Names the tab list for screen readers: "Examples", "Install with". */
   label: string;
   items: TabItem[];
-  /** The id of the tab selected first. Defaults to the first. Nothing is remembered between visits. */
+  /** The id of the tab selected first. Defaults to the first. */
   defaultId?: string;
+  /**
+   * Remember the choice under this name: every Tabs with the same syncKey on the page follows it,
+   * and the next visit starts on it (matched by label, e.g. "Python"). Without it nothing is remembered.
+   */
+  syncKey?: string;
   className?: string;
 }
 
@@ -25,9 +30,44 @@ export interface TabsProps {
  * End jump to the ends, Tab moves into the panel. The selected tab has a 2px cobalt rule under
  * it on the hairline of the list. All panels are server-rendered; the inactive ones are hidden.
  */
-export function Tabs({ label, items, defaultId, className }: TabsProps) {
+const SYNC_EVENT = "bf-tabs-sync";
+const storageName = (key: string) => `bf-tabs:${key}`;
+
+export function Tabs({ label, items, defaultId, syncKey, className }: TabsProps) {
   const base = useId();
   const [selected, setSelected] = useState<string>(defaultId ?? items[0]?.id ?? "");
+
+  // Follow the remembered choice, and the other tab lists of the same key on this page.
+  useEffect(() => {
+    if (!syncKey) return;
+    const pick = (wanted: string | null) => {
+      const match = wanted ? items.find((item) => item.label === wanted) : undefined;
+      if (match) setSelected(match.id);
+    };
+    try {
+      pick(window.localStorage.getItem(storageName(syncKey)));
+    } catch {
+      // storage blocked: keep the default
+    }
+    const onSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ key: string; label: string }>).detail;
+      if (detail?.key === syncKey) pick(detail.label);
+    };
+    window.addEventListener(SYNC_EVENT, onSync);
+    return () => window.removeEventListener(SYNC_EVENT, onSync);
+  }, [syncKey, items]);
+
+  function choose(id: string) {
+    setSelected(id);
+    const item = items.find((i) => i.id === id);
+    if (!syncKey || !item) return;
+    try {
+      window.localStorage.setItem(storageName(syncKey), item.label);
+    } catch {
+      // storage blocked: the choice still applies on this page
+    }
+    window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: { key: syncKey, label: item.label } }));
+  }
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   // An unknown defaultId would leave no tab selected and none reachable with Tab: fall back to the first.
   const current = items.some((item) => item.id === selected) ? selected : (items[0]?.id ?? "");
@@ -41,7 +81,7 @@ export function Tabs({ label, items, defaultId, className }: TabsProps) {
     else if (event.key === "End") next = items.length - 1;
     else return;
     event.preventDefault();
-    setSelected(items[next].id);
+    choose(items[next].id);
     tabRefs.current[next]?.focus();
   }
 
@@ -67,7 +107,7 @@ export function Tabs({ label, items, defaultId, className }: TabsProps) {
               aria-controls={`${base}-panel-${item.id}`}
               aria-selected={isSelected}
               tabIndex={isSelected ? 0 : -1}
-              onClick={() => setSelected(item.id)}
+              onClick={() => choose(item.id)}
               className={cx(
                 "h-control-lg whitespace-nowrap rounded-t-[4px] border-b-2 px-1 text-body font-medium transition-colors duration-fast",
                 // The list scrolls sideways, which clips anything drawn outside it: draw the ring inside.

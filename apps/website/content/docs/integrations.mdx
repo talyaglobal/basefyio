@@ -1,0 +1,81 @@
+---
+title: "Integrations"
+heading: "Integrations"
+description: "basefyio Integrations: connect a project to GitHub, Vercel and Buildfyio, see commits and deployments, and sync your project's environment variables to Vercel or Buildfyio."
+nav: "Integrations"
+icon: "link"
+keywords: ["github","vercel","deployments","commits","environment variables","sync env","repository"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Connect a project to the tools you ship with. Three providers are supported today: **GitHub**, **Vercel** and **Buildfyio**. Each connection belongs to a single project; GitHub, Vercel and Buildfyio can also be connected once for your whole **team** and reused across projects.
+
+## Providers
+
+| Provider | What you get |
+| --- | --- |
+| **GitHub** | Link a repository and branch to the project, then see its recent commits and branches in the dashboard. |
+| **Vercel** | Link a Vercel project, see its deployments, and **sync your basefyio environment variables** to it in one click. |
+| **Buildfyio** | Link a Buildfyio project with an API token, see its deployments, and **sync your basefyio environment variables** to it in one click. |
+
+## In the dashboard
+
+Open your project and choose **Integrations**.
+
+- **GitHub** — use the team's GitHub connection or provide a token, select a repository, then pick a branch (defaults to `main`). **Disconnect** removes the link.
+- **Vercel** — use the team's Vercel connection or provide a token, then select a Vercel project. **Save Environment Variables** pushes the variables below to that project; **Disconnect** removes the link.
+- **Buildfyio** — paste a Buildfyio API token (created in Buildfyio under **Settings → API tokens** with the `read` and `env:write` permissions), press **Load projects**, pick the workspace and project, then **Connect Project**. If your team has a Buildfyio connection and the project has no token of its own, the card says **Using your team's Buildfyio connection** and lists the projects straight away; **Use a project API token instead** switches to a token of the project's own, which always wins over the team connection. The token is stored encrypted and is never shown again. **Sync Env** pushes the variables below; **Change** switches project with the stored token; **Disconnect** removes the link and the token.
+- **Team connections** — a team can connect GitHub (OAuth or a personal access token), Vercel and Buildfyio once, and each project then picks the team connection instead of its own token. The connection lives in the organization's **Members** page, under **Integrations**; a project's Integrations page links there. Only members who can manage integrations (owners and admins by default) can connect or disconnect them. Disconnecting the team's Buildfyio connection unlinks the projects that used it; projects with their own Buildfyio token are not affected. Pressing **Cancel** on GitHub's screen brings you back with a “connection was cancelled” note and changes nothing.
+- **Connect with Buildfyio** — on the team's Buildfyio card, **Connect with Buildfyio** sends you to Buildfyio to sign in, pick the workspace and approve; you come back connected, and the card shows the account and **Connected with OAuth**. basefyio asks for the `read`, `env:read` and `env:write` permissions only (workspaces, projects, deployments and the environment variable sync; nothing that deploys). The access token is short-lived and basefyio renews it automatically; both tokens are stored encrypted and never shown. To end the connection, press **Disconnect Buildfyio** (basefyio also revokes it on Buildfyio) or revoke it in Buildfyio under **Settings → API tokens**; the card then shows **Reconnect needed**, as it does after 30 days without use. **Use an API token instead** keeps the pasted-token option (a token checked against Buildfyio, stored encrypted and never shown again); it is the only option on servers where Buildfyio sign-in is not set up.
+
+### Variables synced to Vercel and Buildfyio
+
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | The project's API base URL |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | The anon key |
+| `BASEFYIO_SERVICE_ROLE_KEY` | The service key — keep it server-side |
+| `DATABASE_URL`, `DIRECT_URL` | Pooled and direct database connection strings |
+| `PROJECT_ID` | The project id |
+
+Existing variables with the same name are updated; the response reports how many were created and updated. On Buildfyio each variable is written to the production, preview and development targets, and the service key and both database URLs are saved as secret variables.
+
+## REST API
+
+Routes are under `{{API_URL}}/api/projects/:projectId/integrations` and need a dashboard session.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| PUT | `/github` | Connect `{ owner, repo, branch?, token? \| useTeamToken, teamId? }` |
+| GET | `/github` | Connection status |
+| DELETE | `/github` | Disconnect |
+| GET | `/github/repos` | List the token's repositories (`?token=`) |
+| GET | `/github/commits` | Recent commits of the linked repository |
+| GET | `/github/branches` | Branches of the linked repository |
+| PUT | `/vercel` | Connect `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
+| GET | `/vercel` | Connection status |
+| DELETE | `/vercel` | Disconnect |
+| GET | `/vercel/projects` | List Vercel projects (`?token=&teamId=`) |
+| GET | `/vercel/deployments` | Recent deployments |
+| POST | `/vercel/sync-env` | Push the variables above to the linked Vercel project |
+| PUT | `/buildfyio` | Connect `{ orgId, projectId, token? }` (without `token` the project's stored token is used, else the team's Buildfyio connection) |
+| GET | `/buildfyio` | Connection status (never includes the token) |
+| DELETE | `/buildfyio` | Disconnect and delete the stored token |
+| GET | `/buildfyio/projects` | Workspaces and projects the token reaches (`?orgId=`; token in the `X-Buildfyio-Token` header, else the stored one, else the team connection) |
+| GET | `/buildfyio/deployments` | Recent deployments |
+| POST | `/buildfyio/sync-env` | Push the variables above to the linked Buildfyio project |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+```
+
+## Notes
+
+- Connecting needs a token with access to the repository or Vercel project, or a team connection that already has one.
+- Syncing writes your **service key** into Vercel or Buildfyio; only link a project you trust with it.
+- Integrations are managed from the dashboard session; they are not available with a project API key.

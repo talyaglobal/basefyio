@@ -1,5 +1,6 @@
 /**
- * The reference manual under docs/ against the controllers in the tree.
+ * The reference manual (docs/ and the public docs pages in apps/website/content/docs) against
+ * the controllers in the tree.
  *
  * (a) Every route a page names (`METHOD /api/...`) must exist — always a hard
  *     failure, so renaming or removing a documented route breaks CI until the
@@ -85,11 +86,27 @@ function controllerInventory(): Map<string, RouteEntry[]> {
   return byFile;
 }
 
+/** The public docs (docs.basefyio.com): MDX pages, one per file. */
+const PUBLIC_DOCS = 'apps/website/content/docs';
+
 function manualPages(): string[] {
   const pages = walk(path.join(ROOT, 'docs'), (f) => f.endsWith('.md')).map(rel);
+  pages.push(...walk(path.join(ROOT, PUBLIC_DOCS), (f) => f.endsWith('.mdx')).map(rel));
   for (const extra of ['README.md']) if (fs.existsSync(path.join(ROOT, extra))) pages.push(extra);
   return pages.filter((p) => !IGNORED_DOCS.has(p));
 }
+
+/**
+ * The text a page's routes are read from. Markdown as it is; an MDX page with its {{NAME}}
+ * placeholders (the API address, filled in when the page is rendered) dropped, so
+ * "GET {{API_URL}}/api/x" reads as "GET /api/x", and its escaped braces unescaped.
+ */
+export function pageText(file: string, source: string): string {
+  if (!file.endsWith('.mdx')) return source;
+  return source.replace(/\{\{\w+\}\}/g, '').replace(/\\([{}])/g, '$1');
+}
+
+const readPage = (page: string) => pageText(page, fs.readFileSync(path.join(ROOT, page), 'utf8'));
 
 /**
  * True when a declared route covers the documented one. Pages show concrete
@@ -125,12 +142,15 @@ describe('docs ↔ controllers', () => {
   it('finds the controllers and the manual', () => {
     expect(inventory.size).toBeGreaterThan(20);
     expect(pages.length).toBeGreaterThan(10);
+    // The public docs pages are part of the manual: a moved or renamed docs folder must not
+    // silently drop them from this check.
+    expect(pages.filter((p) => p.startsWith(`${PUBLIC_DOCS}/`)).length).toBeGreaterThanOrEqual(22);
   });
 
   it('every route a page names exists in a controller', () => {
     const stale: string[] = [];
     for (const page of pages) {
-      for (const route of undeclaredRoutes(fs.readFileSync(path.join(ROOT, page), 'utf8'), declared)) {
+      for (const route of undeclaredRoutes(readPage(page), declared)) {
         stale.push(`${page}: ${route}`);
       }
     }
@@ -146,7 +166,7 @@ describe('docs ↔ controllers', () => {
 
   it('mapped controller routes appear in the manual (strict with DOCS_STRICT=1)', () => {
     const documented = new Set(
-      pages.flatMap((p) => extractDocumentedRoutes(fs.readFileSync(path.join(ROOT, p), 'utf8'))).map(routeKey),
+      pages.flatMap((p) => extractDocumentedRoutes(readPage(p))).map(routeKey),
     );
     const undocumented: string[] = [];
     for (const entry of DOC_MAP) {
@@ -174,5 +194,10 @@ describe('docs ↔ controllers', () => {
     ]);
     expect(undeclaredRoutes('See `GET /api/rest/v1/todos`.', declared)).toEqual([]);
     expect(undeclaredRoutes('See `POST /api/sql/execute`.', declared)).toEqual([]);
+  });
+
+  it('reads routes out of an MDX page, placeholders and all', () => {
+    const mdx = 'Call `GET {{API_URL}}/api/no-such-module/endpoint` or\n\n```http\nPOST {{API_URL}}/api/sql/execute\n```\n';
+    expect(undeclaredRoutes(pageText('x.mdx', mdx), declared)).toEqual(['GET /api/no-such-module/endpoint']);
   });
 });

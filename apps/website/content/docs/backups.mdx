@@ -1,0 +1,73 @@
+---
+title: "Backups & PITR"
+heading: "Backups & point-in-time recovery"
+description: "Backups and point-in-time recovery: nightly base backups, continuous change archiving, and how to restore a project or rewind it to an exact moment."
+nav: "Backups & PITR"
+icon: "harddrive"
+keywords: ["backup","restore","point in time","pitr","recovery","wal","snapshot","undo"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio protects every project database in two layers: a nightly backup you can restore from, and point-in-time recovery (PITR) that rewinds the database to a moment of your choice, so an accidental `DELETE` at 14:32 can be undone by recovering to 14:31.
+
+> **Update 28 November 2026.** basefyio moved to new infrastructure. While we rebuild it on the new platform, restoring a project to an exact second from the dashboard is paused, and the Point-in-time recovery panel refuses new restores; until it is switched back on, a restore lands on the nearest nightly snapshot. Nightly backups of active projects keep running. If you need to recover data, write to [support@basefyio.com](mailto:support@basefyio.com) and we will help you right away. Self-hosted installations are not affected.
+
+## How it works
+
+- **Nightly backups** — taken automatically for every project; nothing to configure. The backup page of a project lists them with their health, including whether the newest one has been proven restorable.
+- **Base backups and change archive** — base backups run nightly and cover the whole database cluster, so they cannot be started per project. Changes are archived continuously between them.
+- **Retention** — nightly project backups and document-store backups are kept 14 days, counted from the time the backup was taken, and older copies are removed on schedule. The point-in-time recovery window is 7 days. The backup page shows when each backup was taken. The recovery window is shown in the dashboard with its start, the point exact recovery reaches back to, the latest recoverable moment and the retention in days.
+
+## Restore a backup
+
+Open the project and choose **Backup**, pick a backup and restore it. Restoring defaults to a **new project**, so the original stays untouched; overwriting the existing project asks you to type its name first.
+
+- **Privileges come back as they were.** Table and column grants, row-level security and policies are restored exactly; a table you kept closed to the API stays closed. Grants are mapped onto the restoring project's roles, and a grant to any role outside the project is skipped. Backups taken before 7 December 2026 have no grants in them: their tables get the project's default API grants, and the restore says so.
+- **Overwrite returns the project to the backup.** A copy of the current database is saved to Cloud Backups first (kept 24 hours). Then tables, views and sequences that are not in the backup are removed, and the backup is replayed.
+- **Restore as a new project** also brings the Data access settings and the realtime switches of the original project.
+- **Not included:** user passwords (users are recreated and sign in after a password reset), flows, webhooks and secrets.
+
+## Recover to a point in time
+
+1. Open **Backup** and find the *Point-in-time recovery* panel.
+2. Pick the date and time to recover to. The picker includes seconds and the confirmation shows your time zone. A time outside the recovery window is flagged before anything runs.
+3. Type `RESTORE` to confirm, then choose **Recover database**.
+4. The dialog follows the restore step by step: waiting for a slot, checking backups, downloading, replaying changes, extracting your database, writing it back. It usually takes several minutes. You can close the dialog; the restore keeps running and the panel shows its status, also after a reload.
+
+Restores run in the background, one at a time across the platform, so a restore never slows down other databases. One restore per project can be active at once, and a project can start up to three per hour. The final write into your database is all or nothing: if it fails, or the restore runs past its time limit, it is rolled back and your data stays as it was. A failed restore says why in the dialog and in the project activity log.
+
+### Over the API
+
+`POST /api/projects/{id}/pitr/restore` with `{ "targetTime": "2026-11-20T14:31:00Z" }` answers `202` with a job (`jobId`, `status`, `phase`, `message`). Poll `GET /api/projects/{id}/pitr/restore/{jobId}` until `status` is `succeeded` or `failed`; `GET /api/projects/{id}/pitr/status` returns the newest job. A second restore while one is active answers `409` with the active job id; more than three per hour answers `429`. Tokens need `backups:write` to start a restore and `backups:read` to read its status.
+
+Exact recovery reaches back to the start of the continuous archive. For an earlier time the database is restored to the nearest snapshot instead, and the panel says so. A new project has no base backup until the first nightly run, so recovery becomes available after that.
+
+## Off-site copies
+
+An off-site copy is a second copy of your backups in an S3-compatible bucket somewhere else, so losing the host does not lose the backups. It is a platform setting that stays off until the operator configures a bucket and an encryption key; the project's **Backup** page shows whether copies are enabled and encrypted, and an **Off-site** chip on every backup that has a copy.
+
+- **What is copied:** the nightly project archives, the cluster base backups and change-log segments, and document-store backups. Each is copied right after it is made, and a nightly reconcile at 05:00 UTC copies what was missed.
+- **Encryption:** copies are encrypted with AES-256-GCM before they leave the server. Nothing is uploaded unencrypted unless the operator explicitly allows it. Keep the key outside the server: without it the copies cannot be read.
+- **Retention:** copies are never deleted by basefyio; the bucket's lifecycle rule decides how long they stay.
+
+Self-hosting: set `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY` on the API. The full variable list, bucket examples and how to decrypt a copy are in [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md).
+
+## Restore verification
+
+A backup nobody has restored is a hope, so the platform restores one for you. Every Sunday at 05:00 UTC it picks the project that has gone longest without a check, restores its newest nightly archive into a throwaway database, compares the table row counts with the ones recorded when the backup was made, deletes the throwaway database and records the result. It rotates through projects, one per run, so a given project is checked every few weeks, not every week.
+
+- **PASSED** — no restore errors and every table and count matches.
+- **FAILED** — something did not match; the details list the missing tables, mismatched counts and the first errors, and the operator is alerted.
+- **SKIPPED** — no archive yet, the archive is above the size cap, or there was not enough disk space.
+
+The **Backup** page shows the latest result and the history. Choose **Verify now** to run the check for that project immediately (the API route is `POST /api/projects/{id}/backups/verify`, answered with `202`).
+
+## Self-hosting: Kubernetes restore driver
+
+On Docker Compose, point-in-time recovery uses base backups and archived change logs as described above; `scripts/enable-pitr.sh` turns it on. A second driver exists for installations that run the database on Kubernetes with CloudNativePG: it restores a single project to a chosen time without touching other projects and saves a rollback copy first. It is off by default and is enabled with `PITR_CLUSTER_MODE=on` on the API; new restores can also be refused with `PITR_RESTORE_ENABLED=false` (the API answers `503`). Details: [docs/ops/point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md).
+
+## Good practice
+
+- Export what matters to you as well: the project **Export** page produces a copy you hold yourself.
+- Try a risky migration on a [branch](/docs/branches) first.
+- Recovery rewinds the whole database. Anything written after the chosen moment is not in the result.

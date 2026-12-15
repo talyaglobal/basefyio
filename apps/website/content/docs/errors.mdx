@@ -1,0 +1,103 @@
+---
+title: "Errors and status codes"
+heading: "Errors and status codes"
+description: "The JSON every basefyio API error returns, what each status code means, and the exact messages for missing keys, wrong keys, missing permissions, row-level security and held projects, with the fix for each."
+nav: "Errors and status codes"
+icon: "shield"
+keywords: ["error", "401", "403", "404", "409", "413", "423", "429", "500", "503", "missing apikey", "invalid api key", "permission denied", "row-level security", "rls", "rate limit", "statusCode", "troubleshooting"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Every error the API returns is JSON of the same shape, so one handler in your app can read all of them. This page lists the shape, the status codes, and the messages you are most likely to meet, each with what causes it and what to change.
+
+## The error body
+
+```json
+{
+  "statusCode": 401,
+  "message": "Missing apikey",
+  "timestamp": "2026-10-20T12:00:00.000Z"
+}
+```
+
+- `message` is a string, or a list of strings when the request body failed validation (`"property foo should not exist"`, one entry per failing rule).
+- Some errors add a stable `code` next to the message (for example `invalid_json`, `payload_too_large`, `rate_limited`, `project_deactivated`). When it is there, branch on `code`, not on the English text.
+- Some add `details` with structured information, and a `429` or `503` that knows when to retry sends a `Retry-After` header.
+- Anything that is not a deliberate error is logged on the server and answered as `500` with the message `Internal server error` and nothing else: no stack trace, no database error.
+
+## Status codes
+
+| Status | Meaning |
+| --- | --- |
+| `400` | The request is malformed or a rule refused it: validation, a bad filter, a refused SQL pattern, a function that raised an error. |
+| `401` | No usable credential: the key or the access token is missing, unknown or expired. |
+| `403` | The credential is valid but not allowed here: wrong key type, wrong project, a missing token permission, or a database permission. |
+| `404` | The named thing does not exist for this caller (a project, a bucket, an object, a table). |
+| `409` | Conflict with existing data, such as a unique value that is already taken. |
+| `413` | The JSON body is larger than 10 MB (`code` `payload_too_large`). |
+| `423` | The project is deactivated (`code` `project_deactivated`). |
+| `429` | A rate limit (`code` `rate_limited`, with `Retry-After`). |
+| `500` | An unexpected failure on our side. |
+| `503` | A dependency is unavailable or the API is at its concurrency limit (`code` `overloaded`, with `Retry-After`). |
+
+A body sent as `Content-Type: application/json` that is not valid JSON is answered `400` with `"code": "invalid_json"` and the message `Request body is not valid JSON`, before any route runs. Every error response carries the CORS headers, so a browser sees the status and the body instead of a network error.
+
+## Missing apikey
+
+`401`. The request reached a project route without a project key. Send the key in the `apikey` header (the anon key from a browser or app, a server key from your server). The anon key may also be passed as `?apikey=` where a header cannot be set, for example in an `<img src>`.
+
+## Invalid API key
+
+`401`. The key was sent but no project has it: a typo, a key of a deleted project, or a key that was rotated. Copy the current keys from **Connect → API Keys** in the dashboard.
+
+## The service key must be sent in the apikey header, not the query string
+
+`401`. A server key was put in the URL. Server keys are accepted only in the `apikey` header, because addresses end up in logs, browser history and referrers. Move it to the header, and keep it on your server.
+
+## Invalid or expired access token
+
+`401`. The request carried the anon key and a Bearer token, but the token is not a valid, current token of this project's users: it expired, the user signed out of that session, or it belongs to another project. The API refuses it rather than treating the caller as anonymous. Refresh the session (the SDK does this on its own) or sign the user in again. A Bearer token equal to the project key itself is not an error: many clients copy the key into `Authorization`, and that is treated as the anon key.
+
+## This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.
+
+`403`. The route only accepts a server key. Call it from your backend with the service key or a secret key in the `apikey` header; never ship those keys to a browser or app.
+
+## This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.
+
+`403`. The route acts on behalf of a user, and the request had the anon key without a user token. Sign the user in and send their access token as `Authorization: Bearer <token>` next to the anon key, or call the route from your server with a server key.
+
+## This API key does not belong to the requested project
+
+`403`. The key is valid, but for another project than the one named in the path, body or query. Use the keys of the project you are calling; with several projects, check which environment variable each client reads.
+
+## API token is missing required scope(s)
+
+`403`. A personal API token (`bf_pat_…`) was used on a management route that needs a permission the token does not hold; the message names the missing ones. Create a token with those permissions (see [API Tokens](/docs/api-tokens)).
+
+## API tokens are not accepted on this route; it needs a dashboard session.
+
+`403`. Some account routes take only a signed-in dashboard session, never an API token. Do that step in the dashboard.
+
+## This API token is limited to another team.
+
+`403`. The token was created for one team and the request names a project or resource of another. Use a token of that team.
+
+## Permission denied by row-level security policy
+
+`403`. A write through the REST API was refused by a row-level security policy: the row you tried to insert or change does not pass the table's policies for your role. Check the policies of the table and which role the request ran as (`anon` with the anon key alone, `authenticated` with a user token). See [Security & RLS](/docs/security).
+
+A read blocked by a policy is not an error: it returns fewer rows, often none. If an anonymous read returns rows you did not expect, the table does not have row-level security turned on.
+
+## permission denied for table …: the role has no privilege for this operation (a grant is missing)
+
+`403`. The role the request ran as has no privilege on the table at all, before any policy is looked at. Grant the operation to the role (for example `GRANT SELECT ON posts TO anon`), or use a server key from your server.
+
+## This project is deactivated. A team member can activate it again from the dashboard.
+
+`423`, `code` `project_deactivated`. A team member deactivated the project, so keyed requests (REST, RPC, auth, storage, realtime) and public or signed storage URLs are held, and they do not wake it. A team member activates it again from the dashboard.
+
+## Related pages
+
+- [API Reference](/docs/api): headers, keys and every route.
+- [Security & RLS](/docs/security): keys, roles and policies.
+- [Pricing & Limits](/docs/pricing-and-limits): what happens at each plan limit.

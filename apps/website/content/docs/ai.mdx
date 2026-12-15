@@ -1,0 +1,107 @@
+---
+title: "AI / Embeddings"
+heading: "AI / Embeddings"
+description: "basefyio AI: store text as vectors in your project's own database (pgvector), search it semantically, and run retrieval over documents in your storage buckets — via the dashboard or REST API."
+nav: "AI / Embeddings"
+icon: "bot"
+keywords: ["embeddings","vector","pgvector","semantic search","rag","retrieval","openai","ollama","cohere","openrouter","gemini","voyage","mistral","namespace"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Store text as **vectors** in your project's own database (pgvector) and search it by meaning instead of keywords. Vectors are produced by an **embedding provider** — OpenAI by default, or OpenRouter, Google Gemini, Voyage AI, Mistral AI, Cohere or Ollama (self-hosted) — chosen for the platform and overridable per project. On top of that, **retrieval** indexes files that already live in your storage buckets so an application can search and cite them.
+
+Keeping document data in the Data Engine (MongoDB) instead of tables? Store vector embeddings alongside each record there — vectors you compute, or vectors the platform computes from the record's text — and search an entity by similarity or by a text query: see [Data Engine vectors](/docs/data-engine#vectors). The routes on this page are for relational projects, where the platform embeds your text and stores it with pgvector.
+
+## In the dashboard
+
+Open your project and choose **AI / Embeddings**.
+
+- **Vector Search (pgvector)** — enable it to create the pgvector extension and the embedding tables in your project database. Disabling keeps the tables.
+- **Embedding provider** — pick the provider and model for this project. Switching model can re-embed your existing vectors.
+- **API key** — use a per-project key for the selected provider instead of the platform's.
+- **Where your data goes** — the provider, model, country the text is sent to and the provider's retention statement. Your application can show the same information to its own users.
+- **API Reference** — endpoints, your keys and a quick start, ready to copy.
+
+### The basefyio AI assistant
+
+The assistant panel in the dashboard (ask, plan and agent modes) is included in the **Pro plan and above** and in the grandfathered Legacy plan. In agent mode, read-only queries run on their own inside a read-only transaction; every statement that changes data or schema is shown to you first and runs only when you approve it, in order, stopping at the first error. The answer is written from the real results, and failed statements are reported as failed. On the Free plan, requests answer `403` with `code: "AI_PLAN_REQUIRED"` and an upgrade message, and the panel says so as soon as it opens: the message box is switched off and an upgrade link is shown, so nothing is sent that cannot be answered. Any refusal or error is shown in the conversation. The panel reads this from `GET /api/ai/availability?projectId=<id>`, which answers `{ available, code?, message? }`. The plan that counts is the team of the project you have open, otherwise your active team. Embeddings and retrieval over your own documents are not part of this limit.
+
+**Your own key.** In *Project settings → AI assistant provider* you can save an OpenAI, Google Gemini or Anthropic Claude key (and optionally a model). The key is checked with a one-token request before it is saved, stored encrypted and never shown again (only its last four characters). With a key saved, that project's assistant uses your provider and your bill on every plan, and the Pro requirement does not apply. Remove the key and the assistant goes back to the platform's model. The key is changed through `PUT /api/projects/:projectId/ai-config` (`{ provider, apiKey, model? }`), read with `GET` and removed with `DELETE`; it needs the credentials permission on the project's team. `POST /api/projects/:projectId/ai-config/test` checks a key (the one in the request, or the saved one) without saving it and answers with the provider's reason when it fails. If a saved key can no longer be read, the assistant says so and asks you to save it again; it never switches to the platform's key on its own, and provider error messages are shown with any key text removed. The key applies to the assistant only, not to embeddings.
+
+### Plans and the daily limit
+
+- **Your own provider key: unlimited on every plan.** A project with its own key (or its own endpoint) is never gated or limited; its provider bills it directly.
+- **The platform's key: Pro plan and above** (Business and Enterprise teams included). Below it, requests answer `403` with `EMBEDDING_PLAN_REQUIRED` and nothing is sent to the provider.
+- **1,000,000 tokens per project per day** on the platform's key (UTC day). Above it, requests answer `429` with `EMBEDDING_DAILY_LIMIT` and the body says how much is left (`remaining`) and when it resets (`resetsAt`).
+- This covers store, batch, search and re-embed here and the vectors the Data Engine computes for you. `GET /embeddings/status` reports `platformKeyAllowed` and `dailyTokens` (`limit`, `used`, `resetsAt`).
+
+## Store and search text
+
+Public routes live under `{{API_URL}}/api/rest/v1/embeddings` and take your key in the `apikey` header. Writes need the **service key**; search needs the anon key together with a signed-in user's token (or the service key).
+
+```bash
+API={{API_URL}}/api/rest/v1
+
+# Store one text (embedded once per content + namespace)
+curl -s -X POST $API/embeddings \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"content":"To reset your password, open Settings > Security.","namespace":"docs","metadata":{"source":"faq"}}'
+
+# Search by meaning
+curl -s -X POST $API/embeddings/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"query":"how do I reset my password","namespace":"docs","limit":10,"threshold":0.5}'
+# [{ id, namespace, content, metadata, distance, score }]
+```
+
+| Method | Path | Key | Description |
+| --- | --- | --- | --- |
+| POST | `/embeddings` | service | Embed and store one text `{ content, namespace?, metadata? }` |
+| POST | `/embeddings/batch` | service | Embed and store many `{ items: [...] }` |
+| POST | `/embeddings/search` | anon + user | Semantic search `{ query, namespace?, threshold?, limit?, filter? }` |
+| DELETE | `/embeddings` | service | Delete by `{ ids }` |
+| DELETE | `/embeddings/namespace` | service | Delete a whole `{ namespace }` |
+| GET | `/embeddings/status` | anon | Whether pgvector is enabled and how many vectors exist |
+| GET | `/embeddings/disclosure` | anon | Provider, model, vector width, country, retention |
+
+`threshold` is the maximum cosine distance, 0 to 2 (default 0.5), `limit` defaults to 10 and is capped at 100, and `filter` is an object of up to 10 `metadata` keys that a result must all have with equal values. Storing the same text in the same namespace again returns the existing record.
+
+## Retrieval over your documents
+
+Register files that are already in a storage bucket; they are chunked and embedded in the background, and you search the whole corpus. Because the vector store has no row-level policy, these routes need the **service key** or a dashboard session, and indexing and searching are metered against the embedding budget.
+
+```bash
+API={{API_URL}}/api
+
+# Register a storage object (it must already exist in the bucket)
+curl -s -X POST $API/projects/$PROJECT_ID/rag/documents \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"bucketName":"handbooks","objectKey":"hr/leave-policy.pdf","title":"Leave policy"}'
+
+# Search — each hit names its source so you can cite it
+curl -s "$API/projects/$PROJECT_ID/rag/search?q=how+many+days+of+leave&limit=5" \
+  -H "apikey: $SERVICE_KEY"
+# [{ documentId, chunkIndex, title, text, score, distance, bucketName, objectKey }]
+```
+
+Routes under `{{API_URL}}/api/projects/:projectId/rag`:
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/documents` | Register a storage object `{ bucketName, objectKey, title?, granularity?, chunkSize?, chunkOverlap? }` and queue indexing |
+| GET | `/documents` | List documents (`status`, `limit` 1–100, `offset`) |
+| GET | `/index/status` | Document counts per status |
+| POST | `/index/reindex` | Re-index one document or the whole project |
+| POST | `/index/reindex-incomplete` | Queue every document that is not `INDEXED` |
+| GET | `/search` | `?q=&limit=&threshold=` — `limit` 1–25 (default 8), `threshold` default 0.45 |
+| GET | `/usage` | Embedding tokens spent on this project's corpus |
+
+A document moves `PENDING → PROCESSING → INDEXED`, or `FAILED`; if its source object changes it becomes `STALE` until re-indexed.
+
+## Notes & limits
+
+- Vectors are stored at a fixed width of 1536 dimensions. A model with narrower vectors is zero-padded (cosine distance is unchanged); a wider model is refused.
+- Switching a project to a different model re-embeds its existing vectors, up to a platform-set row limit.
+- A `400` with `No OpenAI API key available` means neither the platform nor the project has a key for the selected provider.
+- An anon key on a write returns `403`; deleting a namespace requires the service key.
+- On the platform's key: `403 EMBEDDING_PLAN_REQUIRED` below the Pro plan, `429 EMBEDDING_DAILY_LIMIT` above 1,000,000 tokens per project per day. Your own key is never limited.

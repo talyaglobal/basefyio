@@ -12,7 +12,7 @@ const { readFileSync } = (await import(/* @vite-ignore */ 'node:' + 'fs')) as {
  * their endpoints must stay on the published pages, not only in docs/reference.
  */
 const page = (p: string) =>
-  readFileSync(new URL(`../../../../apps/website/src/app/docs/${p}/page.tsx`, import.meta.url), 'utf8');
+  readFileSync(new URL(`../../../../apps/website/content/docs/${p}.mdx`, import.meta.url), 'utf8');
 
 const METHODS = ['signInAnonymously', 'upgradeAnonymous', 'isAnonymous', 'signOut', 'enrollMfa', 'verifyMfaEnrollment', 'verifyMfa'];
 const ENDPOINTS = [

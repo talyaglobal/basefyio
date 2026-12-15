@@ -10,6 +10,9 @@
 export const STRICT_PATHS = [
   'apps/website/src/ui/**',
   'apps/website/src/app/design/**',
+  'apps/website/src/app/docs/**',
+  'apps/website/src/components/docs/**',
+  'apps/website/content/docs/**',
   'packages/ui/**',
 ];
 

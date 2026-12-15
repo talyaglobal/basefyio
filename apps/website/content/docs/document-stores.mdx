@@ -1,0 +1,59 @@
+---
+title: "Collections vs Entities"
+heading: "Collections vs Entities"
+description: "basefyio has two document stores: NoSQL collections in your project's database and Data Engine entities. What each one is, how they differ, and which one to pick."
+nav: "Collections vs Entities"
+icon: "database"
+keywords: ["nosql collection","entity","data engine","documents","jsonb","compare","which one","difference"]
+appliesTo: "Hosted and self-hosted"
+---
+
+A basefyio project can store JSON documents in two places. They are separate systems with separate APIs, and they do not share data: a document written to one is never visible in the other.
+
+- **NoSQL collections** are JSONB tables in your project's own database (schema `nosql`). The dashboard's *New → NoSQL Collection* creates one.
+- **Data Engine entities** live in the platform's document store and carry a declared field list. The dashboard's *New → Entity* creates one. See [Data Engine](/docs/data-engine).
+
+## Which one should I use?
+
+- **Pick a collection** when a browser or mobile app reads and writes the documents directly with the anon key, protected by row-level security policies, or when you want the documents in realtime, in database backups and branches, or next to your SQL tables.
+- **Pick an entity** for server-side records that need a schema checked on every write, versions with `If-Match`, soft delete and restore, or vector search next to the record. Entities need the service key, so call them from your backend, never from a browser.
+
+## Side by side
+
+|  | NoSQL collection | Data Engine entity |
+| --- | --- | --- |
+| Where it is stored | A JSONB table in your project's database | The platform document store |
+| Public API | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| Create / drop | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| Keys | Anon key (with policies), user token, service key | Service key or dashboard session only |
+| Access control | Row-level security policies per role | Project-level: whoever holds the service key |
+| Schema | Schema-free | Declared fields, validated on every write |
+| Document id | UUID in `id`; your fields under `data` | `_id`; your fields at the top level next to the `_` envelope |
+| Versions | No | `_version`, `ETag`, `If-Match` (409 on a stale write) |
+| Delete | Permanent | Soft delete with restore; `?purge=true` for permanent |
+| Filters | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| Projection | `project={"title":1}` | `fields=title,address.city` |
+| Count | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| Bulk write | `POST` an array of documents | `POST …/data/:entity/bulk` (1 to 500), `POST …/bulk-delete` |
+| Page size | Default 50, at most 1000 | At most 1000; `cursor` or `offset` |
+| Realtime | Yes, `collection:<name>` | No (outbox events only) |
+| Vector search | No | Yes (MongoDB store) |
+| Backups | With the project database (see [Backups & PITR](/docs/backups)) | Nightly document-store backup, kept 14 days, restore on request |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## Common mistakes
+
+- Calling the Data Engine API with a collection's name answers `404 Entity "…" is not registered`: a collection is not an entity. Use `/api/rest/v1/collections` for it.
+- Calling the Data Engine API with the anon key answers `403` on every route except `data-engine/health`. Entities are for your backend.
+- `PATCH` on an entity merges top-level fields only: sending `{ "address": { "city": "Izmir" } }` replaces the whole `address` object.
+- A collection created from release 5.4.6 on refuses document keys that contain a dot or start with `$` (`{ "a.b": 1 }`, `{ "$x": 1 }`), at any depth, with `400 invalid_document_key`: filters, sort and indexes read such a key as a path or an operator and could never reach it. Collections created before keep accepting them.
+
+## Moving documents from one to the other
+
+There is no built-in move between the two stores. To move documents, read them page by page from the source (`limit` up to 1000) and write them to the target: a collection takes an array in one `POST`, an entity takes up to 500 documents per `POST …/data/:entity/bulk`. Create the entity's fields first so every document is validated on the way in.
+
+## Reference
+
+- [Data Engine](/docs/data-engine): entities, records, vectors, queries.
+- [Collections API reference](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md): every collection route, filter operator and error.
+- [Security & RLS](/docs/security): writing policies for collections.

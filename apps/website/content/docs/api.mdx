@@ -1,0 +1,385 @@
+---
+title: "API Reference"
+heading: "API Reference"
+description: "basefyio REST API: authentication headers, auto-generated queries, storage, and project-scoped endpoints."
+nav: "API Reference"
+icon: "server"
+keywords: ["rest","endpoints","http","rpc","query"]
+appliesTo: "Hosted and self-hosted"
+---
+
+The basefyio REST API is available at `{{API_URL}}/api`. All project-scoped endpoints require either a JWT token or an API key passed via the `apikey` header.
+
+## Authentication Headers
+
+| Header | Description |
+| --- | --- |
+| `Authorization: Bearer <jwt>` | Platform JWT from login/signup |
+| `apikey: <anon-key \| service-key \| secret-key>` | Project API key for SDK/public endpoints |
+
+The anon key is public. Server keys have full access and belong on your server only: the service key (`bf_service_…`) and any number of secret keys (`bf_secret_…`), which you create, name and revoke under **Connect → API Keys**. A secret key is shown once, when it is created; the service key can be revealed there until an application first uses it, and rotated at any time. The anon key can be rotated there too; apps that ship it then need the new one. Server keys are accepted only in the `apikey` header, never in a query string.
+
+## Public REST API (Auto-generated)
+
+These endpoints use the API key and follow an auto-generated query interface. Base path: `/api/rest/v1`.
+
+### Select rows
+
+```http
+GET /api/rest/v1/:table?select=*&id=eq.1
+
+Headers:
+  apikey: <anon-key>
+
+Query params:
+  select    — columns to return (default: *)
+  <column>  — filter value: eq.<v>, neq.<v>, gt.<v>, gte.<v>, lt.<v>, lte.<v>, like.<pattern>, ilike.<pattern>, is.null|true|false, in.(a,b,c)
+  order     — column.asc or column.desc, optionally .nullsfirst / .nullslast (comma-separated)
+  limit     — max rows
+  offset    — skip rows
+```
+
+**Where NULLs sort.** Without `.nullsfirst` or `.nullslast`, a basefyio-js or basefyio-python request puts NULLs first in ascending order and last in descending order. A PostgREST-style request (supabase-js, postgrest-js) follows PostgreSQL: NULLs last when ascending, first when descending. Add `.nullsfirst` or `.nullslast` to get the same order from both, for example `order=price.desc.nullslast`. In basefyio-js, pass `{ nullsFirst: true }` or `{ nullsFirst: false }` to `order()`.
+
+### Response format
+
+The same URL answers in one of two formats. The default (basefyio-js, basefyio-python, plain `fetch`) is `{ "data": [...], "count": N }` for reads and `{ "count": N }` for writes. PostgREST clients get bare arrays, `Content-Range`, `Prefer` hints and PostgREST errors; supabase-js and postgrest-js are recognised by their `X-Client-Info` and `Accept-Profile` headers. When a fetch wrapper drops those headers, name the format yourself:
+
+```text
+# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest
+```
+
+Every response carries `X-Basefyio-Dialect: postgrest` or `platform` so you can see which format answered. A column named `compat` still filters as usual (`?compat=eq.1`).
+
+### Insert rows
+
+```http
+POST /api/rest/v1/:table
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "value", "column2": 123 }
+  — or array for bulk insert —
+Body: [{ "column1": "a" }, { "column1": "b" }]
+```
+
+### Upsert rows
+
+```http
+POST /api/rest/v1/:table?on_conflict=column   # default: the primary key
+Headers:
+  apikey: <service-key>
+  Prefer: resolution=merge-duplicates          # or resolution=ignore-duplicates
+
+Body: { "id": 7, "done": true }
+```
+
+`Prefer: return=minimal` answers with no body (201 for an insert, 204 for an update or delete).`limit` is capped at 1000, and a value that is not a whole number is a 400.
+
+### Update rows
+
+```http
+PATCH /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "new-value" }
+```
+
+### Delete rows
+
+```http
+DELETE /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Prefer: return=representation   # optional
+```
+
+### Call a database function (rpc)
+
+```http
+POST /api/rest/v1/rpc/:function
+Headers:
+  apikey: <anon-or-service-key>
+  Authorization: Bearer <user-access-token>   # for a signed-in user
+  Content-Type: application/json
+
+Body: { "product_id": 42, "qty": 2 }   # the function's argument names
+
+200 → the function's rows, as an array
+```
+
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` calls a read-only function with its arguments in the query string; it runs in a read-only transaction, and a function that writes answers 405. A missing function or a missing required argument answers 400; a `SECURITY DEFINER` function called with only the anon key answers 403.
+
+### Native mode and PostgREST-compatible mode
+
+The REST API answers in one of two formats. Requests from supabase-js and postgrest-js (they send `X-Client-Info`, `Accept-Profile` or a `vnd.pgrst` media type) get the PostgREST-compatible format; every other caller, including basefyio-js, gets the native format. Add `X-Basefyio-Compat: postgrest` to a raw HTTP request to opt in to the compatible format. Filters, ordering, paging and embeds work the same in both. An embed can name the table (`author:users(name)`), the foreign-key column (`author:author_id(name)`) or the constraint, and `comments(count)` returns `[{ "count": n }]` instead of the rows.
+
+- List body: native `{ "data": [...], "count": n }`; compatible: a bare array.
+- Row count: native returns it in the body and sends no `Content-Range`; compatible sends `Content-Range: 0-9/n` with `Prefer: count=exact` and answers 206 for a partial page.
+- `rpc` returning a scalar: native an array of rows (`[{ "add": 5 }]`); compatible the bare value (`5`).
+- Unknown table: native 400 with code `PGRST205`; compatible 404 `PGRST205`.
+- Unknown function in `rpc`: 404 with code `PGRST202` in both.
+- Errors: native `{ statusCode, message, code?, timestamp }`; compatible `{ code, message, details, hint }`.
+
+### Schemas other than public
+
+The REST API serves the `public` schema by default. A project owner or admin can expose more schemas with `PATCH /api/projects/:id/rest-schemas` and `{ "exposedSchemas": ["r6s"] }` (dashboard session only). A PostgREST or supabase-js client then picks one per request: `Accept-Profile` for reads, `Content-Profile` for writes and rpc.
+
+```http
+GET /api/rest/v1/items?select=*
+Headers:
+  apikey: <anon-key>
+  Accept-Profile: r6s
+
+// supabase-js
+const { data } = await supabase.schema('r6s').from('items').select('*')
+```
+
+No header means `public`. A schema that is not exposed answers 406 `PGRST106` listing the ones that are. Exposing a schema grants nothing: give the API roles `USAGE` on it and privileges on its tables yourself, and row-level security applies as in `public`. System schemas (`pg_*`, `information_schema`, `auth`, `storage`, `extensions`, …) cannot be exposed. Realtime events are sent for `public` tables only.
+
+**Value formats.** By default `numeric` comes back as a string and `date` / `timestamp` / `timestamptz` as ISO strings in UTC. Turn on **Settings → REST value formats** (or `PATCH /api/projects/:id/rest-value-formats` with `{ "postgrestTypes": true }`) to get PostgREST's formats: `numeric` as a JSON number, `"2026-12-13"` for a date and `"2026-12-13T10:00:00+00:00"` for a timestamptz. It is off by default, so existing apps see no change.
+
+## SDK Auth Endpoints
+
+Project user authentication. Base path: `/api/rest/v1/auth`. Requires `apikey` header.
+
+### Sign Up
+
+```http
+POST /api/rest/v1/auth/signup
+Body: {
+  "email": "user@example.com",
+  "password": "secret123",
+  "firstName": "John",   // optional
+  "lastName": "Doe"      // optional
+}
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Sign In
+
+```http
+POST /api/rest/v1/auth/signin
+Body: { "email": "user@example.com", "password": "secret123" }
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Verify Email
+
+```http
+POST /api/rest/v1/auth/verify-email
+Body: { "otp": "123456" }
+```
+
+### Forgot Password
+
+```http
+POST /api/rest/v1/auth/forgot-password
+Body: { "email": "user@example.com" }
+```
+
+### Reset Password
+
+```http
+POST /api/rest/v1/auth/reset-password
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.
+```
+
+### Magic Link
+
+```http
+POST /api/rest/v1/auth/magic-link
+Body: { "email": "user@example.com" }
+
+POST /api/rest/v1/auth/magic-link/verify
+Body: { "otp": "123456" }
+```
+
+### OAuth
+
+```http
+GET /api/rest/v1/auth/signin/:provider?redirect_to=https://myapp.com/callback
+  — provider: google, github
+  — Returns: { url } — redirect user to this URL
+
+GET /api/rest/v1/auth/callback/:projectId/:provider
+  — auth service redirects here after OAuth
+  — Redirects to your app with tokens in URL hash
+```
+
+### Refresh Token
+
+```http
+POST /api/rest/v1/auth/refresh
+Body: { "refreshToken": "..." }
+
+Response: { accessToken, refreshToken, expiresIn }
+```
+
+### Get Current User
+
+```http
+GET /api/rest/v1/auth/me
+Headers:
+  Authorization: Bearer <access-token>
+
+Response: { id, email, username, emailVerified, ... }
+```
+
+### Sign Out
+
+```http
+POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204
+```
+
+### Anonymous Users
+
+```http
+POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false
+```
+
+The tokens of an anonymous user carry the claim `is_anonymous`; read it in a policy with `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)`.
+
+### Second Factor (MFA)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/mfa/challenge` | Finish a sign-in that returned `mfaRequired`: `{ challengeId, code }` or `{ challengeId, recoveryCode }` |
+| GET | `/api/rest/v1/auth/mfa` | The user's second-factor status |
+| POST | `/api/rest/v1/auth/mfa/enroll` | Start enrolling an authenticator app (returns `otpauthUrl`) |
+| POST | `/api/rest/v1/auth/mfa/verify-enrollment` | Confirm the first code; returns recovery codes |
+| POST | `/api/rest/v1/auth/mfa/disable` | Turn the factor off (needs a code) |
+| POST | `/api/rest/v1/auth/mfa/recovery-codes` | Replace the recovery codes |
+
+### Other Auth Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/change-email` | Request email change |
+| POST | `/api/rest/v1/auth/change-email/verify` | Confirm email change |
+| POST | `/api/rest/v1/auth/reauth` | Request re-authentication |
+| POST | `/api/rest/v1/auth/reauth/verify` | Verify re-auth OTP |
+| POST | `/api/rest/v1/auth/invite` | Invite user (service key only) |
+
+## Project Management
+
+Requires platform JWT. Base path: `/api/projects`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/projects` | Create project (201 when ready; with `?async=1` or `"async": true`, 202 while it is set up) |
+| GET | `/projects?teamId=...` | List projects |
+| GET | `/projects/:id` | Get project details (never the database password or service key) |
+| GET | `/projects/:id/provisioning` | Setup status and steps of an async create |
+| POST | `/projects/:id/provisioning/retry` | Set up a `FAILED` project again |
+| POST | `/projects/:id/secrets/reveal` | Reveal the connection credentials (dashboard session; owners, admins, database password permission; logged) |
+| DELETE | `/projects/:id` | Delete project |
+
+### Async create
+
+Without the flag, `POST /api/projects` answers when the project is ready, as it always has. With `?async=1` (or `"async": true` in the body) the name, permission, plan limit and identity service are checked first, the project is saved with `status: "PROVISIONING"` and the call answers `202` with the project id and a `provisioning` object (`steps`: database, authentication, API; each `pending`, `running`,`done` or `failed`). Poll `GET /api/projects/:id/provisioning` every few seconds until `status` is `ACTIVE`, or `FAILED` with an `error`. A failed setup removes everything created for it; retry it or delete the project. A setup still running after 10 minutes is marked `FAILED`. A `PROVISIONING` project counts toward the plan's project limit, a`FAILED` one does not. While a project is being set up its other routes answer `409`(`PROJECT_PROVISIONING` or `PROJECT_PROVISIONING_FAILED`). Dedicated compute sizes are always created synchronously, so accept both `201` and `202`.
+
+## Table Management
+
+Requires JWT or API key.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/projects/:id/tables` | List tables |
+| POST | `/projects/:id/tables` | Create table |
+| PATCH | `/projects/:id/tables/:name` | Rename table |
+| DELETE | `/projects/:id/tables/:name` | Drop table |
+| GET | `/projects/:id/tables/:name/columns` | List columns |
+| POST | `/projects/:id/tables/:name/columns` | Add column |
+| PUT | `/projects/:id/tables/:name/columns/:col` | Edit column |
+| DELETE | `/projects/:id/tables/:name/columns/:col` | Delete column |
+| GET | `/projects/:id/tables/:name/rows` | Get rows |
+| POST | `/projects/:id/tables/:name/rows` | Insert row |
+| PUT | `/projects/:id/tables/:name/rows` | Update row (body includes `pkWhere` + `data`) |
+| DELETE | `/projects/:id/tables/:name/rows` | Delete row |
+| GET | `/projects/:id/tables/:name/foreign-keys` | List FK |
+| POST | `/projects/:id/tables/:name/foreign-keys` | Add FK |
+| DELETE | `/projects/:id/tables/:name/foreign-keys/:fk` | Delete FK |
+
+## Storage
+
+S3-compatible file storage. Requires JWT or API key.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/projects/:id/storage/buckets` | List buckets |
+| POST | `/projects/:id/storage/buckets` | Create bucket |
+| DELETE | `/projects/:id/storage/buckets/:name` | Delete bucket |
+| PATCH | `/projects/:id/storage/buckets/:name` | Toggle public |
+| GET | `/projects/:id/storage/buckets/:name/objects?prefix=` | List objects |
+| POST | `/projects/:id/storage/buckets/:name/objects?path=` | Upload (multipart) |
+| GET | `/projects/:id/storage/buckets/:name/objects/download?path=` | Download object |
+| GET | `/projects/:id/storage/buckets/:name/objects/url?path=` | Signed URL |
+| DELETE | `/projects/:id/storage/buckets/:name/objects` | Delete objects |
+
+## SQL Execution
+
+```http
+POST /api/sql/execute
+Headers:
+  Authorization: Bearer <jwt>
+Body: {
+  "projectId": "...",
+  "query": "SELECT * FROM users LIMIT 10"
+}
+
+Response: { columns: [...], rows: [...], rowCount, duration }
+```
+
+### When a statement is refused
+
+The SQL guard checks the whole script before anything runs, and answers `400` with a message that names the refused pattern. Nothing from the script is executed. Common cases and the way forward:
+
+| Refused | Do instead |
+| --- | --- |
+| `CREATE EXTENSION` | Turn the extension on under **Database → Extensions** and remove the line. |
+| `GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES` | **Settings → Data access** grants new tables to `anon` and `authenticated`. For your own grants, run the migration over the direct database connection, where it runs as the project owner. |
+| `SET ROLE service_role` | Use `SET LOCAL ROLE service_role;` as the first statement of the same run. It ends with the run and bypasses row-level security, so it can seed tables that force it. |
+| `COPY` | Use the table editor's CSV import, or `\copy` from psql over the direct connection. |
+| `CREATE TABLE`, `CREATE POLICY`, `CREATE VIEW` and other schema statements | Allowed for the dashboard owner and the service key, refused for a request that uses only the anon key. |
+
+A script runs as one transaction: if any statement fails, none of it is kept. Send `"separateStatements": true` (the SQL editor's *Run statements separately* switch) to run each statement on its own; a failing statement is reported and the next one still runs. A statement is stopped after 30 seconds. Full list: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## Errors to handle
+
+| Status | Meaning | What to do |
+| --- | --- | --- |
+| `400` | Validation, a refused SQL statement, or a Postgres error in your SQL (the message is the database's). | Fix the request. |
+| `401` / `403` | Missing or wrong key or token, or a key that is not allowed to do this. | Check the key and the user's token. |
+| `413` / `415` | A storage upload is over the bucket's size limit, or its type is not allowed. | See [Storage](/docs/storage). |
+| `423` | The project is **deactivated** (`code: "project_deactivated"`). REST, RPC, auth, realtime and public storage URLs all refuse, and open realtime streams are closed. Requests do not wake it. | A team member reactivates it from the dashboard; the dashboard keeps working meanwhile. |
+| `429` | The project used its plan's request rate (`rate_limited`). | Retry after `Retry-After` seconds, with jitter. |
+| `503` | The API is at its concurrency limit or restarting (`overloaded`). | Retry idempotent requests after `Retry-After`. |
