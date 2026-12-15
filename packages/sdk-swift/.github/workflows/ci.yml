@@ -1,0 +1,41 @@
+# Why this file sits in a package directory: GitHub reads workflows only at the root of a repository.
+# In the monorepo (github.com/talyaglobal/basefyio) this file is inert. packages/sdk-swift is published
+# to the mirror github.com/talyaglobal/basefyio-swift as a pure subtree split, so after the split this
+# file is .github/workflows/ci.yml of the mirror and becomes its own CI. The mirror is never edited
+# directly: change this file here. A release tag on the mirror is only created after this workflow
+# has passed for the tagged commit (scripts/ops/sync-swift-mirror.sh --tag checks that).
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    name: macOS (current toolchain)
+    # macOS is the platform the package ships for: this job runs the suite against Apple's Foundation and
+    # URLSession. macos-latest, not a pinned image: GitHub retires macOS images about once a year and a
+    # retired label cancels the job before it starts.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Tests
+        run: swift test
+
+  linux:
+    name: Linux (Swift 6.1)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build
+      - name: Tests
+        run: swift test

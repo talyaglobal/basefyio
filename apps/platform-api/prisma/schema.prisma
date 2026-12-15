@@ -2790,3 +2790,84 @@ model StorageBucketOwner {
   @@index([projectId])
   @@map("storage_bucket_owners")
 }
+
+/// A customer-authored function of a project (Functions, Stage 1: control plane only).
+/// Off unless every gate is open: EDGE_FUNCTIONS_ENABLED, the runtime flag
+/// features.edge_functions, Project.modules.edge_functions === true and a plan that
+/// grants edge_functions. No foreign key to project, like Flow: a project's rows are
+/// removed with the project by the service, not by a cascade on the project table.
+model EdgeFunction {
+  id              String    @id @default(uuid())
+  projectId       String    @map("project_id")
+  /// URL name: /functions/v1/<slug>. Lower case, digits, '-' and '_'.
+  slug            String
+  name            String
+  /// "key" (a project key), "user" (anon key + a verified user JWT) or "public" (no key).
+  authMode        String    @default("key") @map("auth_mode")
+  enabled         Boolean   @default(true)
+  /// The version that serves calls; null until a READY version is activated.
+  activeVersionId String?   @map("active_version_id")
+  /// Per-function overrides of the plan limits (timeout, memory); null = the plan's.
+  limits          Json?
+  createdBy       String?   @map("created_by")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  /// Soft delete; creating the same slug again restores the row.
+  deletedAt       DateTime? @map("deleted_at")
+
+  versions EdgeFunctionVersion[]
+
+  @@unique([projectId, slug])
+  @@index([projectId])
+  @@map("edge_functions")
+}
+
+/// One immutable upload of a function: the source archive and, once built, its bundle.
+model EdgeFunctionVersion {
+  id           String    @id @default(uuid())
+  functionId   String    @map("function_id")
+  projectId    String    @map("project_id")
+  /// 1, 2, 3 ... per function.
+  number       Int
+  /// Object key of the source tar.gz in bf-platform-functions.
+  sourceKey    String    @map("source_key")
+  sourceSha256 String    @map("source_sha256")
+  sourceSize   Int       @map("source_size")
+  fileCount    Int       @map("file_count")
+  unpackedSize Int       @map("unpacked_size")
+  entrypoint   String    @default("index.ts")
+  /// Object key and sha256 of the built ESM bundle; null until a build succeeds.
+  bundleKey    String?   @map("bundle_key")
+  bundleSha256 String?   @map("bundle_sha256")
+  /// PENDING, BUILDING, READY or FAILED.
+  status       String    @default("PENDING")
+  buildLog     String?   @map("build_log")
+  createdBy    String?   @map("created_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  builtAt      DateTime? @map("built_at")
+
+  function EdgeFunction @relation(fields: [functionId], references: [id], onDelete: Cascade)
+
+  @@unique([functionId, number])
+  @@index([projectId])
+  @@map("edge_function_versions")
+}
+
+/// A secret a project's functions read from their environment. The value is always
+/// encrypted (a server without DB_CRED_ENC_KEY refuses the write) and is never
+/// returned by any route; `digest` is a keyed hash that shows whether it changed.
+model ProjectFunctionSecret {
+  id        String   @id @default(uuid())
+  projectId String   @map("project_id")
+  name      String
+  valueEnc  String   @map("value_enc")
+  digest    String
+  createdBy String?  @map("created_by")
+  updatedBy String?  @map("updated_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@map("project_function_secrets")
+}

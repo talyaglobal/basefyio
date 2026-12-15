@@ -28,6 +28,12 @@ export const FEATURE_FLAGS = {
    * means the shipped panel, unchanged; the streaming route answers 404.
    */
   ai_panel_v2: false,
+  /**
+   * Functions kill switch (one of four gates, see modules/edge-functions). Off answers 404 on every
+   * functions route within the 30 s cache, without a deploy. Only the global value counts: the
+   * per-user preview list does not open it.
+   */
+  edge_functions: false,
 } as const;
 
 export type FeatureFlagName = keyof typeof FEATURE_FLAGS;

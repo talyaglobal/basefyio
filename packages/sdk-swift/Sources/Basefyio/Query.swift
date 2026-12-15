@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// What a table call returns. `count` is the total number of rows that match the filters (before limit) on reads.
 public struct QueryResult {

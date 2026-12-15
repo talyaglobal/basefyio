@@ -1,12 +1,13 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { EntitlementKey } from './entitlement-key';
+import { EntitlementKey, planAllows } from './entitlement-key';
 
 /**
  * Plan-scoped feature gating. Resolves project → team → active subscription →
  * plan → `features` JSON. Default-allow: a feature is permitted unless the
  * plan explicitly sets it to `false`, so introducing this never breaks an
- * existing project/plan.
+ * existing project/plan. Keys in DEFAULT_DENY_KEYS are the exception: they
+ * need an explicit `true`.
  */
 /** Plans that include the AI assistant, lowest first. Anything above Pro belongs here too; the grandfathered `legacy` plan is an exception and has it (owner). */
 export const AI_PLAN_NAMES = ['pro', 'business', 'enterprise', 'legacy'];
@@ -48,18 +49,18 @@ export class EntitlementService {
     return features && typeof features === 'object' ? (features as Record<string, boolean>) : {};
   }
 
-  /** True unless the plan explicitly disables the feature. */
+  /** True unless the plan explicitly disables the feature (default-deny keys: only when it grants it). */
   async can(projectId: string, key: EntitlementKey): Promise<boolean> {
     const features = await this.planFeatures(projectId);
     if (features === null) return false; // unknown project
-    return features[key] !== false;
+    return planAllows(features, key);
   }
 
   /** Throws 404 if the project is unknown, 403 if the plan disables the feature. */
   async assertCan(projectId: string, key: EntitlementKey): Promise<void> {
     const features = await this.planFeatures(projectId);
     if (features === null) throw new NotFoundException('Project not found');
-    if (features[key] === false) {
+    if (!planAllows(features, key)) {
       throw new ForbiddenException(`Your plan does not include this feature (${key})`);
     }
   }
@@ -132,7 +133,7 @@ export class EntitlementService {
     const features = (await this.planFeatures(projectId)) ?? {};
     const out: Record<string, boolean> = {};
     for (const key of Object.values(EntitlementKey)) {
-      out[key] = features[key] !== false;
+      out[key] = planAllows(features, key);
     }
     return out;
   }

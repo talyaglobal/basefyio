@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Buckets of one project. What a key may do depends on its authority: with the anon key alone only download is
 /// open; a signed-in user may list, upload, remove and sign URLs; bucket management needs the service key.

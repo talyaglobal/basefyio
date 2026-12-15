@@ -207,6 +207,17 @@ export default () => {
   publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:4000',
 
   /**
+   * Functions (customer TypeScript, plan .claude/notes/edge-functions-plan.md). Server gate, one of four:
+   * EDGE_FUNCTIONS_ENABLED=true is needed before any functions route answers (otherwise 404 and the dashboard
+   * hides the screens). EDGE_RUNTIME_URL names the function router; empty = no runtime on this server, so a
+   * deploy is stored and its build is marked FAILED ("runtime not available").
+   */
+  edgeFunctions: {
+    enabled: process.env.EDGE_FUNCTIONS_ENABLED === 'true',
+    runtimeUrl: (process.env.EDGE_RUNTIME_URL || '').trim().replace(/\/+$/, ''),
+  },
+
+  /**
    * Per-project custom domains for the API (feedback #1). Everything is off until CUSTOM_DOMAINS_ENABLED=true:
    * GET says enabled: false, the other routes answer 404 and the dashboard hides the card. See docs/ops/custom-domains.md.
    */

@@ -64,6 +64,7 @@ import { ProjectBranchService } from './branches/project-branch.service';
 import { ProjectBranchesController } from './branches/project-branches.controller';
 import { ProjectAuthUsersService } from './project-auth-users.service';
 import { ProjectDbModule } from '../project-db/project-db.module';
+import { EdgeFunctionsModule } from '../edge-functions/edge-functions.module';
 
 @Module({
   imports: [
@@ -75,6 +76,7 @@ import { ProjectDbModule } from '../project-db/project-db.module';
     ProjectActivityModule,
     PlatformAlertsModule,
     ProjectDbModule,
+    EdgeFunctionsModule,
   ],
   controllers: [
     ProjectsController,
