@@ -10,7 +10,7 @@ const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.basefyio.com'
 
 // Facts from the verified fact sheet (isolation.db.shared-default, isolation.auth.realm-per-project, backups.auto).
 const FEATURES = [
-  { icon: Database, text: 'Every project gets its own PostgreSQL database and its own login role.' },
+  { icon: Database, text: 'Every project gets its own SQL database and its own login role.' },
   { icon: KeyRound, text: 'Every project gets its own auth realm, with its own anon and service keys.' },
   { icon: History, text: 'Every active project is backed up automatically each night and kept for 14 days.' },
 ] as const;
