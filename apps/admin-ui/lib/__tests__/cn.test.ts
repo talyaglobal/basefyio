@@ -24,12 +24,12 @@ describe('cn keeps the text colour next to a design-system font size', () => {
 describe('every button variant and size keeps a readable text colour', () => {
   const FILLED = {
     default: 'text-primary-foreground',
-    secondary: 'text-secondary-foreground',
+    secondary: 'text-foreground',
     destructive: 'text-danger-foreground',
     'destructive-outline': 'text-danger-text',
-    link: 'text-primary',
+    link: 'text-link',
   } as const;
-  const SIZES = ['sm', 'default', 'lg', 'icon', 'icon-sm'] as const;
+  const SIZES = ['xs', 'sm', 'default', 'lg', 'icon', 'icon-sm'] as const;
 
   for (const [variant, colour] of Object.entries(FILLED)) {
     for (const size of SIZES) {

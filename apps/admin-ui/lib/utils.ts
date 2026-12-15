@@ -5,10 +5,14 @@ import { extendTailwindMerge } from 'tailwind-merge';
  * tailwind-merge has to know the design system's own utilities (tailwind.config.ts: fontSize, height, width).
  * Without that it reads `text-body-sm` as a text COLOR and silently drops the real color class next to it:
  * every `size="sm"` filled button (Accept, Delete, ...) lost `text-primary-foreground` / `text-danger-foreground`
- * and showed dark text on a dark background. Keep these lists in step with tailwind.config.ts.
+ * and showed dark text on a dark background. Keep these lists in step with tailwind.config.ts and the
+ * @basefyio/ui preset (packages/ui/tokens.json: fontSize, controlHeight; shadow-float).
  */
-const FONT_SIZES = ['caption', 'body-sm', 'body', 'title-sm', 'title', 'title-lg', 'display', 'mono-xs', 'mono-sm', 'mono'];
-const CONTROL_SIZES = ['control-sm', 'control', 'control-lg'];
+const FONT_SIZES = [
+  'caption', 'body-sm', 'body', 'title-sm', 'title', 'title-lg', 'display', 'mono-xs', 'mono-sm', 'mono',
+  'code', 'prose', 'prose-lg', 'lead', 'doc-h1', 'doc-h2', 'doc-h3', 'site-h1', 'site-h2',
+];
+const CONTROL_SIZES = ['control-xs', 'control-sm', 'control', 'control-lg'];
 
 const twMerge = extendTailwindMerge({
   extend: {
@@ -40,20 +44,20 @@ export function countOf(n: number | null | undefined, noun: string): string {
 }
 
 /**
- * Solid-pill colour classes for a project status <Badge>. Active is our teal
- * (green/turquoise) accent; deactivated is neutral gray. Pass to Badge's
+ * Tone classes for a project status <Badge>: the subtle tint, its border and text of
+ * the matching tone (success, warning, danger); deactivated is neutral. Pass to Badge's
  * className — twMerge lets it override the variant's default background.
  */
 export function projectStatusBadgeClass(status: string | null | undefined): string {
   switch (status) {
     case 'ACTIVE':
-      return 'bg-teal-700 text-white border-transparent hover:bg-teal-700';
+      return 'border-success-border bg-success-subtle text-success-text hover:bg-success-subtle';
     case 'PAUSED':
-      return 'bg-amber-700 text-white border-transparent hover:bg-amber-700';
+      return 'border-warning-border bg-warning-subtle text-warning-text hover:bg-warning-subtle';
     case 'DEACTIVATED':
-      return 'bg-slate-600 text-white border-transparent hover:bg-slate-600';
+      return 'border-neutral-border bg-neutral-subtle text-muted-foreground hover:bg-neutral-subtle';
     case 'DELETED':
-      return 'bg-red-700 text-white border-transparent hover:bg-red-700';
+      return 'border-danger-border bg-danger-subtle text-danger-text hover:bg-danger-subtle';
     default:
       return '';
   }
