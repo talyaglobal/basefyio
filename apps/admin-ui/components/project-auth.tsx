@@ -378,7 +378,7 @@ function UsersTab({
   if (firstPage.length === 0 && !term) {
     return (
       <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
-        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><Users className="h-6 w-6" /></span>
+        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><Users className="h-6 w-6" /></span>
         <p className="font-medium">No users yet</p>
         <p className="text-sm text-muted-foreground">
           Users can sign up via SDK or be added manually above.
@@ -818,7 +818,7 @@ function SessionsTab({ projectId }: { projectId: string }) {
       </div>
       {sessions.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><Monitor className="h-6 w-6" /></span>
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><Monitor className="h-6 w-6" /></span>
           <p className="font-medium">No active sessions</p>
         </div>
       ) : (
@@ -901,7 +901,7 @@ function MfaTab({ projectId }: { projectId: string }) {
       </div>
       {users.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><ShieldCheck className="h-6 w-6" /></span>
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><ShieldCheck className="h-6 w-6" /></span>
           <p className="font-medium">No users have MFA enrolled</p>
         </div>
       ) : (

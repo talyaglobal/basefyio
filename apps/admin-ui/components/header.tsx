@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import type { Project, ProjectListItem, Team, UserInfo } from '@/lib/types';
 import { useViewTeam } from '@/app/dashboard/layout';
 import { isBillingPath } from '@/lib/dashboard-nav';
+import { useSidebarMode, DASHBOARD_SIDEBAR_KEY, PROJECT_SIDEBAR_KEY } from '@/lib/sidebar-mode';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { Button } from '@/components/ui/button';
 import {
@@ -185,6 +186,9 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       .finally(() => setProjectsLoading(false));
   }, [activeTeamId, viewTeamId, teams, refreshKey]);
 
+  const dashboardMode = useSidebarMode(DASHBOARD_SIDEBAR_KEY);
+  const projectMode = useSidebarMode(PROJECT_SIDEBAR_KEY);
+  const sidebarRail = (pathname.startsWith('/dashboard/projects/') ? projectMode : dashboardMode) !== 'open';
   const currentProjectIdFromPath = pathname.startsWith('/dashboard/projects/')
     ? pathname.slice('/dashboard/projects/'.length).split('/')[0] || null
     : null;
@@ -339,9 +343,10 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
         <Link href="/dashboard" aria-label="basefyio dashboard" className="flex shrink-0 items-center gap-2 rounded-sm px-1 py-1">
           {/* Mark where the header is tight, wordmark from lg up (never both: packages/ui/logo/README.md). */}
-          <Logo variant="mark" height={26} title="" className="text-foreground lg:hidden" />
-          <Logo height={19} title="" className="hidden text-foreground lg:inline-block" />
-          <BetaBadge className="hidden lg:inline-flex" />
+          {/* The mark also stands in for the wordmark while the sidebar is collapsed. */}
+          <Logo variant="mark" height={26} title="" className={cn(NAVY_LOGO, sidebarRail ? '' : 'lg:hidden')} />
+          {!sidebarRail && <Logo height={19} title="" className={cn(NAVY_LOGO, 'hidden lg:inline-block')} />}
+          {!sidebarRail && <BetaBadge className="hidden lg:inline-flex" />}
         </Link>
 
         <nav aria-label="Organization and project" className="hidden min-w-0 items-center gap-1 md:flex">
@@ -363,11 +368,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             aria-expanded={dropdownOpen}
             className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover"
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-xs border border-brand-border bg-brand-subtle text-brand-text" aria-hidden>
+            <span className="flex size-4 shrink-0 items-center justify-center text-brand-text" aria-hidden>
               {orgUi && headerOwnerTeam ? (
-                <OrganizationKindIcon kind={headerOwnerTeam.kind} className="h-3.5 w-3.5" />
+                <OrganizationKindIcon kind={headerOwnerTeam.kind} className="h-4 w-4" />
               ) : (
-                <Users className="h-3.5 w-3.5" />
+                <Users className="h-4 w-4" />
               )}
             </span>
             <span className="max-w-[120px] truncate lg:max-w-[170px]">
@@ -416,7 +421,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         : 'hover:bg-accent'
                     }`}
                   >
-                    <div className="flex h-7 w-7 items-center justify-center rounded-sm border border-gold-border bg-gold-subtle text-gold-text shrink-0"><Users className="h-3.5 w-3.5" /></div>
+                    <div className="flex h-7 w-7 items-center justify-center text-brand-text shrink-0"><Users className="h-4 w-4" /></div>
                     <div className="min-w-0 text-left flex-1">
                       <p className="font-medium">All {nouns}</p>
                       <p className="text-xs text-muted-foreground">View all projects across {lowers}</p>
@@ -440,9 +445,9 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                           : 'hover:bg-accent'
                       }`}
                     >
-                      <div className="flex h-7 w-7 items-center justify-center rounded-sm border border-brand-border bg-brand-subtle text-brand-text text-xs font-semibold shrink-0">
+                      <div className="flex h-7 w-7 items-center justify-center text-brand-text text-xs font-semibold shrink-0">
                         {orgUi ? (
-                          <OrganizationKindIcon kind={team.kind} className="h-3.5 w-3.5" />
+                          <OrganizationKindIcon kind={team.kind} className="h-4 w-4" />
                         ) : (
                           team.name.charAt(0).toUpperCase()
                         )}
@@ -622,8 +627,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                             : 'hover:bg-accent'
                         }`}
                       >
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-brand-border bg-brand-subtle text-xs font-semibold text-brand-text">
-                          {project.name.charAt(0).toUpperCase()}
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center text-brand-text">
+                          <Box className="h-4 w-4" aria-hidden />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium" title={project.name}>
@@ -671,20 +676,6 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           <Menu className="h-4 w-4" />
         </button>
 
-        <div className="hidden xl:block">
-          <DocsMenu
-            open={docsMenuOpen}
-            onOpenChange={(next) => {
-              setDocsMenuOpen(next);
-              if (next) {
-                setDropdownOpen(false);
-                setProjectsMenuOpen(false);
-                setUserMenuOpen(false);
-              }
-            }}
-          />
-        </div>
-
         {inviteCount > 0 && (
           <Button
             variant="outline"
@@ -699,11 +690,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
 
         <Button
           size="sm"
-          className="hidden h-control-sm gap-1.5 bg-gold px-2.5 text-gold-foreground hover:bg-gold-hover active:bg-gold-hover xl:inline-flex"
+          className="hidden h-control-xs gap-1 bg-gold px-2 text-xs text-gold-foreground hover:bg-gold-hover active:bg-gold-hover xl:inline-flex"
           data-tour="shell-feedback"
           onClick={() => { setFeedbackOpen(true); }}
         >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
+          <MessageSquarePlus className="h-3 w-3" />
           <span>Feedback</span>
         </Button>
 
@@ -909,6 +900,9 @@ const FALLBACK_DOCS_LINKS: DocsLink[] = [
   { label: 'Security & RLS', href: '/docs/security', icon: 'shield' },
   { label: 'Self-Hosting', href: '/docs/self-hosting', icon: 'cloud' },
 ];
+
+/** The logo is always the navy brand color; the light ink in the dark theme. */
+const NAVY_LOGO = 'text-surface-navy dark:text-foreground';
 
 function DocsMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [docsLinks, setDocsLinks] = useState<DocsLink[]>(FALLBACK_DOCS_LINKS);

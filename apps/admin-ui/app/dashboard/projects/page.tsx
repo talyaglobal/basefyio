@@ -2689,7 +2689,7 @@ function DroppableProjectCard({
       {/* Name + description */}
       <div className="flex-1">
         <div className="flex items-center gap-2 mb-1">
-          <div className="h-8 w-8 rounded-md flex items-center justify-center shrink-0 border border-brand-border bg-brand-subtle">
+          <div className="h-8 w-8 rounded-md flex items-center justify-center shrink-0">
             <Database className="h-4 w-4 text-brand-text" />
           </div>
           <h3 className="font-semibold truncate" title={project.name}>
@@ -2755,7 +2755,7 @@ function ProjectCardOverlay({ project, selectionCount }: { project: ProjectListI
   return (
     <div className="rounded-md border bg-card p-4 w-64 opacity-90 rotate-1">
       <div className="flex items-center gap-2">
-        <div className="h-8 w-8 rounded-md flex items-center justify-center shrink-0 border border-brand-border bg-brand-subtle">
+        <div className="h-8 w-8 rounded-md flex items-center justify-center shrink-0">
           <Database className="h-4 w-4 text-brand-text" />
         </div>
         <span className="font-semibold truncate">{project.name}</span>
@@ -2916,7 +2916,7 @@ function EmptyState({ onNew, hasFilters }: { onNew: () => void; hasFilters: bool
       className="flex flex-col items-center justify-center py-20 text-center"
       data-tour={hasFilters ? undefined : 'projects-empty'}
     >
-      <div className="h-14 w-14 rounded-md border border-brand-border bg-brand-subtle flex items-center justify-center mb-4">
+      <div className="h-14 w-14 rounded-md flex items-center justify-center mb-4">
         <Database className="h-7 w-7 text-brand-text" />
       </div>
       <h3 className="text-lg font-semibold mb-1">{hasFilters ? 'No matching projects' : 'No projects yet'}</h3>

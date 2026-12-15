@@ -6,10 +6,14 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Cookies from 'js-cookie';
 import {
+  Book,
+  ExternalLink,
   ShieldCheck,
   Bot,
   Box,
   Check,
+  Gauge,
+  Plug,
   ChevronDown,
   ChevronRight,
   CreditCard,
@@ -20,6 +24,8 @@ import {
   Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SidebarControl } from '@/components/sidebar-control';
+import { writeSidebarMode, DASHBOARD_SIDEBAR_KEY, type SidebarMode } from '@/lib/sidebar-mode';
 import { NAV_ACTIVE_MARKER } from '@/lib/nav-style';
 import { isBillingPath, isOrganizationPath } from '@/lib/dashboard-nav';
 import { showsAllOrganizations } from '@/lib/billing-summary';
@@ -33,7 +39,6 @@ const COLLAPSED_KEY = 'basefyio_dashboard_nav_collapsed';
 const SIDEBAR_MODE_KEY = 'basefyio_dashboard_sidebar_mode';
 const EXPANDED_W = 220;
 const COLLAPSED_W = 52;
-type SidebarMode = 'auto' | 'open';
 
 function isProjectDetailPath(pathname: string) {
   return /^\/dashboard\/projects\/[^/]+/.test(pathname);
@@ -66,6 +71,18 @@ const ALL_NAV_ITEMS: NavItem[] = [
     label: 'Team',
     icon: Users,
     isActive: (p) => p.startsWith('/dashboard/team'),
+  },
+  {
+    href: '/dashboard/usage',
+    label: 'Usage',
+    icon: Gauge,
+    isActive: (p) => p.startsWith('/dashboard/usage'),
+  },
+  {
+    href: '/dashboard/team#integrations',
+    label: 'Integrations',
+    icon: Plug,
+    isActive: () => false,
   },
   {
     href: '/dashboard/billing',
@@ -101,6 +118,8 @@ const ALL_NAV_ITEMS: NavItem[] = [
     isActive: (p) => p.startsWith('/dashboard/feedbacks'),
   },
 ];
+
+const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.basefyio.com';
 
 // Root tools live in their own console on admin.<domain>; one door to it.
 const ROOT_NAV_ITEMS: NavItem[] = [
@@ -194,7 +213,7 @@ export function DashboardSidebar({
   useEffect(() => {
     try {
       const m = localStorage.getItem(SIDEBAR_MODE_KEY);
-      if (m === 'auto' || m === 'open') {
+      if (m === 'auto' || m === 'open' || m === 'collapsed') {
         setSidebarMode(m);
       } else {
         const legacyCollapsed = localStorage.getItem(COLLAPSED_KEY);
@@ -221,7 +240,7 @@ export function DashboardSidebar({
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(SIDEBAR_MODE_KEY, sidebarMode);
+      writeSidebarMode(DASHBOARD_SIDEBAR_KEY, sidebarMode);
       localStorage.setItem(COLLAPSED_KEY, sidebarMode === 'auto' ? '1' : '0');
     } catch {
       /* ignore */
@@ -236,7 +255,7 @@ export function DashboardSidebar({
     return null;
   }
 
-  const collapsed = sidebarMode === 'auto' && !autoExpanded && !tourHold;
+  const collapsed = (sidebarMode === 'collapsed' || (sidebarMode === 'auto' && !autoExpanded)) && !tourHold;
   const w = collapsed ? COLLAPSED_W : EXPANDED_W;
   // With the organization pages on, the "Team" entry becomes the active
   // organization's address; the old route keeps working and forwards there.
@@ -299,57 +318,40 @@ export function DashboardSidebar({
       <nav aria-label="Dashboard sections" data-tour="shell-sidebar" className="flex flex-1 flex-col gap-0.5 p-2 overflow-y-auto">
         {items.map((item) => renderNavLink(item, pathname, collapsed, host, router))}
 
-        {rootItems.length > 0 && (
-          <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
-            {rootItems.map((item) => renderNavLink(item, pathname, collapsed, host, router))}
-          </div>
-        )}
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
+          {rootItems.map((item) => renderNavLink(item, pathname, collapsed, host, router))}
+          <a
+            href={DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={collapsed ? 'Docs' : undefined}
+            className={cn(
+              'relative flex items-center gap-3 rounded-sm px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground',
+              collapsed && 'justify-center px-0',
+            )}
+          >
+            <Book className="h-4 w-4 shrink-0" />
+            {!collapsed && (
+              <>
+                <span className="truncate">Docs</span>
+                <ExternalLink className="ml-auto h-3 w-3 text-muted-foreground/50" />
+              </>
+            )}
+          </a>
+        </div>
       </nav>
 
       <div className="shrink-0 border-t border-border p-2">
-        {collapsed ? (
-          <button
-            type="button"
-            onClick={() => setSidebarMode('open')}
-            className="flex h-9 w-full items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            title="Open sidebar"
-            aria-label="Open sidebar"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        ) : (
-          <>
-            <div className="flex items-center gap-1 rounded-md bg-muted/70 p-1">
-              <button
-                type="button"
-                onClick={() => setSidebarMode('auto')}
-                className={cn(
-                  'flex-1 rounded px-2 py-1 text-xs font-medium transition-colors',
-                  sidebarMode === 'auto'
-                    ? 'bg-background text-brand-text'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                Auto
-              </button>
-              <button
-                type="button"
-                onClick={() => setSidebarMode('open')}
-                className={cn(
-                  'flex-1 rounded px-2 py-1 text-xs font-medium transition-colors',
-                  sidebarMode === 'open'
-                    ? 'bg-background text-brand-text'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                Open
-              </button>
-            </div>
-            {appVersion && (
-              <p className="mt-1 text-center text-xs italic text-muted-foreground">{appVersion}</p>
-            )}
-          </>
-        )}
+        <div className={cn('flex items-center', collapsed ? 'justify-center' : 'justify-between gap-2')}>
+          <SidebarControl
+            mode={sidebarMode}
+            onModeChange={(m) => {
+              setSidebarMode(m);
+              setAutoExpanded(false);
+            }}
+          />
+          {!collapsed && appVersion && <span className="text-xs italic text-muted-foreground">{appVersion}</span>}
+        </div>
       </div>
     </aside>
   );

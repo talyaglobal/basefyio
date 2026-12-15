@@ -5,6 +5,8 @@ import { showsSetupView } from '@/lib/project-provisioning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { SidebarControl } from '@/components/sidebar-control';
+import { writeSidebarMode, PROJECT_SIDEBAR_KEY } from '@/lib/sidebar-mode';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -56,12 +58,12 @@ const SIDEBAR_COLLAPSED_PX = 52;
 const SIDEBAR_MIN_PX = 200;
 const SIDEBAR_MAX_PX = 440;
 
-type SidebarMode = 'auto' | 'open';
+type SidebarMode = 'auto' | 'open' | 'collapsed';
 
 function readStoredMode(): SidebarMode {
   if (typeof window === 'undefined') return 'open';
   const m = localStorage.getItem(SIDEBAR_MODE_KEY);
-  return m === 'auto' || m === 'open' ? m : 'open';
+  return m === 'auto' || m === 'open' || m === 'collapsed' ? m : 'open';
 }
 
 function readStoredWidth(): number {
@@ -70,57 +72,6 @@ function readStoredWidth(): number {
   const n = w ? parseInt(w, 10) : 224;
   if (!Number.isFinite(n)) return 224;
   return Math.min(SIDEBAR_MAX_PX, Math.max(SIDEBAR_MIN_PX, n));
-}
-
-/** iOS-style segmented control for sidebar Auto / Open */
-function SidebarModeIosSegmented({
-  mode,
-  onModeChange,
-  layout,
-}: {
-  mode: SidebarMode;
-  onModeChange: (m: SidebarMode) => void;
-  layout: 'horizontal' | 'vertical';
-}) {
-  const segment = (m: SidebarMode, label: string) => (
-    <button
-      key={m}
-      type="button"
-      role="radio"
-      aria-checked={mode === m}
-      title={
-        m === 'auto'
-          ? 'Auto — narrow rail; expands on hover'
-          : 'Open — sidebar stays expanded; drag right edge to resize'
-      }
-      onClick={() => onModeChange(m)}
-      className={cn(
-        'font-semibold transition-colors duration-200 ease-out',
-        layout === 'horizontal'
-          ? 'flex-1 rounded-sm py-1.5 text-sm leading-none'
-          : 'w-full rounded-sm py-1.5 text-xs leading-tight',
-        mode === m
-          ? 'border border-border bg-background text-foreground'
-          : 'text-muted-foreground hover:text-foreground',
-      )}
-    >
-      {label}
-    </button>
-  );
-
-  return (
-    <div
-      className={cn(
-        'rounded-md border bg-muted p-[3px]',
-        layout === 'horizontal' ? 'flex w-full flex-row gap-[3px]' : 'flex w-full flex-col gap-[3px]',
-      )}
-      role="radiogroup"
-      aria-label="Sidebar mode"
-    >
-      {segment('auto', 'Auto')}
-      {segment('open', 'Open')}
-    </div>
-  );
 }
 
 // tourAnchor is `project-shell-nav-${href.slice(1) || 'overview'}`, written out so scripts/check-tours.js can see it.
@@ -212,7 +163,7 @@ export default function ProjectLayout({
   );
 
   useEffect(() => {
-    localStorage.setItem(SIDEBAR_MODE_KEY, sidebarMode);
+    writeSidebarMode(PROJECT_SIDEBAR_KEY, sidebarMode);
   }, [sidebarMode]);
 
   useEffect(() => {
@@ -456,18 +407,6 @@ export default function ProjectLayout({
       >
         {showExpanded ? (
           <>
-            <div className="border-b p-4">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-brand-border bg-brand-subtle">
-                  <Database className="h-4 w-4 text-brand-text" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{project.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{project.slug}</p>
-                </div>
-              </div>
-            </div>
-
             <nav aria-label="Project sections" data-tour="project-shell-nav" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
               {navItems.map((item) => {
                 const href = `${basePath}${item.href}`;
@@ -554,32 +493,18 @@ export default function ProjectLayout({
               </a>
             </div>
 
-            <div className="mx-2 mt-3 mb-2 flex items-center gap-2.5">
-              <span className="shrink-0 text-xs font-medium text-muted-foreground">
-                Sidebar
-              </span>
-              <div className="min-w-0 flex-1">
-                <SidebarModeIosSegmented
-                  mode={sidebarMode}
-                  layout="horizontal"
-                  onModeChange={(m) => {
-                    setSidebarMode(m);
-                    if (m === 'auto') setAutoExpanded(false);
-                  }}
-                />
-              </div>
+            <div className="mx-2 mt-3 mb-2">
+              <SidebarControl
+                mode={sidebarMode}
+                onModeChange={(m) => {
+                  setSidebarMode(m);
+                  setAutoExpanded(false);
+                }}
+              />
             </div>
           </>
         ) : (
           <>
-            <div className="flex flex-col items-center gap-2 border-b py-3">
-              <div
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-brand-border bg-brand-subtle"
-                title={project.name}
-              >
-                <Database className="h-4 w-4 text-brand-text" />
-              </div>
-            </div>
             <nav aria-label="Project sections" data-tour="project-shell-nav" className="flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto py-2">
               {navItems.map((item) => {
                 const href = `${basePath}${item.href}`;
@@ -629,12 +554,13 @@ export default function ProjectLayout({
               >
                 <Book className="h-4 w-4" />
               </a>
-              <span
-                className="text-center text-xs font-medium leading-tight text-muted-foreground"
-                title="Sidebar auto — hover to expand"
-              >
-                Auto
-              </span>
+              <SidebarControl
+                mode={sidebarMode}
+                onModeChange={(m) => {
+                  setSidebarMode(m);
+                  setAutoExpanded(false);
+                }}
+              />
             </div>
           </>
         )}

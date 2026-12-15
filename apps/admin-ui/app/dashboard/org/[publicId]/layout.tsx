@@ -125,7 +125,7 @@ export default function OrganizationLayout({ children }: { children: React.React
     <OrganizationContext.Provider value={contextValue}>
       <div className="space-y-6">
         <header className="flex flex-wrap items-center gap-4" data-tour="org-overview-header">
-          <div className="flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text shrink-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-md text-brand-text shrink-0">
             {organization ? (
               <OrganizationKindIcon kind={organization.kind} className="h-6 w-6" />
             ) : (

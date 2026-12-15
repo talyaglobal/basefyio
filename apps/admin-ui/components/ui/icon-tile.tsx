@@ -1,4 +1,4 @@
-// components/ui/icon-tile.tsx — a Lucide icon in a tinted rounded square, and the status tile built on it
+// components/ui/icon-tile.tsx — a bare Lucide icon, no frame, and the status tile built on it
 // (icon square · small label · large value). Flat fills only: the tint is the tone's subtle token.
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -6,19 +6,19 @@ import { cn } from '@/lib/utils';
 export type IconTone = 'brand' | 'gold' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
 const TONE: Record<IconTone, string> = {
-  brand: 'border-brand-border bg-brand-subtle text-brand-text',
-  gold: 'border-gold-border bg-gold-subtle text-gold-text',
-  success: 'border-success-border bg-success-subtle text-success-text',
-  warning: 'border-warning-border bg-warning-subtle text-warning-text',
-  danger: 'border-danger-border bg-danger-subtle text-danger-text',
-  info: 'border-info-border bg-info-subtle text-info-text',
-  neutral: 'border-border bg-muted text-muted-foreground',
+  brand: 'text-brand-text',
+  gold: 'text-brand-text',
+  success: 'text-brand-text',
+  warning: 'text-warning-text',
+  danger: 'text-danger-text',
+  info: 'text-brand-text',
+  neutral: 'text-muted-foreground',
 };
 
 const SIZE = {
-  sm: 'size-7 rounded-sm [&_svg]:size-3.5',
-  md: 'size-9 rounded-md [&_svg]:size-4',
-  lg: 'size-12 rounded-md [&_svg]:size-5',
+  sm: 'size-4 [&_svg]:size-4',
+  md: 'size-5 [&_svg]:size-5',
+  lg: 'size-6 [&_svg]:size-6',
 } as const;
 
 export function IconTile({
@@ -33,7 +33,7 @@ export function IconTile({
   className?: string;
 }) {
   return (
-    <span className={cn('inline-flex shrink-0 items-center justify-center border', TONE[tone], SIZE[size], className)} aria-hidden>
+    <span className={cn('inline-flex shrink-0 items-center justify-center', TONE[tone], SIZE[size], className)} aria-hidden>
       <Icon />
     </span>
   );
