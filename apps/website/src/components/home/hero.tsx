@@ -98,7 +98,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
 
         <h1
           id="home-title"
-          className="max-w-[15ch] text-balance text-display-sm font-semibold text-foreground md:max-w-none md:text-site-h1 lg:text-display"
+          className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none"
         >
           Every project gets <span className="text-brand-text md:block">its own SQL database</span>
         </h1>

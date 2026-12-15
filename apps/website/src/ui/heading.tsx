@@ -19,8 +19,8 @@ export type HeadingSize =
   | "title-sm";
 
 const SIZE: Record<HeadingSize, string> = {
-  // Marketing v3: the hero h1 (40/44 below md, 48/52 from md, 64/68 from lg) and section h2s (28/34, 36/42 from md).
-  display: "text-display-sm md:text-site-h1 lg:text-display",
+  // Marketing v3: the hero h1 (one fluid size, 40px up to 52px) and section h2s (28/34, 36/42 from md).
+  display: "text-display",
   section: "text-site-h2 md:text-site-h2-lg",
   "site-h1": "text-doc-h1 md:text-site-h1",
   "site-h2": "text-doc-h2 md:text-site-h2",
