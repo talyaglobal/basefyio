@@ -17,7 +17,7 @@ const cls = (c) => `export const X = () => <div className="${c}" />;`;
 
 // [rule, reported fixtures, near misses]
 const CASES = [
-  ['gradient', ['bg-gradient-to-r', 'from-zinc-50', 'via-primary/30', 'to-transparent', 'bg-brand-gradient', 'hover:bg-linear-to-t'], ['bg-primary', 'to-do-list', 'from-scratch', 'from the top']],
+  ['gradient', ['bg-gradient-to-r', 'from-zinc-50', 'via-primary/30', 'to-transparent', 'bg-brand-gradient', 'hover:bg-linear-to-t', 'from-gold', 'to-surface-navy', 'via-brand-subtle/40'], ['bg-primary', 'to-do-list', 'from-scratch', 'from the top']],
   ['clip-text', ['bg-clip-text'], ['bg-clip-border']],
   ['blur', ['backdrop-blur-sm', 'blur-md', 'backdrop-blur'], ['blurb', 'text-blur']],
   ['shadow', ['shadow-md', 'shadow', 'hover:shadow-lg', 'shadow-blue-500/40', 'drop-shadow-sm', 'shadow-[0_0_12px]'], ['shadow-float', 'shadow-none']],

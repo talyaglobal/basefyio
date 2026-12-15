@@ -1,5 +1,6 @@
 // components/ui/button.tsx — one height scale shared with Input/Select (xs 24 · sm 28 · md 32 · lg 40).
-// Primary is ink (never cobalt); cobalt is the focus ring and links only.
+// Primary is the brand (cobalt) fill; hover and pressed use the brand-hover / brand-active tokens so the
+// text keeps its contrast in both themes.
 import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -11,7 +12,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/85',
+        default: 'bg-primary text-primary-foreground hover:bg-brand-hover active:bg-brand-active',
         secondary: 'border border-border bg-muted text-foreground hover:bg-hover',
         outline: 'border border-input bg-background text-foreground hover:bg-hover',
         ghost: 'text-foreground hover:bg-hover',

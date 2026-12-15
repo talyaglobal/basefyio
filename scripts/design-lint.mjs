@@ -22,7 +22,7 @@ export const RULES = [
 ];
 
 const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
-const THEME_COLOURS = 'brand|primary|secondary|accent|muted|background|foreground|card|popover|destructive|success|warning|danger|info|neutral|subtle|hover|active|border|link|selected|chart|syntax';
+const THEME_COLOURS = 'brand|gold|surface-navy|primary|secondary|accent|muted|background|foreground|card|popover|destructive|success|warning|danger|info|neutral|subtle|hover|active|border|link|selected|chart|syntax';
 
 const RE = {
   gradientClass: new RegExp(`^(?:(?:bg|text|border)-[\\w-]*gradient|bg-(?:linear|radial|conic)-|gradient-[\\w-]+$|gradient$)`),

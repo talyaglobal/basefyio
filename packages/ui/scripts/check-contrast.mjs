@@ -67,9 +67,32 @@ for (const t of TONES) pairs.push([`${t}-text`, `${t}-subtle`, 4.5, 'tone text o
 pairs.push(['primary-foreground', 'primary', 4.5, 'text on solid']);
 for (const t of TONES) pairs.push([`${t}-foreground`, t, 4.5, 'text on solid']);
 pairs.push(['link', 'selected', 4.5, 'link on selection']);
+for (const bg of ['hover', 'active']) pairs.push(['foreground', bg, 4.5, 'text on hover/active']);
+for (const bg of ['hover', 'active', 'selected']) pairs.push(['muted-foreground', bg, 4.5, 'secondary text on hover/selection']);
+
+// Brand: text on the fill in every state, brand text on grounds and on the brand tints.
+for (const bg of ['brand', 'brand-hover', 'brand-active']) pairs.push(['brand-foreground', bg, 4.5, 'text on brand fill']);
+for (const bg of ['primary', 'brand-hover', 'brand-active']) pairs.push(['primary-foreground', bg, 4.5, 'text on primary fill']);
+for (const bg of ['background', 'subtle', 'muted']) pairs.push(['brand', bg, 4.5, 'brand fill as text (text-primary)']);
+for (const fg of ['brand-text', 'link', 'foreground', 'muted-foreground']) {
+  for (const bg of ['brand-subtle', 'brand-subtle-strong']) pairs.push([fg, bg, 4.5, 'text on brand tint']);
+}
+for (const bg of ['background', 'subtle', 'muted', 'hover']) pairs.push(['brand-text', bg, 4.5, 'brand text on ground']);
+
+// Gold: dark text on the fill (7:1), gold text on grounds and on its tint.
+for (const bg of ['gold', 'gold-hover']) pairs.push(['gold-foreground', bg, 7, 'text on gold fill']);
+for (const bg of ['gold-subtle', 'background', 'subtle', 'muted']) pairs.push(['gold-text', bg, 4.5, 'gold text']);
+pairs.push(['foreground', 'gold-subtle', 4.5, 'text on gold tint']);
+
+// Navy brand surface (footers, hero bands, auth side panels).
+for (const fg of ['surface-navy-foreground', 'surface-navy-muted', 'surface-navy-accent']) {
+  for (const bg of ['surface-navy', 'surface-navy-hover']) pairs.push([fg, bg, 4.5, 'text on navy surface']);
+}
+
 pairs.push(['input', 'background', 3, 'control edge']);
 pairs.push(['ring', 'background', 3, 'focus ring']);
-for (const c of CHARTS) pairs.push([c, 'background', 3, 'chart series']);
+pairs.push(['brand', 'background', 3, 'brand fill edge (button on ground)']);
+for (const c of CHARTS) for (const bg of ['background', 'subtle']) pairs.push([c, bg, 3, 'chart series']);
 
 // ---------- run ----------
 
