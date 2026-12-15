@@ -3,7 +3,7 @@ import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
 import { createSseParser } from './sse-parser';
 import { isUnknownRunIdError } from './sql-workbench';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
-import type { RealtimeProjectStatus } from './realtime-types';
+import type { RealtimeProjectStatus, RealtimeDatabaseStatus } from './realtime-types';
 import { getAccessToken, clearTokens, hasSession, refreshSession } from './auth';
 import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, ConsoleStorage, ConsoleDisk } from './console-types';
 import type { ConsoleAlertFeed } from './console-alert-types';
@@ -1602,6 +1602,21 @@ export const api = {
     },
     realtimeStatus(projectId: string) {
       return request<RealtimeProjectStatus>(`/projects/${projectId}/realtime-bindings/status`);
+    },
+    setRealtimeSource(projectId: string, source: 'api' | 'database_log') {
+      return request<RealtimeDatabaseStatus>(`/projects/${projectId}/realtime-bindings/source`, {
+        method: 'PUT',
+        body: JSON.stringify({ source }),
+      });
+    },
+    realtimePreviousValues(projectId: string) {
+      return request<{ tables: string[] }>(`/projects/${projectId}/realtime-bindings/previous-values`);
+    },
+    setRealtimePreviousValues(projectId: string, data: { entity: string; kind?: 'table' | 'collection'; enabled: boolean }) {
+      return request<{ entity: string; enabled: boolean }>(`/projects/${projectId}/realtime-bindings/previous-values`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
     },
     setRealtimeBinding(
       projectId: string,

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ConflictException,
   ForbiddenException,
   Get,
   HttpCode,
@@ -40,6 +41,14 @@ import { RealtimeReplayService } from './realtime-replay.service';
 import { DATA_API_DISABLED } from '../../common/guards/data-api.guard';
 import { RealtimeTicketService } from './realtime-ticket.service';
 import { parseRowFilters } from './realtime-filter';
+import { WalGatesService, walSwitchOn as walSwitchOnModules } from './wal/wal-gates.service';
+import { WalDecoderService } from './wal/wal-decoder.service';
+import { WalPublicationService } from './wal/wal-publication.service';
+import { WalSourceService } from './wal/wal-source.service';
+import { WAL_LIMITS, WAL_SCHEMA_KIND } from './wal/wal.constants';
+import { EntitlementService } from '../entitlement/entitlement.service';
+import { EntitlementKey } from '../entitlement/entitlement-key';
+import { ConfigService } from '@nestjs/config';
 
 const ENTITY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PRESENCE_KEY_RE = /^[A-Za-z0-9_.:@-]{1,128}$/;
@@ -368,6 +377,12 @@ export class RealtimeBindingsController {
     @Optional() private readonly broadcastService?: RealtimeBroadcastService,
     @Optional() private readonly presence?: RealtimePresenceService,
     @Optional() private readonly replay?: RealtimeReplayService,
+    @Optional() private readonly walGates?: WalGatesService,
+    @Optional() private readonly walDecoder?: WalDecoderService,
+    @Optional() private readonly walPublications?: WalPublicationService,
+    @Optional() private readonly walSource?: WalSourceService,
+    @Optional() private readonly entitlement?: EntitlementService,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   private async assertMember(projectId: string, userId: string) {
@@ -451,7 +466,9 @@ export class RealtimeBindingsController {
   @Scopes('realtime:read')
   async status(@Param('projectId') projectId: string, @CurrentUser() user: JwtPayload) {
     await this.assertMember(projectId, user.sub);
+    const database = await this.walStatus(projectId);
     return {
+      database,
       connectionsOnThisServer: this.realtime.localSubscriberCount(projectId),
       rlsFilter: this.policy?.getMode() ?? 'all',
       // `policy`: a DELETE on an RLS table reaches only who could read the row, with the whole row.
@@ -473,6 +490,123 @@ export class RealtimeBindingsController {
         silent: ['SQL editor', 'raw SQL from outside the platform', 'database triggers and functions'],
       },
     };
+  }
+
+  /**
+   * Where this project's change events come from: `api` (the platform publishes after its own writes) or
+   * `database_log` (the database's change log, so SQL from outside the platform is seen too). The
+   * capability stays hidden (`available: false`) unless every gate is open for the project.
+   */
+  private async walStatus(projectId: string) {
+    if (!this.walGates) return { available: false, blockedBy: 'server', source: 'api', stream: null, lastGap: null, limits: null };
+    const cap = await this.walGates.evaluate(projectId).catch(() => ({ available: false, blockedBy: 'server' as const }));
+    const requested = await this.walGates.projectSwitchOn(projectId).catch(() => false);
+    const local = this.walDecoder?.status().find((s) => s.projectId === projectId) ?? null;
+    const live = (await this.walSource?.apiShouldPublish(projectId).catch(() => true)) === false;
+    const active = cap.available && requested && (live || local?.state === 'live');
+    return {
+      available: cap.available,
+      blockedBy: cap.blockedBy,
+      // The source in effect: `database_log` only while a stream is really live; otherwise the API path publishes.
+      source: active ? 'database_log' : 'api',
+      requested: requested ? 'database_log' : 'api',
+      stream: requested ? { state: local?.state ?? (live ? 'live' : 'starting'), live, startedAt: local?.startedAt ?? null } : null,
+      lastGap: local?.lastGap ?? null,
+      limits: {
+        eventsPerSecond: WAL_LIMITS.eventsPerSecond,
+        burst: WAL_LIMITS.burst,
+        changesPerTransactionPerTable: WAL_LIMITS.changesPerTxPerEntity,
+        maxEventBytes: WAL_LIMITS.maxEventBytes,
+        maxStreams: this.walDecoder?.maxStreams() ?? null,
+      },
+      delivery: 'best_effort_with_announced_gaps',
+    };
+  }
+
+  /** Switch the source of this project's change events. 403: gates or plan closed. 409: stream capacity reached. */
+  @Put('source')
+  @Scopes('realtime:write')
+  async setSource(
+    @Param('projectId') projectId: string,
+    @Body() body: { source: string },
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.assertMember(projectId, user.sub);
+    if (body?.source !== 'api' && body?.source !== 'database_log') {
+      throw new BadRequestException('source must be "api" or "database_log"');
+    }
+    if (!this.walGates || !this.entitlement) throw new ForbiddenException('Realtime from the database log is not available');
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: 'ACTIVE' },
+      select: { id: true, modules: true, dbHost: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const want = body.source === 'database_log';
+    const have = walSwitchOnModules(project.modules);
+    if (want && !have) {
+      const blocked = await this.walGates.platformBlockedBy();
+      if (blocked) throw new ForbiddenException('Realtime from the database log is not available on this server');
+      if (!(await this.entitlement.can(projectId, EntitlementKey.REALTIME_WAL))) {
+        throw new ForbiddenException('Realtime from the database log is not included in this plan');
+      }
+      const max = this.walDecoder?.maxStreams() ?? Number(this.config?.get<number>('realtimeWal.maxStreams') ?? 4);
+      const taken = await this.prisma.project.count({
+        where: { status: 'ACTIVE', dbHost: project.dbHost, id: { not: projectId }, modules: { path: ['realtime_wal'], equals: true } },
+      });
+      if (taken >= max) throw new ConflictException('All database-log streams are in use; try again later or stay on the API source');
+    }
+    if (want !== have) {
+      const modules = { ...((project.modules as Record<string, unknown> | null) ?? {}) };
+      if (want) modules.realtime_wal = true;
+      else delete modules.realtime_wal;
+      await this.prisma.project.update({ where: { id: projectId }, data: { modules: modules as any } });
+      if (want) this.walPublications?.requestReconcile(projectId);
+    }
+    return this.walStatus(projectId);
+  }
+
+  /**
+   * "Previous values": tables whose UPDATE and DELETE events carry the whole old row. Needs
+   * REPLICA IDENTITY FULL on the table, which makes Postgres write the full old row into its log for
+   * every update and delete on that table (more log volume, so more disk and I/O). Opt-in per table.
+   * A DELETE on a table with row level security still reaches only subscribers who could read the row.
+   */
+  @Get('previous-values')
+  @Scopes('realtime:read')
+  async previousValues(@Param('projectId') projectId: string, @CurrentUser() user: JwtPayload) {
+    await this.assertMember(projectId, user.sub);
+    const dbName = await this.walDatabase(projectId);
+    return { tables: await this.walPublications!.previousValuesTables(dbName) };
+  }
+
+  @Put('previous-values')
+  @Scopes('realtime:write')
+  async setPreviousValues(
+    @Param('projectId') projectId: string,
+    @Body() body: { entity: string; kind?: RealtimeKind; enabled: boolean },
+    @CurrentUser() user: JwtPayload,
+  ) {
+    await this.assertMember(projectId, user.sub);
+    const { kind, entity } = validateBindingInput(body?.kind ?? 'table', body?.entity);
+    if (typeof body?.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
+    const dbName = await this.walDatabase(projectId);
+    const schema = kind === 'collection' ? 'nosql' : 'public';
+    if (!Object.prototype.hasOwnProperty.call(WAL_SCHEMA_KIND, schema)) throw new BadRequestException('Unsupported entity');
+    try {
+      await this.walPublications!.setPreviousValues(dbName, schema, entity, body.enabled);
+    } catch (err: any) {
+      throw new ConflictException(`Could not change previous values on ${entity}: ${err?.message ?? err}`);
+    }
+    return { entity, kind, enabled: body.enabled };
+  }
+
+  private async walDatabase(projectId: string): Promise<string> {
+    if (!this.walGates || !this.walPublications) throw new ForbiddenException('Realtime from the database log is not available');
+    const cap = await this.walGates.evaluate(projectId);
+    if (!cap.available) throw new ForbiddenException('Realtime from the database log is not available for this project');
+    const p = await this.prisma.project.findFirst({ where: { id: projectId, status: 'ACTIVE' }, select: { dbName: true } });
+    if (!p) throw new NotFoundException('Project not found');
+    return p.dbName;
   }
 
   /**

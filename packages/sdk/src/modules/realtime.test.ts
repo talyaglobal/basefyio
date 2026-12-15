@@ -294,3 +294,43 @@ describe('RealtimeChannel', () => {
     await expect(ready).rejects.toThrow('unsubscribed');
   });
 });
+
+describe('warning frames and source', () => {
+  it('subscribe() hands warning frames to onWarning and ignores them when no handler is given', () => {
+    const client = new RealtimeClient(API, 'anon-key');
+    const onWarning = vi.fn();
+    const cb = vi.fn();
+    client.subscribe({ table: 'orders', onWarning }, cb);
+    client.subscribe({ table: 'items' }, cb);
+    FakeEventSource.instances[0].emit('warning', { code: 'stream_gap', message: 'reload' });
+    FakeEventSource.instances[1].emit('warning', { code: 'stream_gap', message: 'reload' });
+    expect(onWarning).toHaveBeenCalledTimes(1);
+    expect(onWarning.mock.calls[0][0]).toMatchObject({ code: 'stream_gap' });
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it('a channel reports warnings to onWarning and on("warning") and exposes the optional source', async () => {
+    const client = new RealtimeClient(API, 'anon-key');
+    const room = client.channel('room-1');
+    const a = vi.fn();
+    const b = vi.fn();
+    room.onWarning(a).on('warning', undefined, b);
+    const ready = room.subscribe();
+    const es = FakeEventSource.instances[0];
+    es.emit('ready', { subscriptionId: 's1', source: 'database_log' });
+    await expect(ready).resolves.toEqual({ subscriptionId: 's1', source: 'database_log' });
+    expect(room.source).toBe('database_log');
+    es.emit('warning', { code: 'changes_skipped', message: 'x' });
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).toHaveBeenCalledTimes(1);
+  });
+
+  it('an older server sends no source', async () => {
+    const client = new RealtimeClient(API, 'anon-key');
+    const room = client.channel('room-2');
+    const ready = room.subscribe();
+    FakeEventSource.instances[0].emit('ready', { subscriptionId: 's2' });
+    await expect(ready).resolves.toEqual({ subscriptionId: 's2' });
+    expect(room.source).toBeUndefined();
+  });
+});

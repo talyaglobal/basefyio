@@ -179,4 +179,16 @@ export class WalPublicationService {
       await c.query(`ALTER TABLE ${quoteIdent(schema)}.${quoteIdent(table)} REPLICA IDENTITY ${on ? 'FULL' : 'DEFAULT'}`);
     });
   }
+
+  /** Bound tables whose replica identity is FULL ("previous values" on), as `schema.table`. */
+  async previousValuesTables(dbName: string): Promise<string[]> {
+    return withAdmin(this.admin(), dbName, async (c) => {
+      const r = await c.query<{ s: string; t: string }>(
+        `SELECT n.nspname AS s, c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE c.relkind IN ('r','p') AND c.relreplident = 'f' AND n.nspname = ANY($1)`,
+        [Object.keys(WAL_SCHEMA_KIND)],
+      );
+      return r.rows.map((x) => `${x.s}.${x.t}`).sort();
+    });
+  }
 }

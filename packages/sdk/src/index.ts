@@ -95,6 +95,8 @@ export type {
   RealtimePresenceEvent,
   RealtimePresenceMember,
   RealtimeReady,
+  RealtimeWarning,
+  RealtimeSource,
 } from './modules/realtime.js';
 
 export type {

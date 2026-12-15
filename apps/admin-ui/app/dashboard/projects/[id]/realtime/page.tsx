@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { PageHeader } from '@/components/ui/page-header';
 import { RealtimeSettingsCard } from '@/components/realtime-settings-card';
 import { RealtimeInspectorPanel } from '@/components/realtime-inspector-panel';
+import { RealtimeSourceCard } from '@/components/realtime-source-card';
 import { RealtimeLimitsCard } from '@/components/realtime-limits-card';
 
 export default function RealtimePage() {
@@ -12,6 +13,7 @@ export default function RealtimePage() {
     <div className="space-y-6">
       <PageHeader title="Realtime" />
       <RealtimeSettingsCard projectId={id} />
+      <RealtimeSourceCard projectId={id} />
       <RealtimeInspectorPanel projectId={id} />
       <RealtimeLimitsCard projectId={id} />
     </div>

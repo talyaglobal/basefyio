@@ -31,7 +31,31 @@ export interface RealtimeEventEnvelope {
 
 
 /** `GET /projects/:id/realtime-bindings/status`: the limits in force for a project's realtime. */
+export type RealtimeEventSource = 'api' | 'database_log';
+
+/** Realtime from the database log. `available: false` means the capability is hidden for this project. */
+export interface RealtimeDatabaseStatus {
+  available: boolean;
+  blockedBy: string | null;
+  /** The source in effect now (`database_log` only while a stream is live). */
+  source: RealtimeEventSource;
+  /** The source the project asked for. */
+  requested?: RealtimeEventSource;
+  stream: { state: string; live: boolean; startedAt: string | null } | null;
+  lastGap: { at: string; reason: string } | null;
+  limits: {
+    eventsPerSecond: number;
+    burst: number;
+    changesPerTransactionPerTable: number;
+    maxEventBytes: number;
+    maxStreams: number | null;
+  } | null;
+  delivery?: string;
+}
+
 export interface RealtimeProjectStatus {
+  /** Absent on older servers. */
+  database?: RealtimeDatabaseStatus;
   /** Open streams for this project on the API server that answered (each server counts its own). */
   connectionsOnThisServer: number;
   rlsFilter: 'all' | 'jwt' | 'off';

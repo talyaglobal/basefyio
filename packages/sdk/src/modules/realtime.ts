@@ -32,6 +32,20 @@ export interface RealtimeChangePayload<T = Record<string, unknown>> {
   upsert?: true;
 }
 
+/**
+ * A `warning` frame: the stream is still open but something you should know happened, for example
+ * `stream_gap` (some changes were not delivered, reload what you show), `changes_skipped`,
+ * `replay_gap` or `channel_not_enabled`. Delivery is best effort with announced gaps.
+ */
+export interface RealtimeWarning {
+  code: string;
+  message: string;
+  [key: string]: unknown;
+}
+
+/** Where a project's change events come from; optional in `ready`, sent by newer servers only. */
+export type RealtimeSource = 'api' | 'database_log';
+
 export interface RealtimeSubscribeOptions {
   /** Relational table to watch. */
   table?: string;
@@ -44,6 +58,8 @@ export interface RealtimeSubscribeOptions {
    * `user_id=eq.42`, `status=neq.done`, `kind=in.(a,b)`. Several are AND-ed.
    */
   filter?: string | string[];
+  /** Called for each `warning` frame (a gap in delivery, a skipped burst, a channel that is not enabled). */
+  onWarning?: (warning: RealtimeWarning) => void;
 }
 
 export interface RealtimeSubscription {
@@ -100,6 +116,8 @@ export interface RealtimeReady {
   channels: string[];
   role?: string;
   presence?: string;
+  /** Where change events come from; absent on older servers. */
+  source?: RealtimeSource;
 }
 
 export interface RealtimeStreamParams {
@@ -123,7 +141,7 @@ type EventSourceLike = {
 };
 
 /** SSE frames the server emits; the EventSource path listens to each by name. */
-const FRAME_EVENTS = ['ready', 'data_change', 'broadcast', 'presence', 'ping'];
+const FRAME_EVENTS = ['ready', 'data_change', 'broadcast', 'presence', 'warning', 'ping'];
 
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 15_000;
@@ -200,6 +218,15 @@ export class RealtimeClient {
     const filters = options.filter === undefined ? undefined : ([] as string[]).concat(options.filter);
 
     const handle = this.openStream({ channels, ...(filters?.length ? { filters } : {}) }, (event, data) => {
+      if (event === 'warning') {
+        if (!options.onWarning) return;
+        try {
+          options.onWarning(JSON.parse(data) as RealtimeWarning);
+        } catch {
+          // Malformed frame — skip.
+        }
+        return;
+      }
       if (event !== 'data_change') return;
       try {
         const change = JSON.parse(data) as RealtimeChangePayload<T>;
@@ -458,10 +485,12 @@ export class RealtimeChannel {
   private presenceKey: string | undefined;
   private presenceMeta: Record<string, unknown> | undefined;
   private readonly members = new Map<string, RealtimePresenceMember>();
-  private readyWaiters: Array<{ resolve: (v: { subscriptionId: string }) => void; reject: (e: Error) => void }> = [];
+  private readyWaiters: Array<{ resolve: (v: { subscriptionId: string; source?: RealtimeSource }) => void; reject: (e: Error) => void }> = [];
   private readonly broadcastListeners: BroadcastListener[] = [];
   private readonly presenceListeners: PresenceListener[] = [];
   private readonly changeListeners: ChangeListener[] = [];
+  private readonly warningListeners: Array<(w: RealtimeWarning) => void> = [];
+  private streamSource: RealtimeSource | undefined;
 
   constructor(
     private readonly client: RealtimeClient,
@@ -483,8 +512,11 @@ export class RealtimeChannel {
     filter: { table?: string; collection?: string; event?: RealtimeChangeType | '*' },
     cb: (change: RealtimeChangePayload) => void,
   ): this;
-  on(type: 'broadcast' | 'presence' | 'data_change', filter: any, cb: any): this {
-    if (type === 'broadcast') {
+  on(type: 'warning', filter: Record<string, never> | undefined, cb: (warning: RealtimeWarning) => void): this;
+  on(type: 'broadcast' | 'presence' | 'data_change' | 'warning', filter: any, cb: any): this {
+    if (type === 'warning') {
+      this.warningListeners.push(cb);
+    } else if (type === 'broadcast') {
       this.broadcastListeners.push({ event: filter?.event, cb });
     } else if (type === 'presence') {
       this.presenceListeners.push({ event: filter.event, cb });
@@ -499,8 +531,19 @@ export class RealtimeChannel {
     return this;
   }
 
+  /** Shorthand for `on('warning', {}, cb)`: gaps and notices the server announces on this channel. */
+  onWarning(cb: (warning: RealtimeWarning) => void): this {
+    this.warningListeners.push(cb);
+    return this;
+  }
+
+  /** Where change events come from, once the server has said (`ready`); undefined from older servers. */
+  get source(): RealtimeSource | undefined {
+    return this.streamSource;
+  }
+
   /** Open the connection; resolves with the server's subscription id. */
-  subscribe(): Promise<{ subscriptionId: string }> {
+  subscribe(): Promise<{ subscriptionId: string; source?: RealtimeSource }> {
     this.subscribed = true;
     this.open();
     if (this.subscriptionId) return Promise.resolve({ subscriptionId: this.subscriptionId });
@@ -587,10 +630,17 @@ export class RealtimeChannel {
     switch (event) {
       case 'ready': {
         this.subscriptionId = typeof parsed?.subscriptionId === 'string' ? parsed.subscriptionId : null;
+        this.streamSource = parsed?.source === 'api' || parsed?.source === 'database_log' ? parsed.source : undefined;
         if (this.subscriptionId) {
           const waiters = this.readyWaiters.splice(0);
-          for (const w of waiters) w.resolve({ subscriptionId: this.subscriptionId });
+          for (const w of waiters) {
+            w.resolve(this.streamSource ? { subscriptionId: this.subscriptionId, source: this.streamSource } : { subscriptionId: this.subscriptionId });
+          }
         }
+        return;
+      }
+      case 'warning': {
+        for (const cb of this.warningListeners) cb(parsed as RealtimeWarning);
         return;
       }
       case 'broadcast': {

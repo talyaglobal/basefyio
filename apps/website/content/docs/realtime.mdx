@@ -109,7 +109,20 @@ A stream opened with a user's token ends when that token expires: the last frame
 - Collection REST writes (`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`); an insert answers `{ count, ids }` with the new documents' ids
 - A single `INSERT`, `UPDATE` or `DELETE` sent through the SQL API (`bf.sql()`, the SQL editor) that ends in `RETURNING`: one event per returned row
 
-Events are produced at the API layer from the rows a write returns, not from the write-ahead log. SQL without `RETURNING`, a multi-statement script, a `WITH … INSERT`, a table outside the `public` schema, and writes from an external SQL client (psql, an ORM over the connection string, a trigger) do **not** broadcast. Add `RETURNING *` to a hand-written write that should reach subscribers. Rows written by a database trigger or function are not broadcast either. An upsert is reported as `INSERT` with `upsert: true`: the row may already exist, so replace it by primary key instead of appending it.
+By default events are produced at the API layer from the rows a write returns, not from the write-ahead log (the opt-in database-log source below changes this). SQL without `RETURNING`, a multi-statement script, a `WITH … INSERT`, a table outside the `public` schema, and writes from an external SQL client (psql, an ORM over the connection string, a trigger) do **not** broadcast. Add `RETURNING *` to a hand-written write that should reach subscribers. Rows written by a database trigger or function are not broadcast either. An upsert is reported as `INSERT` with `upsert: true`: the row may already exist, so replace it by primary key instead of appending it.
+
+### Events from the database log (opt-in)
+
+A project can read its events from the database's change log instead, so writes from psql, an ORM, triggers and functions are delivered too. It is off by default, per project, and appears on the Realtime page of the dashboard only when your plan and the server allow it. Delivery is best effort with announced gaps: a restart or overload sends a `warning` event with code `stream_gap` or `changes_skipped`, and you should reload what you show. After a reconnect an event can arrive more than once, so handle events idempotently.
+
+```ts
+bf.realtime.subscribe(
+  { table: 'orders', onWarning: (w) => w.code === 'stream_gap' && reload() },
+  (change) => refresh(change),
+);
+```
+
+"Previous values" is a per-table switch that puts the whole old row in `old` on UPDATE and DELETE. It sets `REPLICA IDENTITY FULL`, so Postgres writes the full old row to its log for every update and delete on that table: more log volume and I/O. A DELETE on a table with row level security still reaches only subscribers who could read the row. Self-hosted Postgres keeps `wal_level=replica` unless you opt in (see the configuration reference).
 
 ## Presence
 

@@ -249,6 +249,11 @@ await room.subscribe();
 await room.send({ event: 'cursor', payload: { x: 1, y: 2 } });
 await room.track({ color: 'blue' });   // update presence metadata
 room.unsubscribe();
+
+// Warnings: the stream is open but something was announced (stream_gap, changes_skipped, replay_gap, channel_not_enabled).
+bf.realtime.subscribe({ table: 'orders', onWarning: (w) => w.code === 'stream_gap' && reload() }, (c) => refresh(c));
+room.onWarning((w) => console.warn(w.code, w.message));
+// room.source is 'api' | 'database_log' when the server reports it (older servers: undefined).
 ```
 
 Transport is chosen automatically: without a signed-in user the SDK uses the
@@ -256,6 +261,30 @@ platform `EventSource` with the anon key in the URL (as before); with a user it
 reads the stream over `fetch` so the key and token travel as headers. Pass
 `transport: 'eventsource'` or `'fetch'` to `new RealtimeClient(url, key, opts)`
 to force one.
+
+---
+
+## 5a. Event source: API or database log
+
+By default a project's change events are produced by the platform after its own writes (the `api` source). A
+project can instead read them from the database's change log (`database_log`), so SQL from any client, triggers and
+functions are delivered too. It is opt-in per project and only appears when the server, the plan and the project
+all allow it; otherwise the project stays on `api` and the dashboard shows nothing.
+
+Guarantee: delivery is **best effort with announced gaps**. A stream restart, a lagging consumer or a burst over the
+limits is announced to subscribers as a `warning` frame (`stream_gap`, `changes_skipped`); reload what you show when you
+get one. After a reconnect an event can arrive more than once, so handle events idempotently (the `eventId` is stable).
+
+| Route | Purpose |
+|-------|---------|
+| `GET /api/projects/:projectId/realtime-bindings/status` | The `database` object: `available`, `blockedBy`, `source` (in effect), `requested`, `stream` (`state`, `live`), `lastGap`, `limits` |
+| `PUT /api/projects/:projectId/realtime-bindings/source` | Body `{ "source": "api" \| "database_log" }`. `403` capability closed or plan lacks it, `409` all streams in use. Going back to `api` always works |
+| `GET /api/projects/:projectId/realtime-bindings/previous-values` | Tables that keep the old row |
+| `PUT /api/projects/:projectId/realtime-bindings/previous-values` | Body `{ "entity": "orders", "enabled": true }` |
+
+**Previous values** (opt-in per table) sets `REPLICA IDENTITY FULL`, so UPDATE and DELETE events carry the whole old row in
+`old`. The cost: Postgres writes the full old row into its log for every update and delete on that table (more log
+volume, disk and I/O). A DELETE on a table with row level security still reaches only subscribers who could read the row.
 
 ---
 
