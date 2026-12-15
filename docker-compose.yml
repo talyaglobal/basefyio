@@ -409,7 +409,9 @@ services:
   # EDGE_ROUTER_KEY, EDGE_EGRESS_KEY and EDGE_EGRESS_PROXY_URL=http://fn-egress:3128, plus FN_RUNTIME_TOKEN.
   # Each key at least 16 characters (openssl rand -hex 32); the services refuse to start without them.
   # One host, one trust domain: every project's code shares the fn-runtime container (separate processes,
-  # Deno permissions, memory and CPU caps). The runtime sits on an internal-only network; its only way out
+  # Deno permissions, memory and CPU caps), and builds share its build cache. Run it for one team's own projects;
+  # code from mutually untrusted tenants needs the Kubernetes driver (one gVisor pod per project and per build,
+  # deploy/k8s/functions). The runtime sits on an internal-only network; its only way out
   # is fn-egress (public addresses, ports 80/443, per-project allow-list).
   fn-runtime:
     build:

@@ -238,6 +238,43 @@ Deno.test({ name: "F1: a build cannot read files outside its own directory, and 
   await Deno.remove(secretDir, { recursive: true });
 } });
 
+Deno.test({ name: "N1: no build embeds or names a file outside its directory, however the import is spelled", ...opts, fn: async () => {
+  // Another build's directory next to ours, with an extensionless file that parses as JS, and a file outside everything.
+  await Deno.mkdir(s.buildWork, { recursive: true });
+  const other = `${await Deno.realPath(s.buildWork)}/build-other`;
+  await Deno.mkdir(other, { recursive: true });
+  const marker = "N1-SECRET-" + crypto.randomUUID();
+  await Deno.writeTextFile(`${other}/APIKEY`, `export default ${JSON.stringify(marker)};`);
+  await Deno.writeTextFile(`${other}/note.txt`, marker);
+  const outside = await Deno.makeTempDir({ prefix: "bf-n1-" });
+  await Deno.writeTextFile(`${outside}/token`, `export default ${JSON.stringify(marker)};`);
+  const up = "../".repeat(12);
+  const attempts = [
+    `import t from"./../build-other/APIKEY"; export default { fetch() { return new Response(t); } };`,
+    `const t = await import/**/("./../build-other/APIKEY"); export default { fetch() { return new Response(t.default); } };`,
+    `import t from "./\\u002e\\u002e/build-other/APIKEY"; export default { fetch() { return new Response(t); } };`,
+    `import t from "./../build-other/note.txt" with { type: "text" }; export default { fetch() { return new Response(t); } };`,
+    `import t from ".${"/" + up.slice(0, -1)}${outside}/token"; export default { fetch() { return new Response(t); } };`,
+    `const n = "APIKEY"; const t = await import(\`./../build-other/\${n}\`); export default { fetch() { return new Response(t.default); } };`,
+    `const n = "x"; const t = await import(\`./../\${n}/APIKEY\`); export default { fetch() { return new Response(t.default); } };`,
+  ];
+  for (const code of attempts) {
+    const out = await buildRaw({ "index.ts": code });
+    assertEquals(out.status, "FAILED", `built: ${code}\n${out.log}`);
+    // Names the user did not write never come back (a listing of other builds), nor any absolute path.
+    for (const leak of [marker, "build-other", "APIKEY", "note.txt", outside, s.buildWork, other]) {
+      if (code.includes(leak)) continue;
+      assert(!out.log.includes(leak), `log leaks ${leak}: ${out.log}`);
+    }
+  }
+  // A glob over the function's own files is refused too (it lists directories at build time).
+  const glob = await buildRaw({ "index.ts": `const n = "a"; const m = await import(\`./lib/\${n}.ts\`); export default { fetch() { return new Response(m.x); } };`, "lib/a.ts": `export const x = "a";` });
+  assertEquals(glob.status, "FAILED");
+  assertMatch(glob.log, /glob imports/);
+  await Deno.remove(other, { recursive: true });
+  await Deno.remove(outside, { recursive: true });
+} });
+
 Deno.test({ name: "F2: loader and runtime control variables are refused at load", ...opts, fn: async () => {
   const { sha256Hex } = await import("./test_helpers.ts");
   const built = await buildRaw({ "index.ts": `export default { fetch() { return new Response("x"); } };` });
@@ -313,6 +350,39 @@ Deno.test({ name: "F6: a function that fills its scratch space past the cap is s
   assertEquals(await (await invoke(s, P, "filler", v, { method: "GET" })).text(), "no");
   await new Promise((r) => setTimeout(r, 6500));
   const again = await invoke(s, P, "filler", v, { method: "GET" });
+  assertEquals(again.headers.get("x-bf-cold-start"), "1");
+  assertEquals(await again.text(), "no", "the files were removed");
+} });
+
+Deno.test({ name: "F4: idle CPU is metered across calls, not reset by each call", ...opts, fn: async () => {
+  // Each answer leaves ~120 ms of CPU behind: under the 400 ms test budget per idle stretch, far over it in total.
+  const v = await deploy(s, P, "drip", `
+  export default { fetch() {
+    setTimeout(() => { const end = Date.now() + 120; while (Date.now() < end) {} }, 0);
+    return new Response("ok");
+  } };`);
+  let cold = 0;
+  for (let i = 0; i < 10; i++) {
+    const r = await invoke(s, P, "drip", v, { method: "GET" });
+    if (i > 0 && r.headers.get("x-bf-cold-start") === "1") cold++;
+    await r.body?.cancel();
+    await new Promise((res) => setTimeout(res, 350));
+  }
+  assert(cold >= 1, "the process was stopped once its idle CPU over the window passed the budget");
+} });
+
+Deno.test({ name: "F6: an active function's scratch is measured within seconds, not at the idle pace", ...opts, fn: async () => {
+  const v = await deploy(s, P, "filler2", `
+  export default { async fetch() {
+    let had = "no";
+    try { await Deno.stat("big.bin"); had = "yes"; } catch { /* none */ }
+    await Deno.writeFile("big.bin", new Uint8Array(3 * 1024 * 1024));
+    return new Response(had);
+  } };`);
+  assertEquals(await (await invoke(s, P, "filler2", v, { method: "GET" })).text(), "no");
+  // Well under the 5 s of an idle function's check (margin for a loaded CI runner).
+  await new Promise((r) => setTimeout(r, 3000));
+  const again = await invoke(s, P, "filler2", v, { method: "GET" });
   assertEquals(again.headers.get("x-bf-cold-start"), "1");
   assertEquals(await again.text(), "no", "the files were removed");
 } });

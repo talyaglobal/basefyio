@@ -1,12 +1,14 @@
 // Unit tests of the build's input checks (security review 2026-12-15, F1).
 import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
-import { bundledModules, refusedSpecifier, sanitizeDenoJson, sanitizePackageJson, specifiers } from "./build.ts";
+import { bundledModules, redactPaths, refusedInputs, refusedSpecifier, sanitizeDenoJson, sanitizePackageJson, specifiers } from "./build.ts";
 
 Deno.test("specifiers are found in every import form", () => {
   const code = `import a from "./a.ts"; import "./b.ts"; export { c } from './c.ts'; const d = await import("./d.ts");
     const e = require("./e.js"); import.meta.resolve("./f.ts"); import { g,
       h } from "npm:x@1";`;
   assertEquals(specifiers(code).sort(), ["./a.ts", "./b.ts", "./c.ts", "./d.ts", "./e.js", "./f.ts", "npm:x@1"].sort());
+  // Without whitespace, or with a comment in between (N1).
+  assertEquals(specifiers(`import{x}from"../x";const y=await import/**/("../y");export*from'../z'`).sort(), ["../x", "../y", "../z"]);
 });
 
 Deno.test("refused specifiers: file URLs, absolute paths, escapes, other schemes", () => {
@@ -40,6 +42,20 @@ Deno.test("package.json keeps registry dependencies only", () => {
 });
 
 Deno.test("the bundle's module list is read from its path comments", () => {
-  const code = "// ../../cache/npm/registry.npmjs.org/zod/3.23.8/lib/index.mjs\nvar a;\n// index.ts\nvar b;\n// /etc/secret.json\nvar c = {};\n// just a comment\n";
-  assertEquals(bundledModules(code), ["../../cache/npm/registry.npmjs.org/zod/3.23.8/lib/index.mjs", "index.ts", "/etc/secret.json"]);
+  const code = "// ../../cache/npm/registry.npmjs.org/zod/3.23.8/lib/index.mjs\nvar a;\n// index.ts\nvar b;\n// /etc/secret.json\nvar c = {};\n// ../build-other/APIKEY\n// deno:https://jsr.io/@std/x/1/mod.ts\n";
+  assertEquals(bundledModules(code), ["../../cache/npm/registry.npmjs.org/zod/3.23.8/lib/index.mjs", "index.ts", "/etc/secret.json", "../build-other/APIKEY"]);
+});
+
+Deno.test("N1: the source map's inputs must be in the build directory or the npm cache", () => {
+  const dir = "/w/build-a", deno = "/cache/deno", out = "/w/build-a/out";
+  assertEquals(refusedInputs(["../index.ts", "../lib/a.ts", "../../../cache/deno/npm/registry.npmjs.org/zod/3/x.mjs", "https://jsr.io/@std/x/1/a.ts"], out, dir, deno), null);
+  for (const bad of [["../../build-b/APIKEY"], ["../../../etc/passwd"], ["/proc/1/environ"], ["../../../cache/deno/gen/file/w/build-b/index.ts.js"], ["file:///etc/x"], ["data:x"], ["./_bf_entry.js"], [], null]) {
+    assert(refusedInputs(bad, out, dir, deno), JSON.stringify(bad));
+  }
+});
+
+Deno.test("N1: paths outside the build directory never reach the log", () => {
+  const t = redactPaths('No loader is configured for "" files: ../build-other/.env at /w/build-a/index.ts and /etc/passwd, file:///x/y', "/w/build-a", "/w/build-a");
+  assert(!t.includes("build-other") && !t.includes("/etc/passwd") && !t.includes("file:///x"), t);
+  assert(t.includes("./index.ts"), t);
 });

@@ -98,8 +98,14 @@ interface Fn {
   rssMb: number;
   client: Deno.HttpClient | null;
   generation: number;
-  /** CPU time of the process when its last call ended (CPU used between calls is limited too). */
-  idleCpuMark: number;
+  /**
+   * CPU used while no call is in flight (timers left running after an answer), metered across a window rather than
+   * per idle stretch (F4): `idleFrom` is the CPU reading idle accounting continues from (null during calls), `idleUsed`
+   * what the window has used so far.
+   */
+  idleFrom: number | null;
+  idleUsed: number;
+  idleWindowStart: number;
   /** When the scratch directory was last measured. */
   diskCheckedAt: number;
 }
@@ -112,8 +118,11 @@ const fnKey = (project: string, slug: string) => `${project}/${slug}`;
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 /** Scratch space one function may fill, in MB (FN_SCRATCH_MB). */
 const SCRATCH_MB = Number(Deno.env.get("FN_SCRATCH_MB") ?? 64);
-/** CPU a function may use while no call is in flight, per idle stretch, in ms (timers left running after an answer). */
+/** CPU a function may use while no call is in flight, per window, in ms (timers left running after an answer). */
 const IDLE_CPU_MS = Number(Deno.env.get("FN_IDLE_CPU_MS") ?? 1_000);
+const IDLE_CPU_WINDOW_MS = Number(Deno.env.get("FN_IDLE_CPU_WINDOW_MS") ?? 60_000);
+/** How often an active function's scratch directory is measured (F6; the pod's or container's volume cap is the hard bound). */
+const DISK_CHECK_MS = Number(Deno.env.get("FN_DISK_CHECK_MS") ?? 1_000);
 /**
  * Variables a function's environment may never carry, whatever the API sends: the dynamic loader, libc, Deno, Node
  * and TLS controls, and the proxy and home settings the supervisor owns. A secret named LD_PRELOAD would otherwise
@@ -307,11 +316,21 @@ setInterval(async () => {
       if (!st) continue;
       fn.cpuMs = st.cpuMs;
       fn.rssMb = st.rssMb;
-      if (fn.calls.size === 0 && st.cpuMs - fn.idleCpuMark > Math.max(IDLE_CPU_MS, 50)) {
-        kill(fn, `The function kept using CPU after answering (more than ${IDLE_CPU_MS} ms between calls) and was stopped.`);
-        continue;
+      if (Date.now() - fn.idleWindowStart > IDLE_CPU_WINDOW_MS) {
+        fn.idleWindowStart = Date.now();
+        fn.idleUsed = 0;
       }
-      if (Date.now() - fn.diskCheckedAt > 5_000) {
+      if (fn.calls.size === 0 && fn.idleFrom !== null) {
+        fn.idleUsed += Math.max(0, st.cpuMs - fn.idleFrom);
+        fn.idleFrom = st.cpuMs;
+        if (fn.idleUsed > Math.max(IDLE_CPU_MS, 50)) {
+          kill(fn, `The function kept using CPU after answering (more than ${IDLE_CPU_MS} ms between calls in ${Math.round(IDLE_CPU_WINDOW_MS / 1000)} s) and was stopped.`);
+          continue;
+        }
+      }
+      // Active functions are measured often; an idle one cannot write.
+      const recent = fn.calls.size > 0 || Date.now() - fn.lastUsed < 10_000 || fn.idleUsed > 0;
+      if (Date.now() - fn.diskCheckedAt > (recent ? DISK_CHECK_MS : 5_000)) {
         fn.diskCheckedAt = Date.now();
         const used = await dirBytes(`${fn.dir}/scratch`);
         if (used > SCRATCH_MB * 1024 * 1024) {
@@ -349,6 +368,48 @@ const ownAddresses: string[] = (() => {
   }
 })();
 
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const ipToInt = (ip: string) => ip.split(".").reduce((n, o) => n * 256 + Number(o), 0);
+const intToIp = (n: number) => [24, 16, 8, 0].map((s) => Math.floor(n / 2 ** s) % 256).join(".");
+
+/** An IPv4 range without one address, as the ranges that cover the rest of it. Other entries come back unchanged. */
+export function withoutAddress(range: string, ip: string): string[] {
+  const m = /^(\d{1,3}(?:\.\d{1,3}){3})(?:\/(\d{1,2}))?$/.exec(range);
+  if (!m || !IPV4.test(ip)) return [range];
+  const len = m[2] === undefined ? 32 : Number(m[2]);
+  const base = ipToInt(m[1]);
+  const addr = ipToInt(ip);
+  const size = 2 ** (32 - len);
+  const start = base - (base % size);
+  if (addr < start || addr >= start + size) return [range];
+  const out: string[] = [];
+  for (let l = len + 1; l <= 32; l++) {
+    const block = 2 ** (32 - l);
+    const sibling = (addr - (addr % block)) ^ 0; // start of the address's block at length l
+    const other = Math.floor(sibling / block) % 2 === 0 ? sibling + block : sibling - block;
+    out.push(`${intToIp(other)}/${l}`);
+  }
+  return out;
+}
+
+function readHostsFile(): string {
+  try {
+    return Deno.readTextFileSync("/etc/hosts");
+  } catch {
+    return "";
+  }
+}
+
+/** IPv4 addresses /etc/hosts gives a name. */
+export function hostsLookup(name: string, hostsFile: string): string[] {
+  const out: string[] = [];
+  for (const line of hostsFile.split("\n")) {
+    const [ip, ...names] = line.replace(/#.*/, "").trim().split(/\s+/);
+    if (ip && IPV4.test(ip) && names.includes(name)) out.push(ip);
+  }
+  return out;
+}
+
 function isLoopbackHost(h: string): boolean {
   return h === "localhost" || h.startsWith("127.") || h === "::1" || h === "[::1]";
 }
@@ -360,14 +421,19 @@ function isLoopbackHost(h: string): boolean {
  * proxy itself is on loopback (a development setup, not an isolation mode) only the supervisor's own port
  * is denied there.
  */
-export function denyNet(proxyUrl: string | undefined): string[] {
+export function denyNet(proxyUrl: string | undefined, hostsFile = readHostsFile()): string[] {
   let proxyHost = "";
   try {
-    if (proxyUrl) proxyHost = new URL(proxyUrl).hostname;
+    if (proxyUrl) proxyHost = new URL(proxyUrl).hostname.replace(/^\[|\]$/g, "");
   } catch { /* none */ }
+  // The proxy must stay reachable even when an operator range (FN_DENY_NET, e.g. 10.0.0.0/8) holds its address
+  // (N3): such a range is split around the proxy's address. In a sandbox pod the proxy's name is pinned in
+  // /etc/hosts (there is no DNS there, N2).
+  const proxyIps = proxyHost ? (IPV4.test(proxyHost) ? [proxyHost] : hostsLookup(proxyHost, hostsFile)) : [];
+  const extra = EXTRA_DENY.flatMap((range) => proxyIps.reduce<string[]>((acc, ip) => acc.flatMap((r) => withoutAddress(r, ip)), [range]));
   // Deno takes IPv6 only as single addresses (no IPv6 ranges); link-local and unique-local IPv6 ranges are left to the
   // network policy, which allows the runtime nothing but the router and the egress proxy.
-  const deny = ["169.254.0.0/16", "0.0.0.0", "[::]", "[fd00:ec2::254]", ...EXTRA_DENY];
+  const deny = ["169.254.0.0/16", "0.0.0.0", "[::]", "[fd00:ec2::254]", ...extra];
   if (proxyHost && isLoopbackHost(proxyHost)) {
     deny.push(`127.0.0.1:${PORT}`, `localhost:${PORT}`);
   } else {
@@ -405,7 +471,9 @@ function start(fn: Fn): Promise<void> {
       const proc = new Deno.Command(Deno.execPath(), { args, env, clearEnv: true, cwd: `${fn.dir}/scratch`, stdin: "null", stdout: "piped", stderr: "piped" }).spawn();
       fn.proc = proc;
       fn.generation++;
-      fn.idleCpuMark = Number.POSITIVE_INFINITY; // checked from the end of the first call
+      fn.idleFrom = null; // accounted from the end of the first call
+      fn.idleUsed = 0;
+      fn.idleWindowStart = Date.now();
       const gen = fn.generation;
       void pump(fn, proc.stdout, "stdout");
       void pump(fn, proc.stderr, "stderr");
@@ -530,7 +598,9 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
     rssMb: 0,
     client: null,
     generation: 0,
-    idleCpuMark: Number.POSITIVE_INFINITY,
+    idleFrom: null,
+    idleUsed: 0,
+    idleWindowStart: Date.now(),
     diskCheckedAt: 0,
   };
   fns.set(key, fn);
@@ -564,6 +634,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
   projectActive.set(project, active + 1);
   let released = false;
   const call: Call = { id, cpuStart: fn.cpuMs };
+  fn.idleFrom = null;
   const started = Date.now();
   let outcome = "ok";
   const finish = () => {
@@ -571,7 +642,14 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     released = true;
     projectActive.set(project, Math.max(0, (projectActive.get(project) ?? 1) - 1));
     fn.calls.delete(id);
-    if (fn.calls.size === 0) fn.idleCpuMark = fn.cpuMs;
+    if (fn.calls.size === 0 && fn.proc) {
+      // Idle accounting starts from the CPU reading at the end of the call, not the last sample (the call's own CPU
+      // is not idle CPU).
+      const pid = fn.proc.pid;
+      void procStats(pid).then((st) => {
+        if (st && fn.calls.size === 0 && fn.proc?.pid === pid) fn.idleFrom = st.cpuMs;
+      });
+    }
     fn.lastUsed = Date.now();
     callLogBytes.delete(id);
     emit({ type: "end", project, slug, invocationId: id, ts: new Date().toISOString(), cpuMs: Math.max(0, Math.round(fn.cpuMs - call.cpuStart)), outcome });
@@ -742,6 +820,8 @@ export async function handle(req: Request): Promise<Response> {
   if (path === "/healthz") return Response.json({ ok: true, functions: fns.size });
   if (!authorised(req)) return relay(401, "unauthorized", "Runtime token required.");
 
+  // Which project this runtime serves (the router asks before it sends a load, N9). Behind the token.
+  if (path === "/v1/identity" && req.method === "GET") return Response.json({ project: ONLY_PROJECT || null, build: BUILD_ONLY });
   if (path === "/v1/build" && req.method === "POST") {
     return NO_BUILD ? relay(403, "forbidden", "This runtime does not build.") : build(req);
   }

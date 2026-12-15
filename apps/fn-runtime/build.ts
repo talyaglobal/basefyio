@@ -9,10 +9,13 @@
 //     no relative path that leaves the build directory;
 //   - deno.json and package.json are reduced to the keys a function needs (import map, JSX options, npm
 //     dependencies), with no local paths; .npmrc, deno.jsonc and lock settings that point elsewhere are dropped;
-//   - the finished bundle lists every module it holds (one `// path` comment each); a module from outside the build
-//     directory and the build cache fails the build;
-//   - the build log is our own summary: the bundler's raw output is never echoed, and an error that points
-//     outside the build directory is reported without its text.
+//   - the bundler's source map lists every input the bundle holds, whatever its extension (Deno.bundle reads
+//     extensionless and .txt files without a permission check): every local input must be in the build directory
+//     or the npm cache, anything else fails the build; the `// path` comments of the bundle are checked as well;
+//   - glob imports (`import(\`./x/${name}\`)`) are refused: they list directories;
+//   - the build log is our own summary: the bundler's raw output is never echoed, an error that points outside the
+//     build directory is reported without its text, and no path outside the build directory is ever printed.
+// The specifier pre-scan below is a first, friendly filter only; the source map check is the boundary.
 // Stage 7 additionally runs each build in its own pod with an empty filesystem.
 import { gunzip, readTar } from "./tar.ts";
 
@@ -50,8 +53,9 @@ function fail(log: string): BuildOutput {
 /** Every specifier of import, export-from, dynamic import, require and import.meta.resolve in one source text. */
 export function specifiers(code: string): string[] {
   const out: string[] = [];
+  code = code.replace(/\/\*[\s\S]*?\*\//g, " ");
   const res = [
-    /\b(?:import|export)\s[^'"`;]*?\bfrom\s*(['"])([^'"\n]*)\1/g,
+    /\b(?:import|export)\b[^'"`;]*?\bfrom\s*(['"])([^'"\n]*)\1/g,
     /\bimport\s*(['"])([^'"\n]*)\1/g,
     /\bimport\s*\(\s*(['"`])([^'"`\n]*)\1/g,
     /\brequire\s*\(\s*(['"`])([^'"`\n]*)\1/g,
@@ -157,11 +161,39 @@ export function sanitizePackageJson(raw: string): Record<string, unknown> {
   return out;
 }
 
-/** The module paths a non-minified bundle names in its `// path` comments. */
+/** The module paths a non-minified bundle names in its `// path` comments (any extension, or none). */
 export function bundledModules(code: string): string[] {
   const out: string[] = [];
-  for (const m of code.matchAll(/^\/\/ (\S[^\n]*?\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|json|txt|wasm|css|html|md))$/gm)) out.push(m[1]);
+  for (const m of code.matchAll(/^\/\/ (\S[^\n]*)$/gm)) if (!/^(deno:)?https:\/\//.test(m[1])) out.push(m[1]);
   return out;
+}
+
+/**
+ * Why the bundle's inputs are refused, or null. `sources` come from the source map (relative to `outDir`);
+ * a local input must be in the build directory or in the npm cache of the build cache. Remote modules are
+ * https URLs (the bundler's network is limited to the registries).
+ */
+export function refusedInputs(sources: unknown, outDir: string, dir: string, denoDir: string): string | null {
+  if (!Array.isArray(sources) || sources.length === 0) return "the bundler did not list its inputs";
+  for (const src of sources) {
+    if (typeof src !== "string") return "the bundler listed an input it could not name";
+    if (/^https:\/\//.test(src)) continue;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return "an input with an unsupported scheme";
+    const abs = normalize(src.startsWith("/") ? src : `${outDir}/${src}`);
+    if (within(abs, dir) && !within(abs, `${dir}/out`)) continue;
+    if (within(abs, `${denoDir}/npm`)) continue;
+    return "a file from outside the function's own files and the package cache";
+  }
+  return null;
+}
+
+/** Any path in a message that is not inside the build directory becomes <path>. */
+export function redactPaths(text: string, dir: string, made: string): string {
+  let t = text.split(dir).join(".").split(made).join(".");
+  t = t.replace(/file:\/\/\S+/g, "<path>");
+  t = t.replace(/(^|[\s"'`(=,:])(\/[^\s"'`)]+)/g, "$1<path>");
+  t = t.replace(/(?:\.{1,2}\/)*\.\.\/[^\s"'`)]*/g, "<path>");
+  return t;
 }
 
 function within(path: string, root: string): boolean {
@@ -189,13 +221,13 @@ function errorLine(text: string, dir: string, made: string): string {
     try {
       p = decodeURIComponent(new URL(at[1]).pathname);
     } catch { /* odd location */ }
-    if (p && (within(p, dir) || within(p, made))) {
-      const local = text.split(dir).join(".").split(made).join(".");
+    if (p && (within(p, dir) || within(p, made)) && !within(p, `${dir}/out`)) {
+      const local = redactPaths(text, dir, made);
       return local.length > 2000 ? local.slice(0, 2000) + " ..." : local;
     }
-    return "A dependency could not be bundled: " + first.replace(/"[^"]*"|'[^']*'|`[^`]*`/g, '"..."').slice(0, 200);
+    return "A dependency could not be bundled.";
   }
-  return first.split(dir).join(".").split(made).join(".").replace(/"[^"]*"|'[^']*'|`[^`]*`/g, '"..."');
+  return redactPaths(first, dir, made).replace(/"[^"]*"|'[^']*'|`[^`]*`/g, '"..."');
 }
 
 async function run(args: string[], cwd: string, env: Record<string, string>, deadline: number): Promise<{ ok: boolean; stdout: string; timedOut: boolean }> {
@@ -300,14 +332,22 @@ export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
     if (!result) return fail("The bundler stopped without a result.");
     if (!result.ok) return fail(cap(["The bundle step failed:", ...result.errors.map((e) => errorLine(e, dir, made))].join("\n")));
     const bytes = await Deno.readFile(`${dir}/out/_bf_entry.js`);
-    // Every module of the bundle must come from the build directory or the build cache.
     const code = new TextDecoder().decode(bytes);
+    const refused = () => fail("The bundle would include a file from outside the function's own files and the package cache; the build was refused.");
+    // Every input of the bundle, from the bundler's own list: the build directory or the npm cache only.
+    let map: { sources?: unknown } = {};
+    try {
+      map = JSON.parse(await Deno.readTextFile(`${dir}/out/_bf_entry.js.map`));
+    } catch {
+      return fail("The bundler did not list its inputs; the build was refused.");
+    }
+    if (refusedInputs(map.sources, `${dir}/out`, dir, denoDir)) return refused();
     for (const m of bundledModules(code)) {
       const abs = normalize(m.startsWith("/") ? m : `${dir}/${m}`);
-      if (!within(abs, dir) && !within(abs, denoDir)) {
-        return fail("The bundle would include a file from outside the function's own files and the package cache; the build was refused.");
-      }
+      if (!within(abs, dir) && !within(abs, `${denoDir}/npm`)) return refused();
     }
+    // A glob import lists directories at build time; not supported.
+    if (/^var __glob = /m.test(code)) return fail("Imports built from a template (glob imports) are not supported; import each file by its name.");
     return { status: "READY", log: `Bundle: ${bytes.length} bytes.`, bundle: bytes };
   } finally {
     await Deno.remove(dir, { recursive: true }).catch(() => {});

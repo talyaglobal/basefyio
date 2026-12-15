@@ -48,6 +48,8 @@ export interface Supervisor {
   url: string;
   port: number;
   token: string;
+  /** Where builds make their directories (FN_BUILD_WORK_DIR). */
+  buildWork: string;
   proc: Deno.ChildProcess;
   stop(): Promise<void>;
   call(path: string, init?: RequestInit): Promise<Response>;
@@ -89,6 +91,7 @@ export async function startSupervisor(extraEnv: Record<string, string> = {}): Pr
     await new Promise((r) => setTimeout(r, 50));
   }
   return {
+    buildWork: `${work}-build`,
     url,
     port,
     token,
