@@ -116,14 +116,6 @@ const SLIDES: Slide[] = [
     text: "Nightly backups are copied off the server, and you can export your database, users and files whenever you like.",
   },
   {
-    id: "branches",
-    label: "Branches",
-    shot: "branches",
-    alt: "The preview branches page of the sample project todo-app.",
-    title: "Try changes on a branch",
-    text: "A branch is a separate copy of your schema with its own database and keys. Test a migration there first.",
-  },
-  {
     id: "advisors",
     label: "Advisors",
     shot: "advisors",
