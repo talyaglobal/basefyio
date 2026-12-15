@@ -26,7 +26,7 @@ import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
 
 const TITLE = "Pricing";
 const DESCRIPTION =
-  "basefyio plans and limits, read live from the plans endpoint: what each limit counts, what happens when you reach one, idle projects, usage rates and billing.";
+  "basefyio plans and limits, read live from the plans endpoint: what each limit counts, what happens when you reach one, usage rates and billing.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/pricing", title: TITLE, description: DESCRIPTION });
@@ -37,7 +37,7 @@ const WHAT_COUNTS: Array<{ limit: string; counts: string }> = [
   {
     limit: "Projects",
     counts:
-      "Active and sleeping projects of the organization. Projects in the trash, deactivated projects and preview branches do not count.",
+      "Projects of the organization. Projects in the trash, deactivated projects and preview branches do not count.",
   },
   {
     limit: "Database size",
@@ -259,26 +259,6 @@ export default async function PricingPage() {
         </Container>
       </Section>
 
-      <Section id="idle-projects" spacing="compact">
-        <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2">
-            Idle projects
-          </Heading>
-          <div className="flex max-w-3xl flex-col gap-4 text-prose text-foreground">
-            <p>
-              A project on the Free plan can be put to sleep after 14 days without an API request or dashboard activity.
-              The project&apos;s creator and the organization&apos;s owners get an e-mail 3 days before. Projects on paid
-              plans are never put to sleep.
-            </p>
-            <p>
-              A sleeping project keeps its database, files, users and its place in the plan. The next request with its
-              project key wakes it; sign-in and direct database connections can take a few seconds longer to come back.
-              Sleeping projects are not included in the nightly backup.
-            </p>
-          </div>
-        </Container>
-      </Section>
-
       <Section id="usage-rates" spacing="compact">
         <Container className="flex flex-col gap-6">
           <Heading level={2} size="site-h2">
@@ -322,7 +302,7 @@ export default async function PricingPage() {
                   </TBody>
                 </Table>
                 <Table
-                  caption="Dedicated compute sizes: not available yet"
+                  caption="Compute sizes: not available yet"
                   source={{ label: "GET /api/billing/rates", href: `${getPublicApiUrl()}/api/billing/rates` }}
                   sourceDate={rates.readAt}
                 >
@@ -350,7 +330,7 @@ export default async function PricingPage() {
               </div>
               <p className="max-w-3xl text-prose text-foreground">
                 Today every project runs on the shared database server, and no CPU or memory is reserved for a single
-                project. The dedicated sizes above cannot be chosen yet.
+                project. The sizes above cannot be chosen yet.
               </p>
             </>
           ) : (
