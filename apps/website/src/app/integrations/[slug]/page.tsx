@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
+import { Block, FaqList, LinkRow, Measure, NextStep, PageHeader, PointList } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { faqSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
+import { guessLang } from "@/lib/code-lang";
 import {
   INTEGRATIONS,
   getIntegration,
   getIntegrationSlugs,
 } from "@/lib/content/integrations";
+import { CodeBlock } from "@/ui/code-block";
+import { Container } from "@/ui/container";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -33,14 +35,6 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
   });
 }
 
-function CodeBlock({ children }: { children: string }) {
-  return (
-    <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-5 text-sm">
-      <code>{children}</code>
-    </pre>
-  );
-}
-
 export default async function IntegrationPage(props: Params) {
   const params = await props.params;
   const i = getIntegration(params.slug);
@@ -54,7 +48,7 @@ export default async function IntegrationPage(props: Params) {
     <SiteShell>
       <JsonLd data={faqSchema(i.faqs)} />
 
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+      <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },
@@ -63,92 +57,47 @@ export default async function IntegrationPage(props: Params) {
           ]}
         />
 
-        <header className="mb-10">
-          <h1 className="text-4xl font-bold tracking-tight">{i.title}</h1>
-          <p className="mt-4 text-lg text-muted-foreground">{i.intro}</p>
-        </header>
+        <PageHeader title={i.title} lead={i.intro} />
 
-        <section className="mb-10">
-          <h2 className="mb-3 text-2xl font-semibold tracking-tight">Install</h2>
-          <CodeBlock>{i.install}</CodeBlock>
-        </section>
+        <Measure className="max-w-[48rem]">
+          <Block title="Install" first>
+            <CodeBlock code={i.install} lang={guessLang(i.install)} />
+          </Block>
 
-        <section className="mb-10">
-          <h2 className="mb-3 text-2xl font-semibold tracking-tight">
-            {i.setupTitle}
-          </h2>
-          <CodeBlock>{i.setup}</CodeBlock>
-          <p className="mt-3 text-sm text-muted-foreground">{i.setupNote}</p>
-        </section>
+          <Block title={i.setupTitle}>
+            <CodeBlock code={i.setup} lang={guessLang(i.setup)} />
+            <p className="mt-3 text-body-sm text-muted-foreground">{i.setupNote}</p>
+          </Block>
 
-        <section className="mb-12">
-          <h2 className="mb-3 text-2xl font-semibold tracking-tight">
-            {i.usageTitle}
-          </h2>
-          <CodeBlock>{i.usage}</CodeBlock>
-        </section>
+          <Block title={i.usageTitle}>
+            <CodeBlock code={i.usage} lang={guessLang(i.usage)} />
+          </Block>
+        </Measure>
 
-        <section className="mb-12 grid gap-6 sm:grid-cols-3">
-          {i.benefits.map((b) => (
-            <div key={b.title} className="rounded-xl border border-border p-5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Check className="h-4 w-4" aria-hidden />
-              </div>
-              <h3 className="mt-3 font-semibold">{b.title}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground">{b.body}</p>
-            </div>
-          ))}
-        </section>
+        <div className="mt-10 md:mt-12">
+          <PointList items={i.benefits} />
+        </div>
 
-        <section className="mb-12">
-          <h2 className="mb-4 text-2xl font-semibold tracking-tight">
-            Frequently asked questions
-          </h2>
-          <dl className="space-y-6">
-            {i.faqs.map((faq) => (
-              <div key={faq.question}>
-                <dt className="font-semibold">{faq.question}</dt>
-                <dd className="mt-1.5 text-muted-foreground">{faq.answer}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <Block title="Frequently asked questions">
+          <FaqList faqs={i.faqs} />
+        </Block>
 
-        <section className="mb-12">
-          <h2 className="mb-4 text-2xl font-semibold tracking-tight">
-            Other integrations
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {INTEGRATIONS.filter((o) => o.slug !== i.slug).map((o) => (
-              <Link
-                key={o.slug}
-                href={`/integrations/${o.slug}`}
-                className="rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-primary/50 hover:bg-accent"
-              >
-                {o.name}
-              </Link>
-            ))}
-          </div>
-        </section>
+        <Block title="Other integrations">
+          <LinkRow
+            items={INTEGRATIONS.filter((o) => o.slug !== i.slug).map((o) => ({
+              href: `/integrations/${o.slug}`,
+              label: o.name,
+            }))}
+          />
+        </Block>
 
-        <section className="flex flex-col items-start gap-4 rounded-xl border border-border bg-accent/30 p-8 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-semibold">
-              Build your {i.name} backend on basefyio
-            </h2>
-            <p className="mt-1 text-muted-foreground">
-              database, auth, storage, and a REST API — running in minutes.
-            </p>
-          </div>
-          <Link
-            href={signupUrl}
-            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            Get started
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </section>
-      </div>
+        <NextStep
+          title={`Build your ${i.name} backend on basefyio`}
+          text="Database, auth, storage and a REST API, in one project."
+          href={signupUrl}
+          label="Get started"
+        />
+      </Container>
     </SiteShell>
   );
 }

@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Loader2, X } from "lucide-react";
+import { Bell } from "lucide-react";
+import { Button } from "@/ui/button";
+import { Field } from "@/ui/field";
+import { Input } from "@/ui/input";
 
 /**
  * "Subscribe to updates": the address gets a confirmation mail first, so
@@ -43,55 +46,41 @@ export function SubscribeUpdates({ apiUrl }: { apiUrl: string }) {
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 items-center gap-2 rounded-md bg-foreground px-3 text-sm font-medium text-background transition-opacity hover:opacity-90"
-        aria-expanded={open}
-      >
-        <Bell className="h-4 w-4" aria-hidden="true" />
+      <Button variant="primary" icon={Bell} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         Subscribe to updates
-      </button>
+      </Button>
       {open && (
         <form
           onSubmit={submit}
-          className="absolute right-0 z-20 mt-2 w-80 rounded-xl border bg-card p-4 shadow-lg"
+          className="absolute left-0 z-20 mt-2 w-80 max-w-[calc(100vw-3rem)] rounded-[8px] border border-border bg-popover p-4 shadow-float"
           aria-label="Subscribe to status updates"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-sm font-medium">Incident mail</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                One mail when an incident opens, changes or resolves. Unsubscribe from any of them.
-              </p>
-            </div>
-            <button type="button" onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground" aria-label="Close">
-              <X className="h-4 w-4" />
-            </button>
+          <p className="text-body font-medium text-foreground">Incident mail</p>
+          <p className="mb-3 mt-0.5 text-body-sm text-muted-foreground">
+            One mail when an incident opens, changes or resolves. Unsubscribe from any of them.
+          </p>
+          <Field label="E-mail address" required>
+            {(control) => (
+              <Input
+                {...control}
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@company.com"
+              />
+            )}
+          </Field>
+          <div className="mt-3 flex items-center gap-2">
+            <Button type="submit" variant="primary" disabled={busy || !email}>
+              {busy ? "Sending…" : "Send confirmation"}
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Close
+            </Button>
           </div>
-          <label className="mt-3 block text-xs font-medium" htmlFor="status-subscribe-email">
-            E-mail address
-          </label>
-          <input
-            id="status-subscribe-email"
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
-            className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm outline-none ring-primary focus:ring-2"
-          />
-          <button
-            type="submit"
-            disabled={busy || !email}
-            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-60"
-          >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Send confirmation
-          </button>
           {message && (
-            <p className={`mt-2 text-xs ${message.tone === "ok" ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`} role="status">
+            <p className={`mt-2 text-body-sm ${message.tone === "ok" ? "text-success-text" : "text-danger-text"}`} role="status">
               {message.text}
             </p>
           )}

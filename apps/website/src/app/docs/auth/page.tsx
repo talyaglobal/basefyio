@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
 import { getAppPortalUrl } from "@/lib/site-url";
 import { docsPath } from "@/lib/public-hosts";
+import { Callout } from "@/ui/callout";
 
 const pageDescription =
   "Add authentication to your app with basefyio: email & password, email verification, password reset, magic links, and social login (Google, GitHub) — via the SDK or REST API.";
@@ -25,7 +26,7 @@ export default function AuthDocs() {
       <h1>Authentication</h1>
       <p>
         Every basefyio project ships with its own authentication service — a
-        dedicated, isolated user directory for <strong>your app&apos;s end users</strong>.
+        separate, isolated user directory for <strong>your app&apos;s end users</strong>.
         These are <em>not</em> the same as your basefyio dashboard account: your
         customers sign up and sign in to <em>your</em> application, and basefyio
         issues them JSON Web Tokens (JWTs) you can use to protect data with{" "}
@@ -230,28 +231,18 @@ if (!tokens) {
         <strong>Client ID</strong> and <strong>Client Secret</strong> from the
         provider&apos;s developer console, and enable it.
       </p>
-      <div
-        style={{
-          borderLeft: "3px solid #f59e0b",
-          background: "rgba(245, 158, 11, 0.08)",
-          padding: "0.75rem 1rem",
-          borderRadius: "0.375rem",
-          margin: "1rem 0",
-        }}
-      >
-        <p style={{ margin: 0 }}>
-          <strong>Important — the redirect URI.</strong> In your Google Cloud
-          Console / GitHub OAuth app, the <strong>Authorized redirect URI</strong>{" "}
-          must be the exact URL shown in the Providers panel. basefyio brokers the
-          login through its auth service, so that URL looks like:
+      <Callout tone="warning" label="Important — the redirect URI" className="my-4">
+        <p>
+          In your Google Cloud Console / GitHub OAuth app, the <strong>Authorized redirect URI</strong> must be the
+          exact URL shown in the Providers panel. basefyio brokers the login through its auth service, so that URL
+          looks like:
         </p>
-        <pre style={{ marginBottom: 0 }}><code>{`https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint`}</code></pre>
-        <p style={{ marginBottom: 0 }}>
-          Copy it straight from the Providers panel (there&apos;s a copy button) —
-          a mismatch here is the #1 reason social login fails with{" "}
-          <code>redirect_uri_mismatch</code>.
+        <pre><code>{`https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint`}</code></pre>
+        <p>
+          Copy it straight from the Providers panel (there&apos;s a copy button) — a mismatch here is the #1 reason
+          social login fails with <code>redirect_uri_mismatch</code>.
         </p>
-      </div>
+      </Callout>
 
       {/* ── Hosted login and passkeys ─────────────────── */}
       <h2 id="hosted-login">Hosted login page and passkeys</h2>

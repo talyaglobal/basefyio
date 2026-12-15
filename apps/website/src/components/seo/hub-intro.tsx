@@ -1,4 +1,7 @@
 import { JsonLd } from "@/components/seo/json-ld";
+import { Measure } from "@/components/page/parts";
+import { Heading } from "@/ui/heading";
+import { Prose } from "@/ui/prose";
 import { collectionPageSchema, type ItemListEntry } from "@/lib/seo/json-ld";
 import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
 
@@ -33,12 +36,16 @@ export function HubIntro({
           items,
         })}
       />
-      <section className="mb-10 space-y-3">
-        <h2 className="text-2xl font-semibold tracking-tight">What you will find here</h2>
-        {paragraphs.map((p) => (
-          <p key={p} className="text-muted-foreground">{p}</p>
-        ))}
-      </section>
+      <Measure className="mb-10">
+        <Heading level={2} size="doc-h2" className="mb-3">
+          What you will find here
+        </Heading>
+        <Prose className="text-muted-foreground">
+          {paragraphs.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </Prose>
+      </Measure>
     </>
   );
 }

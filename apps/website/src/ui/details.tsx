@@ -11,6 +11,8 @@ export interface DetailsProps {
   /** Give the summary a heading level so a list of questions sits in the page outline (FAQ). */
   headingLevel?: 2 | 3 | 4;
   className?: string;
+  /** An anchor for the answer, so a link can open it. */
+  id?: string;
 }
 
 /**
@@ -18,11 +20,11 @@ export interface DetailsProps {
  * browser finds text inside closed answers, and a list of them reads as a plain list with a
  * hairline between items. The chevron turns in 150ms (off under reduced motion).
  */
-export function Details({ summary, children, defaultOpen = false, headingLevel, className }: DetailsProps) {
+export function Details({ summary, children, defaultOpen = false, headingLevel, className, id }: DetailsProps) {
   const Heading = headingLevel ? (`h${headingLevel}` as const) : null;
   const title = <span className="text-prose font-medium text-foreground">{summary}</span>;
   return (
-    <details open={defaultOpen} className={cx("group border-b border-border", className)}>
+    <details id={id} open={defaultOpen} className={cx("group border-b border-border", className)}>
       <summary className="flex cursor-pointer list-none items-start gap-2 py-3 [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"

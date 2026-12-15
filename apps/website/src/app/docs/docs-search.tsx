@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { DOCS_NAV_ITEMS } from "./docs-nav-items";
 import { docsPath } from "@/lib/public-hosts";
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+import { TextButton } from "@/ui/text-button";
 
 /**
  * Lightweight docs search over the shared nav source (page titles + curated
@@ -65,8 +68,8 @@ export function DocsSearch() {
 
   return (
     <div ref={containerRef} className="relative mb-4">
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-      <input
+      <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
+      <Input
         type="text"
         value={query}
         onChange={(e) => {
@@ -76,40 +79,41 @@ export function DocsSearch() {
         onFocus={() => query && setOpen(true)}
         onKeyDown={onKeyDown}
         placeholder="Search docs…"
-        className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-7 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+        className="pl-8 pr-9"
         aria-label="Search documentation"
       />
       {query && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={X}
           onClick={() => {
             setQuery("");
             setOpen(false);
           }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          className="absolute right-0.5 top-1/2 -translate-y-1/2 px-1.5"
           aria-label="Clear search"
         >
-          <X className="h-3.5 w-3.5" />
-        </button>
+          <span className="sr-only">Clear</span>
+        </Button>
       )}
 
       {open && query.trim() && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-md border border-border bg-card shadow-lg">
+        <div className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-[8px] border border-border bg-popover shadow-float">
           {results.length === 0 ? (
-            <p className="px-3 py-3 text-xs text-muted-foreground">No matches for “{query}”.</p>
+            <p className="px-3 py-3 text-body-sm text-muted-foreground">No matches for “{query}”.</p>
           ) : (
             results.map((item, i) => (
-              <button
+              <TextButton
                 key={item.href}
-                type="button"
                 onMouseEnter={() => setActive(i)}
                 onClick={() => go(item.href)}
-                className={`block w-full px-3 py-2 text-left text-sm transition-colors ${
-                  i === active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-accent"
+                className={`block w-full px-3 py-2 text-left text-body transition-colors duration-fast ${
+                  i === active ? "bg-selected text-link" : "text-foreground hover:bg-hover"
                 }`}
               >
                 {item.label}
-              </button>
+              </TextButton>
             ))
           )}
         </div>

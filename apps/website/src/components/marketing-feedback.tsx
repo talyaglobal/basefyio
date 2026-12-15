@@ -1,5 +1,7 @@
 "use client";
 
+import { TextButton } from "@/ui/text-button";
+
 /**
  * Feedback entry point for the marketing/content site.
  *
@@ -29,8 +31,8 @@ export function MarketingFeedback({ appUrl, className }: { appUrl: string; class
   }
 
   return (
-    <button type="button" onClick={go} className={className}>
+    <TextButton onClick={go} className={className}>
       Send feedback
-    </button>
+    </TextButton>
   );
 }

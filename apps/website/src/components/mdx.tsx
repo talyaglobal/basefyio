@@ -2,10 +2,45 @@ import Link from "next/link";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import type { MDXComponents } from "mdx/types";
+import type { ReactElement, ReactNode } from "react";
+import { CodeBlock } from "@/ui/code-block";
+import type { CodeLanguage } from "@/ui/highlight";
+import { ProseTable } from "@/ui/prose-table";
+
+const LANGUAGE: Record<string, CodeLanguage> = {
+  ts: "typescript",
+  typescript: "typescript",
+  tsx: "tsx",
+  js: "javascript",
+  jsx: "javascript",
+  javascript: "javascript",
+  sh: "bash",
+  bash: "bash",
+  shell: "bash",
+  zsh: "bash",
+  sql: "sql",
+  json: "json",
+  http: "http",
+};
+
+function textOf(node: ReactNode): string {
+  if (typeof node === "string") return node;
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (node && typeof node === "object" && "props" in node) return textOf((node as ReactElement<{ children?: ReactNode }>).props.children);
+  return "";
+}
+
+/** A fenced block: highlighted on the server, with the copy button. */
+function Pre({ children }: { children?: ReactNode }) {
+  const code = children as ReactElement<{ className?: string; children?: ReactNode }> | undefined;
+  const match = /language-([\w-]+)/.exec(code?.props?.className ?? "");
+  const lang = (match && LANGUAGE[match[1].toLowerCase()]) || "text";
+  return <CodeBlock code={textOf(code?.props?.children ?? children)} lang={lang} className="my-6" />;
+}
 
 /**
- * Element map for MDX bodies. Internal links use next/link; everything else
- * inherits the `prose` styles applied by the page wrapper.
+ * Element map for MDX bodies. Internal links use next/link; code and tables use the site's
+ * components; everything else inherits the styles of the Prose wrapper.
  */
 const components: MDXComponents = {
   a: ({ href = "", children, ...props }) => {
@@ -23,6 +58,8 @@ const components: MDXComponents = {
       </a>
     );
   },
+  pre: Pre,
+  table: ProseTable,
 };
 
 /** Renders an MDX string (RSC) with GFM tables/strikethrough/autolinks. */

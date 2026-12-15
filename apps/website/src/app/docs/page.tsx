@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bot, Server, Code, Terminal, Database, Shield, Cloud, Layers, ScrollText, FolderOpen, Globe, Key, Users, CreditCard, Zap, FileJson, Lock, Link2 } from "lucide-react";
 import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
 import { getAppPortalUrl, getAppSignupUrl, getPublicApiUrl } from "@/lib/site-url";
 import { docsPath } from "@/lib/public-hosts";
 
 const pageDescription =
-  "basefyio is a backend-as-a-service platform. Create a project and get a dedicated database (relational + full SQL) with an optional document store, authentication, file storage, auto-generated REST API, real-time events, team management, and billing — for every project.";
+  "basefyio is a backend-as-a-service platform. Create a project and get its own database (relational + full SQL) with an optional document store, authentication, file storage, auto-generated REST API, real-time events, team management, and billing — for every project.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return withAbsoluteSiteUrls("/docs", {
@@ -37,7 +36,7 @@ export default function DocsOverview() {
       <h1>Documentation</h1>
       <p>
         basefyio is a <strong>backend-as-a-service platform</strong>. Every project gets its
-        own dedicated <strong>SQL database</strong> &mdash; relational tables with full SQL &mdash;
+        own <strong>SQL database</strong> &mdash; relational tables with full SQL &mdash;
         plus an <strong>optional document store</strong> for flexible, schema-light data, an authentication
         system, file storage, and an auto-generated REST API. Manage it from the Admin Dashboard and build
         applications with the SDK or CLI. Prefer to run it yourself? See{" "}
@@ -101,28 +100,28 @@ console.log(data?.url)`}</code></pre>
       {/* ── Explore ──────────────────────────────────────── */}
 
       <h2>Explore</h2>
-      <div className="not-prose grid gap-4 sm:grid-cols-3 mt-6">
+      <ul className="not-prose mt-6 border-t-[1.5px] border-foreground">
         {[
-          { href: "/docs/data-engine", icon: Database, title: "Data Engine", desc: "NoSQL document storage with schema validation and nested queries" },
-          { href: "/docs/connect", icon: Link2, title: "External Access", desc: "Connect with pgAdmin, DBeaver, DataGrip, psql, or any SQL client" },
-          { href: "/docs/api", icon: Server, title: "API Reference", desc: "REST endpoints for data, auth, storage, and the data engine" },
-          { href: "/docs/sdk", icon: Code, title: "SDK Reference", desc: "JavaScript/TypeScript client, plus Python, Go, Dart and Swift clients" },
-          { href: "/docs/cli", icon: Terminal, title: "CLI Reference", desc: "Project management, migrations, type generation" },
-          { href: "/docs/mcp", icon: Bot, title: "MCP Server", desc: "Give an AI agent scoped access to your projects over the Model Context Protocol" },
-          { href: "/docs/security", icon: Shield, title: "Security & RLS", desc: "Row-level security, API keys, JWT authentication" },
-          { href: "/docs/self-hosting", icon: Cloud, title: "Self-Hosting", desc: "Docker Compose deployment, configuration, and operations" },
-        ].map(({ href, icon: Icon, title, desc }) => (
-          <Link
+          { href: "/docs/data-engine", title: "Data Engine", desc: "NoSQL document storage with schema validation and nested queries" },
+          { href: "/docs/connect", title: "External Access", desc: "Connect with pgAdmin, DBeaver, DataGrip, psql, or any SQL client" },
+          { href: "/docs/api", title: "API Reference", desc: "REST endpoints for data, auth, storage, and the data engine" },
+          { href: "/docs/sdk", title: "SDK Reference", desc: "JavaScript/TypeScript client, plus Python, Go, Dart and Swift clients" },
+          { href: "/docs/cli", title: "CLI Reference", desc: "Project management, migrations, type generation" },
+          { href: "/docs/mcp", title: "MCP Server", desc: "Give an AI agent scoped access to your projects over the Model Context Protocol" },
+          { href: "/docs/security", title: "Security & RLS", desc: "Row-level security, API keys, JWT authentication" },
+          { href: "/docs/self-hosting", title: "Self-Hosting", desc: "Docker Compose deployment, configuration, and operations" },
+        ].map(({ href, title, desc }) => (
+          <li
             key={href}
-            href={href}
-            className="rounded-xl border border-border bg-card p-5 hover:border-muted-foreground/30 transition-colors group"
+            className="grid gap-1 border-b border-border py-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-x-8"
           >
-            <Icon className="h-5 w-5 text-primary mb-3" />
-            <div className="font-semibold text-foreground group-hover:text-primary transition-colors">{title}</div>
-            <div className="text-sm text-muted-foreground mt-1">{desc}</div>
-          </Link>
+            <Link href={href} className="font-medium text-link underline decoration-1 underline-offset-[3px] hover:decoration-2">
+              {title}
+            </Link>
+            <span className="text-body text-muted-foreground">{desc}</span>
+          </li>
         ))}
-      </div>
+      </ul>
 
       {/* ── Platform Overview ────────────────────────────── */}
 
@@ -173,7 +172,7 @@ console.log(data?.url)`}</code></pre>
         <li><strong>Data Engine (documents)</strong> — Schema-driven NoSQL. Use <code>bf.data.collection(&apos;entity&apos;)</code> for flexible documents with nested objects, arrays, versioning, and soft-delete. Best for: CMS content, form submissions, AI-generated data, mobile app records, IoT events.</li>
       </ul>
       <p>
-        Both planes are available simultaneously. database handles system metadata and relational data;
+        Both planes are available simultaneously. The SQL database handles system metadata and relational data;
         the Data Engine handles application records and document workloads.
         See the <Link href={docsPath("/docs/data-engine")}>Data Engine guide</Link> for details.
       </p>

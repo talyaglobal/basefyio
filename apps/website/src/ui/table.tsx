@@ -12,7 +12,7 @@ export type TableDensity = "compact" | "default" | "prose";
 const DENSITY: Record<TableDensity, string> = {
   compact: "text-body-sm [&_td]:py-1.5 [&_th]:py-1.5",
   default: "text-body [&_td]:py-2 [&_th]:py-2",
-  prose: "text-prose [&_td]:py-2.5 [&_th]:py-2.5 [&_td]:align-top",
+  prose: "min-w-[34rem] text-prose [&_td]:py-2.5 [&_th]:py-2.5 [&_td]:align-top",
 };
 
 export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "children"> {
@@ -22,6 +22,8 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "chil
   /** A source line under the table. Required in practice for any table of figures. */
   source?: Source;
   sourceDate?: string;
+  /** The verb before the source date; default "As of". */
+  sourceDateLabel?: string;
   children: ReactNode;
 }
 
@@ -30,7 +32,7 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "chil
  * stripes, square corners. The first and last columns sit flush with the text column. Wide
  * tables scroll sideways inside a focusable region instead of breaking the page.
  */
-export function Table({ caption, density = "default", source, sourceDate, className, children, ...rest }: TableProps) {
+export function Table({ caption, density = "default", source, sourceDate, sourceDateLabel, className, children, ...rest }: TableProps) {
   const captionId = useId();
   return (
     <figure className="flex flex-col gap-2">
@@ -50,7 +52,7 @@ export function Table({ caption, density = "default", source, sourceDate, classN
           {children}
         </table>
       </div>
-      {source ? <SourceLine source={source} date={sourceDate} /> : null}
+      {source ? <SourceLine source={source} date={sourceDate} dateLabel={sourceDateLabel} /> : null}
     </figure>
   );
 }
