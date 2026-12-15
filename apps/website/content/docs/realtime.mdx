@@ -1,0 +1,140 @@
+---
+title: "Realtime"
+heading: "Realtime"
+description: "Subscribe to live INSERT/UPDATE/DELETE events on your basefyio tables and collections with the SDK or plain EventSource."
+nav: "Realtime"
+icon: "radio"
+keywords: ["subscribe","live","events","insert","update","delete","websocket","sse"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Subscribe to live data changes — every INSERT, UPDATE, and DELETE on an enabled table or collection is pushed to connected clients the moment it happens. No polling.
+
+## 1. Enable realtime per table
+
+Nothing broadcasts by default. Open your project's **Realtime** page (left menu) and switch on the tables or collections your app should broadcast. This is an explicit opt-in: change events carry full row data. On a table with row-level security, every subscriber is checked as its own role: an `anon` or `authenticated` subscriber only receives the changes its SELECT policies allow. A DELETE is checked the same way: the deleted row is evaluated against the table's SELECT policies for each subscriber, and only a subscriber that could read it receives the event, with the whole deleted row. The service key receives every change. A table with row-level security but no primary key cannot be checked, so its changes reach the service key only. A table without row-level security broadcasts to every subscriber holding a project API key. Self-hosting: the `REALTIME_RLS_FILTER` setting on the API decides who is checked (`all`, the default, checks every subscriber including the anon key; `jwt` checks only subscribers that send an access token; `off` turns the check off). Changes made in the SQL editor or by raw SQL from outside the platform are not broadcast; use the REST API, the SDK or the table editor.
+
+## 2. Subscribe with the SDK
+
+```ts
+import { createClient } from 'basefyio-js';
+
+const bf = createClient({ apiUrl, projectId, apiKey });
+
+const sub = bf.realtime.subscribe(
+  { table: 'orders', event: 'INSERT' },
+  (change) => {
+    console.log('new order:', change.new);
+  },
+);
+
+// NoSQL collections work the same way:
+bf.realtime.subscribe({ collection: 'messages' }, (change) => {
+  console.log(change.type, change.new ?? change.old);
+});
+
+// Stop listening:
+sub.unsubscribe();
+```
+
+`event` filters by change type (`INSERT`, `UPDATE`, `DELETE`, or `*` for all — the default). Omit `table`/`collection` to receive every enabled entity's events. The SDK reconnects automatically with exponential backoff.
+
+`filter` narrows a subscription on the server, so only matching rows are sent: `bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`. Operators are `eq`, `neq` and `in.(a,b)`; pass an array for several filters (all must match, at most four). On the wire it is the repeatable `filter` query parameter of the stream. A collection document matches on its field inside `data`. Filters only narrow: row-level security still decides what each subscriber may see.
+
+## Change payload
+
+```text
+{
+  "eventId": "9b2f…",
+  "type": "UPDATE",            // INSERT | UPDATE | DELETE
+  "kind": "table",             // table | collection
+  "entity": "orders",
+  "new": { "id": 42, "status": "paid", … },   // null on DELETE
+  "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
+  "commitTimestamp": "2026-06-12T15:04:05.000Z",
+  "upsert": true               // only on an INSERT written as an upsert (merge on conflict)
+}
+```
+
+`old` on an `UPDATE` carries only the primary key, never the previous values; on a `DELETE` it is the whole deleted row. Events are published by the platform when it writes the change, not read from the write-ahead log, so a table's `REPLICA IDENTITY` setting does not change them. A `bigint` value written through the REST API arrives as a JSON number; one written in the dashboard's Table editor can arrive as a string (`"1001"`), so compare ids with `String(id)` or parse them.
+
+## Plain EventSource (no SDK)
+
+```ts
+const url = 'https://api.basefyio.com/api/realtime/v1/stream'
+  + '?apikey=YOUR_ANON_KEY'
+  + '&channels=table:orders,collection:messages';
+
+const es = new EventSource(url);
+es.addEventListener('data_change', (e) => {
+  const change = JSON.parse(e.data);
+  console.log(change.type, change.entity, change.new);
+});
+```
+
+The API key travels as a query parameter because EventSource cannot set headers, so use the anon key here: a service-role key is rejected in the query string (401) and can only be sent in the `apikey` header, which plain EventSource cannot do. A `ping` event arrives every 25 seconds to keep the connection alive.
+
+## Signed-in users: stream tickets and token expiry
+
+To subscribe as a signed-in user without putting the access token in a URL (URLs end up in proxy logs and browser history), exchange it for a ticket first:
+
+```ts
+const { ticket } = await fetch('https://api.basefyio.com/api/realtime/v1/ticket', {
+  method: 'POST',
+  headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + accessToken },
+}).then((r) => r.json());
+
+const es = new EventSource(
+  'https://api.basefyio.com/api/realtime/v1/stream?apikey=' + ANON_KEY
+  + '&channels=table:notifications&ticket=' + ticket,
+);
+```
+
+A ticket works once and only for 60 seconds; get a new one for every connection. `?access_token=` still works. The SDK uses tickets on its EventSource transport and sends the token as a header on its fetch transport.
+
+A stream opened with a user's token ends when that token expires: the last frame is `token_expired`, and reconnecting needs a fresh token (an expired one is refused with `401`). The `ready` frame tells you when, as `expiresAt`. The SDK reconnects with the refreshed token on its own.
+
+## Channels, warnings and resuming
+
+- `channels` must be `table:<name>`, `collection:<name>` or `broadcast:<name>`. Anything else returns `400` naming the bad entry; it is no longer read as "every table".
+- A table or collection whose realtime is not enabled (or that does not exist) is accepted: the `ready` event lists it under `inactive` and a `warning` event is sent. Add `&strict=true` to get a `404` instead.
+- When the project's Data API is turned off, a stream with a `table:` or `collection:` channel, or with no `channels`, returns `403` with code `DATA_API_DISABLED` for every key, the service key included. Streams whose channels are all `broadcast:` channels keep working.
+- Data changes and broadcasts carry an SSE `id:`. After a dropped connection the browser's EventSource reconnects with `Last-Event-ID` and receives what it missed (kept for about two minutes, up to 500 events per project); other clients can send `last_event_id` as a query parameter. If the id is too old you get a `warning` with code `replay_gap`: reload what you show.
+
+## What triggers events
+
+- REST API writes (`POST/PATCH/DELETE /api/rest/v1/{table}`)
+- SDK writes (`bf.from(...)` inserts, updates, upserts and deletes)
+- Dashboard table editor and collection document edits
+- Collection REST writes (`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`); an insert answers `{ count, ids }` with the new documents' ids
+- A single `INSERT`, `UPDATE` or `DELETE` sent through the SQL API (`bf.sql()`, the SQL editor) that ends in `RETURNING`: one event per returned row
+
+Events are produced at the API layer from the rows a write returns, not from the write-ahead log. SQL without `RETURNING`, a multi-statement script, a `WITH … INSERT`, a table outside the `public` schema, and writes from an external SQL client (psql, an ORM over the connection string, a trigger) do **not** broadcast. Add `RETURNING *` to a hand-written write that should reach subscribers. Rows written by a database trigger or function are not broadcast either. An upsert is reported as `INSERT` with `upsert: true`: the row may already exist, so replace it by primary key instead of appending it.
+
+## Presence
+
+Add `presence=<key>` to the stream (or `presence=auto` with a signed-in user, which uses the user's id) to join each channel of the stream as a member; `presence_meta` is a JSON object of at most 1 KB shown to the others. The key matches `^[A-Za-z0-9_.:@-]{1,128}$` and presence needs explicit `channels`. Everyone on the channel receives `presence` events: `join` and `leave` (`{ type, channel, key, meta, at }`), and the joiner alone a `sync` with `members`. A member whose heartbeats stop leaves after about 90 seconds.
+
+The key is chosen by the client, so it proves nothing. For a signed-in member the server adds `verified_user_id` to its `meta` (and removes one a client sent itself): identify users by that field, never by the key.
+
+## Broadcast
+
+```http
+POST /api/realtime/v1/broadcast
+apikey: YOUR_ANON_KEY
+Authorization: Bearer <access token>     (optional)
+
+{ "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }
+```
+
+Every subscriber of `broadcast:room-1` receives a `broadcast` event `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`; `sender.sub` is the signed-in sender's user id (absent for an anon-key sender). `from` keeps your own connection from receiving it. The channel name matches `^[A-Za-z0-9_.:-]{1,128}$`, the event name `^[A-Za-z0-9_.:-]{1,64}$`, and the payload is at most 64 KB (`413` above). Rate limits: 600 per minute per sender, 6000 per minute per project (`429`). Nothing is stored. Anyone holding the anon key can send to and listen on a broadcast channel: do not put private data on it.
+
+With the SDK: `bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`, then `await room.subscribe()` and `room.send({ event: 'cursor', payload })`.
+
+## Node.js
+
+Node has no global `EventSource` (not even Node 24). The SDK detects this and reads the stream with `fetch` instead, so `bf.realtime.subscribe()` works on Node 18+ with no polyfill. Only the plain-EventSource route above needs one (e.g. the `eventsource` package assigned to `globalThis.EventSource`).
+
+---
+
+See the [SDK reference](/docs/sdk) for the full client API.

@@ -1,0 +1,100 @@
+---
+title: "Flows"
+heading: "Flows"
+description: "basefyio Flows: a named trigger plus an ordered list of actions (log, HTTP request), run in the background with a recorded result for every step — from the dashboard or the REST API."
+nav: "Flows"
+icon: "code"
+keywords: ["automation","workflow","trigger","actions","http request","webhook","runs","background jobs"]
+appliesTo: "Hosted and self-hosted"
+---
+
+A **flow** is a named **trigger** plus an ordered list of **actions**. When the flow is triggered, its actions run in order on the platform's background job queue, and every run is recorded with the result of each step. Use flows to call a webhook after something happens in your app, or to automate a routine call without running your own worker.
+
+## Concepts
+
+| Term | Meaning |
+| --- | --- |
+| **Trigger** | `manual`, `webhook` or `schedule`. A `manual` flow runs from the dashboard's Run button or the `trigger` route. A `webhook` flow gets its own URL, `POST /api/webhooks/flows/:flowId`, and a secret shown once when it is saved; each call must carry `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>`, and the JSON body becomes the run's input. A timestamp more than 300 seconds from the server's clock, or a repeat of an accepted request, is refused with 401, so a captured request cannot be replayed. The older `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` header is still accepted but deprecated (its answers carry a `Deprecation` header). A `schedule` flow needs a 5-field cron expression in UTC (`trigger.cron`) and is checked every minute. |
+| **Action** | A step. `log` writes a message; `http.request` calls a URL (`method`, `url`, optional `headers` and `body`); `sql.read` runs one read-only `SELECT` on the project's database (`query`) and reports the row count and first rows. |
+| **Run** | One execution. It stores its status, the input it was given and one `{ type, ok, status?, detail? }` result per action. |
+
+## In the dashboard
+
+Open your project and choose **Flows**.
+
+- **New flow** — give it a name, pick a trigger, and add one or more actions (a message to log, or a method and URL to call).
+- **Run** — trigger a flow now. A disabled flow cannot be run.
+- Enable or disable a flow, review its recent runs, or delete it.
+
+## Definition
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` is required, and there must be at least one action.
+- If an action fails, the run stops — unless that action sets `continueOnError`.
+- An `http.request` URL is checked when it runs: loopback, private and link-local addresses and the platform's own internal hosts are refused, so a flow cannot be used to reach internal services.
+
+## What runs, and what does not (yet) \{#what-flows-do-not-do\}
+
+- **Template values.** A log `message`, an `http.request` URL (path and query only, never the host), its header values and its body may use `{{input.who}}` (the run's input: the webhook body, or the `input` of the trigger route), `{{steps.0.status}}` (an earlier step's `ok`, `status`, `detail` or `type`, counting from 0), `{{run.id}}`, `{{flow.id}}` and `{{flow.name}}`. A missing value is empty, an object becomes its JSON, and values are URL-encoded inside a URL. A body string that is exactly one placeholder (`"{{input.order}}"`) keeps the value's type. Other `{{…}}` text is sent as written, and SQL queries take no template values.
+- **Run details.** Open a flow, then a row under *Recent runs*: every step shows whether it passed, its HTTP status, its detail (the logged message, or the rows a SQL step read) and how long it took. The end of every run is also written to the project log (`flow.run_finished`).
+- **Run now with an input.** The dashboard's Run button sends no input. The **Run with input** button (`{ }`) next to it takes an optional JSON value. From code, call the trigger route with the service key: `POST /api/projects/:projectId/flows/:id/trigger` with `{ "input": { … } }`.
+- **Retries and timeouts.** A run that fails (an action fails without `continueOnError`) is retried once, from the first action, after about 3 seconds; the run shows its attempt number. Each `http.request` waits up to 10 seconds, or the `timeoutMs` you set (1000 to 30000). Redirects are not followed and a 3xx answer fails the step. A response larger than 1 MB fails the step. The run detail shows the first 2000 characters of each response to every member of the team; tokens, passwords, keys, cookies and secret header values in it are masked, but do not use a flow to call a service whose answer must stay private. Headers named like a credential (`Authorization`, `apikey`, `Cookie`, anything with `token`, `secret` or `key`) are shown as `***` once saved.
+- **Triggers and actions.** Triggers are `manual`, `webhook` and `schedule`; there is no database-change or auth-event trigger. Actions are `log`, `http.request` and `sql.read` (read only); there is no write or e-mail action. To react to row changes, subscribe with [Realtime](/docs/realtime) from a server and call the flow's webhook.
+
+## REST API
+
+All routes are under `{{API_URL}}/api/projects/:projectId/flows`. They need your project's **service key** (`apikey` header) or a dashboard session; the anon key is refused with 403.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/` | List flows |
+| POST | `/` | Create a flow |
+| GET | `/:id` | One flow |
+| PATCH | `/:id` | Replace the definition |
+| DELETE | `/:id` | Delete — returns `{ deleted: true }` |
+| POST | `/:id/enable` | Enable |
+| POST | `/:id/disable` | Disable |
+| POST | `/:id/trigger` | Run now. Optional body `{ "input": … }`; returns `{ runId, status }` |
+| GET | `/:id/runs` | The last 50 runs, newest first |
+
+### Example
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## Errors
+
+- **400** — a missing `name`, an unknown trigger or action type, no actions, an `http.request` without a `url`, or triggering a disabled flow (`Flow is disabled`).
+- **403** — the anon key, or a caller who is not a member of the project's team.
+- **404** — `Flow not found`.

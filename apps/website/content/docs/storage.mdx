@@ -1,0 +1,241 @@
+---
+title: "Storage"
+heading: "Storage"
+description: "basefyio Storage: S3-compatible file storage with public/private buckets, folders, uploads, downloads, signed URLs, and public links — via the SDK or REST API."
+nav: "Storage"
+icon: "harddrive"
+keywords: ["files","buckets","upload","download","folder","public","signed url","s3","objects","avatars","assets"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Every project gets **S3-compatible object storage**. You organize files into **buckets**, and each bucket can be **private** (access through your app / signed URLs) or **public** (files served directly over a permanent URL). Use it for avatars, uploads, exports, static assets, and more.
+
+## Concepts
+
+| Term | Meaning |
+| --- | --- |
+| **Bucket** | A top-level container for files. Created public or private. |
+| **Object** | A single file, addressed by its path (e.g. `user-123/avatar.png`). |
+| **Folder** | A path prefix. There are no real directories — a `/` in the path groups files. `avatars/2026/pic.png` lives in the `avatars/2026/` folder. |
+| **Public bucket** | Objects are readable by anyone at a permanent URL, no token. Good for assets. The bucket itself is not listed: only someone with a file's URL can read it. Pages, SVG, XML and scripts are served as downloads, never run in the browser. |
+| **Private bucket** | Objects require your app's session or a time-limited *signed URL*. |
+
+## Buckets
+
+Manage buckets with `bf.storage`.
+
+```ts
+import { createClient } from 'basefyio-js'
+const bf = createClient()
+
+// Create a bucket (private by default)
+await bf.storage.createBucket('avatars')
+
+// Create a PUBLIC bucket
+await bf.storage.createBucket('assets', { public: true })
+
+// List all buckets
+const { data: buckets } = await bf.storage.listBuckets()
+// [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
+
+// Change visibility (public ↔ private)
+await bf.storage.updateBucket('avatars', { public: true })
+
+// Upload limits: largest file and accepted types (image/* matches every image type)
+await bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+await bf.storage.updateBucket('photos', { fileSizeLimit: 10 * 1024 * 1024 })
+await bf.storage.updateBucket('photos', { allowedMimeTypes: null }) // any type again
+
+// Delete a bucket (must be empty; a bucket with files answers 409)
+await bf.storage.deleteBucket('avatars')
+
+// Delete a bucket and every file in it
+await bf.storage.deleteBucket('avatars', { force: true })
+```
+
+Bucket names are 3–63 characters, lowercase letters, numbers and hyphens, and can't start or end with a hyphen.
+
+### Upload limits
+
+A bucket can cap the size of one file (`fileSizeLimit`: bytes, or a size such as `"5MB"` or `"1.5 GB"`; 1 MB = 1024 KB) and the media types it accepts (`allowedMimeTypes`: `image/png`,`image/*`, `*/*`). `null` removes a limit. Every upload route checks them when the file arrives: the SDK and REST uploads, signed upload URLs, resumable uploads, the dashboard, and a copy or move into another bucket. A file over the limit is refused with `413`, a type outside the list with `415`, and the message names the bucket and its limit. Files already in the bucket are never re-checked when you tighten a limit. Your plan's storage quota and the per-upload ceiling still apply, so the strictest limit wins. A bucket body with a field the API does not know is refused with `400`. In the dashboard (Storage, bucket, Settings) the size takes decimals such as `0.5` MB, and a value the form cannot use is shown under the field. The saved limits appear in the bucket list and on the settings tab.
+
+A bucket belongs to the project that created it, and every route checks that before it reads or writes anything. A bucket your project does not own answers exactly like a missing one (`404 Bucket "name" not found`). A name that would land in another project's storage namespace is refused with a 409; choose a different name.
+
+## Uploading files
+
+Scope operations to a bucket with `bf.storage.from(bucket)`. The path may include `/` to place the file in a folder — parent folders are created implicitly.
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload (browser File/Blob, Uint8Array or ArrayBuffer)
+const { data, error } = await bucket.upload(
+  'user-123/avatar.png',   // path — the "user-123/" folder is implied
+  file,
+  { contentType: 'image/png' }
+)
+
+// Uploading to the same path overwrites the existing object.
+```
+
+> A single upload request accepts files up to 500 MB by default (a self-hosted install can change this with `STORAGE_MAX_UPLOAD_MB`); a larger file is refused with 413. For bigger files, use` uploadResumable()`, which sends them in chunks and continues from the last chunk the server stored after a dropped connection. For folders, see the dashboard's**Upload folder** action below.
+
+The TUS protocol endpoint (`/storage/v1/upload/resumable`) and the S3 path under `/storage/v1/s3` are not offered: use `uploadResumable()` for resumable uploads, or an [S3 access key](#s3-access-keys) against the storage host, which accepts S3 multipart uploads.
+
+## Listing files & folders
+
+```ts
+// List the bucket root
+const { data } = await bf.storage.from('avatars').list()
+
+// List inside a folder (prefix)
+const { data } = await bf.storage.from('avatars').list('user-123/')
+// Entries with a "prefix" field are folders; entries with "name" are files:
+// { name, size, lastModified, etag }  |  { prefix: 'user-123/' }
+```
+
+## Downloading files
+
+```ts
+// Download as a Blob
+const { data: blob } = await bf.storage.from('avatars').download('user-123/avatar.png')
+
+// Delete one or more files
+await bf.storage.from('avatars').remove([
+  'user-123/avatar.png',
+  'user-123/old.png',
+])
+```
+
+## Public links & signed URLs
+
+**Public bucket** — objects are served directly, no token, at a permanent URL:
+
+```text
+https://storage.basefyio.com/<internal-bucket>/<path>
+```
+
+From the dashboard (**Storage** tab) you can copy the public link for the whole bucket, any folder, or an individual file — and toggle a bucket public/private. For a private bucket, generate a **time-limited signed URL** instead:
+
+```ts
+// Temporary signed URL for a private object (default 1 hour, max 7 days)
+const { data } = await bf.storage.from('reports').createSignedUrl(
+  'q1/summary.pdf',
+  { expiresIn: 3600 }   // seconds
+)
+// data.url  data.expiresIn
+```
+
+> A folder/bucket public link is the *base URL* for its objects — appending a file path yields a working link. Object storage has no anonymous directory listing, so the base URL alone won't list contents.
+
+## Image transformations
+
+The public link above serves the file exactly as stored: the object store behind it ignores query parameters, so `?width=` or `?format=webp` on that URL returns the original image. Resizing and re-encoding happen on the API's render route instead, which works for every project and always takes a key:
+
+```text
+# Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
+GET https://api.basefyio.com/api/projects/<projectId>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon key>
+
+# Private bucket: the service key (server side only) or a signed-in user's access token.
+# The anon key alone is refused unless an access rule on the bucket allows public reads.
+
+// SDK: builds the first URL, anon key included
+bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })
+```
+
+### Without a key (Supabase-compatible storage API)
+
+A second route serves a public bucket with no key at all. It belongs to the Supabase-compatible storage API, which is **off by default**: there is no switch for it in the dashboard, and only a platform administrator can turn it on for a project. Until then the route answers *The Supabase-compatible API is not enabled for this project*. The project id is part of the path; without the `/api/p/<projectId>` prefix the answer is *Project reference missing*.
+
+```text
+GET https://api.basefyio.com/api/p/<projectId>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+```
+
+- `width`, `height`: pixels, at most 4096 each.
+- `fit` (or `resize` on the storage v1 route): `cover` (default), `contain`, `fill`, `inside`, `outside`.
+- `format`: `jpeg`, `png`, `webp`, `avif`; without it the source format is kept.
+- `quality`: 1–100 for lossy formats.
+
+The source must be an image (415 otherwise) of at most 25 MB (413). A render is cached for an hour and answers `304` to a matching `If-None-Match`. An invalid parameter is a `400` naming it, never a silent original.
+
+## Caching public files
+
+Downloads from a **public** bucket carry `Cache-Control: public, max-age=60` on basefyio cloud (300 by default when self-hosting; the operator can change it), an `ETag` and a `Last-Modified`, and answer`304` to a matching `If-None-Match`. Private buckets and any file covered by an access rule answer `private, no-cache`, so a cache in front never serves them to someone else. A file that is replaced can still be served from a cache until its `max-age` ends (60 seconds on basefyio cloud). Point your files at a cache host by passing `cdnUrl` to `createClient`: `getPublicUrl()` then returns links on that host.
+
+```ts
+const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })
+bf.storage.from('assets').getPublicUrl('logo.png')
+// https://cdn.basefyio.com/api/projects/<id>/storage/buckets/assets/objects/download?path=logo.png&apikey=…
+```
+
+## In the dashboard
+
+The **Storage** tab adds workflows beyond the SDK:
+
+- **New folder** — create an empty folder in the current location.
+- **Upload folder** — upload a whole local folder, preserving its structure; if files already exist you're asked to overwrite or skip them.
+- **Public link** — copy a shareable URL for a public bucket, folder, or file.
+- Toggle a bucket between **public** and **private**.
+- **Preview** — click a file to open it in a viewer with a Download button. Images, PDFs and text files have a preview; other types say they have none.
+- **List or grid** — switch the file browser between the two views; the choice is remembered in your browser.
+- **Bucket settings** — set the size limit (with a unit) and the accepted file types; the bucket list shows both.
+
+## REST API
+
+All routes are under `{{API_URL}}/api/projects/:projectId/storage` and require your API key / session.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/buckets` | List buckets |
+| POST | `/buckets` | Create bucket `{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`. A private bucket starts with the `owner-only` access rule unless `accessRule` names another (`authenticated-read`, `public-read`, or `default` for no rule) |
+| PATCH | `/buckets/:bucket` | Visibility and upload limits `{ public, fileSizeLimit, allowedMimeTypes }`; send at least one, unknown fields answer 400 |
+| DELETE | `/buckets/:bucket` | Delete bucket |
+| GET | `/buckets/:bucket/public-url?path=` | Public URL (public buckets) |
+| POST | `/buckets/:bucket/folders` | Create folder `{ path }` |
+| GET | `/buckets/:bucket/objects?prefix=` | List objects/folders; optional `limit` (1-1000), `offset`, `sortBy` (`name`, `size`, `lastModified`), `order` |
+| POST | `/buckets/:bucket/objects?path=` | Upload (multipart `file`) |
+| POST | `/buckets/:bucket/objects/exists` | Which of `{ paths }` exist |
+| GET | `/buckets/:bucket/objects/download?path=` | Download a file |
+| GET | `/buckets/:bucket/objects/url?path=&expiry=` | Signed URL: `expiry` (or `expiresIn`) 60 to 604800 seconds (default 3600); 404 for a missing object |
+| POST | `/buckets/:bucket/objects/move` | Move into a folder `{ sources, destFolder }`; 409 if a destination exists, 404 if a source is missing |
+| POST | `/buckets/:bucket/objects/copy` | Copy one object `{ source, destination }` (404 missing source, 409 existing destination) |
+| POST | `/buckets/:bucket/objects/rename` | Rename one object `{ source, destination }` |
+| DELETE | `/buckets/:bucket/objects` | Delete `{ paths }`; the count is of objects that existed |
+
+## S3 access keys
+
+A server that already speaks S3 (an AWS SDK, `rclone`, a backup tool) can write to your project's buckets directly with an **S3 access key**: standard AWS Signature V4, path-style addressing, against `https://storage.basefyio.com`. Each key reaches only this project's buckets, by exact name. When this server offers S3 keys, create one with `basefyio storage create-key`, the `create_s3_key` MCP tool or the REST route below. Managing keys needs your team's credentials permission.
+
+- The secret is shown **once**, when the key is created. basefyio does not keep a copy; lost means revoke and create a new one.
+- S3 clients use the **physical bucket name**, `bf-<project prefix>-<bucket>`; `basefyio storage status` lists them.
+- Keys read, write, list and delete objects. They cannot create or delete buckets, change a bucket's visibility or list other buckets; do that through the API.
+- Revoking a key stops it on its next request. A project can hold 5 keys at a time.
+
+**Service-level credential.** A key talks to the object store directly, so storage access rules, per-bucket size and file-type limits, the upload quota check and upload activity do not apply to it (stored bytes are still measured for billing). Treat it like the service key: servers only, never a browser or a mobile app. Projects that authorise storage with database policies cannot create keys.
+
+```ts
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3 = new S3Client({
+  endpoint: 'https://storage.basefyio.com',
+  region: 'us-east-1',
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+})
+
+await s3.send(new PutObjectCommand({
+  Bucket: 'bf-acme-x1y2z3-invoices', // physical name from `basefyio storage status`
+  Key: '2026/11/inv-1001.pdf',
+  Body: pdfBuffer,
+}))
+```
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/s3-keys/info` | Endpoint, region, path-style, physical bucket names; whether keys are available (`secrets:read`) |
+| GET | `/s3-keys` | Keys: id, name, access key id, last four of the secret (`secrets:read`) |
+| POST | `/s3-keys` | Create `{ name }`; the answer holds `secretAccessKey`, once (`secrets:write`) |
+| DELETE | `/s3-keys/:keyId` | Revoke (`secrets:write`) |

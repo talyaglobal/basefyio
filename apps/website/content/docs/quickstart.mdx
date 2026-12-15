@@ -1,0 +1,72 @@
+---
+title: "Quickstart"
+heading: "Quickstart"
+description: "Quickstart: create a basefyio project, make a table and read and write it from your app in a few minutes."
+nav: "Quickstart"
+icon: "book"
+keywords: ["getting started","first project","create project","tutorial","hello world"]
+appliesTo: "Hosted and self-hosted"
+---
+
+From nothing to a working database API in a few minutes: create a project, add a table, then read and write it from your app.
+
+## 1. Create a project
+
+[Sign up]({{SIGNUP_URL}}), then choose **New project** in the dashboard. Every project gets its own database, auth realm, storage and API keys. Creating one usually takes 20 to 60 seconds; the dialog shows what it is doing and how long it has been running, then opens the new project, which also appears in your project list.
+
+The form asks for:
+
+- **Organization** — where the project lives; its plan is shown next to the name.
+- **GitHub** (optional) — connect the organization's GitHub account to link a repository later.
+- **Project name** — 2–64 characters.
+- **Compute size** — *Shared* runs your database on a shared database server; dedicated sizes reserve CPU and memory for the project where your plan and the region allow it.
+- **Database password** — type one or press *Generate*; left empty, one is generated for you.
+- **Region** — EU (Germany); your data stays in the EU.
+- **Data access** — whether the Data API is on, whether new tables are granted to the API keys automatically, and whether new tables start with row-level security on. You can change these later under Settings.
+- **Advanced configuration** — an optional description and the database type you picked.
+
+## 2. Add a table
+
+Open **Database** in your project and create a table (for example `posts` with `id`, `title` and `status`columns), or run SQL in the SQL editor.
+
+## 3. Get your keys
+
+The **Connection** page shows the project ID, the anon key (safe in a browser) and the connection strings. From a terminal, `basefyio login` and `basefyio link --project-id <uuid>` write them to a `.env` for you — see the [CLI](/docs/cli) page.
+
+## 4. Query it
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: 'your-project-id',
+  apiKey: 'your-anon-key',
+})
+
+await bf.from('posts').insert({ title: 'Hello', status: 'published' })
+
+const { data, error } = await bf.from('posts').select().eq('status', 'published')
+```
+
+Using another language? The [Client libraries](/docs/sdk#client-libraries) section of the SDK page has the install step and a first query for Python, Go, Dart / Flutter and Swift.
+
+The same table is available over plain HTTP:
+
+```bash
+curl "{{API_URL}}/api/rest/v1/posts?select=*" \
+  -H "apikey: <anon-key>"
+```
+
+Row Level Security applies to the anon key: turn it on and add policies before you expose a table to the browser (see [Security & RLS](/docs/security)).
+
+## Next steps
+
+- [Authentication](/docs/auth) — sign up and sign in your own users.
+- [Storage](/docs/storage) — buckets and file uploads.
+- [Realtime](/docs/realtime) — subscribe to inserts, updates and deletes.
+- [Backups & point-in-time recovery](/docs/backups) — know how to undo a mistake.

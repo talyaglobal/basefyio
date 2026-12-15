@@ -1,0 +1,130 @@
+---
+title: "External Database Access"
+heading: "External Database Access"
+description: "Connect to your basefyio project database from external tools like pgAdmin, DBeaver, DataGrip, TablePlus, or the terminal."
+nav: "Connect"
+icon: "link"
+keywords: ["database url","postgres","psql","pgadmin","dbeaver","connection string","direct"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Every basefyio project includes its own database that you can access from any standard SQL client. Use pgAdmin, DBeaver, DataGrip, TablePlus, or a plain `psql` terminal — no vendor lock-in.
+
+## Finding Your Connection Details
+
+Open your project in the [basefyio dashboard]({{APP_URL}}), then go to **Connection** in the sidebar. You will see:
+
+| Field | Description |
+| --- | --- |
+| **Host** | External database hostname (e.g. `db.basefyio.com`) |
+| **Port** | Connection pooler port (default `6432`) |
+| **Database** | Your project's database name |
+| **User** | Database username for your project |
+| **Password** | Database password, masked until you click **Reveal** or **Copy** (can be reset from the Connection page) |
+| **Connection URI** | Full connection string, masked the same way — copy and paste directly |
+
+### Revealing the password and keys
+
+The database password, the read-only and extra role passwords, the URIs that carry them and the service key are hidden on the Connection page. **Reveal** shows a value and **Copy** puts it on the clipboard; **Copy ENV** copies the environment block with the real values. The project details the dashboard, the API and the MCP tools read never contain them.
+
+- Team owners and admins can reveal them, and so can any role with the *reset database password* permission. Other members see the masked details.
+- Every reveal is recorded in the project's activity log with who did it.
+- The service key is shown only until an application first uses it; after that, rotate it or create a secret key under **API keys**.
+- The **AI prompt** on the Connection page never includes the password or the service key: it carries placeholders, so pasting it into an assistant does not hand over your credentials.
+- For scripts, `POST /api/projects/:id/secrets/reveal` with a dashboard session returns the values; an API token is refused. The CLI's `basefyio link` and `basefyio status --show-keys` use it.
+
+## pgAdmin
+
+1. Open pgAdmin and right-click **Servers** → **Register** → **Server**
+2. In the **General** tab, give it a name (e.g. your project name)
+3. In the **Connection** tab, fill in:
+
+   - **Host:** your Host from the Connection page
+   - **Port:** `6432`
+   - **Maintenance database:** your Database name
+   - **Username:** your User
+   - **Password:** your Password (check "Save password")
+4. Click **Save**
+
+## DBeaver
+
+1. Click **New Database Connection** (or <kbd>Ctrl+Shift+N</kbd>)
+2. Select **PostgreSQL** and click **Next**
+3. Fill in:
+
+   - **Host:** your Host
+   - **Port:** `6432`
+   - **Database:** your Database name
+   - **Username:** your User
+   - **Password:** your Password
+4. Click **Test Connection** to verify, then **Finish**
+
+## DataGrip / TablePlus
+
+Both tools support pasting a full connection URI. Copy the **Pooler Connection URI** from the Connection page and paste it into the "URL" or "Import from URL" field.
+
+## Terminal (psql)
+
+Copy the connection URI from the dashboard and run:
+
+```bash
+psql "postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require"
+```
+
+Replace the URI with the actual **Pooler Connection URI** from your Connection page.
+
+**TLS is required.** Connections to `db.basefyio.com` without encryption are refused. Add `sslmode=require` to every connection string (as in the examples on this page); host, port, user and password stay the same.
+
+## Prisma, Drizzle, and ORMs
+
+Use the connection strings from the **Raw Editor** tab on the Connection page. Two environment variables are provided:
+
+- `DATABASE_URL` — Connection pooler (for queries at runtime)
+- `DIRECT_URL` — Direct connection (for migrations and schema pushes)
+
+```text
+# .env
+DATABASE_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+DIRECT_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+```
+
+In your Prisma schema:
+
+```text
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+```
+
+## Connection Pooling
+
+All external connections go through a connection pooler running in **transaction mode**. This means:
+
+- Thousands of client connections are multiplexed onto a smaller set of database connections
+- Each transaction gets a dedicated database connection for its duration
+- Idle connections are returned to the pool automatically
+
+For most use cases (queries, ORMs, GUI tools), the pooler works transparently. If you need session-level features (e.g. `SET` statements, prepared statements across transactions), use the **Direct Connection URI** instead.
+
+**Session limits.** On projects created from release 5.4.6 on, the project's database users have `statement_timeout = 60s` and `idle_in_transaction_session_timeout = 5min`: a longer statement is cancelled, and a session left idle inside an open transaction is closed. A session can raise its own limit with `SET statement_timeout = '5min'` (or `0` for none), for example for a long migration. Older projects have no such limit.
+
+## Password Management
+
+You can reset your database password from the **Connection** page in the dashboard. Generate a strong password or set your own. After resetting:
+
+- Update the password in your `.env` file and any connected tools
+- Active connections using the old password will be disconnected
+- The new password takes effect immediately
+
+## Security
+
+- Never commit database passwords to version control
+- Use `.env` files (added to `.gitignore`) for local development
+- Use your hosting platform's secret management for production deployments
+- Connections must use TLS (`sslmode=require`); plaintext connections are refused
+
+---
+
+For REST API access without a database client, see the [API Reference](/docs/api). For SDK integration, see the [SDK documentation](/docs/sdk).

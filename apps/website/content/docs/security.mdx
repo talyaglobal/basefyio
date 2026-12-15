@@ -1,0 +1,178 @@
+---
+title: "Security & Row-Level Security"
+heading: "Security & Row-Level Security"
+description: "basefyio security model: API keys, JWT authentication, Row-Level Security (RLS) policies, and best practices."
+nav: "Security & RLS"
+icon: "shield"
+keywords: ["row level security","policies","auth","permissions","rls","api keys"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio uses a layered security model: API keys authenticate requests, JWT tokens identify users, and database Row-Level Security (RLS) policies control data access at the database level.
+
+## Authentication Flow
+
+```text
+Client → API Key (apikey header) → Platform API
+  │
+  ├── Anonymous access (anon key, no JWT)
+  │   └── database role: anon
+  │
+  └── Authenticated access (anon key + JWT Bearer)
+      └── database role: authenticated
+          └── RLS policies filter rows based on auth.uid()
+
+Server → Service Key (apikey header)
+  └── database role: service_role (bypasses RLS)
+```
+
+## API Keys
+
+| Key | Use In | RLS | Access Level |
+| --- | --- | --- | --- |
+| **Anon Key** | Client-side (browser, mobile) | Enforced | Only rows allowed by RLS policies |
+| **Service Key** | Server-side only | Bypassed | Full access to all data |
+
+**Never expose your service key in client-side code, public repositories, or browser DevTools.**
+
+## JWT Tokens
+
+When a user signs in, basefyio issues a JWT containing their user ID, email, and roles. The JWT is signed with RS256 and verified against the project's auth realm JWKS endpoint; to check these tokens in another service, see [verify tokens in another service](/docs/auth#jwks). Claims are exposed to RLS policies via helper functions.
+
+| Function | Returns | Example Usage |
+| --- | --- | --- |
+| `auth.uid()` | Current user ID (from JWT `sub`) | `WHERE user_id = auth.uid()` |
+| `auth.jwt()` | Full JWT claims as JSON | `WHERE auth.jwt()->>'email' = email` |
+| `auth.role()` | Current role name | `WHERE auth.role() = 'authenticated'` |
+| `auth.email()` | Current user email | `WHERE owner_email = auth.email()` |
+
+## Row-Level Security (RLS)
+
+Every project database has RLS enabled with three pre-installed roles:
+
+- `anon` — Unauthenticated users (public access)
+- `authenticated` — Signed-in users (JWT verified)
+- `service_role` — Server-side data access (reads and writes every row, bypassing all RLS)
+
+The API automatically switches to the correct role based on the request's authentication context using `SET LOCAL ROLE` inside a transaction.
+
+All three are **data** roles: they hold table and function privileges, not schema privileges. None of them — `service_role` included — can run DDL such as` CREATE TABLE` or `CREATE VIEW`, so a project key cannot change your schema even if it leaks. Schema changes belong to the database owner; see[schema migrations](/docs#schema-migrations).
+
+### Writing RLS Policies
+
+Use the SQL Editor in the dashboard to create policies:
+
+```sql
+-- Users can only read their own data
+CREATE POLICY "Users read own data" ON profiles
+  FOR SELECT
+  TO authenticated
+  USING (user_id = auth.uid());
+
+-- Users can insert their own profile
+CREATE POLICY "Users insert own profile" ON profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (user_id = auth.uid());
+
+-- Users can update their own profile
+CREATE POLICY "Users update own data" ON profiles
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+-- Public data readable by everyone
+CREATE POLICY "Public posts readable" ON posts
+  FOR SELECT
+  TO anon, authenticated
+  USING (published = true);
+
+-- Only authors can edit their posts
+CREATE POLICY "Authors edit own posts" ON posts
+  FOR UPDATE
+  TO authenticated
+  USING (author_id = auth.uid());
+```
+
+### Enable RLS on a Table
+
+```sql
+-- Enable RLS (required before policies take effect)
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+
+-- Force RLS for table owner too (recommended)
+ALTER TABLE profiles FORCE ROW LEVEL SECURITY;
+```
+
+### Seeding a table with FORCE ROW LEVEL SECURITY \{#seeding-forced-rls\}
+
+A forced table applies its policies to the owner too, so an `INSERT` from the SQL Editor is refused. Start the same run with `SET LOCAL ROLE service_role;`: it bypasses RLS and ends with the run. (`SET ROLE` without `LOCAL` is refused.)
+
+```sql
+SET LOCAL ROLE service_role;
+INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
+```
+
+## Checklist: importing a schema from Supabase \{#importing-schemas\}
+
+- **`auth.uid()` returns uuid** in projects created since December 2026, so `DEFAULT auth.uid()` and `user_id = auth.uid()` on uuid columns work unchanged. An older project returns text: `user_id = auth.uid()` on a uuid column then fails with `operator does not exist: uuid = text`. While nothing uses it yet, open Database → Policies and choose *Switch to uuid*; otherwise compare with `user_id::text = auth.uid()`. Check with `select pg_typeof(auth.uid())`. Projects imported from Supabase already have the uuid version. A text column compares with `owner_id = auth.uid()::text` in either case.
+- **`auth.email()`**, `auth.jwt()` and `auth.role()` exist and read the signed-in user's token.
+- **No `auth.users` table.** Users live in the project's auth service, so drop` REFERENCES auth.users(id)` and keep `user_id uuid NOT NULL DEFAULT auth.uid()`. Keep names or emails you need in your own `profiles` table.
+- **`CREATE EXTENSION`**: turn extensions on from Database → Extensions. After that a `CREATE EXTENSION IF NOT EXISTS` line for the same extension is skipped with a notice, so the script runs unchanged; any other form is still refused.
+- **`GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES`** are refused in the SQL Editor. Settings → Data access grants new tables to `anon` and `authenticated`; for your own grants, run the migration with psql over the direct database connection, as the project owner.
+- **`SET ROLE service_role`**: use `SET LOCAL ROLE service_role;` (see above).
+- **Migration files**: *Open .sql file* in the SQL Editor loads a file of up to 2 MB into a new tab. It is not run until you press Run, so you can apply the fixes above first. Larger dumps go over the direct database connection with psql.
+
+## Network access for direct database connections \{#network-access\}
+
+A project can limit which addresses may open a direct database connection (the host on the Connect page, used by `psql`, pgAdmin and similar tools) and can require TLS. The dashboard, the REST API and the platform's own access are never blocked by these rules.
+
+Open the project's **Settings → Network access**, switch on **Restrict direct connections**, enter up to 50 IPv4 or IPv6 addresses or ranges (CIDR, one per line) and save. An empty list allows every address. Saving a list that does not contain your own address asks for confirmation first. The same settings are available over the project's `network-restrictions` API route. **Require TLS** refuses plaintext connections to the pooler.
+
+- **Off by default.** A project with no list and no TLS requirement accepts connections from anywhere with the right password.
+- **Saved is not always enforced.** The address list only takes effect on an installation where the platform operator has switched on the database gate, which reads the real client address in front of the connection pooler. Until then the Settings card says the rules are saved but not applied, or that the TLS requirement is enforced and the address list cannot yet tell clients apart.
+- **Self-hosting:** the operator settings are `PGBOUNCER_NETWORK_RESTRICTIONS` (the pooler's own rules, for clients that reach it directly) and `PGBOUNCER_GATE_RULES` (the gate). Details: [docs/ops/network-restrictions.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md).
+
+A refused client gets a standard SQL connection error (`28000`) that names the address that was refused.
+
+## Custom domains
+
+Where a deployment turns the feature on, a project can serve its API on a hostname of its own, for example `api.example.com`, with its own TLS certificate. It is **off until the platform operator enables it**: when it is off, the **Custom domains** card does not appear in project Settings, so it may not be available on the hosted service or on your installation. It is an add-on that has to be enabled for your team; until then the card explains how to ask for it.
+
+1. Add the hostname in **Settings → Custom domains**. The dashboard shows two DNS records: a `CNAME` to the target it names and a `TXT` record that proves you control the hostname.
+2. Set the records and choose **Verify**. No certificate is requested before both records are found.
+3. Once the certificate is issued the domain becomes **Active**. Status moves from verifying to issuing to active, or to failed when the records are not found within seven days (Verify again restarts the wait).
+
+A project API key only works on its own project's custom domain: a key of another project is refused with `403`. Names under the platform's own domains cannot be claimed. Operator settings and cluster steps: [docs/ops/custom-domains.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/custom-domains.md).
+
+## Best Practices
+
+- **Always enable RLS** on tables that store user data. Without RLS, the `anon` role can read everything.
+- **Use the anon key for clients**. The service key should only be used in server-side code (backend APIs, cron jobs, admin scripts).
+- **Test policies thoroughly**. Use the SQL Editor with different roles to verify access.
+- **Avoid storing secrets** in the database. Use environment variables for API keys, tokens, and passwords.
+- **Rotate compromised keys** from the project settings. Regenerate the anon or service key if you suspect a leak.
+- **Use HTTPS**. basefyio enforces HTTPS in production via Traefik with automatic Let's Encrypt certificates.
+
+## Dashboard two-factor authentication
+
+Two-factor authentication is optional, and each user decides for their own account. Turn on an authenticator app under Account; signing in to the dashboard then asks for the 6-digit code after the password. You can turn it off again there with your password and a code. Organizations cannot make it mandatory for their members.
+
+## Data Engine Security
+
+The Data Engine enforces tenant isolation differently from RLS:
+
+- Every query has `_projectId` injected server-side as a mandatory filter
+- This filter cannot be omitted or overridden by callers
+- Documents from Project A are invisible to Project B, even in shared storage
+- The Data Engine uses the same JWT/API key authentication as the REST API
+
+## Audit Logging
+
+basefyio logs security-relevant events:
+
+- **SQL Audit Log** — Every SQL query executed, with user, duration, and result count
+- **Project Activity Log** — Table/column/row changes, auth config changes, imports, exports
+- **Data Engine Outbox** — Every document create/update/delete event
+- **Root Audit Log** — Platform-level actions (user management, team changes, billing)

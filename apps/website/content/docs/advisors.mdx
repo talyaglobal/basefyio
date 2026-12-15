@@ -1,0 +1,60 @@
+---
+title: "Advisors"
+heading: "Advisors"
+description: "Advisors scan a project database for security and performance problems: tables without row-level security, views that bypass it, missing indexes and slow queries, each with a fix you can copy."
+nav: "Advisors"
+icon: "shield"
+keywords: ["advisor","lint","security check","performance","slow queries","pg_stat_statements","index","rls disabled","security definer","security invoker","view","primary key"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Advisors read your project's database catalog and list what is likely to hurt: data that anyone with your public key can change, and tables that will get slow. Open **Advisors** in the project menu. Nothing is changed by a scan; every finding comes with a fix you can copy and run yourself in the SQL editor.
+
+## How a scan works
+
+- Each rule is one read-only catalog query. Only your own schemas are looked at; schemas owned by the platform or by the database engine are skipped, and so are tables that belong to an extension.
+- A rule reports up to 200 findings. When a rule hits that cap the page says so ("200+"): fix what is listed and scan again.
+- Findings are grouped by rule, sorted by severity and can be filtered. A group can copy all of its fix SQL at once.
+- Results are cached for 60 seconds per project; choose **Refresh** to scan again.
+- Severity is **Error** (anyone with your public key can read or change data), **Warning** or **Info**.
+
+## Security rules
+
+| Rule | What it checks | Severity |
+| --- | --- | --- |
+| Row-level security is off | A table without row-level security. If `anon` or `authenticated` may insert, update or delete in it, the finding names who can change the data through the API. | Error when one of them can write, Warning otherwise |
+| Row-level security is on but no policy exists | A table with row-level security and no policy: the data API returns no rows and refuses every write. Fine if intended. | Info |
+| View bypasses row-level security (`security_definer_view`) | A view over a table with row-level security that does not have `security_invoker = true`. The view runs with its owner's rights, so the table's policies are not applied to whoever reads it. The fix is `ALTER VIEW … SET (security_invoker = true)`; on servers older than PostgreSQL 15 the fix takes the view away from the API roles instead. | Error when `anon` can read it, Warning when `authenticated` can, Info when neither can yet |
+| Extension table or view readable by API users (`extension_relation_exposed`) | A table or view that an extension created in one of your schemas (for example `pg_stat_statements` installed in `public`) and that `anon` or `authenticated` may read, so the data API serves it. PostGIS reference tables are left out. The fix revokes the API roles' access; install extensions with `WITH SCHEMA extensions` to keep them out of the API. | Error when `anon` can read it, Warning otherwise |
+| SECURITY DEFINER function without a fixed search_path | A function that runs with its owner's rights but looks names up through the caller's `search_path`. | Warning |
+
+The SQL editor also warns when a script creates a view of that kind. Create new views with `CREATE VIEW … WITH (security_invoker = true) AS …`. See [Security & RLS](/docs/security) for policies.
+
+## Performance rules
+
+| Rule | What it checks | Severity |
+| --- | --- | --- |
+| Foreign key without an index | A foreign key whose columns have no index starting with them: joins and deletes in the referenced table scan the whole table. The fix is a `CREATE INDEX`; on a large, busy table run it as `CREATE INDEX CONCURRENTLY`. | Warning |
+| Unused index | A non-unique index that no query has used. Ignored: tables under 1 MB, indexes that back a constraint or a foreign key, and databases whose statistics are younger than 7 days. | Info |
+| Table without a primary key | Rows cannot be addressed one by one; the table editor, realtime updates and logical replication need a key. | Info |
+
+## Slow queries
+
+The **Slow queries** card on the Advisors page, below the findings, lists the 20 statements with the highest average run time in this project's database: call count, mean, maximum and total time, and rows returned. It reads `pg_stat_statements`, so it needs that extension:
+
+- If the extension is not on yet, the page turns it on for you. You can also enable it under **Database → Extensions**.
+- If the database server does not load the library at start (`shared_preload_libraries`), the extension cannot collect anything and the page says so. On a self-hosted server add it there and restart the database server.
+- The platform's own statements (session setup, catalog reads, the table editor and storage lookups) are hidden so your queries are not buried; a switch shows them.
+- Statistics are per database and start when the extension is enabled, so a freshly enabled list is short until traffic arrives.
+
+## Over the API
+
+```text
+# Findings (category is optional: security | performance; refresh=true skips the 60 s cache)
+GET /api/projects/{projectId}/advisors?category=security
+
+# Slowest statements (includePlatform=true keeps the platform's own)
+GET /api/projects/{projectId}/advisors/slow-queries
+```
+
+Both are read-only and need a dashboard session or an API token with the `schema:read` scope (see [API tokens](/docs/api-tokens)).

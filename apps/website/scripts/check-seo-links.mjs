@@ -89,9 +89,10 @@ const registries = {
 
 const valid = new Set([...STATIC_ROUTES, ...NON_PAGE_ROUTES]);
 
-// Docs pages come from the nav registry that the sidebar and search also read.
-const navText = fs.readFileSync(path.join(src, "app/docs/docs-nav-items.ts"), "utf8");
-for (const m of navText.matchAll(/href:\s*"([^"]+)"/g)) valid.add(m[1]);
+// Docs pages come from the docs manifest (built from content/docs by scripts/docs-manifest.mjs),
+// which the sidebar, search, sitemap and middleware also read.
+const docsManifest = JSON.parse(fs.readFileSync(path.join(src, "lib/docs/manifest.json"), "utf8"));
+for (const slug of Object.keys(docsManifest.pages)) valid.add(slug === "index" ? "/docs" : `/docs/${slug}`);
 
 // Blog posts are files on disk.
 for (const f of fs.readdirSync(path.join(src, "content/blog"))) {
@@ -161,6 +162,8 @@ function checkFile(file) {
 }
 
 walk(src);
+// The docs content lives next to src/.
+walk(path.join(root, "content/docs"));
 
 if (issues.length === 0) {
   console.log(`✓ SEO links OK — ${valid.size} routes, no dead links, no duplicate slugs.`);

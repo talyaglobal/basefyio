@@ -1,0 +1,278 @@
+"use client";
+
+import { Search, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
+import { Fragment, useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Button } from "@/ui/button";
+import { cx } from "@/ui/cx";
+import { Input } from "@/ui/input";
+import { Kbd } from "@/ui/kbd";
+import { TextButton } from "@/ui/text-button";
+import { docsPath } from "@/lib/public-hosts";
+
+interface SearchRecord {
+  href: string;
+  anchor?: string;
+  page: string;
+  group: string;
+  title: string;
+  text: string;
+  keywords?: string;
+}
+
+interface Hit {
+  record: SearchRecord;
+  score: number;
+  snippet: string;
+}
+
+/** The index is built at build time from the docs content (/api/docs-search) and fetched once, on first open. */
+let indexPromise: Promise<SearchRecord[]> | null = null;
+function loadIndex(): Promise<SearchRecord[]> {
+  indexPromise ??= fetch("/api/docs-search")
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then((d: { records: SearchRecord[] }) => d.records)
+    .catch((e) => {
+      indexPromise = null;
+      throw e;
+    });
+  return indexPromise;
+}
+
+function snippetOf(text: string, terms: string[]): string {
+  const lower = text.toLowerCase();
+  const at = terms.map((t) => lower.indexOf(t)).filter((i) => i >= 0).sort((a, b) => a - b)[0] ?? 0;
+  const start = Math.max(0, at - 60);
+  const out = text.slice(start, start + 180);
+  return `${start > 0 ? "…" : ""}${out}${start + 180 < text.length ? "…" : ""}`;
+}
+
+function search(records: SearchRecord[], query: string): Hit[] {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  const hits: Hit[] = [];
+  for (const record of records) {
+    const title = record.title.toLowerCase();
+    const page = record.page.toLowerCase();
+    const keywords = (record.keywords ?? "").toLowerCase();
+    const text = record.text.toLowerCase();
+    let score = 0;
+    let all = true;
+    for (const term of terms) {
+      const s = (title.includes(term) ? 12 : 0) + (page.includes(term) ? 6 : 0) + (keywords.includes(term) ? 4 : 0) + (text.includes(term) ? 1 : 0);
+      if (s === 0) {
+        all = false;
+        break;
+      }
+      score += s;
+    }
+    if (!all) continue;
+    if (!record.anchor) score += 2;
+    if (title.startsWith(terms[0])) score += 3;
+    hits.push({ record, score, snippet: snippetOf(record.text, terms) });
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, 12);
+}
+
+/** Bold every occurrence of the search terms; no colour, so it reads as emphasis, not a link. */
+function Marked({ text, query }: { text: string; query: string }) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return <>{text}</>;
+  const re = new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+  const parts: ReactNode[] = text.split(re).map((part, i) =>
+    i % 2 === 1 ? (
+      <strong key={i} className="font-semibold text-foreground">
+        {part}
+      </strong>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    ),
+  );
+  return <>{parts}</>;
+}
+
+/**
+ * Full-text search over every docs page, opened with the button, Cmd/Ctrl+K or "/". The index
+ * is ours (built from the content, served by this app); nothing is sent to another service.
+ */
+export function DocsSearch({ className }: { className?: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [records, setRecords] = useState<SearchRecord[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [active, setActive] = useState(0);
+  const triggerId = useId();
+  const inputId = useId();
+  const listId = useId();
+  const titleId = useId();
+
+  const hits = useMemo(() => (records ? search(records, query) : []), [records, query]);
+
+  const show = useCallback(() => {
+    setOpen(true);
+    setFailed(false);
+    loadIndex()
+      .then(setRecords)
+      .catch(() => setFailed(true));
+  }, []);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    document.getElementById(triggerId)?.focus();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        show();
+      } else if (e.key === "/" && !typing) {
+        e.preventDefault();
+        show();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [show]);
+
+  useEffect(() => {
+    if (open) document.getElementById(inputId)?.focus();
+  }, [open]);
+
+  useEffect(() => setActive(0), [query]);
+
+  function go(hit: Hit) {
+    const href = docsPath(hit.record.href) + (hit.record.anchor ? `#${hit.record.anchor}` : "");
+    setOpen(false);
+    setQuery("");
+    router.push(href);
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    } else if (e.key === "ArrowDown" && hits.length) {
+      e.preventDefault();
+      setActive((a) => (a + 1) % hits.length);
+    } else if (e.key === "ArrowUp" && hits.length) {
+      e.preventDefault();
+      setActive((a) => (a - 1 + hits.length) % hits.length);
+    } else if (e.key === "Enter" && hits[active]) {
+      e.preventDefault();
+      go(hits[active]);
+    } else if (e.key === "Tab") {
+      // Keep focus in the dialog: the input and the close button are its only stops.
+      e.preventDefault();
+      document.getElementById(inputId)?.focus();
+    }
+  }
+
+  return (
+    <>
+      <Button id={triggerId} variant="secondary" icon={Search} onClick={show} className={cx("justify-start text-muted-foreground", className)} aria-haspopup="dialog">
+        <span className="flex-1 text-left">Search docs</span>
+        <span className="hidden items-center gap-0.5 sm:inline-flex" aria-hidden="true">
+          <Kbd>⌘</Kbd>
+          <Kbd>K</Kbd>
+        </span>
+      </Button>
+
+      {/* In a portal: the docs bar is sticky (its own stacking layer), which would keep the dialog under the site header. */}
+      {open ? createPortal(
+        <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[10vh]" onKeyDown={onKeyDown}>
+          <TextButton aria-label="Close search" tabIndex={-1} className="absolute inset-0 bg-foreground/40" onClick={close}>
+            {""}
+          </TextButton>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            className="relative flex max-h-[75vh] w-full max-w-[40rem] flex-col overflow-hidden rounded-[8px] border border-border bg-popover shadow-float"
+          >
+            <h2 id={titleId} className="sr-only">
+              Search the documentation
+            </h2>
+            <div className="flex items-center gap-2 border-b border-border p-3">
+              <Search aria-hidden="true" size={16} strokeWidth={1.5} className="shrink-0 text-faint" />
+              <Input
+                id={inputId}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search every docs page"
+                aria-label="Search the documentation"
+                role="combobox"
+                aria-expanded={hits.length > 0}
+                aria-controls={listId}
+                aria-activedescendant={hits[active] ? `${listId}-${active}` : undefined}
+                autoComplete="off"
+                spellCheck={false}
+                className="border-0 px-1 focus-visible:outline-none"
+              />
+              <Button variant="ghost" size="sm" icon={X} onClick={close} tabIndex={-1}>
+                <span className="sr-only">Close</span>
+              </Button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              {failed ? (
+                <p className="px-2 py-3 text-body text-muted-foreground">The search index did not load. Check the connection and try again.</p>
+              ) : !records ? (
+                <p className="px-2 py-3 text-body text-muted-foreground">Loading the index…</p>
+              ) : !query.trim() ? (
+                <p className="px-2 py-3 text-body text-muted-foreground">Type a word: a method, a route, an error message.</p>
+              ) : hits.length === 0 ? (
+                <p className="px-2 py-3 text-body text-muted-foreground">No page mentions “{query}”.</p>
+              ) : (
+                <ul id={listId} role="listbox" aria-label="Results" className="flex flex-col">
+                  {hits.map((hit, i) => (
+                    <li
+                      key={`${hit.record.href}#${hit.record.anchor ?? ""}`}
+                      id={`${listId}-${i}`}
+                      role="option"
+                      aria-selected={i === active}
+                      onMouseEnter={() => setActive(i)}
+                      onClick={() => go(hit)}
+                      className={cx("cursor-pointer rounded-[6px] px-3 py-2", i === active ? "bg-selected" : "hover:bg-hover")}
+                    >
+                      <p className="text-body font-medium text-foreground">
+                        {hit.record.anchor ? (
+                          <>
+                            <span className="text-muted-foreground">{hit.record.page} / </span>
+                            <Marked text={hit.record.title} query={query} />
+                          </>
+                        ) : (
+                          <Marked text={hit.record.title} query={query} />
+                        )}
+                      </p>
+                      {hit.snippet ? (
+                        <p className="mt-0.5 line-clamp-2 text-body-sm text-muted-foreground">
+                          <Marked text={hit.snippet} query={query} />
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <p className="flex items-center gap-3 border-t border-border px-4 py-2 text-caption text-muted-foreground">
+              <span>
+                <Kbd>↑</Kbd> <Kbd>↓</Kbd> to move
+              </span>
+              <span>
+                <Kbd>Enter</Kbd> to open
+              </span>
+              <span>
+                <Kbd>Esc</Kbd> to close
+              </span>
+            </p>
+          </div>
+        </div>,
+        document.body,
+      ) : null}
+    </>
+  );
+}

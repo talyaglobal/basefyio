@@ -1,0 +1,27 @@
+import { getAppPortalUrl, getAppSignupUrl, getPublicApiUrl } from "@/lib/site-url";
+import { statusUrl } from "@/lib/public-hosts";
+
+/**
+ * Values a docs page writes as {{NAME}}: they depend on the installation (a self-hosted
+ * install has its own API address), so they are filled in when the page is rendered, inside
+ * code blocks too. scripts/docs-manifest.mjs rejects any other name.
+ */
+export function docsVars(): Record<string, string> {
+  let appHost = "app.basefyio.com";
+  try {
+    appHost = new URL(getAppPortalUrl()).host;
+  } catch {
+    // keep the default
+  }
+  return {
+    API_URL: getPublicApiUrl(),
+    APP_URL: getAppPortalUrl(),
+    SIGNUP_URL: getAppSignupUrl(),
+    APP_HOST: appHost,
+    STATUS_URL: statusUrl(),
+  };
+}
+
+export function fillDocsVars(text: string, vars = docsVars()): string {
+  return text.replace(/\{\{(\w+)\}\}/g, (whole, name: string) => vars[name] ?? whole);
+}

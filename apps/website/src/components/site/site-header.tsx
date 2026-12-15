@@ -17,6 +17,8 @@ const SIGNED_IN_MARKERS = ["bf_logged_in", "basefyio_logged_in"];
 export interface SiteHeaderProps {
   /** False on the docs and status hosts, where links to the main site must be absolute. */
   onApex?: boolean;
+  /** The docs use a wider frame (tree, text, "On this page"); the header lines up with it. */
+  wide?: boolean;
 }
 
 /**
@@ -25,14 +27,14 @@ export interface SiteHeaderProps {
  * beta), Product, Docs, Pricing, Changelog, Blog; on the right Sign in and the one ink button.
  * A signed-in visitor sees only "Open dashboard" on the right.
  */
-export async function SiteHeader({ onApex = true }: SiteHeaderProps) {
+export async function SiteHeader({ onApex = true, wide = false }: SiteHeaderProps) {
   const nav = siteNav(onApex);
   const store = await cookies();
   const signedIn = SIGNED_IN_MARKERS.some((key) => store.get(key)?.value === "1");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="relative mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-6">
+    <header className={`sticky top-0 z-40 border-b border-border bg-background ${wide ? "print:hidden" : ""}`}>
+      <div className={`relative mx-auto flex h-14 w-full items-center gap-4 px-6 ${wide ? "max-w-[88rem]" : "max-w-6xl"}`}>
         <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2 rounded-[4px] text-foreground">
           <Logo height={20} title="basefyio home" />
           {isBeta() ? (

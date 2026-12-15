@@ -1,0 +1,234 @@
+---
+title: "Documentation"
+heading: "Documentation"
+description: "basefyio is a backend-as-a-service platform. Create a project and get its own database (relational + full SQL) with an optional document store, authentication, file storage, auto-generated REST API, real-time events, team management, and billing — for every project."
+nav: "Overview"
+icon: "book"
+keywords: ["getting started","intro","quickstart"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio is a **backend-as-a-service platform**. Every project gets its own **SQL database** — relational tables with full SQL — plus an **optional document store** for flexible, schema-light data, an authentication system, file storage, and an auto-generated REST API. Manage it from the Admin Dashboard and build applications with the SDK or CLI. Prefer to run it yourself? See [Self-Hosting](/docs/self-hosting).
+
+## Quick Start
+
+Create a free account at [{{APP_HOST}}]({{SIGNUP_URL}}), create a project, and start building.
+
+### 1. Install the SDK
+
+```bash
+npm install basefyio-js
+```
+
+Not using JavaScript? Clients for Python, Go, Dart / Flutter and Swift are covered under [Client libraries](/docs/sdk#client-libraries), with the install step and a first query for each.
+
+### 2. Initialize the Client
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: 'your-project-id',
+  apiKey: 'your-anon-key',
+})
+```
+
+### 3. Start Building
+
+```ts
+// Query relational data (database)
+const { data: posts } = await bf.from('posts').select().eq('published', true)
+
+// Insert a document (Data Engine)
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  address: { city: 'Istanbul', country: 'TR' },
+})
+
+// Query documents with nested filters
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Sign up a user
+const { data: user } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Upload a file
+await bf.storage.from('avatars').upload('user-123.jpg', file)
+
+// Get a signed URL (valid for one hour); data is { url, expiresIn }
+const { data } = await bf.storage.from('avatars').createSignedUrl('user-123.jpg', 3600)
+console.log(data?.url)
+```
+
+## Explore
+
+| Page | What it covers |
+| --- | --- |
+| [Data Engine](/docs/data-engine) | NoSQL document storage with schema validation and nested queries |
+| [External Access](/docs/connect) | Connect with pgAdmin, DBeaver, DataGrip, psql, or any SQL client |
+| [API Reference](/docs/api) | REST endpoints for data, auth, storage, and the data engine |
+| [SDK Reference](/docs/sdk) | JavaScript/TypeScript client, plus Python, Go, Dart and Swift clients |
+| [CLI Reference](/docs/cli) | Project management, migrations, type generation |
+| [MCP Server](/docs/mcp) | Give an AI agent scoped access to your projects over the Model Context Protocol |
+| [Security & RLS](/docs/security) | Row-level security, API keys, JWT authentication |
+| [Self-Hosting](/docs/self-hosting) | Docker Compose deployment, configuration, and operations |
+
+## Platform Overview
+
+Every basefyio project is a complete backend, isolated from other projects. When you create a project, you get:
+
+| Component | Technology | What It Does |
+| --- | --- | --- |
+| **Database** | Database | Relational data with full SQL, RLS, pgvector, foreign keys, triggers |
+| **Data Engine** | NoSQL store + PG fallback | Schema-driven document storage for application records, nested data, flexible schemas |
+| **Authentication** | auth service 24 | Email/password, magic links, OAuth (Google, GitHub), JWT tokens, per-project realms |
+| **Storage** | object storage (S3-compatible) | File upload, download, signed URLs, public/private buckets |
+| **REST API** | Auto-generated | Auto-generated CRUD endpoints, filtering, pagination, ordering |
+| **Real-time** | Server-Sent Events | Live updates for project activity, data changes |
+| **Admin Dashboard** | Next.js | Visual management: SQL editor, table editor, data browser, storage browser, auth config |
+| **Connection Pooling** | PgBouncer | Efficient database connection reuse for high concurrency |
+
+## Core Concepts
+
+### Projects & Teams
+
+Projects are the fundamental unit of isolation. Each project belongs to a **team**, and team members have role-based access: `OWNER`, `ADMIN`, or `MEMBER`. Each role has granular permissions for project management, member management, billing, and integrations. A personal team is created automatically for every user.
+
+### Two Data Planes
+
+basefyio gives you two ways to store data, both accessible from the same SDK:
+
+- **database (relational)** — Full SQL power. Use `bf.from('table')` for structured data with relations, constraints, RLS policies, and joins. Best for: users, orders, products, anything with strong schemas and relationships.
+- **Data Engine (documents)** — Schema-driven NoSQL. Use `bf.data.collection('entity')` for flexible documents with nested objects, arrays, versioning, and soft-delete. Best for: CMS content, form submissions, AI-generated data, mobile app records, IoT events.
+
+Both planes are available simultaneously. The SQL database handles system metadata and relational data; the Data Engine handles application records and document workloads. See the [Data Engine guide](/docs/data-engine) for details.
+
+### API Keys
+
+Every project has two API keys:
+
+- **Anon key** — Safe for client-side code. Provides access to public endpoints and respects Row-Level Security policies. Include it in the `apikey` header.
+- **Service key** — Private, full access. Bypasses RLS. Use only server-side, never expose in client code or public repositories.
+
+### Authentication
+
+Each project has its own auth realm with independent users, sessions, and OAuth providers. Supported authentication methods:
+
+- **Email/password** — Sign up, sign in, email verification with OTP, password reset
+- **Magic links** — Passwordless email-based authentication
+- **OAuth** — Google and GitHub (configurable per project from the dashboard)
+- **JWT tokens** — Access tokens (short-lived) + refresh tokens (long-lived). The SDK handles refresh automatically.
+
+Configure providers, token lifetimes, email templates, and password policies from the project's **Auth** tab in the dashboard.
+
+### Storage
+
+S3-compatible file storage powered by object storage. Each project can have multiple storage buckets:
+
+- **Private buckets** — Files accessible only via signed URLs (time-limited) or the service key
+- **Public buckets** — Files accessible via permanent public URLs
+- Upload files up to 10 MB via the API, larger files via direct object storage access
+- Organize files into folders within buckets
+
+### Row-Level Security (RLS)
+
+Every project database comes with RLS roles pre-installed: `anon`, `authenticated`, and `service_role`. Write database RLS policies to control which rows each role can see, insert, update, or delete. The API automatically switches to the correct role based on the JWT token. See the [Security & RLS guide](/docs/security).
+
+### SQL Editor
+
+Execute arbitrary SQL queries against your project database from the dashboard. Features: syntax highlighting, query history, execution time tracking, result export, and full audit logging of every query.
+
+### Schema migrations
+
+Project keys are data credentials. The `anon`, `authenticated` and` service_role` database roles hold table and function privileges only, so no key — the secret service key included — can run DDL. A migration runner that sends` CREATE TABLE` or `CREATE VIEW` through the API with the service key gets `permission denied for schema public`.
+
+Run migrations as the database owner instead, over a direct database connection. The project's Connection panel in the dashboard gives you the owner URI through the connection pooler — point your migration tool (Prisma, Drizzle, Flyway, psql, your own runner) at it. The pooler presents a self-signed certificate, so use `sslmode=require`. Team members can also apply schema changes from the dashboard SQL Editor or Table Editor, which run as the owner.
+
+### Table Editor
+
+Visual spreadsheet-style editor for your database tables. Create tables, add/edit/delete columns, insert rows, inline-edit cells, manage foreign keys, sort, filter, paginate, and deduplicate — all without writing SQL.
+
+### Real-time Events
+
+basefyio streams project activity events via Server-Sent Events (SSE). Subscribe to channels for real-time updates on data changes, schema modifications, auth events, and more. The Admin Dashboard uses real-time events to show live activity feeds and toast notifications.
+
+### Integrations
+
+Connect your project to external services:
+
+- **GitHub** — Link a repository for schema versioning and CI/CD
+- **Vercel** — Auto-deploy frontend applications
+
+### Billing & Plans
+
+Team-level subscriptions managed via Stripe. Plans define limits for: projects, storage, database size, team members, API requests, bandwidth, and monthly active users. Usage is tracked in real-time and visible from the dashboard.
+
+An organization can save several cards and pick the default one. Paid plans always keep at least one card, and choosing a paid plan needs a default card. Moving to Free runs three steps: outstanding invoices are paid with the default card, usage is brought within the Free limits (projects, members, storage and database size; nothing is deleted for you), then the plan switches at the end of the paid period.
+
+## Architecture
+
+```text
+┌──────────────────────────────────────────┐
+│   Client (Browser / Mobile / Server)     │
+│   SDK (basefyio-js) or direct REST       │
+└──────────────┬───────────────────────────┘
+               │ HTTPS
+┌──────────────▼───────────────────────────┐
+│   Platform API (NestJS)                  │
+│   ├── REST API (/api/rest/v1)            │
+│   ├── Data Engine (/api/v1/projects/:id) │
+│   ├── Auth (/api/rest/v1/auth)           │
+│   ├── Storage (/storage)                 │
+│   ├── SQL (/sql/execute)                 │
+│   └── Admin (/projects, /teams, ...)     │
+└──────┬──────────┬──────────┬─────────────┘
+       │          │          │
+  ┌────▼────┐ ┌──▼───┐ ┌───▼────┐
+  │database│ │NoSQL │ │auth service│
+  │  16      │ │Store │ │  24    │
+  └─────────┘ └──────┘ └────────┘
+       │                    │
+  ┌────▼────┐          ┌───▼────┐
+  │PgBouncer│          │ object storage  │
+  └─────────┘          └────────┘
+```
+
+## Admin Dashboard
+
+The Admin Dashboard at [{{APP_HOST}}]({{SIGNUP_URL}}) is your visual management interface. Each project has these sections:
+
+| Tab | What You Can Do |
+| --- | --- |
+| **Overview** | Project info, connection strings, API keys, usage stats |
+| **Table Editor** | Create tables, manage columns, edit rows inline, foreign keys, deduplication |
+| **Collections** | NoSQL-style collections with document CRUD, JSON filters, GIN indexes |
+| **Data** | Data Engine browser: entities, document CRUD, schema versioning, AI provenance |
+| **SQL Editor** | Execute SQL, view results, query history, audit trail |
+| **Storage** | Manage buckets, upload/download files, signed URLs, public toggle |
+| **Auth** | User management, OAuth provider config, email settings, password policies |
+| **REST API** | API explorer with endpoint documentation and testing |
+| **Connection** | Database URIs, pooler URIs, API endpoints, auth realm info |
+| **Backup & Export** | Full project export (database + auth + storage) as ZIP |
+| **Integrations** | GitHub and Vercel connections |
+| **AI / Embeddings** | pgvector embeddings, semantic search, schema indexing |
+| **Settings** | Project name, description, danger zone (delete/restore) |
+
+### Product news emails
+
+basefyio may send a short email, at most once a week, about new features and improvements. To stop them, use the **Unsubscribe from product news** link at the bottom of any of these emails (it works without signing in), or switch off **Product news and feature announcements** in the dashboard under **Account** > Email notifications. The same switch turns them back on. Account, billing and security emails are not affected.
+
+## What's Next
+
+- [Data Engine guide](/docs/data-engine) — Learn about the NoSQL document data plane
+- [API Reference](/docs/api) — Complete REST API documentation
+- [SDK Reference](/docs/sdk) — JavaScript/TypeScript client library and the other client libraries
+- [Advisors](/docs/advisors) — Security and performance checks for your database
+- [CLI Reference](/docs/cli) — Command-line project management
+- [Security & RLS](/docs/security) — Row-level security and access control
+- [Self-Hosting](/docs/self-hosting) — Deploy basefyio with Docker Compose

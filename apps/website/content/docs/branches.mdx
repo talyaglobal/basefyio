@@ -1,0 +1,62 @@
+---
+title: "Branches"
+heading: "Branches"
+description: "basefyio Branches: disposable preview projects created from a project's schema (and optionally its data), to try a migration or feature without touching the original."
+nav: "Branches"
+icon: "database"
+keywords: ["preview branch","staging","copy","schema","migration","pull request","environment"]
+appliesTo: "Hosted and self-hosted"
+---
+
+A **preview branch** is a separate project with its own database, auth realm and API keys, created from another project's schema (and optionally its data). Try a migration or a feature there; the original project is never touched. Branches are meant to be disposable — a pull request, a staging copy, an experiment.
+
+## What a branch copies
+
+| Mode | Copies |
+| --- | --- |
+| **Schema only** (default) | Tables, views, functions and policies, with no rows. Fast at any size. |
+| **Schema and data** | Everything above plus every row as of the moment you create it. Refused when the database is larger than the full-copy limit (2 GB by default) — branch schema-only instead. |
+
+**Not copied:** auth users, storage files, flows and realtime settings. A branch starts with an empty auth realm and empty buckets, and gets its own API keys.
+
+## In the dashboard
+
+Open your project and choose **Branches**.
+
+- **New branch** — enter a name such as `pr-42` or `staging` and choose *Schema only* or *Schema and data*. The branch appears in the list while it is being populated and shows `pending`, `ready`, `partial` or `failed`. The extensions of the parent (for example `vector`) are installed in the branch before the copy. `partial` means the branch exists but some objects were not copied; the message names them. A failure shows its reason.
+- Open a branch like any other project, with its own tables, keys and connection details.
+- **Delete** — moves the branch to the trash, like any project. It is purged after 24 hours, and its name is free again immediately.
+
+## Rules and limits
+
+- Names are 2–40 characters: lowercase letters, digits and hyphens, starting and ending with a letter or digit. A name is unique per parent project.
+- Only an **active SQL project** can be branched. NoSQL projects, projects on a dedicated database and projects that are not active are refused.
+- Branches are one level deep: a branch cannot be branched again — create further branches from the parent.
+- Up to **3 live branches per project** by default; delete one to create another.
+- Branching is part of your plan's entitlements; creating a branch is refused if the plan does not include it.
+- There is **no merge**. A branch is a copy to experiment on; to bring a change back, run the same migration on the parent project.
+
+## REST API
+
+Routes are under `{{API_URL}}/api/projects/:projectId/branches`, where `:projectId` is the **parent** project. They need a dashboard session or a platform API token with the `projects:read` (list) or `projects:write` (create, delete) scope.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/` | List branches (name, status, data mode, sync status and error, created) |
+| POST | `/` | Create `{ name, dataMode? }` — `dataMode` is `"schema"` (default) or `"full"` |
+| DELETE | `/:branchId` | Move the branch to the trash |
+
+### Example
+
+```bash
+# Create a schema-only branch
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/branches \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"pr-42","dataMode":"schema"}'
+
+# List branches, then delete one
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE {{API_URL}}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"
+```
+
+Creation answers once the branch's own database and auth are set up, which usually takes 20 to 60 seconds, with the new project and its `previewBranch` details; the copy of the schema (and data) continues in the background, so poll the list until the sync status is `ready`. If the request times out, the branch may still be created: list the branches before trying again.

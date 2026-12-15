@@ -172,6 +172,10 @@ jobs:
       - name: Typecheck
         working-directory: apps/website
         run: npx tsc --noEmit
+      # Every docs page compiles as MDX and src/lib/docs/manifest.json matches content/docs.
+      - name: Docs content
+        working-directory: apps/website
+        run: npm run docs:check
 
   test-cli:
     name: CLI — build + test

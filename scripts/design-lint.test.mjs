@@ -357,7 +357,7 @@ test('scope: every folder under apps/<app>/ is scanned, including contexts, midd
   const root = tree({
     'apps/admin-ui/contexts/c.tsx': cls('shadow-lg'),
     'apps/admin-ui/middleware.ts': 'const a = "shadow-lg";',
-    'apps/website/content/docs/a.mdx': 'This is seamless.',
+    'apps/website/src/content/blog/a.mdx': 'This is seamless.',
     'apps/website/scripts/s.ts': 'const a = "shadow-lg";',
   }, baselineOf(mk({})));
   try {

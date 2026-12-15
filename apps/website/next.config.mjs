@@ -18,6 +18,13 @@ const nextConfig = {
     NEXT_PUBLIC_BUILD_ID: BUILD_ID,
     NEXT_PUBLIC_RELEASE_VERSION: RELEASE_VERSION,
   },
+  // The docs pages, their Markdown twins and llms-full.txt read content/docs at request time.
+  outputFileTracingIncludes: {
+    '/docs/[[...slug]]': ['./content/docs/**/*'],
+    '/api/docs-md/[slug]': ['./content/docs/**/*'],
+    '/api/docs-search': ['./content/docs/**/*'],
+    '/llms-full.txt': ['./content/docs/**/*'],
+  },
   // No page uses next/image, so the optimizer (/_next/image) stays off.
   images: { unoptimized: true },
   async headers() {
@@ -47,6 +54,10 @@ const nextConfig = {
     return [
       { source: '/favicon.ico', destination: '/favicon.svg' },
       { source: '/apple-touch-icon.png', destination: '/apple-icon' },
+      // The Markdown twin of a docs page: /docs/auth.md, and on the docs host /auth.md (the
+      // middleware leaves paths with a dot alone, so the host is matched here).
+      { source: '/docs/:slug([a-z0-9-]+).md', destination: '/api/docs-md/:slug' },
+      { source: '/:slug([a-z0-9-]+).md', has: [{ type: 'host', value: 'docs\\..+' }], destination: '/api/docs-md/:slug' },
     ];
   },
   async redirects() {

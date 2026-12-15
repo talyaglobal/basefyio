@@ -1,0 +1,319 @@
+---
+title: "Data Engine"
+heading: "basefyio Data Engine"
+description: "basefyio Data Engine: schema-driven document storage with nested queries, versioning, multi-tenant isolation, and vectors stored alongside records."
+nav: "Data Engine"
+icon: "database"
+keywords: ["nosql","documents","collections","json","tables","sql"]
+appliesTo: "Hosted and self-hosted"
+---
+
+The **basefyio Data Engine** is a document data plane that runs alongside your existing databases. Store flexible, schema-driven documents with nested objects, arrays, versioning, soft-delete, and automatic multi-tenant isolation.
+
+The operator chooses the document store: **MongoDB**, **Couchbase**, **CouchDB**, or JSONB tables in the platform SQL database. All of them implement the same interface, so your application code works the same whichever one is active. A few capabilities depend on the store (aggregation pipelines and vectors need MongoDB); `GET /v1/projects/:projectId/data-query/capabilities` tells your application what the active one supports.
+
+## Collections or entities?
+
+A project has two document stores, and they do not share data. **NoSQL collections** (`/api/rest/v1/collections`) are JSONB tables in the project's own SQL database: the dashboard's *New → NoSQL Collection* creates them, and they work with the anon key under row-level security. **Data Engine entities** (this page) live in the document store, carry a declared field list, versions, soft delete and vector search, and need the service key: *New → Entity* creates them. A collection's name is not an entity, so this API answers `404 Entity "…" is not registered` for it. See [Collections vs Entities](/docs/document-stores) for a side-by-side comparison and which one to pick.
+
+## Key Features
+
+- **Schema-driven documents** — Define entities with typed fields. Documents are validated against your schema on every write.
+- **Nested data** — Objects inside objects, arrays of objects, repeatable sections. No flattening required.
+- **Document versioning** — Every document carries a `_version` and `_eventSequence`. Optimistic concurrency: send `If-Match: "<_version>"` on PATCH or PUT and a stale version answers `409`; reads and writes return the version as `ETag`.
+- **Soft delete** — Deleted documents are kept. List them with `?includeSoftDeleted=true` and bring one back with `POST /v1/projects/:projectId/data/:entity/:id/restore`.
+- **Multi-tenant isolation** — Every query has `_projectId` injected server-side. Project A can never read Project B's data.
+- **Event system** — Every write produces an outbox event: `document.created`, `document.updated`, `document.deleted`.
+- **Vectors alongside records** — On MongoDB, a record can carry a vector embedding next to its fields, and an entity can be searched by similarity. See [Vectors](#vectors).
+- **Provider-agnostic** — The operator switches the document store with a single environment variable.
+
+## Document Envelope
+
+Every stored document carries these reserved fields automatically:
+
+```json
+{
+  "_id": "patients::550e8400-e29b-41d4-a716-446655440000",
+  "_entity": "patients",
+  "_projectId": "prj_abc123",
+  "_schemaVersion": 1,
+  "_version": 5,
+  "_eventSequence": 5,
+  "_status": "active",
+  "_createdAt": "2026-06-09T10:00:00.000Z",
+  "_updatedAt": "2026-06-09T15:30:00.000Z",
+  "_createdBy": "user_456",
+  "_deletedAt": null,
+  "firstName": "John",
+  "lastName": "Smith",
+  "address": {
+    "city": "Istanbul",
+    "country": "TR"
+  }
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `_id` | string | Unique document identifier |
+| `_entity` | string | Entity type name |
+| `_projectId` | string | Owning project (injected server-side, cannot be overridden) |
+| `_schemaVersion` | number | Schema version this document was written under |
+| `_version` | number | Optimistic concurrency token (CAS) |
+| `_eventSequence` | number | Monotonic counter per document (for offline sync) |
+| `_status` | string | `active`, `draft`, `archived`, `deleted`, or `pending_approval` |
+| `_createdAt` | ISO 8601 | Creation timestamp |
+| `_updatedAt` | ISO 8601 | Last modification timestamp |
+| `_createdBy` | string | User ID who created the document |
+| `_deletedAt` | ISO 8601 \| null | Soft-delete timestamp (null if active) |
+
+User schemas cannot define fields starting with `_`. The system rejects them with HTTP 422.
+
+## REST API
+
+Base path: `{{API_URL}}/api/v1/projects/:projectId`
+
+### Entity Management
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/entities` | List all entity definitions |
+| `POST` | `/entities` | Create an entity definition |
+| `GET` | `/entities/:entity` | Get entity definition with fields and rules |
+
+Every field definition needs `name` and `validationRules` (an array, `[]` for none); a missing one is a `400` that names it, such as `fields[0].validationRules is required`. An entity also needs `logicalName` and `displayName`. A rule is `{ "type": "maxLength", "config": { "value": 5 } }`; the types are `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists` and `customExpression`. An unknown type or a missing `value` is a `400` that names the rule. On entities created from 14 December 2026 every write is checked against the rules (`lookupExists` and `customExpression` excepted) and a value that breaks one is a `400` naming the field; rules on older entities are stored but not applied. Deleting an entity answers `409` while it still holds documents; purge them first with `DELETE /data/:entity/:id?purge=true`.
+
+### Document CRUD
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/data/:entity` | Create a document |
+| `GET` | `/data/:entity` | List/query documents (filter, sort, paginate) |
+| `GET` | `/data/:entity/:id` | Get document by ID |
+| `PATCH` | `/data/:entity/:id` | Partial update (merge fields) |
+| `PUT` | `/data/:entity/:id` | Full replacement |
+| `DELETE` | `/data/:entity/:id` | Soft delete; `?purge=true` removes the document and its vector for good (an entity can be deleted once all its documents are purged) |
+
+Filters use Mongo-style operators (`$eq`, `$ne`, `$gt`, `$in`, `$contains`, `$and`, `$or`, `$not`, ...). `sort` accepts the array form or `{"field":-1}`. A malformed filter or sort returns `400`. Writes are validated against the entity fields (required fields and scalar types), the body must be a JSON object up to 1 MB (`413` above that), arrays are limited to 1000 items and nesting to 8 levels.
+
+### Query Parameters
+
+| Parameter | Type | Example |
+| --- | --- | --- |
+| `filter` | JSON string | `{"status":"active","address.city":"Istanbul"}` |
+| `sort` | JSON string | `[{"path":"_createdAt","direction":"desc"}]` |
+| `limit` | number | `50` (1 to 1000; anything else is a `400`) |
+| `offset` | number | `0` |
+| `cursor` | string | the `nextCursor` of the previous page (use it instead of `offset`) |
+
+## Vectors
+
+Store vector embeddings alongside operational document data in MongoDB: each record of an entity can carry one vector next to its fields, and the entity can be searched for the records closest to a query vector or a text query. Vectors need the MongoDB provider; other providers answer `501 VECTOR_NOT_SUPPORTED`. Service key only, like the record routes. An entity's vectors come from one of two modes:
+
+- **`platform`** — the platform computes each record's vector from the text of the fields you name (`sourcePaths`, 1 to 8 dot paths such as `title` or `body.text`), with your project's embedding model. After every create, update, replace or restore the vector is computed in the background, never inside your request; a write that does not change the text of those fields costs nothing. Search with `query` (text).
+- **`client`** — you compute the vectors with the model of your choice and send them; the platform never calls an embedding model for these entities.
+
+**Sending vectors in client mode.** A vector is not a field of the record: a key such as `_vector` in an insert is stored as plain data and never searched. Create the record first, then write its vector to `PUT /data/:entity/:id/vector` (or up to 100 at once to `POST /data/:entity/vectors`), with exactly the width set in the vector config. In basefyio-js: `bf.data.collection('notes').setVector(id, vector)` and `.search({ vector, limit })`. The dashboard's Vectors dialog shows these calls for the entity when *I send vectors* is chosen.
+
+- **Stored with the record** — the vector lives in the same document as the record, beside its fields, as packed float32 values scaled to unit length.
+- **Never in record reads** — `GET`, list, `PATCH`, `PUT` and aggregation results do not contain it, and writing a vector does not change the record's `_version` (ETag).
+- **Soft delete** — a deleted record keeps its vector but is never a search hit; restoring it makes it searchable again.
+- **Off until you turn it on** — an entity stores vectors only after its vector config is set; writes and searches before that answer `409`.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `PUT` | `/entities/:entity/vector-config` | Turn vectors on: `{ "mode": "platform", "sourcePaths": ["title", "body"] }` or `{ "mode": "client", "dimensions": 1536 }` (1 to 2048); `?purge=true` deletes existing vectors first (needed to switch mode while vectors exist) |
+| `GET` | `/entities/:entity/vector-config` | The entity's vector config (platform mode adds `sourcePaths` and `modelTag`) |
+| `DELETE` | `/entities/:entity/vector-config` | Turn vectors off; `?purge=true` is required when vectors exist and deletes them |
+| `GET` | `/entities/:entity/vector-status` | `{ mode, dimensions, embedded, total, pending, failed, modelTag, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }` |
+| `POST` | `/entities/:entity/reembed` | Platform mode: re-embed every record with the project's current model (`202`; `409` while one runs) |
+| `PUT` | `/data/:entity/:id/vector` | Set the record's vector: `{ "vector": [ ... ] }` |
+| `GET` | `/data/:entity/:id/vector` | The stored (unit-length) vector |
+| `DELETE` | `/data/:entity/:id/vector` | Remove the record's vector |
+| `POST` | `/data/:entity/vectors` | Up to 100 at once: `{ "items": [{ "id", "vector" }] }` → `{ written, missing }` |
+| `POST` | `/data/:entity/search` | Nearest records: `{ vector \| query, filter?, limit?, threshold? }` — exactly one of `vector` and `query` |
+
+```bash
+# Platform mode: vectors computed from title + body
+curl -s -X PUT {{API_URL}}/api/v1/projects/$PROJECT_ID/entities/articles/vector-config \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "mode": "platform", "sourcePaths": ["title", "body"] }'
+
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "query": "waterproof hiking boots", "filter": { "lang": "en" }, "limit": 5 }'
+
+# Client mode: your own vectors
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "vector": [0.12, -0.03, ...], "filter": { "lang": "en" }, "limit": 5, "threshold": 0.5 }'
+
+# => { "data": [ { "_id": "...", "title": "...", "_distance": 0.12, "_score": 0.88 } ],
+#      "scanned": 840, "strategy": "exact" }
+```
+
+`filter` uses the same grammar as the list route and is applied before scoring; `limit` is 1 to 100 (default 10); `threshold` is the maximum cosine distance, 0 to 2 (default 0.5). `_distance` is the cosine distance (0 = same direction) and `_score` is `1 - _distance`.
+
+Search is **exact**: it compares the query with every candidate (the entity's live records that match the filter and have a vector). One search compares at most 10 000 vectors by default; when more records are candidates it answers `422 VECTOR_SCAN_LIMIT` instead of returning results from part of the entity. Narrow it with a `filter`. A vector of the wrong width is a `400`.
+
+**Platform mode rules.** A text `query` only works on platform-mode entities (on a client-mode entity it is a `400`: your vectors and the platform's query would come from different models). When your project's embedding model changes, nothing is re-embedded on its own: `vector-status` shows `mismatch: true` and text search answers `409 VECTOR_MODEL_MISMATCH` until you call `reembed` and it finishes. `pending` counts records still waiting for a vector, `failed` those whose last embedding failed. With the platform's key, computing embeddings needs the **Pro plan or above** (`403 EMBEDDING_PLAN_REQUIRED` otherwise, already when you set platform mode) and is limited to **1,000,000 tokens per project per day** (`429 EMBEDDING_DAILY_LIMIT`). With your own provider key it works on every plan, without a limit. See [plans and the daily limit](/docs/ai#plans-and-the-daily-limit).
+
+The document store, records and vectors included, is backed up every night and each backup is kept 14 days. Recovery is operator-assisted on request; there is no self-service restore and no point-in-time recovery, so a restore brings back the state of one nightly backup. Platform-mode vectors can also be recomputed with `reembed`.
+
+### Bulk insert and bulk delete
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk` takes `{ "documents": [ ... ] }` (1 to 500 objects) in one request. Every document is validated first: a bad one, named by its index, rejects the whole batch with `400` and nothing is written. If a write fails midway the answer is `207` with `inserted`, `failedIndex` and `error`.
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk-delete` takes `{ "ids": [ ... ], "purge": false }` (1 to 500 ids). Without `purge` the records are soft-deleted and can be restored; `"purge": true` removes them for good. Ids with no record come back in `notFound` and do not fail the batch; the answer is `{ deleted, purged, notFound }`.
+
+### Projection and counting
+
+Add `fields=name,address.city` to `GET data/:entity` or `GET data/:entity/:id` to get only those paths back (at most 50, dot paths for nested fields). The envelope fields (`_id`, `_version`, …) always come back, so a projected record can still be updated with `If-Match`. `GET /api/v1/projects/:projectId/data/:entity/count?filter=…` answers `{ "count": n }` for the live records that match.
+
+### Updating and deleting an entity
+
+`PATCH /api/v1/projects/:projectId/entities/:entity` changes `displayName` and `description`; the logical name (the API path) and the field list stay as they are. To rename an entity, create a new one, copy its records with the bulk insert and delete the old one. `DELETE /api/v1/projects/:projectId/entities/:entity` answers `204` for an empty entity and `409` while it still holds documents (soft-deleted ones included): purge them first.
+
+## SDK Usage
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({ projectId: '...', apiKey: '...' })
+
+// Create an entity
+await bf.data.createEntity({
+  logicalName: 'patients',
+  displayName: 'Patients',
+  fields: [
+    { name: 'firstName', kind: 'scalar', type: 'text', required: true },
+    { name: 'lastName', kind: 'scalar', type: 'text', required: true },
+    { name: 'address', kind: 'object', children: [
+      { name: 'city', kind: 'scalar', type: 'text', required: true },
+      { name: 'country', kind: 'scalar', type: 'text', required: true },
+    ]},
+    { name: 'tags', kind: 'array', itemSchema: {
+      name: 'tag', kind: 'scalar', type: 'text'
+    }},
+  ],
+})
+
+// Insert a document
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  lastName: 'Smith',
+  address: { city: 'Istanbul', country: 'TR' },
+  tags: ['cardiology', 'vip'],
+})
+
+// Find documents with nested filter
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Get by ID
+const { data: doc } = await bf.data.collection('patients').get(patient._id)
+
+// Partial update (merge)
+await bf.data.collection('patients').update(patient._id, {
+  tags: ['cardiology', 'vip', 'follow-up'],
+})
+
+// Only if nobody changed it since you read it (409 otherwise, nothing written)
+await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
+
+// Soft delete, list deleted documents, restore one
+await bf.data.collection('patients').delete(patient._id)
+const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
+await bf.data.collection('patients').restore(patient._id)
+
+// List entities
+const { data: entities } = await bf.data.listEntities()
+
+// Health check
+const { data: health } = await bf.data.health()
+// => { available: true, reachable: true }
+```
+
+## Entity Schema System
+
+Entity definitions live in database metadata, not in the document store. Each entity has typed fields that compile to JSON Schema for validation.
+
+### Field Kinds
+
+| Kind | Description | Example |
+| --- | --- | --- |
+| `scalar` | Simple value (text, number, boolean, date, email, phone, url) | `firstName: text` |
+| `object` | Nested object with child fields | `address: { city, country }` |
+| `array` | Array with item schema | `tags: [text]` |
+| `lookup` | Reference to another entity | `doctorId → doctors` |
+| `media` | Rich media (url, dimensions, duration) | `avatar: media` |
+| `counter` | Numeric counter updated via events | `views: counter` |
+| `attachment` | File reference (url, mimeType, size) | `report: attachment` |
+
+### Nested Data Example
+
+```ts
+// An entity with nested objects and arrays
+{
+  logicalName: 'orders',
+  fields: [
+    { name: 'customer', kind: 'object', children: [
+      { name: 'name', kind: 'scalar', type: 'text', required: true },
+      { name: 'address', kind: 'object', children: [
+        { name: 'city', kind: 'scalar', type: 'text' },
+        { name: 'country', kind: 'scalar', type: 'text' },
+        { name: 'zip', kind: 'scalar', type: 'text' },
+      ]},
+    ]},
+    { name: 'lineItems', kind: 'array', itemSchema: {
+      name: 'lineItem', kind: 'object', children: [
+        { name: 'productId', kind: 'scalar', type: 'text', required: true },
+        { name: 'quantity', kind: 'scalar', type: 'number', required: true },
+        { name: 'price', kind: 'scalar', type: 'currency' },
+      ]
+    }},
+    { name: 'total', kind: 'scalar', type: 'currency', required: true },
+  ]
+}
+```
+
+## Storage Providers
+
+| Provider | When to Use | Configuration |
+| --- | --- | --- |
+| **MongoDB** | Document workloads; the only provider with aggregation pipelines and vectors | `DATA_ENGINE_PROVIDER=mongodb` |
+| **Couchbase** | Document workloads on an existing Couchbase cluster | `DATA_ENGINE_PROVIDER=nosql` |
+| **CouchDB** | Document workloads on CouchDB (plain HTTP, no driver) | `DATA_ENGINE_PROVIDER=couchdb` |
+| **SQL database** | No extra infrastructure: JSONB tables in the platform database | `DATA_ENGINE_PROVIDER=postgres` |
+| **Disabled** | Skip Data Engine entirely (existing features unaffected); every route answers 503 | `DATA_ENGINE_PROVIDER=disabled` |
+
+## Configuration
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATA_ENGINE_PROVIDER` | `disabled` | Provider: `mongodb`, `nosql` (Couchbase), `couchdb`, `postgres`, or `disabled` |
+| `NOSQL_CONNSTR` | — | Document store connection string |
+| `NOSQL_USERNAME` | — | Store admin username |
+| `NOSQL_PASSWORD` | — | Store admin password |
+| `DATA_ENGINE_CONTAINER` | `basefyio-apps` | Top-level container name |
+| `DATA_ENGINE_NAMESPACE` | `projects` | Default namespace |
+| `DATA_ENGINE_MAX_DOC_KB` | `1024` | Max document size in KB |
+| `DATA_ENGINE_MAX_NESTING_DEPTH` | `8` | Max schema nesting depth |
+| `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | Max array items per field |
+| `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | Most vectors one search compares (above it: `422 VECTOR_SCAN_LIMIT`) |
+| `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | Server-side time limit of one vector search |
+
+## Admin Dashboard — Data Tab
+
+Each project's **Data** tab in the dashboard provides:
+
+- **Entity sidebar** — Browse all entities, see AI-generated badges, search by name
+- **Document browser** — Expandable JSON cards with envelope metadata (version, status, timestamps)
+- **JSON filter** — Filter documents with JSON syntax, e.g. `{"status":"active"}`
+- **Insert / Edit / Delete** — Full CRUD with JSON editors
+- **Delete entity** — In the entity header; only an empty entity can be deleted (the API answers 409 while documents remain)
+- **API path** — The header shows the entity's records route, `/api/v1/projects/<projectId>/data/<entity>`
+- **Pagination** — Server-side, 50 documents per page
+- **Engine label** — Read-only "basefyio Data Engine" badge

@@ -1,0 +1,80 @@
+/* Docs-only element styles. Colours are tokens; no motion beyond the 100ms colour change. */
+
+/* Headings clear the sticky site header and the docs bar when reached from an anchor. */
+.heading {
+  scroll-margin-top: 7.5rem;
+}
+
+/* The "#" after a heading: a link to that section, shown on hover and on keyboard focus. */
+.anchor {
+  margin-left: 0.5rem;
+  color: hsl(var(--faint));
+  text-decoration: none;
+  font-weight: 400;
+  opacity: 0;
+  border-radius: 2px;
+  transition: opacity 100ms ease-out, color 100ms ease-out;
+}
+
+.heading:hover .anchor,
+.anchor:focus-visible {
+  opacity: 1;
+}
+
+.anchor:hover {
+  color: hsl(var(--link));
+}
+
+@media (hover: none) {
+  .anchor {
+    opacity: 1;
+  }
+}
+
+/* Numbered steps: the numbers of the ordered list become a column of outlined figures. */
+.steps > ol {
+  list-style: none;
+  padding-left: 0;
+  counter-reset: step;
+}
+
+.steps > ol > li {
+  position: relative;
+  counter-increment: step;
+  padding-left: 2.5rem;
+  min-height: 1.75rem;
+}
+
+.steps > ol > li + li {
+  margin-top: 1rem;
+}
+
+.steps > ol > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1px solid hsl(var(--border-strong));
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anchor {
+    transition: none;
+  }
+}
+
+@media print {
+  .anchor {
+    display: none;
+  }
+}
