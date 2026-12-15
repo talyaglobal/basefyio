@@ -4,6 +4,13 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import * as jwt from 'jsonwebtoken';
 import { JwksClient } from 'jwks-rsa';
+import {
+  installKeycloakGuard,
+  isKeycloakUnavailable,
+  keycloakJwksFetcher,
+  keycloakResilienceSettings,
+  rememberKeyFetchFailure,
+} from './keycloak-resilience';
 
 /**
  * Verifies the access tokens a project's realm issues, and serves that realm's
@@ -33,7 +40,9 @@ export class ProjectJwtVerifier {
   constructor(
     private readonly config: ConfigService,
     private readonly http: HttpService,
-  ) {}
+  ) {
+    installKeycloakGuard(this.http?.axiosRef, this.config);
+  }
 
   /** The clients whose tokens count as a user of the realm. */
   static allowedClients(realm: string): string[] {
@@ -43,8 +52,12 @@ export class ProjectJwtVerifier {
   /**
    * The verified claims, or null for anything that does not verify: bad
    * signature, expired, another realm, not an access token, unknown client.
+   * Throws KeycloakUnavailableError (503) when the realm's keys cannot be
+   * fetched and none were fetched before: the token is then neither accepted
+   * nor called invalid.
    */
   async verify(token: string, realm: string): Promise<Record<string, unknown> | null> {
+    const keyFetch = rememberKeyFetchFailure();
     try {
       const client = this.getJwksClient(realm);
       const payload = await new Promise<Record<string, unknown>>((resolve, reject) => {
@@ -55,7 +68,10 @@ export class ProjectJwtVerifier {
             client
               .getSigningKey(header.kid)
               .then((key) => cb(null, key.getPublicKey()))
-              .catch((err) => cb(err));
+              .catch((err) => {
+                keyFetch.note(err);
+                cb(err);
+              });
           },
           { algorithms: ['RS256'], issuer: this.expectedIssuer(realm) },
           (err, decoded) => {
@@ -74,6 +90,7 @@ export class ProjectJwtVerifier {
       }
       return payload;
     } catch (err: any) {
+      keyFetch.rethrow();
       this.logger.debug(`JWT verification failed (realm=${realm}): ${err?.message ?? err}`);
       return null;
     }
@@ -101,7 +118,20 @@ export class ProjectJwtVerifier {
     if (cached && Date.now() - cached.fetchedAt < ProjectJwtVerifier.JWKS_TTL_MS) {
       return { keys: cached.keys };
     }
-    const { data } = await firstValueFrom(this.http.get(this.jwksUri(realm), { timeout: 5000 }));
+    let data: any;
+    try {
+      ({ data } = await firstValueFrom(this.http.get(this.jwksUri(realm), { timeout: 5000 })));
+    } catch (err) {
+      // Keycloak not answering: the last key set fetched (public keys only) rather than an error.
+      if (
+        isKeycloakUnavailable(err) &&
+        cached &&
+        Date.now() - cached.fetchedAt <= keycloakResilienceSettings().jwksStaleMaxMs
+      ) {
+        return { keys: cached.keys };
+      }
+      throw err;
+    }
     const keys = (Array.isArray(data?.keys) ? data.keys : [])
       .filter((k: any) => k && (k.use === undefined || k.use === 'sig') && k.kty)
       .map((k: any) => {
@@ -135,6 +165,8 @@ export class ProjectJwtVerifier {
       rateLimit: true,
       jwksRequestsPerMinute: 10,
       timeout: 5000,
+      // Bounded by the Keycloak breaker; serves the last fetched keys while Keycloak does not answer.
+      fetcher: keycloakJwksFetcher(),
     });
     this.jwksByRealm.set(realm, client);
     return client;

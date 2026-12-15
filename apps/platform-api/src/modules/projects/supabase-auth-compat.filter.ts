@@ -150,8 +150,8 @@ export class GoTrueExceptionFilter implements ExceptionFilter {
       this.logger.warn(`${t.status} ${t.code}: ${t.msg}`);
     }
 
-    // A lockout knows when to retry (#439); say so the way any HTTP client understands.
-    if (t.status === 429 && exception instanceof HttpException) {
+    // A lockout (#439) or an unavailable dependency knows when to retry; say so the way any HTTP client understands.
+    if ((t.status === 429 || t.status === 503) && exception instanceof HttpException) {
       const res = exception.getResponse() as any;
       const retryAfter = res && typeof res === 'object' ? res.details?.retryAfterSeconds : undefined;
       if (typeof retryAfter === 'number' && retryAfter > 0) {

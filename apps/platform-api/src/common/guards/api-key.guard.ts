@@ -28,6 +28,7 @@ import { ApiKeyCacheService, KeyLookup } from './api-key-cache.service';
 import { RedisService } from '../../modules/redis/redis.service';
 import { isRevoked } from '../auth/session-revocation';
 import { postgrestTypesEnabled } from '../../modules/projects/postgrest/value-format';
+import { keycloakJwksFetcher, rememberKeyFetchFailure } from '../auth/keycloak-resilience';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -485,6 +486,9 @@ export class ApiKeyGuard implements CanActivate {
     token: string,
     realm: string,
   ): Promise<Record<string, unknown> | null> {
+    // Keycloak not answering for the keys (and no earlier keys to check against) is a 503, not a
+    // verdict on the token; the token is still never accepted unverified.
+    const keyFetch = rememberKeyFetchFailure();
     try {
       const client = this.getJwksClient(realm);
       const expectedIssuer = this.expectedIssuer(realm);
@@ -500,7 +504,10 @@ export class ApiKeyGuard implements CanActivate {
             client
               .getSigningKey(header.kid)
               .then((key) => cb(null, key.getPublicKey()))
-              .catch((err) => cb(err));
+              .catch((err) => {
+                keyFetch.note(err);
+                cb(err);
+              });
           },
           {
             algorithms: ['RS256'],
@@ -518,6 +525,7 @@ export class ApiKeyGuard implements CanActivate {
 
       return payload;
     } catch (err: any) {
+      keyFetch.rethrow();
       this.logger.debug(`JWT verification failed (realm=${realm}): ${err.message}`);
       return null;
     }
@@ -537,6 +545,8 @@ export class ApiKeyGuard implements CanActivate {
       rateLimit: true,
       jwksRequestsPerMinute: 10,
       timeout: 5000,
+      // Bounded by the Keycloak breaker; serves the last fetched keys while Keycloak does not answer.
+      fetcher: keycloakJwksFetcher(),
     });
 
     this.jwksByRealm.set(realm, client);

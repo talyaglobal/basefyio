@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { onKeycloakBreakerEvent } from '../../common/auth/keycloak-resilience';
 
 /**
  * Counters an operator needs, in Prometheus exposition format.
@@ -15,8 +16,25 @@ import { Injectable } from '@nestjs/common';
  * scraped separately.
  */
 @Injectable()
-export class MetricsService {
+export class MetricsService implements OnModuleDestroy {
   private readonly startedAt = Date.now();
+
+  /**
+   * Keycloak breaker events as basefyio_events_total{event="keycloak_<class>_<what>"}: `open`,
+   * `half_open`, `closed` per state change, `rejected` per call refused without reaching Keycloak,
+   * `timeout` per call that got no answer in time. Class is auth, admin, jwks or global; realm
+   * names stay out of the series, so the set is fixed.
+   */
+  private readonly stopKeycloakEvents = onKeycloakBreakerEvent((e) => {
+    const name = `keycloak_${e.cls}`;
+    if (e.kind === 'state') this.increment(`${name}_${e.to.replace('-', '_')}`);
+    else if (e.kind === 'rejected') this.increment(`${name}_rejected`);
+    else this.increment(`${name}_timeout`);
+  });
+
+  onModuleDestroy(): void {
+    this.stopKeycloakEvents();
+  }
 
   /** method + status + outcome → count. The route is deliberately absent; see below. */
   private readonly requests = new Map<string, number>();

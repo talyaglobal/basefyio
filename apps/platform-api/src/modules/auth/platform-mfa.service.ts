@@ -13,6 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { encodeOAuthState } from './oauth-redirect';
+import { installKeycloakGuard, isKeycloakUnavailable, rethrowIfKeycloakDown } from '../../common/auth/keycloak-resilience';
 
 /** The Keycloak required action that walks a user through authenticator setup. */
 export const CONFIGURE_TOTP = 'CONFIGURE_TOTP';
@@ -65,7 +66,9 @@ export class PlatformMfaService {
     private readonly keycloak: KeycloakAdminService,
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
-  ) {}
+  ) {
+    installKeycloakGuard(this.http?.axiosRef, this.config);
+  }
 
   // ── Login-time decisions ──
 
@@ -123,7 +126,10 @@ export class PlatformMfaService {
     if (!/not fully set up/i.test(description)) return null;
     const userId = state.userId ?? (await this.keycloak.findPlatformUserByEmail(email))?.id;
     if (!userId) return null;
-    const pending = await this.keycloak.userHasRequiredAction('master', userId, CONFIGURE_TOTP).catch(() => false);
+    const pending = await this.keycloak.userHasRequiredAction('master', userId, CONFIGURE_TOTP).catch((err) => {
+      if (isKeycloakUnavailable(err)) throw err;
+      return false;
+    });
     if (!pending) return null;
     if (state.required) {
       return { kind: 'enrollment_required', enrollUrl: this.buildEnrollUrl(email) };
@@ -393,7 +399,8 @@ export class PlatformMfaService {
         }),
       );
       return true;
-    } catch {
+    } catch (err) {
+      rethrowIfKeycloakDown(err);
       return false;
     }
   }

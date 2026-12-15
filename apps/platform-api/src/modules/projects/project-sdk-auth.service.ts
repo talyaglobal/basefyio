@@ -37,6 +37,12 @@ import {
   mapOAuthError,
   withFragmentParams,
 } from './oauth-return.util';
+import {
+  installKeycloakGuard,
+  optionalKeycloakLookup,
+  rethrowIfKeycloakDown,
+  withKeycloakDeadline,
+} from '../../common/auth/keycloak-resilience';
 
 export type EmailType = 'verify' | 'reset' | 'welcome' | 'invite' | 'magic_link' | 'change_email' | 'reauth';
 
@@ -129,7 +135,9 @@ export class ProjectSdkAuthService {
     private readonly importedPasswords: ImportedPasswordService,
     // Monthly active users: every session the realm issues or refreshes counts (fire-and-forget).
     @Optional() private readonly mau?: MauTracker,
-  ) {}
+  ) {
+    installKeycloakGuard(this.http?.axiosRef, this.config);
+  }
 
   private getRealmAnonClientId(realmName: string): string {
     return `${realmName}-anon`;
@@ -225,6 +233,17 @@ export class ProjectSdkAuthService {
    * administrator asked them to enroll.
    */
   async signin(
+    projectId: string,
+    email: string,
+    password: string,
+    clientIp?: string,
+    totp?: string,
+  ) {
+    // Every Keycloak call of one sign-in together is bounded (KEYCLOAK_SIGNIN_DEADLINE_MS).
+    return withKeycloakDeadline(() => this.signinWithinDeadline(projectId, email, password, clientIp, totp));
+  }
+
+  private async signinWithinDeadline(
     projectId: string,
     email: string,
     password: string,
@@ -1160,7 +1179,9 @@ export class ProjectSdkAuthService {
         lastName: data.family_name,
         isAnonymous: data.is_anonymous === true || data.is_anonymous === 'true',
       };
-    } catch {
+    } catch (err) {
+      // No answer (or a 5xx) from Keycloak is not a verdict on the token: 503, never a 401 and never a user.
+      rethrowIfKeycloakDown(err);
       throw new UnauthorizedException('Invalid or expired access token');
     }
   }
@@ -1195,17 +1216,43 @@ export class ProjectSdkAuthService {
     clientIp?: string,
     opts: { projectId?: string; totp?: string; gotrueClaims?: boolean } = {},
   ): Promise<{ accessToken: string; refreshToken: string; expiresIn: number; tokenType: string }> {
+    // Bounded as a whole (nested calls keep the tightest deadline).
+    return withKeycloakDeadline(() =>
+      this.authenticateInRealmWithinDeadline(realmName, clientId, email, password, retried, clientIp, opts),
+    );
+  }
+
+  private async authenticateInRealmWithinDeadline(
+    realmName: string,
+    clientId: string,
+    email: string,
+    password: string,
+    retried: boolean,
+    clientIp: string | undefined,
+    opts: { projectId?: string; totp?: string; gotrueClaims?: boolean },
+  ): Promise<{ accessToken: string; refreshToken: string; expiresIn: number; tokenType: string }> {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const tokenUrl = `${keycloakUrl}/realms/${realmName}/protocol/openid-connect/token`;
 
-    // Before the grant, so the very first token already carries auth_time.
-    await this.keycloak.ensureRealmClientAuthTimeMapper(realmName, clientId);
+    // Before the grant, so the very first token already carries auth_time. Best-effort (the
+    // mapper is cached once set): skipped while the realm's admin circuit is not closed.
+    await optionalKeycloakLookup(
+      'admin',
+      realmName,
+      () => this.keycloak.ensureRealmClientAuthTimeMapper(realmName, clientId),
+      undefined,
+    );
     // Likewise the GoTrue claims (role, aal, app_metadata…), but only for the Supabase-compatible
     // sign-in (`opts.gotrueClaims`, a project with the switch on): every other sign-in leaves the
     // realm and its tokens as they were. Best-effort: a failure costs the claims, never the sign-in.
     if (opts.gotrueClaims) {
       try {
-        await this.keycloak.ensureRealmClientGoTrueMappers(realmName, clientId);
+        await optionalKeycloakLookup(
+          'admin',
+          realmName,
+          () => this.keycloak.ensureRealmClientGoTrueMappers(realmName, clientId),
+          undefined,
+        );
       } catch (err: any) {
         this.logger.warn(
           `Could not ensure GoTrue claim mappers for "${clientId}" in "${realmName}": ${err?.message ?? err}`,
@@ -1233,6 +1280,8 @@ export class ProjectSdkAuthService {
         tokenType: data.token_type,
       };
     } catch (err: any) {
+      // Keycloak did not answer or answered 5xx: a 503, not "invalid credentials", and no self-heal attempts.
+      rethrowIfKeycloakDown(err);
       const kcError: string = err?.response?.data?.error ?? '';
       const kcDesc: string = err?.response?.data?.error_description ?? '';
 
@@ -1327,7 +1376,8 @@ export class ProjectSdkAuthService {
                 expiresIn: d.expires_in,
                 tokenType: d.token_type,
               };
-            } catch {
+            } catch (retryErr) {
+              rethrowIfKeycloakDown(retryErr);
               /* fall through to invalid-credentials below */
             }
           }
@@ -1385,7 +1435,9 @@ export class ProjectSdkAuthService {
         expiresIn: data.expires_in,
         ...(typeof data.id_token === 'string' ? { idToken: data.id_token as string } : {}),
       };
-    } catch {
+    } catch (err) {
+      // A 5xx is not a verdict on the refresh token either: never end the session on it.
+      rethrowIfKeycloakDown(err);
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
   }
