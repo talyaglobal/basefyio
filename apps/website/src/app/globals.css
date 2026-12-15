@@ -30,6 +30,30 @@
   }
 }
 
+/*
+ * The navy brand band (Section tone="navy", the footer): the ground is the navy surface and the
+ * page tokens inside it are remapped to the surface's own text, border and accent values, so
+ * every component reads on it unchanged. Contrast pairs: packages/ui/scripts/check-contrast.mjs
+ * ("text on navy surface").
+ */
+.band-navy {
+  --background: var(--surface-navy);
+  --foreground: var(--surface-navy-foreground);
+  --muted-foreground: var(--surface-navy-muted);
+  --border: var(--surface-navy-border);
+  --border-strong: var(--surface-navy-border);
+  --hover: var(--surface-navy-hover);
+  --link: var(--surface-navy-accent);
+  --ring: var(--surface-navy-accent);
+  --primary: var(--surface-navy-accent);
+  --primary-foreground: var(--surface-navy);
+  --brand-hover: var(--surface-navy-foreground);
+  --brand-active: var(--surface-navy-muted);
+  --brand-text: var(--surface-navy-accent);
+  background-color: hsl(var(--surface-navy));
+  color: hsl(var(--surface-navy-foreground));
+}
+
 /* Inline code reads cleanly without the typography plugin's quote marks. */
 .prose code::before,
 .prose code::after {

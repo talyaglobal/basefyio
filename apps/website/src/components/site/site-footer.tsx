@@ -14,9 +14,10 @@ export interface SiteFooterProps {
 }
 
 /**
- * The one footer: four columns of plain links (Product, Developers, Company, Legal), then the
- * document line (version, licences, region) and the theme control. The version is the build's
- * own release number (package.json), linked to the changelog.
+ * The one footer, on the navy brand surface (the band-navy token remap): the wordmark with the
+ * one-line definition and a gold rule, four columns of plain links (Product, Developers, Company,
+ * Legal) under gold titles, then the document line (version, licences, region) and the theme
+ * control. The version is the build's own release number (package.json), linked to the changelog.
  */
 export function SiteFooter({ onApex = true }: SiteFooterProps) {
   const nav = siteNav(onApex);
@@ -26,12 +27,21 @@ export function SiteFooter({ onApex = true }: SiteFooterProps) {
   const apexRoot = nav.home.replace(/\/$/, "");
 
   return (
-    <footer className="border-t border-border">
-      <div className="mx-auto w-full max-w-6xl px-6 py-12">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
+    <footer className="band-navy">
+      <div className="mx-auto w-full max-w-6xl px-6 pb-10 pt-14 md:pt-16">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-6">
+          <div className="col-span-2 flex flex-col gap-4 md:col-span-4 lg:col-span-2 lg:pr-8">
+            <NavLink href={nav.home} className="inline-flex w-fit rounded-[4px] text-foreground" aria-label="basefyio home">
+              <Logo height={24} title="" />
+            </NavLink>
+            <span aria-hidden="true" className="block h-1 w-10 rounded-[2px] bg-gold" />
+            <p className="max-w-xs text-body text-muted-foreground">
+              Every project gets its own SQL database, with auth, storage, realtime and vector search on top.
+            </p>
+          </div>
           {columns.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <p className="text-body-sm font-medium text-foreground">{col.title}</p>
+              <p className="text-body-sm font-medium text-gold">{col.title}</p>
               <ul className="mt-3 flex flex-col gap-2">
                 {col.items.map((item) => (
                   <li key={item.label}>
@@ -61,10 +71,7 @@ export function SiteFooter({ onApex = true }: SiteFooterProps) {
         </div>
 
         <div className="mt-12 flex flex-col gap-4 border-t border-border pt-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-            <NavLink href={nav.home} className="inline-flex text-foreground" aria-label="basefyio home">
-              <Logo height={16} title="" />
-            </NavLink>
+          <div className="flex flex-col gap-2">
             <p className="text-body-sm text-muted-foreground">
               {version ? (
                 <>
