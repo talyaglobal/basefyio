@@ -105,6 +105,7 @@ module.exports = {
       },
       fontFamily: {
         'bf-sans': [`var(${tokens.font.sans.variable}, "${tokens.font.sans.family}")`, 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        'bf-display': [`var(${tokens.font.display.variable}, "${tokens.font.display.family}")`, 'ui-sans-serif', 'system-ui', 'sans-serif'],
         'bf-mono': [`var(${tokens.font.mono.variable}, "${tokens.font.mono.family}")`, 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
     },

@@ -6,15 +6,15 @@ module.exports = {
   "palette": {
     "light": {
       "n1": "#FFFFFF",
-      "n2": "#F5F8FC",
-      "n3": "#EBF1FA",
-      "n4": "#E1EAF7",
-      "n5": "#D7E1F0",
-      "n6": "#DCE3EE",
-      "n7": "#C5CFDF",
-      "n8": "#7D8AA3",
-      "n9": "#5E6B85",
-      "n11": "#4A5878",
+      "n2": "#F7FAFF",
+      "n3": "#EDF4FF",
+      "n4": "#E2EDFD",
+      "n5": "#D2E2F9",
+      "n6": "#DDE8F8",
+      "n7": "#C2D4EE",
+      "n8": "#6F86AD",
+      "n9": "#556C94",
+      "n11": "#3F5784",
       "n12": "#0B1B3A",
       "cobalt": "#0047AB",
       "cobalt-tint": "#D5E3F8",
@@ -46,12 +46,12 @@ module.exports = {
       "syntax-string": "#0B5D2A",
       "syntax-number": "#903A03",
       "syntax-function": "#005A6B",
-      "syntax-comment": "#5E6B85",
+      "syntax-comment": "#556C94",
       "chart-teal": "#0B7A70",
       "chart-gold": "#9A6B00",
       "chart-violet": "#7B4FD0",
       "chart-rose": "#C8366B",
-      "chart-slate": "#5E6B85"
+      "chart-slate": "#556C94"
     },
     "dark": {
       "n1": "#0B1220",
@@ -107,20 +107,20 @@ module.exports = {
     "light": {
       "background": "#FFFFFF",
       "foreground": "#0B1B3A",
-      "subtle": "#F5F8FC",
-      "muted": "#EBF1FA",
-      "muted-foreground": "#4A5878",
-      "hover": "#E1EAF7",
-      "active": "#D7E1F0",
-      "border": "#DCE3EE",
-      "border-strong": "#C5CFDF",
-      "input": "#7D8AA3",
-      "faint": "#5E6B85",
+      "subtle": "#F7FAFF",
+      "muted": "#EDF4FF",
+      "muted-foreground": "#3F5784",
+      "hover": "#E2EDFD",
+      "active": "#D2E2F9",
+      "border": "#DDE8F8",
+      "border-strong": "#C2D4EE",
+      "input": "#6F86AD",
+      "faint": "#556C94",
       "primary": "#0047AB",
       "primary-foreground": "#FFFFFF",
-      "secondary": "#EBF1FA",
+      "secondary": "#EDF4FF",
       "secondary-foreground": "#0B1B3A",
-      "accent": "#E1EAF7",
+      "accent": "#E2EDFD",
       "accent-foreground": "#0B1B3A",
       "card": "#FFFFFF",
       "card-foreground": "#0B1B3A",
@@ -164,15 +164,15 @@ module.exports = {
       "danger-subtle": "#FFEBE7",
       "danger-border": "#DFA5A6",
       "danger-text": "#94020D",
-      "info": "#4A5878",
+      "info": "#3F5784",
       "info-foreground": "#FFFFFF",
-      "info-subtle": "#EBF1FA",
-      "info-border": "#C5CFDF",
-      "info-text": "#4A5878",
+      "info-subtle": "#EDF4FF",
+      "info-border": "#C2D4EE",
+      "info-text": "#3F5784",
       "neutral": "#0B1B3A",
       "neutral-foreground": "#FFFFFF",
-      "neutral-subtle": "#EBF1FA",
-      "neutral-border": "#DCE3EE",
+      "neutral-subtle": "#EDF4FF",
+      "neutral-border": "#DDE8F8",
       "neutral-text": "#0B1B3A",
       "destructive": "#94020D",
       "destructive-foreground": "#FFFFFF",
@@ -180,13 +180,13 @@ module.exports = {
       "syntax-string": "#0B5D2A",
       "syntax-number": "#903A03",
       "syntax-function": "#005A6B",
-      "syntax-comment": "#5E6B85",
+      "syntax-comment": "#556C94",
       "chart-1": "#0047AB",
       "chart-2": "#0B7A70",
       "chart-3": "#9A6B00",
       "chart-4": "#7B4FD0",
       "chart-5": "#C8366B",
-      "chart-6": "#5E6B85"
+      "chart-6": "#556C94"
     },
     "dark": {
       "background": "#0B1220",
@@ -315,7 +315,7 @@ module.exports = {
   },
   "font": {
     "sans": {
-      "family": "Schibsted Grotesk",
+      "family": "Inter",
       "variable": "--font-bf-sans",
       "weights": [
         400,
@@ -323,8 +323,16 @@ module.exports = {
         600
       ]
     },
+    "display": {
+      "family": "Manrope",
+      "variable": "--font-bf-display",
+      "weights": [
+        500,
+        600
+      ]
+    },
     "mono": {
-      "family": "JetBrains Mono",
+      "family": "Source Code Pro",
       "variable": "--font-bf-mono",
       "scale": "0.96em",
       "ligatures": "none"

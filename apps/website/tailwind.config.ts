@@ -19,8 +19,9 @@ const config: Config = {
       // The design system families (root layout, next/font): old classes such as font-sans and
       // font-mono resolve to them too.
       fontFamily: {
-        sans: ["var(--font-bf-sans)", "Schibsted Grotesk", "ui-sans-serif", "system-ui", "sans-serif"],
-        mono: ["var(--font-bf-mono)", "JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        sans: ["var(--font-bf-sans)", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["var(--font-bf-display)", "Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["var(--font-bf-mono)", "Source Code Pro", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
         border: "hsl(var(--border))",

@@ -81,7 +81,7 @@ export function TypeSection() {
       title="Type"
       intro={
         <p>
-          Schibsted Grotesk for everything a person reads, at weights 400, 500 and 600. JetBrains Mono only for what
+          Inter for everything a person reads (Manrope for website headings), at weights 400, 500 and 600. Source Code Pro only for what
           a person types or a machine prints: code, commands, paths, keys, IDs. Sentence case everywhere.
         </p>
       }

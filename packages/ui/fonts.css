@@ -1,38 +1,45 @@
 /*
- * Plain @font-face rules for consumers that do not use next/font (static pages, emails
- * rendered in a browser, tools). Next.js apps load the same files with next/font/local
- * and set --font-bf-sans / --font-bf-mono instead.
- * Weight axis 400-700 (the product uses 400, 500 and 600). License: SIL OFL 1.1, see fonts/.
+ * Plain @font-face rules for consumers that do not use next/font (static pages, tools).
+ * Next.js apps load the same files with next/font/local and set --font-bf-sans,
+ * --font-bf-display and --font-bf-mono instead. License: SIL OFL 1.1, see fonts/.
  */
 
 @font-face {
-  font-family: 'Schibsted Grotesk';
-  src: url('./fonts/SchibstedGrotesk-Variable.woff2') format('woff2');
-  font-weight: 400 700;
+  font-family: 'Inter';
+  src: url('./fonts/Inter-Variable.woff2') format('woff2');
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Schibsted Grotesk';
-  src: url('./fonts/SchibstedGrotesk-Italic-Variable.woff2') format('woff2');
-  font-weight: 400 700;
+  font-family: 'Inter';
+  src: url('./fonts/Inter-Italic-Variable.woff2') format('woff2');
+  font-weight: 100 900;
   font-style: italic;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'JetBrains Mono';
-  src: url('./fonts/JetBrainsMono-Variable.woff2') format('woff2');
-  font-weight: 400 700;
+  font-family: 'Manrope';
+  src: url('./fonts/Manrope-Variable.woff2') format('woff2');
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'JetBrains Mono';
-  src: url('./fonts/JetBrainsMono-Italic-Variable.woff2') format('woff2');
-  font-weight: 400 700;
+  font-family: 'Source Code Pro';
+  src: url('./fonts/SourceCodePro-Variable.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Source Code Pro';
+  src: url('./fonts/SourceCodePro-Italic-Variable.woff2') format('woff2');
+  font-weight: 200 900;
   font-style: italic;
   font-display: swap;
 }
