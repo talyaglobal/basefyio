@@ -112,7 +112,7 @@ Frames, as SSE `event:` names:
 
 | event | data |
 |-------|------|
-| `ready` | `{ subscriptionId, channels, role, presence?, inactive?, resumedAfter?, filters?, expiresAt? }` — first frame; `role` is `anon`, `authenticated` or `service_role`; `expiresAt` is when a signed-in stream ends. |
+| `ready` | `{ subscriptionId, channels, role, presence?, inactive?, resumedAfter?, filters?, expiresAt?, source? }` — first frame; `role` is `anon`, `authenticated` or `service_role`; `expiresAt` is when a signed-in stream ends; `source` is where the project's change events come from when the stream opened (`api` or `database_log`, see the status route). |
 | `token_expired` | `{ reason: "token_expired", message }` — the access token of the stream expired; the stream ends. Reconnect with a fresh token (an expired one is `401`). |
 | `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp, upsert? }` — `upsert: true` marks an INSERT written as an upsert (the row may already have existed: replace it by primary key). `old` is the primary key on UPDATE (never the previous values; the whole row on DELETE, `null` on INSERT). Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
 | `warning` | `{ code, message, channels? }` — `channel_not_enabled`, or `replay_gap` when the resume id is older than the replay window (reload what you show). |
