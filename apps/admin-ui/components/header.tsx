@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import type { Project, ProjectListItem, Team, UserInfo } from '@/lib/types';
 import { useViewTeam } from '@/app/dashboard/layout';
 import { isBillingPath } from '@/lib/dashboard-nav';
+import { useSidebarMode, DASHBOARD_SIDEBAR_KEY, PROJECT_SIDEBAR_KEY } from '@/lib/sidebar-mode';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { Button } from '@/components/ui/button';
 import {
@@ -185,6 +186,9 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       .finally(() => setProjectsLoading(false));
   }, [activeTeamId, viewTeamId, teams, refreshKey]);
 
+  const dashboardMode = useSidebarMode(DASHBOARD_SIDEBAR_KEY);
+  const projectMode = useSidebarMode(PROJECT_SIDEBAR_KEY);
+  const sidebarRail = (pathname.startsWith('/dashboard/projects/') ? projectMode : dashboardMode) !== 'open';
   const currentProjectIdFromPath = pathname.startsWith('/dashboard/projects/')
     ? pathname.slice('/dashboard/projects/'.length).split('/')[0] || null
     : null;
@@ -339,9 +343,10 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
         <Link href="/dashboard" aria-label="basefyio dashboard" className="flex shrink-0 items-center gap-2 rounded-sm px-1 py-1">
           {/* Mark where the header is tight, wordmark from lg up (never both: packages/ui/logo/README.md). */}
-          <Logo variant="mark" height={26} title="" className="text-foreground lg:hidden" />
-          <Logo height={19} title="" className="hidden text-foreground lg:inline-block" />
-          <BetaBadge className="hidden lg:inline-flex" />
+          {/* The mark also stands in for the wordmark while the sidebar is collapsed. */}
+          <Logo variant="mark" height={26} title="" className={cn(NAVY_LOGO, sidebarRail ? '' : 'lg:hidden')} />
+          {!sidebarRail && <Logo height={19} title="" className={cn(NAVY_LOGO, 'hidden lg:inline-block')} />}
+          {!sidebarRail && <BetaBadge className="hidden lg:inline-flex" />}
         </Link>
 
         <nav aria-label="Organization and project" className="hidden min-w-0 items-center gap-1 md:flex">
@@ -895,6 +900,9 @@ const FALLBACK_DOCS_LINKS: DocsLink[] = [
   { label: 'Security & RLS', href: '/docs/security', icon: 'shield' },
   { label: 'Self-Hosting', href: '/docs/self-hosting', icon: 'cloud' },
 ];
+
+/** The logo is always the navy brand color; the light ink in the dark theme. */
+const NAVY_LOGO = 'text-surface-navy dark:text-foreground';
 
 function DocsMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [docsLinks, setDocsLinks] = useState<DocsLink[]>(FALLBACK_DOCS_LINKS);
