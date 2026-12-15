@@ -1752,6 +1752,16 @@ return 0
     }
   }
 
+  /** The `azp` (issuing client) of a refresh token, or null when unreadable. Only orders the attempts; never trusted. */
+  static refreshTokenClient(token: string): string | null {
+    try {
+      const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+      return typeof payload?.azp === 'string' ? payload.azp : null;
+    } catch {
+      return null;
+    }
+  }
+
   async refresh(refreshToken: string) {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
@@ -1777,8 +1787,19 @@ return 0
       };
     };
 
+    // A refresh token is only valid for the client that issued it (its `azp` claim):
+    // password logins use the admin client, OAuth logins the platform client. Try the
+    // issuing client first so the common case is one Keycloak round trip instead of a
+    // rejected attempt (logged as REFRESH_TOKEN_ERROR) followed by a second one. The
+    // claim only picks the order; Keycloak still validates the token and the other
+    // client stays as the fallback.
+    const [firstClient, secondClient] =
+      AuthService.refreshTokenClient(refreshToken) === adminClientId
+        ? [adminClientId, platformClientId]
+        : [platformClientId, adminClientId];
+
     try {
-      const data = await tryRefresh(platformClientId);
+      const data = await tryRefresh(firstClient);
       this.touchLastLogin(data.access_token);
       return {
         accessToken: data.access_token,
@@ -1791,7 +1812,7 @@ return 0
       // dashboard keeps its session and retries instead of signing the user out.
       rethrowIfKeycloakDown(err);
       try {
-        const data = await tryRefresh(adminClientId);
+        const data = await tryRefresh(secondClient);
         this.touchLastLogin(data.access_token);
         return {
           accessToken: data.access_token,

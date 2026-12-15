@@ -542,9 +542,9 @@ export default function DashboardPage() {
                 dataKey="count"
                 name="Projects"
                 stroke="hsl(var(--chart-1))"
-                strokeWidth={2.5}
+                strokeWidth={2}
                 fill="hsl(var(--chart-1))"
-                fillOpacity={0.12}
+                fillOpacity={0.22}
                 activeDot={{ r: 5, fill: 'hsl(var(--gold))', stroke: 'hsl(var(--card))', strokeWidth: 2 }}
               />
             </AreaChart>

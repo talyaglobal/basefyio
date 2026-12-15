@@ -39,7 +39,7 @@ const SIZE: Record<ButtonSize, string> = {
 /** The class string of a button, for the rare element that must look like one without being a Button. */
 export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md", className?: string): string {
   return cx(
-    "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-[8px] font-medium transition-[color,background-color,border-color,box-shadow] duration-fast ease-site",
+    "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-[10px] font-medium transition-[color,background-color,border-color,box-shadow] duration-fast ease-site",
     "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     VARIANT[variant],
     SIZE[size],

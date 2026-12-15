@@ -108,10 +108,12 @@ module.exports = {
       fontSize,
       height: controls,
       width: controls,
-      // float: menus and popovers; raised: resting cards and secondary buttons; brand: the primary
-      // button; window: product windows and the mega menu.
+      // float: menus and popovers; soft / soft-sm: resting cards and buttons; raised, brand: crisp resting
+      // card and primary button; window: product windows and the mega menu.
       boxShadow: {
         float: 'var(--shadow-float)',
+        soft: 'var(--shadow-soft)',
+        'soft-sm': 'var(--shadow-soft-sm)',
         raised: 'var(--shadow-raised)',
         brand: 'var(--shadow-brand)',
         window: 'var(--shadow-window)',

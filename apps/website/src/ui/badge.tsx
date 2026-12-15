@@ -22,7 +22,7 @@ const TONE: Record<BadgeTone, string> = {
 };
 
 const SHAPE: Record<BadgeShape, string> = {
-  tag: "rounded-[4px] px-1.5",
+  tag: "rounded-[10px] px-2",
   pill: cx(pill.pill, "px-2"),
 };
 

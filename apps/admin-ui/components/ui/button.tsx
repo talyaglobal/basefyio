@@ -8,15 +8,15 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-body-sm font-medium transition-colors duration-fast ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-body-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-fast ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-brand-hover active:bg-brand-active',
-        secondary: 'border border-border bg-muted text-foreground hover:bg-hover',
-        outline: 'border border-input bg-background text-foreground hover:bg-hover',
+        default: 'bg-primary text-primary-foreground shadow-soft-sm hover:bg-brand-hover active:bg-brand-active',
+        secondary: 'border border-transparent bg-muted text-foreground hover:bg-hover',
+        outline: 'border border-border-strong bg-background text-foreground shadow-soft-sm hover:bg-hover',
         ghost: 'text-foreground hover:bg-hover',
-        destructive: 'bg-danger text-danger-foreground hover:bg-danger/90',
+        destructive: 'bg-danger text-danger-foreground shadow-soft-sm hover:bg-danger/90',
         'destructive-outline': 'border border-danger-border bg-background text-danger-text hover:bg-danger-subtle',
         link: 'h-auto px-0 text-link underline-offset-4 hover:underline',
       },
