@@ -531,7 +531,7 @@ fns
 
 fns
   .command('deploy [name]')
-  .description('Pack a function directory and deploy it as a new version')
+  .description('Pack a function directory (with ../_shared) and deploy it as a new version; without a name, deploy every function')
   .option('--auth <mode>', 'Who may call it: key (project key), user (signed-in user) or public')
   .option('--no-verify-jwt', 'Same as --auth public')
   .option('--no-activate', 'Upload and build the version without switching traffic to it')
@@ -606,6 +606,85 @@ fns
   .action(async (name, options) => {
     const { functionsLogs } = await import('./commands/functions.js');
     await functionsLogs(name, options);
+  });
+
+fns
+  .command('serve [name]')
+  .description('Run functions locally with the same engine and wrapper as the platform (needs Deno 2); reloads on change')
+  .option('--port <port>', 'Local port (default 54400)')
+  .option('--env-file <path>', 'Variables for the functions (default: functions/.env, then each function\'s .env)')
+  .option('--dir <path>', 'Functions directory (or one function directory with a name)')
+  .option('--no-watch', 'Do not reload when files change')
+  .option('--inspect [host:port]', 'Open the V8 inspector for a debugger')
+  .option('--timeout <seconds>', 'Wall-clock limit per call (default 150)')
+  .option('--memory <mb>', 'Heap limit per function in MB')
+  .option('--deno <path>', 'Deno binary (default: deno on PATH, or BASEFYIO_DENO)')
+  .action(async (name, options) => {
+    const { functionsServe } = await import('./commands/functions-serve.js');
+    await functionsServe(name, options);
+  });
+
+fns
+  .command('download <name>')
+  .description("Download a deployed version's source into basefyio/functions/<name> (shared code into ../_shared)")
+  .option('--version <n>', 'Version number (default: the active one)')
+  .option('--dir <path>', 'Directory to write to instead of functions/<name>')
+  .option('--force', 'Overwrite local files that differ')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .action(async (name, options) => {
+    const { functionsDownload } = await import('./commands/functions.js');
+    await functionsDownload(name, options);
+  });
+
+const fnSchedule = fns
+  .command('schedule')
+  .alias('schedules')
+  .description('Cron schedules that call a function (five-field cron, UTC)');
+
+fnSchedule
+  .command('list <name>')
+  .description("List a function's schedules")
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, options) => {
+    const { functionsScheduleList } = await import('./commands/functions.js');
+    await functionsScheduleList(name, options);
+  });
+
+fnSchedule
+  .command('add <name> <cron>')
+  .description('Add a schedule, e.g.  basefyio functions schedule add cleanup "0 3 * * *"')
+  .option('--payload <json>', 'JSON body sent with each run')
+  .option('--disabled', 'Create it switched off')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, cron, options) => {
+    const { functionsScheduleAdd } = await import('./commands/functions.js');
+    await functionsScheduleAdd(name, cron, options);
+  });
+
+fnSchedule
+  .command('update <name> <id>')
+  .description('Change a schedule')
+  .option('--cron <expr>', 'New cron expression')
+  .option('--payload <json>', 'New JSON body')
+  .option('--enable', 'Switch it on')
+  .option('--disable', 'Switch it off')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, id, options) => {
+    const { functionsScheduleUpdate } = await import('./commands/functions.js');
+    await functionsScheduleUpdate(name, id, options);
+  });
+
+fnSchedule
+  .command('remove <name> <id>')
+  .alias('delete')
+  .description('Remove a schedule')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .action(async (name, id, options) => {
+    const { functionsScheduleRemove } = await import('./commands/functions.js');
+    await functionsScheduleRemove(name, id, options);
   });
 
 const fnSecrets = fns

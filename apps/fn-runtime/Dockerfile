@@ -3,7 +3,7 @@
 FROM denoland/deno:debian-2.9.9@sha256:e67caa938875cd44bfa65eb1eca61b5a3f8468da63180d0bdbec293523af3458
 
 WORKDIR /opt/fn-runtime
-COPY supervisor.ts build.ts bundler.ts tar.ts ./
+COPY supervisor.ts build.ts bundler.ts tar.ts artefact.ts ./
 COPY shim ./shim
 
 # Runs as an unprivileged user with a read-only root. Function code, scratch files and sockets go to /tmp (a

@@ -10,6 +10,15 @@ import { createSpinner, error, info, printJson, printTable, success, warning } f
 import {
   PackError,
   SCAFFOLD,
+  SHARED_ARCHIVE_PREFIX,
+  checkCronArg,
+  findFunctionsRoot,
+  findSharedDir,
+  hasEntrypoint,
+  listFunctionDirs,
+  parsePayloadArg,
+  planDownload,
+  untarGz,
   chooseAuthMode,
   classifyInvokeResponse,
   encodeInvokeData,
@@ -94,18 +103,64 @@ export interface DeployOptions extends CommonOptions {
 }
 
 export async function functionsDeploy(nameArg: string | undefined, options: DeployOptions) {
+  // No name: every function of the project's functions directory (or of --dir when it holds functions).
+  if (!nameArg) {
+    const root = await findFunctionsRoot(process.cwd(), options.dir);
+    const isOne = options.dir ? await hasEntrypoint(path.resolve(options.dir)) : false;
+    if (!isOne) {
+      if (!root) return fail(new PackError('No functions directory (basefyio/functions or supabase/functions). Give a function name or --dir.'));
+      return deployAll(root, options);
+    }
+  }
+  const ok = await deployOne(nameArg, options, {});
+  if (!ok) process.exit(1);
+}
+
+async function deployAll(root: string, options: DeployOptions) {
+  let listed;
+  try {
+    listed = await listFunctionDirs(root);
+  } catch (err) {
+    return fail(err);
+  }
+  for (const s of listed.skipped) warning(`Skipped ${s.name}: ${s.reason}`);
+  if (!listed.functions.length) return fail(new PackError(`No functions in ${path.relative(process.cwd(), root) || root}.`));
+  info(`Deploying ${listed.functions.length} function(s) from ${path.relative(process.cwd(), root) || root}: ${listed.functions.map((f) => f.name).join(', ')}`);
+  const id = await projectId(options.project);
+  const failed: string[] = [];
+  for (const f of listed.functions) {
+    const ok = await deployOne(f.name, { ...options, dir: f.dir }, { projectId: id, keepGoing: true });
+    if (!ok) failed.push(f.name);
+  }
+  if (failed.length) {
+    error(`${failed.length} of ${listed.functions.length} failed: ${failed.join(', ')}`);
+    process.exit(1);
+  }
+  success(`All ${listed.functions.length} functions deployed`);
+}
+
+/** Deploy one function; false when it failed (with keepGoing the error is printed and the caller goes on). */
+async function deployOne(nameArg: string | undefined, options: DeployOptions, ctx: { projectId?: string; keepGoing?: boolean }): Promise<boolean> {
+  const stop = async (err: unknown): Promise<false> => {
+    if (!ctx.keepGoing) await fail(err);
+    if (err instanceof PackError) error(err.message);
+    else if (axios.isAxiosError(err) && err.response) error(formatMappedError(mapControlPlaneError(err.response.status, err.response.data)));
+    else error((err as Error)?.message ?? String(err));
+    return false;
+  };
   let target: { dir: string; name: string };
   let packed;
   let auth;
   try {
     target = await resolveFunctionDir({ cwd: process.cwd(), name: nameArg, dir: options.dir });
-    requireName(target.name);
+    const problem = validateFunctionName(target.name);
+    if (problem) throw new PackError(problem);
     const toml = await findSupabaseConfig(target.dir);
     const configVerifyJwt = toml ? parseVerifyJwt(toml)[target.name] : undefined;
     auth = chooseAuthMode({ auth: options.auth, verifyJwt: options.verifyJwt, configVerifyJwt });
-    packed = await packFunctionDir(target.dir);
+    packed = await packFunctionDir(target.dir, { sharedDir: await findSharedDir(target.dir) });
   } catch (err) {
-    return fail(err);
+    return stop(err);
   }
   for (const w of packed.warnings) warning(w);
   if (packed.skipped.length) info(`Left out (never uploaded): ${packed.skipped.join(', ')}. Use  basefyio functions secrets  for values.`);
@@ -113,9 +168,12 @@ export async function functionsDeploy(nameArg: string | undefined, options: Depl
     const from = auth.source === 'config.toml' ? ' (verify_jwt = false in supabase/config.toml)' : '';
     info(`Access: ${auth.authMode}${from}`);
   }
+  const shared = packed.files.filter((f) => f.startsWith(SHARED_ARCHIVE_PREFIX)).length;
 
-  const id = await projectId(options.project);
-  const spinner = createSpinner(`Deploying ${target.name} (${packed.files.length} files, ${packed.archive.length} bytes)…`);
+  const id = ctx.projectId ?? (await projectId(options.project));
+  const spinner = createSpinner(
+    `Deploying ${target.name} (${packed.files.length - shared} files${shared ? ` + ${shared} shared` : ''}, ${packed.archive.length} bytes)…`,
+  );
   try {
     const out = await apiClient.deployFunction(id, target.name, packed.archive, {
       activate: options.activate,
@@ -127,20 +185,137 @@ export async function functionsDeploy(nameArg: string | undefined, options: Depl
     }
     const v = out.version;
     if (v.status !== 'READY') {
-      error(`Version ${v.number} ${v.status === 'FAILED' ? 'failed to build' : `is ${v.status}`}.`);
+      error(`${target.name}: version ${v.number} ${v.status === 'FAILED' ? 'failed to build' : `is ${v.status}`}.`);
       if (v.buildLog) console.error(chalk.gray(v.buildLog));
-      process.exit(1);
+      return false;
     }
-    if (options.json) return;
+    if (options.json) return true;
     if (out.function.activeVersion === v.number) {
       success(`Deployed ${chalk.cyan(target.name)} version ${v.number} and activated it`);
     } else {
       success(`Deployed ${chalk.cyan(target.name)} version ${v.number} (not activated)`);
       console.log(chalk.gray(`  Activate it with:  basefyio functions rollback ${target.name} ${v.number}`));
     }
+    if (v.buildLog && /static file|deno\.lock/.test(v.buildLog)) console.log(chalk.gray(`  ${v.buildLog.split('\n')[0]}`));
     console.log(chalk.gray(`  Access: ${out.function.authMode}   Path: ${out.function.path ?? `/functions/v1/${target.name}`}`));
+    return true;
   } catch (err) {
-    spinner.fail('Deploy failed');
+    spinner.fail(`Deploy of ${target.name} failed`);
+    return stop(err);
+  }
+}
+
+// ── download ──────────────────────────────────────────────────────────────
+
+export async function functionsDownload(name: string, options: CommonOptions & { version?: string; dir?: string; force?: boolean }) {
+  requireName(name);
+  const id = await projectId(options.project);
+  let version: number;
+  try {
+    if (options.version !== undefined) {
+      version = Number(options.version);
+      if (!Number.isInteger(version) || version < 1) throw new PackError('--version must be a positive whole number.');
+    } else {
+      const fn = await apiClient.getFunction(id, name);
+      if (!fn.activeVersion) throw new PackError(`${name} has no active version; pass --version <n> (see  basefyio functions versions ${name}).`);
+      version = fn.activeVersion;
+    }
+  } catch (err) {
+    return fail(err);
+  }
+  const root = (await findFunctionsRoot(process.cwd())) ?? path.resolve('basefyio', 'functions');
+  const dir = options.dir ? path.resolve(options.dir) : path.join(root, name);
+  try {
+    const files = untarGz(await apiClient.downloadFunctionSource(id, name, version));
+    const plan = await planDownload(files, dir);
+    if (plan.conflicts.length && !options.force) {
+      error(`${plan.conflicts.length} file(s) differ from the download; nothing was written. Pass --force to overwrite:`);
+      for (const c of plan.conflicts.slice(0, 20)) console.error(chalk.gray(`  ${path.relative(process.cwd(), c)}`));
+      process.exit(1);
+    }
+    for (const w of plan.writes) {
+      await fs.promises.mkdir(path.dirname(w.target), { recursive: true });
+      await fs.promises.writeFile(w.target, w.data);
+    }
+    const shared = plan.writes.filter((w) => w.shared).length;
+    success(
+      `Downloaded ${chalk.cyan(name)} version ${version} to ${path.relative(process.cwd(), dir) || dir} (${plan.writes.length} written${shared ? `, ${shared} in ../_shared` : ''}${plan.same.length ? `, ${plan.same.length} unchanged` : ''})`,
+    );
+  } catch (err) {
+    await fail(err);
+  }
+}
+
+// ── schedules ─────────────────────────────────────────────────────────────
+
+export async function functionsScheduleList(name: string, options: CommonOptions) {
+  const id = await projectId(options.project);
+  try {
+    const list = await apiClient.listFunctionSchedules(id, name);
+    if (options.json) return printJson(list);
+    if (!list.length) return info(`No schedules. Add one with:  basefyio functions schedule add ${name} "*/15 * * * *"`);
+    printTable(
+      ['Id', 'Cron (UTC)', 'Enabled', 'Next run', 'Last run', 'Last status'],
+      list.map((s) => [s.id, s.cron, s.enabled ? 'yes' : 'no', s.nextRunAt ?? '-', s.lastRunAt ?? '-', s.lastStatus ?? '-']),
+    );
+  } catch (err) {
+    await fail(err);
+  }
+}
+
+export async function functionsScheduleAdd(name: string, cron: string, options: CommonOptions & { payload?: string; disabled?: boolean }) {
+  let body: { cron: string; payload?: unknown; enabled?: boolean };
+  try {
+    body = { cron: checkCronArg(cron) };
+    const payload = parsePayloadArg(options.payload);
+    if (payload !== undefined) body.payload = payload;
+    if (options.disabled) body.enabled = false;
+  } catch (err) {
+    return fail(err);
+  }
+  const id = await projectId(options.project);
+  try {
+    const s = await apiClient.createFunctionSchedule(id, name, body);
+    if (options.json) return printJson(s);
+    success(`Schedule ${chalk.cyan(s.id)} added: ${s.cron} (UTC)${s.enabled ? `, next run ${s.nextRunAt ?? '-'}` : ', disabled'}`);
+  } catch (err) {
+    await fail(err);
+  }
+}
+
+export async function functionsScheduleUpdate(
+  name: string,
+  scheduleId: string,
+  options: CommonOptions & { cron?: string; payload?: string; enable?: boolean; disable?: boolean },
+) {
+  const body: { cron?: string; payload?: unknown; enabled?: boolean } = {};
+  try {
+    if (options.enable && options.disable) throw new PackError('Pass --enable or --disable, not both.');
+    if (options.cron !== undefined) body.cron = checkCronArg(options.cron);
+    const payload = parsePayloadArg(options.payload);
+    if (payload !== undefined) body.payload = payload;
+    if (options.enable) body.enabled = true;
+    if (options.disable) body.enabled = false;
+    if (!Object.keys(body).length) throw new PackError('Nothing to change: pass --cron, --payload, --enable or --disable.');
+  } catch (err) {
+    return fail(err);
+  }
+  const id = await projectId(options.project);
+  try {
+    const s = await apiClient.updateFunctionSchedule(id, name, scheduleId, body);
+    if (options.json) return printJson(s);
+    success(`Schedule ${chalk.cyan(s.id)}: ${s.cron} (UTC), ${s.enabled ? `next run ${s.nextRunAt ?? '-'}` : 'disabled'}`);
+  } catch (err) {
+    await fail(err);
+  }
+}
+
+export async function functionsScheduleRemove(name: string, scheduleId: string, options: CommonOptions) {
+  const id = await projectId(options.project);
+  try {
+    await apiClient.deleteFunctionSchedule(id, name, scheduleId);
+    success(`Schedule ${chalk.cyan(scheduleId)} removed`);
+  } catch (err) {
     await fail(err);
   }
 }

@@ -289,8 +289,15 @@ production installation it prints “Could not fetch logs”.
 basefyio functions new <name> [--dir <path>]
 basefyio functions deploy [name] [--auth key|user|public] [--no-verify-jwt] [--no-activate]
                           [--dir <path>] [--project <id>] [--json]
+basefyio functions serve [name] [--port 54400] [--env-file <path>] [--dir <path>] [--no-watch]
+                         [--inspect [host:port]] [--timeout <s>] [--memory <mb>] [--deno <path>]
+basefyio functions download <name> [--version <n>] [--dir <path>] [--force]
 basefyio functions list | versions <name> | delete <name> [--force]
 basefyio functions rollback <name> <version>
+basefyio functions schedule list <name>
+basefyio functions schedule add <name> "<cron>" [--payload <json>] [--disabled]
+basefyio functions schedule update <name> <id> [--cron "<cron>"] [--payload <json>] [--enable|--disable]
+basefyio functions schedule remove <name> <id>
 basefyio functions invoke <name> [--data <json|string>] [--method POST] [--header k:v]... [--key anon|service]
 basefyio functions logs <name> [--tail] [--invocation <id>] [--limit <n>]
 basefyio functions secrets list
@@ -313,13 +320,46 @@ server's `code` and `message`.
   in `supabase/config.toml` (`[functions.<name>]`) becomes `--auth public`. `--no-verify-jwt` is an
   alias of `--auth public`; `--auth` wins over both. `--no-activate` builds the version without
   switching traffic; `rollback` activates any READY version. Limits: 1,000 files, 50 MB unpacked,
-  10 MB packed.
+  10 MB packed. `functions/_shared/` beside the function is packed with it (under `_bf_shared/`,
+  counted in the limits), so `import { x } from "../_shared/x.ts"` works after the deploy; the CLI
+  warns about any other `../` import. `deno.json` or `deno.jsonc`, `deno.lock` (used frozen) and
+  non-code files (shipped read-only beside the bundle) are part of the upload; see
+  [Writing a function](./functions-api.md#writing-a-function).
+- `deploy` without a name deploys every function in `basefyio/functions` (or `supabase/functions`,
+  or the functions directory given with `--dir`) one after another: every sub-directory with an
+  entrypoint, never `_shared` or names starting with `_` or `.`. It goes on after a failure and
+  exits 1 if any function failed. `--auth`, `--no-activate` apply to all of them.
+- `serve` runs functions on your machine with the platform's engine and wrapper: the same handler
+  forms, `env` and `ctx.waitUntil`, the same `console` capture, the function's `deno.json(c)` and
+  `deno.lock` (frozen), shared code and static files, and the platform's permissions (network and
+  environment; read its own files; write only a scratch working directory). It needs
+  [Deno 2](https://deno.com) on the PATH (or `--deno`, or `BASEFYIO_DENO`) and warns when the
+  local version differs from the platform's (2.9.9). Call it at
+  `http://127.0.0.1:54400/functions/v1/<name>` (also under `/api/functions/v1/`). Without a name
+  it serves every function of the functions directory. Variables: the linked project's URL and
+  keys (`BASEFYIO_URL`, `BASEFYIO_ANON_KEY`, `BASEFYIO_SERVICE_ROLE_KEY`, `BASEFYIO_PROJECT_ID`
+  from its `.env`), `BASEFYIO_FUNCTION_NAME`, `BASEFYIO_REGION=local`, then `functions/.env` and
+  the function's own `.env` (or `--env-file`); reserved names in those files are skipped, as on
+  the server. A change to the function, `_shared` or the env file restarts it. Locally a call is
+  not checked for keys and any browser preflight is allowed; the deployed function checks keys by
+  its access mode. macOS and Linux (on Windows, use WSL).
+- `download` writes a deployed version's source (default: the active version) to
+  `basefyio/functions/<name>/` (or `--dir`) and its shared code to `../_shared/`. Files that
+  already exist with other contents are listed and nothing is written unless `--force`.
+- `schedule` manages the function's cron schedules (five-field cron, UTC; each run is a `POST`
+  with the JSON payload and `x-bf-trigger: cron`). `add` needs the same scopes as a deploy.
 - `invoke` calls `{api}/api/functions/v1/<name>` with the project's `BASEFYIO_ANON_KEY` (or
   `BASEFYIO_SERVICE_KEY` with `--key service`) from the linked `.env`; it never uses the dashboard
   token, so a function in `user` mode needs a user token (use the SDK). Valid JSON in `--data` is sent as JSON,
   anything else as text. A platform answer (`x-bf-relay-error`) is shown with its `code`; a
   function's own non-2xx answer is shown as the function's.
 - `logs --tail` polls every 2 seconds.
+- **CI.** Every command can run without a login: set `BASEFYIO_ACCESS_TOKEN` to an
+  [API token](./api-tokens.md) (`bf_pat_…`) and pass `--project <id>`. With a token from the environment the saved session is
+  never used, refreshed or changed, no browser opens, and `BASEFYIO_API_URL` (when set) picks the
+  server. A deploy token needs `functions:write` and `secrets:write` (deployed code runs with the
+  project's service key); restrict it to the project's team and give it a short expiry. See
+  [Deploying functions from CI](../guides/functions-ci.md).
 - `secrets` here are stored on the server, encrypted, and read by functions as environment
   variables; values are never printed back. `import` skips names the platform reserves
   (`BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`) and reports them. The `secrets` command below still edits the local `.env`.

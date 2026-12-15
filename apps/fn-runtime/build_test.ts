@@ -78,3 +78,140 @@ Deno.test("L4: any bundler error outside the build directory gives one generic m
   const spec = errorLine('Module not found "npm:nope@1".\n    at file:///w/build-a/index.ts:1:8', dir, made);
   assert(spec.includes("npm:nope@1"), spec);
 });
+
+// ── Stage 14: new build inputs (shared code, deno.jsonc, deno.lock, static files) ──
+
+import { isStaticFile, sanitizeDenoLock, stripJsonc } from "./build.ts";
+import { isArchive, packArtefact, refusedAssetPath, unpackArtefact } from "./artefact.ts";
+import { gzip, writeTar } from "./tar.ts";
+
+Deno.test("shared code: an import may reach fn/ and _shared/, nothing else in the build directory", () => {
+  const roots = ["fn", "_shared"];
+  for (const s of ["../_shared/x.ts", "./lib/../../_shared/a/b.ts", "./x.ts"]) assertEquals(refusedSpecifier(s, "fn/index.ts", roots), null, s);
+  assertEquals(refusedSpecifier("../fn/index.ts", "_shared/x.ts", roots), null);
+  assertEquals(refusedSpecifier("./y.ts", "_shared/x.ts", roots), null);
+  for (const s of ["../x.ts", "../out/_bf_entry.js", "../../x.ts", "../_shared", "../_sharedx/a.ts", "../../build-other/APIKEY", "../_bf_pre.ts"]) {
+    assert(refusedSpecifier(s, "fn/index.ts", roots), s);
+  }
+  for (const s of ["../../x.ts", "../out/a.js", "../deno.json"]) assert(refusedSpecifier(s, "_shared/x.ts", roots), s);
+  // The import map of a function's deno.json may point at the shared directory, never past it.
+  const ok = sanitizeDenoJson(JSON.stringify({ imports: { "@shared/": "../_shared/", "@lib": "./lib/mod.ts" } }), { from: "fn/deno.json", roots });
+  assertEquals(ok.imports, { "@shared/": "../_shared/", "@lib": "./lib/mod.ts" });
+  for (const v of ["../", "../../", "../out/", "../../build-other/"]) {
+    assertThrows(() => sanitizeDenoJson(JSON.stringify({ imports: { x: v } }), { from: "fn/deno.json", roots }), Error, undefined, v);
+  }
+  assertThrows(() => sanitizeDenoJson(JSON.stringify({ scopes: { "../../": { x: "npm:x" } } }), { from: "fn/deno.json", roots }));
+});
+
+Deno.test("N1 with shared code: the source map may list fn/, _shared/ and the npm cache only", () => {
+  const dir = "/w/build-a", deno = "/cache/deno", out = "/w/build-a/out", roots = ["fn", "_shared"];
+  assertEquals(refusedInputs(["../fn/index.ts", "../_shared/a.ts", "../fn/_bf_entry.ts", "../../../cache/deno/npm/registry.npmjs.org/zod/3/x.mjs"], out, dir, deno, roots), null);
+  for (const bad of [["../deno.json"], ["../x.ts"], ["./_bf_entry.js"], ["../_sharedx/a.ts"], ["../../build-b/fn/index.ts"], ["/etc/passwd"]]) {
+    assert(refusedInputs(bad, out, dir, deno, roots), JSON.stringify(bad));
+  }
+});
+
+Deno.test("deno.jsonc: comments and trailing commas are read, strings are left alone, then the same rules apply", () => {
+  const text = `// config\n{\n  /* map */ "imports": { "zod": "npm:zod@3", "u": "https://deno.land/x/a//b.ts", },\n  "compilerOptions": { "jsx": "react-jsx", },\n}\n`;
+  assertEquals(JSON.parse(stripJsonc(text)).imports.u, "https://deno.land/x/a//b.ts");
+  assertEquals(sanitizeDenoJson(text, { jsonc: true }).imports, { zod: "npm:zod@3", u: "https://deno.land/x/a//b.ts" });
+  assertEquals(JSON.parse(stripJsonc(`{"a": "x, }", "b": "/* no */"}`)), { a: "x, }", b: "/* no */" });
+  assertThrows(() => sanitizeDenoJson(`{ "imports": { "x": "file:///etc/passwd", }, }`, { jsonc: true }));
+  assertThrows(() => sanitizeDenoJson(`{ "imports": { "x": "/etc/passwd" } // c\n}`, { jsonc: true }));
+  assertThrows(() => sanitizeDenoJson(`not json`, { jsonc: true }), Error, "deno.jsonc");
+});
+
+const LOCK = {
+  version: "5",
+  specifiers: { "npm:zod@^3.22": "3.22.4", "jsr:@std/assert@1": "1.0.0" },
+  jsr: { "@std/assert@1.0.0": { integrity: "0e4f", dependencies: ["jsr:@std/internal"] } },
+  npm: { "zod@3.22.4": { integrity: "sha512-x" }, "@types/node@20.0.0": { integrity: "sha512-y", dependencies: ["undici-types"], tarball: "https://registry.npmjs.org/@types/node/-/node-20.0.0.tgz" } },
+  remote: { "https://deno.land/x/a/mod.ts": "a".repeat(64) },
+  workspace: { dependencies: ["jsr:@std/assert@1", "npm:zod@^3.22"], packageJson: { dependencies: ["npm:zod@^3.22"] } },
+};
+
+Deno.test("deno.lock keeps registry pins only", () => {
+  assertEquals(sanitizeDenoLock(JSON.stringify(LOCK)), LOCK);
+  const bad: Array<[string, unknown]> = [
+    ["version", "3"],
+    ["specifiers", { "file:///x": "1" }],
+    ["specifiers", { "npm:x@1": "file:../x" }],
+    ["specifiers", { "npm:x@1": "../../x" }],
+    ["npm", { "x@1.0.0": { integrity: "sha512-x", tarball: "https://evil.example/x.tgz" } }],
+    ["npm", { "x@1.0.0": { integrity: "sha512-x", tarball: "file:///etc/passwd" } }],
+    ["npm", { "x@1.0.0": { integrity: "sha512-x", resolved: "/etc" } }],
+    ["npm", { "x@1.0.0": { dependencies: ["y@link:/etc"] } }],
+    ["jsr", { "@a/b@1": { integrity: "x", path: "/etc" } }],
+    ["remote", { "https://evil.example/a.ts": "a".repeat(64) }],
+    ["remote", { "file:///etc/passwd": "a".repeat(64) }],
+    ["redirects", { "https://deno.land/x/a": "https://evil.example/a" }],
+    ["workspace", { members: { "../other": {} } }],
+    ["workspace", { links: ["/etc"] }],
+    ["workspace", { dependencies: ["file:///etc/passwd"] }],
+    ["patches", {}],
+    ["links", ["/"]],
+  ];
+  for (const [k, v] of bad) assertThrows(() => sanitizeDenoLock(JSON.stringify({ ...LOCK, [k]: v })), Error, undefined, `${k}: ${JSON.stringify(v)}`);
+  assertThrows(() => sanitizeDenoLock("not json"));
+  assertThrows(() => sanitizeDenoLock("{}"));
+});
+
+Deno.test("static files: non-code, non-config, non-hidden files are shipped", () => {
+  for (const p of ["data.json", "a/b.txt", "mod.wasm", "img/logo.png", "README.md"]) assert(isStaticFile(p), p);
+  for (const p of ["index.ts", "lib/a.js", "deno.json", "deno.jsonc", "deno.lock", "package.json", ".env", "a/.secret", ".npmrc", "x/.npmrc", "_bf_x.json", "a/_bf_y.txt", "index.js"]) {
+    assert(!isStaticFile(p), p);
+  }
+});
+
+Deno.test("artefact: v1 is the bundle unchanged; v2 carries the bundle and static files and reads back", async () => {
+  const bundle = new TextEncoder().encode("export default 1;");
+  assertEquals(await packArtefact(bundle, []), bundle);
+  const v1 = await unpackArtefact(bundle, 1024);
+  assertEquals(v1.assets, []);
+  const wasm = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+  const v2 = await packArtefact(bundle, [{ path: "data/a.json", data: new TextEncoder().encode("{}") }, { path: `${"d".repeat(120)}/${"f".repeat(90)}.wasm`, data: wasm }]);
+  assert(isArchive(v2));
+  const back = await unpackArtefact(v2, 1024 * 1024);
+  assertEquals(back.bundle, bundle);
+  assertEquals(back.assets.map((a) => a.path), ["data/a.json", `${"d".repeat(120)}/${"f".repeat(90)}.wasm`]);
+  assertEquals(back.assets[1].data, wasm);
+});
+
+Deno.test("artefact: a pushed archive with a bad path, no bundle, two bundles or too many bytes is refused at load", async () => {
+  const b = new TextEncoder().encode("x");
+  const raw = (names: string[]) => {
+    // writeTar refuses unsafe paths itself, so the hostile ones are written by hand.
+    const enc = new TextEncoder();
+    const parts: Uint8Array[] = [];
+    for (const n of names) {
+      const h = new Uint8Array(512);
+      h.set(enc.encode(n), 0);
+      h.set(enc.encode("0000644\0"), 100);
+      h.set(enc.encode("00000000001\0"), 124);
+      h.set(enc.encode("0"), 156);
+      parts.push(h, new Uint8Array(512).fill(120, 0, 1));
+    }
+    parts.push(new Uint8Array(1024));
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let o = 0;
+    for (const p of parts) (out.set(p, o), o += p.length);
+    return out;
+  };
+  for (const names of [["index.js", "../x"], ["index.js", "/etc/x"], ["index.js", "a/../../x"], ["a.json"], ["index.js", "index.js"], ["index.js", ".env"], ["index.js", "_bf_entry.ts"], ["index.js", "a", "a/b"]]) {
+    let threw = false;
+    try {
+      await unpackArtefact(await gzip(raw(names)), 1024 * 1024);
+    } catch {
+      threw = true;
+    }
+    assert(threw, JSON.stringify(names));
+  }
+  let big = false;
+  try {
+    await unpackArtefact(await gzip(writeTar([{ path: "index.js", data: b }, { path: "a.bin", data: new Uint8Array(5000) }])), 1000);
+  } catch {
+    big = true;
+  }
+  assert(big);
+  for (const p of ["../x", "a/../b", ".env", "index.js", "_bf_x", "a\\b", "/x"]) assert(refusedAssetPath(p), p);
+});

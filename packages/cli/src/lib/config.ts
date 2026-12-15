@@ -114,12 +114,23 @@ export const NOT_LINKED_MESSAGE = 'Not linked to a project. Run:  basefyio link 
 
 export const DEFAULT_API_URL = 'https://api.basefyio.com';
 
+/**
+ * An API token from the environment (`BASEFYIO_ACCESS_TOKEN`, a `bf_pat_...` token), for CI and other machines
+ * without a login. When set it is used instead of the saved session, is never refreshed and never saved.
+ */
+export function envAccessToken(): string | undefined {
+  const t = process.env.BASEFYIO_ACCESS_TOKEN?.trim();
+  return t ? t : undefined;
+}
+
 export function getApiUrl(): string {
-  return userConfig.get('apiUrl') || DEFAULT_API_URL;
+  // With a token from the environment, the server may come from it too (BASEFYIO_API_URL).
+  const fromEnv = envAccessToken() ? process.env.BASEFYIO_API_URL?.trim().replace(/\/+$/, '').replace(/\/api$/, '') : undefined;
+  return fromEnv || userConfig.get('apiUrl') || DEFAULT_API_URL;
 }
 
 export function getAccessToken(): string | undefined {
-  return userConfig.get('accessToken');
+  return envAccessToken() ?? userConfig.get('accessToken');
 }
 
 /**
@@ -152,7 +163,7 @@ export function clearAuthTokens(): void {
 }
 
 export function isLoggedIn(): boolean {
-  return !!userConfig.get('accessToken');
+  return !!envAccessToken() || !!userConfig.get('accessToken');
 }
 
 export function setApiUrl(url: string): void {

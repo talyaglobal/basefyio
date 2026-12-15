@@ -31,9 +31,10 @@ import {
   AUTH_MODE_LABEL,
   cliNewSnippet,
   slugProblem,
-  starterSource,
   type EdgeFunction,
 } from '@/lib/functions';
+import { getTemplate } from '@/lib/function-templates';
+import { TemplatePicker } from './template-picker';
 import { useFunctionsCapability } from './use-functions-capability';
 import { EgressCard } from './egress-card';
 import { FunctionsUnavailable } from './functions-unavailable';
@@ -153,12 +154,14 @@ function CreateFunctionDialog({
   const router = useRouter();
   const [slug, setSlug] = useState('');
   const [busy, setBusy] = useState(false);
+  const [templateId, setTemplateId] = useState('hello');
   const [touched, setTouched] = useState(false);
   const problem = slugProblem(slug) ?? (existing.includes(slug) ? `A function named "${slug}" already exists.` : null);
 
   useEffect(() => {
     if (open) {
       setSlug('');
+      setTemplateId('hello');
       setTouched(false);
     }
   }, [open]);
@@ -170,8 +173,8 @@ function CreateFunctionDialog({
     setBusy(true);
     try {
       await api.functions.create(projectId, { slug, name: slug });
-      // The function exists once created; the first version is the starter source, built like any deploy.
-      const archive = await packTarGz([{ path: 'index.ts', data: textToBytes(starterSource()) }]);
+      // The function exists once created; the first version is the chosen template, built like any deploy.
+      const archive = await packTarGz(getTemplate(templateId).files.map((f) => ({ path: f.path, data: textToBytes(f.content) })));
       await api.functions.deploy(projectId, slug, archive);
       toast.success(`Function ${slug} created`);
       router.push(`/dashboard/projects/${projectId}/functions/${encodeURIComponent(slug)}`);
@@ -188,7 +191,7 @@ function CreateFunctionDialog({
           <DialogHeader>
             <DialogTitle>New function</DialogTitle>
             <DialogDescription>
-              It starts with a small example you can change in the Code tab. The name is part of its address and cannot be changed later.
+              It starts from a template you can change in the Code tab. The name is part of its address and cannot be changed later.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
@@ -208,6 +211,7 @@ function CreateFunctionDialog({
               {touched && problem ? problem : 'Lower-case letters, digits, "-" and "_".'}
             </p>
           </div>
+          <TemplatePicker id="fn-template" value={templateId} onChange={setTemplateId} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
               Cancel

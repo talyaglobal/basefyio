@@ -8,7 +8,7 @@ import { pipeline } from 'stream/promises';
 import type { BucketSummary, S3ConnectionInfo, S3KeyCreated, S3KeyView } from './storage.js';
 import type { LogItem } from './functions.js';
 import type { DbRole } from '../commands/db-roles.js';
-import { getApiUrl, getAccessToken, setAccessToken, getRefreshToken, setRefreshToken, clearAuthTokens } from './config.js';
+import { envAccessToken, getApiUrl, getAccessToken, setAccessToken, getRefreshToken, setRefreshToken, clearAuthTokens } from './config.js';
 import {
   buildImportForm,
   type ArchiveImportResult,
@@ -23,6 +23,7 @@ import {
  * indefinitely (until explicit `basefyio logout`).
  */
 export async function ensureFreshToken(): Promise<void> {
+  if (envAccessToken()) return; // an API token from the environment is never refreshed
   const token = getAccessToken();
   if (!token) return; // not logged in
 
@@ -92,6 +93,17 @@ export interface FunctionVersion {
   buildLog?: string | null;
   createdAt?: string;
   builtAt?: string | null;
+}
+
+export interface FunctionSchedule {
+  id: string;
+  cron: string;
+  payload: unknown;
+  enabled: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  lastStatus: string | null;
+  createdAt?: string;
 }
 
 export interface FunctionSecretSummary {
@@ -182,6 +194,13 @@ export class ApiClient {
           return Promise.reject(error);
         }
         (originalRequest as any)._retry = true;
+
+        if (envAccessToken()) {
+          // Never fall back to the saved session: the caller asked for this token.
+          return Promise.reject(
+            new AuthError('NOT_LOGGED_IN', 'BASEFYIO_ACCESS_TOKEN was refused (401): it is unknown, revoked or expired. Create a new API token.'),
+          );
+        }
 
         const refreshToken = getRefreshToken();
         if (!refreshToken) {
@@ -536,6 +555,40 @@ export class ApiClient {
     return data as FunctionSecretSummary[];
   }
 
+  async getFunction(projectId: string, slug: string) {
+    const { data } = await this.client.get(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}`);
+    return data as FunctionSummary;
+  }
+
+  /** The stored source archive (.tar.gz) of one version. */
+  async downloadFunctionSource(projectId: string, slug: string, version: number) {
+    const { data } = await this.client.get(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/versions/${version}/source`, {
+      responseType: 'arraybuffer',
+      timeout: 120000,
+    });
+    return Buffer.from(data as ArrayBuffer);
+  }
+
+  async listFunctionSchedules(projectId: string, slug: string) {
+    const { data } = await this.client.get(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`);
+    return data as FunctionSchedule[];
+  }
+
+  async createFunctionSchedule(projectId: string, slug: string, body: { cron: string; payload?: unknown; enabled?: boolean }) {
+    const { data } = await this.client.post(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`, body);
+    return data as FunctionSchedule;
+  }
+
+  async updateFunctionSchedule(projectId: string, slug: string, id: string, body: { cron?: string; payload?: unknown; enabled?: boolean }) {
+    const { data } = await this.client.patch(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`, body);
+    return data as FunctionSchedule;
+  }
+
+  async deleteFunctionSchedule(projectId: string, slug: string, id: string) {
+    const { data } = await this.client.delete(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`);
+    return data as unknown;
+  }
+
   async unsetFunctionSecret(projectId: string, name: string) {
     const { data } = await this.client.delete(`/api/projects/${projectId}/function-secrets/${encodeURIComponent(name)}`);
     return data as unknown;
@@ -698,6 +751,11 @@ function rerunAfterLogin(): number {
 
 export async function handleApiError(error: any): Promise<never> {
   if (error instanceof AuthError) {
+    if (envAccessToken()) {
+      // A token from the environment (CI): never open a browser login and never touch the saved session.
+      console.error(chalk.red(error.message));
+      process.exit(1);
+    }
     if (error.kind === 'SESSION_EXPIRED' || error.kind === 'NOT_LOGGED_IN') {
       // Auto re-login: clear stale tokens, run the login flow, then tell the
       // user to re-run the command instead of showing a dead-end error.

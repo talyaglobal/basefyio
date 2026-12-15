@@ -88,3 +88,72 @@ export function readTar(tar: Uint8Array, maxFiles = 1000): TarFile[] {
   }
   return files;
 }
+
+const enc = new TextEncoder();
+
+function header(name: Uint8Array, prefix: Uint8Array, size: number, type: "0" | "x"): Uint8Array {
+  const h = new Uint8Array(BLOCK);
+  const put = (s: string, off: number) => h.set(enc.encode(s), off);
+  h.set(name, 0);
+  put("0000444\0", 100);
+  put("0000000\0", 108);
+  put("0000000\0", 116);
+  put(size.toString(8).padStart(11, "0") + "\0", 124);
+  put("00000000000\0", 136);
+  put("        ", 148);
+  put(type, 156);
+  put("ustar\0", 257);
+  put("00", 263);
+  h.set(prefix, 345);
+  let sum = 0;
+  for (const b of h) sum += b;
+  put(sum.toString(8).padStart(6, "0") + "\0 ", 148);
+  return h;
+}
+
+/** A plain ustar archive of regular files (PAX `path` record for a long path); the reader above reads it back. */
+export function writeTar(files: TarFile[]): Uint8Array<ArrayBuffer> {
+  const parts: Uint8Array[] = [];
+  const pad = (n: number) => new Uint8Array((BLOCK - (n % BLOCK)) % BLOCK);
+  files.forEach((f, i) => {
+    const path = safePath(f.path);
+    if (!path) throw new Error("file without a name");
+    const whole = enc.encode(path);
+    let name = whole;
+    let prefix: Uint8Array = new Uint8Array(0);
+    if (whole.length > 100) {
+      let split = false;
+      for (let j = path.indexOf("/"); j !== -1; j = path.indexOf("/", j + 1)) {
+        const p = enc.encode(path.slice(0, j));
+        const n = enc.encode(path.slice(j + 1));
+        if (p.length <= 155 && n.length <= 100 && n.length > 0) {
+          name = n;
+          prefix = p;
+          split = true;
+          break;
+        }
+      }
+      if (!split) {
+        const body = ` path=${path}\n`;
+        let len = enc.encode(body).length + 1;
+        while (String(len).length + enc.encode(body).length !== len) len = String(len).length + enc.encode(body).length;
+        const record = enc.encode(`${len}${body}`);
+        parts.push(header(enc.encode("PaxHeader/entry"), new Uint8Array(0), record.length, "x"), record, pad(record.length));
+        name = enc.encode(`entry-${i}`);
+      }
+    }
+    parts.push(header(name, prefix, f.data.length, "0"), f.data, pad(f.data.length));
+  });
+  parts.push(new Uint8Array(BLOCK * 2));
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
+export async function gzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+}
