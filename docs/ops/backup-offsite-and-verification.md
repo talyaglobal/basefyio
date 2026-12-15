@@ -234,12 +234,26 @@ and **Verify now** runs the drill immediately for that project
 | `BACKUP_COUNT_MAX_TABLES` | `300` | Tables counted per archive (the rest are listed with `rows: null`) |
 | `BACKUP_COUNT_TIMEOUT_MS` | `20000` | Per-table count timeout at dump time; a slow table is recorded as unknown |
 
+The replay role is an ordinary login role; the API's admin login creates each
+throwaway database with that role as its owner. Create it once on the cluster
+and give its name and password to the API:
+
+```sql
+CREATE ROLE bf_restore_drill LOGIN PASSWORD '<a long random password>'
+  NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+```
+
+The drill refuses a role that is a superuser, has CREATEROLE, REPLICATION or
+BYPASSRLS, cannot log in, or is a member of `pg_execute_server_program`,
+`pg_read_server_files` or `pg_write_server_files`; it is then skipped.
+
 Routes (dashboard session or an API token with `backups:read` / `backups:write`):
 
 ```
 GET  /api/projects/:id/backups/health          off-site state, local encryption, latest verdict, history
 GET  /api/projects/:id/backups/verifications   history (?limit=)
 POST /api/projects/:id/backups/verify          start a drill now → 202 { verificationId }
+                                               (no replay role: 202 { verificationId, status: "SKIPPED", message })
 ```
 
 From a shell, `scripts/verify-restore.sh <archive.zip>` or

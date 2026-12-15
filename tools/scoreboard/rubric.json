@@ -1431,5 +1431,5 @@
    "reason": "RLS policies on storage.objects exist only for projects a root admin switched to Supabase compatibility; every other project has three preset rules"
   }
  },
- "floor": 79.8
+ "floor": 84.1
 }
