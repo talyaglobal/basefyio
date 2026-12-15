@@ -35,7 +35,7 @@ const CAPABILITIES: Capability[] = [
   {
     name: "Database",
     does: "Its own database and login role for each project, on a shared server. SQL editor, branches, row level security.",
-    worthKnowing: "Statement timeout 60 s on projects created since v5.4.6. One region: eu-central.",
+    worthKnowing: "Statement timeout 60 s on projects created since v5.4.6.",
     docs: "/docs/connect",
   }, // isolation.db.shared-default, limits.role-timeouts, hosting.single-region
   {

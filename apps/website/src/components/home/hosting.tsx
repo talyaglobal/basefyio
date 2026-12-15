@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { GITHUB_URL, REGION_LINE } from "@/components/site/nav";
+import { GITHUB_URL } from "@/components/site/nav";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
 import type { PublicStatus } from "@/lib/status-types";
 import { CodeBlock } from "@/ui/code-block";
@@ -78,7 +78,7 @@ export function Hosting({ status, npm }: HostingProps) {
   return (
     <Section id="operations" spacing="spacious" className="pt-20 md:pt-32" rule={false} aria-labelledby="hosting-title" data-home-section="hosting">
       <Container className="flex flex-col gap-12">
-        <SectionHeading id="hosting-title" title="Hosted in Germany, or on your own servers" />
+        <SectionHeading id="hosting-title" title="Hosted by us, or on your own servers" />
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Hosted */}
@@ -88,7 +88,6 @@ export function Hosting({ status, npm }: HostingProps) {
                 <Glyph name="status" size={20} className="text-brand-text" />
                 <h3 className="text-title-sm text-foreground">Hosted</h3>
               </div>
-              <p className="text-body text-muted-foreground">Region {REGION_LINE}.</p>
             </div>
             <div className="flex flex-1 flex-col gap-4 p-5 md:p-6">
               {status ? (

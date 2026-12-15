@@ -99,7 +99,7 @@ export function ProjectResourcesCard({ projectId, host, port }: ProjectResources
           <div>
             <dt className="text-muted-foreground">Region</dt>
             <dd className="mt-0.5 text-foreground">
-              {res.region.label} · {res.region.location}
+              Default
             </dd>
           </div>
           <div className="md:col-span-2">

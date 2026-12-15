@@ -5,8 +5,6 @@ import { getAppPortalUrl, getAppSignupUrl } from "@/lib/site-url";
 /** The address of the basefyio source repository. */
 export const GITHUB_URL = "https://github.com/talyaglobal/basefyio";
 
-/** The hosted region, as the platform names it (one region today). */
-export const REGION_LINE = "eu-central (Falkenstein, Germany)";
 
 /** Where people reach the team (privacy, Enterprise, support). */
 export const CONTACT_EMAIL = "support@talyasmart.com";

@@ -226,11 +226,11 @@ export const productDeck: Deck = {
       id: 'hosting',
       kind: 'two-column',
       kicker: 'Hosting and ownership',
-      title: 'Hosted in the EU, or on your own servers',
+      title: 'Hosted by us, or on your own servers',
       columns: [
         {
           title: 'Hosted',
-          bullets: ['EU region: Falkenstein, Germany', 'Data stays in the EU', 'Pay per plan, not per request'],
+          bullets: ['Run for you, nothing to operate', 'Pay per plan, not per request'],
         },
         {
           title: 'Self-hosted',

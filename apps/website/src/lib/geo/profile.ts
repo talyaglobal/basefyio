@@ -120,7 +120,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
     lang: "en",
     logo: "/logo.svg",
     summary:
-      "basefyio is a backend-as-a-service (BaaS) that gives every project its own SQL database and login role, an authentication realm, object storage and an auto-generated REST API, hosted in Germany or run on your own servers.",
+      "basefyio is a backend-as-a-service (BaaS) that gives every project its own SQL database and login role, an authentication realm, object storage and an auto-generated REST API, hosted by us or run on your own servers.",
     description:
       "basefyio is a developer backend platform. Each project is provisioned with its own SQL database and login role on a shared database server, an authentication realm, S3-compatible object storage, and an instant REST API. It ships a JavaScript/TypeScript SDK (basefyio-js) and a CLI (basefyio) for managing projects, running migrations, and generating types. It is multi-tenant, runs anywhere via Docker, and is suited to teams who want a ready-made backend on infrastructure they control.",
     offer: {
@@ -209,12 +209,12 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "What is basefyio?",
         answer:
-          "basefyio is a backend platform for developers. Each project gets its own SQL database and login role on a shared database server, its own sign-in realm, file storage, realtime and an auto-generated REST API, plus a JavaScript SDK and a CLI. Use the hosted service in Germany, or run it on your own servers.",
+          "basefyio is a backend platform for developers. Each project gets its own SQL database and login role on a shared database server, its own sign-in realm, file storage, realtime and an auto-generated REST API, plus a JavaScript SDK and a CLI. Use the hosted service, or run it on your own servers.",
       },
       {
-        question: "Where is basefyio hosted?",
+        question: "How can I run basefyio?",
         answer:
-          "The hosted service runs in one region, eu-central, in Falkenstein, Germany. You can also run basefyio on your own servers with Docker Compose, using the installer in the public repository.",
+          "Use the hosted service, which we run for you. You can also run basefyio on your own servers with Docker Compose, using the installer in the public repository.",
       },
       {
         question: "Is basefyio free?",

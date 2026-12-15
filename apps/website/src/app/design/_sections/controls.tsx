@@ -21,7 +21,7 @@ const VARIANTS: Array<{ variant: ButtonVariant; label: string; use: string }> = 
 ];
 
 const REGIONS = [
-  { value: "eu-central", label: "eu-central (Falkenstein, Germany)" },
+  { value: "default", label: "Default region" },
   { value: "other", label: "Other regions are not available", disabled: true },
 ];
 
@@ -98,7 +98,7 @@ export function ControlsSection() {
               <Field label="Database name" hint="Disabled: shown, not editable.">
                 {(p) => <Input {...p} disabled defaultValue="app" />}
               </Field>
-              <Field label="Region">{(p) => <Select {...p} options={REGIONS} defaultValue="eu-central" />}</Field>
+              <Field label="Region">{(p) => <Select {...p} options={REGIONS} defaultValue="default" />}</Field>
               <Field label="Description" hint="A textarea grows downwards only." className="sm:col-span-2">
                 {(p) => <Textarea {...p} rows={3} placeholder="What this project is for" />}
               </Field>

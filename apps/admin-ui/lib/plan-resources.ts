@@ -6,8 +6,8 @@ export const PRICING_DOCS_URL = `${process.env.NEXT_PUBLIC_DOCS_URL || 'https://
 /** Enterprise is arranged with our team, never bought in the dashboard. */
 export const ENTERPRISE_CONTACT_HREF = 'mailto:support@talyasmart.com?subject=basefyio%20Enterprise';
 
-/** The one region there is today, in the words customers read. */
-export const REGION_SUMMARY = 'EU (Germany) · Falkenstein';
+/** The one region there is today, shown by a neutral name until region choice exists. */
+export const REGION_SUMMARY = 'Default';
 
 /**
  * How storage is billed. Verified in the billing code: a plan is charged at its flat

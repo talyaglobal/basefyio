@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { padVersion } from "@/lib/version-format";
 import NextLink from "next/link";
-import { GITHUB_URL, REGION_LINE } from "@/components/site/nav";
+import { GITHUB_URL } from "@/components/site/nav";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
 import { formatPlanBytes, formatPlanCount, formatPlanPrice, type ChangelogEntry, type PublicPlan } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
@@ -191,7 +191,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
         <div className="mt-6 grid grid-cols-1 gap-8 md:mt-8 lg:grid-cols-12 lg:items-end lg:gap-10">
           <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead lg:col-span-6">
             With a REST API, sign-in, file storage, realtime, document stores and vector search on top. Use the hosted
-            service in Germany, or run the same code on your own servers.
+            service, or run the same code on your own servers.
           </p>
           <div className="flex flex-col gap-4 lg:col-span-6 lg:items-end">
             <div className="flex flex-wrap items-center gap-3 lg:justify-end">
@@ -203,11 +203,20 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               </Button>
               <CommandPill command="npm install basefyio-js" />
             </div>
-            <p className="text-body-sm text-muted-foreground lg:text-right">
-              {freePlan
-                ? `Free plan: ${formatPlanPrice(freePlan.priceMonthly)}, ${formatPlanCount(freePlan.maxProjects)} projects, ${formatPlanBytes(freePlan.maxDbSizeBytes)} database. No card needed.`
-                : "The Free plan needs no card."}
-            </p>
+            {freePlan ? (
+              <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-y border-border py-3 text-body text-foreground sm:items-center lg:justify-end">
+                <span className="font-semibold">Free plan</span>
+                <ul className="flex flex-col gap-y-1 font-medium sm:flex-row sm:flex-wrap sm:items-center sm:[&>li+li]:ml-4 sm:[&>li+li]:border-l sm:[&>li+li]:border-border sm:[&>li+li]:pl-4">
+                  <li>{formatPlanPrice(freePlan.priceMonthly)}</li>
+                  <li>
+                    {formatPlanCount(freePlan.maxProjects)} projects, {formatPlanBytes(freePlan.maxDbSizeBytes)} database
+                  </li>
+                  <li>No card needed</li>
+                </ul>
+              </div>
+            ) : (
+              <p className="border-y border-border py-3 text-body font-medium text-foreground lg:text-right">The Free plan needs no card.</p>
+            )}
           </div>
         </div>
       </Container>
@@ -242,7 +251,6 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
                 AGPL-3.0 server, MIT clients
               </a>
             </span>
-            <span>Region {REGION_LINE}</span>
           </div>
         </Stage>
       </Container>

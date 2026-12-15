@@ -27,7 +27,7 @@ The values below are the figures of the hosted service as of 2026-11-23. The Bil
 
 ## What a project gets
 
-- **Region and location** — EU (Germany), Falkenstein. It is the only region today; data stays in the EU.
+- **Region** — the hosted service runs in a single default region today.
 - **Compute** — every project runs on the platform's shared database server, together with other projects. It gets a share of the server's CPU and memory; no CPU or RAM is reserved for it, so there is no per-project RAM figure to quote. Dedicated sizes (Micro to XL, with a stated vCPU and RAM) are part of the Pro and Business plans' design but are **not available yet**; the New project dialog lists them as disabled. When they open, the Overview shows the size, vCPU and RAM of the container.
 - **Connection** — the host and port on the project's Overview and Connect pages. The host is a DNS name of the connection pooler (PgBouncer, port `6432` unless the operator changed it), not a fixed IP address: use the name, because the address behind it can change.
 - **Database and file storage against the limit** — the Overview card shows this project's size, the organization's total and the plan's limit. The word *Unlimited* appears only for a plan that has no cap.
