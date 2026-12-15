@@ -67,6 +67,8 @@ export class ReplicationConnection extends EventEmitter {
     const options = Object.entries(this.settings)
       .filter(([k, v]) => /^[a-z_]+$/.test(k) && /^[A-Za-z0-9_.]+$/.test(v))
       .map(([k, v]) => `-c ${k}=${v}`)
+      // Always pinned: the walsender session is the superuser inside a customer database (security tick 2026-12-16).
+      .concat('-c search_path=pg_catalog')
       .join(' ');
     const client = new Client({
       host: this.target.host,

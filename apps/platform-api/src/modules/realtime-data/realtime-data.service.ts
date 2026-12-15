@@ -407,9 +407,9 @@ export class RealtimeDataService {
       if (!this.subscribers.has(sub.id)) return;
       if (!this.subscriberWants(sub, entry.kind, entry.channel, entry.event)) continue;
       if (entry.kind === 'data_change') {
-        const { deliverTo, event } = await this.policy.filterByPolicy(sub.projectId, entry.event as DataChangeEvent, [sub]);
-        if (!deliverTo.includes(sub)) continue;
-        this.writeDirect(sub, 'data_change', event);
+        const result = await this.policy.filterByPolicy(sub.projectId, entry.event as DataChangeEvent, [sub]);
+        if (!result.deliverTo.includes(sub)) continue;
+        this.writeDirect(sub, 'data_change', eventForSubscriber(result, sub));
       } else {
         this.writeDirect(sub, entry.kind, entry.event);
       }
@@ -563,7 +563,13 @@ export class RealtimeDataService {
       .then(() => check)
       .then((result) => {
         if (!result) return;
-        this.writeAll(result.deliverTo, 'data_change', result.event);
+        if (result.checkedEvent && result.checked?.size) {
+          const checked = result.checked;
+          this.writeAll(result.deliverTo.filter((s) => !checked.has(s)), 'data_change', result.event);
+          this.writeAll(result.deliverTo.filter((s) => checked.has(s)), 'data_change', result.checkedEvent);
+        } else {
+          this.writeAll(result.deliverTo, 'data_change', result.event);
+        }
       })
       .catch((err) => this.logger.warn(`delivery failed: ${err?.message}`));
     this.writeTail.set(msg.projectId, next);
@@ -661,4 +667,12 @@ export class RealtimeDataService {
     this.walPublications?.requestReconcile(projectId);
     return { kind, entity, enabled };
   }
+}
+
+/** The event a subscriber receives: policy-checked subscribers may get a reduced copy (UPDATE `old` = key). */
+function eventForSubscriber<S>(
+  result: { event: DataChangeEvent; checkedEvent?: DataChangeEvent; checked?: Set<S> },
+  sub: S,
+): DataChangeEvent {
+  return result.checkedEvent && result.checked?.has(sub) ? result.checkedEvent : result.event;
 }

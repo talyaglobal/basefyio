@@ -182,6 +182,30 @@ describe('RealtimePolicyService.filterByPolicy', () => {
     expect(client.query.mock.calls.filter(([sql]) => sql === 'ROLLBACK')).toHaveLength(3);
   });
 
+  it('an UPDATE carrying the whole previous row gives policy-checked subscribers only its key (security tick 2026-12-16)', async () => {
+    const { svc } = build({
+      meta: { rls: true, pk: ['id'] },
+      visible: (claims, role, tuples) => (role === 'authenticated' && claims.includes('"u1"') ? tuples : []),
+    });
+    const ev = insert({ type: 'UPDATE', new: { id: 7, owner: 'u1', body: 'published' }, old: { id: 7, owner: 'u9', body: 'draft secret' } });
+    const u1 = sub('u1', 'authenticated', { sub: 'u1' });
+    const svcSub = sub('svc', 'service_role');
+    const r = await svc.filterByPolicy('p1', ev, [u1, sub('u2', 'authenticated', { sub: 'u2' }), svcSub]);
+    expect(ids(r.deliverTo)).toEqual(['svc', 'u1']);
+    expect(r.event.old).toEqual({ id: 7, owner: 'u9', body: 'draft secret' });
+    expect(r.checkedEvent?.old).toEqual({ id: 7 });
+    expect(r.checkedEvent?.new).toEqual(ev.new);
+    expect(r.checked?.has(u1)).toBe(true);
+    expect(r.checked?.has(svcSub)).toBe(false);
+  });
+
+  it('an UPDATE whose old is already the key is delivered as is', async () => {
+    const { svc } = build({ meta: { rls: true, pk: ['id'] }, visible: (_c, _r, t) => t });
+    const r = await svc.filterByPolicy('p1', insert({ type: 'UPDATE', old: { id: 7 } }), [sub('u1', 'authenticated', { sub: 'u1' })]);
+    expect(r.checkedEvent).toBeUndefined();
+    expect(r.event.old).toEqual({ id: 7 });
+  });
+
   it('by default (all mode) public-key subscribers are checked too', async () => {
     const { svc, client } = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] });
     expect(svc.getMode()).toBe('all');

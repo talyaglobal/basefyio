@@ -71,6 +71,27 @@ describe('RealtimeDataService', () => {
     expect(await build().svc.currentSource('p1')).toBeUndefined();
   });
 
+  it('policy-checked subscribers receive the reduced copy of an event, the others the full one', async () => {
+    const { svc, res, frames, deliver, flush, policy } = build();
+    const rChecked = res();
+    const rSvc = res();
+    const checkedId = svc.subscribe('p1', [], rChecked, { role: 'authenticated', jwtClaims: { sub: 'u1' } });
+    svc.subscribe('p1', [], rSvc, { role: 'service_role' });
+    const checkedSub = svc.getSubscriber(checkedId)!;
+    policy.filterByPolicy.mockImplementationOnce(async (_p: string, event: any, candidates: any[]) => ({
+      deliverTo: candidates,
+      event,
+      checkedEvent: { ...event, old: { id: 1 } },
+      checked: new Set([checkedSub]),
+    }));
+    deliver({ ...change(), event: { ...change().event, type: 'UPDATE', old: { id: 1, body: 'secret' } } } as any);
+    await flush();
+    await flush();
+    const last = (r: any) => JSON.parse(frames(r).at(-1).split('data: ')[1]);
+    expect(last(rChecked).old).toEqual({ id: 1 });
+    expect(last(rSvc).old).toEqual({ id: 1, body: 'secret' });
+  });
+
   it('defaults to the anon role', () => {
     const { svc, res } = build();
     const id = svc.subscribe('p1', ['table:orders'], res());

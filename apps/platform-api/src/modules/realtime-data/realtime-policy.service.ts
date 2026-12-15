@@ -163,7 +163,7 @@ export class RealtimePolicyService implements OnModuleDestroy {
     projectId: string,
     event: DataChangeEvent,
     candidates: S[],
-  ): Promise<{ deliverTo: S[]; event: DataChangeEvent }> {
+  ): Promise<{ deliverTo: S[]; event: DataChangeEvent; checkedEvent?: DataChangeEvent; checked?: Set<S> }> {
     if (this.mode === 'off' || candidates.length === 0) return { deliverTo: candidates, event };
 
     const passThrough: S[] = [];
@@ -225,13 +225,24 @@ export class RealtimePolicyService implements OnModuleDestroy {
     const groups = groupBy(checked);
 
     const deliverTo = [...passThrough];
+    const checkedVisible = new Set<S>();
     await Promise.all(
       [...groups.values()].map(async (members) => {
         const rep = members[0];
         const visible = await this.isVisible(projectId, schema, event.entity, meta.pk, pkValues, rep.role, rep.jwtClaims);
-        if (visible) deliverTo.push(...members);
+        if (visible) {
+          deliverTo.push(...members);
+          for (const m of members) checkedVisible.add(m);
+        }
       }),
     );
+    // The policy was judged on the NEW row only. An UPDATE from the database log of a table that keeps
+    // previous values (REPLICA IDENTITY FULL) carries the whole OLD row, which this subscriber may not have
+    // been allowed to read (a draft before it was published, a row before it changed owner). Policy-checked
+    // subscribers therefore get only the primary key in `old`; the service role keeps the whole row.
+    if (event.type === 'UPDATE' && checkedVisible.size > 0 && hasMoreThanKey(event.old, meta.pk)) {
+      return { deliverTo, event, checkedEvent: { ...event, old: pickPk(event.old, meta.pk) }, checked: checkedVisible };
+    }
     return { deliverTo, event };
   }
 
@@ -539,6 +550,11 @@ export class RealtimePolicyService implements OnModuleDestroy {
 
 function schemaFor(kind: RealtimeKind): string {
   return kind === 'collection' ? 'nosql' : 'public';
+}
+
+function hasMoreThanKey(row: Record<string, unknown> | null, pk: string[]): boolean {
+  if (!row) return false;
+  return Object.keys(row).some((c) => !pk.includes(c));
 }
 
 function pickPk(row: Record<string, unknown> | null, pk: string[]): Record<string, unknown> | null {
