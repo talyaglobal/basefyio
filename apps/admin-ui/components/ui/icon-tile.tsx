@@ -1,6 +1,7 @@
 // components/ui/icon-tile.tsx — a bare Lucide icon, no frame, and the status tile built on it
 // (icon square · small label · large value). Flat fills only: the tint is the tone's subtle token.
-import type { LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export type IconTone = 'brand' | 'gold' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
@@ -39,13 +40,14 @@ export function IconTile({
   );
 }
 
-/** Status tile: tinted icon square, a small label, a large value, an optional line under it. */
+/** Status tile: a small icon and label over a large value. With `href` the whole tile is a link to the place it summarises. */
 export function StatusTile({
-  icon,
+  icon: Icon,
   tone = 'brand',
   label,
   value,
   sub,
+  href,
   className,
   children,
   ...rest
@@ -55,18 +57,33 @@ export function StatusTile({
   label: string;
   value?: React.ReactNode;
   sub?: React.ReactNode;
+  href?: string;
   className?: string;
   children?: React.ReactNode;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>) {
-  return (
-    <div className={cn('flex min-w-0 items-start gap-3.5 rounded-md border bg-card p-4', className)} {...rest}>
-      <IconTile icon={icon} tone={tone} size="lg" />
-      <div className="min-w-0 flex-1">
-        <p className="text-caption text-muted-foreground">{label}</p>
-        {value !== undefined && <div className="mt-0.5 truncate text-title-sm text-foreground">{value}</div>}
-        {sub && <div className="mt-0.5 text-caption font-normal text-muted-foreground">{sub}</div>}
-        {children}
+  const body = (
+    <>
+      <div className="flex items-center gap-2 text-caption text-muted-foreground">
+        <IconTile icon={Icon} tone={tone} size="sm" />
+        <span className="truncate">{label}</span>
+        {href && <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />}
       </div>
+      {value !== undefined && <div className="mt-2 truncate text-title text-foreground">{value}</div>}
+      {sub && <div className="mt-1 text-caption font-normal text-muted-foreground">{sub}</div>}
+      {children}
+    </>
+  );
+  const shell = 'group block min-w-0 rounded-md border bg-card p-4 shadow-soft transition-shadow duration-fast';
+  if (href) {
+    return (
+      <Link href={href} prefetch={false} className={cn(shell, 'hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}>
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <div className={cn(shell, className)} {...rest}>
+      {body}
     </div>
   );
 }
