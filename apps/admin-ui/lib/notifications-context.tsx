@@ -8,7 +8,7 @@ import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
 
 export const BASEFYIO_NOTIFY_EVENT = 'basefyio-notify-event';
 
-type AppNotificationType = 'ai' | 'import' | 'feedback';
+type AppNotificationType = 'ai' | 'import' | 'feedback' | 'job_application';
 
 export type AppNotification = {
   id: string;
@@ -210,7 +210,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!currentUserId || !feedbackNotificationsEnabled) return;
     const unsubscribe = subscribebasefyioRealtime(`user:${currentUserId}`, (e) => {
-      if (['feedback', 'feedback_comment', 'project'].includes(e.entityType)) refresh();
+      if (['feedback', 'feedback_comment', 'project', 'job_application'].includes(e.entityType)) refresh();
     });
     return () => {
       unsubscribe?.();

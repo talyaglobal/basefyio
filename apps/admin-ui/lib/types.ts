@@ -385,6 +385,8 @@ export interface FeatureFlags {
   guided_tours: boolean;
   /** #161: the rebuilt AI assistant panel (streaming, markdown, server-first sessions). */
   ai_panel_v2: boolean;
+  /** Careers: whether job applications are accepted (root console switch). */
+  careers: boolean;
 }
 
 /** Root console view of the flags: what is on for everyone and who has it ahead of everyone. */
