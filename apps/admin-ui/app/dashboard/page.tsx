@@ -41,7 +41,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { format, startOfMonth, parseISO, isWithinInterval } from 'date-fns';
-import { BRAND_BAR, buildMonthlyData, buildStatusData, monthTrend } from '@/lib/overview-charts';
+import { BRAND_BAR, buildMonthlyData, buildStatusData, monthTrend, projectsCreatedIn } from '@/lib/overview-charts';
 import { PageHeader } from '@/components/ui/page-header';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { cn, projectStatusBadgeClass, projectStatusLabel } from '@/lib/utils';
@@ -247,6 +247,10 @@ export default function DashboardPage() {
     .slice(0, 5);
 
   const monthlyData = buildMonthlyData(projects, 6);
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const selectedBar = monthlyData.find((m) => m.key === selectedMonth) ?? null;
+  const createdInMonth = selectedBar ? projectsCreatedIn(projects, selectedBar.key) : [];
+  const toggleMonth = (key: string) => setSelectedMonth((cur) => (cur === key ? null : key));
   const totalThisMonth = monthlyData[monthlyData.length - 1].count;
   const totalLastMonth = monthlyData[monthlyData.length - 2].count;
   const ownerCount = members.filter((m) => m.role === 'OWNER').length;
@@ -484,9 +488,66 @@ export default function DashboardPage() {
                 itemStyle={{ color: 'hsl(var(--foreground))' }}
                 cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
               />
-              <Bar dataKey="count" name="Projects" fill={BRAND_BAR} radius={[4, 4, 0, 0]} maxBarSize={40} />
+              <Bar
+                dataKey="count"
+                name="Projects"
+                fill={BRAND_BAR}
+                radius={[4, 4, 0, 0]}
+                maxBarSize={40}
+                className="cursor-pointer"
+                onClick={(d: any) => d?.payload?.key && toggleMonth(d.payload.key)}
+              >
+                {monthlyData.map((m) => (
+                  <Cell key={m.key} fill={BRAND_BAR} fillOpacity={selectedMonth && selectedMonth !== m.key ? 0.35 : 1} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
+          {/* Keyboard and screen-reader route to the same list the bars open. */}
+          <div className="sr-only">
+            {monthlyData.map((m) => (
+              <Button key={m.key} variant="ghost" size="sm" aria-pressed={selectedMonth === m.key} onClick={() => toggleMonth(m.key)}>
+                {m.label}: {m.count} {m.count === 1 ? 'project' : 'projects'}
+              </Button>
+            ))}
+          </div>
+          {selectedBar && (
+            <div className="mt-4 border-t pt-4" aria-live="polite">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <p className="text-sm font-medium">
+                  Created in {selectedBar.label}
+                  <span className="ml-2 text-muted-foreground">{createdInMonth.length}</span>
+                </p>
+                <Button variant="ghost" size="sm" onClick={() => setSelectedMonth(null)}>
+                  Clear
+                </Button>
+              </div>
+              {createdInMonth.length === 0 ? (
+                <p className="py-2 text-sm text-muted-foreground">No projects were created in {selectedBar.label}.</p>
+              ) : (
+                <ul className="max-h-64 divide-y overflow-y-auto">
+                  {createdInMonth.map((p) => (
+                    <li key={p.id}>
+                      <Link
+                        prefetch={false}
+                        href={`/dashboard/projects/${p.id}`}
+                        className="flex items-center gap-3 rounded-sm px-2 py-2 transition-colors hover:bg-accent"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                          {format(parseISO(p.createdAt), 'MMM d, yyyy')}
+                        </span>
+                        <Badge variant="secondary" className={cn('shrink-0 text-xs', projectStatusBadgeClass(p.status))}>
+                          <StatusDot />
+                          {projectStatusLabel(p.status).toUpperCase()}
+                        </Badge>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Status Bar Chart */}

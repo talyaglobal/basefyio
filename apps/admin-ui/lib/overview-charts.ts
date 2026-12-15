@@ -24,8 +24,15 @@ export function buildMonthlyData(projects: ChartProject[], months = 6, now: Date
       const created = parseISO(p.createdAt);
       return isWithinInterval(created, { start, end });
     }).length;
-    return { month: format(d, 'MMM'), count };
+    return { month: format(d, 'MMM'), key: format(d, 'yyyy-MM'), label: format(d, 'MMMM yyyy'), count };
   });
+}
+
+/** The projects created in one calendar month (`key` is the `yyyy-MM` of a monthly bar), newest first. */
+export function projectsCreatedIn<T extends ChartProject>(projects: T[], key: string): T[] {
+  return projects
+    .filter((p) => format(parseISO(p.createdAt), 'yyyy-MM') === key)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export interface StatusBar {

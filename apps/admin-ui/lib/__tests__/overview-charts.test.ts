@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND_BAR, NEUTRAL_BAR, buildMonthlyData, buildStatusData, monthTrend } from '../overview-charts';
+import { BRAND_BAR, NEUTRAL_BAR, buildMonthlyData, buildStatusData, monthTrend, projectsCreatedIn } from '../overview-charts';
 
 const NOW = new Date(2026, 11, 15, 12); // 15 Dec 2026, local time
 
@@ -18,9 +18,9 @@ describe('buildMonthlyData', () => {
 
   it('returns zero months when there are no projects', () => {
     expect(buildMonthlyData([], 3, NOW)).toEqual([
-      { month: 'Oct', count: 0 },
-      { month: 'Nov', count: 0 },
-      { month: 'Dec', count: 0 },
+      { month: 'Oct', key: '2026-10', label: 'October 2026', count: 0 },
+      { month: 'Nov', key: '2026-11', label: 'November 2026', count: 0 },
+      { month: 'Dec', key: '2026-12', label: 'December 2026', count: 0 },
     ]);
   });
 });
@@ -50,5 +50,17 @@ describe('monthTrend', () => {
     expect(monthTrend(0, 2)).toBe('↓ less than last month');
     expect(monthTrend(2, 2)).toBe('Same as last month');
     expect(monthTrend(0, 0)).toBe('No projects last month');
+  });
+});
+
+describe('projectsCreatedIn', () => {
+  it('lists the projects of one month, newest first', () => {
+    const list = [
+      { id: 'a', status: 'ACTIVE', createdAt: '2026-10-03T10:00:00Z' },
+      { id: 'b', status: 'ACTIVE', createdAt: '2026-10-20T10:00:00Z' },
+      { id: 'c', status: 'ACTIVE', createdAt: '2026-11-02T10:00:00Z' },
+    ];
+    expect(projectsCreatedIn(list, '2026-10').map((p) => p.id)).toEqual(['b', 'a']);
+    expect(projectsCreatedIn(list, '2026-09')).toEqual([]);
   });
 });
