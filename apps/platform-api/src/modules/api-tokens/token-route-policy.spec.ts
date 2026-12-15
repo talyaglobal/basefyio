@@ -30,6 +30,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/storage/s3-keys.controller.ts': ['token', 'project S3 access keys are credentials (secrets:*), never storage:*'],
   'modules/edge-functions/edge-functions.controller.ts': ['token', 'Functions control plane (functions:*); closed by four gates, off by default'],
   'modules/edge-functions/functions-insights.controller.ts': ['token', 'Functions usage, egress allow-list (functions:write + secrets:write), sources, invocations and logs (functions:*)'],
+  'modules/edge-functions/function-schedules.controller.ts': ['token', 'Functions cron schedules (functions:*)'],
   'modules/edge-functions/function-secrets.controller.ts': ['token', 'function secrets are credentials (secrets:*); values are never returned'],
   'modules/projects/folders-tags.controller.ts': ['token', 'project folders and tags (settings:*)'],
   'modules/projects/backups/project-backups.controller.ts': ['token', 'backup health; operator reconcile is @JwtOnly'],

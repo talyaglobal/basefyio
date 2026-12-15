@@ -532,6 +532,9 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     headers.set(k, v);
   }
   headers.set("x-bf-invocation-id", id);
+  // Set only by the API (the gateway drops every inbound x-bf-* header): "cron" for a scheduled run.
+  const trigger = req.headers.get("x-bf-trigger");
+  if (trigger === "cron") headers.set("x-bf-trigger", "cron");
   const host = req.headers.get("x-bf-forwarded-host") ?? "localhost";
   const proto = req.headers.get("x-bf-forwarded-proto") === "http" ? "http" : "https";
   const target = `${proto}://${host}/${slug}${rest}${search}`;

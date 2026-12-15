@@ -20,6 +20,8 @@ import { FunctionLimitsService } from './function-limits';
 import { FUNCTION_RUNTIME, FunctionRuntime, NullFunctionRuntime } from './function-runtime';
 import { RouterFunctionRuntime } from './router-function-runtime';
 import { DeployGuard } from './deploy-guard';
+import { FunctionSchedulesController } from './function-schedules.controller';
+import { FunctionSchedulesService } from './function-schedules.service';
 
 /** The `router` driver when EDGE_RUNTIME_URL and EDGE_ROUTER_KEY are set; otherwise nothing runs. */
 export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
@@ -42,7 +44,7 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
 @Module({
   imports: [PrismaModule, FeaturesModule, StorageModule, CustomDomainsModule],
   // FunctionsInsightsController before EdgeFunctionsController: its fixed paths win over `:slug`.
-  controllers: [FunctionsInsightsController, EdgeFunctionsController, FunctionSecretsController, FunctionsGatewayController, FunctionsIngestController],
+  controllers: [FunctionsInsightsController, FunctionSchedulesController, EdgeFunctionsController, FunctionSecretsController, FunctionsGatewayController, FunctionsIngestController],
   providers: [
     EdgeFunctionsGatesService,
     EdgeFunctionsService,
@@ -53,6 +55,7 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
     FunctionInvocationsService,
     FunctionUsageService,
     FunctionLimitsService,
+    FunctionSchedulesService,
     DeployGuard,
     { provide: FUNCTION_RUNTIME, useFactory: functionRuntimeFactory, inject: [ConfigService] },
   ],

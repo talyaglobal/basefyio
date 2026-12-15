@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   ConflictException,
   HttpException,
   Inject,
@@ -31,6 +32,7 @@ import {
 import { ArchiveError, validateFunctionArchive } from './function-archive';
 import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
 import { DeployGuard } from './deploy-guard';
+import { FunctionLimitsService } from './function-limits';
 
 export interface EdgeFunctionView {
   id: string;
@@ -134,6 +136,7 @@ export class EdgeFunctionsService {
     private readonly storage: StorageService,
     @Inject(FUNCTION_RUNTIME) private readonly runtime: FunctionRuntime,
     @Optional() private readonly deployGuard: DeployGuard = new DeployGuard(),
+    @Optional() private readonly limits?: FunctionLimitsService,
   ) {}
 
   /** One deploy per project at a time and an hourly budget (R11.3); the caller releases the slot. */
@@ -240,6 +243,14 @@ export class EdgeFunctionsService {
     const count = await this.prisma.edgeFunction.count({ where: { projectId, deletedAt: null } });
     if (count >= MAX_FUNCTIONS_PER_PROJECT) {
       throw new BadRequestException(`A project can have at most ${MAX_FUNCTIONS_PER_PROJECT} functions.`);
+    }
+    const planMax = this.limits ? (await this.limits.forProject(projectId)).functions : MAX_FUNCTIONS_PER_PROJECT;
+    if (count >= planMax) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'FUNCTIONS_PLAN_LIMIT',
+        message: `This plan allows ${planMax} functions per project. Delete one or upgrade the plan.`,
+      });
     }
     const name = validateName(input.name, slug);
     const authMode = validateAuthMode(input.authMode, 'key');

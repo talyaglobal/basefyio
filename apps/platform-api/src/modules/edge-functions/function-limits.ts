@@ -21,15 +21,17 @@ export interface FunctionLimits {
   invocationsMonth: number;
   /** Request and response body cap. */
   maxBodyBytes: number;
+  /** Shortest interval between two runs of one cron schedule, in minutes. */
+  scheduleMinMinutes: number;
 }
 
 const MB = 1024 * 1024;
 
 export const PLAN_FUNCTION_LIMITS: Record<string, FunctionLimits> = {
-  free: { wallClockMs: 10_000, cpuMs: 1_000, memoryMb: 128, concurrency: 2, functions: 3, invocationsMonth: 100_000, maxBodyBytes: 10 * MB },
-  pro: { wallClockMs: 60_000, cpuMs: 2_000, memoryMb: 256, concurrency: 10, functions: 25, invocationsMonth: 2_000_000, maxBodyBytes: 10 * MB },
-  business: { wallClockMs: 150_000, cpuMs: 2_000, memoryMb: 256, concurrency: 30, functions: 100, invocationsMonth: 10_000_000, maxBodyBytes: 10 * MB },
-  enterprise: { wallClockMs: 150_000, cpuMs: 2_000, memoryMb: 256, concurrency: 30, functions: 100, invocationsMonth: 50_000_000, maxBodyBytes: 10 * MB },
+  free: { wallClockMs: 10_000, cpuMs: 1_000, memoryMb: 128, concurrency: 2, functions: 3, invocationsMonth: 100_000, maxBodyBytes: 10 * MB, scheduleMinMinutes: 5 },
+  pro: { wallClockMs: 60_000, cpuMs: 2_000, memoryMb: 256, concurrency: 10, functions: 25, invocationsMonth: 2_000_000, maxBodyBytes: 10 * MB, scheduleMinMinutes: 1 },
+  business: { wallClockMs: 150_000, cpuMs: 2_000, memoryMb: 256, concurrency: 30, functions: 100, invocationsMonth: 10_000_000, maxBodyBytes: 10 * MB, scheduleMinMinutes: 1 },
+  enterprise: { wallClockMs: 150_000, cpuMs: 2_000, memoryMb: 256, concurrency: 30, functions: 100, invocationsMonth: 50_000_000, maxBodyBytes: 10 * MB, scheduleMinMinutes: 1 },
 };
 PLAN_FUNCTION_LIMITS.legacy = PLAN_FUNCTION_LIMITS.pro;
 
@@ -42,6 +44,7 @@ export const SERVER_FUNCTION_CAPS: FunctionLimits = {
   functions: 100,
   invocationsMonth: 1_000_000_000,
   maxBodyBytes: 10 * MB,
+  scheduleMinMinutes: 60,
 };
 
 export function limitsForPlan(planName: string | null | undefined, features?: Record<string, unknown> | null): FunctionLimits {

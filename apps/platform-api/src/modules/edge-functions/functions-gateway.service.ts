@@ -181,11 +181,12 @@ export class FunctionsGatewayService {
     httpStatus: number,
     status: InvocationStatus,
     error: string | null,
+    trigger: 'http' | 'cron' = 'http',
   ) {
     const durationMs = Date.now() - started;
     void this.usage?.recordCompute(ctx.projectId, durationMs).catch(() => undefined);
     void this.invocations
-      ?.record({ id, projectId: ctx.projectId, functionId: ctx.functionId, slug: ctx.slug, versionId: ctx.versionId, status, httpStatus, durationMs, trigger: 'http', startedAt: new Date(started), error })
+      ?.record({ id, projectId: ctx.projectId, functionId: ctx.functionId, slug: ctx.slug, versionId: ctx.versionId, status, httpStatus, durationMs, trigger, startedAt: new Date(started), error })
       .catch(() => undefined);
   }
 
@@ -329,27 +330,22 @@ export class FunctionsGatewayService {
     });
     const wall = setTimeout(() => abort.abort(), a.limits.wallClockMs + 5_000);
     try {
-      const call = () =>
-        this.runtime.invoke!({
-          projectId: a.projectId,
-          slug: a.fn.slug,
-          subpath: a.subpath,
-          search: cleanSearch,
-          method: req.method,
-          headers: this.forwardHeaders(req, a.sharedOrigin, a.invocationId, versionId, envDigest),
-          body: a.body,
-          wallClockMs: a.limits.wallClockMs,
-          signal: abort.signal,
-        });
       let up: Response;
       try {
-        up = await call();
-        if (up.status === 409 && up.headers.get('x-bf-relay-error') === 'true') {
-          const j = (await up.json().catch(() => null)) as { code?: string } | null;
-          if (j?.code !== 'need_bundle') throw new RelayError(502, 'function_crashed', 'The runtime refused the call.');
-          await this.load(a.projectId, a.fn, versionId, envDigest, project, secrets, allow, a.limits);
-          up = await call();
-        }
+        up = await this.callWithLoad(
+          {
+            projectId: a.projectId,
+            slug: a.fn.slug,
+            subpath: a.subpath,
+            search: cleanSearch,
+            method: req.method,
+            headers: this.forwardHeaders(req, a.sharedOrigin, a.invocationId, versionId, envDigest),
+            body: a.body,
+            wallClockMs: a.limits.wallClockMs,
+            signal: abort.signal,
+          },
+          () => this.load(a.projectId, a.fn, versionId, envDigest, project, secrets, allow, a.limits),
+        );
       } catch (err) {
         if (err instanceof RelayError) throw err;
         if (abort.signal.aborted && !res.writableEnded && !(res.destroyed ?? false)) {
@@ -358,6 +354,97 @@ export class FunctionsGatewayService {
         throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable; try again shortly.');
       }
       await this.writeResponse(res, up, a.sharedOrigin);
+    } finally {
+      clearTimeout(wall);
+    }
+  }
+
+  /** One call to the runtime; a runtime that does not hold the version answers need_bundle, then load and retry once. */
+  private async callWithLoad(r: Parameters<NonNullable<FunctionRuntime['invoke']>>[0], load: () => Promise<void>): Promise<Response> {
+    let up = await this.runtime.invoke!(r);
+    if (up.status === 409 && up.headers.get('x-bf-relay-error') === 'true') {
+      const j = (await up.json().catch(() => null)) as { code?: string } | null;
+      if (j?.code !== 'need_bundle') throw new RelayError(502, 'function_crashed', 'The runtime refused the call.');
+      await load();
+      up = await this.runtime.invoke!(r);
+    }
+    return up;
+  }
+
+  /**
+   * A cron run (Stage 4): POST with the schedule's payload, `x-bf-trigger: cron`, as the service role. Never wakes a
+   * paused project, never retries. Returns the outcome for the schedule row; records the invocation like any call.
+   */
+  async invokeScheduled(projectId: string, functionId: string, payload: unknown): Promise<{ status: InvocationStatus | 'skipped'; httpStatus: number | null; error?: string }> {
+    if (await this.gates.platformOpen()) return { status: 'skipped', httpStatus: null, error: 'Functions are switched off on this server.' };
+    const live = await this.prisma.project.findFirst({ where: { id: projectId }, select: { status: true } });
+    if (!live || live.status !== 'ACTIVE') return { status: 'skipped', httpStatus: null, error: 'The project is not active.' };
+    if (!(await this.gates.projectSwitchOn(projectId))) return { status: 'skipped', httpStatus: null, error: 'Functions are not enabled for this project.' };
+    try {
+      await this.gates.assertProjectOpen(projectId);
+    } catch {
+      return { status: 'skipped', httpStatus: null, error: "Functions are not included in this team's plan." };
+    }
+    const fn = (await this.prisma.edgeFunction.findFirst({
+      where: { id: functionId, projectId, deletedAt: null },
+      select: { id: true, slug: true, authMode: true, enabled: true, activeVersionId: true },
+    })) as FunctionRow | null;
+    if (!fn || !fn.enabled || !fn.activeVersionId) return { status: 'skipped', httpStatus: null, error: 'The function is disabled or has no active version.' };
+
+    const started = Date.now();
+    const invocationId = randomUUID();
+    const ctx = { projectId, functionId: fn.id, slug: fn.slug, versionId: fn.activeVersionId };
+    const limits = await this.limits.forProject(projectId);
+    if (this.usage && !(await this.usage.admit(projectId, limits))) {
+      this.finish(ctx, invocationId, started, 429, 'rejected', 'Monthly call quota reached.', 'cron');
+      return { status: 'rejected', httpStatus: 429, error: 'Monthly call quota reached.' };
+    }
+    const abort = new AbortController();
+    const wall = setTimeout(() => abort.abort(), limits.wallClockMs + 5_000);
+    try {
+      if (!this.runtime.invoke || !this.runtime.load || !this.runtime.available()) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable.');
+      const versionId = fn.activeVersionId;
+      const { project, secrets } = await this.projectState(projectId);
+      const allow = egressAllowList(project.modules);
+      const envDigest = this.envDigest(versionId, project, secrets, allow, limits);
+      const body = Buffer.from(JSON.stringify(payload ?? null));
+      const key = project.serviceKey ?? '';
+      const up = await this.callWithLoad(
+        {
+          projectId,
+          slug: fn.slug,
+          subpath: '',
+          search: '',
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            apikey: key,
+            authorization: `Bearer ${key}`,
+            'x-bf-trigger': 'cron',
+            'x-bf-forwarded-host': 'localhost',
+            'x-bf-forwarded-proto': 'https',
+            'x-bf-invocation-id': invocationId,
+            'x-bf-version-id': versionId,
+            'x-bf-env-digest': envDigest,
+          },
+          body: body.length > limits.maxBodyBytes ? null : body,
+          wallClockMs: limits.wallClockMs,
+          signal: abort.signal,
+        },
+        () => this.load(projectId, fn, versionId, envDigest, project, secrets, allow, limits),
+      );
+      const relayed = up.headers.get('x-bf-relay-error') === 'true';
+      let code: string | undefined;
+      if (relayed) code = ((await up.json().catch(() => null)) as { code?: string } | null)?.code;
+      else await up.body?.cancel().catch(() => undefined);
+      const status: InvocationStatus = code === 'function_timeout' ? 'timeout' : code === 'function_crashed' ? 'crashed' : up.status >= 400 ? 'error' : 'ok';
+      const error = relayed ? `Runtime answered ${code ?? up.status}` : null;
+      this.finish(ctx, invocationId, started, up.status, status, error, 'cron');
+      return { status, httpStatus: up.status, ...(error ? { error } : {}) };
+    } catch (err) {
+      const relay = err instanceof RelayError ? err : abort.signal.aborted ? new RelayError(504, 'function_timeout', 'The function did not answer within its wall-clock limit.') : this.toRelay(err);
+      this.finish(ctx, invocationId, started, relay.status, this.statusOf(relay), relay.message, 'cron');
+      return { status: this.statusOf(relay), httpStatus: relay.status, error: relay.message };
     } finally {
       clearTimeout(wall);
     }

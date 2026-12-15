@@ -278,90 +278,90 @@ model TeamInvite {
 }
 
 model Project {
-  id                String              @id @default(uuid())
-  name              String
-  slug              String              @unique
-  description       String?
-  dbName            String              @map("db_name")
-  dbHost            String              @default("localhost") @map("db_host")
-  dbPort            Int                 @default(5432) @map("db_port")
-  dbUser            String              @map("db_user")
-  dbPassword        String              @map("db_password")
-  keycloakRealm     String              @map("keycloak_realm")
-  anonKey           String              @map("anon_key")
-  serviceKey        String              @map("service_key")
+  id                   String              @id @default(uuid())
+  name                 String
+  slug                 String              @unique
+  description          String?
+  dbName               String              @map("db_name")
+  dbHost               String              @default("localhost") @map("db_host")
+  dbPort               Int                 @default(5432) @map("db_port")
+  dbUser               String              @map("db_user")
+  dbPassword           String              @map("db_password")
+  keycloakRealm        String              @map("keycloak_realm")
+  anonKey              String              @map("anon_key")
+  serviceKey           String              @map("service_key")
   /// When the service_role key last authenticated a request (updated at most every 5 min).
   /// The dashboard reveals the key only while this is null: once an application uses it, the
   /// UI keeps it hidden and offers rotation or a new secret key instead.
-  serviceKeyLastUsedAt DateTime?        @map("service_key_last_used_at")
-  teamId            String              @map("team_id")
-  createdBy         String?             @map("created_by")
-  importSource      String              @default("MANUAL") @map("import_source")
+  serviceKeyLastUsedAt DateTime?           @map("service_key_last_used_at")
+  teamId               String              @map("team_id")
+  createdBy            String?             @map("created_by")
+  importSource         String              @default("MANUAL") @map("import_source")
   /// Developer's choice in the New Project wizard. NOSQL projects use the
   /// Data Engine document store for app data; a PostgreSQL database is still
   /// provisioned for auth/system features either way.
-  databaseType      ProjectDatabaseType @default(RELATIONAL) @map("database_type")
+  databaseType         ProjectDatabaseType @default(RELATIONAL) @map("database_type")
   /// Last successful Supabase import summary (tables, auth, storage, warnings).
-  supabaseImportLog Json?               @map("supabase_import_log")
-  status            ProjectStatus       @default(ACTIVE)
-  createdAt         DateTime            @default(now()) @map("created_at")
-  updatedAt         DateTime            @updatedAt @map("updated_at")
+  supabaseImportLog    Json?               @map("supabase_import_log")
+  status               ProjectStatus       @default(ACTIVE)
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
   /// When the project was moved to trash; used for 24h retention (not `updatedAt`).
-  deletedAt         DateTime?           @map("deleted_at")
+  deletedAt            DateTime?           @map("deleted_at")
   /// When the project was deactivated; used for 14-day auto-purge. A deactivated
   /// project is closed to use and does NOT count against the plan's project quota.
-  deactivatedAt     DateTime?           @map("deactivated_at")
+  deactivatedAt        DateTime?           @map("deactivated_at")
   /// When the idle sweep put this project to sleep. A sleeping project keeps
   /// its database, its storage and its plan slot; it simply stops answering
   /// until someone wakes it from the dashboard. Null = never slept, or awake.
-  pausedAt          DateTime?           @map("paused_at")
+  pausedAt             DateTime?           @map("paused_at")
   /// When the owner was last told the project was about to sleep. Cleared the
   /// moment the project is used again, so a project that goes quiet a second
   /// time is warned a second time.
-  idleWarningSentAt DateTime?           @map("idle_warning_sent_at")
+  idleWarningSentAt    DateTime?           @map("idle_warning_sent_at")
   /// When RLS roles (anon / authenticated / service_role) and auth.* helpers
   /// were installed into the project DB. Null = not yet bootstrapped.
-  rlsBootstrappedAt DateTime?           @map("rls_bootstrapped_at")
+  rlsBootstrappedAt    DateTime?           @map("rls_bootstrapped_at")
   /// How the Supabase-compatible storage facade (`/api/storage/v1`) authorises
   /// object access: `presets` applies the StoragePolicy access rules; `rls`
   /// evaluates the project's own policies on `storage.objects` under the
   /// caller's role. Imports from Supabase that copied storage policies are
   /// set to `rls`.
-  storageAuthz      String              @default("presets") @map("storage_authz")
+  storageAuthz         String              @default("presets") @map("storage_authz")
   /// Whether the Supabase-compatible surfaces serve this project: `/api/auth/v1`,
   /// `/api/storage/v1`, the storage catalog kept in its database, and the GoTrue claim
   /// mappers. Off by default; a ROOT turns it on per project
   /// (`PATCH /api/admin/console/projects/:id/supabase-compat`).
-  supabaseCompat    Boolean             @default(false) @map("supabase_compat")
+  supabaseCompat       Boolean             @default(false) @map("supabase_compat")
   /// #328: keep a read-only copy of the project's end users (its Keycloak realm) in
   /// `auth.users` in the project database, so foreign keys, triggers and policies written
   /// against Supabase's table work. Off by default; the project turns it on
   /// (`PUT /api/projects/:id/auth/users-table`).
-  authUsersSync      Boolean            @default(false) @map("auth_users_sync")
+  authUsersSync        Boolean             @default(false) @map("auth_users_sync")
   /// When the last full copy (backfill or hourly reconcile) of the realm's users finished.
-  authUsersSyncedAt  DateTime?          @map("auth_users_synced_at")
+  authUsersSyncedAt    DateTime?           @map("auth_users_synced_at")
   /// Where the project's data lives. `eu-central` (Germany) is the only region today.
-  region             String             @default("eu-central") @map("region")
+  region               String              @default("eu-central") @map("region")
   /// Compute size chosen at creation: `shared` (the shared PostgreSQL server) or a
   /// dedicated tier (`micro` … `xl`, sized from the billing tier table).
-  computeTier        String             @default("shared") @map("compute_tier")
+  computeTier          String              @default("shared") @map("compute_tier")
   /// Data access (create dialog, Settings → Data access). `false` makes the REST
   /// data API answer 403; the dashboard, the SQL editor, auth and storage keep working.
-  dataApiEnabled     Boolean            @default(true) @map("data_api_enabled")
+  dataApiEnabled       Boolean             @default(true) @map("data_api_enabled")
   /// Whether default privileges grant new `public` tables to `anon` / `authenticated`.
   /// `service_role` is always granted.
-  autoGrantNewTables Boolean            @default(true) @map("auto_grant_new_tables")
+  autoGrantNewTables   Boolean             @default(true) @map("auto_grant_new_tables")
   /// Whether an event trigger enables row-level security on every new `public` table.
-  rlsOnNewTables     Boolean            @default(false) @map("rls_on_new_tables")
+  rlsOnNewTables       Boolean             @default(false) @map("rls_on_new_tables")
   /// Extra schemas the REST data API serves besides `public` (#264), chosen per request
   /// with `Accept-Profile` / `Content-Profile`. Empty = `public` only, as before the setting
   /// existed. Grants nothing: the API roles still need USAGE and table privileges.
-  restExposedSchemas String[]           @default([]) @map("rest_exposed_schemas")
+  restExposedSchemas   String[]            @default([]) @map("rest_exposed_schemas")
   /// Prefix for named extra database roles (`<prefix>_<name>`), chosen once per project. Lower
   /// case only (validated by the API), so the unique index is case-insensitive in practice.
   /// Immutable once a role uses it. Null = roles keep generated `kb_xr_` / `kb_xg_` names.
-  rolePrefix         String?            @unique @map("role_prefix") @db.VarChar(20)
-  secretKeys        ProjectSecretKey[]
+  rolePrefix           String?             @unique @map("role_prefix") @db.VarChar(20)
+  secretKeys           ProjectSecretKey[]
 
   // Folder
   folderId String? @map("folder_id")
@@ -384,26 +384,26 @@ model Project {
 
   // Tenant Embedding / pgvector
   /// Whether pgvector extension + embedding tables have been provisioned in this project's DB.
-  pgvectorEnabled   Boolean   @default(false) @map("pgvector_enabled")
+  pgvectorEnabled       Boolean   @default(false) @map("pgvector_enabled")
   /// When pgvector was enabled on this project's DB. Null = never.
-  pgvectorEnabledAt DateTime? @map("pgvector_enabled_at")
+  pgvectorEnabledAt     DateTime? @map("pgvector_enabled_at")
   /// Per-project OpenAI API key for embeddings. Falls back to platform-level key if null.
-  embeddingApiKey   String?   @map("embedding_api_key")
+  embeddingApiKey       String?   @map("embedding_api_key")
   /// Embedding provider override for this project (openai | ollama | cohere | openrouter | google | voyage | mistral). Null = platform EMBEDDING_PROVIDER.
-  embeddingProvider     String? @map("embedding_provider") @db.VarChar(32)
+  embeddingProvider     String?   @map("embedding_provider") @db.VarChar(32)
   /// Model id at the provider. Null = the provider's default model.
-  embeddingModel        String? @map("embedding_model") @db.VarChar(120)
+  embeddingModel        String?   @map("embedding_model") @db.VarChar(120)
   /// Custom endpoint (OpenAI-compatible gateway or a project-owned Ollama). Null = provider default.
-  embeddingBaseUrl      String? @map("embedding_base_url")
+  embeddingBaseUrl      String?   @map("embedding_base_url")
   /// Last in-place re-embed job: { status, done, total, model, startedAt, updatedAt, finishedAt, error }.
-  embeddingReembedState Json?   @map("embedding_reembed_state")
+  embeddingReembedState Json?     @map("embedding_reembed_state")
 
   /// Optional module feature flags. Key = module name (e.g. "provisioning"), value = boolean.
   /// Absent key or empty object defaults to enabled. Set key to false to disable the module.
   modules Json @default("{}") @map("modules")
 
-  team                Team                    @relation(fields: [teamId], references: [id])
-  folder              ProjectFolder?          @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  team                Team                       @relation(fields: [teamId], references: [id])
+  folder              ProjectFolder?             @relation(fields: [folderId], references: [id], onDelete: SetNull)
   tags                ProjectTagAssignment[]
   sqlAuditLogs        SqlAuditLog[]
   sqlSavedQueries     SqlSavedQuery[]
@@ -422,43 +422,43 @@ model Project {
   engineEndpoints     ProjectEngineEndpoint[]
   provisioningProject ProvisioningProject?
   /// Frozen MinIO prefix seed. Slug may change on rename; this never does.
-  storagePrefix       String?                 @map("storage_prefix")
+  storagePrefix       String?                    @map("storage_prefix")
   /// Max rows the Data grid loads per table. Default 1000; higher tiers (pro 10k,
   /// business 100k) can raise it. Plan-gated when changed.
-  maxRowsPerTable     Int                     @default(1000) @map("max_rows_per_table")
+  maxRowsPerTable     Int                        @default(1000) @map("max_rows_per_table")
   /// SELECT-only companion login role (<dbUser>_readonly) for reporting and BI
   /// tools. Null = not provisioned (existing projects until the team creates it).
-  dbReadonlyUser      String?                 @map("db_readonly_user")
+  dbReadonlyUser      String?                    @map("db_readonly_user")
   /// Encrypted at rest through the same Prisma middleware as dbPassword.
-  dbReadonlyPassword  String?                 @map("db_readonly_password")
+  dbReadonlyPassword  String?                    @map("db_readonly_password")
   /// Pooler cap (pool_size / max_db_connections) for this database. Null =
   /// inherit the plan's value, then the platform default.
-  maxDbConnections    Int?                    @map("max_db_connections")
+  maxDbConnections    Int?                       @map("max_db_connections")
   /// Set by operations for a project whose app still connects to the pooler without TLS;
   /// the dashboard shows a notice while it is set. Cleared by DbTlsNoticeService once a
   /// TLS client of the project's dbUser is seen on the pooler.
-  dbTlsNoticeAt       DateTime?               @map("db_tls_notice_at") @db.Timestamptz(6)
+  dbTlsNoticeAt       DateTime?                  @map("db_tls_notice_at") @db.Timestamptz(6)
   /// Async create (#287): steps and timestamps of the setup while PROVISIONING, kept after.
-  provisioningState   Json?                   @map("provisioning_state")
+  provisioningState   Json?                      @map("provisioning_state")
   /// Why the setup failed (status FAILED); customer-facing, never a credential.
-  provisioningError   String?                 @map("provisioning_error")
+  provisioningError   String?                    @map("provisioning_error")
 
-  realtimeBindings RealtimeBinding[]
-  usage            ProjectUsage?
-  userMfa          ProjectUserMfa[]
+  realtimeBindings       RealtimeBinding[]
+  usage                  ProjectUsage?
+  userMfa                ProjectUserMfa[]
   importedPasswordHashes ImportedPasswordHash[]
-  extraRoles       ProjectExtraRole[]
+  extraRoles             ProjectExtraRole[]
 
   // Preview branches
   /// The project this one was branched from. Null = ordinary project.
-  parentProjectId  String?   @map("parent_project_id")
+  parentProjectId  String? @map("parent_project_id")
   /// Short branch label, unique per parent (e.g. "pr-42").
-  branchName       String?   @map("branch_name")
+  branchName       String? @map("branch_name")
   /// 'schema' | 'full' — what was copied from the parent.
-  branchDataMode   String?   @map("branch_data_mode")
+  branchDataMode   String? @map("branch_data_mode")
   /// 'pending' | 'ready' | 'failed' while the parent's dump is being restored.
-  branchSyncStatus String?   @map("branch_sync_status")
-  branchSyncError  String?   @map("branch_sync_error")
+  branchSyncStatus String? @map("branch_sync_status")
+  branchSyncError  String? @map("branch_sync_error")
 
   parent   Project?  @relation("ProjectBranches", fields: [parentProjectId], references: [id], onDelete: SetNull)
   branches Project[] @relation("ProjectBranches")
@@ -687,87 +687,87 @@ model ProjectCustomDomain {
 }
 
 model ProjectAuthConfig {
-  id                    String  @id @default(uuid())
-  projectId             String  @unique @map("project_id")
-  allowSignup           Boolean @default(true) @map("allow_signup")
-  requireEmailVerify    Boolean @default(true) @map("require_email_verify")
-  minPasswordLength     Int     @default(6) @map("min_password_length")
-  tokenExpirySeconds    Int     @default(1800) @map("token_expiry_seconds")
-  emailProvider         String? @map("email_provider")
-  smtpHost              String? @map("smtp_host")
-  smtpPort              Int?    @map("smtp_port")
-  smtpUser              String? @map("smtp_user")
-  smtpPass              String? @map("smtp_pass")
-  senderEmail           String? @map("sender_email")
-  senderName            String? @map("sender_name")
-  resendApiKey          String? @map("resend_api_key")
-  tsmartsendApiKey      String? @map("tsmartsend_api_key")
-  sendgridApiKey        String? @map("sendgrid_api_key")
-  sesAccessKey          String? @map("ses_access_key")
-  sesSecretKey          String? @map("ses_secret_key")
-  sesRegion             String? @map("ses_region")
-  verifyEmailSubject    String? @map("verify_email_subject")
-  verifyEmailBody       String? @map("verify_email_body") @db.Text
-  resetPasswordSubject  String? @map("reset_password_subject")
-  resetPasswordBody     String? @map("reset_password_body") @db.Text
-  welcomeSubject        String? @map("welcome_subject")
-  welcomeBody           String? @map("welcome_body") @db.Text
-  inviteUserSubject     String? @map("invite_user_subject")
-  inviteUserBody        String? @map("invite_user_body") @db.Text
-  magicLinkSubject      String? @map("magic_link_subject")
-  magicLinkBody         String? @map("magic_link_body") @db.Text
-  changeEmailSubject    String? @map("change_email_subject")
-  changeEmailBody       String? @map("change_email_body") @db.Text
-  reauthSubject         String? @map("reauth_subject")
-  reauthBody            String? @map("reauth_body") @db.Text
+  id                    String   @id @default(uuid())
+  projectId             String   @unique @map("project_id")
+  allowSignup           Boolean  @default(true) @map("allow_signup")
+  requireEmailVerify    Boolean  @default(true) @map("require_email_verify")
+  minPasswordLength     Int      @default(6) @map("min_password_length")
+  tokenExpirySeconds    Int      @default(1800) @map("token_expiry_seconds")
+  emailProvider         String?  @map("email_provider")
+  smtpHost              String?  @map("smtp_host")
+  smtpPort              Int?     @map("smtp_port")
+  smtpUser              String?  @map("smtp_user")
+  smtpPass              String?  @map("smtp_pass")
+  senderEmail           String?  @map("sender_email")
+  senderName            String?  @map("sender_name")
+  resendApiKey          String?  @map("resend_api_key")
+  tsmartsendApiKey      String?  @map("tsmartsend_api_key")
+  sendgridApiKey        String?  @map("sendgrid_api_key")
+  sesAccessKey          String?  @map("ses_access_key")
+  sesSecretKey          String?  @map("ses_secret_key")
+  sesRegion             String?  @map("ses_region")
+  verifyEmailSubject    String?  @map("verify_email_subject")
+  verifyEmailBody       String?  @map("verify_email_body") @db.Text
+  resetPasswordSubject  String?  @map("reset_password_subject")
+  resetPasswordBody     String?  @map("reset_password_body") @db.Text
+  welcomeSubject        String?  @map("welcome_subject")
+  welcomeBody           String?  @map("welcome_body") @db.Text
+  inviteUserSubject     String?  @map("invite_user_subject")
+  inviteUserBody        String?  @map("invite_user_body") @db.Text
+  magicLinkSubject      String?  @map("magic_link_subject")
+  magicLinkBody         String?  @map("magic_link_body") @db.Text
+  changeEmailSubject    String?  @map("change_email_subject")
+  changeEmailBody       String?  @map("change_email_body") @db.Text
+  reauthSubject         String?  @map("reauth_subject")
+  reauthBody            String?  @map("reauth_body") @db.Text
   /// Absolute URLs this project's app may be sent back to after a social
   /// sign-in. The OAuth state is browser-supplied, so only a path inside one of
   /// these is followed; see oauth-redirect.util.ts.
   redirectUrls          String[] @default([]) @map("redirect_urls")
-  googleEnabled         Boolean @default(false) @map("google_enabled")
-  googleClientId        String? @map("google_client_id")
-  googleClientSecret    String? @map("google_client_secret")
-  githubEnabled         Boolean @default(false) @map("github_enabled")
-  githubClientId        String? @map("github_client_id")
-  githubClientSecret    String? @map("github_client_secret")
-  microsoftEnabled      Boolean @default(false) @map("microsoft_enabled")
-  microsoftClientId     String? @map("microsoft_client_id")
-  microsoftClientSecret String? @map("microsoft_client_secret")
-  appleEnabled          Boolean @default(false) @map("apple_enabled")
-  appleClientId         String? @map("apple_client_id")
-  appleClientSecret     String? @map("apple_client_secret")
-  gitlabEnabled         Boolean @default(false) @map("gitlab_enabled")
-  gitlabClientId        String? @map("gitlab_client_id")
-  gitlabClientSecret    String? @map("gitlab_client_secret")
-  linkedinEnabled       Boolean @default(false) @map("linkedin_enabled")
-  linkedinClientId      String? @map("linkedin_client_id")
-  linkedinClientSecret  String? @map("linkedin_client_secret")
-  facebookEnabled       Boolean @default(false) @map("facebook_enabled")
-  facebookClientId      String? @map("facebook_client_id")
-  facebookClientSecret  String? @map("facebook_client_secret")
-  twitterEnabled        Boolean @default(false) @map("twitter_enabled")
-  twitterClientId       String? @map("twitter_client_id")
-  twitterClientSecret   String? @map("twitter_client_secret")
+  googleEnabled         Boolean  @default(false) @map("google_enabled")
+  googleClientId        String?  @map("google_client_id")
+  googleClientSecret    String?  @map("google_client_secret")
+  githubEnabled         Boolean  @default(false) @map("github_enabled")
+  githubClientId        String?  @map("github_client_id")
+  githubClientSecret    String?  @map("github_client_secret")
+  microsoftEnabled      Boolean  @default(false) @map("microsoft_enabled")
+  microsoftClientId     String?  @map("microsoft_client_id")
+  microsoftClientSecret String?  @map("microsoft_client_secret")
+  appleEnabled          Boolean  @default(false) @map("apple_enabled")
+  appleClientId         String?  @map("apple_client_id")
+  appleClientSecret     String?  @map("apple_client_secret")
+  gitlabEnabled         Boolean  @default(false) @map("gitlab_enabled")
+  gitlabClientId        String?  @map("gitlab_client_id")
+  gitlabClientSecret    String?  @map("gitlab_client_secret")
+  linkedinEnabled       Boolean  @default(false) @map("linkedin_enabled")
+  linkedinClientId      String?  @map("linkedin_client_id")
+  linkedinClientSecret  String?  @map("linkedin_client_secret")
+  facebookEnabled       Boolean  @default(false) @map("facebook_enabled")
+  facebookClientId      String?  @map("facebook_client_id")
+  facebookClientSecret  String?  @map("facebook_client_secret")
+  twitterEnabled        Boolean  @default(false) @map("twitter_enabled")
+  twitterClientId       String?  @map("twitter_client_id")
+  twitterClientSecret   String?  @map("twitter_client_secret")
   /// Lets POST /rest/v1/auth/signin/anonymous create throw-away users that can
   /// later be upgraded to a real account. Off by default.
-  allowAnonymous        Boolean @default(false) @map("allow_anonymous")
+  allowAnonymous        Boolean  @default(false) @map("allow_anonymous")
   /// When an administrator required MFA for a user who has not enrolled yet,
   /// withhold tokens at sign-in until they do (an enrollment challenge is
   /// returned instead). Off by default: the user signs in and the response
   /// carries mfaEnrollmentRequired for the app to prompt.
-  mfaEnforceEnrollment  Boolean @default(false) @map("mfa_enforce_enrollment")
+  mfaEnforceEnrollment  Boolean  @default(false) @map("mfa_enforce_enrollment")
   /// Per-project CAPTCHA on end-user sign-up, sign-in, magic link and password
   /// reset (body field captchaToken). Off by default.
-  captchaEnabled        Boolean @default(false) @map("captcha_enabled")
+  captchaEnabled        Boolean  @default(false) @map("captcha_enabled")
   /// turnstile | hcaptcha
-  captchaProvider       String? @map("captcha_provider")
+  captchaProvider       String?  @map("captcha_provider")
   /// Public site key the project's app renders the widget with.
-  captchaSiteKey        String? @map("captcha_site_key")
+  captchaSiteKey        String?  @map("captcha_site_key")
   /// Provider secret, encrypted with field-crypto; never returned by the API.
-  captchaSecretKey      String? @map("captcha_secret_key")
+  captchaSecretKey      String?  @map("captcha_secret_key")
   /// Passkey (WebAuthn) sign-in on the realm's hosted login page. Off by default;
   /// turning it on changes the realm (policy, required action, browser flow).
-  passkeyEnabled        Boolean @default(false) @map("passkey_enabled")
+  passkeyEnabled        Boolean  @default(false) @map("passkey_enabled")
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
@@ -1121,20 +1121,20 @@ model BillingAccount {
 // ── Usage Tracking ───────────────────────────────────────
 
 model TeamUsage {
-  id               String   @id @default(uuid())
-  teamId           String   @unique @map("team_id")
-  projectCount     Int      @default(0) @map("project_count")
-  storageBytes     BigInt   @default(0) @map("storage_bytes")
-  memberCount      Int      @default(0) @map("member_count")
-  dbSizeBytes      BigInt   @default(0) @map("db_size_bytes")
-  apiRequestsMonth Int      @default(0) @map("api_requests_month")
+  id                       String   @id @default(uuid())
+  teamId                   String   @unique @map("team_id")
+  projectCount             Int      @default(0) @map("project_count")
+  storageBytes             BigInt   @default(0) @map("storage_bytes")
+  memberCount              Int      @default(0) @map("member_count")
+  dbSizeBytes              BigInt   @default(0) @map("db_size_bytes")
+  apiRequestsMonth         Int      @default(0) @map("api_requests_month")
   /// Functions calls and compute milliseconds this month (absolute values written by the functions usage pass).
-  functionInvocationsMonth BigInt @default(0) @map("function_invocations_month")
-  functionComputeMsMonth   BigInt @default(0) @map("function_compute_ms_month")
-  bandwidthMonth   BigInt   @default(0) @map("bandwidth_month")
-  mauCount         Int      @default(0) @map("mau_count")
-  periodStart      DateTime @default(now()) @map("period_start")
-  lastCalculatedAt DateTime @default(now()) @map("last_calculated_at")
+  functionInvocationsMonth BigInt   @default(0) @map("function_invocations_month")
+  functionComputeMsMonth   BigInt   @default(0) @map("function_compute_ms_month")
+  bandwidthMonth           BigInt   @default(0) @map("bandwidth_month")
+  mauCount                 Int      @default(0) @map("mau_count")
+  periodStart              DateTime @default(now()) @map("period_start")
+  lastCalculatedAt         DateTime @default(now()) @map("last_calculated_at")
 
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
@@ -1161,28 +1161,28 @@ model UsageRecord {
 /// (6-hourly cron + Redis flush); `storageBytes` by the storage cron. Rows are
 /// additive bookkeeping only — quotas keep reading TeamUsage.
 model ProjectUsage {
-  id                  String    @id @default(uuid())
-  projectId           String    @unique @map("project_id")
-  teamId              String    @map("team_id")
-  dbSizeBytes         BigInt    @default(0) @map("db_size_bytes")
-  storageBytes        BigInt    @default(0) @map("storage_bytes")
-  apiRequestsMonth    Int       @default(0) @map("api_requests_month")
+  id                       String    @id @default(uuid())
+  projectId                String    @unique @map("project_id")
+  teamId                   String    @map("team_id")
+  dbSizeBytes              BigInt    @default(0) @map("db_size_bytes")
+  storageBytes             BigInt    @default(0) @map("storage_bytes")
+  apiRequestsMonth         Int       @default(0) @map("api_requests_month")
   /// Functions calls and compute milliseconds this month (absolute values written by the functions usage pass).
-  functionInvocationsMonth BigInt @default(0) @map("function_invocations_month")
-  functionComputeMsMonth   BigInt @default(0) @map("function_compute_ms_month")
-  bandwidthMonth      BigInt    @default(0) @map("bandwidth_month")
-  periodStart         DateTime  @default(now()) @map("period_start")
+  functionInvocationsMonth BigInt    @default(0) @map("function_invocations_month")
+  functionComputeMsMonth   BigInt    @default(0) @map("function_compute_ms_month")
+  bandwidthMonth           BigInt    @default(0) @map("bandwidth_month")
+  periodStart              DateTime  @default(now()) @map("period_start")
   /// Null until the storage cron has walked this project's buckets once.
-  storageCalculatedAt DateTime? @map("storage_calculated_at")
+  storageCalculatedAt      DateTime? @map("storage_calculated_at")
   /// When pg_database_size last ran for this project. Kept apart from
   /// lastCalculatedAt, which the storage pass and counter flushes also bump.
-  dbSizeCalculatedAt  DateTime? @map("db_size_calculated_at")
-  lastCalculatedAt    DateTime  @default(now()) @map("last_calculated_at")
+  dbSizeCalculatedAt       DateTime? @map("db_size_calculated_at")
+  lastCalculatedAt         DateTime  @default(now()) @map("last_calculated_at")
   /// The newest API request counted for this project. lastCalculatedAt is no
   /// substitute: the storage and database-size passes bump it for every
   /// project, busy or not, so it never falls behind and cannot say whether
   /// anyone is still calling. This only moves when a request arrives.
-  lastRequestAt       DateTime? @map("last_request_at")
+  lastRequestAt            DateTime? @map("last_request_at")
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
@@ -2071,19 +2071,19 @@ model TechDoc {
 
 /// Project automation flow: a trigger + an ordered list of actions.
 model Flow {
-  id        String    @id @default(uuid())
-  projectId String    @map("project_id")
-  name      String
-  enabled   Boolean   @default(true)
-  trigger   Json
-  actions   Json
+  id            String    @id @default(uuid())
+  projectId     String    @map("project_id")
+  name          String
+  enabled       Boolean   @default(true)
+  trigger       Json
+  actions       Json
   /// Next scheduled fire time for schedule-triggered flows; null for manual/webhook.
   nextRunAt     DateTime? @map("next_run_at")
   /// HMAC-SHA256 secret for webhook-triggered flows. Auto-generated on creation.
   /// Callers sign the raw request body with this secret; basefyio verifies before firing.
   webhookSecret String?   @map("webhook_secret")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
   runs FlowRun[]
 
@@ -2487,7 +2487,7 @@ model StorageUploadSession {
   /// End-user JWT sub or dashboard user id of the creator; null for the service key.
   ownerSub     String?  @map("owner_sub")
   /// 'service' | 'authenticated' | 'dashboard'
-  callerKind   String   @db.VarChar(16) @map("caller_kind")
+  callerKind   String   @map("caller_kind") @db.VarChar(16)
   /// active | completed | aborted | expired
   status       String   @default("active") @db.VarChar(16)
   expiresAt    DateTime @map("expires_at")
@@ -2826,6 +2826,30 @@ model EdgeFunction {
   @@unique([projectId, slug])
   @@index([projectId])
   @@map("edge_functions")
+}
+
+/// Cron trigger of a function (Stage 4): a leader-only minute tick calls the function with POST, the JSON
+/// payload as body and `x-bf-trigger: cron`, as the service role. No retry; skipped while the previous run is active.
+model EdgeFunctionSchedule {
+  id         String    @id @default(uuid())
+  projectId  String    @map("project_id")
+  functionId String    @map("function_id")
+  /// Five-field cron expression, evaluated in UTC.
+  cron       String
+  payload    Json?
+  enabled    Boolean   @default(true)
+  nextRunAt  DateTime? @map("next_run_at")
+  lastRunAt  DateTime? @map("last_run_at")
+  /// ok | error | timeout | crashed | skipped
+  lastStatus String?   @map("last_status")
+  createdBy  String?   @map("created_by")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([enabled, nextRunAt])
+  @@index([projectId])
+  @@index([functionId])
+  @@map("edge_function_schedules")
 }
 
 /// One immutable upload of a function: the source archive and, once built, its bundle.
