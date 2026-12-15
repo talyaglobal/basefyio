@@ -102,3 +102,6 @@
 ) {
   border-color: color-mix(in srgb, currentColor 16%, transparent);
 }
+
+/* Frosted modal backdrop: every dialog scrim is a translucent tint with the page blurred behind it. */
+.bf-scrim, .bf-scope .bf-scrim { --scrim-haze: 8px; background-color: var(--scrim); -webkit-backdrop-filter: blur(var(--scrim-haze)); backdrop-filter: blur(var(--scrim-haze)); }

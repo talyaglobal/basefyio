@@ -2939,7 +2939,7 @@ function Modal({
   const maxW = size === 'md' ? 'max-w-md' : 'max-w-sm';
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-black/25" onClick={onClose} />
+      <div className="fixed inset-0 z-50 bf-scrim" onClick={onClose} />
       <div className={`fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2 w-full ${maxW} rounded-md border bg-card p-5 shadow-float`}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base">{title}</h2>

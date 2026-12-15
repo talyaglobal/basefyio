@@ -17,6 +17,9 @@ import { isBillingPath } from '@/lib/dashboard-nav';
 import { useSidebarMode, DASHBOARD_SIDEBAR_KEY, PROJECT_SIDEBAR_KEY } from '@/lib/sidebar-mode';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ConnectionStringsView } from '@/components/connection-strings';
 import {
   Bell,
   Book,
@@ -50,6 +53,8 @@ import {
   Users,
   Menu,
   X,
+  GitBranch,
+  Plug,
 } from 'lucide-react';
 import { FeedbackModal } from '@/components/feedback-modal';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -104,6 +109,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   const [docsMenuOpen, setDocsMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
   const [newTeamOpen, setNewTeamOpen] = useState(false);
 
   // Open the feedback composer when arriving with ?feedback=compose (e.g. from
@@ -379,16 +385,6 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             <span className="max-w-[120px] truncate lg:max-w-[170px]">
               {headerTeamLabel}
             </span>
-            {orgUi && headerOwnerTeam && customerPlanLabel(headerOwnerTeam.plan, profile?.role === 'ROOT') && (
-              <span className="hidden h-5 shrink-0 items-center rounded-xs border border-brand-border bg-brand-subtle px-1.5 text-caption text-brand-text lg:inline-flex">
-                {customerPlanLabel(headerOwnerTeam.plan, profile?.role === 'ROOT')}
-              </span>
-            )}
-            {headerOwnerTeam?.role === 'OWNER' && (
-              <span className="inline-flex h-5 shrink-0 items-center rounded-xs border border-gold-border bg-gold-subtle px-1.5 text-caption text-gold-text">
-                Owner
-              </span>
-            )}
             <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           </button>
 
@@ -660,6 +656,36 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             </>
           )}
         </div>
+        {routeProject && (
+          <>
+            <CrumbSlash />
+            <Link
+              href={`/dashboard/projects/${routeProject.id}/branches`}
+              data-tour="shell-branch"
+              title="Branches"
+              className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover"
+            >
+              <GitBranch className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="max-w-[120px] truncate">{routeProject.previewBranch?.branchName ?? routeProject.branchName ?? 'main'}</span>
+              {routeProject.previewBranch || routeProject.branchName ? (
+                <Badge variant="info" icon={false} className="hidden lg:inline-flex">PREVIEW</Badge>
+              ) : (
+                <Badge variant="warning" icon={false} className="hidden lg:inline-flex">PRODUCTION</Badge>
+              )}
+              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-2 hidden h-control-xs gap-1.5 px-3 text-xs md:inline-flex"
+              data-tour="shell-connect"
+              onClick={() => setConnectOpen(true)}
+            >
+              <Plug className="h-3.5 w-3.5" />
+              Connect
+            </Button>
+          </>
+        )}
         </nav>
       </div>
 
@@ -727,6 +753,16 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       </div>
 
       <FeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+      {routeProject && (
+        <Dialog open={connectOpen} onOpenChange={setConnectOpen}>
+          <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Connect to {routeProject.name}</DialogTitle>
+            </DialogHeader>
+            {connectOpen && <ConnectionStringsView projectId={routeProject.id} />}
+          </DialogContent>
+        </Dialog>
+      )}
       {mobileMenuOpen && (
         <>
           <div className="fixed inset-0 z-40 xl:hidden" onClick={() => setMobileMenuOpen(false)} />
