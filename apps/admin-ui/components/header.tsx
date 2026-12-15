@@ -689,13 +689,13 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         )}
 
         <Button
+          variant="ghost"
           size="sm"
-          className="hidden h-control-xs gap-1 border border-gold-border bg-gold-subtle px-2.5 text-xs font-medium text-gold-text shadow-soft-sm hover:bg-gold-subtle hover:border-gold-hover active:bg-gold-subtle xl:inline-flex"
+          className="hidden h-control-xs px-2 text-sm font-semibold hover:bg-transparent xl:inline-flex"
           data-tour="shell-feedback"
           onClick={() => { setFeedbackOpen(true); }}
         >
-          <MessageSquarePlus className="h-3 w-3" />
-          <span>Feedback</span>
+          <span className="feedback-shine">Feedback</span>
         </Button>
 
         <div className="hidden xl:block">
