@@ -195,8 +195,8 @@ export async function Capabilities() {
   return (
     <Section
       id="included"
-      spacing="spacious"
-      className="bg-subtle"
+      spacing="default"
+      className="bg-subtle pt-16 md:pt-24"
       aria-labelledby="included-title"
       data-home-section="capabilities"
     >

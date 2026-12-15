@@ -76,7 +76,7 @@ export function Hosting({ status, npm }: HostingProps) {
   ];
 
   return (
-    <Section id="operations" spacing="spacious" rule={false} aria-labelledby="hosting-title" data-home-section="hosting">
+    <Section id="operations" spacing="spacious" className="pt-20 md:pt-32" rule={false} aria-labelledby="hosting-title" data-home-section="hosting">
       <Container className="flex flex-col gap-12">
         <SectionHeading id="hosting-title" title="Hosted in Germany, or on your own servers" />
 
