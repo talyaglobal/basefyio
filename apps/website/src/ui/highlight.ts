@@ -10,7 +10,20 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
  * Plain text, operators and punctuation keep the ink colour (no colour = inherit).
  */
 
-export type CodeLanguage = "sql" | "typescript" | "tsx" | "javascript" | "bash" | "json" | "http" | "text";
+export type CodeLanguage =
+  | "sql"
+  | "typescript"
+  | "tsx"
+  | "javascript"
+  | "bash"
+  | "json"
+  | "http"
+  | "python"
+  | "go"
+  | "dart"
+  | "swift"
+  | "yaml"
+  | "text";
 
 const syntax = (name: "keyword" | "string" | "number" | "function" | "comment") => `hsl(var(--syntax-${name}))`;
 const INK = "hsl(var(--foreground))";
@@ -57,6 +70,11 @@ const GRAMMAR: Record<Exclude<CodeLanguage, "text">, string> = {
   bash: "shellscript",
   json: "json",
   http: "http",
+  python: "python",
+  go: "go",
+  dart: "dart",
+  swift: "swift",
+  yaml: "yaml",
 };
 
 let highlighter: Promise<HighlighterCore> | undefined;
@@ -72,6 +90,11 @@ function getHighlighter(): Promise<HighlighterCore> {
       import("shiki/langs/shellscript.mjs"),
       import("shiki/langs/json.mjs"),
       import("shiki/langs/http.mjs"),
+      import("shiki/langs/python.mjs"),
+      import("shiki/langs/go.mjs"),
+      import("shiki/langs/dart.mjs"),
+      import("shiki/langs/swift.mjs"),
+      import("shiki/langs/yaml.mjs"),
     ],
     engine: createJavaScriptRegexEngine(),
   });

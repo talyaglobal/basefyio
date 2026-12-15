@@ -11,6 +11,11 @@ const LANGUAGE_NAME: Record<CodeLanguage, string> = {
   bash: "bash",
   json: "JSON",
   http: "HTTP",
+  python: "Python",
+  go: "Go",
+  dart: "Dart",
+  swift: "Swift",
+  yaml: "YAML",
   text: "Text",
 };
 
@@ -23,6 +28,8 @@ export interface CodeBlockProps {
   copy?: boolean;
   /** Hide the title row entirely. Also hides the copy button. */
   bare?: boolean;
+  /** 1-based line numbers to mark with the selection fill, e.g. the lines a step changes. */
+  highlightLines?: number[];
   className?: string;
 }
 
@@ -30,11 +37,13 @@ export interface CodeBlockProps {
  * A block of code, highlighted on the server at render time with shiki. Colours come only from
  * the --syntax-* variables, so the block follows its light or dark scope with no second render
  * and no client JavaScript; the copy button is the only client island. Long lines scroll
- * sideways; nothing wraps. No window dots, no typing animation, no line numbers.
+ * sideways; nothing wraps. No window dots, no typing animation, no line numbers. Marked lines
+ * (highlightLines) get the selection fill.
  */
-export async function CodeBlock({ code, lang, title, copy = true, bare = false, className }: CodeBlockProps) {
+export async function CodeBlock({ code, lang, title, copy = true, bare = false, highlightLines, className }: CodeBlockProps) {
   const lines = await highlight(code, lang);
   const label = title ?? LANGUAGE_NAME[lang];
+  const marked = new Set(highlightLines ?? []);
 
   return (
     <div className={cx("min-w-0 overflow-hidden rounded-[8px] border border-border bg-subtle", className)}>
@@ -53,20 +62,31 @@ export async function CodeBlock({ code, lang, title, copy = true, bare = false, 
         aria-label={typeof label === "string" ? label : LANGUAGE_NAME[lang]}
       >
         <code>
-          {lines.map((line, i) => (
-            <span key={i}>
-              {i > 0 ? "\n" : null}
-              {line.map((t, j) =>
-                t.color || t.italic ? (
-                  <span key={j} style={{ color: t.color, fontStyle: t.italic ? "italic" : undefined }}>
-                    {t.content}
-                  </span>
-                ) : (
-                  t.content
-                ),
-              )}
-            </span>
-          ))}
+          {lines.map((line, i) => {
+            const tokens = line.map((t, j) =>
+              t.color || t.italic ? (
+                <span key={j} style={{ color: t.color, fontStyle: t.italic ? "italic" : undefined }}>
+                  {t.content}
+                </span>
+              ) : (
+                t.content
+              ),
+            );
+            // With marked lines every line is its own block, so a fill can run the full width.
+            if (marked.size) {
+              return (
+                <span key={i} className={cx("-mx-4 block min-h-[1lh] px-4", marked.has(i + 1) && "bg-selected")}>
+                  {tokens}
+                </span>
+              );
+            }
+            return (
+              <span key={i}>
+                {i > 0 ? "\n" : null}
+                {tokens}
+              </span>
+            );
+          })}
         </code>
       </pre>
     </div>
