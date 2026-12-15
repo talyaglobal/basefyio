@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "./cx";
 import pill from "./pill.module.css";
@@ -44,6 +45,12 @@ export interface TabsProps {
    * and nothing advances).
    */
   autoAdvance?: number;
+  /**
+   * variant "pill": previous and next buttons at the ends of the list (the slider's arrows). They
+   * wrap around, and like a picked tab they stop the auto-advance. The tab list stays the
+   * keyboard and screen-reader way in; the buttons are named "Previous" and "Next" by `arrowLabels`.
+   */
+  arrows?: boolean;
   /** Classes for the tab list (its alignment, a margin), or for the whole strip. */
   listClassName?: string;
   /** Classes for every panel. Default: 16px above (underline), 24px (pill), none (strip). */
@@ -53,6 +60,12 @@ export interface TabsProps {
 
 const SYNC_EVENT = "bf-tabs-sync";
 const storageName = (key: string) => `bf-tabs:${key}`;
+
+const arrowClass = (stage: boolean) =>
+  cx(
+    "inline-flex size-9 shrink-0 items-center justify-center rounded-[6px] transition-colors duration-fast ease-site",
+    stage ? "text-stage-muted hover:bg-stage-chip hover:text-stage-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+  );
 
 const PANEL_SPACE: Record<TabsVariant, string> = { underline: "pt-4", pill: "pt-6", strip: "" };
 
@@ -69,6 +82,7 @@ export function Tabs({
   variant = "underline",
   tone = "page",
   autoAdvance,
+  arrows = false,
   listClassName,
   panelClassName,
   className,
@@ -111,9 +125,30 @@ export function Tabs({
     window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: { key: syncKey, label: item.label } }));
   }
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const moved = useRef(false);
   // An unknown defaultId would leave no tab selected and none reachable with Tab: fall back to the first.
   const current = items.some((item) => item.id === selected) ? selected : (items[0]?.id ?? "");
   const currentIndex = items.findIndex((item) => item.id === current);
+
+  // A long list scrolls sideways: keep the selected tab in view (not on first paint, never the page itself).
+  useEffect(() => {
+    if (!moved.current) {
+      moved.current = true;
+      return;
+    }
+    const list = listRef.current;
+    const tab = tabRefs.current[currentIndex];
+    if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
+    const l = list.getBoundingClientRect();
+    const t = tab.getBoundingClientRect();
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.scrollBy({ left: t.left - l.left - (l.width - t.width) / 2, behavior: smooth ? "smooth" : "auto" });
+  }, [currentIndex]);
+
+  function step(by: number) {
+    choose(items[(currentIndex + by + items.length) % items.length].id);
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     let next = currentIndex;
@@ -138,6 +173,7 @@ export function Tabs({
 
   const list = (
     <div
+      ref={listRef}
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
@@ -146,7 +182,8 @@ export function Tabs({
         variant === "pill" &&
           cx(pill.pill, "inline-flex max-w-full gap-1 self-start overflow-x-auto p-1", stage ? "bg-stage-chip" : "bg-muted"),
         variant === "strip" && "flex min-w-0 flex-1 gap-4 self-stretch overflow-x-auto",
-        variant !== "strip" && listClassName,
+        variant === "pill" && arrows && "min-w-0",
+        variant !== "strip" && !(variant === "pill" && arrows) && listClassName,
       )}
     >
       {items.map((item, i) => {
@@ -211,6 +248,16 @@ export function Tabs({
         <div className={cx("flex h-10 shrink-0 items-stretch gap-3 border-b border-border bg-subtle pl-4 pr-2", listClassName)}>
           {list}
           {aside ? <div className="flex shrink-0 items-center gap-1">{aside}</div> : null}
+        </div>
+      ) : variant === "pill" && arrows && items.length > 1 ? (
+        <div className={cx("flex min-w-0 items-center justify-center gap-2", listClassName)}>
+          <button type="button" aria-label="Previous" onClick={() => step(-1)} className={arrowClass(stage)}>
+            <ChevronLeft aria-hidden="true" size={18} strokeWidth={1.75} />
+          </button>
+          {list}
+          <button type="button" aria-label="Next" onClick={() => step(1)} className={arrowClass(stage)}>
+            <ChevronRight aria-hidden="true" size={18} strokeWidth={1.75} />
+          </button>
         </div>
       ) : (
         list

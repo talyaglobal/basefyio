@@ -156,7 +156,8 @@ Unit tests (use the file form; the directory form fails on Node 26):
 
 ## Website screenshots: the demo account and the automatic refresh
 
-The home page hero shows real captures of the dashboard (table editor, SQL editor, REST API) of a
+The home page hero is a feature slider of real captures of the dashboard (table editor, SQL editor,
+REST API, auth providers, storage, realtime, backup and export, branches, advisors) of a
 sample project, `todo-app`, owned by a demo account with a person-like name (never the e2e account:
 its test names must not appear). `scripts/evidence/seed-demo.mjs` creates the project and its seven
 sample todos once. `scripts/evidence/shots.mjs` captures with `SHOTS_EMAIL`, `SHOTS_PASSWORD` and
@@ -168,3 +169,18 @@ says `"source": "fixture"` and never reaches the home page.
 secrets `E2E_EMAIL` and `E2E_PASSWORD` (the account is named like a person, `John Mercer`, and owns `todo-app`). It captures the live dashboard,
 `shots-sync.mjs` replaces only the pictures that changed by pixels, and the job commits them to
 `development`; they reach the live site with the next release.
+
+### The hero slider
+
+`ROUTES` in `shots.mjs` lists the pages; the slides (title, caption, alt text) live in `SLIDES` in
+`apps/website/src/components/home/hero.tsx`, and a slide shows only when `hasShot()` finds both
+themes in the manifest. `heroShotsReady()` still needs only `tables`, `sql` and `rest`; without the
+demo manifest the hero keeps its three drawn windows. To add a slide: add the route (with a
+`prepare` step if the page needs a click or a scroll), add the `ShotName`, add the slide, capture.
+Iterate with `--only auth --out <scratch dir>` and look at the picture before committing: a page
+that shows an e-mail address, a key, a host name or the project id is refused by the scan, so the
+capture picks another tab or scrolls past it (the auth slide shows the Providers tab, the users
+list is never published; the Connection page is not used because it prints the connection string).
+`seed-demo.mjs` also creates the `uploads` bucket with three small files and switches realtime on
+for `todos`, only inside `todo-app`, and never deletes anything. The capture sets the changelog
+"last seen" marker, so the changelog button has no unread dot.

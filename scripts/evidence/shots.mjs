@@ -90,6 +90,16 @@ function textsInClip(clip) {
   return out;
 }
 
+/** Scrolls the page's own scroll container (the dashboard scrolls inside its shell) by dy pixels. */
+async function scrollMain(page, dy) {
+  await page.evaluate((d) => {
+    const els = [...document.querySelectorAll('main, div')].filter((e) => e.scrollHeight > e.clientHeight + 40 && ['auto', 'scroll'].includes(getComputedStyle(e).overflowY));
+    els.sort((x, y) => y.clientWidth * y.clientHeight - x.clientWidth * x.clientHeight);
+    (els[0] ?? document.scrollingElement).scrollBy(0, d);
+  }, dy);
+  await sleep(600);
+}
+
 async function closeAssistant(page) {
   const btn = page.getByRole('button', { name: 'Close AI panel' });
   if (await btn.count()) await btn.first().click().catch(() => {});
@@ -140,6 +150,30 @@ const ROUTES = [
       await sleep(1000);
     },
   },
+  {
+    // The Providers tab: the Users tab lists e-mail addresses, which are never published. Scrolled past the realm card.
+    name: 'auth',
+    path: '/auth',
+    async prepare(page) {
+      await page.getByText('Providers', { exact: true }).first().click();
+      await sleep(2500);
+      await scrollMain(page, 600);
+    },
+  },
+  {
+    // The bucket's file list, not the empty bucket list.
+    name: 'storage',
+    path: '/storage',
+    async prepare(page) {
+      await page.getByText('uploads', { exact: true }).first().click();
+      await sleep(3000);
+    },
+  },
+  { name: 'realtime', path: '/realtime', async prepare() { await sleep(2500); } },
+  // Scrolled past the point-in-time card to the backup health and the export options.
+  { name: 'backup', path: '/backup', async prepare(page) { await sleep(2500); await scrollMain(page, 340); } },
+  { name: 'branches', path: '/branches', async prepare() { await sleep(2500); } },
+  { name: 'advisors', path: '/advisors', async prepare() { await sleep(2500); } },
 ];
 
 async function main() {
@@ -172,6 +206,7 @@ async function main() {
     try {
       window.localStorage.setItem('basefyio_tours_auto', 'off');
       window.localStorage.setItem('basefyio_changelog_popup_dismissed', '2999-12-31');
+      window.localStorage.setItem('basefyio_changelog_last_seen', '2999-12-31'); // no unread dot on the changelog button
     } catch { /* storage unavailable */ }
   };
   const browser = await chromium.launch();

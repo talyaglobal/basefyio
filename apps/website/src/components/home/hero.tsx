@@ -13,7 +13,7 @@ import { Section } from "@/ui/section";
 import { Stage } from "@/ui/stage";
 import { StatusPill, type ServiceState } from "@/ui/status-pill";
 import { Tabs } from "@/ui/tabs";
-import { heroShotsReady } from "@/lib/shots";
+import { hasShot, heroShotsReady, type ShotName } from "@/lib/shots";
 import { Window } from "@/ui/window";
 import { RestView, SqlEditorView, TableEditorView } from "./hero-editor";
 import { ProductShot } from "./product-shot";
@@ -43,12 +43,109 @@ export function serviceState(status: PublicStatus | null): { state: ServiceState
   }
 }
 
-/** A real capture of the live dashboard (scripts/evidence/shots.mjs), in its own window. */
-function ShotView({ name, alt }: { name: "tables" | "sql" | "rest"; alt: string }) {
+/** One slide of the hero slider: a real capture of the live dashboard in its own window, and what it means for a customer. */
+interface Slide {
+  id: string;
+  label: string;
+  shot: ShotName;
+  alt: string;
+  title: string;
+  text: string;
+}
+
+/*
+ * The slides, in the order a customer meets the product: the data first, then who may reach it,
+ * then what keeps it safe. Every picture is a capture of the demo project todo-app
+ * (scripts/evidence/shots.mjs); the words say only what the page in the picture does.
+ */
+const SLIDES: Slide[] = [
+  {
+    id: "table",
+    label: "Tables",
+    shot: "tables",
+    alt: "The table editor of the sample project todo-app, with the rows of its todos table.",
+    title: "Your data as a table",
+    text: "Browse, edit and add rows like a spreadsheet. Underneath it is a real SQL database.",
+  },
+  {
+    id: "sql",
+    label: "SQL",
+    shot: "sql",
+    alt: "The SQL editor of the sample project todo-app with a query and its result.",
+    title: "Full SQL, right in the browser",
+    text: "Write a query, run it and read the result. No client to install, no connection to set up.",
+  },
+  {
+    id: "rest",
+    label: "REST API",
+    shot: "rest",
+    alt: "The REST API page of the sample project todo-app with a request and its response.",
+    title: "An API for every table",
+    text: "Each table is readable and writable over REST the moment you create it. Nothing to build or deploy.",
+  },
+  {
+    id: "auth",
+    label: "Auth",
+    shot: "auth",
+    alt: "The sign-in providers page of the sample project todo-app, with Google, Microsoft, Apple, GitHub and GitLab.",
+    title: "Sign-in built in",
+    text: "Users, sessions and social providers come with every project. Switch a provider on and your app can use it.",
+  },
+  {
+    id: "storage",
+    label: "Storage",
+    shot: "storage",
+    alt: "A storage bucket of the sample project todo-app with three uploaded files.",
+    title: "Files next to your data",
+    text: "Keep uploads in buckets, private or public, and share a file with a link when you need to.",
+  },
+  {
+    id: "realtime",
+    label: "Realtime",
+    shot: "realtime",
+    alt: "The realtime page of the sample project todo-app, with the todos table switched on and the live events view.",
+    title: "Changes as they happen",
+    text: "Switch a table on and your app hears every insert, update and delete, with row-level security applied.",
+  },
+  {
+    id: "backup",
+    label: "Backups",
+    shot: "backup",
+    alt: "The backup and export page of the sample project todo-app, with backup health and the export options.",
+    title: "Backups you can restore",
+    text: "Nightly backups are copied off the server, and you can export your database, users and files whenever you like.",
+  },
+  {
+    id: "branches",
+    label: "Branches",
+    shot: "branches",
+    alt: "The preview branches page of the sample project todo-app.",
+    title: "Try changes on a branch",
+    text: "A branch is a separate copy of your schema with its own database and keys. Test a migration there first.",
+  },
+  {
+    id: "advisors",
+    label: "Advisors",
+    shot: "advisors",
+    alt: "The advisors page of the sample project todo-app, with a security finding and its suggested fix.",
+    title: "Checks before problems start",
+    text: "Advisors read your schema for security and speed issues and hand you the SQL to fix each one.",
+  },
+];
+
+/** A real capture of the live dashboard (scripts/evidence/shots.mjs), in its own window, with its caption. */
+function SlideView({ slide }: { slide: Slide }) {
   return (
-    <Window bare>
-      <ProductShot name={name} alt={alt} />
-    </Window>
+    <figure className="m-0">
+      <Window bare>
+        {/* A fixed frame, so the stage keeps its height from slide to slide; a taller capture is cropped at the foot. */}
+        <ProductShot name={slide.shot} alt={slide.alt} className="aspect-[2208/1012]" />
+      </Window>
+      <figcaption className="mx-auto mt-4 min-h-[9rem] max-w-[64ch] text-center sm:min-h-[6.5rem] md:mt-5 md:min-h-[5.5rem]">
+        <p className="text-lead font-semibold text-stage-foreground">{slide.title}</p>
+        <p className="mt-1 text-pretty text-body text-stage-muted">{slide.text}</p>
+      </figcaption>
+    </figure>
   );
 }
 
@@ -57,8 +154,8 @@ const stageLink =
 
 /**
  * Block 1. The release chip (live), the headline, the lead beside the actions, and the stage: the
- * project window of a sample project in three views (table editor, SQL editor, REST API) that
- * advance every six seconds, cropped by the stage's bottom strip with the live status, version,
+ * project window of a sample project as a feature slider (nine real dashboard captures with a short caption
+ * each, with previous and next buttons) that advances every nine seconds until the reader takes over, cropped by the stage's bottom strip with the live status, version,
  * licence and region. No response is shown in the REST view: no recording of that request exists
  * yet, and a response is never typed by hand.
  */
@@ -69,11 +166,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
   const live = serviceState(status);
 
   const views = heroShotsReady()
-    ? [
-        { id: "table", label: "Table editor", content: <ShotView name="tables" alt="The table editor of the sample project todo-app, with the rows of its todos table." /> },
-        { id: "sql", label: "SQL editor", content: <ShotView name="sql" alt="The SQL editor of the sample project todo-app with a query and its result." /> },
-        { id: "rest", label: "REST API", content: <ShotView name="rest" alt="The REST API page of the sample project todo-app with a request and its response." /> },
-      ]
+    ? SLIDES.filter((s) => hasShot(s.shot)).map((s) => ({ id: s.id, label: s.label, content: <SlideView slide={s} /> }))
     : [
         { id: "table", label: "Table editor", content: <TableEditorView /> },
         { id: "sql", label: "SQL editor", content: await SqlEditorView() },
@@ -129,14 +222,15 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
 
       <Container className="mt-10 md:mt-14">
         <Stage className="flex flex-col">
-          <div className="h-[21rem] overflow-hidden px-3 pt-4 sm:px-6 md:h-[31rem] md:px-10 md:pt-8 lg:h-[33rem]">
+          <div className={heroShotsReady() ? "px-3 py-4 sm:px-6 md:px-10 md:pb-8 md:pt-8" : "h-[21rem] overflow-hidden px-3 pt-4 sm:px-6 md:h-[31rem] md:px-10 md:pt-8 lg:h-[33rem]"}>
             <Tabs
-              label="Views of a sample project"
+              label="Features of a sample project"
               items={views}
               variant="pill"
               tone="stage"
-              autoAdvance={6000}
-              listClassName="mx-auto"
+              autoAdvance={9000}
+              arrows={heroShotsReady()}
+              listClassName={heroShotsReady() ? undefined : "mx-auto"}
               panelClassName="pt-4 md:pt-6"
             />
           </div>

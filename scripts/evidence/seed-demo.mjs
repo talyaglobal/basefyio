@@ -57,3 +57,34 @@ select v.title, v.done, v.created_at::timestamptz from (values
 where not exists (select 1 from public.todos);`);
 await run('alter table public.todos enable row level security;');
 console.log(`ready: ${NAME} (${project.id}) with the sample todos`);
+
+// Storage: one private bucket with a few small files, so the Storage page is not empty. Only
+// creates what is missing; nothing is ever deleted or overwritten.
+const BUCKET = 'uploads';
+const buckets = await get(`/projects/${project.id}/storage/buckets`);
+if (!(Array.isArray(buckets) ? buckets : []).some((b) => b.name === BUCKET)) {
+  const r = await fetch(`${API}/projects/${project.id}/storage/buckets`, { method: 'POST', headers: h, body: JSON.stringify({ name: BUCKET, public: false }) });
+  if (!r.ok) { console.error(`error: could not create bucket ${BUCKET} (${r.status}): ${(await r.text()).slice(0, 200)}`); process.exit(2); }
+  console.log(`created bucket ${BUCKET}`);
+}
+const existing = await get(`/projects/${project.id}/storage/buckets/${BUCKET}/objects`);
+const have = new Set((Array.isArray(existing) ? existing : []).map((o) => o.name ?? o.prefix));
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==', 'base64');
+const files = [
+  ['welcome-email.html', 'text/html', Buffer.from('<h1>Welcome to the list</h1>\n<p>Your first to-do is waiting.</p>\n')],
+  ['todos-export.csv', 'text/csv', Buffer.from('title,done\nInvite the design team,true\nTurn on passkeys,false\n')],
+  ['avatar-placeholder.png', 'image/png', PNG],
+];
+for (const [name, type, body] of files) {
+  if (have.has(name)) continue;
+  const form = new FormData();
+  form.append('file', new Blob([body], { type }), name);
+  const r = await fetch(`${API}/projects/${project.id}/storage/buckets/${BUCKET}/objects?path=${encodeURIComponent(name)}`, { method: 'POST', headers: { authorization: h.authorization }, body: form });
+  if (!r.ok) { console.error(`error: upload of ${name} failed (${r.status}): ${(await r.text()).slice(0, 200)}`); process.exit(2); }
+  console.log(`uploaded ${name}`);
+}
+
+// Realtime: broadcast the todos table (idempotent; the same call the dashboard toggle makes).
+const rt = await fetch(`${API}/projects/${project.id}/realtime-bindings`, { method: 'PUT', headers: h, body: JSON.stringify({ kind: 'table', entity: 'todos', enabled: true }) });
+if (!rt.ok) { console.error(`error: could not enable realtime on todos (${rt.status}): ${(await rt.text()).slice(0, 200)}`); process.exit(2); }
+console.log('realtime on todos');

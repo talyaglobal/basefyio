@@ -5,7 +5,17 @@ import manifest from "../../public/shots/manifest.json";
  * one captured from the live dashboard (e2e fixture project), light and dark, with the platform
  * version and the time of capture. The site prints that source under every shot.
  */
-export type ShotName = "overview" | "tables" | "sql" | "rest";
+export type ShotName =
+  | "overview"
+  | "tables"
+  | "sql"
+  | "rest"
+  | "auth"
+  | "storage"
+  | "realtime"
+  | "backup"
+  | "branches"
+  | "advisors";
 
 export interface ShotFile {
   src: string;
@@ -53,4 +63,9 @@ export function heroShotsReady(): boolean {
   return (["tables", "sql", "rest"] as const).every((n) =>
     (["light", "dark"] as const).every((t) => m.shots.some((s) => s.name === n && s.theme === t)),
   );
+}
+
+/** True when the manifest holds both themes of a shot; the hero slider shows only the slides whose shots exist. */
+export function hasShot(name: ShotName): boolean {
+  return (["light", "dark"] as const).every((t) => manifest.shots.some((s) => s.name === name && s.theme === t));
 }
