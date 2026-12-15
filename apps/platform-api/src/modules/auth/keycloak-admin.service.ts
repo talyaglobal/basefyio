@@ -876,7 +876,10 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         'healthCheck',
         async () => {
           await this.authenticate();
-          await this.client.realms.find();
+          // One realm, not the list: GET /admin/realms walks every project realm and, with
+          // ~150 of them, does not answer within 30 s. That made every project create fail its
+          // health check after ~10 s even though Keycloak was up.
+          await this.client.realms.findOne({ realm: 'master' });
         },
         4,
         1000,
