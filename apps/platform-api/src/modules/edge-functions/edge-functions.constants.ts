@@ -10,7 +10,7 @@ export const FUNCTIONS_BUCKET = 'bf-platform-functions';
 export const FUNCTION_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
 
 /** Slugs that would collide with fixed routes under /projects/:projectId/functions. */
-export const RESERVED_FUNCTION_SLUGS: ReadonlySet<string> = new Set(['capability', 'secrets', 'versions', 'v1']);
+export const RESERVED_FUNCTION_SLUGS: ReadonlySet<string> = new Set(['capability', 'secrets', 'versions', 'v1', 'usage', 'egress']);
 
 export const AUTH_MODES = ['key', 'user', 'public'] as const;
 export type FunctionAuthMode = (typeof AUTH_MODES)[number];

@@ -1,0 +1,552 @@
+import { ExecutionContext, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'crypto';
+import { Readable } from 'stream';
+import { PrismaService } from '../../prisma/prisma.service';
+import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
+import { CustomDomainsService } from '../custom-domains/custom-domains.service';
+import { StorageService } from '../storage/storage.service';
+import { ConcurrencyGate } from '../admission/concurrency-gate';
+import { decryptRequired } from '../../common/crypto/field-crypto';
+import { mintEgressToken, sha256Hex } from '../../common/net/fn-wire';
+import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
+import { FunctionLimits, FunctionLimitsService } from './function-limits';
+import { FUNCTIONS_BUCKET, FUNCTION_SLUG_RE } from './edge-functions.constants';
+import { FunctionUsageService } from './function-usage.service';
+import { FunctionInvocationsService, InvocationStatus } from './function-invocations.service';
+import { egressAllowList } from './function-egress';
+
+/** Machine codes of relay errors (client contract v1). */
+export type RelayCode =
+  | 'function_not_found'
+  | 'functions_disabled'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'payload_too_large'
+  | 'rate_limited'
+  | 'quota_exceeded'
+  | 'function_crashed'
+  | 'runtime_unavailable'
+  | 'function_timeout';
+
+export class RelayError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: RelayCode | string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Request headers never forwarded to a function. */
+const DROP_INBOUND = new Set([
+  'host',
+  'connection',
+  'keep-alive',
+  'proxy-connection',
+  'proxy-authorization',
+  'transfer-encoding',
+  'te',
+  'trailer',
+  'upgrade',
+  'content-length',
+  'x-region',
+  'forwarded',
+  'x-real-ip',
+]);
+/** Response headers never passed back from a function. */
+const DROP_OUTBOUND = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'content-length', 'x-bf-relay-error', 'x-relay-error', 'sb-error-code']);
+/** Media types a browser would render as a page or run as script on our origin. */
+const ACTIVE_CONTENT = /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|text\/xml|application\/xml|text\/javascript|application\/javascript|application\/x-javascript|text\/xsl)\b/i;
+
+interface FunctionRow {
+  id: string;
+  slug: string;
+  authMode: string;
+  enabled: boolean;
+  activeVersionId: string | null;
+}
+
+interface ProjectRow {
+  id: string;
+  anonKey: string | null;
+  serviceKey: string | null;
+  supabaseCompat: boolean;
+  modules: unknown;
+}
+
+const RESERVED_ENV = /^(BASEFYIO_|BF_|SUPABASE_|DENO_)/;
+
+/**
+ * The invocation gateway: `ALL /api/functions/v1/<slug>[/sub]` (plan 3.4, client contract v1).
+ *
+ * Order: server switch and kill flag (an ordinary 404 while either is off), caller and project (key, path
+ * form or custom domain), project switch and plan, function lookup, auth mode, monthly quota, the gateway's
+ * own concurrency budget, body size, then relay to the runtime through the router. A runtime that does not
+ * hold the active version answers `need_bundle`; the gateway then pushes bundle and environment and retries
+ * once. Request bodies are read in full (at most the plan's body cap) so that the retry is possible; response
+ * bodies stream. Every relay error carries `x-bf-relay-error: true`, `x-relay-error: true` and `sb-error-code`.
+ *
+ * Service key and secrets reach only the runtime (in the load call, signed, never in a response or a log).
+ */
+@Injectable()
+export class FunctionsGatewayService {
+  private readonly logger = new Logger(FunctionsGatewayService.name);
+  private readonly gate: ConcurrencyGate;
+  private readonly projectCache = new Map<string, { at: number; project: ProjectRow; secrets: Array<{ name: string; digest: string }> }>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+    private readonly gates: EdgeFunctionsGatesService,
+    private readonly storage: StorageService,
+    private readonly limits: FunctionLimitsService,
+    private readonly apiKeyGuard: ApiKeyGuard,
+    @Inject(FUNCTION_RUNTIME) private readonly runtime: FunctionRuntime,
+    @Optional() private readonly usage?: FunctionUsageService,
+    @Optional() private readonly invocations?: FunctionInvocationsService,
+    @Optional() private readonly customDomains?: CustomDomainsService,
+  ) {
+    this.gate = new ConcurrencyGate({ maxInflight: Math.max(1, this.config.get<number>('edgeFunctions.gatewayMaxInflight') ?? 200), maxWaiting: 100, maxWaitMs: 2000 });
+  }
+
+  /** Entry point of the controller. Never throws once the server gates are open: every failure is a relay answer. */
+  async handle(req: any, res: any, slugRaw: string, subpath: string): Promise<void> {
+    // Gates 1 and 2: closed means the route does not exist (the API's ordinary 404, not a relay error).
+    if (await this.gates.platformOpen()) throw new NotFoundException('Cannot ' + req.method + ' ' + String(req.originalUrl ?? req.url).split('?')[0]);
+    const started = Date.now();
+    const invocationId = randomUUID();
+    let ctx: { projectId: string; functionId: string; slug: string; versionId: string | null } | null = null;
+    try {
+      const slug = String(slugRaw ?? '');
+      if (!FUNCTION_SLUG_RE.test(slug)) throw new RelayError(404, 'function_not_found', 'No function with this name.');
+      this.refusePlatformCredentials(req);
+      const caller = await this.identify(req);
+      const projectId = caller.projectId;
+
+      if (!(await this.gates.projectSwitchOn(projectId))) throw new RelayError(403, 'functions_disabled', 'Functions are not enabled for this project.');
+      try {
+        await this.gates.assertProjectOpen(projectId);
+      } catch {
+        throw new RelayError(403, 'functions_disabled', "Functions are not included in this team's plan.");
+      }
+
+      const fn = (await this.prisma.edgeFunction.findFirst({
+        where: { projectId, slug, deletedAt: null },
+        select: { id: true, slug: true, authMode: true, enabled: true, activeVersionId: true },
+      })) as FunctionRow | null;
+      if (!fn || !fn.enabled || !fn.activeVersionId) throw new RelayError(404, 'function_not_found', 'No function with this name is deployed.');
+      ctx = { projectId, functionId: fn.id, slug, versionId: fn.activeVersionId };
+
+      this.assertAuthMode(fn.authMode, caller.payload);
+
+      const limits = await this.limits.forProject(projectId);
+      if (this.usage && !(await this.usage.admit(projectId, limits))) {
+        throw new RelayError(429, 'quota_exceeded', `This project has used its ${limits.invocationsMonth} function calls for this month. Upgrade the plan for more.`);
+      }
+
+      const slot = await this.gate.acquire();
+      if (slot.decision === 'shed_full' || slot.decision === 'shed_timeout') {
+        throw new RelayError(429, 'rate_limited', 'Too many function calls are in flight; try again shortly.');
+      }
+      try {
+        const body = await this.readBody(req, limits.maxBodyBytes);
+        await this.relay(req, res, { projectId, fn, subpath, body, limits, invocationId, sharedOrigin: !req.customDomainProjectId, caller: caller.payload });
+      } finally {
+        slot.release();
+      }
+      this.finish(ctx, invocationId, started, res.statusCode, res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'error' : 'ok', null);
+    } catch (err) {
+      if (err instanceof NotFoundException) throw err;
+      const relay = this.toRelay(err);
+      if (!res.headersSent) this.sendRelay(res, relay);
+      else res.destroy?.();
+      if (ctx) this.finish(ctx, invocationId, started, relay.status, this.statusOf(relay), relay.message);
+    }
+  }
+
+  private statusOf(r: RelayError): InvocationStatus {
+    if (r.code === 'function_timeout') return 'timeout';
+    if (r.code === 'function_crashed') return 'crashed';
+    if (r.status >= 500) return 'error';
+    return 'rejected';
+  }
+
+  private finish(
+    ctx: { projectId: string; functionId: string; slug: string; versionId: string | null },
+    id: string,
+    started: number,
+    httpStatus: number,
+    status: InvocationStatus,
+    error: string | null,
+  ) {
+    const durationMs = Date.now() - started;
+    void this.usage?.recordCompute(ctx.projectId, durationMs).catch(() => undefined);
+    void this.invocations
+      ?.record({ id, projectId: ctx.projectId, functionId: ctx.functionId, slug: ctx.slug, versionId: ctx.versionId, status, httpStatus, durationMs, trigger: 'http', startedAt: new Date(started), error })
+      .catch(() => undefined);
+  }
+
+  private toRelay(err: unknown): RelayError {
+    if (err instanceof RelayError) return err;
+    const status = (err as any)?.getStatus?.();
+    if (status === 401) return new RelayError(401, 'unauthorized', String((err as any)?.message ?? 'Unauthorized'));
+    if (status === 403) return new RelayError(403, 'forbidden', String((err as any)?.message ?? 'Forbidden'));
+    if (status === 400) return new RelayError(400, 'bad_request', String((err as any)?.message ?? 'Bad request'));
+    if (status === 503) return new RelayError(503, 'runtime_unavailable', 'The service is temporarily unavailable.');
+    this.logger.error(`Function gateway failed: ${(err as Error)?.message ?? err}`);
+    return new RelayError(502, 'function_crashed', 'The call could not be completed.');
+  }
+
+  sendRelay(res: any, r: RelayError): void {
+    const body = JSON.stringify({ code: r.code, message: r.message });
+    res.status(r.status);
+    res.setHeader('content-type', 'application/json');
+    res.setHeader('x-bf-relay-error', 'true');
+    res.setHeader('x-relay-error', 'true');
+    res.setHeader('sb-error-code', String(r.code).toUpperCase());
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('cache-control', 'no-store');
+    res.end(body);
+  }
+
+  /**
+   * A dashboard session token (master realm) or a platform token (`bf_pat_`) is never accepted here and never
+   * forwarded to customer code (T8).
+   */
+  private refusePlatformCredentials(req: any): void {
+    const auth = String(req.headers?.authorization ?? '');
+    const token = /^bearer\s+/i.test(auth) ? auth.replace(/^bearer\s+/i, '').trim() : '';
+    const apikey = String(req.headers?.apikey ?? '');
+    for (const t of [token, apikey]) {
+      if (!t) continue;
+      if (t.startsWith('bf_pat_')) throw new RelayError(401, 'unauthorized', 'Platform tokens cannot call functions; use a project key.');
+      const parts = t.split('.');
+      if (parts.length === 3) {
+        try {
+          const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+          if (typeof claims?.iss === 'string' && /\/realms\/master\/?$/.test(claims.iss)) {
+            throw new RelayError(401, 'unauthorized', 'Dashboard sessions cannot call functions; use a project key and, for a signed-in user, the user access token.');
+          }
+        } catch (err) {
+          if (err instanceof RelayError) throw err;
+        }
+      }
+    }
+  }
+
+  /** The caller's project and, with a key, the guard's verdict (key, role, verified user token). */
+  private async identify(req: any): Promise<{ projectId: string; payload: ApiKeyPayload | null }> {
+    const hasKey = !!req.headers?.apikey || typeof req.query?.apikey === 'string';
+    if (hasKey) {
+      const context = {
+        switchToHttp: () => ({ getRequest: () => req, getResponse: () => req.res }),
+        getHandler: () => FunctionsGatewayService.prototype.handle,
+        getClass: () => FunctionsGatewayService,
+      } as unknown as ExecutionContext;
+      await this.apiKeyGuard.canActivate(context); // throws 401/403 on an invalid key or token
+      const payload = req.apiKeyPayload as ApiKeyPayload;
+      // The path form names a project: it must be the key's.
+      const named = req.headers?.['x-bf-project'];
+      if (typeof named === 'string' && named && named !== payload.projectId) {
+        throw new RelayError(403, 'forbidden', 'This API key does not belong to the requested project.');
+      }
+      return { projectId: payload.projectId, payload };
+    }
+    const host = String(req.headers?.host ?? '');
+    req.customDomainProjectId = this.customDomains ? await this.customDomains.projectForHost(host).catch(() => null) : null;
+    const named = typeof req.headers?.['x-bf-project'] === 'string' ? req.headers['x-bf-project'] : null;
+    if (req.customDomainProjectId && named && named !== req.customDomainProjectId) {
+      throw new RelayError(403, 'forbidden', 'This domain serves another project.');
+    }
+    const projectId = req.customDomainProjectId ?? named;
+    if (!projectId || !/^[A-Za-z0-9_-]{1,64}$/.test(projectId)) throw new RelayError(401, 'unauthorized', 'Missing apikey.');
+    return { projectId, payload: null };
+  }
+
+  private assertAuthMode(mode: string, payload: ApiKeyPayload | null): void {
+    if (mode === 'public') return;
+    if (!payload) throw new RelayError(401, 'unauthorized', 'This function needs a project key (apikey header).');
+    if (mode === 'user' && payload.role !== 'service' && payload.dbRole !== 'authenticated') {
+      throw new RelayError(401, 'unauthorized', "This function needs a signed-in user: send the user's access token as a Bearer token with the anon key.");
+    }
+  }
+
+  private async readBody(req: any, max: number): Promise<Buffer | null> {
+    const declared = Number(req.headers?.['content-length']);
+    if (Number.isFinite(declared) && declared > max) throw new RelayError(413, 'payload_too_large', `The request body is larger than ${max} bytes.`);
+    if (Buffer.isBuffer(req.body)) return req.body;
+    if (req.readableEnded) return null;
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const c of req) {
+      size += (c as Buffer).length;
+      if (size > max) throw new RelayError(413, 'payload_too_large', `The request body is larger than ${max} bytes.`);
+      chunks.push(c as Buffer);
+    }
+    return chunks.length ? Buffer.concat(chunks) : null;
+  }
+
+  private forwardHeaders(req: any, sharedOrigin: boolean, invocationId: string, versionId: string, envDigest: string): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(req.headers ?? {})) {
+      const lk = k.toLowerCase();
+      if (DROP_INBOUND.has(lk) || lk.startsWith('x-bf-') || lk.startsWith('x-forwarded-') || lk === 'x-project-id') continue;
+      // Cookies of the shared API origin belong to no customer.
+      if (lk === 'cookie' && sharedOrigin) continue;
+      if (typeof v === 'string') out[lk] = v;
+      else if (Array.isArray(v)) out[lk] = v.join(', ');
+    }
+    const host = String(req.headers?.['x-forwarded-host'] ?? req.headers?.host ?? '').split(',')[0].trim();
+    out['x-bf-forwarded-host'] = /^[A-Za-z0-9.:[\]-]{1,255}$/.test(host) ? host : 'localhost';
+    out['x-bf-forwarded-proto'] = String(req.headers?.['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0].trim() === 'http' ? 'http' : 'https';
+    out['x-forwarded-for'] = String(req.ip ?? '');
+    out['x-bf-invocation-id'] = invocationId;
+    out['x-bf-version-id'] = versionId;
+    out['x-bf-env-digest'] = envDigest;
+    return out;
+  }
+
+  private async relay(
+    req: any,
+    res: any,
+    a: { projectId: string; fn: FunctionRow; subpath: string; body: Buffer | null; limits: FunctionLimits; invocationId: string; sharedOrigin: boolean; caller: ApiKeyPayload | null },
+  ): Promise<void> {
+    if (!this.runtime.invoke || !this.runtime.load) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not available on this server.');
+    if (!this.runtime.available()) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable; try again shortly.');
+    const versionId = a.fn.activeVersionId!;
+    const { project, secrets } = await this.projectState(a.projectId);
+    const allow = egressAllowList(project.modules);
+    const envDigest = this.envDigest(versionId, project, secrets, allow, a.limits);
+    const rawUrl = String(req.url ?? '');
+    const search = rawUrl.includes('?') ? '?' + rawUrl.split('?').slice(1).join('?') : '';
+    const cleanSearch = this.stripGatewayParams(search);
+    const abort = new AbortController();
+    res.on?.('close', () => {
+      if (!res.writableFinished) abort.abort();
+    });
+    const wall = setTimeout(() => abort.abort(), a.limits.wallClockMs + 5_000);
+    try {
+      const call = () =>
+        this.runtime.invoke!({
+          projectId: a.projectId,
+          slug: a.fn.slug,
+          subpath: a.subpath,
+          search: cleanSearch,
+          method: req.method,
+          headers: this.forwardHeaders(req, a.sharedOrigin, a.invocationId, versionId, envDigest),
+          body: a.body,
+          wallClockMs: a.limits.wallClockMs,
+          signal: abort.signal,
+        });
+      let up: Response;
+      try {
+        up = await call();
+        if (up.status === 409 && up.headers.get('x-bf-relay-error') === 'true') {
+          const j = (await up.json().catch(() => null)) as { code?: string } | null;
+          if (j?.code !== 'need_bundle') throw new RelayError(502, 'function_crashed', 'The runtime refused the call.');
+          await this.load(a.projectId, a.fn, versionId, envDigest, project, secrets, allow, a.limits);
+          up = await call();
+        }
+      } catch (err) {
+        if (err instanceof RelayError) throw err;
+        if (abort.signal.aborted && !res.writableEnded && !(res.destroyed ?? false)) {
+          throw new RelayError(504, 'function_timeout', 'The function did not answer within its wall-clock limit.');
+        }
+        throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable; try again shortly.');
+      }
+      await this.writeResponse(res, up, a.sharedOrigin);
+    } finally {
+      clearTimeout(wall);
+    }
+  }
+
+  /** `?forceFunctionRegion=` is accepted and ignored (one region, D8). */
+  private stripGatewayParams(search: string): string {
+    if (!search) return '';
+    const params = new URLSearchParams(search.slice(1));
+    params.delete('forceFunctionRegion');
+    params.delete('apikey'); // never handed to customer code
+    const s = params.toString();
+    return s ? `?${s}` : '';
+  }
+
+  private async writeResponse(res: any, up: Response, sharedOrigin: boolean): Promise<void> {
+    const relayed = up.headers.get('x-bf-relay-error') === 'true';
+    res.status(up.status);
+    up.headers.forEach((value: string, key: string) => {
+      const k = key.toLowerCase();
+      if (DROP_OUTBOUND.has(k) || k === 'set-cookie') return;
+      if (k.startsWith('x-bf-') && k !== 'x-bf-invocation-id' && k !== 'x-bf-cold-start') return;
+      res.setHeader(key, value);
+    });
+    if (relayed) {
+      // A relay answer of the runtime (timeout, crash, cap): keep its body, add the client markers.
+      res.setHeader('x-bf-relay-error', 'true');
+      res.setHeader('x-relay-error', 'true');
+      const text = await up.text();
+      let code = 'function_crashed';
+      try {
+        code = JSON.parse(text)?.code ?? code;
+      } catch {
+        /* keep */
+      }
+      res.setHeader('sb-error-code', String(code).toUpperCase());
+      res.setHeader('content-type', 'application/json');
+      res.setHeader('x-content-type-options', 'nosniff');
+      res.end(text);
+      return;
+    }
+    if (!sharedOrigin) {
+      const cookies = (up.headers as any).getSetCookie?.() as string[] | undefined;
+      if (cookies?.length) res.setHeader('set-cookie', cookies);
+    } else {
+      // T7: on the shared API origin a function cannot set cookies or serve active content.
+      const type = up.headers.get('content-type') ?? '';
+      if (ACTIVE_CONTENT.test(type)) res.setHeader('content-type', 'text/plain; charset=utf-8');
+      res.setHeader('content-security-policy', "sandbox; default-src 'none'");
+    }
+    // R8: Apple clients hold sniffed bodies until 512 bytes arrive; nosniff delivers them at once.
+    res.setHeader('x-content-type-options', 'nosniff');
+    if (!up.body) {
+      res.end();
+      return;
+    }
+    res.flushHeaders?.();
+    await new Promise<void>((resolve) => {
+      const stream = Readable.fromWeb(up.body as any);
+      stream.on('error', () => {
+        res.destroy?.();
+        resolve();
+      });
+      res.on('close', () => {
+        stream.destroy();
+        resolve();
+      });
+      stream.on('end', () => resolve());
+      stream.pipe(res);
+    });
+  }
+
+  private async projectState(projectId: string): Promise<{ project: ProjectRow; secrets: Array<{ name: string; digest: string }> }> {
+    const hit = this.projectCache.get(projectId);
+    if (hit && Date.now() - hit.at < 5_000) return hit;
+    const project = (await this.prisma.project.findUnique({
+      where: { id: projectId },
+      select: { id: true, anonKey: true, serviceKey: true, supabaseCompat: true, modules: true },
+    })) as ProjectRow | null;
+    if (!project) throw new RelayError(404, 'function_not_found', 'No function with this name.');
+    const secrets = (await this.prisma.projectFunctionSecret.findMany({
+      where: { projectId },
+      select: { name: true, digest: true },
+      orderBy: { name: 'asc' },
+    })) as Array<{ name: string; digest: string }>;
+    const entry = { at: Date.now(), project, secrets };
+    this.projectCache.set(projectId, entry);
+    if (this.projectCache.size > 2000) this.projectCache.clear();
+    return entry;
+  }
+
+  /** Anything that must reload the function when it changes. Secret values enter only through their digests. */
+  envDigest(versionId: string, p: ProjectRow, secrets: Array<{ name: string; digest: string }>, allow: string[], limits: FunctionLimits): string {
+    return sha256Hex(
+      JSON.stringify({
+        v: versionId,
+        k: sha256Hex(`${p.anonKey ?? ''}|${p.serviceKey ?? ''}|${p.supabaseCompat}`),
+        s: secrets.map((x) => [x.name, x.digest]),
+        e: allow,
+        l: [limits.wallClockMs, limits.cpuMs, limits.memoryMb, limits.concurrency],
+        r: this.config.get<string>('edgeFunctions.egressProxyUrl') ?? '',
+      }),
+    ).slice(0, 32);
+  }
+
+  private async load(
+    projectId: string,
+    fn: FunctionRow,
+    versionId: string,
+    envDigest: string,
+    project: ProjectRow,
+    secrets: Array<{ name: string; digest: string }>,
+    allow: string[],
+    limits: FunctionLimits,
+  ): Promise<void> {
+    const version = await this.prisma.edgeFunctionVersion.findFirst({
+      where: { id: versionId, functionId: fn.id, projectId },
+      select: { bundleKey: true, bundleSha256: true, status: true },
+    });
+    if (!version?.bundleKey || !version.bundleSha256) throw new RelayError(404, 'function_not_found', 'The active version has no built bundle.');
+    let bundle: Buffer;
+    try {
+      bundle = await this.readObject(version.bundleKey);
+    } catch (err) {
+      this.logger.error(`Bundle of function ${fn.id} not readable: ${(err as Error)?.message ?? err}`);
+      throw new RelayError(503, 'runtime_unavailable', 'The function could not be loaded; try again shortly.');
+    }
+    const env = await this.buildEnv(projectId, fn.slug, project, secrets, allow);
+    const out = await this.runtime.load!({
+      projectId,
+      slug: fn.slug,
+      versionId,
+      envDigest,
+      bundle,
+      bundleSha256: version.bundleSha256,
+      env,
+      limits: { wallClockMs: limits.wallClockMs, cpuMs: limits.cpuMs, memoryMb: limits.memoryMb, concurrency: limits.concurrency },
+    });
+    if (!out.ok) {
+      if (out.status === 502) throw new RelayError(502, 'function_crashed', out.message ?? 'The function failed to start.');
+      throw new RelayError(503, 'runtime_unavailable', 'The function could not be loaded; try again shortly.');
+    }
+  }
+
+  private async readObject(key: string): Promise<Buffer> {
+    const { stream } = await this.storage.getPlatformObject(FUNCTIONS_BUCKET, key);
+    const chunks: Buffer[] = [];
+    for await (const c of stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+    return Buffer.concat(chunks);
+  }
+
+  /**
+   * The function's environment: the project's secrets, then the reserved variables (which win), then the
+   * proxy variables with a per-project egress token. Nothing of the API's own environment.
+   */
+  async buildEnv(projectId: string, slug: string, project: ProjectRow, secrets: Array<{ name: string }>, allow: string[]): Promise<Record<string, string>> {
+    const env: Record<string, string> = {};
+    if (secrets.length) {
+      const rows = (await this.prisma.projectFunctionSecret.findMany({ where: { projectId }, select: { name: true, valueEnc: true } })) as Array<{ name: string; valueEnc: string }>;
+      for (const r of rows) {
+        if (RESERVED_ENV.test(r.name)) continue;
+        try {
+          env[r.name] = decryptRequired(r.valueEnc);
+        } catch {
+          this.logger.warn(`Function secret ${r.name} of project ${projectId} could not be decrypted; left out`);
+        }
+      }
+    }
+    const url = String(this.config.get<string>('publicApiUrl') ?? '').replace(/\/+$/, '');
+    env.BASEFYIO_URL = url;
+    env.BASEFYIO_ANON_KEY = project.anonKey ?? '';
+    env.BASEFYIO_SERVICE_ROLE_KEY = project.serviceKey ?? '';
+    env.BASEFYIO_PROJECT_ID = projectId;
+    env.BASEFYIO_FUNCTION_NAME = slug;
+    env.BASEFYIO_REGION = this.config.get<string>('edgeFunctions.region') ?? 'eu-central';
+    if (project.supabaseCompat) {
+      env.SUPABASE_URL = url;
+      env.SUPABASE_ANON_KEY = env.BASEFYIO_ANON_KEY;
+      env.SUPABASE_SERVICE_ROLE_KEY = env.BASEFYIO_SERVICE_ROLE_KEY;
+    }
+    const egressKey = this.config.get<string>('edgeFunctions.egressKey');
+    const proxyBase = this.config.get<string>('edgeFunctions.egressProxyUrl');
+    if (egressKey && proxyBase) {
+      const u = new URL(proxyBase);
+      u.username = projectId;
+      u.password = mintEgressToken(egressKey, { p: projectId, h: allow });
+      const proxy = u.toString().replace(/\/$/, '');
+      env.HTTP_PROXY = env.HTTPS_PROXY = env.http_proxy = env.https_proxy = proxy;
+    }
+    return env;
+  }
+}

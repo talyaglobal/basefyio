@@ -1128,6 +1128,9 @@ model TeamUsage {
   memberCount      Int      @default(0) @map("member_count")
   dbSizeBytes      BigInt   @default(0) @map("db_size_bytes")
   apiRequestsMonth Int      @default(0) @map("api_requests_month")
+  /// Functions calls and compute milliseconds this month (absolute values written by the functions usage pass).
+  functionInvocationsMonth BigInt @default(0) @map("function_invocations_month")
+  functionComputeMsMonth   BigInt @default(0) @map("function_compute_ms_month")
   bandwidthMonth   BigInt   @default(0) @map("bandwidth_month")
   mauCount         Int      @default(0) @map("mau_count")
   periodStart      DateTime @default(now()) @map("period_start")
@@ -1164,6 +1167,9 @@ model ProjectUsage {
   dbSizeBytes         BigInt    @default(0) @map("db_size_bytes")
   storageBytes        BigInt    @default(0) @map("storage_bytes")
   apiRequestsMonth    Int       @default(0) @map("api_requests_month")
+  /// Functions calls and compute milliseconds this month (absolute values written by the functions usage pass).
+  functionInvocationsMonth BigInt @default(0) @map("function_invocations_month")
+  functionComputeMsMonth   BigInt @default(0) @map("function_compute_ms_month")
   bandwidthMonth      BigInt    @default(0) @map("bandwidth_month")
   periodStart         DateTime  @default(now()) @map("period_start")
   /// Null until the storage cron has walked this project's buckets once.

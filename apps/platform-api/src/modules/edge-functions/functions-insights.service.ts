@@ -1,0 +1,98 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { StorageService } from '../storage/storage.service';
+import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { functionsAccess } from './edge-functions-access';
+import { validateSlug } from './edge-functions.service';
+import { FUNCTIONS_BUCKET } from './edge-functions.constants';
+import { FunctionInvocationsService } from './function-invocations.service';
+import { FunctionUsageService } from './function-usage.service';
+import { FunctionLimitsService } from './function-limits';
+import { EGRESS_MODULE_KEY, egressAllowList, parseEgressAllowList } from './function-egress';
+
+/**
+ * Read side of Functions (Stage 3) and the project's egress allow-list. Same order as the control plane:
+ * gates 1-2 (404), the caller's access, gates 3-4 (403). Every query is bound to the project of the path
+ * and to a live function of that project.
+ */
+@Injectable()
+export class FunctionsInsightsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly gates: EdgeFunctionsGatesService,
+    private readonly storage: StorageService,
+    private readonly invocations: FunctionInvocationsService,
+    private readonly usageSvc: FunctionUsageService,
+    private readonly limits: FunctionLimitsService,
+  ) {}
+
+  private async open(projectId: string, userId: string | undefined, manage: boolean): Promise<void> {
+    await this.gates.assertPlatformOpen();
+    await functionsAccess(this.prisma, projectId, userId, manage);
+    await this.gates.assertProjectOpen(projectId);
+  }
+
+  private async fn(projectId: string, rawSlug: string): Promise<{ id: string; slug: string }> {
+    const slug = validateSlug(rawSlug);
+    const fn = await this.prisma.edgeFunction.findFirst({ where: { projectId, slug, deletedAt: null }, select: { id: true, slug: true } });
+    if (!fn) throw new NotFoundException('Function not found');
+    return fn;
+  }
+
+  async usage(projectId: string, userId: string | undefined) {
+    await this.open(projectId, userId, false);
+    const [u, l] = await Promise.all([this.usageSvc.current(projectId), this.limits.forProject(projectId)]);
+    return {
+      ...u,
+      limits: { invocationsMonth: l.invocationsMonth, wallClockMs: l.wallClockMs, cpuMs: l.cpuMs, memoryMb: l.memoryMb, concurrency: l.concurrency, functions: l.functions, maxBodyBytes: l.maxBodyBytes },
+    };
+  }
+
+  async egress(projectId: string, userId: string | undefined): Promise<{ hosts: string[] }> {
+    await this.open(projectId, userId, false);
+    const p = await this.prisma.project.findUnique({ where: { id: projectId }, select: { modules: true } });
+    return { hosts: egressAllowList(p?.modules) };
+  }
+
+  async setEgress(projectId: string, body: unknown, userId: string | undefined): Promise<{ hosts: string[] }> {
+    await this.open(projectId, userId, true);
+    const hosts = parseEgressAllowList(body);
+    const p = await this.prisma.project.findUnique({ where: { id: projectId }, select: { modules: true } });
+    const modules = p?.modules && typeof p.modules === 'object' && !Array.isArray(p.modules) ? { ...(p.modules as Record<string, unknown>) } : {};
+    modules[EGRESS_MODULE_KEY] = hosts;
+    await this.prisma.project.update({ where: { id: projectId }, data: { modules: modules as any } });
+    return { hosts };
+  }
+
+  async source(projectId: string, rawSlug: string, rawNumber: string, userId: string | undefined): Promise<{ stream: NodeJS.ReadableStream; size: number }> {
+    await this.open(projectId, userId, false);
+    const fn = await this.fn(projectId, rawSlug);
+    const number = Number(rawNumber);
+    const v = Number.isInteger(number) && number > 0
+      ? await this.prisma.edgeFunctionVersion.findFirst({ where: { functionId: fn.id, projectId, number }, select: { sourceKey: true, sourceSize: true } })
+      : null;
+    if (!v) throw new NotFoundException('Version not found');
+    const { stream } = await this.storage.getPlatformObject(FUNCTIONS_BUCKET, v.sourceKey);
+    return { stream, size: v.sourceSize };
+  }
+
+  async list(projectId: string, slug: string, q: Record<string, unknown>, userId: string | undefined) {
+    await this.open(projectId, userId, false);
+    const fn = await this.fn(projectId, slug);
+    return this.invocations.list(projectId, fn.slug, q);
+  }
+
+  async get(projectId: string, slug: string, id: string, userId: string | undefined) {
+    await this.open(projectId, userId, false);
+    const fn = await this.fn(projectId, slug);
+    const inv = await this.invocations.get(projectId, fn.slug, id);
+    if (!inv) throw new NotFoundException('Invocation not found');
+    return inv;
+  }
+
+  async logs(projectId: string, slug: string, q: Record<string, unknown>, userId: string | undefined) {
+    await this.open(projectId, userId, false);
+    const fn = await this.fn(projectId, slug);
+    return this.invocations.logs(projectId, fn.slug, q);
+  }
+}

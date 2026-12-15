@@ -1,0 +1,708 @@
+// basefyio functions runtime: the supervisor inside a sandbox (plan section 3.1, Stage 0 candidate 2).
+//
+// It loads built bundles pushed by the function router, runs one `deno` process per function with narrow
+// permissions and a cleared environment (the project's own variables only), forwards invocations to the
+// function over a per-function unix socket, and enforces the per-call limits: wall clock (whole call, body
+// included), CPU time and memory (V8 heap flag plus an RSS watchdog), and the project's concurrency cap.
+// Console output is tagged with the invocation id, secret values are redacted by exact match, and log lines
+// and per-call usage go to the router's sink.
+//
+// Trust: the supervisor is inside the trust boundary of its sandbox; it never holds a platform secret. Every
+// route except /healthz needs the runtime token (FN_RUNTIME_TOKEN), which no function process receives.
+// The pod (Kubernetes) or the single-trust-domain compose host is the tenant boundary, not this process.
+
+import { buildFunction } from "./build.ts";
+
+const PORT = Number(Deno.env.get("FN_RUNTIME_PORT") ?? 9000);
+const HOST = Deno.env.get("FN_RUNTIME_HOST") ?? "0.0.0.0";
+const TOKEN = Deno.env.get("FN_RUNTIME_TOKEN") ?? "";
+const WORK = Deno.env.get("FN_WORK_DIR") ?? "/tmp/bf-fn";
+// Unix socket paths are limited to about 104 bytes, so sockets live under a short root of their own.
+const SOCK_ROOT = Deno.env.get("FN_SOCK_DIR") ?? "/tmp/bff";
+const DENO_DIR_BUILD = Deno.env.get("FN_BUILD_DENO_DIR") ?? "/tmp/bf-fn-build-cache";
+const BUILD_PROXY = Deno.env.get("FN_BUILD_PROXY_URL") ?? "";
+const BUILD_TIMEOUT_MS = Number(Deno.env.get("FN_BUILD_TIMEOUT_MS") ?? 120_000);
+const SINK_URL = Deno.env.get("FN_LOG_SINK_URL") ?? "";
+const IDLE_MS = Number(Deno.env.get("FN_IDLE_MS") ?? 10 * 60_000);
+const START_TIMEOUT_MS = Number(Deno.env.get("FN_START_TIMEOUT_MS") ?? 10_000);
+const EXTRA_DENY = (Deno.env.get("FN_DENY_NET") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const IS_LINUX = Deno.build.os === "linux";
+
+if (!TOKEN || TOKEN.length < 16) {
+  console.error("FN_RUNTIME_TOKEN (at least 16 characters) is required");
+  Deno.exit(1);
+}
+
+// ── limits ────────────────────────────────────────────────────────────────────
+
+export interface Limits {
+  wallClockMs: number;
+  cpuMs: number;
+  memoryMb: number;
+  concurrency: number;
+}
+
+const DEFAULT_LIMITS: Limits = { wallClockMs: 10_000, cpuMs: 1_000, memoryMb: 128, concurrency: 2 };
+
+function clampLimits(raw: Partial<Limits> | undefined): Limits {
+  const n = (v: unknown, d: number, lo: number, hi: number) => {
+    const x = Number(v);
+    return Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.floor(x))) : d;
+  };
+  return {
+    wallClockMs: n(raw?.wallClockMs, DEFAULT_LIMITS.wallClockMs, 100, 400_000),
+    cpuMs: n(raw?.cpuMs, DEFAULT_LIMITS.cpuMs, 10, 60_000),
+    memoryMb: n(raw?.memoryMb, DEFAULT_LIMITS.memoryMb, 32, 4096),
+    concurrency: n(raw?.concurrency, DEFAULT_LIMITS.concurrency, 1, 1000),
+  };
+}
+
+// ── state ─────────────────────────────────────────────────────────────────────
+
+interface Call {
+  id: string;
+  cpuStart: number;
+}
+
+interface Fn {
+  key: string;
+  project: string;
+  slug: string;
+  versionId: string;
+  envDigest: string;
+  dir: string;
+  sockDir: string;
+  socket: string;
+  env: Record<string, string>;
+  secrets: string[];
+  limits: Limits;
+  proc: Deno.ChildProcess | null;
+  starting: Promise<void> | null;
+  exitReason: string | null;
+  calls: Map<string, Call>;
+  lastUsed: number;
+  cpuMs: number;
+  rssMb: number;
+  client: Deno.HttpClient | null;
+  generation: number;
+}
+
+const fns = new Map<string, Fn>();
+const projectActive = new Map<string, number>();
+const projectLimit = new Map<string, number>();
+const fnKey = (project: string, slug: string) => `${project}/${slug}`;
+
+const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
+// ── relay errors (contract v1) ───────────────────────────────────────────────
+
+function relay(status: number, code: string, message: string): Response {
+  return new Response(JSON.stringify({ code, message }), {
+    status,
+    headers: { "content-type": "application/json", "x-bf-relay-error": "true" },
+  });
+}
+
+// ── log sink ──────────────────────────────────────────────────────────────────
+
+type SinkEvent =
+  | { type: "log"; project: string; slug: string; invocationId: string; ts: string; level: string; message: string }
+  | { type: "end"; project: string; slug: string; invocationId: string; ts: string; cpuMs: number; outcome: string };
+
+const sinkBuffer: SinkEvent[] = [];
+let sinkDropped = 0;
+const SINK_MAX = 5000;
+
+function emit(e: SinkEvent) {
+  if (sinkBuffer.length >= SINK_MAX) {
+    sinkDropped++;
+    return;
+  }
+  sinkBuffer.push(e);
+}
+
+async function flushSink() {
+  if (!sinkBuffer.length) return;
+  const batch = sinkBuffer.splice(0, 500);
+  if (!SINK_URL) return; // no sink configured (tests read /v1/debug/sink instead)
+  try {
+    const res = await fetch(SINK_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-bf-runtime-token": TOKEN },
+      body: JSON.stringify({ events: batch, dropped: sinkDropped }),
+      signal: AbortSignal.timeout(5000),
+    });
+    await res.body?.cancel();
+    if (res.ok) sinkDropped = 0;
+    else sinkDropped += batch.length;
+  } catch {
+    sinkDropped += batch.length;
+  }
+}
+const debugSink: SinkEvent[] = [];
+setInterval(() => {
+  if (!SINK_URL) {
+    debugSink.push(...sinkBuffer.splice(0));
+    if (debugSink.length > 2000) debugSink.splice(0, debugSink.length - 2000);
+  } else void flushSink();
+}, 500);
+
+// ── log capture and redaction ────────────────────────────────────────────────
+
+const MAX_LINE = 10_000;
+const MAX_CALL_LOG_BYTES = 256 * 1024;
+const callLogBytes = new Map<string, number>();
+
+export function redact(text: string, secrets: string[]): string {
+  let out = text;
+  for (const s of secrets) if (s.length >= 4) out = out.split(s).join("[redacted]");
+  return out;
+}
+
+function logLine(fn: Fn, raw: string, stream: "stdout" | "stderr") {
+  let inv = "";
+  let level = stream === "stderr" ? "error" : "log";
+  let message = raw;
+  if (raw.startsWith("\x1e")) {
+    try {
+      const j = JSON.parse(raw.slice(1));
+      inv = typeof j.i === "string" ? j.i : "";
+      level = typeof j.l === "string" ? j.l : level;
+      message = typeof j.m === "string" ? j.m : String(j.m);
+    } catch { /* keep the raw line */ }
+  }
+  // Only a call in flight on this function may own a line; anything else is the function's own.
+  if (inv && !fn.calls.has(inv)) inv = "";
+  message = redact(message, fn.secrets);
+  if (message.length > MAX_LINE) message = message.slice(0, MAX_LINE) + " [line truncated]";
+  if (inv) {
+    const used = callLogBytes.get(inv) ?? 0;
+    if (used >= MAX_CALL_LOG_BYTES) return;
+    const next = used + message.length;
+    callLogBytes.set(inv, next);
+    if (next >= MAX_CALL_LOG_BYTES) message = "[log output of this call dropped past 256 KB]";
+  }
+  emit({ type: "log", project: fn.project, slug: fn.slug, invocationId: inv, ts: new Date().toISOString(), level, message });
+}
+
+async function pump(fn: Fn, stream: ReadableStream<Uint8Array>, kind: "stdout" | "stderr") {
+  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let nl: number;
+      while ((nl = buf.indexOf("\n")) !== -1) {
+        logLine(fn, buf.slice(0, nl), kind);
+        buf = buf.slice(nl + 1);
+      }
+      if (buf.length > MAX_LINE * 2) {
+        logLine(fn, buf, kind);
+        buf = "";
+      }
+    }
+  } catch { /* process gone */ }
+  if (buf) logLine(fn, buf, kind);
+}
+
+// ── process stats ─────────────────────────────────────────────────────────────
+
+const PAGE = 4096;
+const TICKS = 100;
+
+async function procStats(pid: number): Promise<{ cpuMs: number; rssMb: number } | null> {
+  try {
+    if (IS_LINUX) {
+      const stat = await Deno.readTextFile(`/proc/${pid}/stat`);
+      const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      const cpuMs = ((Number(fields[11]) + Number(fields[12])) * 1000) / TICKS;
+      const statm = (await Deno.readTextFile(`/proc/${pid}/statm`)).split(" ");
+      return { cpuMs, rssMb: (Number(statm[1]) * PAGE) / 1048576 };
+    }
+    const out = await new Deno.Command("ps", { args: ["-o", "rss=,time=", "-p", String(pid)], stdout: "piped", stderr: "null" }).output();
+    const [rss, time] = new TextDecoder().decode(out.stdout).trim().split(/\s+/);
+    if (!rss || !time) return null;
+    const parts = time.split(":").map(Number);
+    const secs = parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1];
+    return { cpuMs: secs * 1000, rssMb: Number(rss) / 1024 };
+  } catch {
+    return null;
+  }
+}
+
+function kill(fn: Fn, reason: string) {
+  if (!fn.proc) return;
+  fn.exitReason = reason;
+  try {
+    fn.proc.kill("SIGKILL");
+  } catch { /* already gone */ }
+}
+
+let watching = false;
+setInterval(async () => {
+  if (watching) return;
+  watching = true;
+  try {
+    for (const fn of fns.values()) {
+      if (!fn.proc) continue;
+      if (fn.calls.size === 0 && Date.now() - fn.lastUsed > IDLE_MS) {
+        kill(fn, "idle");
+        continue;
+      }
+      const st = await procStats(fn.proc.pid);
+      if (!st) continue;
+      fn.cpuMs = st.cpuMs;
+      fn.rssMb = st.rssMb;
+      // Memory outside the JS heap is caught here, at twice the limit (the heap flag catches the rest).
+      if (st.rssMb > fn.limits.memoryMb * 2 + 64) {
+        kill(fn, `The function used more than its memory limit (${fn.limits.memoryMb} MB) and was stopped.`);
+        continue;
+      }
+      // CPU time is per process and shared by the calls in flight on it.
+      for (const c of fn.calls.values()) {
+        if (st.cpuMs - c.cpuStart > fn.limits.cpuMs * Math.max(1, fn.calls.size)) {
+          kill(fn, `The function used more than its CPU time limit (${fn.limits.cpuMs} ms per call) and was stopped.`);
+          break;
+        }
+      }
+    }
+  } finally {
+    watching = false;
+  }
+}, IS_LINUX ? 50 : 200);
+
+// ── function processes ────────────────────────────────────────────────────────
+
+const ownAddresses: string[] = (() => {
+  try {
+    return Deno.networkInterfaces().map((i) => i.address);
+  } catch {
+    return [];
+  }
+})();
+
+function isLoopbackHost(h: string): boolean {
+  return h === "localhost" || h.startsWith("127.") || h === "::1" || h === "[::1]";
+}
+
+/**
+ * --deny-net for a function. Loopback, link-local and this sandbox's own addresses are denied, so a function
+ * cannot reach the supervisor or a sibling over TCP (siblings listen on unix sockets in directories the
+ * function cannot read). The network policy is the enforcement; this is the second layer. When the egress
+ * proxy itself is on loopback (a development setup, not an isolation mode) only the supervisor's own port
+ * is denied there.
+ */
+export function denyNet(proxyUrl: string | undefined): string[] {
+  let proxyHost = "";
+  try {
+    if (proxyUrl) proxyHost = new URL(proxyUrl).hostname;
+  } catch { /* none */ }
+  const deny = ["169.254.0.0/16", "0.0.0.0", ...EXTRA_DENY];
+  if (proxyHost && isLoopbackHost(proxyHost)) {
+    deny.push(`127.0.0.1:${PORT}`, `localhost:${PORT}`);
+  } else {
+    deny.push("127.0.0.0/8", "localhost", "[::1]");
+  }
+  for (const a of ownAddresses) {
+    if (a === proxyHost || isLoopbackHost(a) || a.includes("%")) continue;
+    deny.push(a.includes(":") ? `[${a}]` : a);
+  }
+  return deny;
+}
+
+function start(fn: Fn): Promise<void> {
+  if (fn.proc) return Promise.resolve();
+  if (fn.starting) return fn.starting;
+  fn.starting = (async () => {
+    try {
+      await Deno.remove(fn.socket).catch(() => {});
+      fn.exitReason = null;
+      const env: Record<string, string> = { ...fn.env, BF_SOCKET: fn.socket, DENO_DIR: `${fn.dir}/.deno`, NO_COLOR: "1", NODE_USE_ENV_PROXY: "1", DENO_NO_UPDATE_CHECK: "1" };
+      const args = [
+        "run",
+        "--no-prompt",
+        "--no-config",
+        "--no-lock",
+        `--v8-flags=--max-old-space-size=${fn.limits.memoryMb}`,
+        "--allow-env",
+        "--allow-net",
+        `--deny-net=${denyNet(fn.env.HTTPS_PROXY).join(",")}`,
+        `--allow-read=${fn.dir},${fn.sockDir}`,
+        `--allow-write=${fn.dir},${fn.sockDir}`,
+        `${fn.dir}/index.js`,
+      ];
+      const proc = new Deno.Command(Deno.execPath(), { args, env, clearEnv: true, cwd: fn.dir, stdin: "null", stdout: "piped", stderr: "piped" }).spawn();
+      fn.proc = proc;
+      fn.generation++;
+      const gen = fn.generation;
+      void pump(fn, proc.stdout, "stdout");
+      void pump(fn, proc.stderr, "stderr");
+      let exited = false;
+      void proc.status.then((s) => {
+        exited = true;
+        if (fn.generation === gen) {
+          fn.proc = null;
+          if (!fn.exitReason) fn.exitReason = `The function process exited (code ${s.code}${s.signal ? `, ${s.signal}` : ""}).`;
+        }
+      });
+      const deadline = Date.now() + START_TIMEOUT_MS;
+      for (;;) {
+        if (exited) throw new Error(fn.exitReason ?? "The function exited while starting.");
+        try {
+          const c = await Deno.connect({ transport: "unix", path: fn.socket });
+          c.close();
+          break;
+        } catch {
+          if (Date.now() > deadline) {
+            kill(fn, "The function did not start in time.");
+            throw new Error("The function did not start in time.");
+          }
+          await new Promise((r) => setTimeout(r, 15));
+        }
+      }
+      fn.client?.close();
+      fn.client = Deno.createHttpClient({ proxy: { transport: "unix", path: fn.socket } } as unknown as Deno.CreateHttpClientOptions);
+    } finally {
+      fn.starting = null;
+    }
+  })();
+  return fn.starting;
+}
+
+async function unloadFn(fn: Fn) {
+  kill(fn, "unloaded");
+  fn.client?.close();
+  fns.delete(fn.key);
+  await Deno.remove(fn.dir, { recursive: true }).catch(() => {});
+  await Deno.remove(fn.sockDir, { recursive: true }).catch(() => {});
+}
+
+// ── load ──────────────────────────────────────────────────────────────────────
+
+interface LoadBody {
+  versionId: string;
+  envDigest: string;
+  bundle: string; // base64
+  bundleSha256: string;
+  env: Record<string, string>;
+  limits?: Partial<Limits>;
+}
+
+function b64decode(s: string): Uint8Array<ArrayBuffer> {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function sha256Hex(b: Uint8Array<ArrayBuffer>): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+  return [...d].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+
+async function load(project: string, slug: string, body: LoadBody): Promise<Response> {
+  if (!body || typeof body.bundle !== "string" || !SAFE_ID.test(String(body.versionId)) || typeof body.envDigest !== "string") {
+    return relay(400, "bad_request", "versionId, envDigest and bundle are required.");
+  }
+  const bundle = b64decode(body.bundle);
+  if ((await sha256Hex(bundle)) !== body.bundleSha256) return relay(400, "bad_request", "The bundle does not match its sha256.");
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(body.env ?? {})) {
+    if (!ENV_NAME.test(k) || typeof v !== "string" || k === "BF_SOCKET") return relay(400, "bad_request", `Invalid environment variable ${JSON.stringify(k)}.`);
+    env[k] = v;
+  }
+  const limits = clampLimits(body.limits);
+  const key = fnKey(project, slug);
+  const old = fns.get(key);
+  if (old) await unloadFn(old);
+  const dir = `${WORK}/${project}/${slug}-${body.versionId}`;
+  await Deno.mkdir(dir, { recursive: true, mode: 0o700 });
+  await Deno.writeFile(`${dir}/index.js`, bundle, { mode: 0o400 });
+  // Values worth redacting: the secrets and keys the platform injected (variable names are not secret).
+  const secrets = Object.entries(env)
+    .filter(([k]) => !/^(BASEFYIO_URL|BASEFYIO_PROJECT_ID|BASEFYIO_FUNCTION_NAME|BASEFYIO_REGION|SUPABASE_URL|HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy)$/.test(k))
+    .map(([, v]) => v)
+    .filter((v) => v.length >= 4);
+  for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"]) {
+    // The proxy credential is redacted too.
+    if (env[k]) {
+      try {
+        const pw = decodeURIComponent(new URL(env[k]).password);
+        if (pw.length >= 4) secrets.push(pw);
+      } catch { /* not a URL */ }
+    }
+  }
+  const sockDir = `${SOCK_ROOT}/${(await sha256Hex(new TextEncoder().encode(`${key}/${body.versionId}/${crypto.randomUUID()}`))).slice(0, 16)}`;
+  await Deno.mkdir(sockDir, { recursive: true, mode: 0o700 });
+  const fn: Fn = {
+    key,
+    project,
+    slug,
+    versionId: body.versionId,
+    envDigest: body.envDigest,
+    dir,
+    sockDir,
+    socket: `${sockDir}/s`,
+    env,
+    secrets,
+    limits,
+    proc: null,
+    starting: null,
+    exitReason: null,
+    calls: new Map(),
+    lastUsed: Date.now(),
+    cpuMs: 0,
+    rssMb: 0,
+    client: null,
+    generation: 0,
+  };
+  fns.set(key, fn);
+  projectLimit.set(project, limits.concurrency);
+  try {
+    await start(fn);
+  } catch (err) {
+    return relay(502, "function_crashed", `The function failed to start: ${redact((err as Error).message, secrets)}`);
+  }
+  return Response.json({ loaded: true, versionId: fn.versionId });
+}
+
+// ── invoke ────────────────────────────────────────────────────────────────────
+
+const HOP = new Set(["connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade", "te", "trailer", "proxy-authorization", "proxy-authenticate", "host", "content-length"]);
+
+async function invoke(req: Request, project: string, slug: string, rest: string, search: string): Promise<Response> {
+  const fn = fns.get(fnKey(project, slug));
+  const wantVersion = req.headers.get("x-bf-version-id") ?? "";
+  const wantEnv = req.headers.get("x-bf-env-digest") ?? "";
+  if (!fn || fn.versionId !== wantVersion || fn.envDigest !== wantEnv) {
+    return relay(409, "need_bundle", "The function is not loaded with this version and environment.");
+  }
+  const id = req.headers.get("x-bf-invocation-id") ?? crypto.randomUUID();
+  if (!SAFE_ID.test(id) || fn.calls.has(id)) return relay(400, "bad_request", "Invalid invocation id.");
+
+  const active = projectActive.get(project) ?? 0;
+  if (active >= (projectLimit.get(project) ?? fn.limits.concurrency)) {
+    return relay(429, "rate_limited", `The project already runs ${active} calls at once, its limit.`);
+  }
+  projectActive.set(project, active + 1);
+  let released = false;
+  const call: Call = { id, cpuStart: fn.cpuMs };
+  const started = Date.now();
+  let outcome = "ok";
+  const finish = () => {
+    if (released) return;
+    released = true;
+    projectActive.set(project, Math.max(0, (projectActive.get(project) ?? 1) - 1));
+    fn.calls.delete(id);
+    fn.lastUsed = Date.now();
+    callLogBytes.delete(id);
+    emit({ type: "end", project, slug, invocationId: id, ts: new Date().toISOString(), cpuMs: Math.max(0, Math.round(fn.cpuMs - call.cpuStart)), outcome });
+  };
+
+  let cold = false;
+  try {
+    if (!fn.proc) {
+      cold = true;
+      await start(fn);
+    }
+  } catch (err) {
+    outcome = "crashed";
+    finish();
+    return relay(502, "function_crashed", redact((err as Error).message, fn.secrets));
+  }
+  fn.calls.set(id, call);
+  fn.lastUsed = Date.now();
+  // Procstats may not have sampled this process yet; take the baseline now.
+  if (fn.proc) {
+    const st = await procStats(fn.proc.pid);
+    if (st) {
+      fn.cpuMs = st.cpuMs;
+      call.cpuStart = st.cpuMs;
+    }
+  }
+
+  const headers = new Headers();
+  for (const [k, v] of req.headers) {
+    const lk = k.toLowerCase();
+    if (HOP.has(lk) || lk.startsWith("x-bf-")) continue;
+    headers.set(k, v);
+  }
+  headers.set("x-bf-invocation-id", id);
+  const host = req.headers.get("x-bf-forwarded-host") ?? "localhost";
+  const proto = req.headers.get("x-bf-forwarded-proto") === "http" ? "http" : "https";
+  const target = `${proto}://${host}/${slug}${rest}${search}`;
+
+  const abort = new AbortController();
+  let timedOut = false;
+  // Set once the body is streaming: the wall clock then cuts the stream itself, at once.
+  let cut: (() => void) | null = null;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    abort.abort();
+    cut?.();
+  }, fn.limits.wallClockMs);
+
+  let res: Response;
+  try {
+    // A fetch on a unix-socket client: host and scheme in the URL are only what the function sees.
+    res = await fetch(target, {
+      method: req.method,
+      headers,
+      body: req.body,
+      redirect: "manual",
+      signal: abort.signal,
+      client: fn.client!,
+    } as RequestInit);
+  } catch {
+    clearTimeout(timer);
+    if (timedOut) {
+      outcome = "timeout";
+      finish();
+      return relay(504, "function_timeout", `The function did not answer within its wall-clock limit (${fn.limits.wallClockMs} ms).`);
+    }
+    // Let the exit status land so the reason is known.
+    await new Promise((r) => setTimeout(r, 30));
+    outcome = "crashed";
+    const reason = fn.exitReason && fn.exitReason !== "idle" ? fn.exitReason : "The function process stopped while handling the call.";
+    finish();
+    return relay(502, "function_crashed", reason);
+  }
+
+  const out = new Headers();
+  for (const [k, v] of res.headers) if (!HOP.has(k.toLowerCase())) out.append(k, v);
+  if (cold) out.set("x-bf-cold-start", "1");
+  out.set("x-bf-invocation-id", id);
+  if (!res.body) {
+    clearTimeout(timer);
+    finish();
+    return new Response(null, { status: res.status, headers: out });
+  }
+  // The wall clock covers the body too: a stream past the limit is cut.
+  const reader = res.body.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      cut = () => {
+        outcome = "timeout";
+        finish();
+        try {
+          controller.error(new Error("The function's wall-clock limit was reached; the response was cut."));
+        } catch { /* already closed */ }
+        reader.cancel().catch(() => {});
+      };
+    },
+    async pull(controller) {
+      try {
+        const { value, done } = await reader.read();
+        if (done) {
+          clearTimeout(timer);
+          finish();
+          controller.close();
+          return;
+        }
+        controller.enqueue(value);
+      } catch (err) {
+        clearTimeout(timer);
+        outcome = timedOut ? "timeout" : "crashed";
+        finish();
+        controller.error(err);
+      }
+    },
+    cancel() {
+      clearTimeout(timer);
+      abort.abort();
+      outcome = "cancelled";
+      finish();
+    },
+  });
+  return new Response(body, { status: res.status, headers: out });
+}
+
+// ── build ─────────────────────────────────────────────────────────────────────
+
+let buildsRunning = 0;
+const MAX_BUILDS = Number(Deno.env.get("FN_MAX_BUILDS") ?? 2);
+
+async function build(req: Request): Promise<Response> {
+  if (buildsRunning >= MAX_BUILDS) return relay(429, "rate_limited", "Too many builds are running; try again shortly.");
+  const entrypoint = req.headers.get("x-bf-entrypoint") ?? "index.ts";
+  const source = new Uint8Array(await req.arrayBuffer());
+  if (source.length > 16 * 1024 * 1024) return relay(413, "payload_too_large", "The source archive is too large.");
+  buildsRunning++;
+  try {
+    await Deno.mkdir(WORK, { recursive: true });
+    const proxyUrl = req.headers.get("x-bf-build-proxy") || BUILD_PROXY || undefined;
+    const out = await buildFunction({ source, entrypoint, proxyUrl, denoDir: DENO_DIR_BUILD, workRoot: WORK, timeoutMs: BUILD_TIMEOUT_MS });
+    let b64: string | undefined;
+    if (out.bundle) {
+      let bin = "";
+      for (let i = 0; i < out.bundle.length; i += 0x8000) bin += String.fromCharCode(...out.bundle.subarray(i, i + 0x8000));
+      b64 = btoa(bin);
+    }
+    return Response.json({ status: out.status, log: out.log, bundle: b64 });
+  } finally {
+    buildsRunning--;
+  }
+}
+
+// ── server ────────────────────────────────────────────────────────────────────
+
+function authorised(req: Request): boolean {
+  const got = req.headers.get("x-bf-runtime-token") ?? "";
+  if (got.length !== TOKEN.length) return false;
+  let diff = 0;
+  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ TOKEN.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function handle(req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  if (path === "/healthz") return Response.json({ ok: true, functions: fns.size });
+  if (!authorised(req)) return relay(401, "unauthorized", "Runtime token required.");
+
+  if (path === "/v1/build" && req.method === "POST") return build(req);
+
+  let m = /^\/v1\/fn\/([^/]+)\/([^/]+)$/.exec(path);
+  if (m && req.method === "PUT") {
+    if (!SAFE_ID.test(m[1]) || !SAFE_ID.test(m[2])) return relay(400, "bad_request", "Invalid project or function.");
+    let body: LoadBody;
+    try {
+      body = await req.json();
+    } catch {
+      return relay(400, "bad_request", "JSON body required.");
+    }
+    return load(m[1], m[2], body);
+  }
+  m = /^\/v1\/fn\/([^/]+)$/.exec(path);
+  if (m && req.method === "DELETE") {
+    for (const fn of [...fns.values()]) if (fn.project === m[1]) await unloadFn(fn);
+    projectActive.delete(m[1]);
+    projectLimit.delete(m[1]);
+    return Response.json({ unloaded: true });
+  }
+  m = /^\/v1\/invoke\/([^/]+)\/([^/]+)(\/.*)?$/.exec(path);
+  if (m) {
+    if (!SAFE_ID.test(m[1]) || !SAFE_ID.test(m[2])) return relay(400, "bad_request", "Invalid project or function.");
+    return invoke(req, m[1], m[2], m[3] ?? "", url.search);
+  }
+  if (path === "/v1/debug/sink" && req.method === "GET" && Deno.env.get("FN_DEBUG_SINK") === "1") {
+    return Response.json(debugSink.splice(0));
+  }
+  return relay(404, "not_found", "Not found.");
+}
+
+if (import.meta.main) {
+  await Deno.mkdir(WORK, { recursive: true });
+  Deno.serve({ port: PORT, hostname: HOST, onListen: ({ hostname, port }) => console.log(`fn-runtime listening on ${hostname}:${port}`) }, handle);
+  const stop = async () => {
+    for (const fn of [...fns.values()]) kill(fn, "shutdown");
+    await flushSink();
+    Deno.exit(0);
+  };
+  Deno.addSignalListener("SIGTERM", stop);
+  Deno.addSignalListener("SIGINT", stop);
+}

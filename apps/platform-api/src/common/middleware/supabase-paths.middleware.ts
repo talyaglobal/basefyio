@@ -51,6 +51,14 @@ export function isRawStorageUpload(req: { method?: string; url?: string }): bool
   return true;
 }
 
+/**
+ * A call to a function (`/functions/v1/<name>…`, after the rewrite always under `/api`): its body is the
+ * caller's own bytes for the function, read by the gateway as they are, never by a body parser.
+ */
+export function isFunctionInvoke(req: { url?: string }): boolean {
+  return /^\/api\/functions\/v1\//.test(req.url ?? '');
+}
+
 /** Whether the request's media type (parameters stripped) matches. */
 export function hasMediaType(req: { headers?: Record<string, unknown> }, pattern: RegExp): boolean {
   const raw = req.headers?.['content-type'];
@@ -60,11 +68,11 @@ export function hasMediaType(req: { headers?: Record<string, unknown> }, pattern
 
 /** The body-parser `type` predicate for JSON: everything JSON except a raw upload. */
 export const isJsonBody = (req: RequestLike) =>
-  !isRawStorageUpload(req) && hasMediaType(req, /^application\/(.+\+)?json$/i);
+  !isRawStorageUpload(req) && !isFunctionInvoke(req) && hasMediaType(req, /^application\/(.+\+)?json$/i);
 
 /** The body-parser `type` predicate for forms, with the same carve-out. */
 export const isFormBody = (req: RequestLike) =>
-  !isRawStorageUpload(req) && hasMediaType(req, /^application\/x-www-form-urlencoded$/i);
+  !isRawStorageUpload(req) && !isFunctionInvoke(req) && hasMediaType(req, /^application\/x-www-form-urlencoded$/i);
 
 /**
  * The bound `server.requestTimeout` used to give every request: it must arrive
@@ -87,14 +95,14 @@ export function boundRequestArrival(req: RequestLike, res: ResponseLike, ms = RE
 }
 
 /**
- * `/auth|rest|storage|realtime/v1/…` → `/api/…`; `/api/p/<projectId>/…` →
+ * `/auth|rest|storage|realtime|functions/v1/…` → `/api/…`; `/api/p/<projectId>/…` →
  * `/api/…` with the project in `x-bf-project` and `x-project-id`. Also puts the
  * ordinary two-minute arrival bound back on every request that is not an upload
  * (the server's `requestTimeout` is raised to an upload's worth for everyone).
  */
 export function rewriteSupabasePaths(req: RequestLike, res: ResponseLike, next: () => void): void {
   let url = req.url ?? '';
-  if (/^\/(auth|rest|storage|realtime)\/v1(\/|\?|$)/.test(url) || /^\/p\/[^/?]+(\/|\?|$)/.test(url)) {
+  if (/^\/(auth|rest|storage|realtime|functions)\/v1(\/|\?|$)/.test(url) || /^\/p\/[^/?]+(\/|\?|$)/.test(url)) {
     url = `/api${url}`;
   }
   const scoped = /^\/api\/p\/([^/?]+)(\/[^?]*)?(\?.*)?$/.exec(url);

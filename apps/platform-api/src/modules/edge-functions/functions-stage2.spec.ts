@@ -1,0 +1,353 @@
+/**
+ * Unit checks of the Stage 2/3 pieces that the end-to-end spec does not reach: router driver breaker and
+ * signing, egress allow-list, plan limits, quota admission and metering flush, log ingest validation and
+ * daily cap, the signed ingest route, and the insights read side's project binding.
+ */
+import { BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { EntitlementService } from '../entitlement/entitlement.service';
+import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { BREAKER_OPEN_MS, BREAKER_THRESHOLD, RouterFunctionRuntime } from './router-function-runtime';
+import { egressAllowList, parseEgressAllowList, EGRESS_MODULE_KEY } from './function-egress';
+import { limitsForPlan, PLAN_FUNCTION_LIMITS, SERVER_FUNCTION_CAPS } from './function-limits';
+import { FunctionUsageService } from './function-usage.service';
+import { FunctionInvocationsService, LOG_LINES_PER_PROJECT_PER_DAY } from './function-invocations.service';
+import { FunctionsIngestController } from './functions-gateway.controller';
+import { FunctionsInsightsService } from './functions-insights.service';
+import { fakePrisma, gateDeps } from './edge-functions.fakespec';
+import { sha256Hex, signRequest, verifyRequest, verifyEgressToken } from '../../common/net/fn-wire';
+import { isFunctionInvoke, isJsonBody, rewriteSupabasePaths } from '../../common/middleware/supabase-paths.middleware';
+
+const KEY = 'router-key-0123456789abcdef';
+
+function fakeRedis() {
+  const store = new Map<string, number>();
+  const d = {
+    incr: jest.fn(async (k: string) => {
+      store.set(k, (store.get(k) ?? 0) + 1);
+      return store.get(k)!;
+    }),
+    incrby: jest.fn(async (k: string, n: number) => {
+      store.set(k, (store.get(k) ?? 0) + n);
+      return store.get(k)!;
+    }),
+    expire: jest.fn(async () => 1),
+    get: jest.fn(async (k: string) => (store.has(k) ? String(store.get(k)) : null)),
+    mget: jest.fn(async (...ks: string[]) => ks.map((k) => (store.has(k) ? String(store.get(k)) : null))),
+    keys: jest.fn(async (pattern: string) => {
+      const re = new RegExp('^' + pattern.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+      return [...store.keys()].filter((k) => re.test(k));
+    }),
+  };
+  return { store, d, redis: { durable: () => d } as any };
+}
+
+describe('RouterFunctionRuntime', () => {
+  it('signs every call so the router can verify it (method, path with query, body hash)', async () => {
+    const seen: any[] = [];
+    const rt = new RouterFunctionRuntime({
+      url: 'http://router',
+      key: KEY,
+      fetchImpl: (async (url: string, init: any) => {
+        seen.push({ url, init });
+        return new Response('ok');
+      }) as any,
+    });
+    await rt.invoke({ projectId: 'p1', slug: 'hello', subpath: '/a', search: '?x=1', method: 'POST', headers: { 'x-y': '1' }, body: Buffer.from('b'), wallClockMs: 1000 } as any);
+    const { url, init } = seen[0];
+    expect(url).toBe('http://router/v1/invoke/p1/hello/a?x=1');
+    expect(verifyRequest(KEY, 'POST', '/v1/invoke/p1/hello/a?x=1', init.headers).ok).toBe(true);
+    expect(verifyRequest('another-key-0123456789', 'POST', '/v1/invoke/p1/hello/a?x=1', init.headers).ok).toBe(false);
+    expect(verifyRequest(KEY, 'POST', '/v1/invoke/p2/hello/a?x=1', init.headers).ok).toBe(false);
+
+    await rt.load({ projectId: 'p1', slug: 'hello', versionId: 'v', envDigest: 'd', bundle: Buffer.from('js'), bundleSha256: 'h', env: { A: '1' }, limits: {} } as any);
+    const load = seen[1];
+    const v = verifyRequest(KEY, 'PUT', '/v1/fn/p1/hello', load.init.headers);
+    expect(v.ok).toBe(true);
+    expect(v.ok && v.bodyHash).toBe(sha256Hex(load.init.body));
+  });
+
+  it('opens the breaker after consecutive network failures and closes it after the open window', async () => {
+    let now = 1_000_000;
+    let up = false;
+    const rt = new RouterFunctionRuntime({
+      url: 'http://router',
+      key: KEY,
+      now: () => now,
+      fetchImpl: (async () => {
+        if (!up) throw new TypeError('fetch failed');
+        return new Response('ok');
+      }) as any,
+    });
+    const call = () => rt.invoke({ projectId: 'p', slug: 's', subpath: '', search: '', method: 'GET', headers: {}, body: null, wallClockMs: 1 } as any);
+    for (let i = 0; i < BREAKER_THRESHOLD - 1; i++) await expect(call()).rejects.toThrow();
+    expect(rt.available()).toBe(true);
+    await expect(call()).rejects.toThrow();
+    expect(rt.available()).toBe(false);
+    now += BREAKER_OPEN_MS;
+    expect(rt.available()).toBe(true);
+    up = true;
+    await expect(call()).resolves.toBeInstanceOf(Response);
+  });
+
+  it('an aborted call (the gateway wall clock or a gone client) does not count against the router', async () => {
+    const rt = new RouterFunctionRuntime({
+      url: 'http://router',
+      key: KEY,
+      fetchImpl: (async () => {
+        throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+      }) as any,
+    });
+    for (let i = 0; i < BREAKER_THRESHOLD + 2; i++) {
+      await expect(rt.invoke({ projectId: 'p', slug: 's', subpath: '', search: '', method: 'GET', headers: {}, body: null, wallClockMs: 1 } as any)).rejects.toThrow();
+    }
+    expect(rt.available()).toBe(true);
+  });
+
+  it('a build gets a short-lived registry-only egress grant, never a general one', async () => {
+    let headers: any;
+    const rt = new RouterFunctionRuntime({
+      url: 'http://router',
+      key: KEY,
+      egressKey: 'egress-key-0123456789abcdef',
+      egressProxyUrl: 'http://egress:3128',
+      now: () => 1_700_000_000_000,
+      fetchImpl: (async (_u: string, init: any) => {
+        headers = init.headers;
+        return Response.json({ status: 'FAILED', log: 'x' });
+      }) as any,
+    });
+    await rt.build({ projectId: 'p1', functionId: 'f', versionId: 'v', slug: 's', entrypoint: 'index.ts', source: Buffer.from('x') } as any);
+    const proxy = new URL(headers['x-bf-build-proxy']);
+    const grant = verifyEgressToken('egress-key-0123456789abcdef', decodeURIComponent(proxy.password), 1_700_000_000_000);
+    expect(grant).toMatchObject({ p: 'p1', h: [], b: true });
+    expect(grant!.x).toBe(1_700_000_000 + 600);
+    expect(verifyEgressToken('egress-key-0123456789abcdef', decodeURIComponent(proxy.password), (1_700_000_000 + 601) * 1000)).toBeNull();
+  });
+});
+
+describe('egress allow-list', () => {
+  it('defaults to any public host and drops stored garbage', () => {
+    expect(egressAllowList(undefined)).toEqual(['*']);
+    expect(egressAllowList({})).toEqual(['*']);
+    expect(egressAllowList({ [EGRESS_MODULE_KEY]: ['api.example.com', 'bad host', 42, '*.example.org'] })).toEqual(['api.example.com', '*.example.org']);
+    expect(egressAllowList({ [EGRESS_MODULE_KEY]: [] })).toEqual([]);
+  });
+
+  it('accepts host names and suffix patterns only', () => {
+    expect(parseEgressAllowList({ hosts: [' API.Example.com ', 'api.example.com', '*.stripe.com'] })).toEqual(['api.example.com', '*.stripe.com']);
+    for (const bad of ['http://x.com', 'x.com:8080', '10.0.0.1/8', '*.*.com', 'a b', '', 'exa*mple.com']) {
+      expect(() => parseEgressAllowList({ hosts: [bad] })).toThrow(BadRequestException);
+    }
+    expect(() => parseEgressAllowList({ hosts: 'x.com' })).toThrow(BadRequestException);
+    expect(() => parseEgressAllowList({ hosts: Array.from({ length: 51 }, (_, i) => `h${i}.example.com`) })).toThrow(BadRequestException);
+  });
+});
+
+describe('limitsForPlan', () => {
+  it('uses the named plan, free for an unknown one, and clamps overrides to the server caps', () => {
+    expect(limitsForPlan('pro')).toEqual(PLAN_FUNCTION_LIMITS.pro);
+    expect(limitsForPlan('something-else')).toEqual(PLAN_FUNCTION_LIMITS.free);
+    expect(limitsForPlan(null)).toEqual(PLAN_FUNCTION_LIMITS.free);
+    const l = limitsForPlan('free', { edge_functions_limits: { wallClockMs: 10 ** 9, memoryMb: 64, cpuMs: 'lots' } });
+    expect(l.wallClockMs).toBe(SERVER_FUNCTION_CAPS.wallClockMs);
+    expect(l.memoryMb).toBe(64);
+    expect(l.cpuMs).toBe(PLAN_FUNCTION_LIMITS.free.cpuMs);
+  });
+});
+
+describe('FunctionUsageService', () => {
+  it('admits up to the monthly quota, admits on a Redis failure, and flushes absolute values (idempotent)', async () => {
+    const prisma = fakePrisma();
+    prisma.projectUsage = { updateMany: jest.fn(async () => ({ count: 1 })) };
+    prisma.teamUsage = { updateMany: jest.fn(async () => ({ count: 1 })) };
+    const { config, flags } = gateDeps();
+    const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+    const { redis, d } = fakeRedis();
+    const usage = new FunctionUsageService(prisma, gates, redis);
+    const limits = { ...PLAN_FUNCTION_LIMITS.free, invocationsMonth: 2 };
+    expect(await usage.admit('proj-a', limits)).toBe(true);
+    expect(await usage.admit('proj-a', limits)).toBe(true);
+    expect(await usage.admit('proj-a', limits)).toBe(false);
+    await usage.recordCompute('proj-a', 120.4);
+    await usage.recordCompute('proj-a', 30);
+    expect(await usage.current('proj-a')).toEqual({ invocationsMonth: 3, computeMsMonth: 150 });
+
+    await usage.flush();
+    await usage.flush();
+    expect(prisma.projectUsage.updateMany).toHaveBeenLastCalledWith({ where: { projectId: 'proj-a' }, data: { functionInvocationsMonth: 3n, functionComputeMsMonth: 150n } });
+    expect(prisma.teamUsage.updateMany).toHaveBeenLastCalledWith({ where: { teamId: 'team-a' }, data: { functionInvocationsMonth: 3n, functionComputeMsMonth: 150n } });
+
+    d.incr.mockRejectedValueOnce(new Error('down'));
+    expect(await usage.admit('proj-a', limits)).toBe(true);
+  });
+
+  it('flush is a no-op while the server switch is off', async () => {
+    const prisma = fakePrisma();
+    const { config, flags } = gateDeps({ server: true });
+    const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+    const { redis, d } = fakeRedis();
+    expect(await new FunctionUsageService(prisma, gates, redis).flush()).toBe(0);
+    expect(d.keys).not.toHaveBeenCalled();
+  });
+});
+
+describe('FunctionInvocationsService.ingest', () => {
+  function setup() {
+    const prisma = fakePrisma();
+    prisma.$executeRawUnsafe = jest.fn(async () => 1);
+    const { config, flags } = gateDeps();
+    const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+    const r = fakeRedis();
+    return { prisma, r, svc: new FunctionInvocationsService(prisma, gates, r.redis) };
+  }
+  const ts = new Date().toISOString();
+  const inv = '6f1c2a4e-1111-4222-8333-444455556666';
+
+  it('stores valid log lines, updates CPU time bound to the project, and skips malformed events', async () => {
+    const { prisma, svc } = setup();
+    const out = await svc.ingest({
+      events: [
+        { type: 'log', project: 'proj-a', slug: 'hello', ts, level: 'error', message: 'boom', invocationId: inv },
+        { type: 'log', project: 'proj-a', slug: 'hello', ts, level: 'weird', message: 'x'.repeat(100_000) },
+        { type: 'log', project: "proj-a'; DROP TABLE x", slug: 'hello', ts, message: 'bad id' },
+        { type: 'log', project: 'proj-a', slug: 'hello', ts: 'not a date', message: 'bad ts' },
+        { type: 'end', project: 'proj-a', slug: 'hello', ts, invocationId: inv, cpuMs: 12.6 },
+        { type: 'end', project: 'proj-a', slug: 'hello', ts, invocationId: 'nope', cpuMs: 5 },
+        null,
+      ],
+    });
+    expect(out).toEqual({ logs: 2, ends: 1, dropped: 0 });
+    const calls = prisma.$executeRawUnsafe.mock.calls;
+    const update = calls.find((c: any[]) => String(c[0]).startsWith('UPDATE'));
+    expect(update.slice(1)).toEqual([13, inv, 'proj-a']);
+    expect(String(update[0])).toContain('project_id = $3');
+    const insert = calls.find((c: any[]) => String(c[0]).startsWith('INSERT INTO function_logs'));
+    // Values go as parameters, never into the SQL text.
+    expect(String(insert[0])).not.toContain('boom');
+    expect(insert).toContain('boom');
+    expect(insert).toContain('log'); // unknown level normalised
+    expect(insert.find((x: unknown) => typeof x === 'string' && x.startsWith('xxx')).length).toBeLessThan(100_000);
+  });
+
+  it('refuses a body that is not an event list', async () => {
+    const { svc } = setup();
+    await expect(svc.ingest({})).rejects.toThrow(BadRequestException);
+    await expect(svc.ingest({ events: new Array(5001).fill(null) })).rejects.toThrow(BadRequestException);
+  });
+
+  it('applies the daily line cap per project and counts what it drops', async () => {
+    const { svc, r } = setup();
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const capKey = [...['fn:loglines:proj-a:']].join('');
+    // Pretend the project already stored all but one line today.
+    r.store.set(`${capKey}${day}`, LOG_LINES_PER_PROJECT_PER_DAY - 1);
+    r.store.set(`${capKey}${new Date().toISOString().slice(0, 10)}`, LOG_LINES_PER_PROJECT_PER_DAY - 1);
+    const out = await svc.ingest({
+      events: [
+        { type: 'log', project: 'proj-a', slug: 'h', ts, message: '1' },
+        { type: 'log', project: 'proj-a', slug: 'h', ts, message: '2' },
+        { type: 'log', project: 'proj-a', slug: 'h', ts, message: '3' },
+        { type: 'log', project: 'proj-b', slug: 'h', ts, message: 'other project unaffected' },
+      ],
+    });
+    expect(out.logs).toBe(2);
+    expect(out.dropped).toBe(2);
+    expect(await svc.dropped('proj-a')).toBe(2);
+    expect(await svc.dropped('proj-b')).toBe(0);
+  });
+});
+
+describe('FunctionsIngestController', () => {
+  const body = { events: [] };
+  const raw = Buffer.from(JSON.stringify(body));
+  const path = '/api/internal/functions/ingest';
+  function make(enabled = true) {
+    const invocations = { ingest: jest.fn(async () => ({ logs: 0, ends: 0, dropped: 0 })) };
+    const config = { get: (k: string) => ({ 'edgeFunctions.routerKey': KEY, 'edgeFunctions.enabled': enabled })[k] };
+    return { invocations, ctl: new FunctionsIngestController(config as any, invocations as any) };
+  }
+
+  it('accepts a batch signed with the router key over the raw body', async () => {
+    const { ctl, invocations } = make();
+    const headers = signRequest(KEY, 'POST', path, sha256Hex(raw));
+    await ctl.ingest({ originalUrl: path, headers, rawBody: raw, body });
+    expect(invocations.ingest).toHaveBeenCalled();
+  });
+
+  it('refuses a wrong key, a swapped body, a stale signature, and everything while the server switch is off', async () => {
+    const { ctl, invocations } = make();
+    await expect(ctl.ingest({ originalUrl: path, headers: signRequest('other-key-0123456789', 'POST', path, sha256Hex(raw)), rawBody: raw, body })).rejects.toThrow(UnauthorizedException);
+    await expect(ctl.ingest({ originalUrl: path, headers: signRequest(KEY, 'POST', path, sha256Hex(raw)), rawBody: Buffer.from('{"events":[1]}'), body })).rejects.toThrow(UnauthorizedException);
+    await expect(ctl.ingest({ originalUrl: path, headers: signRequest(KEY, 'POST', path, sha256Hex(raw), Date.now() - 10 * 60_000), rawBody: raw, body })).rejects.toThrow(UnauthorizedException);
+    await expect(ctl.ingest({ originalUrl: path, headers: {}, rawBody: raw, body })).rejects.toThrow(UnauthorizedException);
+    const off = make(false);
+    await expect(off.ctl.ingest({ originalUrl: path, headers: signRequest(KEY, 'POST', path, sha256Hex(raw)), rawBody: raw, body })).rejects.toThrow(UnauthorizedException);
+    expect(invocations.ingest).not.toHaveBeenCalled();
+  });
+});
+
+describe('FunctionsInsightsService', () => {
+  function setup(closed: Partial<Record<'server' | 'kill_switch', boolean>> = {}) {
+    const prisma = fakePrisma();
+    prisma.edgeFunction.rows.push({ id: 'fn-a', projectId: 'proj-a', slug: 'hello', deletedAt: null });
+    prisma.edgeFunctionVersion.rows.push({ id: 'v1', functionId: 'fn-a', projectId: 'proj-a', number: 1, sourceKey: 'proj-a/fn-a/v1.tar.gz', sourceSize: 10 });
+    const { config, flags } = gateDeps(closed);
+    const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+    const invocations = { list: jest.fn(async () => ({ items: [], nextBefore: null })), get: jest.fn(async () => null), logs: jest.fn(async () => ({ items: [], dropped: 0 })) };
+    const storage = { getPlatformObject: jest.fn(async () => ({ stream: null })) };
+    const svc = new FunctionsInsightsService(prisma, gates, storage as any, invocations as any, { current: async () => ({ invocationsMonth: 1, computeMsMonth: 2 }) } as any, { forProject: async () => PLAN_FUNCTION_LIMITS.pro } as any);
+    return { prisma, svc, invocations, storage };
+  }
+
+  it('is a plain 404 while the server switch is off', async () => {
+    const { svc } = setup({ server: true });
+    await expect(svc.usage('proj-a', 'owner-a')).rejects.toThrow(NotFoundException);
+  });
+
+  it("another team's member reads nothing of this project", async () => {
+    const { svc, invocations, storage } = setup();
+    await expect(svc.list('proj-a', 'hello', {}, 'owner-b')).rejects.toThrow(ForbiddenException);
+    await expect(svc.logs('proj-a', 'hello', {}, 'owner-b')).rejects.toThrow(ForbiddenException);
+    await expect(svc.source('proj-a', 'hello', '1', 'owner-b')).rejects.toThrow(ForbiddenException);
+    await expect(svc.egress('proj-a', 'owner-b')).rejects.toThrow(ForbiddenException);
+    // Their own project does not hold this function: no cross-project lookup by slug.
+    await expect(svc.source('proj-b', 'hello', '1', 'owner-b')).rejects.toThrow(NotFoundException);
+    expect(invocations.list).not.toHaveBeenCalled();
+    expect(storage.getPlatformObject).not.toHaveBeenCalled();
+  });
+
+  it('only a member who can manage credentials changes the egress list', async () => {
+    const { svc, prisma } = setup();
+    await expect(svc.setEgress('proj-a', { hosts: ['api.example.com'] }, 'member-a')).rejects.toThrow(ForbiddenException);
+    expect(await svc.setEgress('proj-a', { hosts: ['api.example.com'] }, 'owner-a')).toEqual({ hosts: ['api.example.com'] });
+    expect(prisma.project.rows[0].modules).toMatchObject({ edge_functions: true, [EGRESS_MODULE_KEY]: ['api.example.com'] });
+    expect(await svc.egress('proj-a', 'member-a')).toEqual({ hosts: ['api.example.com'] });
+  });
+
+  it('source download is bound to the function of this project', async () => {
+    const { svc, storage } = setup();
+    await svc.source('proj-a', 'hello', '1', 'owner-a');
+    expect(storage.getPlatformObject).toHaveBeenCalledWith(expect.any(String), 'proj-a/fn-a/v1.tar.gz');
+    await expect(svc.source('proj-a', 'hello', '2', 'owner-a')).rejects.toThrow(NotFoundException);
+    await expect(svc.source('proj-a', 'hello', '../1', 'owner-a')).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('path rewrite and body parsers for function calls', () => {
+  it('routes every invoke form to /api/functions/v1 and keeps bodies away from the JSON parser', () => {
+    for (const [inUrl, out, project] of [
+      ['/functions/v1/hello?x=1', '/api/functions/v1/hello?x=1', undefined],
+      ['/api/p/proj_1/functions/v1/hello/sub', '/api/functions/v1/hello/sub', 'proj_1'],
+      ['/p/proj_1/functions/v1/hello', '/api/functions/v1/hello', 'proj_1'],
+    ] as const) {
+      const req: any = { url: inUrl, headers: {}, method: 'POST', setTimeout: () => undefined, on: () => undefined };
+      rewriteSupabasePaths(req, { setTimeout: () => undefined, on: () => undefined } as any, () => undefined);
+      expect(req.url).toBe(out);
+      expect(req.headers['x-bf-project']).toBe(project);
+      expect(isFunctionInvoke(req)).toBe(true);
+      expect(isJsonBody({ ...req, headers: { 'content-type': 'application/json' } })).toBe(false);
+    }
+    expect(isFunctionInvoke({ url: '/api/functions/hello' })).toBe(false);
+    expect(isJsonBody({ url: '/api/projects/x/functions', method: 'POST', headers: { 'content-type': 'application/json' } } as any)).toBe(true);
+  });
+});
