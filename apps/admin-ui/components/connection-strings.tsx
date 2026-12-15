@@ -764,10 +764,10 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
             </p>
             <p className="text-sm text-muted-foreground mt-2">
               <code className="rounded bg-muted px-1 py-0.5 text-xs">DATABASE_URL</code> uses the
-              connection pool (PgBouncer). <code className="rounded bg-muted px-1 py-0.5 text-xs">DIRECT_URL</code>{' '}
-              targets Postgres directly for Prisma migrate and hosted vendor CLI (
+              connection pooler. <code className="rounded bg-muted px-1 py-0.5 text-xs">DIRECT_URL</code>{' '}
+              targets the SQL database directly for Prisma migrate and hosted vendor CLI (
               <code className="rounded bg-muted px-1 py-0.5 text-xs">db push</code>
-              ); when no separate public Postgres port is configured, both URLs match. The project
+              ); when no separate public database port is configured, both URLs match. The project
               database role includes permission to create migration history schemas.
             </p>
           </div>
@@ -1481,7 +1481,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
         {conn.uri !== conn.poolerUri ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Straight to Postgres, without the pooler. Use it for tools that need a session:
+              Straight to the SQL database, without the connection pooler. Use it for tools that need a session:
               migrations, LISTEN/NOTIFY, session-level prepared statements.
             </p>
             <CopyBlock label="Direct URI" value={conn.uri} icon={Link2} />

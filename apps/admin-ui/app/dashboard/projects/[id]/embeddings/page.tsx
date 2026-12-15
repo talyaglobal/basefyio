@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { PageHeader } from '@/components/ui/page-header';
 
 /** Select value meaning "no project override — follow the platform setting". */
 const PLATFORM_DEFAULT = '__platform__';
@@ -141,10 +142,10 @@ export default function EmbeddingsPage() {
     if (!project) return;
     if (!enabled) {
       const ok = await confirmDialog({
-        title: 'Disable pgvector?',
+        title: 'Disable vector search?',
         description:
-          'Embedding and search requests for this project will be rejected while pgvector is off. Your stored embeddings are kept: the kb_embeddings and kb_embeddings_store tables stay in your database and come back when you enable pgvector again.',
-        confirmText: 'Disable pgvector',
+          'Embedding and search requests for this project will be rejected while vector search is off. Your stored embeddings are kept: the kb_embeddings and kb_embeddings_store tables stay in your database and come back when you enable vector search again.',
+        confirmText: 'Disable vector search',
         destructive: true,
       });
       if (!ok) return;
@@ -153,14 +154,14 @@ export default function EmbeddingsPage() {
     try {
       if (enabled) {
         await api.embeddings.enable(project.id);
-        toast.success('pgvector enabled on your project database');
+        toast.success('Vector extension enabled on your project database');
       } else {
         await api.embeddings.disable(project.id);
-        toast.success('pgvector disabled');
+        toast.success('Vector search disabled');
       }
       await fetchStatus();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to toggle pgvector');
+      toast.error(err.message || 'Failed to toggle vector search');
     } finally {
       setToggling(false);
     }
@@ -286,15 +287,13 @@ export default function EmbeddingsPage() {
   const keyRequired = selectedOption ? selectedOption.requiresApiKey : status?.requiresApiKey ?? true;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-display text-foreground">AI / Embeddings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Enable vector search on your project database to build semantic search, RAG, and AI-powered features.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="AI / Embeddings"
+        description="Enable vector search on your project database to build semantic search, RAG, and AI-powered features."
+      />
 
-      {/* Card 1: pgvector Toggle */}
+      {/* Card 1: vector search toggle */}
       <div className="rounded-md border bg-card p-6" data-tour="project-embeddings-toggle">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -302,7 +301,7 @@ export default function EmbeddingsPage() {
               <Database className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h2 className="text-base font-semibold">Vector Search (pgvector)</h2>
+              <h2 className="text-title-sm">Vector search</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 Turns on the managed embeddings store: the <code>kb_embeddings</code> tables and the{' '}
                 <code>/rest/v1/embeddings</code> API. It also turns on the <code>vector</code> extension if it is
@@ -315,7 +314,7 @@ export default function EmbeddingsPage() {
           <Switch
             checked={status?.pgvectorEnabled ?? false}
             onCheckedChange={handleToggle}
-            aria-label="Enable pgvector"
+            aria-label="Enable vector search"
             disabled={toggling}
           />
         </div>
@@ -851,7 +850,7 @@ const results = await fetch('${restUrl}/embeddings/search', {
                 </li>
                 <li className="flex items-start gap-2">
                   <Database className="mt-0.5 h-3 w-3 shrink-0" />
-                  <span>Vectors are stored in your project's PostgreSQL database using pgvector with HNSW indexing</span>
+                  <span>Vectors are stored in your project's SQL database with the vector extension and HNSW indexing</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Sparkles className="mt-0.5 h-3 w-3 shrink-0" />

@@ -1460,7 +1460,7 @@ export function CreateProjectDialog({
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Shared compute: your database runs on a shared PostgreSQL server. Dedicated sizes reserve CPU and
+                  Shared compute: your database runs on a shared SQL database server. Dedicated sizes reserve CPU and
                   memory for this project alone; a size marked &ldquo;Coming soon&rdquo; cannot be chosen yet.
                 </p>
               </FormRow>

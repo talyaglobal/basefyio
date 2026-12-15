@@ -65,7 +65,7 @@ export function enforcementSentence(metric: EnforcedMetric, mode: EnforcementMod
 
 /** Compute in plain words: every project is on the shared server today. */
 export const SHARED_COMPUTE_SENTENCE =
-  'Your database runs on a shared PostgreSQL server together with other projects: it gets a share of the server’s CPU and memory, with no CPU or RAM reserved for it.';
+  'Your database runs on a shared SQL database server together with other projects: it gets a share of the server’s CPU and memory, with no CPU or RAM reserved for it.';
 
 export interface PlanLimits {
   name: string;
