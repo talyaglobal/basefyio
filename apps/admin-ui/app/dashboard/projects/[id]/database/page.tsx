@@ -2,7 +2,7 @@
 
 /**
  * Database management — Schemas / Columns / Enums (read-only), Indexes / Triggers /
- * Functions / Extensions / Policies / Roles for the project database. Postgres functions created here are
+ * Database functions / Extensions / Policies / Roles for the project database. Postgres functions created here are
  * instantly callable as APIs via POST /rest/v1/rpc/{name}.
  */
 
@@ -215,7 +215,7 @@ function DatabasePageInner() {
         {tabBtn({ t: 'enums', label: 'Enums', tourAnchor: 'project-database-tab-enums' })}
         {tabBtn({ t: 'indexes', label: 'Indexes', tourAnchor: 'project-database-tab-indexes' })}
         {tabBtn({ t: 'triggers', label: 'Triggers', tourAnchor: 'project-database-tab-triggers' })}
-        {tabBtn({ t: 'functions', label: 'Functions', tourAnchor: 'project-database-tab-functions' })}
+        {tabBtn({ t: 'functions', label: 'Database functions', tourAnchor: 'project-database-tab-functions' })}
         {tabBtn({ t: 'extensions', label: 'Extensions', tourAnchor: 'project-database-tab-extensions' })}
         {tabBtn({ t: 'policies', label: 'Policies', tourAnchor: 'project-database-tab-policies' })}
         {tabBtn({ t: 'roles', label: 'Roles', tourAnchor: 'project-database-tab-roles' })}
@@ -223,7 +223,7 @@ function DatabasePageInner() {
 
       {tab === 'functions' && (
         <p className="text-sm text-muted-foreground">
-          Functions are callable as APIs:{' '}
+          Database functions are callable as APIs:{' '}
           <code className="rounded bg-muted px-1.5 py-0.5 text-xs">POST {(process.env.NEXT_PUBLIC_API_URL || 'https://api.basefyio.com').replace(/\/+$/, '')}/api/rest/v1/rpc/&#123;name&#125;</code>{' '}
           with the arguments as a JSON object (a read-only function also over GET, with them in the query string), or <code className="rounded bg-muted px-1.5 py-0.5 text-xs">bf.rpc(&apos;name&apos;, args)</code> from the SDK.
         </p>
@@ -335,8 +335,8 @@ function DatabasePageInner() {
                       <td className="px-2 py-2">
                         <Button aria-label={`Drop function ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={async () => {
-                            if (!(await confirmDialog({ title: 'Drop function', description: `Drop function "${r.name}(${r.args})"?`, destructive: true }))) return;
-                            void run(() => api.projects.dbDropFunction(id, r.name, r.args), 'Function dropped');
+                            if (!(await confirmDialog({ title: 'Drop database function', description: `Drop function "${r.name}(${r.args})"?`, destructive: true }))) return;
+                            void run(() => api.projects.dbDropFunction(id, r.name, r.args), 'Database function dropped');
                           }}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -372,7 +372,7 @@ function DatabasePageInner() {
         <DialogContent aria-describedby={undefined} className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {tab === 'indexes' ? 'Create index' : tab === 'triggers' ? 'Create trigger' : 'Create function'}
+              {tab === 'indexes' ? 'Create index' : tab === 'triggers' ? 'Create trigger' : 'Create database function'}
             </DialogTitle>
           </DialogHeader>
 
@@ -446,7 +446,7 @@ function DatabasePageInner() {
                 ) : (
                   <>
                     <Input value={trFn} onChange={(e) => setTrFn(e.target.value)} placeholder="my_trigger_fn" />
-                    <p className="text-xs text-muted-foreground">No trigger functions found yet. Create one on the Functions tab first.</p>
+                    <p className="text-xs text-muted-foreground">No trigger functions found yet. Create one on the Database functions tab first.</p>
                   </>
                 )}
               </div>
@@ -472,7 +472,7 @@ function DatabasePageInner() {
                 if (!trName || !trTable || !trFn || !trEvents.length) { toast.error('All fields required'); return; }
                 void run(() => api.projects.dbCreateTrigger(id, { name: trName, table: trTable, timing: trTiming, events: trEvents as any, functionName: trFn, forEach: trForEach }), 'Trigger created');
               } else {
-                void run(() => api.projects.dbCreateFunction(id, fnSql), 'Function created');
+                void run(() => api.projects.dbCreateFunction(id, fnSql), 'Database function created');
               }
             }}>
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

@@ -198,8 +198,8 @@ export const DEFINITIONS: TourDef[] = [
       },
       {
         anchor: 'project-database-tab-functions',
-        title: 'Functions',
-        text: 'Functions hold database logic that your app can call like an API.',
+        title: 'Database functions',
+        text: 'Database functions hold database logic that your app can call like an API.',
         side: 'bottom',
       },
       {
