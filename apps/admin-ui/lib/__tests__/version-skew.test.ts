@@ -112,7 +112,17 @@ describe('admin-ui and website copies', () => {
   it.each(['version-skew.ts', 'version-skew-client.ts', 'use-skew-recovery.ts'])('lib/%s is identical', (file) => {
     expect(read(`../../../website/src/lib/${file}`)).toBe(read(`../${file}`));
   });
-  it('the guard component is identical', () => {
-    expect(read('../../../website/src/components/version-skew-guard.tsx')).toBe(read('../../components/version-skew-guard.tsx'));
+  it('the guard component has identical logic (only the banner markup may differ per app)', () => {
+    // The website draws the banner with its own button primitive; everything before the JSX must match.
+    const logic = (src: string) =>
+      src
+        .replace(/^import \{ Button \} from '@\/ui\/button';\n/m, '')
+        .split('data-testid="new-version-banner"')[0]
+        .split('\n')
+        .filter((line) => !line.includes('className='))
+        .join('\n');
+    expect(logic(read('../../../website/src/components/version-skew-guard.tsx'))).toBe(
+      logic(read('../../components/version-skew-guard.tsx')),
+    );
   });
 });
