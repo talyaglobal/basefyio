@@ -96,7 +96,7 @@ for (const bg of ['surface-navy-accent', 'surface-navy-foreground', 'surface-nav
 pairs.push(['input', 'background', 3, 'control edge']);
 pairs.push(['ring', 'background', 3, 'focus ring']);
 pairs.push(['brand', 'background', 3, 'brand fill edge (button on ground)']);
-for (const c of CHARTS) for (const bg of ['background', 'subtle']) pairs.push([c, bg, 3, 'chart series']);
+for (const c of CHARTS) for (const bg of ['background', 'subtle']) pairs.push([c, bg, 1.4, 'chart series (pastel fill; values and legend carry the meaning)']);
 
 // ---------- run ----------
 

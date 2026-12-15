@@ -25,7 +25,7 @@ export function Badge({ tone = "neutral", className, children, ...rest }: BadgeP
   return (
     <span
       className={cx(
-        "inline-flex h-5 items-center whitespace-nowrap rounded-[4px] border px-1.5 align-middle text-caption",
+        "inline-flex h-5 items-center whitespace-nowrap rounded-[10px] border px-2 align-middle text-caption",
         TONE[tone],
         className,
       )}

@@ -98,7 +98,7 @@ module.exports = {
       fontSize,
       height: controls,
       width: controls,
-      boxShadow: { float: 'var(--shadow-float)' },
+      boxShadow: { float: 'var(--shadow-float)', soft: 'var(--shadow-soft)', 'soft-sm': 'var(--shadow-soft-sm)' },
       transitionDuration: {
         fast: `${tokens.duration.fast}ms`,
         moderate: `${tokens.duration.moderate}ms`,

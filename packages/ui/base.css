@@ -64,3 +64,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Soft surfaces: panels and fields lift off the page with a light shadow instead of a hard rule. */
+.bf-scope :is(.border.bg-card, .border.bg-background):not(input, select, textarea, button, tr, td, th, li) {
+  box-shadow: var(--shadow-soft);
+}
+.bf-scope :is(input, select, textarea).border {
+  box-shadow: var(--shadow-soft-sm);
+}
