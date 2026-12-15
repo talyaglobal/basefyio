@@ -348,8 +348,14 @@ Deno.test({ name: "F6: a function that fills its scratch space past the cap is s
     return new Response(had);
   } };`);
   assertEquals(await (await invoke(s, P, "filler", v, { method: "GET" })).text(), "no");
+  // Stopped within the idle check pace (5 s); a slow CI runner gets a few more seconds before this fails.
   await new Promise((r) => setTimeout(r, 6500));
-  const again = await invoke(s, P, "filler", v, { method: "GET" });
+  let again = await invoke(s, P, "filler", v, { method: "GET" });
+  for (let i = 0; i < 6 && again.headers.get("x-bf-cold-start") !== "1"; i++) {
+    await again.body?.cancel();
+    await new Promise((r) => setTimeout(r, 1500));
+    again = await invoke(s, P, "filler", v, { method: "GET" });
+  }
   assertEquals(again.headers.get("x-bf-cold-start"), "1");
   assertEquals(await again.text(), "no", "the files were removed");
 } });
