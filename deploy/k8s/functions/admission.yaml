@@ -1,0 +1,54 @@
+# Admission guard for fn-sandboxes (N6). The router's service account may create pods there, so the API server
+# itself refuses any pod that is not a hardened function pod: gVisor, function nodes, no service-account token, no
+# DNS, no host namespaces, read-only root, emptyDir volumes only, the runtime image by digest. Built-in
+# ValidatingAdmissionPolicy (Kubernetes 1.30+); no admission webhook to run.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: fn-sandbox-pods
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  validations:
+    - expression: "has(object.spec.runtimeClassName) && object.spec.runtimeClassName == 'gvisor-fn'"
+      message: function pods run with RuntimeClass gvisor-fn
+    - expression: "has(object.spec.automountServiceAccountToken) && object.spec.automountServiceAccountToken == false"
+      message: function pods carry no service-account token
+    - expression: "has(object.spec.enableServiceLinks) && object.spec.enableServiceLinks == false"
+      message: function pods get no service environment
+    - expression: "has(object.spec.dnsPolicy) && object.spec.dnsPolicy == 'None'"
+      message: function pods have no DNS
+    - expression: "has(object.spec.nodeSelector) && 'basefyio.com/fn' in object.spec.nodeSelector && object.spec.nodeSelector['basefyio.com/fn'] == 'true'"
+      message: function pods run on function nodes only
+    - expression: "!(has(object.spec.hostNetwork) && object.spec.hostNetwork) && !(has(object.spec.hostPID) && object.spec.hostPID) && !(has(object.spec.hostIPC) && object.spec.hostIPC)"
+      message: no host namespaces
+    - expression: "has(object.metadata.labels) && 'app.kubernetes.io/part-of' in object.metadata.labels && object.metadata.labels['app.kubernetes.io/part-of'] == 'basefyio-functions'"
+      message: function pods carry the part-of label the network policies select
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, has(v.emptyDir))"
+      message: emptyDir volumes only
+    - expression: "!has(object.spec.initContainers) && !has(object.spec.ephemeralContainers)"
+      message: one runtime container only
+    - expression: >-
+        object.spec.containers.all(c,
+          c.image.matches('^ghcr\\.io/talyaglobal/basefyio-fn-runtime@sha256:[0-9a-f]{64}$') &&
+          has(c.securityContext) && has(c.securityContext.readOnlyRootFilesystem) && c.securityContext.readOnlyRootFilesystem &&
+          has(c.securityContext.allowPrivilegeEscalation) && !c.securityContext.allowPrivilegeEscalation &&
+          !(has(c.securityContext.privileged) && c.securityContext.privileged))
+      message: the runtime image by digest, read-only root, no privilege escalation
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: fn-sandbox-pods
+spec:
+  policyName: fn-sandbox-pods
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: fn-sandboxes

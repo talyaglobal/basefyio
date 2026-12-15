@@ -236,6 +236,15 @@ export function createRouter(opts: RouterOptions): http.Server {
         let t;
         try {
           t = await driver.target(m[1]);
+          // The load carries the function's secrets: only to a runtime that proves it serves this project (N9).
+          if (driver.verify && !(await driver.verify(m[1], t))) {
+            driver.touch(m[1]);
+            t = await driver.target(m[1]);
+            if (!(await driver.verify(m[1], t))) {
+              driver.touch(m[1]);
+              throw new Error('the runtime does not serve this project');
+            }
+          }
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
           return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');

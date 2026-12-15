@@ -5,7 +5,7 @@
 # 1. A node pool labelled and tainted basefyio.com/fn=true (NoSchedule), with gVisor (runsc) installed as a
 #    containerd runtime handler named runsc. No platform workload runs there.
 # 2. Images built by name: gh workflow run build-app-images.yml -f ref=<ref> -f images=fn-runtime,fn-router
-#    and their sha tags set below.
+#    and their digests set below and in router.yaml (FN_K8S_IMAGE); the router refuses an image by tag.
 # 3. The secret fn-keys in fn-system, from openssl rand -hex 32 each, never committed:
 #      router-key    = the api's EDGE_ROUTER_KEY
 #      egress-key    = the api's EDGE_EGRESS_KEY
@@ -27,7 +27,9 @@ resources:
   - router.yaml
   - egress.yaml
   - networkpolicies.yaml
+  - admission.yaml
 images:
   - name: basefyio-fn-router
     newName: ghcr.io/talyaglobal/basefyio-fn-router
-    newTag: SET-THE-BUILT-SHA
+    # Pinned by digest (N7); the zeros are a placeholder that must be replaced before applying.
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

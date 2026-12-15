@@ -62,6 +62,11 @@ test('the pod spec carries every isolation setting', () => {
   assert.equal(env.FN_PROJECT, 'proj-1');
   assert.equal(env.FN_BUILD_ONLY, undefined);
   assert.equal(env.FN_NO_BUILD, '1');
+  // N2: no DNS in the pod; the services it reaches are pinned.
+  assert.equal(spec.dnsPolicy, 'None');
+  assert.deepEqual(spec.dnsConfig.nameservers, ['127.0.0.1']);
+  // N4: requests below the limits, so the quota counts what a pod reserves.
+  assert.deepEqual(c.resources.requests, { cpu: '500m', memory: '512Mi', 'ephemeral-storage': '1Gi' });
   assert.equal(p.metadata.annotations!['basefyio.com/project'], 'proj-1');
   const b = podManifest({ namespace: NS, image: 'i', logSinkUrl: 'x' }, 'build', 'fn-b-x', 'proj-1', 't', { cpu: '1', memory: '1Gi', scratch: '2Gi' });
   assert.ok((b.spec as any).containers[0].env.some((e: any) => e.name === 'FN_BUILD_ONLY' && e.value === '1'));
@@ -71,6 +76,7 @@ test('the pod spec carries every isolation setting', () => {
 
 type FakePod = Pod & { proc?: ChildProcess; port?: number; work?: string };
 const pods = new Map<string, FakePod>();
+let quota = Infinity;
 const calls: string[] = [];
 let api: http.Server;
 let apiUrl = '';
@@ -159,6 +165,10 @@ before(async () => {
     if (req.method === 'GET') return pods.has(name) ? send(200, view(pods.get(name)!)) : send(404, { message: 'not found' });
     if (req.method === 'POST') {
       if (pods.has(body.metadata.name)) return send(409, { message: 'already exists' });
+      if (body.metadata.labels['basefyio.com/role'] === 'sandbox' && [...pods.values()].filter((p) => p.metadata.labels?.['basefyio.com/role'] === 'sandbox').length >= quota) {
+        return send(403, { message: `pods "${body.metadata.name}" is forbidden: exceeded quota: fn-sandboxes, requested: pods=1, used: pods=${quota}, limited: pods=${quota}` });
+      }
+      assert.equal(body.spec.dnsPolicy, 'None');
       const p: FakePod = { metadata: { ...body.metadata, creationTimestamp: new Date().toISOString() }, spec: body.spec };
       pods.set(p.metadata.name, p);
       if (hasDeno) await startPod(p);
@@ -200,6 +210,7 @@ before(async () => {
     master: MASTER,
     logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
     runtimeClassName: null,
+    unsafeForTests: true,
     sweepIntervalMs: 0,
     readyTimeoutMs: 30_000,
     podUrl: (p) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`,
@@ -331,14 +342,18 @@ test('the sweep removes idle sandboxes, pods of an older image and stale build p
   assert.ok(nBefore >= 1);
   // Not idle yet: nothing goes.
   assert.deepEqual(await driver.sweep(now), []);
-  // A stale build pod left by a dead router, and a pod of an old image.
+  // A stale build pod left by a dead router, and two pods of an old image (a router of the previous version): one
+  // still in use on that router (in-use-until ahead), one quiet for two minutes.
   pods.set('fn-b-stale', { metadata: { name: 'fn-b-stale', labels: { 'app.kubernetes.io/part-of': 'basefyio-functions', 'basefyio.com/role': 'build' }, creationTimestamp: new Date(now - 60 * 60_000).toISOString() }, status: { phase: 'Running' } });
-  pods.set('fn-p-old', {
-    metadata: { name: 'fn-p-old', labels: { 'app.kubernetes.io/part-of': 'basefyio-functions', 'basefyio.com/role': 'sandbox', 'basefyio.com/image-hash': 'old' }, annotations: { 'basefyio.com/project': 'proj-z', 'basefyio.com/last-used': new Date(now).toISOString() }, creationTimestamp: new Date(now).toISOString() },
+  const oldPod = (name: string, until: number): FakePod => ({
+    metadata: { name, labels: { 'app.kubernetes.io/part-of': 'basefyio-functions', 'basefyio.com/role': 'sandbox', 'basefyio.com/image-hash': 'old' }, annotations: { 'basefyio.com/project': `proj-${name}`, 'basefyio.com/in-use-until': new Date(until).toISOString() }, creationTimestamp: new Date(now - 10 * 60_000).toISOString() },
     status: { phase: 'Running' },
   });
+  pods.set('fn-p-old-busy', oldPod('fn-p-old-busy', now + 100_000));
+  pods.set('fn-p-old-quiet', oldPod('fn-p-old-quiet', now - 120_000));
   const gone = await driver.sweep(now);
-  assert.deepEqual(gone.sort(), ['fn-b-stale', 'fn-p-old']);
+  assert.deepEqual(gone.sort(), ['fn-b-stale', 'fn-p-old-quiet'], 'N8: a pod of the other version in use is kept');
+  stopPod('fn-p-old-busy');
   // Eleven minutes later every sandbox is idle.
   const later = await driver.sweep(now + 11 * 60_000);
   assert.equal(later.length, nBefore);
@@ -354,6 +369,7 @@ test('at the pod quota the least recently used idle sandbox is evicted; a busy q
     master: MASTER,
     logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
     runtimeClassName: null,
+    unsafeForTests: true,
     sweepIntervalMs: 0,
     maxPods: 1,
     evictIdleMs: 0,
@@ -376,6 +392,7 @@ test('at the pod quota the least recently used idle sandbox is evicted; a busy q
     master: MASTER,
     logSinkUrl: 'http://x',
     runtimeClassName: null,
+    unsafeForTests: true,
     sweepIntervalMs: 0,
     maxPods: 1,
     evictIdleMs: 60 * 60_000,
@@ -388,7 +405,48 @@ test('at the pod quota the least recently used idle sandbox is evicted; a busy q
 
 test('the driver only speaks to its own namespace with the service-account token', async () => {
   assert.ok(calls.length > 0 || !hasDeno);
-  const d = new KubernetesDriver({ apiUrl, token: () => 'sa-token', namespace: 'kube-system', image: 'i', master: MASTER, logSinkUrl: 'x', sweepIntervalMs: 0, log: () => undefined });
+  const d = new KubernetesDriver({ apiUrl, token: () => 'sa-token', namespace: 'kube-system', image: 'i', master: MASTER, logSinkUrl: 'http://127.0.0.1:1', sweepIntervalMs: 0, unsafeForTests: true, log: () => undefined });
   await assert.rejects(d.target('p'), /forbidden/);
+  await d.close();
+});
+
+test('N6/N7: the driver refuses pods without the sandbox runtime or with an image by tag', () => {
+  const base = { apiUrl, token: () => 'sa-token', namespace: NS, master: MASTER, logSinkUrl: 'http://127.0.0.1:1', sweepIntervalMs: 0, log: () => undefined };
+  const digest = 'ghcr.io/x/fn-runtime@sha256:' + 'a'.repeat(64);
+  assert.throws(() => new KubernetesDriver({ ...base, image: digest, runtimeClassName: '' }), /RUNTIME_CLASS/);
+  assert.throws(() => new KubernetesDriver({ ...base, image: digest }), /RUNTIME_CLASS/);
+  assert.throws(() => new KubernetesDriver({ ...base, image: 'ghcr.io/x/fn-runtime:latest', runtimeClassName: 'gvisor-fn' }), /digest/);
+  const ok = new KubernetesDriver({ ...base, image: digest, runtimeClassName: 'gvisor-fn' });
+  void ok.close();
+});
+
+test('N4: when the namespace quota refuses a pod, the least recently used idle sandbox makes room', { skip: !hasDeno }, async () => {
+  for (const n of [...pods.keys()]) stopPod(n);
+  quota = 1;
+  const d = new KubernetesDriver({
+    apiUrl, token: () => 'sa-token', namespace: NS, image: 'fn-runtime:test-1', master: MASTER, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
+    runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0, maxPods: 30, evictIdleMs: 0,
+    podUrl: (p) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`, log: () => undefined,
+  });
+  await d.target('proj-n4a');
+  d.touch('proj-n4a');
+  await d.target('proj-n4b');
+  d.touch('proj-n4b');
+  assert.deepEqual(role('sandbox').map((p) => p.metadata.annotations!['basefyio.com/project']), ['proj-n4b']);
+  quota = Infinity;
+  await d.close();
+});
+
+test('N9: a pod that serves another project fails the check the router makes before a load', { skip: !hasDeno }, async () => {
+  const d = new KubernetesDriver({
+    apiUrl, token: () => 'sa-token', namespace: NS, image: 'fn-runtime:test-1', master: MASTER, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
+    runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0,
+    podUrl: (p) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`, log: () => undefined,
+  });
+  const a = await d.target('proj-n9a');
+  d.touch('proj-n9a');
+  assert.equal(await d.verify('proj-n9a', a), true);
+  // Project B's target pointing at A's pod (an IP reused inside the cache window): refused before any body.
+  assert.equal(await d.verify('proj-n9b', { base: a.base, token: projectRuntimeToken(MASTER, 'proj-n9b') }), false);
   await d.close();
 });

@@ -24,6 +24,8 @@ export interface RuntimeDriver {
   unload(project: string): Promise<Target | null>;
   /** A call for the project ended (idle bookkeeping). Called once after every `target`. */
   touch(project: string): void;
+  /** The target still serves this project (checked before a load sends secrets); false drops it from the cache. */
+  verify?(project: string, target: Target): Promise<boolean>;
   /** The target of the project did not answer; the driver checks it again on the next call. */
   unreachable?(project: string): void;
   close(): Promise<void>;

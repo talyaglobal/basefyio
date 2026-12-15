@@ -31,20 +31,30 @@ spec:
             - { name: FN_RUNTIME_TOKEN, valueFrom: { secretKeyRef: { name: fn-keys, key: runtime-token } } }
             - { name: FN_INGEST_URL, value: http://api.basefyio-app.svc:4000/api/internal/functions/ingest }
             - { name: FN_K8S_NAMESPACE, value: fn-sandboxes }
-            # Pin the runtime image by digest; a new digest recycles idle sandboxes on the next sweep.
-            - { name: FN_K8S_IMAGE, value: ghcr.io/talyaglobal/basefyio-fn-runtime:SET-THE-BUILT-SHA }
+            # Pinned by digest (the router refuses a tag); a new digest recycles idle sandboxes on the next sweep.
+            - { name: FN_K8S_IMAGE, value: "ghcr.io/talyaglobal/basefyio-fn-runtime@sha256:0000000000000000000000000000000000000000000000000000000000000000" }
             - { name: FN_K8S_RUNTIME_CLASS, value: gvisor-fn }
             - { name: FN_K8S_LOG_SINK_URL, value: http://fn-router.fn-system.svc:8080/v1/ingest }
+            # Pods have no DNS (N2): the names they must reach are pinned in their /etc/hosts.
+            - { name: FN_K8S_PIN_HOSTS, value: "fn-egress.fn-system.svc,fn-router.fn-system.svc" }
+            # The router evicts idle sandboxes before the namespace quota refuses one (N4): MAX_PODS sandboxes plus
+            # FN_K8S_MAX_BUILDS build pods fit sandboxes.yaml (checked by apps/fn-router/test/manifests.test.ts).
             - { name: FN_K8S_MAX_PODS, value: "30" }
+            - { name: FN_K8S_MAX_BUILDS, value: "10" }
             - { name: FN_K8S_IDLE_MS, value: "600000" }
+            - { name: FN_K8S_EVICT_IDLE_MS, value: "60000" }
             - { name: FN_K8S_SANDBOX_CPU, value: "1" }
+            - { name: FN_K8S_SANDBOX_CPU_REQUEST, value: 250m }
             - { name: FN_K8S_SANDBOX_MEMORY, value: 1Gi }
+            - { name: FN_K8S_SANDBOX_MEMORY_REQUEST, value: 256Mi }
             - { name: FN_K8S_SANDBOX_SCRATCH, value: 1Gi }
             - { name: FN_K8S_BUILD_CPU, value: "1" }
+            - { name: FN_K8S_BUILD_CPU_REQUEST, value: 500m }
             - { name: FN_K8S_BUILD_MEMORY, value: 1Gi }
+            - { name: FN_K8S_BUILD_MEMORY_REQUEST, value: 512Mi }
             - { name: FN_K8S_BUILD_SCRATCH, value: 2Gi }
             # Passed to every sandbox as FN_DENY_NET: function processes never dial cluster ranges, next to the
-            # NetworkPolicy.
+            # NetworkPolicy. The supervisor splits a range around the egress proxy's pinned address (N3).
             - { name: FN_POD_FN_DENY_NET, value: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,169.254.0.0/16" }
           resources:
             requests: { cpu: 50m, memory: 96Mi }

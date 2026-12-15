@@ -30,7 +30,13 @@ if (role === 'egress') {
   const runtimeToken = process.env.FN_RUNTIME_TOKEN ?? '';
   const res = (prefix: string) =>
     process.env[`${prefix}_CPU`] || process.env[`${prefix}_MEMORY`] || process.env[`${prefix}_SCRATCH`]
-      ? { cpu: process.env[`${prefix}_CPU`] ?? '1', memory: process.env[`${prefix}_MEMORY`] ?? '1Gi', scratch: process.env[`${prefix}_SCRATCH`] ?? '1Gi' }
+      ? {
+          cpu: process.env[`${prefix}_CPU`] ?? '1',
+          memory: process.env[`${prefix}_MEMORY`] ?? '1Gi',
+          cpuRequest: process.env[`${prefix}_CPU_REQUEST`] || undefined,
+          memoryRequest: process.env[`${prefix}_MEMORY_REQUEST`] || undefined,
+          scratch: process.env[`${prefix}_SCRATCH`] ?? '1Gi',
+        }
       : undefined;
   // FN_DRIVER=kubernetes: one sandbox pod per project (Stage 7). Anything else: the static list of runtimes.
   const driver =
@@ -41,7 +47,9 @@ if (role === 'egress') {
           image: process.env.FN_K8S_IMAGE ?? '',
           master: runtimeToken,
           logSinkUrl: process.env.FN_K8S_LOG_SINK_URL ?? '',
+          // Empty is refused by the driver: tenant pods never run without the sandbox runtime (N6).
           runtimeClassName: process.env.FN_K8S_RUNTIME_CLASS ?? 'gvisor-fn',
+          pinHosts: list(process.env.FN_K8S_PIN_HOSTS),
           nodeSelector: { 'basefyio.com/fn': 'true' },
           tolerations: [{ key: 'basefyio.com/fn', operator: 'Equal', value: 'true', effect: 'NoSchedule' }],
           sandbox: res('FN_K8S_SANDBOX'),
@@ -52,6 +60,8 @@ if (role === 'egress') {
           ),
           idleMs: Number(process.env.FN_K8S_IDLE_MS ?? 10 * 60_000),
           maxPods: Number(process.env.FN_K8S_MAX_PODS ?? 200),
+          maxBuilds: Number(process.env.FN_K8S_MAX_BUILDS ?? 10),
+          evictIdleMs: Number(process.env.FN_K8S_EVICT_IDLE_MS ?? 60_000),
         })
       : undefined;
   server = createRouter({

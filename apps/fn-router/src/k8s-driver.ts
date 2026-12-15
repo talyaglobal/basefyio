@@ -19,18 +19,25 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
 import { projectRuntimeToken } from './fn-wire.ts';
 import type { RuntimeDriver, Target } from './driver.ts';
 
 const SA_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
-const LAST_USED = 'basefyio.com/last-used';
+/** Until when a replica may still have a call on the pod: set at each use to now + the longest call (N8). */
+const LAST_USED = 'basefyio.com/in-use-until';
 const PROJECT_ANNOTATION = 'basefyio.com/project';
 
 export interface Resources {
+  /** Limits. */
   cpu: string;
   memory: string;
+  /** Requests (what the namespace quota counts); default the limits. */
+  cpuRequest?: string;
+  memoryRequest?: string;
   /** Size of the scratch volume (/tmp) and the build cache, each. */
   scratch: string;
 }
@@ -61,12 +68,20 @@ export interface K8sDriverOptions {
   idleMs?: number;
   /** At most this many sandbox pods; past it the least recently used idle one is evicted. */
   maxPods?: number;
+  /** At most this many build pods at once (all replicas); a build past it is refused, never queued into the quota. */
+  maxBuilds?: number;
   /** A pod must be idle this long before it may be evicted for another project (covers calls on other replicas). */
   evictIdleMs?: number;
   readyTimeoutMs?: number;
   /** Build pods older than this are reaped (a router that died mid-build). */
   buildMaxAgeMs?: number;
   sweepIntervalMs?: number;
+  /** The longest call a pod may be in the middle of (wall clock plus slack); pods are not reaped before it ends. */
+  maxCallMs?: number;
+  /** Service names a pod must reach (the egress proxy): pinned in the pod's /etc/hosts, as the pod has no DNS (N2). */
+  pinHosts?: string[];
+  /** Tests only: allow pods without a RuntimeClass and images by tag. */
+  unsafeForTests?: boolean;
   /** How the router reaches a pod. Default http://<podIP>:9000. */
   podUrl?: (pod: Pod) => string;
   log?: (line: Record<string, unknown>) => void;
@@ -85,8 +100,8 @@ export interface Pod {
 }
 
 const short = (s: string, n: number) => createHash('sha256').update(s).digest('hex').slice(0, n);
-const DEFAULT_SANDBOX: Resources = { cpu: '1', memory: '1Gi', scratch: '1Gi' };
-const DEFAULT_BUILD: Resources = { cpu: '1', memory: '1Gi', scratch: '2Gi' };
+const DEFAULT_SANDBOX: Resources = { cpu: '1', memory: '1Gi', cpuRequest: '250m', memoryRequest: '256Mi', scratch: '1Gi' };
+const DEFAULT_BUILD: Resources = { cpu: '1', memory: '1Gi', cpuRequest: '500m', memoryRequest: '512Mi', scratch: '2Gi' };
 
 export class KubeError extends Error {
   readonly status: number;
@@ -98,7 +113,9 @@ export class KubeError extends Error {
 
 /** The pod for a project or a build. Exported so the tests can check every isolation field. */
 export function podManifest(
-  o: Pick<K8sDriverOptions, 'namespace' | 'image' | 'runtimeClassName' | 'nodeSelector' | 'tolerations' | 'imagePullSecrets' | 'env' | 'logSinkUrl'>,
+  o: Pick<K8sDriverOptions, 'namespace' | 'image' | 'runtimeClassName' | 'nodeSelector' | 'tolerations' | 'imagePullSecrets' | 'env' | 'logSinkUrl'> & {
+    hostAliases?: Array<{ ip: string; hostnames: string[] }>;
+  },
   role: 'sandbox' | 'build',
   name: string,
   project: string,
@@ -137,6 +154,11 @@ export function podManifest(
       hostIPC: false,
       restartPolicy: 'Never',
       terminationGracePeriodSeconds: 5,
+      // No DNS (N2): a name lookup would carry data out in the query, past the allow-list. The pod reaches only the
+      // router and the egress proxy, pinned in /etc/hosts; a function's own hosts are resolved by the proxy.
+      dnsPolicy: 'None',
+      dnsConfig: { nameservers: ['127.0.0.1'], searches: [], options: [{ name: 'ndots', value: '1' }] },
+      ...(o.hostAliases?.length ? { hostAliases: o.hostAliases } : {}),
       ...(o.nodeSelector && Object.keys(o.nodeSelector).length ? { nodeSelector: o.nodeSelector } : {}),
       ...(o.tolerations?.length ? { tolerations: o.tolerations } : {}),
       ...(o.imagePullSecrets?.length ? { imagePullSecrets: o.imagePullSecrets.map((n) => ({ name: n })) } : {}),
@@ -155,7 +177,7 @@ export function podManifest(
           env: Object.entries(env).map(([k, v]) => ({ name: k, value: v })),
           ports: [{ name: 'http', containerPort: 9000, protocol: 'TCP' }],
           resources: {
-            requests: { cpu: res.cpu, memory: res.memory, 'ephemeral-storage': res.scratch },
+            requests: { cpu: res.cpuRequest ?? res.cpu, memory: res.memoryRequest ?? res.memory, 'ephemeral-storage': res.scratch },
             limits: { cpu: res.cpu, memory: res.memory, 'ephemeral-storage': doubled(res.scratch) },
           },
           securityContext: {
@@ -211,6 +233,8 @@ export class KubernetesDriver implements RuntimeDriver {
   private readonly creating = new Map<string, Promise<Target>>();
   private readonly lastUsed = new Map<string, number>();
   private readonly annotatedAt = new Map<string, number>();
+  /** The in-use-until value this replica last wrote per project (its own calls are known exactly). */
+  private readonly annotatedUntil = new Map<string, string>();
   private readonly inflight = new Map<string, number>();
   private readonly timer: NodeJS.Timeout | null;
   private readonly log: (line: Record<string, unknown>) => void;
@@ -218,6 +242,11 @@ export class KubernetesDriver implements RuntimeDriver {
   constructor(o: K8sDriverOptions) {
     if (!o.master || o.master.length < 16) throw new Error('FN_RUNTIME_TOKEN (at least 16 characters) is required');
     if (!o.namespace || !o.image || !o.logSinkUrl) throw new Error('FN_K8S_NAMESPACE, FN_K8S_IMAGE and FN_K8S_LOG_SINK_URL are required');
+    if (!o.unsafeForTests) {
+      // N6: tenant code never runs without the sandbox runtime; N7: the runtime image is pinned by digest.
+      if (!o.runtimeClassName) throw new Error('FN_K8S_RUNTIME_CLASS is required (gvisor-fn); tenant pods never run without it');
+      if (!/@sha256:[0-9a-f]{64}$/.test(o.image)) throw new Error('FN_K8S_IMAGE must be pinned by digest (image@sha256:...)');
+    }
     this.o = o;
     this.api = new URL(o.apiUrl);
     this.ca = o.ca ?? (this.api.protocol === 'https:' ? tryRead(`${SA_DIR}/ca.crt`) : undefined);
@@ -249,6 +278,21 @@ export class KubernetesDriver implements RuntimeDriver {
     this.used(project);
   }
 
+  /**
+   * Before the router sends a load (the function's secrets) to a pod: ask the pod which project it serves, so a pod IP
+   * reused by another project's new pod inside the cache window never receives the body (N9).
+   */
+  async verify(project: string, t: Target): Promise<boolean> {
+    try {
+      const r = await fetch(`${t.base}/v1/identity`, { headers: { 'x-bf-runtime-token': t.token }, signal: AbortSignal.timeout(5_000) });
+      const j = r.ok ? ((await r.json()) as { project?: string }) : null;
+      if (j?.project === project) return true;
+      await r.body?.cancel().catch(() => {});
+    } catch { /* unreachable */ }
+    this.cache.delete(project);
+    return false;
+  }
+
   /** A pod that did not answer: forget it, so the next call checks it again (and replaces it when gone). */
   unreachable(project: string): void {
     this.cache.delete(project);
@@ -257,8 +301,12 @@ export class KubernetesDriver implements RuntimeDriver {
   async buildTarget(project: string) {
     const name = `fn-b-${short(project, 16)}-${randomBytes(4).toString('hex')}`;
     const token = projectRuntimeToken(this.o.master, project);
-    const pod = podManifest(this.o, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
-    await this.kube('POST', this.podsPath(), pod);
+    const builds = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=build')}`)) as { items: Pod[] };
+    if ((builds.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p)).length >= (this.o.maxBuilds ?? 10)) {
+      throw new Error('build capacity reached');
+    }
+    const pod = podManifest({ ...this.o, hostAliases: await this.hostAliases() }, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
+    await this.create(pod, project);
     const release = async () => {
       await this.deletePod(name);
     };
@@ -297,8 +345,11 @@ export class KubernetesDriver implements RuntimeDriver {
       if (role === 'build') reap ||= now - created > (this.o.buildMaxAgeMs ?? 15 * 60_000);
       else if (role === 'sandbox') {
         const busy = (this.inflight.get(project) ?? 0) > 0;
-        reap ||= !busy && now - this.lastSeen(p, project) > idle;
-        reap ||= !busy && p.metadata.labels?.['basefyio.com/image-hash'] !== this.imageHash;
+        const quiet = now - this.lastSeen(p, project);
+        reap ||= !busy && quiet > idle;
+        // A pod of another image (a rollout, or a router of the other version still serving): only once nobody uses
+        // it, so two router versions never reap each other's pods under a call (N8).
+        reap ||= !busy && p.metadata.labels?.['basefyio.com/image-hash'] !== this.imageHash && quiet > (this.o.evictIdleMs ?? 60_000);
       }
       if (!reap) continue;
       if (role === 'sandbox' && this.cache.get(project)?.name === p.metadata.name) this.cache.delete(project);
@@ -324,14 +375,22 @@ export class KubernetesDriver implements RuntimeDriver {
     // Last use on the pod itself, at most twice a minute: the sweep of any replica reads it.
     if (cached && now - (this.annotatedAt.get(project) ?? 0) > 30_000) {
       this.annotatedAt.set(project, now);
-      void this.kube('PATCH', `${this.podsPath()}/${cached.name}`, { metadata: { annotations: { [LAST_USED]: new Date(now).toISOString() } } }, 'application/merge-patch+json').catch(
+      const until = new Date(now + (this.o.maxCallMs ?? 160_000)).toISOString();
+      this.annotatedUntil.set(project, until);
+      void this.kube('PATCH', `${this.podsPath()}/${cached.name}`, { metadata: { annotations: { [LAST_USED]: until } } }, 'application/merge-patch+json').catch(
         (e) => this.warn('annotate', e),
       );
     }
   }
 
+  /**
+   * When the pod was last in use as far as any replica knows. A value this replica wrote itself stands for its own
+   * calls, which it tracks exactly: its last use counts instead. Another replica's value covers its longest call.
+   */
   private lastSeen(p: Pod, project: string): number {
-    const annotated = Date.parse(p.metadata.annotations?.[LAST_USED] ?? '') || 0;
+    const raw = p.metadata.annotations?.[LAST_USED] ?? '';
+    const mine = raw !== '' && raw === this.annotatedUntil.get(project);
+    const annotated = mine ? 0 : Date.parse(raw) || 0;
     const created = Date.parse(p.metadata.creationTimestamp ?? '') || 0;
     return Math.max(annotated, created, this.lastUsed.get(project) ?? 0);
   }
@@ -358,7 +417,7 @@ export class KubernetesDriver implements RuntimeDriver {
     if (!pod) {
       await this.makeRoom(project);
       try {
-        await this.kube('POST', this.podsPath(), podManifest(this.o, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX));
+        await this.create(podManifest({ ...this.o, hostAliases: await this.hostAliases() }, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX), project);
         this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'created', pod: name });
       } catch (err) {
         if (!(err instanceof KubeError && err.status === 409)) throw err; // another replica created it
@@ -370,14 +429,48 @@ export class KubernetesDriver implements RuntimeDriver {
     return target;
   }
 
-  /** At the pod quota, evict the least recently used sandbox that has been idle long enough; otherwise refuse. */
-  private async makeRoom(project: string) {
+  /**
+   * Create a pod. When the namespace quota refuses it (the quota is the hard ceiling behind maxPods, N4), evict the
+   * least recently used idle sandbox and try once more.
+   */
+  private async create(pod: Pod, project: string) {
+    try {
+      await this.kube('POST', this.podsPath(), pod);
+    } catch (err) {
+      if (!(err instanceof KubeError && err.status === 403 && /exceeded quota/i.test(err.message))) throw err;
+      await this.makeRoom(project, true);
+      await this.kube('POST', this.podsPath(), pod);
+    }
+  }
+
+  /** The pod's /etc/hosts entries for the service names it must reach (it has no DNS). */
+  private async hostAliases(): Promise<Array<{ ip: string; hostnames: string[] }>> {
+    const names = new Set<string>(this.o.pinHosts ?? []);
+    try {
+      names.add(new URL(this.o.logSinkUrl).hostname);
+    } catch { /* checked at start */ }
+    const byIp = new Map<string, string[]>();
+    for (const name of names) {
+      if (!name || isIP(name.replace(/^\[|\]$/g, ''))) continue;
+      const found = await lookup(name, { all: true, family: 4 });
+      if (!found.length) throw new Error(`cannot resolve ${name} for the pod's hosts file`);
+      const ip = found[0].address;
+      byIp.set(ip, [...(byIp.get(ip) ?? []), name]);
+    }
+    return [...byIp].map(([ip, hostnames]) => ({ ip, hostnames }));
+  }
+
+  /**
+   * At the pod cap (or when the quota refused a pod: `force`), evict the least recently used sandbox that has been
+   * idle long enough; otherwise refuse.
+   */
+  private async makeRoom(project: string, force = false) {
     const max = this.o.maxPods ?? 200;
     const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=sandbox')}`)) as { items: Pod[] };
     const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
-    if (live.length < max) return;
+    if (!force && live.length < max) return;
     const now = Date.now();
-    const minIdle = this.o.evictIdleMs ?? 180_000;
+    const minIdle = this.o.evictIdleMs ?? 60_000;
     const candidates = live
       .map((p) => ({ p, project: p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '', seen: 0 }))
       .filter((c) => c.project !== project && !(this.inflight.get(c.project) ?? 0))
