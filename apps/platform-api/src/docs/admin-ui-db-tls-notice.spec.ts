@@ -27,11 +27,11 @@ describe('admin-ui database TLS notice', () => {
     expect(layout).toMatch(/<DbTlsNotice project=\{project\} \/>/);
   });
 
-  it('is amber, carries the agreed copy and cannot be dismissed', () => {
+  it('uses the warning tone, carries the agreed copy and cannot be dismissed', () => {
     const src = readFileSync(join(UI_ROOT, 'components/db-tls-notice.tsx'), 'utf8');
     expect(src).toContain('Turn on TLS for your database connection');
     expect(src).toContain('sslmode=require');
-    expect(src).toMatch(/bg-amber-950\/40/);
+    expect(src).toMatch(/bg-warning-subtle/);
     expect(src).not.toMatch(/Dismiss|onClick/);
   });
 });
