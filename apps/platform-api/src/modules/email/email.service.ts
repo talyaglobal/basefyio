@@ -35,6 +35,13 @@ import { planUsageTemplate } from './templates/plan-usage.template';
 import { hoursText, projectPurgeWarningTemplate } from './templates/project-trash.template';
 import { socialAccountResetTemplate } from './templates/social-account-reset.template';
 import { escapeHtml, htmlToText } from './html-to-text';
+import {
+  jobApplicationNotificationTemplate,
+  jobApplicationReceivedTemplate,
+  oneLine,
+  type JobApplicationNotificationData,
+  type JobApplicationReceivedData,
+} from './templates/job-application.template';
 
 @Injectable()
 export class EmailService implements OnModuleInit {
@@ -389,6 +396,28 @@ export class EmailService implements OnModuleInit {
     return this.send({ to, subject: `Update on your feedback: ${data.title}`, html });
   }
 
+  /**
+   * Careers: a new application, to the hiring inbox. Every applicant value is escaped by the
+   * template; the CV is never attached (it stays in the private bucket, read in the console).
+   */
+  async sendJobApplicationNotification(to: string, data: JobApplicationNotificationData) {
+    return this.send({
+      to,
+      subject: `New application: ${oneLine(data.role)} (${data.reference})`,
+      html: jobApplicationNotificationTemplate(data),
+    });
+  }
+
+  /** Careers: the applicant's copy. The address is not written to the logs, only the reference. */
+  async sendJobApplicationReceived(to: string, data: JobApplicationReceivedData) {
+    return this.send({
+      to,
+      subject: `We received your application (${data.reference})`,
+      html: jobApplicationReceivedTemplate(data),
+      logTo: `applicant ${data.reference}`,
+    });
+  }
+
   async sendPasswordResetLink(
     to: string,
     displayName: string,
@@ -587,6 +616,8 @@ export class EmailService implements OnModuleInit {
     html: string;
     from?: string;
     headers?: Record<string, string>;
+    /** What the log lines show instead of the recipient (an applicant's address stays out of the logs). */
+    logTo?: string;
   }) {
     if (this.relay && this.relayRouter && (await this.relayRouter.shouldRelay(params.to))) {
       const sent = await this.sendRelay(params);
@@ -596,12 +627,12 @@ export class EmailService implements OnModuleInit {
     if (this.smtp) return this.sendSmtp(params);
     if (this.tsmartsend) return this.sendTsmartsend(params);
     if (!this.resend) {
-      this.logger.warn(`[EMAIL] Skipped (no API key): "${params.subject}" → ${params.to}`);
+      this.logger.warn(`[EMAIL] Skipped (no API key): "${params.subject}" → ${params.logTo ?? params.to}`);
       return null;
     }
 
     try {
-      this.logger.debug(`[EMAIL] Attempting to send: "${params.subject}" → ${params.to} from ${params.from || this.fromEmail}`);
+      this.logger.debug(`[EMAIL] Attempting to send: "${params.subject}" → ${params.logTo ?? params.to} from ${params.from || this.fromEmail}`);
 
       const result = await this.resend.emails.send({
         from: params.from || this.fromEmail,
@@ -620,7 +651,7 @@ export class EmailService implements OnModuleInit {
       // hiding a fully-broken email pipeline. Treat result.error as a failure.
       if (result.error) {
         this.logger.error(
-          `[EMAIL] ✗ Rejected by the mail provider: "${params.subject}" → ${params.to}\n` +
+          `[EMAIL] ✗ Rejected by the mail provider: "${params.subject}" → ${params.logTo ?? params.to}\n` +
             `From: ${params.from || this.fromEmail}\n` +
             `Error: ${result.error.name || ''} — ${result.error.message || JSON.stringify(result.error)}`,
         );
@@ -633,11 +664,11 @@ export class EmailService implements OnModuleInit {
         this.logger.log('[EMAIL] Delivery recovered');
       }
       this.metrics?.increment('email_sent');
-      this.logger.log(`[EMAIL] ✓ Sent successfully: "${params.subject}" → ${params.to} (ID: ${result.data?.id || 'unknown'})`);
+      this.logger.log(`[EMAIL] ✓ Sent successfully: "${params.subject}" → ${params.logTo ?? params.to} (ID: ${result.data?.id || 'unknown'})`);
       return result;
     } catch (error: any) {
       this.logger.error(
-        `[EMAIL] ✗ Failed to send: "${params.subject}" → ${params.to}\n` +
+        `[EMAIL] ✗ Failed to send: "${params.subject}" → ${params.logTo ?? params.to}\n` +
         `Error: ${error.message}\n` +
         `From: ${params.from || this.fromEmail}\n` +
         `Status: ${error.statusCode || 'unknown'}`,
@@ -654,6 +685,8 @@ export class EmailService implements OnModuleInit {
     html: string;
     from?: string;
     headers?: Record<string, string>;
+    /** What the log lines show instead of the recipient (an applicant's address stays out of the logs). */
+    logTo?: string;
   }) {
     const from = params.from || this.fromEmail;
     try {
@@ -673,12 +706,12 @@ export class EmailService implements OnModuleInit {
         this.logger.log('[EMAIL] Delivery recovered');
       }
       this.metrics?.increment('email_sent');
-      this.logger.log(`[EMAIL] ✓ Sent via tsmartsend: "${params.subject}" → ${params.to} (ID: ${id || 'unknown'})`);
+      this.logger.log(`[EMAIL] ✓ Sent via tsmartsend: "${params.subject}" → ${params.logTo ?? params.to} (ID: ${id || 'unknown'})`);
       // Same shape as the Resend SDK's answer, which callers read.
       return { data: { id: id ?? null }, error: null };
     } catch (error: any) {
       this.logger.error(
-        `[EMAIL] ✗ tsmartsend refused: "${params.subject}" → ${params.to}\n` +
+        `[EMAIL] ✗ tsmartsend refused: "${params.subject}" → ${params.logTo ?? params.to}\n` +
           `From: ${from}\n` +
           `Error: ${error?.message || error}`,
       );
@@ -701,6 +734,8 @@ export class EmailService implements OnModuleInit {
     html: string;
     from?: string;
     headers?: Record<string, string>;
+    /** What the log lines show instead of the recipient (an applicant's address stays out of the logs). */
+    logTo?: string;
   }) {
     try {
       const info = await this.relay!.sendMail({
@@ -713,10 +748,10 @@ export class EmailService implements OnModuleInit {
         ...(params.headers ? { headers: params.headers } : {}),
       });
       this.metrics?.increment('email_sent');
-      this.logger.log(`[EMAIL] ✓ Sent via relay: "${params.subject}" → ${params.to} (${info?.messageId || 'no id'})`);
+      this.logger.log(`[EMAIL] ✓ Sent via relay: "${params.subject}" → ${params.logTo ?? params.to} (${info?.messageId || 'no id'})`);
       return info;
     } catch (error: any) {
-      this.logger.error(`[EMAIL] ✗ Relay refused: "${params.subject}" → ${params.to}: ${error?.code || ''} ${error?.message || error}`);
+      this.logger.error(`[EMAIL] ✗ Relay refused: "${params.subject}" → ${params.logTo ?? params.to}: ${error?.code || ''} ${error?.message || error}`);
       this.metrics?.increment('email_send_failed');
       return null;
     }
@@ -728,6 +763,8 @@ export class EmailService implements OnModuleInit {
     html: string;
     from?: string;
     headers?: Record<string, string>;
+    /** What the log lines show instead of the recipient (an applicant's address stays out of the logs). */
+    logTo?: string;
   }) {
     try {
       const info = await this.smtp!.sendMail({
@@ -744,11 +781,11 @@ export class EmailService implements OnModuleInit {
         this.logger.log('[EMAIL] Delivery recovered');
       }
       this.metrics?.increment('email_sent');
-      this.logger.log(`[EMAIL] ✓ Sent over SMTP: "${params.subject}" → ${params.to} (${info?.messageId || 'no id'})`);
+      this.logger.log(`[EMAIL] ✓ Sent over SMTP: "${params.subject}" → ${params.logTo ?? params.to} (${info?.messageId || 'no id'})`);
       return info;
     } catch (error: any) {
       this.logger.error(
-        `[EMAIL] ✗ SMTP refused: "${params.subject}" → ${params.to}\n` +
+        `[EMAIL] ✗ SMTP refused: "${params.subject}" → ${params.logTo ?? params.to}\n` +
           `From: ${params.from || this.fromEmail}\n` +
           `Error: ${error?.code || ''} ${error?.message || error}`,
       );

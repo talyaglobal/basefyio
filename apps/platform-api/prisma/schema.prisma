@@ -2903,3 +2903,132 @@ model ProjectFunctionSecret {
   @@index([projectId])
   @@map("project_function_secrets")
 }
+
+// ── Careers (job postings and applications; root console + public intake) ──
+
+enum JobPostingStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum JobEmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum JobWorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+}
+
+enum JobApplicationStatus {
+  NEW
+  REVIEWING
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+/// A role on the careers page. The Markdown fields are stored as written and never rendered on the server.
+/// Only PUBLISHED, not deleted, not past `closesAt` postings are public; deleting is soft.
+model JobPosting {
+  id               String            @id @default(uuid())
+  slug             String            @unique @db.VarChar(120)
+  title            String            @db.VarChar(160)
+  team             String            @db.VarChar(80)
+  location         String?           @db.VarChar(160)
+  workMode         JobWorkMode?      @map("work_mode")
+  employmentType   JobEmploymentType @default(FULL_TIME) @map("employment_type")
+  compensation     String?           @db.VarChar(200)
+  summary          String            @db.VarChar(300)
+  about            String
+  responsibilities String
+  requirements     String
+  niceToHave       String?           @map("nice_to_have")
+  offer            String?
+  status           JobPostingStatus  @default(DRAFT)
+  sortOrder        Int               @default(0) @map("sort_order")
+  publishedAt      DateTime?         @map("published_at")
+  closesAt         DateTime?         @map("closes_at")
+  closedAt         DateTime?         @map("closed_at")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  deletedAt        DateTime?         @map("deleted_at")
+
+  applications JobApplication[]
+
+  @@index([status, deletedAt])
+  @@map("job_postings")
+}
+
+/// One application. `postingTitle` is a snapshot ("Open application" when there is no posting), so the
+/// row keeps its meaning after the posting is edited or removed. `ipHash` is a keyed hash, never the address.
+model JobApplication {
+  id                   String               @id @default(uuid())
+  /// "BF-" + 6 Crockford base32 characters, random (not a sequence).
+  reference            String               @unique @db.VarChar(16)
+  postingId            String?              @map("posting_id")
+  postingTitle         String               @map("posting_title") @db.VarChar(160)
+  fullName             String               @map("full_name") @db.VarChar(160)
+  email                String               @db.VarChar(320)
+  phone                String?              @db.VarChar(40)
+  location             String               @db.VarChar(160)
+  githubUrl            String?              @map("github_url") @db.VarChar(300)
+  linkedinUrl          String?              @map("linkedin_url") @db.VarChar(300)
+  websiteUrl           String?              @map("website_url") @db.VarChar(300)
+  proudOf              String               @map("proud_of")
+  interest             String?
+  availability         String?              @db.VarChar(200)
+  note                 String?
+  heardFrom            String?              @map("heard_from") @db.VarChar(80)
+  /// Object key in the private bucket bf-platform-careers.
+  cvKey                String?              @map("cv_key") @db.VarChar(300)
+  cvFileName           String?              @map("cv_file_name") @db.VarChar(200)
+  /// Decided from the file's bytes, never from the client.
+  cvMime               String?              @map("cv_mime") @db.VarChar(120)
+  cvSize               Int?                 @map("cv_size")
+  cvSha256             String?              @map("cv_sha256") @db.VarChar(64)
+  consentNoticeAt      DateTime             @map("consent_notice_at")
+  consentNoticeVersion String               @map("consent_notice_version") @db.VarChar(20)
+  talentPoolConsent    Boolean              @default(false) @map("talent_pool_consent")
+  status               JobApplicationStatus @default(NEW)
+  /// 1-5, set by a reviewer.
+  rating               Int?
+  retainUntil          DateTime             @map("retain_until")
+  ipHash               String?              @map("ip_hash") @db.VarChar(64)
+  userAgent            String?              @map("user_agent") @db.VarChar(300)
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+
+  posting JobPosting?           @relation(fields: [postingId], references: [id], onDelete: SetNull)
+  events  JobApplicationEvent[]
+
+  @@index([status, createdAt])
+  @@index([postingId])
+  @@index([email])
+  @@map("job_applications")
+}
+
+/// History of an application: created | status | rating | note.
+model JobApplicationEvent {
+  id            String                @id @default(uuid())
+  applicationId String                @map("application_id")
+  kind          String                @db.VarChar(24)
+  fromStatus    JobApplicationStatus? @map("from_status")
+  toStatus      JobApplicationStatus? @map("to_status")
+  body          String?
+  actorUserId   String?               @map("actor_user_id")
+  actorName     String?               @map("actor_name") @db.VarChar(160)
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+  @@map("job_application_events")
+}

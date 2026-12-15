@@ -91,3 +91,52 @@ describe('reset mail button (#311)', () => {
     expect(htmlToText(html)).toContain('Reset Password (https://app.example.test/reset?t=1)');
   });
 });
+
+describe('careers mails', () => {
+  const evil = '<img src=x onerror=alert(1)><a href="https://evil.test">x</a>';
+
+  it('the new-application mail escapes every applicant value, links only http(s), attaches nothing', async () => {
+    const svc = service();
+    await svc.sendJobApplicationNotification('hire@example.test', {
+      role: 'Backend Engineer',
+      reference: 'BF-ABC123',
+      fullName: evil,
+      email: 'ana@example.test',
+      location: '<b>Izmir</b>',
+      phone: null,
+      githubUrl: 'https://github.com/ana" onmouseover="x',
+      linkedinUrl: null,
+      websiteUrl: 'javascript:alert(1)',
+      talentPoolConsent: true,
+      receivedAt: '15 Dec 2026, 10:00 UTC',
+      consoleUrl: 'https://admin.example.test/console/careers?application=1',
+    });
+    const sent = resendSend.mock.calls[0][0];
+    expect(sent.subject).toBe('New application: Backend Engineer (BF-ABC123)');
+    expect(sent.html).not.toContain('<img');
+    expect(sent.html).not.toContain('href="https://evil.test"');
+    expect(sent.html).not.toContain('href="javascript:');
+    expect(sent.html).not.toContain('" onmouseover="');
+    expect(sent.html).toContain('&lt;b&gt;Izmir&lt;/b&gt;');
+    expect(sent).not.toHaveProperty('attachments');
+    expect(sent.text).toContain('BF-ABC123');
+    expect(sent.text).toContain('(https://admin.example.test/console/careers?application=1)');
+  });
+
+  it('the applicant copy escapes the name, carries the reference and the privacy link in a text part too', async () => {
+    const svc = service();
+    await svc.sendJobApplicationReceived('ana@example.test', {
+      fullName: evil,
+      role: 'Open application',
+      reference: 'BF-XYZ789',
+      privacyUrl: 'https://example.test/careers/privacy',
+    });
+    const sent = resendSend.mock.calls[0][0];
+    expect(sent.to).toBe('ana@example.test');
+    expect(sent.subject).toBe('We received your application (BF-XYZ789)');
+    expect(sent.html).not.toContain('<img');
+    expect(sent.text).toContain('BF-XYZ789');
+    expect(sent.text).toContain('What happens next');
+    expect(sent.text).toContain('(https://example.test/careers/privacy)');
+  });
+});

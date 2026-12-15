@@ -1618,6 +1618,16 @@ export class StorageService {
     await this.client.putObject(bucketName, objectName, stream, partSizeHint, { 'Content-Type': contentType });
   }
 
+  /** Store a small in-memory object (an upload already held by multer) in a platform bucket. */
+  async putPlatformObject(
+    bucketName: string,
+    objectName: string,
+    buffer: Buffer,
+    contentType = 'application/octet-stream',
+  ): Promise<void> {
+    await this.client.putObject(bucketName, objectName, buffer, buffer.length, { 'Content-Type': contentType });
+  }
+
   async getPlatformObject(
     bucketName: string,
     objectName: string,

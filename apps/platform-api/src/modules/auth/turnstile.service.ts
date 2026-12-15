@@ -37,14 +37,19 @@ export function isNonPublicIp(ip: string | undefined | null): boolean {
 }
 
 /** Which form the check guards; it only changes the wording of the error messages. */
-export type TurnstileAction = 'sign-up' | 'sign-in';
+export type TurnstileAction = 'sign-up' | 'sign-in' | 'careers';
 
 /**
  * The `action` the widget is rendered with, checked against siteverify's answer
  * so a token from one form is not accepted on another. Sign-up renders no
- * action and is not checked (unchanged); the sign-in widget renders `login`.
+ * action and is not checked (unchanged); the sign-in widget renders `login`, the careers
+ * application form `careers`.
  */
-const EXPECTED_WIDGET_ACTION: Record<TurnstileAction, string | null> = { 'sign-up': null, 'sign-in': 'login' };
+const EXPECTED_WIDGET_ACTION: Record<TurnstileAction, string | null> = {
+  'sign-up': null,
+  'sign-in': 'login',
+  careers: 'careers',
+};
 
 /** Fail-opens (Cloudflare unreachable) within this window that raise a console alert. */
 const FAIL_OPEN_ALERT_COUNT = 3;
@@ -64,6 +69,13 @@ const WORDING: Record<TurnstileAction, { button: string; unavailable: string; re
       'The human check is briefly unavailable on our side. Please try again in a few minutes, reset your password, or sign in with Google or GitHub.',
     refused: 'sign-in',
     logConfig: 'Password sign-in after repeated failures is refused until it is fixed.',
+  },
+  careers: {
+    button: 'Submit application',
+    unavailable:
+      'The human check is briefly unavailable on our side. Your answers are kept on this page; please try again in a few minutes.',
+    refused: 'job application',
+    logConfig: 'Every job application is refused until it is fixed.',
   },
 };
 

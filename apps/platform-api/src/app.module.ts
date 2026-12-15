@@ -32,6 +32,7 @@ import { McpModule } from './modules/mcp/mcp.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { StorageFacadeModule } from './modules/storage-facade/storage-facade.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
+import { CareersModule } from './modules/careers/careers.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PgBouncerModule } from './modules/pgbouncer/pgbouncer.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
@@ -143,6 +144,7 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     // Supabase-compatible `storage/v1` surface over StorageModule.
     StorageFacadeModule,
     FeedbackModule,
+    CareersModule,
     NotificationsModule,
     PgBouncerModule,
     IntegrationsModule,

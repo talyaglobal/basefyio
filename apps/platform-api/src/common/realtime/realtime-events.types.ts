@@ -8,7 +8,8 @@ export type RealtimeEntityType =
   | 'project_activity'
   | 'project_folder'
   | 'project_tag'
-  | 'billing';
+  | 'billing'
+  | 'job_application';
 
 export type RealtimeAction =
   | 'created'

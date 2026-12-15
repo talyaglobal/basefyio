@@ -34,6 +34,12 @@ export const FEATURE_FLAGS = {
    * per-user preview list does not open it.
    */
   edge_functions: false,
+  /**
+   * Careers: the public application form. Off means postings can still be read, but
+   * POST /careers/postings/:slug/applications answers 404 `careers_closed`. Only the
+   * global value counts (the form is anonymous); ROOT flips it from the console.
+   */
+  careers: false,
 } as const;
 
 export type FeatureFlagName = keyof typeof FEATURE_FLAGS;
