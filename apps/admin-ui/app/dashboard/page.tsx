@@ -484,8 +484,8 @@ export default function DashboardPage() {
               className="cursor-pointer"
               // The whole column answers, not only the bar: a short bar has little to aim at.
               onClick={(state: any) => {
-                const key = state?.activePayload?.[0]?.payload?.key;
-                if (key) toggleMonth(key);
+                const bar = monthlyData[Number(state?.activeIndex)];
+                if (bar) toggleMonth(bar.key);
               }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
@@ -571,8 +571,8 @@ export default function DashboardPage() {
                 margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
                 className="cursor-pointer"
                 onClick={(state: any) => {
-                  const q = state?.activePayload?.[0]?.payload?.query;
-                  if (q) router.push(`/dashboard/projects?${q}`);
+                  const bar = statusData[Number(state?.activeIndex)];
+                  if (bar) router.push(`/dashboard/projects?${bar.query}`);
                 }}
               >
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
