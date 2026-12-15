@@ -5,6 +5,7 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { AuditLogEntry, RootAlert } from '@/lib/types';
 import { Button } from './ui/button';
+import { Skeleton } from './ui/skeleton';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -93,9 +94,11 @@ export function RootAlertsPanel({
   }
 
   return (
-    <section className="space-y-3 rounded-md border bg-card p-4">
+    // min-h holds the panel's place while it loads (a skeleton, not a spinner), so the page
+    // below does not jump when the alerts arrive; the list scrolls instead of growing without end.
+    <section className="min-h-[120px] space-y-3 rounded-md border bg-card p-4" aria-busy={loading || undefined}>
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
+        <h2 className="flex items-center gap-2 text-title-sm">
           <AlertTriangle className="h-4 w-4 text-warning-text" />
           {title}
         </h2>
@@ -105,11 +108,20 @@ export function RootAlertsPanel({
       </div>
 
       {loading ? (
-        <div className="flex h-24 items-center justify-center">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <div className="space-y-2" role="status">
+          <span className="sr-only">Loading alerts…</span>
+          {[0, 1].map((i) => (
+            <div key={i} className="flex h-[60px] items-center gap-3 rounded-lg border p-3">
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-3 w-2/5" />
+                <Skeleton className="h-3 w-3/5" />
+              </div>
+              <Skeleton className="h-control-sm w-20 rounded-md" />
+            </div>
+          ))}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="max-h-[20rem] space-y-2 overflow-y-auto">
           {visibleAlerts.map((a) => (
             <div
               key={a.id}

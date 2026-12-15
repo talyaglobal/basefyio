@@ -108,12 +108,6 @@ export const DEFINITIONS: TourDef[] = [
         text: 'Your most recently updated projects are listed here for quick access.',
         side: 'top',
       },
-      {
-        anchor: 'overview-quick-actions',
-        title: 'Quick Actions',
-        text: 'Shortcuts to create a project and open your project, member and account pages.',
-        side: 'top',
-      },
     ],
   },
   {
