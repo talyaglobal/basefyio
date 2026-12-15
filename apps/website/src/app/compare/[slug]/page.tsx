@@ -1,4 +1,3 @@
-import { CompareArt } from "@/components/illustrations";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
@@ -13,6 +12,7 @@ import {
   PageHeader,
   SourceList,
   formatLongDate,
+  TableSurface,
 } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
@@ -85,7 +85,7 @@ export default async function ComparisonPage(props: Params) {
           ]}
         />
 
-        <PageHeader art={CompareArt}
+        <PageHeader
           title={c.title}
           lead={c.quickAnswer ?? c.intro}
           meta={
@@ -95,7 +95,11 @@ export default async function ComparisonPage(props: Params) {
             </>
           }
         >
-          {c.quickAnswer ? <p className="mt-4 max-w-[42rem] text-prose-lg text-muted-foreground">{c.intro}</p> : null}
+          {c.quickAnswer ? (
+            <p className="mt-4 max-w-[42rem] text-prose-lg text-muted-foreground">
+              {c.intro}
+            </p>
+          ) : null}
         </PageHeader>
 
         <Block title="Summary verdict" first>
@@ -108,50 +112,56 @@ export default async function ComparisonPage(props: Params) {
                 <Heading level={3} size="doc-h3" className="mb-2 mt-6">
                   How basefyio is different
                 </Heading>
-                <p className="text-prose text-muted-foreground">{c.positioning}</p>
+                <p className="text-prose text-muted-foreground">
+                  {c.positioning}
+                </p>
               </>
             ) : null}
           </Measure>
         </Block>
 
         <Block title="Feature comparison">
-          <Table
-            caption={`basefyio and ${c.competitor}, feature by feature`}
-            density="prose"
-            source={{
-              label: c.sources ? "The competitor pages listed under Sources" : "The competitor's public documentation, linked in the table",
-              href: c.sources ? "#sources" : undefined,
-            }}
-            sourceDate={reviewed}
-            sourceDateLabel="Last reviewed"
-          >
-            <THead>
-              <Tr>
-                <Th>Feature</Th>
-                <Th>basefyio</Th>
-                <Th>{c.competitor}</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {c.rows.map((row) => (
-                <Tr key={row.feature}>
-                  <Th scope="row" className="w-[22%]">
-                    {row.feature}
-                  </Th>
-                  <Td className="w-[39%]">{row.basefyio}</Td>
-                  <Td className="w-[39%]">
-                    {row.competitorSource ? (
-                      <Link href={row.competitorSource} newTab>
-                        {row.competitor}
-                      </Link>
-                    ) : (
-                      row.competitor
-                    )}
-                  </Td>
+          <TableSurface>
+            <Table
+              caption={`basefyio and ${c.competitor}, feature by feature`}
+              density="prose"
+              source={{
+                label: c.sources
+                  ? "The competitor pages listed under Sources"
+                  : "The competitor's public documentation, linked in the table",
+                href: c.sources ? "#sources" : undefined,
+              }}
+              sourceDate={reviewed}
+              sourceDateLabel="Last reviewed"
+            >
+              <THead>
+                <Tr>
+                  <Th>Feature</Th>
+                  <Th>basefyio</Th>
+                  <Th>{c.competitor}</Th>
                 </Tr>
-              ))}
-            </TBody>
-          </Table>
+              </THead>
+              <TBody>
+                {c.rows.map((row) => (
+                  <Tr key={row.feature}>
+                    <Th scope="row" className="w-[22%]">
+                      {row.feature}
+                    </Th>
+                    <Td className="w-[39%]">{row.basefyio}</Td>
+                    <Td className="w-[39%]">
+                      {row.competitorSource ? (
+                        <Link href={row.competitorSource} newTab>
+                          {row.competitor}
+                        </Link>
+                      ) : (
+                        row.competitor
+                      )}
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          </TableSurface>
         </Block>
 
         {c.whenCompetitor && c.whenBasefyio ? (
@@ -186,10 +196,12 @@ export default async function ComparisonPage(props: Params) {
             <Measure>
               <SourceList sources={c.sources} />
               <p className="mt-3 text-body-sm text-muted-foreground">
-                Competitor details come from their public documentation and can change. Check their pages for the
-                current state. See also{" "}
-                <Link href="/guides/best-backend-database-for-startups">the best backend for startups guide</Link> and{" "}
-                <Link href="/">what basefyio is</Link>.
+                Competitor details come from their public documentation and can
+                change. Check their pages for the current state. See also{" "}
+                <Link href="/guides/best-backend-database-for-startups">
+                  the best backend for startups guide
+                </Link>{" "}
+                and <Link href="/">what basefyio is</Link>.
               </p>
             </Measure>
           </Block>

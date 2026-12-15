@@ -1,23 +1,23 @@
-import { ArchiveRestore, Braces, ChartScatter, Database, FolderOpen, KeyRound, Radio, Workflow } from "lucide-react";
-import {
-  AuthArt,
-  BackupsArt,
-  DatabaseArt,
-  DocumentsArt,
-  FlowsArt,
-  RealtimeArt,
-  StorageArt,
-  VectorsArt,
-} from "@/components/illustrations";
+import type { ReactNode } from "react";
 import { docsUrl } from "@/lib/public-hosts";
+import { Accordion } from "@/ui/accordion";
 import { Container } from "@/ui/container";
-import { Details } from "@/ui/details";
-import { Heading } from "@/ui/heading";
-import { Lead } from "@/ui/lead";
+import { cx } from "@/ui/cx";
+import { Glyph, type GlyphName } from "@/ui/glyph";
 import { Link } from "@/ui/link";
 import { Section } from "@/ui/section";
+import { SectionHeading } from "@/ui/section-heading";
 import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
-import { FeatureCard, type FeatureCardProps } from "./feature-card";
+import {
+  AuthSnippet,
+  BackupSnippet,
+  DatabaseSnippet,
+  DocumentSnippet,
+  FlowSnippet,
+  RealtimeSnippet,
+  StorageSnippet,
+  VectorSnippet,
+} from "./capability-snippets";
 
 interface Capability {
   name: string;
@@ -91,93 +91,191 @@ const CAPABILITIES: Capability[] = [
 /** abs.edge-functions, abs.graphql-cron, auth (no SAML), auth (no SMS codes). */
 const NOT_INCLUDED = "Edge functions, GraphQL, database cron, SAML single sign-on, SMS sign-in codes.";
 
-/**
- * The cards: one per capability, each sentence the "What it does" cell of the table above (REST
- * API rides on the Database card, as its own row does in the table). The rhythm alternates tinted
- * and plain cards; Database spans two columns.
- */
-const CARDS: Array<Omit<FeatureCardProps, "docsHref"> & { docs: string }> = [
-  {
-    title: "Database",
-    icon: Database,
-    art: DatabaseArt,
-    tone: "tint",
-    wide: true,
-    text: "Its own database and login role for each project, on a shared server.",
-    points: [
-      "SQL editor, branches, row level security",
-      "REST API for tables and functions: filters, ordering, paging, upsert, rpc",
-    ],
-    docs: "/docs/connect",
-  },
-  { title: "Auth", icon: KeyRound, art: AuthArt, docs: "/docs/auth", text: CAPABILITIES[2].does },
-  { title: "Storage", icon: FolderOpen, art: StorageArt, docs: "/docs/storage", text: CAPABILITIES[3].does },
-  { title: "Realtime", icon: Radio, art: RealtimeArt, tone: "tint", docs: "/docs/realtime", text: CAPABILITIES[4].does },
-  { title: "Document stores", icon: Braces, art: DocumentsArt, docs: "/docs/document-stores", text: CAPABILITIES[5].does },
-  { title: "AI and vectors", icon: ChartScatter, art: VectorsArt, tone: "tint", docs: "/docs/ai", text: CAPABILITIES[6].does },
-  { title: "Flows", icon: Workflow, art: FlowsArt, docs: "/docs/flows", text: CAPABILITIES[7].does },
-  { title: "Backups", icon: ArchiveRestore, art: BackupsArt, tone: "tint", docs: "/docs/backups", text: CAPABILITIES[8].does },
-];
+
+const byName = (name: string) => {
+  const c = CAPABILITIES.find((x) => x.name === name);
+  if (!c) throw new Error(`No capability named ${name}`);
+  return c;
+};
+
+interface Cell {
+  name: string;
+  glyph: GlyphName;
+  /** One line under the name: the capability table's "What it does". */
+  text: string;
+  docs: string;
+  /** Column span from lg up, on the 12-column grid. */
+  span: string;
+  /** Height of the artefact area, so cells in a row line up and the artefact never squeezes. */
+  art: string;
+  artefact: ReactNode;
+}
 
 /**
- * Block 2: a card per capability (name, one sentence, docs, an illustration of the idea), the
- * line of what is not included, and the full table with the limits worth knowing behind a
- * disclosure (native <details>: no JavaScript, and the text stays findable).
+ * Block 2: the bento. Each cell: glyph, name, one sentence (the table's "What it does"), a docs
+ * link, and below a hairline a piece of the real thing. Database and Auth are the tall pair; the
+ * rest vary in width. Below lg the cells go two by two, then one by one, each keeping its height.
  */
-export function Capabilities() {
+export async function Capabilities() {
+  const cells: Cell[] = [
+    {
+      name: "Database",
+      glyph: "database",
+      text: "Its own database and login role for each project, on a shared server. SQL editor, branches, row level security, and a REST API for tables and functions.",
+      docs: byName("Database").docs,
+      span: "lg:col-span-7",
+      art: "min-h-[25rem]",
+      artefact: await DatabaseSnippet(),
+    },
+    {
+      name: "Auth",
+      glyph: "auth",
+      text: byName("Auth").does,
+      docs: byName("Auth").docs,
+      span: "lg:col-span-5",
+      art: "min-h-[25rem]",
+      artefact: <AuthSnippet />,
+    },
+    {
+      name: "Storage",
+      glyph: "storage",
+      text: byName("Storage").does,
+      docs: byName("Storage").docs,
+      span: "lg:col-span-4",
+      art: "min-h-[15rem]",
+      artefact: await StorageSnippet(),
+    },
+    {
+      name: "Realtime",
+      glyph: "realtime",
+      text: byName("Realtime").does,
+      docs: byName("Realtime").docs,
+      span: "lg:col-span-4",
+      art: "min-h-[15rem]",
+      artefact: <RealtimeSnippet />,
+    },
+    {
+      name: "Document stores",
+      glyph: "documents",
+      text: byName("Document stores").does,
+      docs: byName("Document stores").docs,
+      span: "lg:col-span-4",
+      art: "min-h-[15rem]",
+      artefact: await DocumentSnippet(),
+    },
+    {
+      name: "AI and vectors",
+      glyph: "vectors",
+      text: byName("AI and vectors").does,
+      docs: byName("AI and vectors").docs,
+      span: "lg:col-span-5",
+      art: "min-h-[14rem]",
+      artefact: <VectorSnippet />,
+    },
+    {
+      name: "Flows",
+      glyph: "flows",
+      text: byName("Flows").does,
+      docs: byName("Flows").docs,
+      span: "lg:col-span-4",
+      art: "min-h-[14rem]",
+      artefact: <FlowSnippet />,
+    },
+    {
+      name: "Backups",
+      glyph: "backups",
+      text: byName("Backups").does,
+      docs: byName("Backups").docs,
+      span: "lg:col-span-3",
+      art: "min-h-[14rem]",
+      artefact: <BackupSnippet />,
+    },
+  ];
+
   return (
-    <Section id="included" spacing="spacious">
-      <Container className="flex flex-col gap-10">
-        <div className="grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-10">
-          <Heading level={2} size="site-h2" className="lg:col-span-6">
-            What is included, <span className="text-brand-text">and what is not</span>
-          </Heading>
-          <Lead className="lg:col-span-6">
-            The parts of a project, what each one does, and where its docs are. The limits of each part are in the
-            table below the cards.
-          </Lead>
-        </div>
+    <Section
+      id="included"
+      spacing="spacious"
+      className="bg-subtle"
+      aria-labelledby="included-title"
+      data-home-section="capabilities"
+    >
+      <Container className="flex flex-col gap-12">
+        <SectionHeading
+          id="included-title"
+          layout="split"
+          title="One project, every part of a backend"
+          lead="The parts of a project, what each one does, and where its docs are. The limits of each part are in the table below the cells."
+        />
 
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-          {CARDS.map(({ docs, ...card }) => (
-            <FeatureCard key={card.title} {...card} docsHref={docsUrl(docs)} />
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">
+          {cells.map((cell) => (
+            <li
+              key={cell.name}
+              className={cx(
+                "flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-background shadow-soft-sm",
+                cell.span,
+              )}
+            >
+              <div className="flex flex-col gap-2 p-5 md:p-6">
+                <div className="flex items-center gap-2.5">
+                  <Glyph name={cell.glyph} size={20} className="text-brand-text" />
+                  <h3 className="text-title-sm text-foreground">{cell.name}</h3>
+                  <Link href={docsUrl(cell.docs)} className="ml-auto text-body-sm" aria-label={`${cell.name} docs`}>
+                    Docs
+                  </Link>
+                </div>
+                <p className="max-w-[38rem] text-body text-muted-foreground">{cell.text}</p>
+              </div>
+              <div className={cx("flex-1 border-t border-border bg-subtle p-4 md:p-5", cell.art)}>{cell.artefact}</div>
+            </li>
           ))}
         </ul>
 
-        <div className="flex flex-col gap-2 rounded-[8px] border border-border px-6 py-4 md:flex-row md:items-baseline md:gap-6">
-          <Heading level={3} size="title-sm" className="shrink-0">
-            Not included
-          </Heading>
-          <p className="text-prose text-muted-foreground">{NOT_INCLUDED}</p>
-        </div>
+        <div className="flex flex-col gap-6">
+          <p className="flex flex-col gap-1 border-l-2 border-border-strong pl-4 md:flex-row md:items-baseline md:gap-3">
+            <span className="shrink-0 text-title-sm text-foreground">Not included</span>
+            <span className="text-prose text-muted-foreground">{NOT_INCLUDED}</span>
+          </p>
 
-        <Details summary="Limits worth knowing, capability by capability" className="border-t">
-          <Table
-            caption="Capabilities of a project"
-            density="default"
-            className="[&_td]:align-top [&_th]:align-top"
-            source={{ label: "Pricing and limits, in the docs", href: docsUrl("/docs/pricing-and-limits") }}
-          >
-            <THead>
-              <Tr>
-                <Th>Capability</Th>
-                <Th>What it does</Th>
-                <Th>Worth knowing</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {CAPABILITIES.map((c) => (
-                <Tr key={c.name}>
-                  <Th scope="row" className="whitespace-nowrap">
-                    <Link href={docsUrl(c.docs)}>{c.name}</Link>
-                  </Th>
-                  <Td>{c.does}</Td>
-                  <Td>{c.worthKnowing}</Td>
-                </Tr>
-              ))}
-            </TBody>
-          </Table>
-        </Details>
+          {/* The accordion caps its content at 44rem for prose; the table needs the full width. */}
+          <Accordion
+            className="[&_details>div]:max-w-none [&_details>div]:pr-0"
+            items={[
+              {
+                id: "limits-by-capability",
+                title: "Limits worth knowing, capability by capability",
+                content: (
+                  <Table
+                    caption="Capabilities of a project"
+                    density="default"
+                    className="[&_td]:align-top [&_th]:align-top"
+                    source={{ label: "Pricing and limits, in the docs", href: docsUrl("/docs/pricing-and-limits") }}
+                  >
+                    <THead>
+                      <Tr>
+                        <Th>Capability</Th>
+                        <Th>What it does</Th>
+                        <Th>Worth knowing</Th>
+                      </Tr>
+                    </THead>
+                    <TBody>
+                      {CAPABILITIES.map((c) => (
+                        <Tr key={c.name}>
+                          <Th scope="row" className="whitespace-nowrap">
+                            <Link href={docsUrl(c.docs)}>{c.name}</Link>
+                          </Th>
+                          <Td>{c.does}</Td>
+                          <Td>{c.worthKnowing}</Td>
+                        </Tr>
+                      ))}
+                    </TBody>
+                  </Table>
+                ),
+              },
+            ]}
+          />
+        </div>
       </Container>
     </Section>
   );

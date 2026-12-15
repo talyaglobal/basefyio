@@ -1,4 +1,3 @@
-import { GuidesArt } from "@/components/illustrations";
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -31,7 +30,7 @@ export default async function GuidesIndex() {
         )}
       />
       <Container className="py-10 md:py-14">
-        <PageHeader art={GuidesArt} title={TITLE} lead={DESCRIPTION} />
+        <PageHeader title={TITLE} lead={DESCRIPTION} />
 
         <HubIntro
           base={base}
@@ -41,7 +40,7 @@ export default async function GuidesIndex() {
           paragraphs={["These guides answer practical questions about choosing and running a backend: which database software fits a small team, what to look for in self-hosting, and how recovery and security work.", "Each guide starts with a direct answer, then gives the reasoning, a comparison where it helps, and sources for claims about other products.", "Guides are dated and updated when the facts change."]}
           items={all.map((g) => ({ name: g.title, url: `${base}/guides/${g.slug}` }))}
         />
-        <IndexList
+        <IndexList glyph="guides"
           items={all.map((g) => ({ href: `/guides/${g.slug}`, title: g.title, description: g.description }))}
         />
       </Container>

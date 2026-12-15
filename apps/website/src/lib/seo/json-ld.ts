@@ -277,3 +277,59 @@ export function techArticleSchema(input: TechArticleInput): Thing {
     ...(input.about ? { about: { "@type": "DefinedTerm", name: input.about } } : {}),
   };
 }
+
+export type JobPostingSchemaInput = {
+  url: string;
+  title: string;
+  /** Plain text of the posting (the summary and the sections, Markdown marks removed). */
+  description: string;
+  /** ISO date-time the posting went live. */
+  datePosted: string | null;
+  /** ISO date-time applications close; only set when the owner set one. */
+  validThrough: string | null;
+  employmentType: "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERNSHIP" | null;
+  /** The posting's free-text location ("Istanbul, Türkiye"), or null. */
+  location: string | null;
+  remote: boolean;
+  siteUrl: string;
+};
+
+const SCHEMA_EMPLOYMENT = {
+  FULL_TIME: "FULL_TIME",
+  PART_TIME: "PART_TIME",
+  CONTRACT: "CONTRACTOR",
+  INTERNSHIP: "INTERN",
+} as const;
+
+/**
+ * JobPosting for one open role. Only call it when the posting has a location or is remote (Google's
+ * required fields). Nothing is guessed: no salary, no country, no remote-eligibility region the
+ * posting does not state.
+ */
+export function jobPostingSchema(raw: JobPostingSchemaInput): Thing {
+  // The text comes from the careers API. The <JsonLd /> component writes the JSON into a <script> element
+  // as is, so "</script>" inside a value would end it: angle brackets are taken out of every string here.
+  const t = (v: string) => v.replace(/[<>]/g, " ").replace(/\s+/g, " ").trim();
+  const input = { ...raw, title: t(raw.title), description: t(raw.description), location: raw.location ? t(raw.location) : null };
+  return {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    title: input.title,
+    description: input.description,
+    ...(input.datePosted ? { datePosted: input.datePosted } : {}),
+    ...(input.validThrough ? { validThrough: input.validThrough } : {}),
+    ...(input.employmentType ? { employmentType: SCHEMA_EMPLOYMENT[input.employmentType] } : {}),
+    hiringOrganization: {
+      "@type": "Organization",
+      name: "Talya Smart",
+      sameAs: input.siteUrl,
+    },
+    ...(input.location
+      ? { jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: input.location } } }
+      : {}),
+    ...(input.remote ? { jobLocationType: "TELECOMMUTE" } : {}),
+    directApply: true,
+    url: input.url,
+    inLanguage: SITE.lang,
+  };
+}

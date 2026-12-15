@@ -1,16 +1,19 @@
 import type { ComponentType, ReactNode } from "react";
 import NextLink from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Accordion } from "@/ui/accordion";
 import { Button } from "@/ui/button";
+import { Glyph, type GlyphName } from "@/ui/glyph";
 import { Heading } from "@/ui/heading";
 import { Lead } from "@/ui/lead";
-import { Link, linkClass } from "@/ui/link";
+import { Link } from "@/ui/link";
 import { cx } from "@/ui/cx";
 
 /**
  * Building blocks of the content templates (compare, use cases, integrations, guides, learn,
  * blog, about, legal). They hold the shared layout so each template only states its content:
- * a tinted header panel (with an optional line-art illustration), hairline-separated blocks with
- * a cobalt accent beside each title, ruled lists under a cobalt rule.
+ * a plain header (breadcrumb, h1, lead, meta) on the page ground, hairline-separated blocks,
+ * rows with a glyph for lists of pages, the accordion for questions.
  */
 
 /** A column of text, about 68 characters a line, inside the wider page container. */
@@ -22,37 +25,49 @@ export function PageHeader({
   title,
   lead,
   meta,
-  art: Art,
+  breadcrumb,
   children,
 }: {
   title: ReactNode;
   lead?: ReactNode;
-  /** One plain line under the lead: author, date. */
+  /** One plain line under the lead: author, date, reading time. */
   meta?: ReactNode;
-  /** A line-art illustration (components/illustrations) shown beside the title from md up. */
+  /** The breadcrumb, when the page renders it inside the header rather than above it. */
+  breadcrumb?: ReactNode;
+  /** Retired: the illustration slot is gone. Accepted and ignored so old callers still compile. */
   art?: ComponentType<{ className?: string }>;
   children?: ReactNode;
 }) {
   return (
-    <header className="mb-10 rounded-[8px] border border-brand-border bg-brand-subtle md:mb-12">
-      <div
-        className={cx(
-          "grid gap-6 px-6 py-8 md:px-10 md:py-12",
-          Art && "md:grid-cols-[minmax(0,1fr)_14rem] md:items-center lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12",
-        )}
-      >
-        <div className="min-w-0">
-          <span aria-hidden="true" className="mb-5 block h-1 w-10 rounded-[2px] bg-gold" />
-          <Heading level={1} size="site-h1">
-            {title}
-          </Heading>
-          {lead ? <Lead className="mt-4">{lead}</Lead> : null}
-          {meta ? <p className="mt-3 text-body-sm text-muted-foreground">{meta}</p> : null}
-          {children}
-        </div>
-        {Art ? <Art className="hidden md:block" /> : null}
+    <header className="mb-12 md:mb-16">
+      {breadcrumb}
+      <div className="min-w-0">
+        <Heading level={1} size="site-h1" className="max-w-[48rem] text-balance">
+          {title}
+        </Heading>
+        {lead ? <Lead className="mt-5 max-w-[44rem]">{lead}</Lead> : null}
+        {children}
+        {meta ? <p className="mt-4 text-body-sm text-muted-foreground">{meta}</p> : null}
       </div>
     </header>
+  );
+}
+
+/**
+ * Puts a `Table` (ui/table) in a rounded, bordered frame with a soft shadow, like the pricing tables,
+ * without touching the primitive: the frame is drawn on the table's scroll region.
+ */
+export function TableSurface({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cx(
+        "[&_[role=region]]:rounded-lg [&_[role=region]]:border [&_[role=region]]:border-border [&_[role=region]]:bg-background [&_[role=region]]:shadow-soft-sm",
+        "[&_table]:border-t-0 [&_caption]:px-4 [&_caption]:pt-3 [&_:is(td,th)]:!px-4 [&_tbody_tr:last-child>*]:border-b-0",
+        className,
+      )}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -72,14 +87,11 @@ export function Block({
   first?: boolean;
 }) {
   return (
-    <section id={id} className={cx(first ? null : "mt-10 border-t border-border pt-8 md:mt-12", className)}>
+    <section id={id} className={cx("scroll-mt-24", first ? null : "mt-12 border-t border-border pt-10 md:mt-16 md:pt-12", className)}>
       {title ? (
-        <div className="mb-4 flex items-start gap-3">
-          <span aria-hidden="true" className="mt-1 block h-6 w-1 shrink-0 rounded-[2px] bg-primary" />
-          <Heading level={2} size="doc-h2">
-            {title}
-          </Heading>
-        </div>
+        <Heading level={2} size="doc-h2" className="mb-5 text-balance">
+          {title}
+        </Heading>
       ) : null}
       {children}
     </section>
@@ -88,57 +100,84 @@ export function Block({
 
 export interface IndexItem {
   href: string;
+  /** Overrides the list's glyph for this row. */
+  glyph?: GlyphName;
   title: ReactNode;
   description: ReactNode;
   meta?: ReactNode;
 }
 
-/** A ruled list of pages: name on the left, what it is on the right. Replaces a grid of cards. */
-export function IndexList({ items, headingLevel = 2 }: { items: IndexItem[]; headingLevel?: 2 | 3 }) {
+/**
+ * A list of pages as rows: glyph, title, one line, arrow. Hairlines between rows; hover changes the
+ * title colour and the arrow only. The whole row is the link.
+ */
+export function IndexList({
+  items,
+  headingLevel = 2,
+  glyph = "docs",
+}: {
+  items: IndexItem[];
+  headingLevel?: 2 | 3;
+  /** The glyph of the hub (compare, use-cases, integrations, guides, learn, blog). */
+  glyph?: GlyphName;
+}) {
   const H = `h${headingLevel}` as const;
   return (
-    <ul className="border-t-[1.5px] border-primary">
+    <ul className="border-t border-border">
       {items.map((item) => (
-        <li
-          key={item.href}
-          className="grid gap-1 border-b border-border py-4 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:gap-x-8"
-        >
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <H className="text-prose font-medium">
-              <NextLink href={item.href} className={linkClass}>
-                {item.title}
-              </NextLink>
-            </H>
-            {item.meta ? <span className="text-body-sm text-muted-foreground">{item.meta}</span> : null}
+        <li key={item.href} className="group relative border-b border-border">
+          <div className="flex items-start gap-4 py-5 pr-1 transition-colors duration-fast ease-site md:gap-5">
+            <Glyph name={item.glyph ?? glyph} size={24} className="mt-0.5 text-brand-text" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline gap-x-3">
+                <H className="text-prose font-medium text-foreground transition-colors duration-fast ease-site group-hover:text-brand-text">
+                  <NextLink
+                    href={item.href}
+                    className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+                  >
+                    {item.title}
+                  </NextLink>
+                </H>
+                {item.meta ? <span className="text-body-sm text-muted-foreground">{item.meta}</span> : null}
+              </div>
+              <p className="mt-1 max-w-[42rem] text-body text-muted-foreground">{item.description}</p>
+            </div>
+            <ArrowRight
+              aria-hidden="true"
+              size={16}
+              strokeWidth={1.5}
+              className="mt-1.5 shrink-0 text-faint transition-colors duration-fast ease-site group-hover:text-brand-text"
+            />
           </div>
-          <p className="text-body text-muted-foreground">{item.description}</p>
         </li>
       ))}
     </ul>
   );
 }
 
-/** Questions and answers as a ruled list. Visible text, so it matches the FAQPage structured data. */
+/** Questions and answers in the accordion. Every answer is in the DOM, so it matches the FAQPage structured data. */
 export function FaqList({ faqs }: { faqs: Array<{ question: string; answer: string }> }) {
   return (
-    <dl className="max-w-[45rem] border-t-[1.5px] border-foreground">
-      {faqs.map((faq) => (
-        <div key={faq.question} className="border-b border-border py-4">
-          <dt className="text-prose font-medium text-foreground">{faq.question}</dt>
-          <dd className="mt-1.5 text-prose text-muted-foreground">{faq.answer}</dd>
-        </div>
-      ))}
-    </dl>
+    <Accordion
+      className="max-w-[45rem]"
+      headingLevel={3}
+      items={faqs.map((faq, i) => ({ id: `faq-${i + 1}`, title: faq.question, content: <p>{faq.answer}</p> }))}
+    />
   );
 }
 
 /** Plain links in a row, for "more comparisons" and "related terms". */
 export function LinkRow({ items }: { items: Array<{ href: string; label: string }> }) {
   return (
-    <ul className="flex flex-wrap gap-x-6 gap-y-2 text-prose">
+    <ul className="flex flex-wrap gap-2">
       {items.map((item) => (
         <li key={item.href}>
-          <Link href={item.href}>{item.label}</Link>
+          <NextLink
+            href={item.href}
+            className="inline-flex h-control items-center rounded-[10px] border border-border bg-background px-3 text-body text-foreground transition-colors duration-fast ease-site hover:border-brand-border hover:text-brand-text"
+          >
+            {item.label}
+          </NextLink>
         </li>
       ))}
     </ul>
@@ -163,7 +202,7 @@ export function NextStep({
   return (
     <Block title={title}>
       <p className="max-w-[45rem] text-prose text-muted-foreground">{text}</p>
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button href={href} variant="primary">
           {label}
         </Button>
@@ -180,7 +219,7 @@ export function NextStep({
 /** A bulleted list of sources that open in a new tab. */
 export function SourceList({ sources }: { sources: Array<{ url: string; label: string }> }) {
   return (
-    <ul className="list-disc space-y-1 pl-6 text-prose text-muted-foreground marker:text-faint">
+    <ul className="space-y-2 border-t border-border pt-4 text-body text-muted-foreground">
       {sources.map((src) => (
         <li key={src.url}>
           <Link href={src.url} newTab>
@@ -202,17 +241,14 @@ export function formatLongDate(iso: string): string {
   });
 }
 
-/** A ruled list of titled points: the replacement for a grid of feature cards. */
+/** A list of titled points in two columns from md: title, then the sentence, under a hairline. */
 export function PointList({ items }: { items: Array<{ title: string; body: string }> }) {
   return (
-    <ul className="border-t-[1.5px] border-primary">
+    <ul className="grid gap-x-12 md:grid-cols-2">
       {items.map((item) => (
-        <li
-          key={item.title}
-          className="grid gap-1 border-b border-border py-4 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:gap-x-8"
-        >
+        <li key={item.title} className="border-t border-border py-5">
           <h3 className="text-prose font-medium text-foreground">{item.title}</h3>
-          <p className="text-body text-muted-foreground">{item.body}</p>
+          <p className="mt-1.5 text-body text-muted-foreground">{item.body}</p>
         </li>
       ))}
     </ul>

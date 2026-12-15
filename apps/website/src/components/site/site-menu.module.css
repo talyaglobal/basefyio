@@ -1,0 +1,134 @@
+/*
+ * Motion of the header menus and the mobile sheet (plan 3.6): 160ms for a menu opening or closing,
+ * 200ms for the shared panel changing size and place between menus, one ease-out curve. Nothing
+ * here runs under reduced motion: the global switch in packages/ui/base.css cuts every transition
+ * and animation, and Radix then mounts and unmounts at once.
+ */
+
+/* The positioner under the header: moves along x to sit under the open trigger. */
+.positioner {
+  transition: transform 200ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.positioner[data-instant="true"] {
+  transition: none;
+}
+
+/* The one panel: morphs between the menus' sizes. */
+.viewport {
+  width: var(--radix-navigation-menu-viewport-width);
+  height: var(--radix-navigation-menu-viewport-height);
+  transform-origin: top left;
+  transition:
+    width 200ms cubic-bezier(0.33, 1, 0.68, 1),
+    height 200ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.viewport[data-state="open"] {
+  animation: viewport-in 160ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.viewport[data-state="closed"] {
+  animation: viewport-out 120ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+@keyframes viewport-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes viewport-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* A menu's content sliding in from the side of the trigger it came from. */
+.content[data-motion="from-start"] {
+  animation: from-start 200ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.content[data-motion="from-end"] {
+  animation: from-end 200ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.content[data-motion="to-start"] {
+  animation: to-start 200ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+.content[data-motion="to-end"] {
+  animation: to-end 200ms cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+@keyframes from-start {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes from-end {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes to-start {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes to-end {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+/* The chevron of an open trigger points up. */
+.chevron {
+  transition: transform 160ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+[data-state="open"] > .chevron {
+  transform: rotate(180deg);
+}
+
+/* Mobile sheet: 200ms fade with an 8px shift. */
+.sheet {
+  animation: sheet-in 200ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Mobile sheet rows: the chevron turns, the content eases open where the browser can. */
+.row {
+  interpolate-size: allow-keywords;
+}
+
+.row::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 200ms cubic-bezier(0.33, 1, 0.68, 1),
+    content-visibility 200ms allow-discrete;
+}
+
+.row[open]::details-content {
+  block-size: auto;
+}
+
+.row[open] .chevron {
+  transform: rotate(180deg);
+}

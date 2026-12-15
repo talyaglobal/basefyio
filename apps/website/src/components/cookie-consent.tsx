@@ -112,7 +112,7 @@ export function CookieConsent() {
           role="dialog"
           aria-label={text.label}
           data-testid="cookie-banner"
-          className="fixed inset-x-3 bottom-3 z-[900] mx-auto flex max-w-2xl flex-col gap-3 rounded-[8px] border border-border bg-popover p-4 shadow-float sm:flex-row sm:items-center"
+          className="fixed inset-x-3 bottom-3 z-[900] mx-auto flex max-w-2xl flex-col gap-3 rounded-[8px] border border-border bg-popover p-4 shadow-float sm:flex-row sm:items-center [html[data-site-menu=open]_&]:hidden"
         >
           <p className="flex-1 text-body text-muted-foreground">
             {state.gpc ? text.gpc : text.body}{" "}

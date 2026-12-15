@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Capabilities } from "@/components/home/capabilities";
 import { Hero } from "@/components/home/hero";
-import { Operations } from "@/components/home/operations";
+import { Hosting } from "@/components/home/hosting";
 import { HomePricing } from "@/components/home/pricing";
+import { Shipped } from "@/components/home/shipped";
 import { Showcase } from "@/components/home/showcase";
+import { WorksWith } from "@/components/home/works-with";
 import { HomeFaq } from "@/components/home-faq";
 import { SiteShell } from "@/components/site-shell";
 import { siteNav } from "@/components/site/nav";
@@ -33,11 +35,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The home page: the blocks of plan 1.3 and the questions, on alternating bands (plain, navy
- * product band, tinted pricing, plain). Every figure is read at request time
+ * The home page (marketing v3, plan 5): the hero stage, the capabilities bento, the integration
+ * guides, the dashboard band, hosted or self-hosted, pricing, recent releases and the questions.
+ * The closing band and the footer come from the site shell. Every figure is read at request time
  * from a public endpoint (plans, changelog, status, npm); a block whose endpoint does not answer
- * drops to one sentence. The "three requests, with what came back" block is left out until the
- * evidence pipeline has recorded those responses (scripts/evidence): output is never typed in.
+ * drops to one sentence. No API response is shown until the evidence pipeline has recorded one
+ * (scripts/evidence): output is never typed in.
  */
 export default async function Home() {
   const [plans, changelog, status, jsVersion, cliVersion] = await Promise.all([
@@ -49,6 +52,7 @@ export default async function Home() {
   ]);
   const nav = siteNav();
   const freePlan = plans?.plans.find((p) => p.name === "free" && p.priceMonthly === 0) ?? null;
+  const signupUrl = getAppSignupUrl();
 
   return (
     <SiteShell>
@@ -56,12 +60,15 @@ export default async function Home() {
         release={latestRelease(changelog)}
         changelogUrl={nav.changelog}
         freePlan={freePlan}
-        signupUrl={getAppSignupUrl()}
+        status={status}
+        signupUrl={signupUrl}
       />
       <Capabilities />
+      <WorksWith />
       <Showcase />
-      <HomePricing reading={plans} />
-      <Operations status={status} changelog={changelog} changelogUrl={nav.changelog} npm={{ js: jsVersion, cli: cliVersion }} />
+      <Hosting status={status} npm={{ js: jsVersion, cli: cliVersion }} />
+      <HomePricing reading={plans} signupUrl={signupUrl} />
+      <Shipped changelog={changelog} changelogUrl={nav.changelog} />
       <HomeFaq />
     </SiteShell>
   );

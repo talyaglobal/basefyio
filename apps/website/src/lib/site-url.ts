@@ -57,6 +57,25 @@ export function getBillingPlansFetchEndpoints(): string[] {
 }
 
 /**
+ * Where the server reads a public platform API path from (for example `/api/careers/postings`),
+ * in the order to try: the configured origins, the Docker service, a local API, then the public
+ * API. Same list as the plans, without the dashboard proxy (it has no careers route).
+ */
+export function getApiFetchEndpoints(path: string): string[] {
+  const bases = new Set<string>();
+  const add = (u?: string | null) => {
+    const t = u?.trim();
+    if (t) bases.add(t.replace(/\/$/, ""));
+  };
+  add(process.env.NEXT_PUBLIC_BILLING_API_URL);
+  add(process.env.NEXT_PUBLIC_API_BASE_URL);
+  add("http://platform-api:4000");
+  add("http://localhost:4000");
+  add(getPublicApiUrl());
+  return Array.from(bases).map((b) => `${b}${path}`);
+}
+
+/**
  * Origin of the host that was actually asked, subdomain included: robots.txt and
  * the sitemap are per host. `www.` counts as the apex.
  */

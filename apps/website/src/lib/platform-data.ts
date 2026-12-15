@@ -8,7 +8,7 @@
  * back to typed-in numbers.
  */
 import { fetchFirstJson } from "@/lib/upstream-json";
-import { PRODUCTION_APP_URL, getAppPortalUrl, getBillingPlansFetchEndpoints } from "@/lib/site-url";
+import { PRODUCTION_APP_URL, getApiFetchEndpoints, getAppPortalUrl, getBillingPlansFetchEndpoints } from "@/lib/site-url";
 import { getStatusFetchEndpoints } from "@/lib/status-endpoints";
 import type { PublicStatus } from "@/lib/status-types";
 
@@ -181,4 +181,56 @@ export async function getRegistryVersion(pkg: string): Promise<string | null> {
     (v) => typeof v?.version === "string" && /^\d+\.\d+\.\d+/.test(v.version),
   );
   return data?.version ?? null;
+}
+
+// ── Careers ─────────────────────────────────────────────────────────────────
+
+/** A posting as `GET /api/careers/postings[/:slug]` returns it. The Markdown fields come only with the single posting. */
+export type PublicPosting = {
+  slug: string;
+  title: string;
+  team: string;
+  location: string | null;
+  workMode: "REMOTE" | "HYBRID" | "ONSITE" | null;
+  employmentType: "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERNSHIP" | null;
+  compensation: string | null;
+  summary: string;
+  publishedAt: string | null;
+  closesAt: string | null;
+  openApplication?: boolean;
+  about?: string;
+  responsibilities?: string;
+  requirements?: string;
+  niceToHave?: string | null;
+  offer?: string | null;
+};
+
+export type PostingsReading = { accepting: boolean; items: PublicPosting[] };
+
+/** The slug of the built-in general application. */
+export const OPEN_APPLICATION_SLUG = "open-application";
+
+const POSTING_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,118}[a-z0-9])?$/;
+
+/** The open postings and whether applications are accepted; null when the API does not answer in time. */
+export async function getOpenPostings(): Promise<PostingsReading | null> {
+  return fetchFirstJson<PostingsReading>(
+    "careers-postings",
+    getApiFetchEndpoints("/api/careers/postings"),
+    { next: { revalidate: 60 } },
+    UPSTREAM_BUDGET_MS,
+    (v) => Array.isArray(v?.items) && typeof v?.accepting === "boolean",
+  );
+}
+
+/** One open posting with its Markdown sections; null when it is closed, unknown or the API does not answer. */
+export async function getPosting(slug: string): Promise<PublicPosting | null> {
+  if (!POSTING_SLUG.test(slug)) return null;
+  return fetchFirstJson<PublicPosting>(
+    "careers-posting",
+    getApiFetchEndpoints(`/api/careers/postings/${slug}`),
+    { next: { revalidate: 60 } },
+    UPSTREAM_BUDGET_MS,
+    (v) => typeof v?.slug === "string" && typeof v?.title === "string",
+  );
 }

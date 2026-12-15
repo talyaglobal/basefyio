@@ -1,10 +1,10 @@
 import { shotSourceLine } from "@/lib/shots";
 import { getAppPortalUrl } from "@/lib/site-url";
 import { Container } from "@/ui/container";
-import { Heading } from "@/ui/heading";
-import { Lead } from "@/ui/lead";
 import { Section } from "@/ui/section";
+import { SectionHeading } from "@/ui/section-heading";
 import { Tabs } from "@/ui/tabs";
+import { Window } from "@/ui/window";
 import { ProductShot } from "./product-shot";
 
 const VIEWS = [
@@ -26,37 +26,48 @@ const VIEWS = [
 ] as const;
 
 /**
- * The product band (navy): the dashboard as it is, three screenshots behind tabs, captured from
- * the live dashboard with scripts/evidence/shots.mjs; the source line names version and date.
+ * Block 4, the product band (navy): the dashboard as it is, three screenshots behind pill tabs,
+ * each in a window. They are captured from the live dashboard with scripts/evidence/shots.mjs;
+ * the source line names the version and the date.
  */
 export function Showcase() {
   return (
-    <Section tone="navy" spacing="spacious" id="dashboard" aria-labelledby="dashboard-title">
-      <Container className="flex flex-col gap-8">
-        <div className="grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-10">
-          <div className="flex flex-col gap-3 lg:col-span-6">
-            <span aria-hidden="true" className="block h-1 w-10 rounded-[2px] bg-gold" />
-            <Heading level={2} size="site-h2" id="dashboard-title">
-              The dashboard, <span className="text-brand-text">as it ships today</span>
-            </Heading>
-          </div>
-          <Lead className="lg:col-span-6">
-            Tables, queries and the project at a glance, in one place. Sign in at{" "}
-            <a href={getAppPortalUrl()} className="text-link underline decoration-1 underline-offset-[3px] hover:decoration-2">
-              the dashboard
-            </a>{" "}
-            to see your own.
-          </Lead>
-        </div>
+    <Section tone="navy" spacing="spacious" id="dashboard" aria-labelledby="dashboard-title" data-home-section="showcase">
+      <Container className="flex flex-col gap-10 md:gap-12">
+        <SectionHeading
+          id="dashboard-title"
+          layout="split"
+          title="The dashboard, as it ships today"
+          lead={
+            <>
+              Tables, queries and the project at a glance, in one place. Sign in at{" "}
+              <a href={getAppPortalUrl()} className="text-link underline decoration-1 underline-offset-[3px] hover:decoration-2">
+                the dashboard
+              </a>{" "}
+              to see your own.
+            </>
+          }
+        />
         <Tabs
           label="Dashboard views"
+          variant="pill"
+          tone="stage"
+          panelClassName="pt-6 md:pt-8"
           items={VIEWS.map((v) => ({
             id: v.id,
             label: v.label,
-            content: <ProductShot name={v.id} alt={v.alt} />,
+            content: (
+              <figure className="flex flex-col gap-3">
+                <Window bare>
+                  <ProductShot name={v.id} alt={v.alt} />
+                </Window>
+                <figcaption className="text-body-sm text-muted-foreground">
+                  {shotSourceLine(v.id)} Test project, no customer data.
+                </figcaption>
+              </figure>
+            ),
           }))}
         />
-        <p className="text-body-sm text-muted-foreground">{shotSourceLine("tables")} Test project, no customer data.</p>
       </Container>
     </Section>
   );

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { EDUCATION_LINE } from "@/components/home/pricing";
 import { GraduationCap, Mail } from "lucide-react";
 import { PlanNotes } from "@/components/pricing/plan-notes";
+import { PlanCards } from "@/components/pricing/plan-cards";
 import { PlanTable } from "@/components/pricing/plan-table";
+import { TableFrame } from "@/components/pricing/table-frame";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SiteShell } from "@/components/site-shell";
 import { CONTACT_EMAIL } from "@/components/site/nav";
@@ -17,21 +18,34 @@ import {
   type PlansReading,
 } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
-import { getPublicApiUrl, getSiteUrlFromRequest } from "@/lib/site-url";
+import {
+  getAppSignupUrl,
+  getPublicApiUrl,
+  getSiteUrlFromRequest,
+} from "@/lib/site-url";
 import { Container } from "@/ui/container";
 import { Heading } from "@/ui/heading";
 import { InlineCode } from "@/ui/inline-code";
 import { Lead } from "@/ui/lead";
 import { Link } from "@/ui/link";
+import { Accordion } from "@/ui/accordion";
 import { Section } from "@/ui/section";
-import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
+import { SectionHeading } from "@/ui/section-heading";
+import { TBody, THead, Td, Th, Tr } from "@/ui/table";
+
+const EDUCATION_LINE =
+  "Education discount: 90% off a paid plan's monthly price once you verify an academic e-mail address.";
 
 const TITLE = "Pricing";
 const DESCRIPTION =
   "basefyio plans and limits, read live from the plans endpoint: what each limit counts, what happens when you reach one, usage rates and billing.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildMetadata({ path: "/pricing", title: TITLE, description: DESCRIPTION });
+  return buildMetadata({
+    path: "/pricing",
+    title: TITLE,
+    description: DESCRIPTION,
+  });
 }
 
 /** What each limit counts, as the platform measures it (fact sheet: plans.limits-scope, limits.*). */
@@ -43,7 +57,8 @@ const WHAT_COUNTS: Array<{ limit: string; counts: string }> = [
   },
   {
     limit: "Database size",
-    counts: "The databases of all projects of the organization added together, measured every hour.",
+    counts:
+      "The databases of all projects of the organization added together, measured every hour.",
   },
   {
     limit: "File storage",
@@ -56,7 +71,8 @@ const WHAT_COUNTS: Array<{ limit: string; counts: string }> = [
   },
   {
     limit: "Egress",
-    counts: "The bytes of the responses the API sends, per calendar month. Uploads do not count.",
+    counts:
+      "The bytes of the responses the API sends, per calendar month. Uploads do not count.",
   },
   {
     limit: "Monthly active users",
@@ -69,7 +85,9 @@ const WHAT_COUNTS: Array<{ limit: string; counts: string }> = [
   },
 ];
 
-function pricingFaqs(reading: PlansReading | null): Array<{ question: string; answer: string }> {
+function pricingFaqs(
+  reading: PlansReading | null,
+): Array<{ question: string; answer: string }> {
   const faqs: Array<{ question: string; answer: string }> = [];
   if (reading) {
     const parts = reading.plans.map(
@@ -112,7 +130,8 @@ function productSchema(base: string, reading: PlansReading) {
     "@type": "Product",
     "@id": `${base}/pricing#product`,
     name: "basefyio",
-    description: "Backend platform: its own SQL database per project, auth, storage, realtime and a REST API.",
+    description:
+      "Backend platform: its own SQL database per project, auth, storage, realtime and a REST API.",
     brand: { "@type": "Brand", name: "basefyio" },
     url: `${base}/pricing`,
     offers: reading.plans.map((p) => ({
@@ -127,7 +146,11 @@ function productSchema(base: string, reading: PlansReading) {
         price: (p.priceMonthly / 100).toFixed(2),
         priceCurrency: "USD",
         unitText: "MONTH",
-        referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+        referenceQuantity: {
+          "@type": "QuantitativeValue",
+          value: 1,
+          unitCode: "MON",
+        },
       },
     })),
   };
@@ -146,76 +169,100 @@ function faqPageSchema(faqs: Array<{ question: string; answer: string }>) {
 }
 
 export default async function PricingPage() {
-  const [plans, rates, siteUrl] = await Promise.all([getPublicPlans(), getPublicRates(), getSiteUrlFromRequest()]);
+  const [plans, rates, siteUrl] = await Promise.all([
+    getPublicPlans(),
+    getPublicRates(),
+    getSiteUrlFromRequest(),
+  ]);
   const base = siteUrl.replace(/\/$/, "");
   const faqs = pricingFaqs(plans);
   const free = plans?.plans.find((p) => p.name === "free");
   const freeProjects = free && free.maxProjects ? free.maxProjects : null;
+  const ratesSource = {
+    label: "GET /api/billing/rates",
+    href: `${getPublicApiUrl()}/api/billing/rates`,
+  };
 
   return (
     <SiteShell>
       {plans ? <JsonLd data={productSchema(base, plans)} /> : null}
       <JsonLd data={faqPageSchema(faqs)} />
 
-      <Section rule={false} tone="tint" className="pt-12 md:pt-16">
-        <Container className="flex flex-col gap-4">
-          <span aria-hidden="true" className="block h-1 w-10 rounded-[2px] bg-gold" />
-          <Heading level={1} size="site-h1">
-            Pricing
-          </Heading>
-          <Lead>
-            Each plan has a flat monthly price in US dollars and a set of limits for the whole organization. Usage beyond
-            a limit is never added to the bill.
-          </Lead>
-        </Container>
-      </Section>
-
-      <Section id="plans" spacing="compact" rule={false}>
-        <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
-            Plans
-          </Heading>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
-            <div className="min-w-0 lg:col-span-8">
-              {plans ? (
-                <PlanTable reading={plans} />
-              ) : (
-                <p className="text-prose text-foreground">
-                  Plans are not available right now. Try again in a minute, or read the limits in the{" "}
-                  <Link href={docsUrl("/docs/pricing-and-limits")}>docs</Link>.
-                </p>
-              )}
-            </div>
-            <div className="lg:col-span-4">
-              <PlanNotes
-                items={[
-                  {
-                    icon: Mail,
-                    text: (
-                      <>
-                        Enterprise: limits arranged with us for a contract. Write to{" "}
-                        <Link href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}>{CONTACT_EMAIL}</Link>.
-                      </>
-                    ),
-                  },
-                  { icon: GraduationCap, tone: "gold", text: EDUCATION_LINE },
-                ]}
-              />
-            </div>
+      <Section
+        id="plans"
+        rule={false}
+        spacing="default"
+        className="pt-12 md:pt-20"
+      >
+        <Container className="flex flex-col gap-10 md:gap-12">
+          <div className="flex flex-col gap-5">
+            <Heading
+              level={1}
+              size="site-h1"
+              className="max-w-[48rem] text-balance"
+            >
+              Pricing
+            </Heading>
+            <Lead className="max-w-[44rem]">
+              Each plan has a flat monthly price in US dollars and a set of
+              limits for the whole organization. Usage beyond a limit is never
+              added to the bill.
+            </Lead>
+          </div>
+          {plans ? (
+            <PlanCards plans={plans.plans} signupUrl={getAppSignupUrl()} />
+          ) : (
+            <p className="text-prose text-foreground">
+              Plans are not available right now. Try again in a minute, or read
+              the limits in the{" "}
+              <Link href={docsUrl("/docs/pricing-and-limits")}>docs</Link>.
+            </p>
+          )}
+          <div className="max-w-[44rem]">
+            <PlanNotes
+              items={[
+                {
+                  icon: Mail,
+                  text: (
+                    <>
+                      Enterprise: limits arranged with us for a contract. Write
+                      to{" "}
+                      <Link
+                        href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}
+                      >
+                        {CONTACT_EMAIL}
+                      </Link>
+                      .
+                    </>
+                  ),
+                },
+                { icon: GraduationCap, text: EDUCATION_LINE },
+              ]}
+            />
           </div>
         </Container>
       </Section>
 
-      <Section id="what-counts" spacing="compact">
-        <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
-            What counts
-          </Heading>
+      {plans ? (
+        <Section spacing="default">
+          <Container className="flex flex-col gap-8">
+            <SectionHeading title="Plans and their limits" />
+            <PlanTable reading={plans} />
+          </Container>
+        </Section>
+      ) : null}
+
+      <Section id="what-counts" spacing="default">
+        <Container className="flex flex-col gap-8">
+          <SectionHeading title="What counts" />
           <div className="max-w-3xl">
-            <Table
+            <TableFrame
               caption="How each limit is measured"
-              density="prose"
-              source={{ label: "Pricing and limits, in the docs", href: docsUrl("/docs/pricing-and-limits") }}
+              minWidth="min-w-[32rem]"
+              source={{
+                label: "Pricing and limits, in the docs",
+                href: docsUrl("/docs/pricing-and-limits"),
+              }}
             >
               <THead>
                 <Tr>
@@ -226,68 +273,73 @@ export default async function PricingPage() {
               <TBody>
                 {WHAT_COUNTS.map((row) => (
                   <Tr key={row.limit}>
-                    <Th scope="row" className="whitespace-nowrap">
+                    <Th scope="row" className="whitespace-nowrap align-top">
                       {row.limit}
                     </Th>
-                    <Td>{row.counts}</Td>
+                    <Td className="align-top text-muted-foreground">
+                      {row.counts}
+                    </Td>
                   </Tr>
                 ))}
               </TBody>
-            </Table>
+            </TableFrame>
           </div>
           <p className="max-w-3xl text-prose text-foreground">
-            Monthly counters (API requests, egress, monthly active users) start again at 00:00 UTC on the 1st of each
-            month.
+            Monthly counters (API requests, egress, monthly active users) start
+            again at 00:00 UTC on the 1st of each month.
           </p>
         </Container>
       </Section>
 
-      <Section id="limits" spacing="compact">
-        <Container className="flex max-w-6xl flex-col gap-6">
-          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
-            When you reach a limit
-          </Heading>
+      <Section id="limits" spacing="default">
+        <Container className="flex flex-col gap-8">
+          <SectionHeading title="When you reach a limit" />
           <div className="flex max-w-3xl flex-col gap-4 text-prose text-foreground">
             <p>
-              Projects, team members and file storage are checked when you add one. A new project, an invitation or an
-              upload that would go past the limit is refused with HTTP <InlineCode>402</InlineCode> and a message that
-              names the limit and the plan
+              Projects, team members and file storage are checked when you add
+              one. A new project, an invitation or an upload that would go past
+              the limit is refused with HTTP <InlineCode>402</InlineCode> and a
+              message that names the limit and the plan
               {freeProjects
                 ? `, for example: “You have reached the maximum of ${freeProjects} projects on the Free plan. Please upgrade to create more projects.”`
                 : "."}
             </p>
             <p>
-              API requests, egress, monthly active users and database size are measured continuously. For each of the
-              four the platform has an enforcement setting. While it is set to warn, nothing is refused and the usage
-              beyond the limit shows in Billing. Where it is set to enforce, the organization&apos;s owners get an e-mail
-              at 80% and at 100% of the limit, and only past 110% is anything refused: requests with HTTP{" "}
-              <InlineCode>429</InlineCode> until the 1st of the next month (API requests, egress), new sign-ups with{" "}
-              <InlineCode>402</InlineCode> while existing users can still sign in (monthly active users), and writes that
-              add data with <InlineCode>402</InlineCode> while reads and deletes keep working (database size).
+              API requests, egress, monthly active users and database size are
+              measured continuously. For each of the four the platform has an
+              enforcement setting. While it is set to warn, nothing is refused
+              and the usage beyond the limit shows in Billing. Where it is set
+              to enforce, the organization&apos;s owners get an e-mail at 80%
+              and at 100% of the limit, and only past 110% is anything refused:
+              requests with HTTP <InlineCode>429</InlineCode> until the 1st of
+              the next month (API requests, egress), new sign-ups with{" "}
+              <InlineCode>402</InlineCode> while existing users can still sign
+              in (monthly active users), and writes that add data with{" "}
+              <InlineCode>402</InlineCode> while reads and deletes keep working
+              (database size).
             </p>
             <p>
-              Nothing is deleted when you pass a limit. To move to a smaller plan, the organization first has to fit its
-              projects, members, file storage and database size.
+              Nothing is deleted when you pass a limit. To move to a smaller
+              plan, the organization first has to fit its projects, members,
+              file storage and database size.
             </p>
           </div>
         </Container>
       </Section>
 
-      <Section id="usage-rates" spacing="compact">
-        <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
-            Usage rates
-          </Heading>
+      <Section id="usage-rates" spacing="default">
+        <Container className="flex flex-col gap-8">
+          <SectionHeading title="Usage rates" />
           {rates ? (
             <>
               <p className="max-w-3xl text-prose text-foreground">
-                These rates feed the cost estimate per project in Billing. They are an estimate only and are not charged
-                on top of the plan.
+                These rates feed the cost estimate per project in Billing. They
+                are an estimate only and are not charged on top of the plan.
               </p>
-              <div className="grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-2">
-                <Table
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                <TableFrame
                   caption="Storage, egress and requests"
-                  source={{ label: "GET /api/billing/rates", href: `${getPublicApiUrl()}/api/billing/rates` }}
+                  source={ratesSource}
                   sourceDate={rates.readAt}
                 >
                   <THead>
@@ -299,26 +351,32 @@ export default async function PricingPage() {
                   <TBody>
                     <Tr>
                       <Th scope="row">Database and file storage</Th>
-                      <Td numeric>{formatUsdRate(rates.rates.diskUsdPerGbMonth)} per GB-month</Td>
+                      <Td className="whitespace-nowrap text-right tabular-nums">
+                        {formatUsdRate(rates.rates.diskUsdPerGbMonth)} per
+                        GB-month
+                      </Td>
                     </Tr>
                     <Tr>
                       <Th scope="row">Egress</Th>
-                      <Td numeric>{formatUsdRate(rates.rates.egressUsdPerGb)} per GB</Td>
+                      <Td className="whitespace-nowrap text-right tabular-nums">
+                        {formatUsdRate(rates.rates.egressUsdPerGb)} per GB
+                      </Td>
                     </Tr>
                     <Tr>
                       <Th scope="row">API requests</Th>
-                      <Td numeric>
+                      <Td className="whitespace-nowrap text-right tabular-nums">
                         {rates.rates.apiRequestsUsdPerMillion === 0
                           ? "Included"
                           : `${formatUsdRate(rates.rates.apiRequestsUsdPerMillion)} per million`}
                       </Td>
                     </Tr>
                   </TBody>
-                </Table>
-                <Table
+                </TableFrame>
+                <TableFrame
                   caption="Compute sizes: not available yet"
-                  source={{ label: "GET /api/billing/rates", href: `${getPublicApiUrl()}/api/billing/rates` }}
+                  source={ratesSource}
                   sourceDate={rates.readAt}
+                  minWidth="min-w-[32rem]"
                 >
                   <THead>
                     <Tr>
@@ -333,63 +391,69 @@ export default async function PricingPage() {
                     {rates.rates.computeTiers.map((t) => (
                       <Tr key={t.name}>
                         <Th scope="row">{t.name}</Th>
-                        <Td numeric>{t.vcpu}</Td>
-                        <Td numeric>{t.memoryGb} GB</Td>
-                        <Td numeric>{formatUsdRate(t.hourlyUsd)}</Td>
-                        <Td numeric>{t.monthlyUsd !== undefined ? formatUsdRate(t.monthlyUsd) : "—"}</Td>
+                        <Td className="text-right tabular-nums">{t.vcpu}</Td>
+                        <Td className="whitespace-nowrap text-right tabular-nums">
+                          {t.memoryGb} GB
+                        </Td>
+                        <Td className="text-right tabular-nums">
+                          {formatUsdRate(t.hourlyUsd)}
+                        </Td>
+                        <Td className="text-right tabular-nums">
+                          {t.monthlyUsd !== undefined
+                            ? formatUsdRate(t.monthlyUsd)
+                            : "—"}
+                        </Td>
                       </Tr>
                     ))}
                   </TBody>
-                </Table>
+                </TableFrame>
               </div>
               <p className="max-w-3xl text-prose text-foreground">
-                Today every project runs on the shared database server, and no CPU or memory is reserved for a single
-                project. The sizes above cannot be chosen yet.
+                Today every project runs on the shared database server, and no
+                CPU or memory is reserved for a single project. The sizes above
+                cannot be chosen yet.
               </p>
             </>
           ) : (
-            <p className="text-prose text-foreground">The usage rates are not available right now.</p>
+            <p className="text-prose text-foreground">
+              The usage rates are not available right now.
+            </p>
           )}
         </Container>
       </Section>
 
-      <Section id="billing" spacing="compact">
-        <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
-            Billing
-          </Heading>
-          <ul className="flex max-w-3xl list-disc flex-col gap-2 pl-5 text-prose text-foreground">
-            <li>Plans are charged at their flat monthly price, in US dollars, in advance.</li>
-            <li>
-              Moving to a higher plan is charged at once, with credit for the unused part of the current period.
-            </li>
-            <li>
-              A move to a cheaper plan or to Free takes effect when the paid period ends. Moving to Free also needs any
-              open balance paid first.
-            </li>
-            <li>A paid plan keeps a card on file. The Free plan needs no card.</li>
-            <li>There is no free trial: the Free plan is the plan without a cost.</li>
-            <li>
-              If a renewal payment fails and is still unpaid after 3 days, the organization&apos;s account is frozen
-              until the payment goes through.
-            </li>
+      <Section id="billing" spacing="default">
+        <Container className="flex flex-col gap-8">
+          <SectionHeading title="Billing" />
+          <ul className="max-w-3xl border-t border-border text-prose text-foreground">
+            {[
+              "Plans are charged at their flat monthly price, in US dollars, in advance.",
+              "Moving to a higher plan is charged at once, with credit for the unused part of the current period.",
+              "A move to a cheaper plan or to Free takes effect when the paid period ends. Moving to Free also needs any open balance paid first.",
+              "A paid plan keeps a card on file. The Free plan needs no card.",
+              "There is no free trial: the Free plan is the plan without a cost.",
+              "If a renewal payment fails and is still unpaid after 3 days, the organization\u2019s account is frozen until the payment goes through.",
+            ].map((line) => (
+              <li key={line} className="border-b border-border py-3.5">
+                {line}
+              </li>
+            ))}
           </ul>
         </Container>
       </Section>
 
-      <Section id="questions" spacing="compact">
-        <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
-            Questions
-          </Heading>
-          <div className="flex max-w-3xl flex-col border-t-[1.5px] border-foreground">
-            {faqs.map((faq) => (
-              <div key={faq.question} className="border-b border-border py-5">
-                <h3 className="text-doc-h3 font-semibold text-foreground">{faq.question}</h3>
-                <p className="mt-2 text-prose text-foreground">{faq.answer}</p>
-              </div>
-            ))}
-          </div>
+      <Section id="questions" spacing="default">
+        <Container className="flex flex-col gap-8">
+          <SectionHeading title="Questions" />
+          <Accordion
+            className="max-w-3xl"
+            headingLevel={3}
+            items={faqs.map((faq, i) => ({
+              id: `q-${i + 1}`,
+              title: faq.question,
+              content: <p>{faq.answer}</p>,
+            }))}
+          />
         </Container>
       </Section>
     </SiteShell>

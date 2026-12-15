@@ -9,10 +9,12 @@ import { INTEGRATIONS } from "@/lib/content/integrations";
 import { DOCS_NAV_ITEMS } from "@/app/docs/docs-nav-items";
 import {
   ABOUT_UPDATED,
+  CAREERS_UPDATED,
   GUIDE_STARTUP_BACKEND_UPDATED,
   HOME_UPDATED,
 } from "@/lib/seo/dates";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
+import { getOpenPostings } from "@/lib/platform-data";
 
 /**
  * Auto-discovering sitemap. Only the standalone pages are listed explicitly;
@@ -52,6 +54,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/integrations`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/feed.xml`, changeFrequency: "daily", priority: 0.4 },
     { url: `${base}/llms.txt`, changeFrequency: "weekly", priority: 0.4 },
+    { url: `${base}/careers`, lastModified: new Date(CAREERS_UPDATED), changeFrequency: "weekly", priority: 0.6 },
+    { url: `${base}/careers/privacy`, lastModified: new Date(CAREERS_UPDATED), changeFrequency: "yearly", priority: 0.2 },
     { url: `${base}/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/terms`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/kvkk`, changeFrequency: "yearly", priority: 0.3 },
@@ -105,6 +109,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  // One entry per published posting (never the apply pages). No answer from the API: no entries.
+  const postings = (await getOpenPostings())?.items ?? [];
+  const careers: MetadataRoute.Sitemap = postings.map((p) => ({
+    url: `${base}/careers/${p.slug}`,
+    ...(p.publishedAt ? { lastModified: new Date(p.publishedAt) } : {}),
+    changeFrequency: "weekly",
+    priority: 0.6,
+  }));
+
   const host = new URL(await getRequestOrigin()).host;
 
   return [
@@ -116,5 +129,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...useCases,
     ...glossary,
     ...integrations,
+    ...careers,
   ].filter((entry) => new URL(entry.url).host === host);
 }
