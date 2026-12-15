@@ -37,7 +37,7 @@ export default function SqlPage() {
   if (!isNoSql) {
     return (
       <div className="flex h-full min-h-0 flex-col gap-3">
-        <h1 className="shrink-0 text-2xl font-semibold tracking-tight">SQL Editor</h1>
+        <h1 className="shrink-0 text-display text-foreground">SQL Editor</h1>
         <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3" data-tour="project-sql-card">
           <SqlEditor projectId={id} />
         </div>
@@ -63,7 +63,7 @@ export default function SqlPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex shrink-0 items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Query</h1>
+        <h1 className="text-display text-foreground">Query</h1>
         <div
           className="flex items-center gap-0.5 rounded-md border bg-muted/30 p-0.5"
           role="radiogroup"

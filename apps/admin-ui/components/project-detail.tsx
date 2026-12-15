@@ -18,7 +18,8 @@ import {
   mergeSupabaseImportLogSources,
   shouldShowSupabaseImportLog,
 } from '@/lib/import-log-storage';
-import { Badge } from '@/components/ui/badge';
+import { Badge, StatusDot } from '@/components/ui/badge';
+import { IconTile } from '@/components/ui/icon-tile';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
@@ -328,7 +329,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                   setNameEditing(false);
                 }
               }}
-              className="h-10 max-w-xl text-2xl font-semibold tracking-tight"
+              className="h-10 max-w-xl text-display"
               aria-label="Project name"
               autoComplete="off"
             />
@@ -341,7 +342,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                   setNameEditing(true);
                 }}
                 className={cn(
-                  'block w-full min-w-0 truncate text-left text-2xl font-semibold tracking-tight',
+                  'block w-full min-w-0 truncate text-left text-display text-foreground',
                   'rounded-md px-1 -mx-1 py-0.5',
                   'transition-colors hover:bg-accent/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 )}
@@ -371,12 +372,13 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             onClick={openStatusDialog}
             title="Change project status"
             data-tour="project-overview-status"
-            className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Badge
               variant="secondary"
-              className={cn(projectStatusBadgeClass(project.status), 'cursor-pointer gap-1 pr-1.5')}
+              className={cn(projectStatusBadgeClass(project.status), 'h-6 cursor-pointer gap-1.5 px-2 pr-1.5')}
             >
+              <StatusDot />
               {projectStatusLabel(project.status).toUpperCase()}
               <ChevronDown className="h-3 w-3" />
             </Badge>
@@ -450,13 +452,13 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
       <ProjectResourcesCard projectId={project.id} host={project.dbHost} port={project.dbPort} />
 
-      <div className="basefyio-grid-row-hover grid gap-5 md:grid-cols-3">
-        <div className="rounded-lg border bg-card p-5" data-tour="project-overview-database">
-          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Database className="h-4 w-4" />
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="rounded-md border bg-card p-4" data-tour="project-overview-database">
+          <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
+            <IconTile icon={Database} tone="brand" size="sm" />
             Database
           </div>
-          <div className="mt-2 flex items-center gap-1">
+          <div className="mt-3 flex items-center gap-1">
             <p className="min-w-0 flex-1 truncate font-mono text-sm" title={project.dbName}>{project.dbName}</p>
             <CopyValueButton value={project.dbName} label="Database name" />
           </div>
@@ -468,23 +470,23 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
           </div>
         </div>
 
-        <div className="rounded-lg border bg-card p-5">
-          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Shield className="h-4 w-4" />
+        <div className="rounded-md border bg-card p-4">
+          <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
+            <IconTile icon={Shield} tone="success" size="sm" />
             Auth Realm
           </div>
-          <div className="mt-2 flex items-center gap-1">
+          <div className="mt-3 flex items-center gap-1">
             <p className="min-w-0 flex-1 truncate font-mono text-sm" title={project.keycloakRealm}>{project.keycloakRealm}</p>
             <CopyValueButton value={project.keycloakRealm} label="Auth realm" />
           </div>
         </div>
 
-        <div className="rounded-lg border bg-card p-5" data-tour="project-overview-anon-key">
-          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Key className="h-4 w-4" />
+        <div className="rounded-md border bg-card p-4" data-tour="project-overview-anon-key">
+          <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
+            <IconTile icon={Key} tone="gold" size="sm" />
             Anon Key
           </div>
-          <div className="mt-2 flex items-center gap-1">
+          <div className="mt-3 flex items-center gap-1">
             <p className="min-w-0 flex-1 truncate font-mono text-sm" title={project.anonKey}>
               {project.anonKey}
             </p>
@@ -493,10 +495,10 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
         </div>
 
         {project.github?.connected && (
-          <div className="rounded-lg border bg-card p-5">
+          <div className="rounded-md border bg-card p-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <Github className="h-4 w-4" />
+              <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
+                <IconTile icon={Github} tone="neutral" size="sm" />
                 GitHub
               </div>
               {gh?.repoUrl && (
@@ -557,10 +559,10 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
         )}
 
         {project.vercel?.connected && (
-          <div className="rounded-lg border bg-card p-5">
+          <div className="rounded-md border bg-card p-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                <Triangle className="h-4 w-4" />
+              <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
+                <IconTile icon={Triangle} tone="neutral" size="sm" />
                 Vercel
               </div>
               {vercelDashboardUrl && (

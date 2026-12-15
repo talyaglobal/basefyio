@@ -286,7 +286,7 @@ export default function EmbeddingsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">AI / Embeddings</h1>
+        <h1 className="text-display text-foreground">AI / Embeddings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Enable vector search on your project database to build semantic search, RAG, and AI-powered features.
         </p>

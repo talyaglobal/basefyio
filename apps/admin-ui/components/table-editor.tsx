@@ -1675,7 +1675,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     <div className="flex flex-col h-full" data-tour="project-tables-root">
       {tables.length === 0 && collections.length === 0 && entities.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed" data-tour="project-tables-empty">
-          <Table2 className="mb-3 h-10 w-10 text-muted-foreground/50" />
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><Table2 className="h-6 w-6" /></span>
           <p className="font-medium">No data objects yet</p>
           <p className="mb-4 text-sm text-muted-foreground">
             Create a SQL table, a NoSQL collection, or a Data Engine entity to get started.
@@ -2375,7 +2375,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     <p className="text-sm text-muted-foreground">No rows match your filter</p>
                                   ) : (
                                     <div className="flex flex-col items-center gap-3">
-                                      <Table2 className="h-10 w-10 text-muted-foreground/30" />
+                                      <span className="flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><Table2 className="h-6 w-6" /></span>
                                       <p className="font-medium">This table is empty</p>
                                       <p className="text-sm text-muted-foreground">Import data from a CSV file or add rows manually</p>
                                       <div className="flex items-center gap-2 mt-2">

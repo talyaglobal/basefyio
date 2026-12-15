@@ -861,7 +861,7 @@ function VercelCard({
                   <Button
                     onClick={handleConnect}
                     disabled={!selectedProject || connecting}
-                    className="w-full bg-black hover:bg-subtle text-white"
+                    className="w-full"
                   >
                     {connecting ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? 'Switching...' : 'Connecting...'}</>
@@ -1476,7 +1476,7 @@ export default function IntegrationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Integrations</h1>
+        <h1 className="text-display text-foreground">Integrations</h1>
         <p className="mt-1 text-muted-foreground">
           Connect your project to external services.
         </p>

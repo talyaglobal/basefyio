@@ -9,9 +9,14 @@ import type {
   VercelIntegration,
 } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { StatusTile, IconTile } from '@/components/ui/icon-tile';
+import { StatusDot } from '@/components/ui/badge';
 import {
   Activity,
   CheckCircle2,
+  History,
+  Plug,
+  Table2,
   Database,
   Github,
   Lightbulb,
@@ -45,13 +50,13 @@ const categoryStyles: Record<
     icon: Shield,
   },
   PERFORMANCE: {
-    bar: 'bg-info',
-    label: 'text-info-text',
+    bar: 'bg-chart-4',
+    label: 'text-chart-4',
     icon: Zap,
   },
   DATABASE: {
-    bar: 'bg-info',
-    label: 'text-info-text',
+    bar: 'bg-brand',
+    label: 'text-brand-text',
     icon: Database,
   },
   AUTH: {
@@ -60,8 +65,8 @@ const categoryStyles: Record<
     icon: Users,
   },
   INTEGRATIONS: {
-    bar: 'bg-info',
-    label: 'text-info-text',
+    bar: 'bg-gold',
+    label: 'text-gold-text',
     icon: Sparkles,
   },
 };
@@ -251,37 +256,44 @@ export function ProjectAdvisorSection({
 
   return (
     <div className="space-y-4">
-      <div className="basefyio-grid-row-hover grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-tour="project-overview-summary">
-        <div className="rounded-md border bg-card px-4 py-3">
-          <p className="text-xs font-semibold text-muted-foreground">
-            Status
-          </p>
-          <p className="mt-1.5 text-sm font-medium">{projectStatusLabel(project.status)}</p>
-        </div>
-        <div className="rounded-md border bg-card px-4 py-3">
-          <p className="text-xs font-semibold text-muted-foreground">
-            Last import
-          </p>
-          <p className="mt-1.5 text-sm font-medium">
-            {importLog?.completedAt || project.lastImportAt
+      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4" data-tour="project-overview-summary">
+        <StatusTile
+          icon={Activity}
+          tone={project.status === 'ACTIVE' ? 'success' : project.status === 'PAUSED' ? 'warning' : 'info'}
+          label="Status"
+          value={
+            <span
+              className={cn(
+                'inline-flex items-center gap-2',
+                project.status === 'ACTIVE' ? 'text-success-text' : project.status === 'PAUSED' ? 'text-warning-text' : 'text-foreground',
+              )}
+            >
+              <StatusDot />
+              {projectStatusLabel(project.status)}
+            </span>
+          }
+        />
+        <StatusTile
+          icon={History}
+          tone="info"
+          label="Last import"
+          value={
+            importLog?.completedAt || project.lastImportAt
               ? formatDateTime((importLog?.completedAt ?? project.lastImportAt)!)
-              : '—'}
-          </p>
-        </div>
-        <div className="rounded-md border bg-card px-4 py-3">
-          <p className="text-xs font-semibold text-muted-foreground">
-            Integrations
-          </p>
+              : '—'
+          }
+        />
+        <StatusTile icon={Plug} tone="gold" label="Integrations">
           {gh?.connected || vc?.connected ? (
-            <div className="mt-1.5 flex flex-col gap-1.5">
+            <div className="mt-0.5 flex flex-col gap-1">
               {gh?.connected && (
                 <a
                   href={githubLinkTarget(gh) || integrationsPath}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex min-h-8 items-center gap-2 rounded-md text-sm font-medium text-foreground transition-colors hover:bg-muted/80 -mx-1 px-1 py-0.5"
+                  className="group flex min-h-7 items-center gap-2 rounded-sm text-body font-medium text-foreground transition-colors hover:text-link -mx-1 px-1"
                 >
-                  <Github className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+                  <Github className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-link" />
                   <span className="min-w-0 truncate underline-offset-2 group-hover:underline">
                     {githubDisplayName(gh)}
                   </span>
@@ -292,9 +304,9 @@ export function ProjectAdvisorSection({
                   href={vercelLinkTarget(vc) || integrationsPath}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex min-h-8 items-center gap-2 rounded-md text-sm font-medium text-foreground transition-colors hover:bg-muted/80 -mx-1 px-1 py-0.5"
+                  className="group flex min-h-7 items-center gap-2 rounded-sm text-body font-medium text-foreground transition-colors hover:text-link -mx-1 px-1"
                 >
-                  <VercelMark className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
+                  <VercelMark className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-link" />
                   <span className="min-w-0 truncate underline-offset-2 group-hover:underline">
                     {vercelDisplayName(vc)}
                   </span>
@@ -302,32 +314,32 @@ export function ProjectAdvisorSection({
               )}
             </div>
           ) : (
-            <p className="mt-1.5 text-sm font-medium text-muted-foreground">None linked</p>
+            <p className="mt-0.5 text-title-sm text-muted-foreground">None linked</p>
           )}
-        </div>
-        <div className="rounded-md border bg-card px-4 py-3">
-          <p className="text-xs font-semibold text-muted-foreground">
-            Data snapshot
-          </p>
-          <p className="mt-1.5 text-sm font-medium">
-            {liveTables
+        </StatusTile>
+        <StatusTile
+          icon={Table2}
+          tone="brand"
+          label="Data snapshot"
+          value={
+            liveTables
               ? `${liveTables.count.toLocaleString('en-US')} ${liveTables.count === 1 ? 'table' : 'tables'} · ~${liveTables.rows.toLocaleString('en-US')} rows`
-              : '—'}
-          </p>
-          {importLog && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Last import: {importLog.database.tables} tables · {importLog.database.rows.toLocaleString('en-US')} rows copied
-            </p>
-          )}
-        </div>
+              : '—'
+          }
+          sub={
+            importLog
+              ? `Last import: ${importLog.database.tables} tables · ${importLog.database.rows.toLocaleString('en-US')} rows copied`
+              : undefined
+          }
+        />
       </div>
 
       <div className="overflow-hidden rounded-md border bg-card" data-tour="project-overview-advisor">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Lightbulb className="h-4 w-4 text-muted-foreground" />
-            <h2 className="text-sm font-semibold">Advisor</h2>
-            <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-subtle px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <IconTile icon={Lightbulb} tone="gold" size="sm" />
+            <h2 className="text-title-sm">Advisor</h2>
+            <span className="rounded-xs border border-gold-border bg-gold-subtle px-2 py-0.5 text-xs font-medium text-gold-text">
               {items.length} {items.length === 1 ? 'item' : 'items'}
             </span>
           </div>
@@ -339,7 +351,7 @@ export function ProjectAdvisorSection({
 
         {items.length === 0 ? (
           <div className="flex items-center gap-3 px-4 py-8 text-sm text-muted-foreground">
-            <CheckCircle2 className="h-8 w-8 shrink-0 text-success-text" />
+            <IconTile icon={CheckCircle2} tone="success" size="lg" />
             <div>
               <p className="font-medium text-foreground">No issues detected</p>
               <p className="mt-0.5 text-xs">
