@@ -54,7 +54,7 @@ Self-hosting: set `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `B
 
 ## Restore verification
 
-A backup nobody has restored is a hope, so the platform restores one for you. Every Sunday at 05:00 UTC it picks the project that has gone longest without a check, restores its newest nightly archive into a throwaway database, compares the table row counts with the ones recorded when the backup was made, deletes the throwaway database and records the result. It rotates through projects, one per run, so a given project is checked every few weeks, not every week.
+A backup nobody has restored is a hope, so the platform restores one for you. Every day at 05:00 UTC it picks the four projects that have gone longest without a check, restores each one's newest nightly archive into a throwaway database, compares the table row counts with the ones recorded when the backup was made, deletes the throwaway database and records the result. It rotates through projects, four per run, so every project with a recent backup is checked within days.
 
 - **PASSED** — no restore errors and every table and count matches.
 - **FAILED** — something did not match; the details list the missing tables, mismatched counts and the first errors, and the operator is alerted.
