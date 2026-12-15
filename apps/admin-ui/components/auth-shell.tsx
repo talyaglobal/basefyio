@@ -31,7 +31,7 @@ export function AuthShell({
     <div className="flex min-h-screen bg-background">
       <div className="flex w-full flex-col px-6 py-6 sm:px-10 lg:w-[46%] lg:max-w-[640px] lg:shrink-0 lg:border-r lg:px-14">
         <div className="flex items-center gap-2 text-foreground">
-          <Logo height={22} title="basefyio" />
+          <Logo height={22} title="basefyio" className="text-logo" />
           <BetaBadge />
         </div>
         <div className="flex flex-1 items-center justify-center py-10">

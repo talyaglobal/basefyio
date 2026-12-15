@@ -37,7 +37,7 @@ export async function SiteHeader({ onApex = true, wide = false }: SiteHeaderProp
     <header className={`sticky top-0 z-40 border-b border-border bg-background ${wide ? "print:hidden" : ""}`}>
       <div className={`relative mx-auto flex h-14 w-full items-center gap-4 px-6 ${wide ? "max-w-[88rem]" : "max-w-6xl"}`}>
         <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2 rounded-[4px] text-foreground">
-          <Logo height={20} title="basefyio home" />
+          <Logo height={20} title="basefyio home" className="text-logo" />
           {isBeta() ? (
             <Badge tone="neutral" className="capitalize">
               {RELEASE_LABEL}

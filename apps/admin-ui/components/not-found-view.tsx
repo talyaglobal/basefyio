@@ -86,7 +86,7 @@ export function NotFoundView({
       <header className="border-b bg-background">
         <div className="flex h-14 items-center px-4 sm:px-6">
           <Link href="/dashboard" className="flex items-center gap-2 text-foreground">
-            <Logo height={20} title="basefyio" />
+            <Logo height={20} title="basefyio" className="text-logo" />
           </Link>
         </div>
       </header>

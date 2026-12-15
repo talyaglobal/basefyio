@@ -902,7 +902,7 @@ const FALLBACK_DOCS_LINKS: DocsLink[] = [
 ];
 
 /** The logo is always the navy brand color; the light ink in the dark theme. */
-const NAVY_LOGO = 'text-surface-navy dark:text-foreground';
+const NAVY_LOGO = 'text-logo';
 
 function DocsMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [docsLinks, setDocsLinks] = useState<DocsLink[]>(FALLBACK_DOCS_LINKS);

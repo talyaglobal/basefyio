@@ -32,7 +32,7 @@ export function SiteFooter({ onApex = true }: SiteFooterProps) {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:grid-cols-6">
           <div className="col-span-2 flex flex-col gap-4 md:col-span-4 lg:col-span-2 lg:pr-8">
             <NavLink href={nav.home} className="inline-flex w-fit rounded-[4px] text-foreground" aria-label="basefyio home">
-              <Logo height={24} title="" />
+              <Logo height={24} title="" className="text-logo" />
             </NavLink>
             <span aria-hidden="true" className="block h-1 w-10 rounded-[2px] bg-gold" />
             <p className="max-w-xs text-body text-muted-foreground">
