@@ -1,0 +1,74 @@
+/*
+ * The header logo: "b_" at rest, and on hover or keyboard focus the rest of the name is typed after
+ * the b, letter by letter, while the underscore stays the caret. All sizes are fractions of the
+ * logo height (--h), so it scales with the logo. Letter edges are the wordmark's own glyph ends.
+ */
+.root {
+  --h: 20px;
+  display: inline-flex;
+  align-items: flex-start;
+  height: var(--h);
+  line-height: 0;
+}
+
+.clip {
+  display: block;
+  overflow: hidden;
+  height: var(--h);
+  width: calc(var(--h) * 0.5252);
+}
+
+.clip > svg {
+  display: block;
+  max-width: none;
+}
+
+.caret {
+  display: block;
+  flex: none;
+  margin-left: calc(var(--h) * 0.057);
+  margin-top: calc(var(--h) * 0.8215);
+  width: calc(var(--h) * 0.312);
+  height: calc(var(--h) * 0.0936);
+  background: currentColor;
+  animation: caret-blink 1.1s steps(1, end) infinite;
+}
+
+.root:hover .clip,
+a:focus-visible .clip {
+  animation: type-out 0.75s forwards;
+  animation-timing-function: step-end;
+}
+
+.root:hover .caret,
+a:focus-visible .caret {
+  animation: caret-blink 1.1s steps(1, end) 0.8s infinite;
+}
+
+@keyframes type-out {
+  0% { width: calc(var(--h) * 0.5252); }
+  14.28% { width: calc(var(--h) * 1.144); }
+  28.57% { width: calc(var(--h) * 1.6745); }
+  42.86% { width: calc(var(--h) * 2.2829); }
+  57.14% { width: calc(var(--h) * 2.6365); }
+  71.43% { width: calc(var(--h) * 3.2501); }
+  85.71% { width: calc(var(--h) * 3.4789); }
+  100% { width: calc(var(--h) * 4.0831); }
+}
+
+@keyframes caret-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* No hover on touch screens, so the whole name is shown, no caret. */
+@media (hover: none) {
+  .clip { width: calc(var(--h) * 4.0831); }
+  .caret { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root:hover .clip,
+  a:focus-visible .clip { animation: none; width: calc(var(--h) * 4.0831); }
+  .caret { animation: none; }
+}

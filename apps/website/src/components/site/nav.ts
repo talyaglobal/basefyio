@@ -55,7 +55,7 @@ export function siteNav(onApex = true): SiteNav {
   const site = onApex ? "" : getSiteUrl();
   const apex = (path: string) => `${site}${path}`;
   const app = getAppPortalUrl();
-  const changelog = `${app}/changelog`;
+  const changelog = apex("/changelog");
   const status = statusUrl();
 
   // Product

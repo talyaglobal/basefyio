@@ -2,7 +2,7 @@ import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import { GithubMark } from "@/ui/glyph";
-import { Logo } from "@/ui/logo";
+import { TypedLogo } from "@/ui/typed-logo";
 import { isBeta, RELEASE_LABEL } from "@/lib/release-stage";
 import { DesktopNav } from "./desktop-nav";
 import { HeaderFrame } from "./header-frame";
@@ -46,7 +46,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
         className={cx("relative mx-auto flex h-14 w-full items-center gap-6 px-6", wide ? "max-w-[88rem]" : "max-w-6xl lg:h-16")}
       >
         <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2.5 rounded-[6px] text-foreground">
-          <Logo height={20} title="basefyio home" className="text-logo" />
+          <TypedLogo height={20} title="basefyio home" className="text-logo" />
           {isBeta() ? (
             <Badge tone="brand" shape="pill" className="capitalize">
               {RELEASE_LABEL}

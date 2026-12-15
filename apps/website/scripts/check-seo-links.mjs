@@ -54,6 +54,7 @@ const STATIC_ROUTES = [
   "/cli-connect",
   "/status",
   "/pricing",
+  "/changelog",
   "/careers",
   "/careers/privacy",
   // The built-in general application (a posting served by the API, not a row): linked by literal path.
