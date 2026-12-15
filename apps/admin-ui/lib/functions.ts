@@ -1,0 +1,245 @@
+/** Types and pure helpers of the Functions dashboard (control-plane shapes: edge-functions plan, R12). */
+
+export type FunctionAuthMode = 'key' | 'user' | 'public';
+export const AUTH_MODES: FunctionAuthMode[] = ['key', 'user', 'public'];
+
+export const AUTH_MODE_LABEL: Record<FunctionAuthMode, string> = {
+  key: 'Project key',
+  user: 'Signed-in user',
+  public: 'Public',
+};
+
+export const AUTH_MODE_HELP: Record<FunctionAuthMode, string> = {
+  key: 'Callers send the project key (apikey header).',
+  user: 'Callers send the project key and a signed-in user token.',
+  public: 'Anyone can call it. Use for webhooks from other services and check the signature in your code.',
+};
+
+export interface FunctionsCapability {
+  available: boolean;
+  blockedBy: string | null;
+  runtime: string | null;
+}
+
+export interface EdgeFunction {
+  id: string;
+  slug: string;
+  name: string;
+  authMode: FunctionAuthMode;
+  enabled: boolean;
+  activeVersion: number | null;
+  path: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type VersionStatus = 'PENDING' | 'BUILDING' | 'READY' | 'FAILED' | string;
+
+export interface EdgeFunctionVersion {
+  id: string;
+  number: number;
+  status: VersionStatus;
+  active: boolean;
+  sourceSha256: string;
+  sourceSize: number;
+  fileCount: number;
+  unpackedSize: number;
+  entrypoint: string;
+  bundleSha256: string | null;
+  buildLog: string | null;
+  createdAt: string;
+  builtAt: string | null;
+}
+
+export interface DeployResult {
+  function: EdgeFunction;
+  version: EdgeFunctionVersion;
+}
+
+export type InvocationStatus = 'ok' | 'error' | 'timeout' | 'crashed' | 'rejected';
+
+export interface FunctionInvocation {
+  id: string;
+  status: InvocationStatus;
+  httpStatus: number | null;
+  durationMs: number | null;
+  cpuMs: number | null;
+  trigger: 'http' | 'cron';
+  startedAt: string;
+  error: string | null;
+}
+
+export type LogLevel = 'debug' | 'info' | 'log' | 'warn' | 'error';
+
+export interface FunctionLogLine {
+  id?: string;
+  ts: string;
+  level: LogLevel;
+  invocationId?: string | null;
+  message: string;
+}
+
+export interface FunctionInvocationDetail extends FunctionInvocation {
+  logs: FunctionLogLine[];
+}
+
+export interface InvocationPage {
+  items: FunctionInvocation[];
+  nextBefore: string | null;
+}
+
+export interface LogsPage {
+  items: FunctionLogLine[];
+  dropped: number;
+}
+
+export interface FunctionsUsage {
+  invocationsMonth: number;
+  computeMsMonth: number;
+  limits: {
+    invocationsMonth: number | null;
+    wallClockMs: number | null;
+    memoryMb: number | null;
+    concurrency: number | null;
+    functions: number | null;
+  };
+}
+
+export interface FunctionSecret {
+  name: string;
+  digest: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Hidden unless the server says so; a failed or malformed answer counts as "not available". */
+export function isCapabilityAvailable(cap: Partial<FunctionsCapability> | null | undefined): boolean {
+  return !!cap && cap.available === true;
+}
+
+/** The project menu without the Functions entry unless the capability route said so. */
+export function filterNavByFunctions<T extends { href: string }>(items: T[], state: 'loading' | 'available' | 'unavailable'): T[] {
+  return items.filter((item) => item.href !== '/functions' || state === 'available');
+}
+
+/** The base the app reaches the API on, without a trailing slash. */
+export function apiBase(env: string | undefined): string {
+  return (env || 'https://api.basefyio.com').replace(/\/+$/, '');
+}
+
+/** `https://api.basefyio.com/functions/v1/<slug>`; the slug is a validated path segment. */
+export function invocationUrl(base: string, slug: string): string {
+  return `${base.replace(/\/+$/, '')}/functions/v1/${encodeURIComponent(slug)}`;
+}
+
+export const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
+const RESERVED_SLUGS = new Set(['capability', 'secrets', 'versions', 'v1', 'usage', 'function-secrets']);
+
+/** A message when the slug cannot be used, else null. */
+export function slugProblem(slug: string): string | null {
+  if (!slug) return 'Enter a name for the function.';
+  if (!SLUG_RE.test(slug)) {
+    return 'Use 1 to 63 characters: lower-case letters, digits, "-" and "_", starting with a letter or digit.';
+  }
+  if (RESERVED_SLUGS.has(slug)) return `"${slug}" is reserved. Pick another name.`;
+  return null;
+}
+
+export const SECRET_NAME_RE = /^[A-Z_][A-Z0-9_]{0,63}$/;
+export const MAX_SECRET_VALUE_BYTES = 32 * 1024;
+export const RESERVED_SECRET_PREFIXES = ['BASEFYIO_', 'BF_', 'SUPABASE_', 'DENO_'];
+
+/** A message when the secret name or value cannot be saved, else null. */
+export function secretProblem(name: string, value: string): string | null {
+  if (!SECRET_NAME_RE.test(name)) {
+    return 'A name has 1 to 64 characters: upper-case letters, digits and "_", not starting with a digit.';
+  }
+  const reserved = RESERVED_SECRET_PREFIXES.find((p) => name.startsWith(p));
+  if (reserved) return `Names starting with ${reserved} are reserved for the platform.`;
+  if (!value) return 'Enter a value.';
+  if (new TextEncoder().encode(value).length > MAX_SECRET_VALUE_BYTES) {
+    return `The value is larger than ${MAX_SECRET_VALUE_BYTES / 1024} KB.`;
+  }
+  return null;
+}
+
+/** Starter source for a function created in the editor. */
+export function starterSource(): string {
+  return [
+    'Deno.serve(async (req: Request) => {',
+    "  const { name = 'world' } = await req.json().catch(() => ({}));",
+    '  return new Response(JSON.stringify({ message: `Hello ${name}!` }), {',
+    "    headers: { 'Content-Type': 'application/json' },",
+    '  });',
+    '});',
+    '',
+  ].join('\n');
+}
+
+export function cliNewSnippet(slug = 'hello'): string {
+  return `basefyio functions new ${slug}\nbasefyio functions deploy ${slug}`;
+}
+
+/** Append new lines to a tail: drops ones already shown (same id, or same ts and message) and keeps the last `cap`. */
+export function mergeLogLines(current: FunctionLogLine[], incoming: FunctionLogLine[], cap = 1000): FunctionLogLine[] {
+  if (incoming.length === 0) return current;
+  const key = (l: FunctionLogLine) => l.id ?? `${l.ts}|${l.invocationId ?? ''}|${l.message}`;
+  const seen = new Set(current.map(key));
+  const added = incoming.filter((l) => !seen.has(key(l)));
+  if (added.length === 0) return current;
+  const next = current.concat(added);
+  return next.length > cap ? next.slice(next.length - cap) : next;
+}
+
+/** The `since` cursor of the next poll: the newest timestamp seen, else the previous cursor. */
+export function nextSince(lines: FunctionLogLine[], previous: string | null): string | null {
+  let best = previous;
+  for (const l of lines) if (!best || l.ts > best) best = l.ts;
+  return best;
+}
+
+/** Text colour per level; each pairs with the text label, so colour is never the only signal. */
+export const LOG_LEVEL_CLASS: Record<LogLevel, string> = {
+  debug: 'text-muted-foreground',
+  info: 'text-info-text',
+  log: 'text-foreground',
+  warn: 'text-warning-text',
+  error: 'text-danger-text',
+};
+
+export const INVOCATION_STATUS_TONE: Record<InvocationStatus, 'success' | 'danger' | 'warning'> = {
+  ok: 'success',
+  error: 'danger',
+  timeout: 'warning',
+  crashed: 'danger',
+  rejected: 'warning',
+};
+
+/** "1.2 s", "340 ms", "—". */
+export function formatDuration(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return '—';
+  if (ms >= 1000) return `${(ms / 1000).toFixed(ms >= 10_000 ? 0 : 1)} s`;
+  return `${Math.round(ms)} ms`;
+}
+
+export function formatBytes(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return '—';
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** "12 of 1,000,000" for a limit, "12" when the limit is open. */
+export function usageOf(used: number, limit: number | null | undefined): string {
+  const n = (v: number) => v.toLocaleString('en-US');
+  return limit == null ? n(used) : `${n(used)} of ${n(limit)}`;
+}
+
+/** Query string for the invocations list. */
+export function invocationsQuery(opts: { limit?: number; before?: string | null; status?: 'ok' | 'error' | '' }): string {
+  const q = new URLSearchParams();
+  q.set('limit', String(opts.limit ?? 50));
+  if (opts.before) q.set('before', opts.before);
+  if (opts.status) q.set('status', opts.status);
+  return `?${q.toString()}`;
+}
