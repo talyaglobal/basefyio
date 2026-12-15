@@ -100,6 +100,72 @@ jobs:
           MONGO_TEST_URL: mongodb://localhost:27017
         run: npm test -- --no-coverage --forceExit
 
+  # Functions (apps/fn-runtime, apps/fn-router): real Deno processes, the router and egress proxy, then the
+  # API gateway against both, and the call-history tables against Postgres. Only when those paths change.
+  test-functions:
+    name: Functions runtime, router and gateway
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pw
+        ports:
+          - 55439:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Changed paths
+        id: changed
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only "$base" HEAD | grep -qE '^(apps/fn-runtime/|apps/fn-router/|apps/platform-api/src/modules/edge-functions/|apps/platform-api/src/common/net/|apps/platform-api/prisma/migrations/2026122)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: apps/platform-api/package-lock.json
+      - uses: denoland/setup-deno@v2
+        if: steps.changed.outputs.run == 'true'
+        with:
+          deno-version: v2.9.9
+      - name: Runtime supervisor tests (deno)
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/fn-runtime
+        run: deno test -A supervisor_test.ts
+      - name: Router and egress proxy tests (node)
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/fn-router
+        run: npm test
+      - name: Build the data-engine package
+        if: steps.changed.outputs.run == 'true'
+        working-directory: packages/data-engine
+        run: (npm ci || npm install) && npm run build
+      - name: API gateway end to end and call-history tables
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/platform-api
+        env:
+          DATABASE_URL: postgresql://postgres:pw@127.0.0.1:55439/postgres
+          FN_PG_TEST_URL: postgresql://postgres:pw@127.0.0.1:55439/postgres
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npx jest src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts --no-coverage --forceExit
+
   typecheck-admin-ui:
     name: Admin UI — typecheck
     runs-on: ubuntu-latest

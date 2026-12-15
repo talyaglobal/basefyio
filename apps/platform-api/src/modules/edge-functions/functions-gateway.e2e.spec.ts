@@ -22,7 +22,9 @@ import { encryptRequired, keyedDigest, resetFieldCryptoKeyCacheForTests } from '
 import { rewriteSupabasePaths } from '../../common/middleware/supabase-paths.middleware';
 
 const hasDeno = spawnSync('deno', ['--version']).status === 0;
-const d = hasDeno ? describe : describe.skip;
+// The router runs from its TypeScript sources (Node type stripping, Node 23.6 and later).
+const nodeRunsTs = Number(process.versions.node.split('.')[0]) >= 24;
+const d = hasDeno && nodeRunsTs ? describe : describe.skip;
 
 const ROUTER_KEY = 'router-key-for-tests-0123456789';
 const RUNTIME_TOKEN = 'runtime-token-for-tests-0123456789';
