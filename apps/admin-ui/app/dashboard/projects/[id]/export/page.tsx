@@ -7,7 +7,7 @@ import { ArrowLeft, Download, Loader2, Minimize2, PackageCheck, Play, Trash2 } f
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api, REQUEST_TIMED_OUT_MESSAGE } from '@/lib/api';
 import { useProject } from '@/contexts/project-context';
-import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
+import { useLiveProjectRefresh, useLiveArea } from '@/lib/use-live-refresh';
 import type { BackupHealth, CloudBackupItem, ExportJobProgressEvent, ExportJobResult } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -297,6 +297,7 @@ export default function ProjectExportPage() {
 
   // Only backup and export events reload this page's backup data (#34); 'project.' matched every project edit.
   useLiveProjectRefresh(id, ['project_export.', 'project_backup', 'project.zip_imported'], refreshBackups);
+  useLiveArea({ project: id }, ['backups', 'export', 'pitr'], refreshBackups);
 
   useEffect(() => {
     refreshBackups();

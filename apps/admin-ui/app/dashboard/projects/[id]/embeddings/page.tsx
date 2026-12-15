@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -82,6 +83,7 @@ export default function EmbeddingsPage() {
       setLoading(false);
     }
   }, [project]);
+  useLiveArea({ project: project?.id }, ['embeddings'], fetchStatus);
 
   useEffect(() => {
     fetchStatus();

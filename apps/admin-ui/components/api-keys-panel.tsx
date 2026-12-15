@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -40,6 +41,7 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
       toast.error(err?.message || 'Could not load the API keys');
     }
   }, [projectId]);
+  useLiveArea({ project: projectId }, ['api-keys'], load);
 
   useEffect(() => {
     void load();

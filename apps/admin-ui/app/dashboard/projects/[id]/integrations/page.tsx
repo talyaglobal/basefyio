@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -193,8 +194,10 @@ function GitHubCard({
     return () => { cancelled = true; };
   }, [selectedRepo]);
 
-  async function loadStatus() {
-    setLoading(true);
+  useLiveArea({ project: projectId }, ['integrations'], () => loadStatus(true));
+
+  async function loadStatus(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const s = await api.integrations.getGitHub(projectId);
       setStatus(s);
@@ -585,8 +588,10 @@ function VercelCard({
     loadTeamProjects({ silent: true });
   }, [changing, useTeamToken]);
 
-  async function loadStatus() {
-    setLoading(true);
+  useLiveArea({ project: projectId }, ['integrations'], () => loadStatus(true));
+
+  async function loadStatus(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const s = await api.integrations.getVercel(projectId);
       setStatus(s);
@@ -987,8 +992,10 @@ function BuildfyioCard({
     if (!loading && !status?.connected && !changing && teamMode) loadProjects();
   }, [loading, status?.connected, changing, teamMode]);
 
-  async function loadStatus() {
-    setLoading(true);
+  useLiveArea({ project: projectId }, ['integrations'], () => loadStatus(true));
+
+  async function loadStatus(silent = false) {
+    if (!silent) setLoading(true);
     try {
       const s = await api.integrations.getBuildfyio(projectId);
       setStatus(s);

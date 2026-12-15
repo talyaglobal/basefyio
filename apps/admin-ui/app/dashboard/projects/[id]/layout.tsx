@@ -1,5 +1,6 @@
 'use client';
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { ProjectProvisioningView } from '@/components/project-provisioning-view';
 import { showsSetupView } from '@/lib/project-provisioning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -266,6 +267,9 @@ export default function ProjectLayout({
     });
     return () => { unsubscribe?.(); };
   }, [id, projectLoading, project, refreshProject, router]);
+
+  // Status changes made elsewhere (deactivate, reactivate, restore, rename) reach every open tab.
+  useLiveArea({ project: id }, ['project', 'restore', 'deactivate', 'reactivate', 'settings', 'network-restrictions'], refreshProject);
 
   // A deactivated project answers nothing until someone activates it. Opening
   // it is the moment to ask — never to decide: "not now" keeps it deactivated

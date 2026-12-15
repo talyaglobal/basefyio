@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useLiveArea } from '@/lib/use-live-refresh';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -237,7 +238,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
     }
   }
 
-  useEffect(() => {
+  const loadIntegrationTiles = useCallback(() => {
     if (project.github?.connected) {
       api.integrations.getGitHub(project.id)
         .then((s) => setGithubStatus(s))
@@ -255,6 +256,8 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
         .catch(() => {});
     }
   }, [project.id, project.github?.connected, project.vercel?.connected]);
+  useEffect(() => { loadIntegrationTiles(); }, [loadIntegrationTiles]);
+  useLiveArea({ project: project.id }, ['integrations'], loadIntegrationTiles);
 
   async function handleCopyConfirmName() {
     try {

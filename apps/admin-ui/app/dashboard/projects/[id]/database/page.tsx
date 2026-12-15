@@ -6,6 +6,7 @@
  * instantly callable as APIs via POST /rest/v1/rpc/{name}.
  */
 
+import { useLiveArea } from '@/lib/use-live-refresh';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
@@ -82,14 +83,14 @@ function DatabasePageInner() {
   const [columnsPartial, setColumnsPartial] = useState(false);
   const [filter, setFilter] = useState('');
 
-  const load = useCallback(async (t: Tab) => {
+  const load = useCallback(async (t: Tab, silent = false) => {
     if (t === 'policies' || t === 'roles') {
       // The policy editor and the roles panel load their own data.
       setRows([]);
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     setLoadError(null);
     try {
       if (t === 'columns') {
@@ -116,6 +117,7 @@ function DatabasePageInner() {
   }, [id]);
 
   useEffect(() => { setFilter(''); void load(tab); }, [tab, load]);
+  useLiveArea({ project: id }, ['database'], () => load(tab, true));
   // Retry by itself when the connection comes back.
   useEffect(() => {
     if (!loadError) return;

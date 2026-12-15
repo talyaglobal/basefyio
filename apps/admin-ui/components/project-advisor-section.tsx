@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLiveArea, useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import Link from 'next/link';
 import type {
   CloudBackupItem,
@@ -238,22 +239,20 @@ export function ProjectAdvisorSection({
   const [liveVc, setLiveVc] = useState<VercelIntegration | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<string | null | undefined>(undefined);
   // The project record does not always carry the connection state, so ask the integrations themselves.
-  useEffect(() => {
-    let cancelled = false;
-    api.integrations.getGitHub(project.id).then((s) => !cancelled && setLiveGh(s as GitHubIntegration)).catch(() => {});
-    api.integrations.getVercel(project.id).then((s) => !cancelled && setLiveVc(s as VercelIntegration)).catch(() => {});
+  const loadTiles = useCallback(() => {
+    api.integrations.getGitHub(project.id).then((s) => setLiveGh(s as GitHubIntegration)).catch(() => {});
+    api.integrations.getVercel(project.id).then((s) => setLiveVc(s as VercelIntegration)).catch(() => {});
     api.projects
       .listCloudBackups(project.id)
       .then((list: CloudBackupItem[]) => {
-        if (cancelled) return;
         const times = list.map((b) => b.takenAt ?? b.lastModified).filter(Boolean).sort();
         setLastBackupAt(times.length ? times[times.length - 1] : null);
       })
-      .catch(() => !cancelled && setLastBackupAt(null));
-    return () => {
-      cancelled = true;
-    };
+      .catch(() => setLastBackupAt(null));
   }, [project.id]);
+  useEffect(() => { loadTiles(); }, [loadTiles]);
+  useLiveArea({ project: project.id }, ['integrations', 'backups', 'export', 'pitr'], loadTiles);
+  useLiveProjectRefresh(project.id, ['project_backup', 'project_export.'], loadTiles);
   const gh = liveGh ?? githubIntegration ?? project.github;
   const vc = liveVc ?? vercelIntegration ?? project.vercel;
   const base = `/dashboard/projects/${project.id}`;
@@ -261,21 +260,14 @@ export function ProjectAdvisorSection({
 
   // The card shows the database as it is now; the import log is a separate, labelled line.
   const [liveTables, setLiveTables] = useState<{ count: number; rows: number } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
+  const loadTables = useCallback(() => {
     api.projects
       .tables(project.id)
-      .then((t) => {
-        if (cancelled) return;
-        setLiveTables(userTableSnapshot(t));
-      })
-      .catch(() => {
-        if (!cancelled) setLiveTables(null);
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then((t) => setLiveTables(userTableSnapshot(t)))
+      .catch(() => setLiveTables(null));
   }, [project.id]);
+  useEffect(() => { loadTables(); }, [loadTables]);
+  useLiveProjectRefresh(project.id, ['table.', 'sql.changed'], loadTables, 1500);
 
   const items = useMemo(
     () =>
