@@ -14,27 +14,18 @@ import { Button } from "@/ui/button";
 import { Link } from "@/ui/link";
 import { regionForTimeZone, type PrivacyRegion } from "@/lib/privacy-region";
 
+/** English for everyone (product text is English). Visitors in Türkiye get the link to the KVKK notice, which is the one Turkish page the law asks for. */
 const TEXT = {
-  en: {
-    label: "Cookie settings",
-    body: "We use analytics cookies (Google Analytics and DataFast) to measure visits.",
-    accept: "Accept",
-    reject: "Reject",
-    more: "Privacy policy",
-    gpc: "Your browser sends a Global Privacy Control signal, so analytics stay off.",
-    close: "Close",
-    href: "/privacy",
-  },
-  tr: {
-    label: "Çerez ayarları",
-    body: "Ziyaretleri ölçmek için analitik çerezler (Google Analytics ve DataFast) kullanıyoruz.",
-    accept: "Kabul et",
-    reject: "Reddet",
-    more: "Aydınlatma metni",
-    gpc: "Tarayıcınız Global Privacy Control sinyali gönderdiği için analitik kapalı.",
-    close: "Kapat",
-    href: "/kvkk",
-  },
+  label: "Cookie settings",
+  body: "We use analytics cookies (Google Analytics and DataFast) to measure visits.",
+  accept: "Accept",
+  reject: "Reject",
+  more: "Privacy policy",
+  moreTr: "Privacy notice (KVKK)",
+  gpc: "Your browser sends a Global Privacy Control signal, so analytics stay off.",
+  close: "Close",
+  href: "/privacy",
+  hrefTr: "/kvkk",
 } as const;
 
 type State = { region: PrivacyRegion | null; choice: ConsentChoice | null; gpc: boolean };
@@ -82,7 +73,8 @@ export function CookieConsent() {
 
   const allowed = analyticsAllowed(state.region, state.choice, state.gpc);
   const asking = !state.gpc && !state.choice && needsOptIn(state.region);
-  const text = TEXT[state.region === "tr" ? "tr" : "en"];
+  const tr = state.region === "tr";
+  const text = { ...TEXT, more: tr ? TEXT.moreTr : TEXT.more, href: tr ? TEXT.hrefTr : TEXT.href };
 
   const choose = (choice: ConsentChoice) => {
     try {
