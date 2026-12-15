@@ -34,8 +34,8 @@ The marketing site moved from a flat, text-only look to a colourful brand look, 
 - Tinted bands and panels (`bg-brand-subtle`, `bg-gold-subtle`) and the navy band (`band-navy`, the surface-navy tokens) with light text.
 - The stage (`apps/website/src/ui/stage.tsx`): the `stage-*` colours, with its grid drawn as an inline SVG `<pattern>` (never a CSS gradient).
 - The four named shadows: `shadow-float` (menus, popovers, dialogs), `shadow-raised` (resting cards, secondary buttons), `shadow-brand` (the primary button), `shadow-window` (product windows, the mega menu).
-- The two-tone glyph family (`apps/website/src/ui/glyph.tsx`): frameless, `currentColor` strokes with one 18% tone shape. Icons are not put in tinted tiles any more (owner, v5.6.6); `ui/icon-tile.tsx` stays only until the home page stops using it.
-- Line-art illustrations (`apps/website/src/components/illustrations/`): inline SVG, 1.5px strokes and flat fills from tokens (`stroke-foreground`, `stroke-primary`, `fill-brand-subtle-strong`, `fill-gold`).
+- The two-tone glyph family (`apps/website/src/ui/glyph.tsx`): frameless, `currentColor` strokes with one 18% tone shape. Icons are not put in tinted tiles any more (owner, v5.6.6); The old `ui/icon-tile.tsx` is deleted.
+- Illustrations are gone: pages show real artefacts instead (product windows, code windows, dashboard screenshots; `ui/window.tsx`, `ui/code-window.tsx`, `ui/stage.tsx`). `components/illustrations/` is deleted.
 - Real dashboard screenshots (`apps/website/public/shots/`, captured with `scripts/evidence/shots.mjs`) in a 1px frame with 8px corners.
 
 Still forbidden, unchanged: gradients (brand and stage colours included), glow and any shadow outside the four tokens, glass and blur, radii of 12px and more, hover transforms, attention animations, raw colours.
