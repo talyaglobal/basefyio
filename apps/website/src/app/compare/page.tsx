@@ -1,3 +1,4 @@
+import { CompareArt } from "@/components/illustrations";
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -39,7 +40,7 @@ export default async function CompareIndex() {
         )}
       />
       <Container className="py-10 md:py-14">
-        <PageHeader title={TITLE} lead={DESCRIPTION} />
+        <PageHeader art={CompareArt} title={TITLE} lead={DESCRIPTION} />
 
         <HubIntro
           base={base}

@@ -1,3 +1,4 @@
+import { DatabaseArt } from "@/components/illustrations";
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -49,7 +50,7 @@ export default async function AboutPage() {
             { name: "About", url },
           ]}
         />
-        <PageHeader
+        <PageHeader art={DatabaseArt}
           title="About basefyio"
           lead="basefyio is a backend-as-a-service platform for developers. Every project gets its own SQL database, an isolated authentication realm, S3-compatible object storage and an auto-generated REST API, and the whole platform can run on your own infrastructure."
         >

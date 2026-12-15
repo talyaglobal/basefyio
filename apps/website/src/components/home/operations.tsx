@@ -1,10 +1,13 @@
+import { Activity, CircleAlert, CircleCheck, Package, Server, Tag } from "lucide-react";
 import { GITHUB_URL } from "@/components/site/nav";
+import { cx } from "@/ui/cx";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
 import type { ChangelogReading } from "@/lib/platform-data";
 import type { PublicStatus } from "@/lib/status-types";
 import { CodeBlock } from "@/ui/code-block";
 import { Container } from "@/ui/container";
 import { Heading } from "@/ui/heading";
+import { IconTile } from "@/ui/icon-tile";
 import { InlineCode } from "@/ui/inline-code";
 import { Link } from "@/ui/link";
 import { Section } from "@/ui/section";
@@ -25,6 +28,19 @@ function pct(n: number | null): string {
   return n === null ? "No data" : `${n}%`;
 }
 
+/** Measured against target: success colour at or above it, warning colour below it, plain without data. */
+function Measured({ value, target }: { value: number | null; target: number | null }) {
+  if (value === null) return <>{pct(value)}</>;
+  const met = target === null || value >= target;
+  return (
+    <span className={cx("inline-flex items-center gap-1.5 font-medium", met ? "text-success-text" : "text-warning-text")}>
+      {met ? <CircleCheck aria-hidden="true" size={14} strokeWidth={1.75} /> : <CircleAlert aria-hidden="true" size={14} strokeWidth={1.75} />}
+      {pct(value)}
+      <span className="sr-only">{met ? "(meets the target)" : "(below the target)"}</span>
+    </span>
+  );
+}
+
 /** The first day in the window with a measurement: history starts later than 90 days ago. */
 function firstMeasuredDay(status: PublicStatus): string | null {
   const days = status.components[0]?.days ?? [];
@@ -43,17 +59,23 @@ export function Operations({ status, changelog, changelogUrl, npm }: OperationsP
   const releases = changelog?.entries.filter((e) => e.version).slice(0, 5) ?? [];
 
   return (
-    <Section id="operations">
+    <Section id="operations" rule={false} spacing="spacious">
       <Container className="flex flex-col gap-10">
-        <Heading level={2} size="site-h2">
-          How it is run
-        </Heading>
+        <div className="flex flex-col gap-3">
+          <span aria-hidden="true" className="block h-1 w-10 rounded-[2px] bg-primary" />
+          <Heading level={2} size="site-h2">
+            How it is run
+          </Heading>
+        </div>
 
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-10">
           <div className="flex min-w-0 flex-col gap-3">
-            <Heading level={3} size="title">
-              Availability, last 90 days
-            </Heading>
+            <div className="flex items-center gap-3">
+              <IconTile icon={Activity} tone="brand" />
+              <Heading level={3} size="title">
+                Availability, last 90 days
+              </Heading>
+            </div>
             {status ? (
               <>
                 <Table
@@ -72,7 +94,9 @@ export function Operations({ status, changelog, changelogUrl, npm }: OperationsP
                     {status.components.map((c) => (
                       <Tr key={c.probe}>
                         <Th scope="row">{c.label}</Th>
-                        <Td numeric>{pct(c.last90d.availabilityPct)}</Td>
+                        <Td numeric>
+                          <Measured value={c.last90d.availabilityPct} target={c.targetPct} />
+                        </Td>
                         <Td numeric>{pct(c.targetPct)}</Td>
                       </Tr>
                     ))}
@@ -92,9 +116,12 @@ export function Operations({ status, changelog, changelogUrl, npm }: OperationsP
           </div>
 
           <div className="flex min-w-0 flex-col gap-3">
-            <Heading level={3} size="title">
-              Recent releases
-            </Heading>
+            <div className="flex items-center gap-3">
+              <IconTile icon={Tag} tone="gold" />
+              <Heading level={3} size="title">
+                Recent releases
+              </Heading>
+            </div>
             {releases.length > 0 ? (
               <Table
                 caption="The last five releases"
@@ -128,9 +155,12 @@ export function Operations({ status, changelog, changelogUrl, npm }: OperationsP
           </div>
 
           <div className="flex min-w-0 flex-col gap-3">
-            <Heading level={3} size="title">
-              Clients
-            </Heading>
+            <div className="flex items-center gap-3">
+              <IconTile icon={Package} tone="brand" />
+              <Heading level={3} size="title">
+                Clients
+              </Heading>
+            </div>
             <Table
               caption="Client libraries and where they are published"
               source={{ label: "SDK docs", href: docsUrl("/docs/sdk") }}
@@ -182,9 +212,12 @@ export function Operations({ status, changelog, changelogUrl, npm }: OperationsP
           </div>
 
           <div className="flex min-w-0 flex-col gap-3">
-            <Heading level={3} size="title">
-              Run it yourself
-            </Heading>
+            <div className="flex items-center gap-3">
+              <IconTile icon={Server} tone="gold" />
+              <Heading level={3} size="title">
+                Run it yourself
+              </Heading>
+            </div>
             <CodeBlock code={SELF_HOST} lang="bash" title="Install on your server" />
             <p className="text-prose text-foreground">
               Needs Docker Engine with Compose 2.24 or newer, git and bash 4 or newer.{" "}

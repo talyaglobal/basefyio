@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { EDUCATION_LINE } from "@/components/home/pricing";
+import { GraduationCap, Mail } from "lucide-react";
+import { PlanNotes } from "@/components/pricing/plan-notes";
 import { PlanTable } from "@/components/pricing/plan-table";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SiteShell } from "@/components/site-shell";
@@ -155,8 +157,9 @@ export default async function PricingPage() {
       {plans ? <JsonLd data={productSchema(base, plans)} /> : null}
       <JsonLd data={faqPageSchema(faqs)} />
 
-      <Section rule={false} className="pt-12 md:pt-16">
+      <Section rule={false} tone="tint" className="pt-12 md:pt-16">
         <Container className="flex flex-col gap-4">
+          <span aria-hidden="true" className="block h-1 w-10 rounded-[2px] bg-gold" />
           <Heading level={1} size="site-h1">
             Pricing
           </Heading>
@@ -167,34 +170,45 @@ export default async function PricingPage() {
         </Container>
       </Section>
 
-      <Section id="plans" spacing="compact">
+      <Section id="plans" spacing="compact" rule={false}>
         <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2">
+          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
             Plans
           </Heading>
-          {plans ? (
-            <div className="max-w-3xl">
-              <PlanTable reading={plans} />
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+            <div className="min-w-0 lg:col-span-8">
+              {plans ? (
+                <PlanTable reading={plans} />
+              ) : (
+                <p className="text-prose text-foreground">
+                  Plans are not available right now. Try again in a minute, or read the limits in the{" "}
+                  <Link href={docsUrl("/docs/pricing-and-limits")}>docs</Link>.
+                </p>
+              )}
             </div>
-          ) : (
-            <p className="text-prose text-foreground">
-              Plans are not available right now. Try again in a minute, or read the limits in the{" "}
-              <Link href={docsUrl("/docs/pricing-and-limits")}>docs</Link>.
-            </p>
-          )}
-          <ul className="flex max-w-3xl flex-col gap-2 text-prose text-foreground">
-            <li>
-              Enterprise: limits arranged with us for a contract. Write to{" "}
-              <Link href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}>{CONTACT_EMAIL}</Link>.
-            </li>
-            <li>{EDUCATION_LINE}</li>
-          </ul>
+            <div className="lg:col-span-4">
+              <PlanNotes
+                items={[
+                  {
+                    icon: Mail,
+                    text: (
+                      <>
+                        Enterprise: limits arranged with us for a contract. Write to{" "}
+                        <Link href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}>{CONTACT_EMAIL}</Link>.
+                      </>
+                    ),
+                  },
+                  { icon: GraduationCap, tone: "gold", text: EDUCATION_LINE },
+                ]}
+              />
+            </div>
+          </div>
         </Container>
       </Section>
 
       <Section id="what-counts" spacing="compact">
         <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2">
+          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
             What counts
           </Heading>
           <div className="max-w-3xl">
@@ -230,7 +244,7 @@ export default async function PricingPage() {
 
       <Section id="limits" spacing="compact">
         <Container className="flex max-w-6xl flex-col gap-6">
-          <Heading level={2} size="site-h2">
+          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
             When you reach a limit
           </Heading>
           <div className="flex max-w-3xl flex-col gap-4 text-prose text-foreground">
@@ -261,7 +275,7 @@ export default async function PricingPage() {
 
       <Section id="usage-rates" spacing="compact">
         <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2">
+          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
             Usage rates
           </Heading>
           {rates ? (
@@ -341,7 +355,7 @@ export default async function PricingPage() {
 
       <Section id="billing" spacing="compact">
         <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2">
+          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
             Billing
           </Heading>
           <ul className="flex max-w-3xl list-disc flex-col gap-2 pl-5 text-prose text-foreground">
@@ -365,7 +379,7 @@ export default async function PricingPage() {
 
       <Section id="questions" spacing="compact">
         <Container className="flex flex-col gap-6">
-          <Heading level={2} size="site-h2">
+          <Heading level={2} size="site-h2" className="border-l-4 border-primary pl-3">
             Questions
           </Heading>
           <div className="flex max-w-3xl flex-col border-t-[1.5px] border-foreground">
