@@ -6,16 +6,16 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-sm border px-2 text-caption [&_svg]:size-3',
+  'inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-sm border px-2 text-caption font-medium [&_svg]:size-3.5',
   {
     variants: {
       variant: {
-        success: 'border-transparent bg-success-subtle text-success-text',
-        warning: 'border-transparent bg-warning-subtle text-warning-text',
-        danger: 'border-transparent bg-danger-subtle text-danger-text',
-        info: 'border-transparent bg-info-subtle text-info-text',
-        neutral: 'border-transparent bg-neutral-subtle text-neutral-text',
-        brand: 'border-transparent bg-brand-subtle text-brand-text',
+        success: 'border-border bg-background text-foreground [&_svg]:text-success-text',
+        warning: 'border-border bg-background text-foreground [&_svg]:text-warning-text',
+        danger: 'border-border bg-background text-foreground [&_svg]:text-danger-text',
+        info: 'border-border bg-background text-foreground [&_svg]:text-info-text',
+        neutral: 'border-border bg-background text-muted-foreground [&_svg]:text-muted-foreground',
+        brand: 'border-border bg-background text-foreground [&_svg]:text-brand-text',
         gold: 'border-transparent bg-gold-subtle text-gold-text',
         default: 'border-transparent bg-primary text-primary-foreground',
         destructive: 'border-transparent bg-danger text-danger-foreground',

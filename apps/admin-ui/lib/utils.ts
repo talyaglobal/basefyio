@@ -50,16 +50,17 @@ export function countOf(n: number | null | undefined, noun: string): string {
  * className — twMerge lets it override the variant's default background.
  */
 export function projectStatusBadgeClass(status: string | null | undefined): string {
+  // One calm look for every state: bordered, plain background, dark text. Only the leading dot carries the tone.
+  const base = 'border-border bg-background text-foreground hover:bg-background';
   switch (status) {
     case 'ACTIVE':
-      return 'border-success-border bg-success-subtle text-success-text hover:bg-success-subtle';
+      return `${base} [&>svg:first-child]:text-success-text`;
     case 'PAUSED':
-      // Deactivated is a calm, bordered neutral: amber/gold is never a status colour.
-      return 'border-border bg-transparent text-muted-foreground hover:bg-transparent';
     case 'DEACTIVATED':
-      return 'border-neutral-border bg-neutral-subtle text-muted-foreground hover:bg-neutral-subtle';
+      // Deactivated is a neutral dot: amber/gold is never a status colour.
+      return `${base} [&>svg:first-child]:text-muted-foreground`;
     case 'DELETED':
-      return 'border-danger-border bg-danger-subtle text-danger-text hover:bg-danger-subtle';
+      return `${base} [&>svg:first-child]:text-danger-text`;
     default:
       return '';
   }

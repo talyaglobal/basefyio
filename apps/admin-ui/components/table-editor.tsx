@@ -24,6 +24,7 @@ import { CollectionDocumentsPanel } from '@/components/collection-documents-pane
 import { EntityDocumentsPanel } from '@/components/entity-documents-panel';
 import { CreateEntityDialog } from '@/components/create-entity-dialog';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -2010,20 +2011,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       {appliedFilter ? (data?.total === 1 ? ' matches' : ' match') : ''}
                     </Badge>
                     {selectedRls && (
-                      <Link
+                      <StatusBadge
                         href={policiesHref}
-                        prefetch={false}
                         title="Open row-level security policies"
-                        className={cn(
-                          'inline-flex shrink-0 items-center gap-1 rounded-xs border px-2 py-0.5 text-xs font-medium hover:bg-accent',
-                          selectedRls.rlsEnabled ? 'text-muted-foreground' : 'text-warning-text',
-                        )}
-                      >
-                        <Shield className="h-3 w-3" aria-hidden />
-                        {selectedRls.rlsEnabled
-                          ? `RLS on · ${selectedRls.policies.length} ${selectedRls.policies.length === 1 ? 'policy' : 'policies'}`
-                          : 'RLS off'}
-                      </Link>
+                        tone={selectedRls.rlsEnabled ? 'success' : 'warning'}
+                        icon={Shield}
+                        label="RLS"
+                        value={selectedRls.rlsEnabled
+                          ? `on · ${selectedRls.policies.length} ${selectedRls.policies.length === 1 ? 'policy' : 'policies'}`
+                          : 'off'}
+                      />
                     )}
                   </div>
                   <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0" data-tour="project-tables-grid-toolbar">

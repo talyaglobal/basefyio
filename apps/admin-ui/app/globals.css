@@ -88,12 +88,12 @@
   .status-badge {
     @apply inline-flex items-center gap-1.5 rounded-xs border px-2 py-0.5 text-caption;
   }
-  .status-active      { @apply border-success-border bg-success-subtle text-success-text; }
+  .status-active      { @apply border-border bg-background text-foreground; }
   /* Deactivated (PAUSED) is a bordered neutral: amber/gold is never a status colour. */
-  .status-paused      { @apply border-border bg-transparent text-muted-foreground; }
-  .status-deactivated { @apply border-border bg-transparent text-muted-foreground; }
-  .status-deleted     { @apply border-danger-border bg-danger-subtle text-danger-text; }
-  .status-pending     { @apply border-info-border bg-info-subtle text-info-text; }
+  .status-paused      { @apply border-border bg-background text-muted-foreground; }
+  .status-deactivated { @apply border-border bg-background text-muted-foreground; }
+  .status-deleted     { @apply border-border bg-background text-danger-text; }
+  .status-pending     { @apply border-border bg-background text-muted-foreground; }
 
   /* ── Tag pill ───────────────────────────────────────────── */
   .tag-pill {
