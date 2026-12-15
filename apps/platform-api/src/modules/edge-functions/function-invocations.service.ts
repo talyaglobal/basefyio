@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger, OnApplicationBootstrap, Option
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { FunctionUsageService } from './function-usage.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 
 export type InvocationStatus = 'ok' | 'error' | 'timeout' | 'crashed' | 'rejected';
@@ -65,6 +66,7 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
     private readonly prisma: PrismaService,
     private readonly gates: EdgeFunctionsGatesService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly usage?: FunctionUsageService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -116,6 +118,12 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
           e.project,
         );
         ends++;
+        continue;
+      }
+      if (e.type === 'idle') {
+        // CPU a function used between calls (L3): metered as compute, at most a minute per event.
+        const ms = Math.max(0, Math.min(60_000, Math.round(Number(e.cpuMs) || 0)));
+        if (ms > 0) await this.usage?.recordCompute(e.project, ms).catch(() => undefined);
         continue;
       }
       if (e.type !== 'log') continue;

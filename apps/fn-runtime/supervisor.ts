@@ -106,6 +106,8 @@ interface Fn {
   idleFrom: number | null;
   idleUsed: number;
   idleWindowStart: number;
+  /** Idle CPU not yet sent as an `idle` event. */
+  idleUnreported: number;
   /** When the scratch directory was last measured. */
   diskCheckedAt: number;
 }
@@ -143,7 +145,9 @@ function relay(status: number, code: string, message: string): Response {
 
 type SinkEvent =
   | { type: "log"; project: string; slug: string; invocationId: string; ts: string; level: string; message: string }
-  | { type: "end"; project: string; slug: string; invocationId: string; ts: string; cpuMs: number; outcome: string };
+  | { type: "end"; project: string; slug: string; invocationId: string; ts: string; cpuMs: number; outcome: string }
+  /** CPU a function used while no call was in flight (L3): metered as compute like a call's. */
+  | { type: "idle"; project: string; slug: string; ts: string; cpuMs: number };
 
 const sinkBuffer: SinkEvent[] = [];
 let sinkDropped = 0;
@@ -293,6 +297,12 @@ async function dirBytes(path: string): Promise<number> {
   return total;
 }
 
+function reportIdle(fn: Fn) {
+  const ms = Math.round(fn.idleUnreported);
+  fn.idleUnreported = 0;
+  if (ms > 0) emit({ type: "idle", project: fn.project, slug: fn.slug, ts: new Date().toISOString(), cpuMs: ms });
+}
+
 function kill(fn: Fn, reason: string) {
   if (!fn.proc) return;
   fn.exitReason = reason;
@@ -321,9 +331,13 @@ setInterval(async () => {
         fn.idleUsed = 0;
       }
       if (fn.calls.size === 0 && fn.idleFrom !== null) {
-        fn.idleUsed += Math.max(0, st.cpuMs - fn.idleFrom);
+        const delta = Math.max(0, st.cpuMs - fn.idleFrom);
+        fn.idleUsed += delta;
+        fn.idleUnreported += delta;
         fn.idleFrom = st.cpuMs;
+        if (fn.idleUnreported >= 250) reportIdle(fn);
         if (fn.idleUsed > Math.max(IDLE_CPU_MS, 50)) {
+          reportIdle(fn);
           kill(fn, `The function kept using CPU after answering (more than ${IDLE_CPU_MS} ms between calls in ${Math.round(IDLE_CPU_WINDOW_MS / 1000)} s) and was stopped.`);
           continue;
         }
@@ -474,6 +488,7 @@ function start(fn: Fn): Promise<void> {
       fn.idleFrom = null; // accounted from the end of the first call
       fn.idleUsed = 0;
       fn.idleWindowStart = Date.now();
+      fn.idleUnreported = 0;
       const gen = fn.generation;
       void pump(fn, proc.stdout, "stdout");
       void pump(fn, proc.stderr, "stderr");
@@ -601,6 +616,7 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
     idleFrom: null,
     idleUsed: 0,
     idleWindowStart: Date.now(),
+    idleUnreported: 0,
     diskCheckedAt: 0,
   };
   fns.set(key, fn);
@@ -642,17 +658,19 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     released = true;
     projectActive.set(project, Math.max(0, (projectActive.get(project) ?? 1) - 1));
     fn.calls.delete(id);
-    if (fn.calls.size === 0 && fn.proc) {
-      // Idle accounting starts from the CPU reading at the end of the call, not the last sample (the call's own CPU
-      // is not idle CPU).
-      const pid = fn.proc.pid;
-      void procStats(pid).then((st) => {
-        if (st && fn.calls.size === 0 && fn.proc?.pid === pid) fn.idleFrom = st.cpuMs;
-      });
-    }
     fn.lastUsed = Date.now();
     callLogBytes.delete(id);
-    emit({ type: "end", project, slug, invocationId: id, ts: new Date().toISOString(), cpuMs: Math.max(0, Math.round(fn.cpuMs - call.cpuStart)), outcome });
+    // A fresh CPU reading at the end of the call (L3): the call is charged up to now, and idle accounting starts
+    // from here (the call's own CPU is not idle CPU).
+    const pid = fn.proc?.pid;
+    const ended = new Date().toISOString();
+    void (pid === undefined ? Promise.resolve(null) : procStats(pid)).then((st) => {
+      if (st && fn.proc?.pid === pid) {
+        fn.cpuMs = Math.max(fn.cpuMs, st.cpuMs);
+        if (fn.calls.size === 0) fn.idleFrom = st.cpuMs;
+      }
+      emit({ type: "end", project, slug, invocationId: id, ts: ended, cpuMs: Math.max(0, Math.round((st?.cpuMs ?? fn.cpuMs) - call.cpuStart)), outcome });
+    });
   };
 
   let cold = false;
@@ -806,6 +824,12 @@ async function build(req: Request): Promise<Response> {
 
 // ── server ────────────────────────────────────────────────────────────────────
 
+async function hmacHex(key: string, text: string): Promise<string> {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(text)));
+  return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function authorised(req: Request): boolean {
   const got = req.headers.get("x-bf-runtime-token") ?? "";
   if (got.length !== TOKEN.length) return false;
@@ -818,10 +842,14 @@ export async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
   if (path === "/healthz") return Response.json({ ok: true, functions: fns.size });
+  // Which project this runtime serves, proven without anyone sending the token (N9, L2): the router sends a nonce,
+  // the runtime answers HMAC(token, "identity." + nonce). A runtime of another project cannot answer it.
+  if (path === "/v1/identity" && req.method === "GET") {
+    const nonce = req.headers.get("x-bf-challenge") ?? "";
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) return relay(400, "bad_request", "x-bf-challenge is required.");
+    return Response.json({ project: ONLY_PROJECT || null, build: BUILD_ONLY, proof: await hmacHex(TOKEN, `identity.${nonce}`) });
+  }
   if (!authorised(req)) return relay(401, "unauthorized", "Runtime token required.");
-
-  // Which project this runtime serves (the router asks before it sends a load, N9). Behind the token.
-  if (path === "/v1/identity" && req.method === "GET") return Response.json({ project: ONLY_PROJECT || null, build: BUILD_ONLY });
   if (path === "/v1/build" && req.method === "POST") {
     return NO_BUILD ? relay(403, "forbidden", "This runtime does not build.") : build(req);
   }

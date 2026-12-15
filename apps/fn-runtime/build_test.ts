@@ -1,6 +1,6 @@
 // Unit tests of the build's input checks (security review 2026-12-15, F1).
 import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
-import { bundledModules, redactPaths, refusedInputs, refusedSpecifier, sanitizeDenoJson, sanitizePackageJson, specifiers } from "./build.ts";
+import { bundledModules, errorLine, OUTSIDE_ERROR, redactPaths, refusedInputs, refusedSpecifier, sanitizeDenoJson, sanitizePackageJson, specifiers } from "./build.ts";
 
 Deno.test("specifiers are found in every import form", () => {
   const code = `import a from "./a.ts"; import "./b.ts"; export { c } from './c.ts'; const d = await import("./d.ts");
@@ -58,4 +58,23 @@ Deno.test("N1: paths outside the build directory never reach the log", () => {
   const t = redactPaths('No loader is configured for "" files: ../build-other/.env at /w/build-a/index.ts and /etc/passwd, file:///x/y', "/w/build-a", "/w/build-a");
   assert(!t.includes("build-other") && !t.includes("/etc/passwd") && !t.includes("file:///x"), t);
   assert(t.includes("./index.ts"), t);
+});
+
+Deno.test("L4: any bundler error outside the build directory gives one generic message", () => {
+  const dir = "/w/build-a", made = "/w/build-a";
+  const outside = [
+    'Module not found "file:///w/build-b/secret.ts".\n    at file:///w/build-a/index.ts:1:8',
+    "Unexpected token\n    at file:///cache/deno/npm/registry.npmjs.org/x/1/index.js:3:1",
+    "Unexpected token\n    at file:///w/build-b/index.ts:3:1",
+    "Unexpected token\n    at file:///w/build-a/out/bundle.js:3:1",
+    'Requires read access to "/etc/passwd"',
+    "Some error without a location naming /etc/hosts",
+    "Some error without a location at all",
+  ];
+  for (const t of outside) assertEquals(errorLine(t, dir, made), OUTSIDE_ERROR, t);
+  const own = errorLine("Expected ';', got 'x'\n    at file:///w/build-a/lib/a.ts:3:5", dir, made);
+  assert(own !== OUTSIDE_ERROR && own.includes("Expected") && !own.includes("/w/build-a"), own);
+  // A specifier the user wrote may be named.
+  const spec = errorLine('Module not found "npm:nope@1".\n    at file:///w/build-a/index.ts:1:8', dir, made);
+  assert(spec.includes("npm:nope@1"), spec);
 });

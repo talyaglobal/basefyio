@@ -209,25 +209,34 @@ function normalize(path: string): string {
   return "/" + parts.join("/");
 }
 
-/** One bundler error, shown to the deploying user only if it is about the user's own files. */
-function errorLine(text: string, dir: string, made: string): string {
-  const first = text.split("\n")[0].slice(0, 300);
-  if (/Requires (read|write|net|env|run|ffi|sys|import) access/.test(first)) {
-    return "An import reaches outside the function's own files or the allowed package registries and was refused.";
-  }
-  const at = /at (file:\/\/\S+?)(?::\d+:\d+)?$/m.exec(text);
-  if (at) {
+/** The single message for any bundler error that is not about the user's own files (L4). */
+export const OUTSIDE_ERROR = "An import or dependency outside the function's own files could not be bundled.";
+
+/**
+ * One bundler error, shown to the deploying user only if it is about the user's own files. Any error that
+ * names a place outside the build directory (or no place we can check) gives one generic message, so the
+ * text cannot tell other projects' files, the cache or the host apart (L4).
+ */
+export function errorLine(text: string, dir: string, made: string): string {
+  const own = (url: string): boolean => {
     let p = "";
     try {
-      p = decodeURIComponent(new URL(at[1]).pathname);
+      p = decodeURIComponent(new URL(url).pathname);
     } catch { /* odd location */ }
-    if (p && (within(p, dir) || within(p, made)) && !within(p, `${dir}/out`)) {
-      const local = redactPaths(text, dir, made);
-      return local.length > 2000 ? local.slice(0, 2000) + " ..." : local;
-    }
-    return "A dependency could not be bundled.";
+    return !!p && (within(p, dir) || within(p, made)) && !within(p, `${dir}/out`);
+  };
+  if (/Requires (read|write|net|env|run|ffi|sys|import) access/.test(text)) return OUTSIDE_ERROR;
+  const at = /at (file:\/\/\S+?)(?::\d+:\d+)?$/m.exec(text);
+  if (!at || !own(at[1])) return OUTSIDE_ERROR;
+  // Every other place the error names must also be the user's own.
+  const places = text.match(/(?:file|https?|npm|jsr|node):[^\s"'`)]+|(?<![\w./])\/[A-Za-z0-9_.-][^\s"'`)]*/g) ?? [];
+  for (const place of places) {
+    if (/^(npm|jsr|node|https?):/.test(place)) continue; // a specifier the user wrote is theirs to see
+    const url = place.startsWith("file:") ? place.replace(/(?::\d+){1,2}$/, "") : "file://" + place.replace(/(?::\d+){1,2}$/, "");
+    if (!own(url)) return OUTSIDE_ERROR;
   }
-  return redactPaths(first, dir, made).replace(/"[^"]*"|'[^']*'|`[^`]*`/g, '"..."');
+  const local = redactPaths(text, dir, made);
+  return local.length > 2000 ? local.slice(0, 2000) + " ..." : local;
 }
 
 async function run(args: string[], cwd: string, env: Record<string, string>, deadline: number): Promise<{ ok: boolean; stdout: string; timedOut: boolean }> {

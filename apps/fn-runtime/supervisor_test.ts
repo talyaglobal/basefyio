@@ -375,6 +375,13 @@ Deno.test({ name: "F4: idle CPU is metered across calls, not reset by each call"
     await new Promise((res) => setTimeout(res, 350));
   }
   assert(cold >= 1, "the process was stopped once its idle CPU over the window passed the budget");
+  // L3: the idle CPU is reported for metering, and every call has a fresh CPU reading at its end.
+  await new Promise((r) => setTimeout(r, 300));
+  const events = await (await s.call("/v1/debug/sink")).json() as Array<{ type: string; slug?: string; cpuMs?: number }>;
+  const idle = events.filter((e) => e.type === "idle" && e.slug === "drip").reduce((t, e) => t + (e.cpuMs ?? 0), 0);
+  assert(idle >= 250, `idle CPU reported: ${idle} ms`);
+  const ends = events.filter((e) => e.type === "end" && e.slug === "drip");
+  assert(ends.length >= 9, `end events: ${ends.length}`);
 } });
 
 Deno.test({ name: "F6: an active function's scratch is measured within seconds, not at the idle pace", ...opts, fn: async () => {
