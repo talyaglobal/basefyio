@@ -5,7 +5,8 @@ import { showsSetupView } from '@/lib/project-provisioning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Circle, PanelLeft } from 'lucide-react';
+import { SidebarControl } from '@/components/sidebar-control';
+import { writeSidebarMode, PROJECT_SIDEBAR_KEY } from '@/lib/sidebar-mode';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -71,72 +72,6 @@ function readStoredWidth(): number {
   const n = w ? parseInt(w, 10) : 224;
   if (!Number.isFinite(n)) return 224;
   return Math.min(SIDEBAR_MAX_PX, Math.max(SIDEBAR_MIN_PX, n));
-}
-
-const SIDEBAR_MODE_OPTIONS: { mode: SidebarMode; label: string }[] = [
-  { mode: 'open', label: 'Expanded' },
-  { mode: 'collapsed', label: 'Collapsed' },
-  { mode: 'auto', label: 'Expand on hover' },
-];
-
-/** One icon button at the bottom of the sidebar; its menu picks Expanded, Collapsed or Expand on hover. */
-function SidebarControl({
-  mode,
-  onModeChange,
-}: {
-  mode: SidebarMode;
-  onModeChange: (m: SidebarMode) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="relative">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Sidebar control"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title="Sidebar control"
-        onClick={() => setOpen((o) => !o)}
-        className="h-8 w-8 text-muted-foreground"
-      >
-        <PanelLeft className="h-4 w-4" />
-      </Button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div
-            role="menu"
-            aria-label="Sidebar control"
-            className="absolute bottom-full left-0 z-50 mb-2 w-56 rounded-lg border bg-card shadow-float"
-          >
-            <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">Sidebar control</p>
-            <div className="p-1.5">
-              {SIDEBAR_MODE_OPTIONS.map((o) => (
-                <button
-                  key={o.mode}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={mode === o.mode}
-                  onClick={() => {
-                    onModeChange(o.mode);
-                    setOpen(false);
-                  }}
-                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-hover"
-                >
-                  <span className="flex h-3 w-3 shrink-0 items-center justify-center">
-                    {mode === o.mode && <Circle className="size-2 fill-current" />}
-                  </span>
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
 }
 
 // tourAnchor is `project-shell-nav-${href.slice(1) || 'overview'}`, written out so scripts/check-tours.js can see it.
@@ -228,7 +163,7 @@ export default function ProjectLayout({
   );
 
   useEffect(() => {
-    localStorage.setItem(SIDEBAR_MODE_KEY, sidebarMode);
+    writeSidebarMode(PROJECT_SIDEBAR_KEY, sidebarMode);
   }, [sidebarMode]);
 
   useEffect(() => {

@@ -4,6 +4,7 @@ const SECTION_TITLES: Record<string, string> = {
   '/dashboard/projects': 'Projects',
   '/dashboard/team': 'Team',
   '/dashboard/billing': 'Billing',
+  '/dashboard/usage': 'Usage',
   '/dashboard/account': 'Account',
   '/dashboard/profile': 'Profile',
   '/dashboard/feedbacks': 'Feedback',

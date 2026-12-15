@@ -174,8 +174,19 @@ export default function DashboardLayout({
     pathname !== '/dashboard/projects';
 
   useEffect(() => {
-    const title = sectionTitle(pathname);
-    if (title) document.title = `${title} | basefyio`;
+    const section = sectionTitle(pathname);
+    if (!section) return;
+    const wanted = `${section} | basefyio`;
+    document.title = wanted;
+    // Next re-applies the layout's static metadata title after a client navigation and would put
+    // the same name on every tab; set ours again whenever the <title> element is changed.
+    const el = document.querySelector('title');
+    if (!el) return;
+    const observer = new MutationObserver(() => {
+      if (document.title !== wanted) document.title = wanted;
+    });
+    observer.observe(el, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
   }, [pathname]);
 
   useEffect(() => {
