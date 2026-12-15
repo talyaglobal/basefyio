@@ -1,0 +1,104 @@
+# Default deny in both namespaces, then only the paths Functions needs:
+#   api -> router:8080        router -> sandbox:9000      sandbox -> router:8080 (log ingest; every other route
+#   router -> api:4000 (ingest, signed)                    needs the api's signature)
+#   router -> API server       sandbox -> egress:3128      egress -> public internet :80/:443
+# Sandboxes and build pods reach nothing else: kube-dns (they dial the proxy and the router by service name), and
+# no node, no API server, no other namespace. Function processes dial only through the proxy (HTTPS_PROXY); a
+# direct dial anywhere else is dropped here and by FN_DENY_NET inside the pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: fn-sandboxes }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: fn-system }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Sandbox and build pods (both carry app.kubernetes.io/part-of=basefyio-functions).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: fn-pods, namespace: fn-sandboxes }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/part-of: basefyio-functions }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: fn-system } }
+          podSelector: { matchLabels: { app: fn-router } }
+      ports: [{ port: 9000, protocol: TCP }]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: fn-system } }
+          podSelector: { matchLabels: { app: fn-router } }
+      ports: [{ port: 8080, protocol: TCP }]
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: fn-system } }
+          podSelector: { matchLabels: { app: fn-egress } }
+      ports: [{ port: 3128, protocol: TCP }]
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: fn-router, namespace: fn-system }
+spec:
+  podSelector:
+    matchLabels: { app: fn-router }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        # The api pods. Check their label in the basefyio-app overlay before applying.
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: basefyio-app } }
+          podSelector: { matchLabels: { app: api } }
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: fn-sandboxes } }
+          podSelector: { matchLabels: { app.kubernetes.io/part-of: basefyio-functions } }
+      ports: [{ port: 8080, protocol: TCP }]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: fn-sandboxes } }
+          podSelector: { matchLabels: { app.kubernetes.io/part-of: basefyio-functions } }
+      ports: [{ port: 9000, protocol: TCP }]
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: basefyio-app } }
+          podSelector: { matchLabels: { app: api } }
+      ports: [{ port: 4000, protocol: TCP }]
+    # The Kubernetes API server (k3s: the server nodes on 6443). Replace with the cluster's server addresses.
+    - to:
+        - ipBlock: { cidr: 10.0.0.0/8 }
+      ports: [{ port: 6443, protocol: TCP }, { port: 443, protocol: TCP }]
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: fn-egress, namespace: fn-system }
+spec:
+  podSelector:
+    matchLabels: { app: fn-egress }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: fn-sandboxes } }
+          podSelector: { matchLabels: { app.kubernetes.io/part-of: basefyio-functions } }
+      ports: [{ port: 3128, protocol: TCP }]
+  egress:
+    # Public addresses only; the proxy applies the same rule to every resolved address.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8, 0.0.0.0/8]
+      ports: [{ port: 80, protocol: TCP }, { port: 443, protocol: TCP }]
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]

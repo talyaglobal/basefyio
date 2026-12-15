@@ -1,0 +1,17 @@
+# fn-system: the router and the egress proxy. fn-sandboxes: tenant code only (sandbox and build pods the router
+# creates). Both enforce the restricted Pod Security Standard.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fn-system
+  labels:
+    app.kubernetes.io/part-of: basefyio-functions
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fn-sandboxes
+  labels:
+    app.kubernetes.io/part-of: basefyio-functions
+    pod-security.kubernetes.io/enforce: restricted

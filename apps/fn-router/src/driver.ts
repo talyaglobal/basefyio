@@ -22,8 +22,10 @@ export interface RuntimeDriver {
   buildTarget(project: string): Promise<Target & { release(): Promise<void> }>;
   /** The project's functions are unloaded (all of them, e.g. on project delete). Returns false when nothing ran. */
   unload(project: string): Promise<Target | null>;
-  /** A call for the project ended (idle bookkeeping). */
+  /** A call for the project ended (idle bookkeeping). Called once after every `target`. */
   touch(project: string): void;
+  /** The target of the project did not answer; the driver checks it again on the next call. */
+  unreachable?(project: string): void;
   close(): Promise<void>;
 }
 

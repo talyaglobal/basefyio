@@ -35,10 +35,11 @@ const IS_LINUX = Deno.build.os === "linux";
 /**
  * Sandbox mode (Kubernetes driver): this runtime serves one project only. Its token is that project's token, its
  * log batches name the project, and a request for any other project is refused. FN_BUILD_ONLY: a build pod, which
- * never loads or runs a function.
+ * never loads or runs a function. FN_NO_BUILD: a sandbox pod, which never builds (builds get their own pods).
  */
 const ONLY_PROJECT = Deno.env.get("FN_PROJECT") ?? "";
 const BUILD_ONLY = Deno.env.get("FN_BUILD_ONLY") === "1";
+const NO_BUILD = Deno.env.get("FN_NO_BUILD") === "1";
 
 if (!TOKEN || TOKEN.length < 16) {
   console.error("FN_RUNTIME_TOKEN (at least 16 characters) is required");
@@ -741,7 +742,9 @@ export async function handle(req: Request): Promise<Response> {
   if (path === "/healthz") return Response.json({ ok: true, functions: fns.size });
   if (!authorised(req)) return relay(401, "unauthorized", "Runtime token required.");
 
-  if (path === "/v1/build" && req.method === "POST") return build(req);
+  if (path === "/v1/build" && req.method === "POST") {
+    return NO_BUILD ? relay(403, "forbidden", "This runtime does not build.") : build(req);
+  }
   if (BUILD_ONLY) return relay(403, "forbidden", "This runtime only builds.");
   const named = /^\/v1\/(?:fn|invoke)\/([^/]+)/.exec(path)?.[1];
   if (ONLY_PROJECT && named !== undefined && named !== ONLY_PROJECT) return relay(403, "forbidden", "This runtime serves another project.");

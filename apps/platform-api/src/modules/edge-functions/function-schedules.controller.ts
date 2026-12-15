@@ -5,7 +5,12 @@ import { Scopes } from '../api-tokens/scopes.decorator';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { FunctionSchedulesService } from './function-schedules.service';
 
-/** Cron schedules of a function (Stage 4). Changing one needs the credentials permission, as any function change. */
+/**
+ * Cron schedules of a function (Stage 4). Changing one needs the credentials permission, as any function change.
+ * A schedule runs the code with the service key, so a token creates or changes one only with the scopes that
+ * deploy code (functions:write + secrets:write); removing one, like removing a function, needs functions:write.
+ */
+const RUNS_CODE_SCOPES = ['functions:write', 'secrets:write'] as const;
 @Controller('projects/:projectId/functions/:slug/schedules')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 export class FunctionSchedulesController {
@@ -17,14 +22,14 @@ export class FunctionSchedulesController {
     return this.schedules.list(projectId, slug, user?.sub);
   }
 
-  @Scopes('functions:write')
+  @Scopes(...RUNS_CODE_SCOPES)
   @Post()
   @HttpCode(201)
   create(@Param('projectId') projectId: string, @Param('slug') slug: string, @Body() body: unknown, @CurrentUser() user: JwtPayload) {
     return this.schedules.create(projectId, slug, body, user?.sub);
   }
 
-  @Scopes('functions:write')
+  @Scopes(...RUNS_CODE_SCOPES)
   @Patch(':id')
   update(@Param('projectId') projectId: string, @Param('slug') slug: string, @Param('id') id: string, @Body() body: unknown, @CurrentUser() user: JwtPayload) {
     return this.schedules.update(projectId, slug, id, body, user?.sub);

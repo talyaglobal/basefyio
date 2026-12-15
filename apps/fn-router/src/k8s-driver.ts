@@ -1,0 +1,502 @@
+/**
+ * Kubernetes driver (plan Stage 7): one sandbox pod per project, one short-lived pod per build.
+ *
+ * Isolation comes from the pod, not from the runtime process:
+ * - RuntimeClass `gvisor-fn` (a user-space kernel between function code and the node), on nodes labelled and
+ *   tainted `basefyio.com/fn=true` so no platform workload shares a kernel or a node with tenant code.
+ * - No service-account token, no service links, non-root, every capability dropped, read-only root, seccomp
+ *   RuntimeDefault, CPU, memory and ephemeral-storage limits.
+ * - Each pod holds only the token of its own project (fn-wire.ts projectRuntimeToken), and the router binds every
+ *   log event it sends to that project. A pod refuses calls for any other project (FN_PROJECT).
+ * - The network is the manifests' job (deploy/k8s/functions): default-deny, ingress from the router only, egress to
+ *   the egress proxy and the router's ingest only.
+ * - Builds run in their own pods (FN_BUILD_ONLY), deleted after each build: code a build pulls never shares a pod
+ *   with code that runs.
+ *
+ * The client talks to the API server with the router's service account (RBAC: pods in the sandbox namespace only)
+ * and has no dependencies. Pod names are derived from the project and the image, so several router replicas agree
+ * on the same pod; the last use is kept on the pod (annotation) so a replica never reaps a pod another one uses.
+ */
+import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
+import { projectRuntimeToken } from './fn-wire.ts';
+import type { RuntimeDriver, Target } from './driver.ts';
+
+const SA_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
+const LAST_USED = 'basefyio.com/last-used';
+const PROJECT_ANNOTATION = 'basefyio.com/project';
+
+export interface Resources {
+  cpu: string;
+  memory: string;
+  /** Size of the scratch volume (/tmp) and the build cache, each. */
+  scratch: string;
+}
+
+export interface K8sDriverOptions {
+  /** API server, e.g. https://kubernetes.default.svc. */
+  apiUrl: string;
+  /** Bearer token, read on every request (projected tokens rotate). Default: the service account's token file. */
+  token?: () => string;
+  /** CA bundle (PEM) of the API server. Default: the service account's ca.crt when present. */
+  ca?: string;
+  namespace: string;
+  image: string;
+  /** The router's runtime token; each pod receives the token derived for its project. */
+  master: string;
+  /** Where sandbox pods send log batches (the router's /v1/ingest, reachable from the sandbox namespace). */
+  logSinkUrl: string;
+  runtimeClassName?: string | null;
+  /** Node label and taint that mark function nodes (key=value). Empty = no placement constraint (tests). */
+  nodeSelector?: Record<string, string>;
+  tolerations?: Array<Record<string, string>>;
+  sandbox?: Resources;
+  build?: Resources;
+  imagePullSecrets?: string[];
+  /** Extra environment for every pod (limits of the supervisor, FN_DENY_NET...). */
+  env?: Record<string, string>;
+  /** A sandbox idle this long is deleted. */
+  idleMs?: number;
+  /** At most this many sandbox pods; past it the least recently used idle one is evicted. */
+  maxPods?: number;
+  /** A pod must be idle this long before it may be evicted for another project (covers calls on other replicas). */
+  evictIdleMs?: number;
+  readyTimeoutMs?: number;
+  /** Build pods older than this are reaped (a router that died mid-build). */
+  buildMaxAgeMs?: number;
+  sweepIntervalMs?: number;
+  /** How the router reaches a pod. Default http://<podIP>:9000. */
+  podUrl?: (pod: Pod) => string;
+  log?: (line: Record<string, unknown>) => void;
+}
+
+export interface Pod {
+  metadata: {
+    name: string;
+    labels?: Record<string, string>;
+    annotations?: Record<string, string>;
+    creationTimestamp?: string;
+    deletionTimestamp?: string;
+  };
+  spec?: Record<string, unknown>;
+  status?: { phase?: string; podIP?: string; conditions?: Array<{ type: string; status: string }> };
+}
+
+const short = (s: string, n: number) => createHash('sha256').update(s).digest('hex').slice(0, n);
+const DEFAULT_SANDBOX: Resources = { cpu: '1', memory: '1Gi', scratch: '1Gi' };
+const DEFAULT_BUILD: Resources = { cpu: '1', memory: '1Gi', scratch: '2Gi' };
+
+export class KubeError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** The pod for a project or a build. Exported so the tests can check every isolation field. */
+export function podManifest(
+  o: Pick<K8sDriverOptions, 'namespace' | 'image' | 'runtimeClassName' | 'nodeSelector' | 'tolerations' | 'imagePullSecrets' | 'env' | 'logSinkUrl'>,
+  role: 'sandbox' | 'build',
+  name: string,
+  project: string,
+  token: string,
+  res: Resources,
+): Pod & { apiVersion: string; kind: string } {
+  const env: Record<string, string> = {
+    ...(o.env ?? {}),
+    FN_RUNTIME_TOKEN: token,
+    FN_PROJECT: project,
+    FN_RUNTIME_PORT: '9000',
+    FN_LOG_SINK_URL: o.logSinkUrl,
+  };
+  if (role === 'build') env.FN_BUILD_ONLY = '1';
+  else env.FN_NO_BUILD = '1';
+  return {
+    apiVersion: 'v1',
+    kind: 'Pod',
+    metadata: {
+      name,
+      labels: {
+        'app.kubernetes.io/name': role === 'sandbox' ? 'fn-sandbox' : 'fn-build',
+        'app.kubernetes.io/part-of': 'basefyio-functions',
+        'basefyio.com/role': role,
+        'basefyio.com/project-hash': short(project, 40),
+        'basefyio.com/image-hash': short(o.image, 12),
+      },
+      annotations: { [PROJECT_ANNOTATION]: project, [LAST_USED]: new Date().toISOString() },
+    },
+    spec: {
+      ...(o.runtimeClassName ? { runtimeClassName: o.runtimeClassName } : {}),
+      automountServiceAccountToken: false,
+      enableServiceLinks: false,
+      hostNetwork: false,
+      hostPID: false,
+      hostIPC: false,
+      restartPolicy: 'Never',
+      terminationGracePeriodSeconds: 5,
+      ...(o.nodeSelector && Object.keys(o.nodeSelector).length ? { nodeSelector: o.nodeSelector } : {}),
+      ...(o.tolerations?.length ? { tolerations: o.tolerations } : {}),
+      ...(o.imagePullSecrets?.length ? { imagePullSecrets: o.imagePullSecrets.map((n) => ({ name: n })) } : {}),
+      securityContext: {
+        runAsNonRoot: true,
+        runAsUser: 10001,
+        runAsGroup: 10001,
+        fsGroup: 10001,
+        seccompProfile: { type: 'RuntimeDefault' },
+      },
+      containers: [
+        {
+          name: 'runtime',
+          image: o.image,
+          imagePullPolicy: 'IfNotPresent',
+          env: Object.entries(env).map(([k, v]) => ({ name: k, value: v })),
+          ports: [{ name: 'http', containerPort: 9000, protocol: 'TCP' }],
+          resources: {
+            requests: { cpu: res.cpu, memory: res.memory, 'ephemeral-storage': res.scratch },
+            limits: { cpu: res.cpu, memory: res.memory, 'ephemeral-storage': doubled(res.scratch) },
+          },
+          securityContext: {
+            allowPrivilegeEscalation: false,
+            privileged: false,
+            readOnlyRootFilesystem: true,
+            runAsNonRoot: true,
+            capabilities: { drop: ['ALL'] },
+          },
+          readinessProbe: { httpGet: { path: '/healthz', port: 9000 }, periodSeconds: 2, timeoutSeconds: 2 },
+          volumeMounts: [
+            // Function code, scratch and sockets. emptyDir cannot be mounted noexec; nothing a function writes can
+            // run anyway: the supervisor starts only deno with --allow-run off and a scrubbed environment (F2), and
+            // gVisor sits between the process and the node.
+            { name: 'tmp', mountPath: '/tmp' },
+            { name: 'build-cache', mountPath: '/var/cache/bf-build' },
+          ],
+        },
+      ],
+      volumes: [
+        { name: 'tmp', emptyDir: { sizeLimit: res.scratch } },
+        { name: 'build-cache', emptyDir: { sizeLimit: res.scratch } },
+      ],
+    },
+  };
+}
+
+function doubled(q: string): string {
+  const m = /^(\d+)(\w*)$/.exec(q);
+  return m ? `${Number(m[1]) * 2}${m[2]}` : q;
+}
+
+function ready(p: Pod): boolean {
+  return (
+    p.status?.phase === 'Running' &&
+    !!p.status.podIP &&
+    !p.metadata.deletionTimestamp &&
+    !!p.status.conditions?.some((c) => c.type === 'Ready' && c.status === 'True')
+  );
+}
+
+function finished(p: Pod): boolean {
+  return p.status?.phase === 'Failed' || p.status?.phase === 'Succeeded';
+}
+
+export class KubernetesDriver implements RuntimeDriver {
+  readonly kind = 'kubernetes' as const;
+  private readonly o: K8sDriverOptions;
+  private readonly api: URL;
+  private readonly ca?: string;
+  private readonly imageHash: string;
+  private readonly cache = new Map<string, { target: Target; name: string; checkedAt: number }>();
+  private readonly creating = new Map<string, Promise<Target>>();
+  private readonly lastUsed = new Map<string, number>();
+  private readonly annotatedAt = new Map<string, number>();
+  private readonly inflight = new Map<string, number>();
+  private readonly timer: NodeJS.Timeout | null;
+  private readonly log: (line: Record<string, unknown>) => void;
+
+  constructor(o: K8sDriverOptions) {
+    if (!o.master || o.master.length < 16) throw new Error('FN_RUNTIME_TOKEN (at least 16 characters) is required');
+    if (!o.namespace || !o.image || !o.logSinkUrl) throw new Error('FN_K8S_NAMESPACE, FN_K8S_IMAGE and FN_K8S_LOG_SINK_URL are required');
+    this.o = o;
+    this.api = new URL(o.apiUrl);
+    this.ca = o.ca ?? (this.api.protocol === 'https:' ? tryRead(`${SA_DIR}/ca.crt`) : undefined);
+    this.imageHash = short(o.image, 12);
+    this.log = o.log ?? ((line) => process.stdout.write(JSON.stringify(line) + '\n'));
+    const every = o.sweepIntervalMs ?? 60_000;
+    this.timer = every > 0 ? setInterval(() => void this.sweep().catch((e) => this.warn('sweep', e)), every) : null;
+    this.timer?.unref();
+  }
+
+  private sandboxName(project: string) {
+    return `fn-p-${short(project, 24)}-${this.imageHash.slice(0, 8)}`;
+  }
+
+  async target(project: string): Promise<Target> {
+    this.inflight.set(project, (this.inflight.get(project) ?? 0) + 1);
+    try {
+      const t = await this.ensure(project);
+      this.used(project);
+      return t;
+    } catch (err) {
+      this.release(project);
+      throw err;
+    }
+  }
+
+  touch(project: string): void {
+    this.release(project);
+    this.used(project);
+  }
+
+  /** A pod that did not answer: forget it, so the next call checks it again (and replaces it when gone). */
+  unreachable(project: string): void {
+    this.cache.delete(project);
+  }
+
+  async buildTarget(project: string) {
+    const name = `fn-b-${short(project, 16)}-${randomBytes(4).toString('hex')}`;
+    const token = projectRuntimeToken(this.o.master, project);
+    const pod = podManifest(this.o, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
+    await this.kube('POST', this.podsPath(), pod);
+    const release = async () => {
+      await this.deletePod(name);
+    };
+    try {
+      const ready = await this.waitReady(name);
+      return { base: this.url(ready), token, release };
+    } catch (err) {
+      await release().catch(() => {});
+      throw err;
+    }
+  }
+
+  /** Deleting the pod unloads every function of the project at once. */
+  async unload(project: string): Promise<Target | null> {
+    this.cache.delete(project);
+    const pods = await this.projectPods(project, 'sandbox');
+    await Promise.all(pods.map((p) => this.deletePod(p.metadata.name)));
+    return null;
+  }
+
+  async close(): Promise<void> {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** Delete idle sandboxes, finished pods, pods of an older image and stale build pods. */
+  async sweep(now = Date.now()): Promise<string[]> {
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('app.kubernetes.io/part-of=basefyio-functions')}`)) as { items: Pod[] };
+    const idle = this.o.idleMs ?? 10 * 60_000;
+    const gone: string[] = [];
+    for (const p of list.items ?? []) {
+      if (p.metadata.deletionTimestamp) continue;
+      const role = p.metadata.labels?.['basefyio.com/role'];
+      const project = p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '';
+      const created = Date.parse(p.metadata.creationTimestamp ?? '') || now;
+      let reap = finished(p);
+      if (role === 'build') reap ||= now - created > (this.o.buildMaxAgeMs ?? 15 * 60_000);
+      else if (role === 'sandbox') {
+        const busy = (this.inflight.get(project) ?? 0) > 0;
+        reap ||= !busy && now - this.lastSeen(p, project) > idle;
+        reap ||= !busy && p.metadata.labels?.['basefyio.com/image-hash'] !== this.imageHash;
+      }
+      if (!reap) continue;
+      if (role === 'sandbox' && this.cache.get(project)?.name === p.metadata.name) this.cache.delete(project);
+      await this.deletePod(p.metadata.name).catch((e) => this.warn('delete', e));
+      gone.push(p.metadata.name);
+    }
+    if (gone.length) this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'reaped', pods: gone.length });
+    return gone;
+  }
+
+  // ---------------------------------------------------------------- internals
+
+  private release(project: string) {
+    const n = (this.inflight.get(project) ?? 1) - 1;
+    if (n > 0) this.inflight.set(project, n);
+    else this.inflight.delete(project);
+  }
+
+  private used(project: string) {
+    const now = Date.now();
+    this.lastUsed.set(project, now);
+    const cached = this.cache.get(project);
+    // Last use on the pod itself, at most twice a minute: the sweep of any replica reads it.
+    if (cached && now - (this.annotatedAt.get(project) ?? 0) > 30_000) {
+      this.annotatedAt.set(project, now);
+      void this.kube('PATCH', `${this.podsPath()}/${cached.name}`, { metadata: { annotations: { [LAST_USED]: new Date(now).toISOString() } } }, 'application/merge-patch+json').catch(
+        (e) => this.warn('annotate', e),
+      );
+    }
+  }
+
+  private lastSeen(p: Pod, project: string): number {
+    const annotated = Date.parse(p.metadata.annotations?.[LAST_USED] ?? '') || 0;
+    const created = Date.parse(p.metadata.creationTimestamp ?? '') || 0;
+    return Math.max(annotated, created, this.lastUsed.get(project) ?? 0);
+  }
+
+  private async ensure(project: string): Promise<Target> {
+    const cached = this.cache.get(project);
+    if (cached && Date.now() - cached.checkedAt < 30_000) return cached.target;
+    const pending = this.creating.get(project);
+    if (pending) return pending;
+    const p = this.locate(project).finally(() => this.creating.delete(project));
+    this.creating.set(project, p);
+    return p;
+  }
+
+  private async locate(project: string): Promise<Target> {
+    const name = this.sandboxName(project);
+    const token = projectRuntimeToken(this.o.master, project);
+    let pod = await this.getPod(name);
+    if (pod && (finished(pod) || pod.metadata.deletionTimestamp)) {
+      await this.deletePod(name);
+      await this.waitGone(name);
+      pod = null;
+    }
+    if (!pod) {
+      await this.makeRoom(project);
+      try {
+        await this.kube('POST', this.podsPath(), podManifest(this.o, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX));
+        this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'created', pod: name });
+      } catch (err) {
+        if (!(err instanceof KubeError && err.status === 409)) throw err; // another replica created it
+      }
+    }
+    const up = pod && ready(pod) ? pod : await this.waitReady(name);
+    const target = { base: this.url(up), token };
+    this.cache.set(project, { target, name, checkedAt: Date.now() });
+    return target;
+  }
+
+  /** At the pod quota, evict the least recently used sandbox that has been idle long enough; otherwise refuse. */
+  private async makeRoom(project: string) {
+    const max = this.o.maxPods ?? 200;
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=sandbox')}`)) as { items: Pod[] };
+    const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
+    if (live.length < max) return;
+    const now = Date.now();
+    const minIdle = this.o.evictIdleMs ?? 180_000;
+    const candidates = live
+      .map((p) => ({ p, project: p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '', seen: 0 }))
+      .filter((c) => c.project !== project && !(this.inflight.get(c.project) ?? 0))
+      .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
+      .filter((c) => now - c.seen >= minIdle)
+      .sort((a, b) => a.seen - b.seen);
+    const victim = candidates[0];
+    if (!victim) throw new Error('sandbox capacity reached');
+    this.cache.delete(victim.project);
+    await this.deletePod(victim.p.metadata.name);
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', pod: victim.p.metadata.name });
+  }
+
+  private async projectPods(project: string, role: 'sandbox' | 'build'): Promise<Pod[]> {
+    const sel = `basefyio.com/role=${role},basefyio.com/project-hash=${short(project, 40)}`;
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent(sel)}`)) as { items: Pod[] };
+    return (list.items ?? []).filter((p) => p.metadata.annotations?.[PROJECT_ANNOTATION] === project);
+  }
+
+  private async waitReady(name: string): Promise<Pod> {
+    const deadline = Date.now() + (this.o.readyTimeoutMs ?? 90_000);
+    for (;;) {
+      const p = await this.getPod(name);
+      if (p && ready(p)) return p;
+      if (!p || finished(p) || p.metadata.deletionTimestamp) throw new Error(`pod ${name} ${p ? 'stopped' : 'is gone'}`);
+      if (Date.now() > deadline) throw new Error(`pod ${name} not ready in time`);
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+
+  private async waitGone(name: string) {
+    const deadline = Date.now() + 30_000;
+    while ((await this.getPod(name)) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 300));
+  }
+
+  private url(p: Pod): string {
+    return this.o.podUrl ? this.o.podUrl(p) : `http://${p.status!.podIP!.includes(':') ? `[${p.status!.podIP}]` : p.status!.podIP}:9000`;
+  }
+
+  private podsPath() {
+    return `/api/v1/namespaces/${encodeURIComponent(this.o.namespace)}/pods`;
+  }
+
+  private async getPod(name: string): Promise<Pod | null> {
+    try {
+      return (await this.kube('GET', `${this.podsPath()}/${name}`)) as Pod;
+    } catch (err) {
+      if (err instanceof KubeError && err.status === 404) return null;
+      throw err;
+    }
+  }
+
+  private async deletePod(name: string) {
+    try {
+      await this.kube('DELETE', `${this.podsPath()}/${name}`, { kind: 'DeleteOptions', apiVersion: 'v1', gracePeriodSeconds: 5, propagationPolicy: 'Background' });
+    } catch (err) {
+      if (!(err instanceof KubeError && err.status === 404)) throw err;
+    }
+  }
+
+  private warn(what: string, err: unknown) {
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', op: what, message: (err as Error)?.message });
+  }
+
+  private kube(method: string, path: string, body?: unknown, contentType = 'application/json'): Promise<unknown> {
+    const token = (this.o.token ?? (() => readFileSync(`${SA_DIR}/token`, 'utf8').trim()))();
+    const payload = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
+    const lib = this.api.protocol === 'https:' ? https : http;
+    return new Promise((resolve, reject) => {
+      const req = lib.request(
+        {
+          protocol: this.api.protocol,
+          hostname: this.api.hostname,
+          port: this.api.port || (this.api.protocol === 'https:' ? 443 : 80),
+          method,
+          path,
+          ...(this.ca ? { ca: this.ca } : {}),
+          headers: {
+            accept: 'application/json',
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+            ...(payload ? { 'content-type': contentType, 'content-length': payload.length } : {}),
+          },
+          timeout: 15_000,
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c) => chunks.push(c));
+          res.on('end', () => {
+            const text = Buffer.concat(chunks).toString('utf8');
+            const status = res.statusCode ?? 0;
+            if (status >= 200 && status < 300) {
+              try {
+                resolve(text ? JSON.parse(text) : {});
+              } catch {
+                reject(new KubeError(status, 'invalid JSON from the API server'));
+              }
+              return;
+            }
+            let message = `HTTP ${status}`;
+            try {
+              message = (JSON.parse(text) as { message?: string }).message ?? message;
+            } catch {
+              /* plain text */
+            }
+            reject(new KubeError(status, `${method} ${path.split('?')[0]}: ${message}`));
+          });
+        },
+      );
+      req.on('timeout', () => req.destroy(new Error('API server timeout')));
+      req.on('error', reject);
+      req.end(payload);
+    });
+  }
+}
+
+function tryRead(p: string): string | undefined {
+  try {
+    return readFileSync(p, 'utf8');
+  } catch {
+    return undefined;
+  }
+}

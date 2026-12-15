@@ -34,6 +34,12 @@
 # the run triggered by this commit builds all three with the refreshed
 # publishable-key secret. ts_cluster pins the sha printed by the resolve job.
 #
+# Functions images (fn-runtime, fn-router; the router image also runs the
+# egress proxy) are never in the default set: they build only when asked by
+# name (images=fn-runtime,fn-router, or "[build-images: fn-runtime,fn-router]"),
+# and nothing runs them until the functions manifests (deploy/k8s/functions)
+# are applied by hand.
+#
 # Actions are pinned by commit SHA (the job holds packages: write); the release
 # is in the trailing comment. Same pins as build-cnpg-image.yml.
 name: Build app images (ts_cluster)
@@ -46,7 +52,7 @@ on:
         type: string
         default: production
       images:
-        description: Comma-separated subset of api,ui,website to build
+        description: Comma-separated subset of api,ui,website,fn-runtime,fn-router to build
         type: string
         default: api,ui,website
       previous_tag:
@@ -111,11 +117,11 @@ jobs:
             exit 1
           fi
           if [ "$EVENT" = push ] && [ "$REF" != refs/heads/production ]; then
-            SUBSET=$(printf '%s' "$HEAD_MSG" | grep -oE '\[build-images: *[a-z,]+\]' | head -1 | sed -E 's/\[build-images: *([a-z,]+)\]/\1/')
+            SUBSET=$(printf '%s' "$HEAD_MSG" | grep -oE '\[build-images: *[a-z,-]+\]' | head -1 | sed -E 's/\[build-images: *([a-z,-]+)\]/\1/')
             [ -n "$SUBSET" ] && IMAGES="$SUBSET"
           fi
-          if ! printf '%s' "$IMAGES" | grep -Eq '^(api|ui|website)(,(api|ui|website))*$'; then
-            echo "::error::images must be a comma-separated subset of api,ui,website (got '$IMAGES')"
+          if ! printf '%s' "$IMAGES" | grep -Eq '^(api|ui|website|fn-runtime|fn-router)(,(api|ui|website|fn-runtime|fn-router))*$'; then
+            echo "::error::images must be a comma-separated subset of api,ui,website,fn-runtime,fn-router (got '$IMAGES')"
             exit 1
           fi
           {
@@ -153,6 +159,15 @@ jobs:
             build_args: |
               NEXT_PUBLIC_SITE_URL=https://basefyio.com
               NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'beta' }}
+          # Functions: built only when named in images (see the header).
+          - name: fn-runtime
+            context: apps/fn-runtime
+            file: apps/fn-runtime/Dockerfile
+            build_args: ''
+          - name: fn-router
+            context: apps/fn-router
+            file: apps/fn-router/Dockerfile
+            build_args: ''
     # Matrix entries outside the requested subset skip every step (a job-level
     # `if` cannot read the matrix context).
     steps:

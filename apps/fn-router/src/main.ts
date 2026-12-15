@@ -3,6 +3,7 @@
  */
 import { createRouter } from './router.ts';
 import { createEgressProxy, DEFAULT_BUILD_HOSTS } from './egress.ts';
+import { KubernetesDriver } from './k8s-driver.ts';
 
 const role = process.env.FN_ROLE ?? 'router';
 const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -26,10 +27,38 @@ if (role === 'egress') {
   });
   port = Number(process.env.PORT ?? 3128);
 } else {
+  const runtimeToken = process.env.FN_RUNTIME_TOKEN ?? '';
+  const res = (prefix: string) =>
+    process.env[`${prefix}_CPU`] || process.env[`${prefix}_MEMORY`] || process.env[`${prefix}_SCRATCH`]
+      ? { cpu: process.env[`${prefix}_CPU`] ?? '1', memory: process.env[`${prefix}_MEMORY`] ?? '1Gi', scratch: process.env[`${prefix}_SCRATCH`] ?? '1Gi' }
+      : undefined;
+  // FN_DRIVER=kubernetes: one sandbox pod per project (Stage 7). Anything else: the static list of runtimes.
+  const driver =
+    process.env.FN_DRIVER === 'kubernetes'
+      ? new KubernetesDriver({
+          apiUrl: process.env.FN_K8S_API_URL ?? `https://${process.env.KUBERNETES_SERVICE_HOST ?? 'kubernetes.default.svc'}:${process.env.KUBERNETES_SERVICE_PORT ?? '443'}`,
+          namespace: process.env.FN_K8S_NAMESPACE ?? '',
+          image: process.env.FN_K8S_IMAGE ?? '',
+          master: runtimeToken,
+          logSinkUrl: process.env.FN_K8S_LOG_SINK_URL ?? '',
+          runtimeClassName: process.env.FN_K8S_RUNTIME_CLASS ?? 'gvisor-fn',
+          nodeSelector: { 'basefyio.com/fn': 'true' },
+          tolerations: [{ key: 'basefyio.com/fn', operator: 'Equal', value: 'true', effect: 'NoSchedule' }],
+          sandbox: res('FN_K8S_SANDBOX'),
+          build: res('FN_K8S_BUILD'),
+          imagePullSecrets: list(process.env.FN_K8S_IMAGE_PULL_SECRETS),
+          env: Object.fromEntries(
+            Object.entries(process.env).filter(([k, v]) => k.startsWith('FN_POD_') && v !== undefined).map(([k, v]) => [k.slice('FN_POD_'.length), v as string]),
+          ),
+          idleMs: Number(process.env.FN_K8S_IDLE_MS ?? 10 * 60_000),
+          maxPods: Number(process.env.FN_K8S_MAX_PODS ?? 200),
+        })
+      : undefined;
   server = createRouter({
     key: process.env.FN_ROUTER_KEY ?? '',
     runtimeUrls: list(process.env.FN_RUNTIME_URLS),
-    runtimeToken: process.env.FN_RUNTIME_TOKEN ?? '',
+    runtimeToken,
+    driver,
     ingestUrl: process.env.FN_INGEST_URL || undefined,
   });
   port = Number(process.env.PORT ?? 8080);

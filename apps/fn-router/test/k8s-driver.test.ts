@@ -1,0 +1,394 @@
+/**
+ * Kubernetes driver against a fake API server whose "pods" are real deno supervisors (apps/fn-runtime) started with
+ * the environment of the pod spec. Checks the pod spec, per-project pods and tokens, build pods that end with the
+ * build, unload, the idle sweep, recycling on a new image and eviction at the pod quota. Needs `deno` for the
+ * end-to-end part; the pod spec checks always run.
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { createRouter } from '../src/router.ts';
+import { KubernetesDriver, podManifest, type Pod } from '../src/k8s-driver.ts';
+import { projectRuntimeToken, sha256Hex, signRequest, UNSIGNED_PAYLOAD } from '../src/fn-wire.ts';
+
+const hasDeno = spawnSync('deno', ['--version']).status === 0;
+const KEY = 'k'.repeat(32);
+const MASTER = 'master-runtime-token-0123456789';
+const NS = 'basefyio-fn-sandbox';
+
+// ------------------------------------------------------------------ pod spec
+
+test('the pod spec carries every isolation setting', () => {
+  const p = podManifest(
+    {
+      namespace: NS,
+      image: 'ghcr.io/x/fn-runtime@sha256:abc',
+      runtimeClassName: 'gvisor-fn',
+      nodeSelector: { 'basefyio.com/fn': 'true' },
+      tolerations: [{ key: 'basefyio.com/fn', operator: 'Equal', value: 'true', effect: 'NoSchedule' }],
+      env: { FN_SCRATCH_MB: '64', FN_RUNTIME_TOKEN: 'must-be-overridden', FN_PROJECT: 'other' },
+      logSinkUrl: 'http://fn-router.basefyio-fn.svc:8080/v1/ingest',
+    },
+    'sandbox',
+    'fn-p-x',
+    'proj-1',
+    projectRuntimeToken(MASTER, 'proj-1'),
+    { cpu: '500m', memory: '512Mi', scratch: '1Gi' },
+  );
+  const spec = p.spec as any;
+  assert.equal(spec.runtimeClassName, 'gvisor-fn');
+  assert.equal(spec.automountServiceAccountToken, false);
+  assert.equal(spec.enableServiceLinks, false);
+  assert.equal(spec.hostNetwork, false);
+  assert.deepEqual(spec.nodeSelector, { 'basefyio.com/fn': 'true' });
+  assert.equal(spec.tolerations[0].effect, 'NoSchedule');
+  assert.equal(spec.securityContext.runAsNonRoot, true);
+  assert.equal(spec.securityContext.seccompProfile.type, 'RuntimeDefault');
+  const c = spec.containers[0];
+  assert.equal(c.securityContext.readOnlyRootFilesystem, true);
+  assert.equal(c.securityContext.allowPrivilegeEscalation, false);
+  assert.deepEqual(c.securityContext.capabilities.drop, ['ALL']);
+  assert.deepEqual(c.resources.limits, { cpu: '500m', memory: '512Mi', 'ephemeral-storage': '2Gi' });
+  assert.ok(spec.volumes.every((v: any) => v.emptyDir?.sizeLimit));
+  const env = Object.fromEntries(c.env.map((e: any) => [e.name, e.value]));
+  assert.equal(env.FN_RUNTIME_TOKEN, projectRuntimeToken(MASTER, 'proj-1'));
+  assert.notEqual(env.FN_RUNTIME_TOKEN, MASTER);
+  assert.equal(env.FN_PROJECT, 'proj-1');
+  assert.equal(env.FN_BUILD_ONLY, undefined);
+  assert.equal(env.FN_NO_BUILD, '1');
+  assert.equal(p.metadata.annotations!['basefyio.com/project'], 'proj-1');
+  const b = podManifest({ namespace: NS, image: 'i', logSinkUrl: 'x' }, 'build', 'fn-b-x', 'proj-1', 't', { cpu: '1', memory: '1Gi', scratch: '2Gi' });
+  assert.ok((b.spec as any).containers[0].env.some((e: any) => e.name === 'FN_BUILD_ONLY' && e.value === '1'));
+});
+
+// ------------------------------------------------------------------ fake API server with real runtimes
+
+type FakePod = Pod & { proc?: ChildProcess; port?: number; work?: string };
+const pods = new Map<string, FakePod>();
+const calls: string[] = [];
+let api: http.Server;
+let apiUrl = '';
+let router: http.Server;
+let routerUrl = '';
+let routerPort = 0;
+let driver: KubernetesDriver;
+const ingested: Array<{ events: Array<{ project: string; message?: string }> }> = [];
+let ingestApi: http.Server;
+
+async function freePort(): Promise<number> {
+  const s = http.createServer();
+  await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+  const p = (s.address() as AddressInfo).port;
+  await new Promise((r) => s.close(r));
+  return p;
+}
+
+async function startPod(pod: FakePod) {
+  const port = await freePort();
+  const work = mkdtempSync(path.join(tmpdir(), 'bf-k8s-pod-'));
+  const env: Record<string, string> = Object.fromEntries((pod.spec as any).containers[0].env.map((e: any) => [e.name, e.value]));
+  const supervisor = path.resolve(import.meta.dirname, '../../fn-runtime/supervisor.ts');
+  pod.port = port;
+  pod.work = work;
+  pod.proc = spawn('deno', ['run', '-A', supervisor], {
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      ...env,
+      FN_RUNTIME_PORT: String(port),
+      FN_RUNTIME_HOST: '127.0.0.1',
+      FN_WORK_DIR: work,
+      FN_SOCK_DIR: `/tmp/bff-k${port}`,
+      FN_BUILD_WORK_DIR: path.join(work, 'build'),
+      FN_BUILD_DENO_DIR: process.env.FN_TEST_BUILD_DENO_DIR ?? `${process.env.HOME}/.cache/bf-fn-test-deno`,
+    },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  pod.status = { phase: 'Pending' };
+  void (async () => {
+    for (let i = 0; i < 400; i++) {
+      try {
+        if ((await fetch(`http://127.0.0.1:${port}/healthz`)).ok) {
+          pod.status = { phase: 'Running', podIP: '127.0.0.1', conditions: [{ type: 'Ready', status: 'True' }] };
+          return;
+        }
+      } catch {
+        /* not yet */
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  })();
+}
+
+function stopPod(name: string) {
+  const p = pods.get(name);
+  if (!p) return;
+  pods.delete(name);
+  p.proc?.kill('SIGKILL');
+  if (p.work) rmSync(p.work, { recursive: true, force: true });
+}
+
+function selectorMatches(p: FakePod, sel: string | null) {
+  if (!sel) return true;
+  return sel.split(',').every((kv) => {
+    const [k, v] = kv.split('=');
+    return p.metadata.labels?.[k] === v;
+  });
+}
+
+before(async () => {
+  api = http.createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(c as Buffer);
+    const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null;
+    const url = new URL(req.url!, 'http://api');
+    const send = (status: number, obj: unknown) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(obj));
+    assert.equal(req.headers.authorization, 'Bearer sa-token');
+    const base = `/api/v1/namespaces/${NS}/pods`;
+    if (!url.pathname.startsWith(base)) return send(403, { message: 'forbidden: other namespace' });
+    const name = url.pathname.slice(base.length + 1);
+    calls.push(`${req.method} ${name || body?.metadata?.name || '(list)'}`);
+    const view = (p: FakePod) => ({ metadata: p.metadata, spec: p.spec, status: p.status });
+    if (req.method === 'GET' && !name) return send(200, { items: [...pods.values()].filter((p) => selectorMatches(p, url.searchParams.get('labelSelector'))).map(view) });
+    if (req.method === 'GET') return pods.has(name) ? send(200, view(pods.get(name)!)) : send(404, { message: 'not found' });
+    if (req.method === 'POST') {
+      if (pods.has(body.metadata.name)) return send(409, { message: 'already exists' });
+      const p: FakePod = { metadata: { ...body.metadata, creationTimestamp: new Date().toISOString() }, spec: body.spec };
+      pods.set(p.metadata.name, p);
+      if (hasDeno) await startPod(p);
+      return send(201, view(p));
+    }
+    if (req.method === 'DELETE') {
+      if (!pods.has(name)) return send(404, { message: 'not found' });
+      stopPod(name);
+      return send(200, {});
+    }
+    if (req.method === 'PATCH') {
+      const p = pods.get(name);
+      if (!p) return send(404, { message: 'not found' });
+      assert.equal(req.headers['content-type'], 'application/merge-patch+json');
+      p.metadata.annotations = { ...p.metadata.annotations, ...body.metadata.annotations };
+      return send(200, view(p));
+    }
+    send(405, {});
+  });
+  await new Promise<void>((r) => api.listen(0, '127.0.0.1', r));
+  apiUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
+
+  ingestApi = http.createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      ingested.push(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      res.writeHead(202).end();
+    });
+  });
+  await new Promise<void>((r) => ingestApi.listen(0, '127.0.0.1', r));
+
+  routerPort = await freePort();
+  driver = new KubernetesDriver({
+    apiUrl,
+    token: () => 'sa-token',
+    namespace: NS,
+    image: 'fn-runtime:test-1',
+    master: MASTER,
+    logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
+    runtimeClassName: null,
+    sweepIntervalMs: 0,
+    readyTimeoutMs: 30_000,
+    podUrl: (p) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`,
+    env: { FN_DEBUG_SINK: '0' },
+    log: () => undefined,
+  });
+  router = createRouter({
+    key: KEY,
+    runtimeToken: MASTER,
+    driver,
+    ingestUrl: `http://127.0.0.1:${(ingestApi.address() as AddressInfo).port}/api/internal/functions/ingest`,
+    log: () => undefined,
+  });
+  await new Promise<void>((r) => router.listen(routerPort, '127.0.0.1', r));
+  routerUrl = `http://127.0.0.1:${routerPort}`;
+});
+
+after(async () => {
+  for (const n of [...pods.keys()]) stopPod(n);
+  await driver.close();
+  router.closeAllConnections();
+  router.close();
+  api.closeAllConnections();
+  api.close();
+  ingestApi.close();
+});
+
+function ustar(files: Record<string, string>): Buffer {
+  const parts: Buffer[] = [];
+  for (const [name, text] of Object.entries(files)) {
+    const body = Buffer.from(text);
+    const h = Buffer.alloc(512);
+    h.write(name, 0);
+    h.write('0000644\0', 100);
+    h.write('0000000\0', 108);
+    h.write('0000000\0', 116);
+    h.write(body.length.toString(8).padStart(11, '0') + '\0', 124);
+    h.write('00000000000\0', 136);
+    h.write('        ', 148);
+    h.write('0', 156);
+    h.write('ustar\0', 257);
+    h.write('00', 263);
+    let sum = 0;
+    for (const b of h) sum += b;
+    h.write(sum.toString(8).padStart(6, '0') + '\0 ', 148);
+    parts.push(h, body, Buffer.alloc((512 - (body.length % 512)) % 512));
+  }
+  parts.push(Buffer.alloc(1024));
+  return gzipSync(Buffer.concat(parts));
+}
+
+function signed(method: string, p: string, body: Buffer | null, extra: Record<string, string> = {}) {
+  const headers = { ...extra, ...signRequest(KEY, method, p, body ? sha256Hex(body) : UNSIGNED_PAYLOAD, Date.now(), extra) };
+  return fetch(`${routerUrl}${p}`, { method, headers, body: body ?? undefined });
+}
+
+async function deploy(project: string, slug: string, code: string) {
+  const b = await signed('POST', '/v1/build', ustar({ 'index.ts': code }), { 'x-bf-project': project, 'x-bf-entrypoint': 'index.ts' });
+  const built = (await b.json()) as { status: string; log: string; bundle: string };
+  assert.equal(built.status, 'READY', built.log);
+  const versionId = `v${Date.now().toString(36)}`;
+  const body = Buffer.from(
+    JSON.stringify({ versionId, envDigest: 'd1', bundle: built.bundle, bundleSha256: sha256Hex(Buffer.from(built.bundle, 'base64')), env: { BASEFYIO_PROJECT_ID: project }, limits: {} }),
+  );
+  const r = await signed('PUT', `/v1/fn/${project}/${slug}`, body, { 'content-type': 'application/json' });
+  const text = await r.text();
+  assert.equal(r.status, 200, text);
+  return { versionId, envDigest: 'd1' };
+}
+
+const call = (project: string, slug: string, v: { versionId: string; envDigest: string }) =>
+  signed('GET', `/v1/invoke/${project}/${slug}`, null, { 'x-bf-version-id': v.versionId, 'x-bf-env-digest': v.envDigest, 'x-bf-wall-clock-ms': '10000' });
+
+const role = (r: string) => [...pods.values()].filter((p) => p.metadata.labels?.['basefyio.com/role'] === r);
+
+test('a build runs in its own pod, which is deleted afterwards; each project gets its own sandbox pod and token', { skip: !hasDeno }, async () => {
+  const HELLO = 'Deno.serve((req) => { console.log("hello log"); return new Response("hi from " + Deno.env.get("BASEFYIO_PROJECT_ID")); });';
+  const v1 = await deploy('proj-a', 'hello', HELLO);
+  assert.ok(calls.some((c) => c.startsWith('POST fn-b-')), 'a build pod was created');
+  assert.equal(role('build').length, 0, 'the build pod is gone after the build');
+  const r = await call('proj-a', 'hello', v1);
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), 'hi from proj-a');
+
+  const v2 = await deploy('proj-b', 'hello', HELLO);
+  assert.equal(await (await call('proj-b', 'hello', v2)).text(), 'hi from proj-b');
+  const sandboxes = role('sandbox');
+  assert.equal(sandboxes.length, 2);
+  const byProject = Object.fromEntries(sandboxes.map((p) => [p.metadata.annotations!['basefyio.com/project'], p]));
+  const tokenOf = (p: FakePod) => (p.spec as any).containers[0].env.find((e: any) => e.name === 'FN_RUNTIME_TOKEN').value;
+  assert.equal(tokenOf(byProject['proj-a']), projectRuntimeToken(MASTER, 'proj-a'));
+  assert.notEqual(tokenOf(byProject['proj-a']), tokenOf(byProject['proj-b']));
+
+  // Straight at project A's pod: B's token is refused, and A's token cannot reach B's functions there.
+  const podA = `http://127.0.0.1:${byProject['proj-a'].port}`;
+  const direct = (p: string, token: string) =>
+    fetch(`${podA}/v1/invoke/${p}/hello`, { headers: { 'x-bf-runtime-token': token, 'x-bf-version-id': v1.versionId, 'x-bf-env-digest': 'd1' } });
+  assert.equal((await direct('proj-a', projectRuntimeToken(MASTER, 'proj-b'))).status, 401);
+  assert.equal((await direct('proj-a', MASTER)).status, 401);
+  assert.equal((await direct('proj-b', projectRuntimeToken(MASTER, 'proj-a'))).status, 403);
+  // A sandbox pod does not build.
+  const nb = await fetch(`${podA}/v1/build`, { method: 'POST', headers: { 'x-bf-runtime-token': projectRuntimeToken(MASTER, 'proj-a') }, body: 'x' });
+  assert.equal(nb.status, 403);
+
+  // The pod's log batches reach the API bound to its project.
+  for (let i = 0; i < 60 && !ingested.some((b) => b.events.some((e) => e.message?.includes('hello log'))); i++) await new Promise((r) => setTimeout(r, 100));
+  const events = ingested.flatMap((b) => b.events);
+  assert.ok(events.length > 0, 'log batches arrived');
+  for (const e of events) assert.ok(e.project === 'proj-a' || e.project === 'proj-b');
+});
+
+test('unload deletes the project pod; the next call gets a fresh pod that asks for its bundle', { skip: !hasDeno }, async () => {
+  const v = await deploy('proj-c', 'hello', 'Deno.serve(() => new Response("c"));');
+  assert.equal(await (await call('proj-c', 'hello', v)).text(), 'c');
+  const before = role('sandbox').filter((p) => p.metadata.annotations!['basefyio.com/project'] === 'proj-c');
+  assert.equal(before.length, 1);
+  const r = await signed('DELETE', '/v1/fn/proj-c', Buffer.alloc(0));
+  assert.equal(r.status, 200);
+  assert.equal(role('sandbox').filter((p) => p.metadata.annotations!['basefyio.com/project'] === 'proj-c').length, 0);
+  const again = await call('proj-c', 'hello', v);
+  assert.notEqual(again.status, 200); // a fresh pod has nothing loaded: the API answers need_bundle by loading it
+  await again.body?.cancel();
+  assert.equal(role('sandbox').filter((p) => p.metadata.annotations!['basefyio.com/project'] === 'proj-c').length, 1);
+});
+
+test('the sweep removes idle sandboxes, pods of an older image and stale build pods', { skip: !hasDeno }, async () => {
+  const now = Date.now();
+  const nBefore = role('sandbox').length;
+  assert.ok(nBefore >= 1);
+  // Not idle yet: nothing goes.
+  assert.deepEqual(await driver.sweep(now), []);
+  // A stale build pod left by a dead router, and a pod of an old image.
+  pods.set('fn-b-stale', { metadata: { name: 'fn-b-stale', labels: { 'app.kubernetes.io/part-of': 'basefyio-functions', 'basefyio.com/role': 'build' }, creationTimestamp: new Date(now - 60 * 60_000).toISOString() }, status: { phase: 'Running' } });
+  pods.set('fn-p-old', {
+    metadata: { name: 'fn-p-old', labels: { 'app.kubernetes.io/part-of': 'basefyio-functions', 'basefyio.com/role': 'sandbox', 'basefyio.com/image-hash': 'old' }, annotations: { 'basefyio.com/project': 'proj-z', 'basefyio.com/last-used': new Date(now).toISOString() }, creationTimestamp: new Date(now).toISOString() },
+    status: { phase: 'Running' },
+  });
+  const gone = await driver.sweep(now);
+  assert.deepEqual(gone.sort(), ['fn-b-stale', 'fn-p-old']);
+  // Eleven minutes later every sandbox is idle.
+  const later = await driver.sweep(now + 11 * 60_000);
+  assert.equal(later.length, nBefore);
+  assert.equal(role('sandbox').length, 0);
+});
+
+test('at the pod quota the least recently used idle sandbox is evicted; a busy quota refuses', { skip: !hasDeno }, async () => {
+  const small = new KubernetesDriver({
+    apiUrl,
+    token: () => 'sa-token',
+    namespace: NS,
+    image: 'fn-runtime:test-1',
+    master: MASTER,
+    logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`,
+    runtimeClassName: null,
+    sweepIntervalMs: 0,
+    maxPods: 1,
+    evictIdleMs: 0,
+    podUrl: (p) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`,
+    log: () => undefined,
+  });
+  const a = await small.target('proj-q1');
+  small.touch('proj-q1');
+  assert.ok(a.base.startsWith('http://127.0.0.1:'));
+  await small.target('proj-q2');
+  small.touch('proj-q2');
+  const left = role('sandbox').map((p) => p.metadata.annotations!['basefyio.com/project']);
+  assert.deepEqual(left, ['proj-q2']);
+
+  const strict = new KubernetesDriver({
+    apiUrl,
+    token: () => 'sa-token',
+    namespace: NS,
+    image: 'fn-runtime:test-1',
+    master: MASTER,
+    logSinkUrl: 'http://x',
+    runtimeClassName: null,
+    sweepIntervalMs: 0,
+    maxPods: 1,
+    evictIdleMs: 60 * 60_000,
+    log: () => undefined,
+  });
+  await assert.rejects(strict.target('proj-q3'), /capacity/);
+  await small.close();
+  await strict.close();
+});
+
+test('the driver only speaks to its own namespace with the service-account token', async () => {
+  assert.ok(calls.length > 0 || !hasDeno);
+  const d = new KubernetesDriver({ apiUrl, token: () => 'sa-token', namespace: 'kube-system', image: 'i', master: MASTER, logSinkUrl: 'x', sweepIntervalMs: 0, log: () => undefined });
+  await assert.rejects(d.target('p'), /forbidden/);
+  await d.close();
+});

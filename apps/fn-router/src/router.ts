@@ -6,10 +6,10 @@
  * with its own wall-clock bound). Runtimes send log batches to /v1/ingest with their runtime token; the
  * router signs them and forwards them to the API's ingest route.
  *
- * Driver `static` (this file): a fixed list of runtime URLs (compose, self-hosting, CI). A project always
+ * Driver `static` (driver.ts): a fixed list of runtime URLs (compose, self-hosting, CI). A project always
  * maps to the same runtime (hash of its id), so its concurrency cap is enforced in one place. In this mode
  * several projects share a runtime process: a single-trust-domain mode, never the hosted platform's tenant
- * boundary. The Kubernetes driver (one sandbox pod per project) is Stage 7.
+ * boundary. Driver `kubernetes` (k8s-driver.ts): one gVisor sandbox pod per project, one pod per build.
  *
  * The router holds no platform secret: the HMAC key shared with the API and the runtime token.
  */
@@ -74,6 +74,7 @@ export function createRouter(opts: RouterOptions): http.Server {
     body: Buffer | http.IncomingMessage | null,
     token: string,
     wallClockMs: number | null,
+    project?: string,
   ) {
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers)) {
@@ -107,6 +108,7 @@ export function createRouter(opts: RouterOptions): http.Server {
     } catch {
       if (timer) clearTimeout(timer);
       if (timedOut) return relay(res, 504, 'function_timeout', 'The function did not answer in time.');
+      if (project) driver.unreachable?.(project);
       return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
     }
     const out: Record<string, string | string[]> = {};
@@ -201,7 +203,7 @@ export function createRouter(opts: RouterOptions): http.Server {
           return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
         }
         try {
-          return await forward(req, res, `${t.base}/v1/invoke/${m[1]}/${m[2]}${m[3] ?? ''}${url.search}`, req, t.token, Number.isFinite(wall) && wall > 0 ? wall : 150_000);
+          return await forward(req, res, `${t.base}/v1/invoke/${m[1]}/${m[2]}${m[3] ?? ''}${url.search}`, req, t.token, Number.isFinite(wall) && wall > 0 ? wall : 150_000, m[1]);
         } finally {
           driver.touch(m[1]);
         }
@@ -238,7 +240,11 @@ export function createRouter(opts: RouterOptions): http.Server {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
           return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
         }
-        return await forward(req, res, `${t.base}/v1/fn/${m[1]}/${m[2]}`, body, t.token, null);
+        try {
+          return await forward(req, res, `${t.base}/v1/fn/${m[1]}/${m[2]}`, body, t.token, null, m[1]);
+        } finally {
+          driver.touch(m[1]);
+        }
       }
       m = /^\/v1\/fn\/([^/]+)$/.exec(path);
       if (m && req.method === 'DELETE') {

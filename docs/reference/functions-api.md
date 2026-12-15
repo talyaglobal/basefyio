@@ -75,7 +75,7 @@ database password), because deployed code receives the project's service key and
 | `PUT .../functions/egress` | `functions:write` + `secrets:write` |
 | `GET .../function-secrets` | `secrets:read` |
 | `PUT`, `DELETE .../function-secrets` | `secrets:write` |
-| schedules (below) | `functions:read` to list; `functions:write` + `secrets:write` to create, change, delete |
+| schedules (below) | `functions:read` to list; `functions:write` + `secrets:write` to create and change; `functions:write` to delete |
 
 A token that lacks a scope gets 403 `API token is missing required scope(s): …`.
 
@@ -339,7 +339,11 @@ The body of create and change is `{ cron, payload?, enabled? }`.
 - Runs appear in the invocations list with `trigger: "cron"` and count toward the monthly quota
   and the limits above.
 
-Errors are 400 `INVALID_CRON`, 400 `SCHEDULE_INTERVAL_TOO_SHORT` and 400 `TOO_MANY_SCHEDULES`.
+- `payload` is at most **64 KiB** of JSON.
+- Deleting a function deletes its schedules.
+
+Errors are 400 `INVALID_CRON`, 400 `SCHEDULE_INTERVAL_TOO_SHORT`, 400 `TOO_MANY_SCHEDULES` and
+400 `PAYLOAD_TOO_LARGE`.
 
 ## Errors on the control plane
 
