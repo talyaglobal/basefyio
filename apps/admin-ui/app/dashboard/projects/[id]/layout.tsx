@@ -16,6 +16,7 @@ import { NAV_ACTIVE_MARKER } from '@/lib/nav-style';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ProjectProvider } from '@/contexts/project-context';
+import { setTabProjectName } from '@/lib/tab-title';
 import { useDashboard } from '@/app/dashboard/layout';
 import { ContentLoader } from '@/components/ui/content-loader';
 import { NotFoundView } from '@/components/not-found-view';
@@ -107,6 +108,10 @@ export default function ProjectLayout({
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [projectLoading, setProjectLoading] = useState(true);
+  useEffect(() => {
+    setTabProjectName(project?.name ?? null);
+    return () => setTabProjectName(null);
+  }, [project?.name]);
   // missing: 404/403 (gone or no access); error: anything else, worth a retry
   const [loadFailure, setLoadFailure] = useState<'missing' | 'error' | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);

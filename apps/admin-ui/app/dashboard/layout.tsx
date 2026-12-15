@@ -1,6 +1,7 @@
 'use client';
 
 import { sectionTitle } from '@/lib/section-title';
+import { useTabProjectName } from '@/lib/tab-title';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { ContentLoader } from '@/components/ui/content-loader';
@@ -174,10 +175,14 @@ export default function DashboardLayout({
     pathname.startsWith('/dashboard/projects/') &&
     pathname !== '/dashboard/projects';
 
+  const tabProjectName = useTabProjectName();
   useEffect(() => {
     const section = sectionTitle(pathname);
     if (!section) return;
-    const wanted = `${section} | basefyio`;
+    const inProject = pathname.startsWith('/dashboard/projects/') && pathname !== '/dashboard/projects';
+    const wanted = inProject && tabProjectName
+      ? `${section.replace(/ · Project$/, '').replace(/^Project overview$/, 'Overview')} · ${tabProjectName} | basefyio`
+      : `${section} | basefyio`;
     document.title = wanted;
     // Next re-applies the layout's static metadata title after a client navigation and would put
     // the same name on every tab; set ours again whenever the <title> element is changed.
@@ -188,7 +193,7 @@ export default function DashboardLayout({
     });
     observer.observe(el, { childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();
-  }, [pathname]);
+  }, [pathname, tabProjectName]);
 
   useEffect(() => {
     const forcePasswordChange = Cookies.get('basefyio_force_password_change') === '1';
