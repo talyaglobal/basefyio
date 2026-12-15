@@ -1,6 +1,7 @@
 # Admission guard for fn-sandboxes (N6). The router's service account may create pods there, so the API server
 # itself refuses any pod that is not a hardened function pod: gVisor, function nodes, no service-account token, no
-# DNS, no host namespaces, read-only root, emptyDir volumes only, the runtime image by digest. Built-in
+# DNS, no host namespaces, read-only root, emptyDir volumes only, the runtime image by digest; and on UPDATE (the
+# router may patch its pods' annotations) the image, labels and tolerations cannot change (L1). Built-in
 # ValidatingAdmissionPolicy (Kubernetes 1.30+); no admission webhook to run.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
@@ -12,7 +13,7 @@ spec:
     resourceRules:
       - apiGroups: [""]
         apiVersions: [v1]
-        operations: [CREATE]
+        operations: [CREATE, UPDATE]
         resources: [pods]
   validations:
     - expression: "has(object.spec.runtimeClassName) && object.spec.runtimeClassName == 'gvisor-fn'"
@@ -40,6 +41,12 @@ spec:
           has(c.securityContext.allowPrivilegeEscalation) && !c.securityContext.allowPrivilegeEscalation &&
           !(has(c.securityContext.privileged) && c.securityContext.privileged))
       message: the runtime image by digest, read-only root, no privilege escalation
+    - expression: >-
+        request.operation != 'UPDATE' || (
+          object.spec.containers.map(c, c.image) == oldObject.spec.containers.map(c, c.image) &&
+          (has(object.metadata.labels) ? object.metadata.labels : {}) == (has(oldObject.metadata.labels) ? oldObject.metadata.labels : {}) &&
+          (has(object.spec.tolerations) ? object.spec.tolerations : []) == (has(oldObject.spec.tolerations) ? oldObject.spec.tolerations : []))
+      message: a function pod's image, labels and tolerations never change after creation
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

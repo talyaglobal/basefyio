@@ -1,7 +1,9 @@
 // The functions manifests stay consistent with the driver (security re-review 2026-12-15, N2/N4/N6/N7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const dir = path.resolve(import.meta.dirname, '../../../deploy/k8s/functions');
@@ -54,4 +56,39 @@ test('N2: function pods get no DNS egress; N6: gVisor is required by admission; 
   assert.match(env('FN_K8S_IMAGE'), /@sha256:[0-9a-f]{64}$/);
   assert.match(read('kustomization.yaml'), /digest: sha256:[0-9a-f]{64}/);
   assert.ok(!/image: (?!basefyio-fn-router\b)\S+:(?!.*@sha256)/.test(read('router.yaml') + read('egress.yaml')), 'no image by tag');
+});
+
+const hasKubectl = spawnSync('kubectl', ['version', '--client'], { stdio: 'ignore' }).status === 0;
+
+test('L5/M2: render.sh fills the API server and cluster public addresses and fails closed on any placeholder', { skip: !hasKubectl }, () => {
+  const render = (d: string, env: Record<string, string>) => spawnSync('bash', [path.join(d, 'render.sh')], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' });
+  // Unset or malformed: refused, nothing printed.
+  for (const env of [{}, { FN_API_SERVER_CIDRS: '10.0.0.1/32' }, { FN_API_SERVER_CIDRS: 'x', FN_CLUSTER_PUBLIC_CIDRS: '5.9.10.0/24' }]) {
+    const r = render(dir, env);
+    assert.notEqual(r.status, 0);
+    assert.equal(r.stdout, '');
+  }
+  const env = { FN_API_SERVER_CIDRS: '10.0.0.2/32,10.0.0.3/32', FN_CLUSTER_PUBLIC_CIDRS: '5.9.10.0/24,2a01:4f8:1:2::/64' };
+  // The image digests are still zeros in the repository: refused.
+  assert.notEqual(render(dir, env).status, 0);
+  // With digests set, the output carries the addresses and no placeholder.
+  const copy = mkdtempSync(path.join(tmpdir(), 'fn-manifests-'));
+  cpSync(dir, copy, { recursive: true });
+  for (const f of ['kustomization.yaml', 'router.yaml']) {
+    writeFileSync(path.join(copy, f), readFileSync(path.join(copy, f), 'utf8').replace(/sha256:0{64}/g, `sha256:${'b'.repeat(64)}`));
+  }
+  const r = render(copy, env);
+  rmSync(copy, { recursive: true, force: true });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!/192\.0\.2\./.test(r.stdout));
+  assert.match(r.stdout, /cidr: 10\.0\.0\.2\/32/);
+  assert.match(r.stdout, /cidr: 10\.0\.0\.3\/32/);
+  assert.match(r.stdout, /- 5\.9\.10\.0\/24\n\s+- 2a01:4f8:1:2::\/64/);
+  assert.match(r.stdout, /FN_EGRESS_DENY_CIDRS\n\s+value: 5\.9\.10\.0\/24,2a01:4f8:1:2::\/64/);
+});
+
+test('L1: admission also guards updates of function pods', () => {
+  const adm = read('admission.yaml');
+  assert.match(adm, /operations: \[CREATE, UPDATE\]/);
+  assert.match(adm, /oldObject\.spec\.containers\.map\(c, c\.image\)/);
 });

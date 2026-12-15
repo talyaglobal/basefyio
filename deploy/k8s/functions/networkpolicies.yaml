@@ -67,9 +67,10 @@ spec:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: basefyio-app } }
           podSelector: { matchLabels: { app: api } }
       ports: [{ port: 4000, protocol: TCP }]
-    # The Kubernetes API server (k3s: the server nodes on 6443). Replace with the cluster's server addresses.
+    # The Kubernetes API server only (L5): render.sh replaces this placeholder (TEST-NET, routes nowhere, so an
+    # unrendered apply fails closed) with FN_API_SERVER_CIDRS, one ipBlock per address.
     - to:
-        - ipBlock: { cidr: 10.0.0.0/8 }
+        - ipBlock: { cidr: 192.0.2.1/32 } # @API_SERVER_CIDRS@
       ports: [{ port: 6443, protocol: TCP }, { port: 443, protocol: TCP }]
     - to:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
@@ -93,7 +94,9 @@ spec:
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
-            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8, 0.0.0.0/8]
+            # The cluster's own public node and load-balancer addresses too (M2): render.sh puts FN_CLUSTER_PUBLIC_CIDRS
+            # in place of the placeholder (TEST-NET 192.0.2.2/32).
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8, 0.0.0.0/8, 192.0.2.2/32]
       ports: [{ port: 80, protocol: TCP }, { port: 443, protocol: TCP }]
     - to:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }

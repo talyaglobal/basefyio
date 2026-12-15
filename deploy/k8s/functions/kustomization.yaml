@@ -13,7 +13,10 @@
 #    kubectl -n fn-system create secret generic fn-keys --from-literal=router-key=... (etc.)
 # 4. The api pods' label (networkpolicies.yaml, `app: api`) and the API server address (router-egress patch)
 #    checked against the cluster.
-# 5. kubectl diff -k deploy/k8s/functions shows only these objects.
+# 5. Render, never apply this directory as it is: deploy/k8s/functions/render.sh fills the API server and cluster
+#    public addresses (FN_API_SERVER_CIDRS, FN_CLUSTER_PUBLIC_CIDRS) and refuses while any placeholder is left:
+#      FN_API_SERVER_CIDRS=... FN_CLUSTER_PUBLIC_CIDRS=... deploy/k8s/functions/render.sh > /tmp/fn.yaml
+#      kubectl diff -f /tmp/fn.yaml   # only these objects
 #
 # Then on the api: EDGE_FUNCTIONS_ENABLED=true, EDGE_RUNTIME_URL=http://fn-router.fn-system.svc:8080,
 # EDGE_EGRESS_PROXY_URL=http://fn-egress.fn-system.svc:3128, and the per-project switch for pilot projects.

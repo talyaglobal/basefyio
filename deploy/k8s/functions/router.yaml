@@ -41,6 +41,8 @@ spec:
             # FN_K8S_MAX_BUILDS build pods fit sandboxes.yaml (checked by apps/fn-router/test/manifests.test.ts).
             - { name: FN_K8S_MAX_PODS, value: "30" }
             - { name: FN_K8S_MAX_BUILDS, value: "10" }
+            # A team holds at most this many sandboxes; past it its own idle ones make room (N4).
+            - { name: FN_K8S_MAX_PODS_PER_TEAM, value: "5" }
             - { name: FN_K8S_IDLE_MS, value: "600000" }
             - { name: FN_K8S_EVICT_IDLE_MS, value: "60000" }
             - { name: FN_K8S_SANDBOX_CPU, value: "1" }

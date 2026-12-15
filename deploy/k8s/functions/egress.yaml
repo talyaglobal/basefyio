@@ -28,6 +28,9 @@ spec:
           env:
             - { name: FN_ROLE, value: egress }
             - { name: FN_EGRESS_KEY, valueFrom: { secretKeyRef: { name: fn-keys, key: egress-key } } }
+            # The cluster's own public node and load-balancer addresses (M2), filled by render.sh; the proxy also
+            # always refuses private, loopback, link-local and CGNAT ranges.
+            - { name: FN_EGRESS_DENY_CIDRS, value: "192.0.2.2/32" }
           resources:
             requests: { cpu: 50m, memory: 64Mi }
             limits: { cpu: "1", memory: 256Mi }
