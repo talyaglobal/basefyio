@@ -17,6 +17,8 @@ import { FunctionUsageService } from './function-usage.service';
 import { FunctionInvocationsService, InvocationStatus } from './function-invocations.service';
 import { egressAllowList } from './function-egress';
 import { readCapped, readJsonCapped, RELAY_BODY_MAX } from './router-function-runtime';
+import { MetricsService } from '../health/metrics.service';
+import { recordColdStart, recordFunctionCall, recordRelayError } from './functions-metrics';
 
 /** Machine codes of relay errors (client contract v1). */
 export type RelayCode =
@@ -140,6 +142,7 @@ export class FunctionsGatewayService {
     @Optional() private readonly usage?: FunctionUsageService,
     @Optional() private readonly invocations?: FunctionInvocationsService,
     @Optional() private readonly customDomains?: CustomDomainsService,
+    @Optional() private readonly metrics?: MetricsService,
   ) {
     this.maxInflight = Math.max(1, this.config.get<number>('edgeFunctions.gatewayMaxInflight') ?? 200);
     this.gate = new ConcurrencyGate({ maxInflight: this.maxInflight, maxWaiting: 100, maxWaitMs: 2000 });
@@ -191,6 +194,7 @@ export class FunctionsGatewayService {
     } catch (err) {
       if (err instanceof NotFoundException) throw err;
       const relay = this.toRelay(err);
+      recordRelayError(this.metrics, relay.status, String(relay.code));
       if (!res.headersSent) this.sendRelay(res, relay);
       else res.destroy?.();
       if (ctx) this.finish(ctx, invocationId, started, relay.status, this.statusOf(relay), relay.message);
@@ -261,6 +265,7 @@ export class FunctionsGatewayService {
     trigger: 'http' | 'cron' = 'http',
   ) {
     const durationMs = Date.now() - started;
+    recordFunctionCall(this.metrics, trigger, status, durationMs);
     void this.usage?.recordCompute(ctx.projectId, durationMs).catch(() => undefined);
     void this.invocations
       ?.record({ id, projectId: ctx.projectId, functionId: ctx.functionId, slug: ctx.slug, versionId: ctx.versionId, status, httpStatus, durationMs, trigger, startedAt: new Date(started), error })
@@ -504,6 +509,7 @@ export class FunctionsGatewayService {
       release = await this.enter(projectId, limits);
     } catch (err) {
       const r = this.toRelay(err);
+      recordRelayError(this.metrics, r.status, String(r.code));
       this.finish(ctx, invocationId, started, r.status, 'rejected', r.message, 'cron');
       return { status: 'rejected', httpStatus: r.status, error: r.message };
     }
@@ -545,10 +551,12 @@ export class FunctionsGatewayService {
         `${projectId}/${fn.slug}`,
       );
       const relayed = up.headers.get('x-bf-relay-error') === 'true';
+      if (up.headers.get('x-bf-cold-start') === '1') recordColdStart(this.metrics, 'cron');
       let code: string | undefined;
       if (relayed) {
         const c = ((await readJsonCapped(up)) as { code?: unknown } | null)?.code;
         code = typeof c === 'string' ? c.slice(0, 64) : undefined;
+        recordRelayError(this.metrics, up.status, code ?? 'other');
       }
       else await up.body?.cancel().catch(() => undefined);
       const status: InvocationStatus = code === 'function_timeout' ? 'timeout' : code === 'function_crashed' ? 'crashed' : up.status >= 400 ? 'error' : 'ok';
@@ -557,6 +565,7 @@ export class FunctionsGatewayService {
       return { status, httpStatus: up.status, ...(error ? { error } : {}) };
     } catch (err) {
       const relay = err instanceof RelayError ? err : abort.signal.aborted ? new RelayError(504, 'function_timeout', 'The function did not answer within its wall-clock limit.') : this.toRelay(err);
+      recordRelayError(this.metrics, relay.status, String(relay.code));
       this.finish(ctx, invocationId, started, relay.status, this.statusOf(relay), relay.message, 'cron');
       return { status: this.statusOf(relay), httpStatus: relay.status, error: relay.message };
     } finally {
@@ -577,6 +586,7 @@ export class FunctionsGatewayService {
 
   private async writeResponse(res: any, up: Response, sharedOrigin: boolean, maxBodyBytes = Number.POSITIVE_INFINITY): Promise<void> {
     const relayed = up.headers.get('x-bf-relay-error') === 'true';
+    if (up.headers.get('x-bf-cold-start') === '1') recordColdStart(this.metrics, 'http');
     // The plan's response cap (LOW-4): a declared size past it is refused before anything is sent.
     const declared = Number(up.headers.get('content-length'));
     if (!relayed && Number.isFinite(declared) && declared > maxBodyBytes) {
@@ -606,6 +616,7 @@ export class FunctionsGatewayService {
       } catch {
         /* keep */
       }
+      recordRelayError(this.metrics, up.status, code);
       res.setHeader('sb-error-code', String(code).toUpperCase());
       res.setHeader('content-type', 'application/json');
       res.setHeader('x-content-type-options', 'nosniff');

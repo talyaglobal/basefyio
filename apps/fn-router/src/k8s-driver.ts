@@ -101,6 +101,11 @@ export interface K8sDriverOptions {
   reachableTimeoutMs?: number;
   /** Build pods older than this are reaped (a router that died mid-build). */
   buildMaxAgeMs?: number;
+  /**
+   * A sandbox older than this is recycled once nobody uses it (idle for evictIdleMs), so no pod lives for ever
+   * under a steady trickle of calls. Default 24 h; 0 = never.
+   */
+  sandboxMaxAgeMs?: number;
   sweepIntervalMs?: number;
   /** The longest call a pod may be in the middle of (wall clock plus slack); pods are not reaped before it ends. */
   maxCallMs?: number;
@@ -277,6 +282,7 @@ export class KubernetesDriver implements RuntimeDriver {
   private readonly inflight = new Map<string, number>();
   private readonly timer: NodeJS.Timeout | null;
   private readonly log: (line: Record<string, unknown>) => void;
+  private counts: { sandbox: number; build: number } | null = null;
 
   constructor(o: K8sDriverOptions) {
     if (!o.master || o.master.length < 16) throw new Error('FN_RUNTIME_TOKEN (at least 16 characters) is required');
@@ -387,12 +393,33 @@ export class KubernetesDriver implements RuntimeDriver {
     }
   }
 
-  /** Deleting the pod unloads every function of the project at once. */
+  /**
+   * Deleting the pod unloads every function of the project at once. Its build pods go too: an unload is the
+   * project's delete (or the orphan sweep of the API), and nothing of a deleted project may keep running.
+   */
   async unload(project: string): Promise<Target | null> {
     this.cache.delete(project);
-    const pods = await this.projectPods(project, 'sandbox');
+    const pods = [...(await this.projectPods(project, 'sandbox')), ...(await this.projectPods(project, 'build'))];
     await Promise.all(pods.map((p) => this.deletePod(p.metadata.name)));
+    if (pods.length) this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'unloaded', pods: pods.length });
     return null;
+  }
+
+  /** Projects with a live sandbox or build pod (the API's orphan sweep compares them with its database). */
+  async projects(): Promise<string[]> {
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('app.kubernetes.io/part-of=basefyio-functions')}`)) as { items: Pod[] };
+    const out = new Set<string>();
+    for (const p of list.items ?? []) {
+      if (p.metadata.deletionTimestamp) continue;
+      const project = p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '';
+      if (project) out.add(project);
+    }
+    return [...out].sort();
+  }
+
+  /** Pod counts by role as of the last sweep (one cluster-wide value; every replica reports the same). */
+  stats(): { sandbox: number; build: number } | null {
+    return this.counts;
   }
 
   async close(): Promise<void> {
@@ -403,10 +430,13 @@ export class KubernetesDriver implements RuntimeDriver {
   async sweep(now = Date.now()): Promise<string[]> {
     const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('app.kubernetes.io/part-of=basefyio-functions')}`)) as { items: Pod[] };
     const idle = this.o.idleMs ?? 10 * 60_000;
+    const maxAge = this.o.sandboxMaxAgeMs ?? 24 * 3_600_000;
     const gone: string[] = [];
+    const counts = { sandbox: 0, build: 0 };
     for (const p of list.items ?? []) {
       if (p.metadata.deletionTimestamp) continue;
       const role = p.metadata.labels?.['basefyio.com/role'];
+      if (role === 'sandbox' || role === 'build') counts[role] += 1;
       const project = p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '';
       const created = Date.parse(p.metadata.creationTimestamp ?? '') || now;
       let reap = finished(p);
@@ -418,12 +448,16 @@ export class KubernetesDriver implements RuntimeDriver {
         // A pod of another image (a rollout, or a router of the other version still serving): only once nobody uses
         // it, so two router versions never reap each other's pods under a call (N8).
         reap ||= !busy && p.metadata.labels?.['basefyio.com/image-hash'] !== this.imageHash && quiet > (this.o.evictIdleMs ?? 60_000);
+        // Past its maximum age: recycled at the next quiet moment (the next call starts a fresh pod).
+        reap ||= maxAge > 0 && !busy && now - created > maxAge && quiet > (this.o.evictIdleMs ?? 60_000);
       }
       if (!reap) continue;
       if (role === 'sandbox' && this.cache.get(project)?.name === p.metadata.name) this.cache.delete(project);
       await this.deletePod(p.metadata.name).catch((e) => this.warn('delete', e));
       gone.push(p.metadata.name);
+      if (role === 'sandbox' || role === 'build') counts[role] -= 1;
     }
+    this.counts = counts;
     if (gone.length) this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'reaped', pods: gone.length });
     return gone;
   }

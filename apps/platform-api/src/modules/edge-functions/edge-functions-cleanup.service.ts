@@ -1,8 +1,9 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { FUNCTIONS_BUCKET } from './edge-functions.constants';
 import { FunctionInvocationsService } from './function-invocations.service';
+import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
 
 export interface FunctionsCleanupResult {
   secrets: number;
@@ -29,6 +30,10 @@ export interface FunctionsCleanupResult {
  *   again and finishes.
  * - Only secrets (no function ever deployed, so no artefact can exist): the rows go, storage is
  *   not called.
+ *
+ * With function rows the project's sandbox is unloaded at the router first (R4b), best effort: a router
+ * that cannot be reached does not hold up the delete, the orphan sweep (functions-orphan-sweep.service.ts)
+ * finds the pods of projects that no longer exist, and the router reaps idle sandboxes on its own.
  */
 @Injectable()
 export class EdgeFunctionsCleanupService {
@@ -38,6 +43,7 @@ export class EdgeFunctionsCleanupService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     @Optional() private readonly invocations?: FunctionInvocationsService,
+    @Optional() @Inject(FUNCTION_RUNTIME) private readonly runtime?: FunctionRuntime,
   ) {}
 
   async removeProjectData(projectId: string): Promise<FunctionsCleanupResult> {
@@ -50,6 +56,12 @@ export class EdgeFunctionsCleanupService {
     ]);
     if (!functionRows && !versionRows && !secretRows) {
       return { secrets: 0, versions: 0, functions: 0, objects: 0 };
+    }
+
+    if (functionRows && this.runtime?.unload) {
+      await this.runtime
+        .unload(projectId)
+        .catch((err) => this.logger.warn(`Function sandbox of project ${projectId} not unloaded (the orphan sweep retries): ${err?.message ?? err}`));
     }
 
     // Artefacts before rows: a failure here leaves the rows that make the next attempt look again.

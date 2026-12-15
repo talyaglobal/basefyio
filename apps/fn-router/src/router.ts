@@ -19,6 +19,7 @@ import { Readable } from 'node:stream';
 import { projectRuntimeToken, relayProof, relayProofValid, sha256Hex, signRequest, UNSIGNED_PAYLOAD, verifyRequest } from './fn-wire.ts';
 import { type RuntimeDriver, StaticDriver } from './driver.ts';
 import { CapacityError } from './k8s-driver.ts';
+import { RouterMetrics } from './metrics.ts';
 
 export { runtimeFor } from './driver.ts';
 
@@ -34,6 +35,10 @@ export interface RouterOptions {
   wallClockSlackMs?: number;
   maxControlBodyBytes?: number;
   log?: (line: Record<string, unknown>) => void;
+  /** Prometheus series (GET /metrics). A fresh set when not given. */
+  metrics?: RouterMetrics;
+  /** GET /metrics needs `Authorization: Bearer <token>` (at least 16 characters); unset, the route answers 404. */
+  metricsToken?: string;
 }
 
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
@@ -43,8 +48,12 @@ const HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-e
 const PASS_CONTROL = new Set(['x-bf-cold-start', 'x-bf-invocation-id']);
 /** Per response: the router key and the request's signature header, to prove the router's relay answers. */
 const proofOf = new WeakMap<http.ServerResponse, { key: string; bind: string }>();
+/** Per response: the metrics it is counted in, and whether the runtime loaded the function for it. */
+const metricsOf = new WeakMap<http.ServerResponse, RouterMetrics>();
+const coldOf = new WeakSet<http.ServerResponse>();
 
-function relay(res: http.ServerResponse, status: number, code: string, message: string) {
+function relay(res: http.ServerResponse, status: number, code: string, message: string, capacity = false) {
+  metricsOf.get(res)?.relay(status, code, capacity);
   if (res.headersSent) {
     res.destroy();
     return;
@@ -78,6 +87,7 @@ export function createRouter(opts: RouterOptions): http.Server {
   const slack = opts.wallClockSlackMs ?? 2000;
   const maxControl = opts.maxControlBodyBytes ?? 40 * 1024 * 1024;
   const log = opts.log ?? ((line) => process.stdout.write(JSON.stringify(line) + '\n'));
+  const metrics = opts.metrics ?? new RouterMetrics();
 
   async function forward(
     req: http.IncomingMessage,
@@ -133,6 +143,7 @@ export function createRouter(opts: RouterOptions): http.Server {
     });
     // A relay answer only if the runtime proves it with its token (function code holds none); passed on with
     // the router's own proof for this request (HIGH-1).
+    if (up.headers.get('x-bf-cold-start') === '1') coldOf.add(res);
     if (up.headers.get('x-bf-relay-error') === 'true' && relayProofValid(token, up.status, headers['x-bf-invocation-id'] ?? '', up.headers.get('x-bf-relay-proof'))) {
       out['x-bf-relay-error'] = 'true';
       const p = proofOf.get(res);
@@ -209,9 +220,23 @@ export function createRouter(opts: RouterOptions): http.Server {
     const path = url.pathname;
     const sig = req.headers['x-bf-signature'];
     if (typeof sig === 'string') proofOf.set(res, { key: opts.key, bind: sig });
+    metricsOf.set(res, metrics);
     try {
       if (path === '/healthz') {
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, driver: driver.kind }));
+        return;
+      }
+      if (path === '/metrics' && req.method === 'GET') {
+        // Like the API's /metrics: closed unless a token is configured. Sandbox pods reach this port (log ingest).
+        if (!opts.metricsToken || opts.metricsToken.length < 16) {
+          res.writeHead(404).end();
+          return;
+        }
+        if (!sameToken(String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, ''), opts.metricsToken)) {
+          res.writeHead(401).end();
+          return;
+        }
+        res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4; charset=utf-8' }).end(metrics.render(driver.stats?.() ?? null));
         return;
       }
       if (path === '/v1/ingest' && req.method === 'POST') return await ingest(req, res);
@@ -226,13 +251,15 @@ export function createRouter(opts: RouterOptions): http.Server {
       if (m) {
         if (!SAFE_ID.test(m[1]) || !SAFE_ID.test(m[2])) return relay(res, 400, 'bad_request', 'Invalid project or function.');
         const wall = Number(req.headers['x-bf-wall-clock-ms']);
+        const started = Date.now();
+        res.once('close', () => metrics.call(res.statusCode || 499, Date.now() - started, coldOf.has(res)));
         let t;
         try {
           t = await driver.target(m[1], ownerOf(req), accountOf(req));
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
-          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's functions use all of its sandboxes; try again shortly.");
-          return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
+          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's functions use all of its sandboxes; try again shortly.", true);
+          return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.', err instanceof CapacityError);
         }
         try {
           return await forward(req, res, `${t.base}/v1/invoke/${m[1]}/${m[2]}${m[3] ?? ''}${url.search}`, req, t.token, Number.isFinite(wall) && wall > 0 ? wall : 150_000, m[1]);
@@ -254,8 +281,8 @@ export function createRouter(opts: RouterOptions): http.Server {
           t = await driver.buildTarget(project, ownerOf(req), accountOf(req));
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project, message: (err as Error)?.message });
-          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's builds use all of its build slots; try again shortly.");
-          return relay(res, 503, 'runtime_unavailable', 'No build runtime is available.');
+          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's builds use all of its build slots; try again shortly.", true);
+          return relay(res, 503, 'runtime_unavailable', 'No build runtime is available.', err instanceof CapacityError);
         }
         try {
           return await forward(req, res, `${t.base}/v1/build`, body, t.token, null, undefined, maxControl);
@@ -280,14 +307,20 @@ export function createRouter(opts: RouterOptions): http.Server {
           }
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
-          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's functions use all of its sandboxes; try again shortly.");
-          return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
+          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's functions use all of its sandboxes; try again shortly.", true);
+          return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.', err instanceof CapacityError);
         }
         try {
           return await forward(req, res, `${t.base}/v1/fn/${m[1]}/${m[2]}`, body, t.token, null, m[1], 64 * 1024);
         } finally {
           driver.touch(m[1]);
         }
+      }
+      if (path === '/v1/projects' && req.method === 'GET') {
+        // The API's orphan sweep: which projects hold pods right now. The static driver has none of its own.
+        const projects = driver.projects ? await driver.projects() : [];
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ projects }));
+        return;
       }
       m = /^\/v1\/fn\/([^/]+)$/.exec(path);
       if (m && req.method === 'DELETE') {

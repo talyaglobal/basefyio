@@ -69,13 +69,20 @@ test('L5/M2: render.sh fills the API server and cluster public addresses and fai
     assert.equal(r.stdout, '');
   }
   const env = { FN_API_SERVER_CIDRS: '10.0.0.2/32,10.0.0.3/32', FN_CLUSTER_PUBLIC_CIDRS: '5.9.10.0/24,2a01:4f8:1:2::/64' };
-  // The image digests are still zeros in the repository: refused.
-  assert.notEqual(render(dir, env).status, 0);
+  // Placeholder (zeros) digests are refused. The repository now pins real digests (pilot install), so the
+  // placeholder is put back in a copy.
+  const zeros = mkdtempSync(path.join(tmpdir(), 'fn-manifests-zeros-'));
+  cpSync(dir, zeros, { recursive: true });
+  for (const f of ['kustomization.yaml', 'router.yaml']) {
+    writeFileSync(path.join(zeros, f), readFileSync(path.join(zeros, f), 'utf8').replace(/sha256:[0-9a-f]{64}/g, `sha256:${'0'.repeat(64)}`));
+  }
+  assert.notEqual(render(zeros, env).status, 0);
+  rmSync(zeros, { recursive: true, force: true });
   // With digests set, the output carries the addresses and no placeholder.
   const copy = mkdtempSync(path.join(tmpdir(), 'fn-manifests-'));
   cpSync(dir, copy, { recursive: true });
   for (const f of ['kustomization.yaml', 'router.yaml']) {
-    writeFileSync(path.join(copy, f), readFileSync(path.join(copy, f), 'utf8').replace(/sha256:0{64}/g, `sha256:${'b'.repeat(64)}`));
+    writeFileSync(path.join(copy, f), readFileSync(path.join(copy, f), 'utf8').replace(/sha256:[0-9a-f]{64}/g, `sha256:${'b'.repeat(64)}`));
   }
   const r = render(copy, env);
   // A test install beside the real one (Stage 8): other namespaces, no RuntimeClass, no ingest.

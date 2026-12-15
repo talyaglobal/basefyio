@@ -28,6 +28,10 @@ export interface RuntimeDriver {
   verify?(project: string, target: Target): Promise<boolean>;
   /** The target of the project did not answer; the driver checks it again on the next call. */
   unreachable?(project: string): void;
+  /** Projects with a live sandbox or build (kubernetes driver only; the API's orphan sweep reads it). */
+  projects?(): Promise<string[]>;
+  /** Pod counts by role as of the last sweep, for the metrics (kubernetes driver only). */
+  stats?(): { sandbox: number; build: number } | null;
   close(): Promise<void>;
 }
 

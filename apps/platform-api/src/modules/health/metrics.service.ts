@@ -131,6 +131,45 @@ export class MetricsService implements OnModuleDestroy {
     gauge.samples.set(labels, value);
   }
 
+  /**
+   * A named counter series with its own labels (e.g. `basefyio_functions_calls_total{trigger="http"}`).
+   * Like {@link setGauge} the label string is emitted verbatim and the caller owns its cardinality: a
+   * small fixed set of values, never a tenant id.
+   */
+  addCounter(name: string, help: string, labels: string, by = 1): void {
+    let counter = this.labelledCounters.get(name);
+    if (!counter) {
+      counter = { help, samples: new Map() };
+      this.labelledCounters.set(name, counter);
+    }
+    counter.samples.set(labels, (counter.samples.get(labels) ?? 0) + by);
+  }
+
+  /** One observation (in seconds) of a named histogram with its own labels; same cardinality rule as addCounter. */
+  observeHistogram(name: string, help: string, labels: string, seconds: number, buckets = MetricsService.LATENCY_BUCKETS): void {
+    let hist = this.namedHistograms.get(name);
+    if (!hist) {
+      hist = { help, buckets, series: new Map() };
+      this.namedHistograms.set(name, hist);
+    }
+    let s = hist.series.get(labels);
+    if (!s) {
+      s = { counts: new Array(hist.buckets.length).fill(0), sum: 0, count: 0 };
+      hist.series.set(labels, s);
+    }
+    hist.buckets.forEach((le, i) => {
+      if (seconds <= le) s!.counts[i] += 1;
+    });
+    s.sum += seconds;
+    s.count += 1;
+  }
+
+  private readonly labelledCounters = new Map<string, { help: string; samples: Map<string, number> }>();
+  private readonly namedHistograms = new Map<
+    string,
+    { help: string; buckets: number[]; series: Map<string, { counts: number[]; sum: number; count: number }> }
+  >();
+
   render(): string {
     const out: string[] = [];
     const mem = process.memoryUsage();
@@ -160,6 +199,23 @@ export class MetricsService implements OnModuleDestroy {
 
     for (const [name, gauge] of this.gauges) {
       add(name, 'gauge', gauge.help, [...gauge.samples]);
+    }
+
+    for (const [name, counter] of this.labelledCounters) {
+      add(name, 'counter', counter.help, [...counter.samples]);
+    }
+
+    for (const [name, hist] of this.namedHistograms) {
+      if (!hist.series.size) continue;
+      out.push(`# HELP ${name} ${hist.help}`);
+      out.push(`# TYPE ${name} histogram`);
+      for (const [labels, s] of hist.series) {
+        const pre = labels ? `${labels},` : '';
+        hist.buckets.forEach((le, i) => out.push(`${name}_bucket{${pre}le="${le}"} ${s.counts[i]}`));
+        out.push(`${name}_bucket{${pre}le="+Inf"} ${s.count}`);
+        out.push(labels ? `${name}_sum{${labels}} ${s.sum.toFixed(6)}` : `${name}_sum ${s.sum.toFixed(6)}`);
+        out.push(labels ? `${name}_count{${labels}} ${s.count}` : `${name}_count ${s.count}`);
+      }
     }
 
     if (this.histograms.size > 0) {

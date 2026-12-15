@@ -223,6 +223,18 @@ cannot open database connections to outside hosts, other ports, or `node:http2` 
 | `EDGE_EGRESS_PROXY_URL` | empty | no / no | URL of the egress proxy as the runtime reaches it, e.g. `http://fn-egress:3128`. |
 | `EDGE_FUNCTIONS_REGION` | `eu-central` | no / no | Value of `BASEFYIO_REGION` inside functions. |
 | `EDGE_GATEWAY_MAX_INFLIGHT` | `200` | no / no | Function calls one API process relays at once; beyond it calls wait briefly, then answer 429 `rate_limited`. |
+| `FUNCTIONS_PROBE_PROJECT_ID` | unset | no / no | Project of the Functions canary. With the next two set and all four switches open for that project, the scheduler leader calls the canary every 5 minutes through the public path and raises the critical console alert `functions_probe_failed` after two failing runs in a row (cleared by the next passing run). Any of the three unset: the probe does nothing. |
+| `FUNCTIONS_PROBE_FUNCTION` | unset | no / no | Name of the canary function (any function that answers 2xx to a small JSON `POST`). |
+| `FUNCTIONS_PROBE_KEY` | unset | no / no | A key of the canary project (the anon key is enough for a `key` function). Sent only as the `apikey` header of the call; never logged. |
+| `FUNCTIONS_PROBE_URL` | `PUBLIC_API_URL` | no / no | Origin the canary is called on; its path is ignored. |
+
+Router settings (`apps/fn-router`, Kubernetes driver) added with the pilot: `FN_K8S_SANDBOX_MAX_AGE_MS` (default
+86400000, 24 h; `0` = never) recycles a sandbox pod older than that once it has been quiet for `FN_K8S_EVICT_IDLE_MS`;
+`FN_METRICS_TOKEN` (at least 16 characters) opens the router's `GET /metrics` to that bearer token; unset, the route answers 404.
+The API exposes `basefyio_functions_*` series and the router `basefyio_fn_router_*` series; see
+docs/ops/functions-operations.md. An hourly orphan sweep on the scheduler leader removes Functions data of projects
+that no longer exist and unloads sandboxes of missing, deleted or switched-off projects; it runs only while
+`EDGE_FUNCTIONS_ENABLED` is on.
 
 Limits per plan (wall clock, CPU time, memory, concurrency, functions, calls per month, request body) have code
 defaults per plan name and can be overridden per plan with `features.edge_functions_limits`, never above the

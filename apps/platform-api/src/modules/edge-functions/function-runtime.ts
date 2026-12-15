@@ -77,6 +77,10 @@ export interface FunctionRuntime {
   load?(request: FunctionLoadRequest): Promise<{ ok: boolean; status: number; code?: string; message?: string }>;
   /** Relay one call; the response streams. Throws only when the runtime cannot be reached. */
   invoke?(request: FunctionInvokeRequest): Promise<Response>;
+  /** Stop everything the runtime runs for the project (its sandbox). Throws when the runtime cannot be reached. */
+  unload?(projectId: string): Promise<void>;
+  /** The projects the runtime holds sandboxes or builds for right now (the orphan sweep compares them with the database). */
+  listProjects?(): Promise<string[]>;
 }
 
 export const RUNTIME_NOT_AVAILABLE_LOG = 'The functions runtime is not available on this server. The upload was stored; no build ran.';

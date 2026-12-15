@@ -218,6 +218,38 @@ export class RouterFunctionRuntime implements FunctionRuntime {
     return { ok: false, status: res.status, code: typeof j?.code === 'string' ? j.code : undefined, message: typeof j?.message === 'string' ? j.message : undefined };
   }
 
+  /** DELETE /v1/fn/<project>: the router deletes the project's sandbox (and build) pods. */
+  async unload(projectId: string): Promise<void> {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(projectId)) throw new Error('invalid project id');
+    const path = `/v1/fn/${projectId}`;
+    const empty = Buffer.alloc(0);
+    const res = await this.fetchImpl(`${this.opts.url}${path}`, {
+      method: 'DELETE',
+      headers: this.signed('DELETE', path, empty),
+      signal: AbortSignal.timeout(30_000),
+    });
+    await res.body?.cancel().catch(() => undefined);
+    if (!res.ok) throw new Error(`the function router answered ${res.status} to the unload`);
+  }
+
+  /** GET /v1/projects: project ids with sandbox or build pods, as the router sees them. */
+  async listProjects(): Promise<string[]> {
+    const path = '/v1/projects';
+    const empty = Buffer.alloc(0);
+    const res = await this.fetchImpl(`${this.opts.url}${path}`, {
+      method: 'GET',
+      headers: this.signed('GET', path, empty),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new Error(`the function router answered ${res.status} to the project list`);
+    }
+    const j = await readJsonCapped(res, 1024 * 1024);
+    const list = Array.isArray(j?.projects) ? j.projects : [];
+    return list.filter((p: unknown): p is string => typeof p === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(p));
+  }
+
   async invoke(r: FunctionInvokeRequest): Promise<Response> {
     const path = `/v1/invoke/${r.projectId}/${r.slug}${r.subpath}${r.search}`;
     try {

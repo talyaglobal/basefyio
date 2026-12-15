@@ -22,6 +22,9 @@ import { RouterFunctionRuntime } from './router-function-runtime';
 import { DeployGuard } from './deploy-guard';
 import { FunctionSchedulesController } from './function-schedules.controller';
 import { FunctionSchedulesService } from './function-schedules.service';
+import { FunctionsProbeService } from './functions-probe.service';
+import { FunctionsOrphanSweepService } from './functions-orphan-sweep.service';
+import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 
 /** The `router` driver when EDGE_RUNTIME_URL and EDGE_ROUTER_KEY are set; otherwise nothing runs. */
 export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
@@ -57,6 +60,10 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
     FunctionLimitsService,
     FunctionSchedulesService,
     DeployGuard,
+    FunctionsProbeService,
+    FunctionsOrphanSweepService,
+    // Provided here, not imported (as BillingModule does): PlatformAlertsModule imports AuthModule.
+    PlatformAlertsService,
     { provide: FUNCTION_RUNTIME, useFactory: functionRuntimeFactory, inject: [ConfigService] },
   ],
   // The cleanup is what the project teardown calls; it never touches the tables itself.

@@ -5,8 +5,10 @@ import {
   ForbiddenException,
   ConflictException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
 import { EmailService } from '../email/email.service';
 import { QuotaService } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
@@ -50,6 +52,7 @@ export class TeamsService {
     private readonly billing: BillingService,
     private readonly realtime: RealtimeEventsService,
     private readonly mfa: PlatformMfaService,
+    @Optional() private readonly edgeFunctionsCleanup?: EdgeFunctionsCleanupService,
   ) {}
 
   private async teamUserIds(teamId: string): Promise<string[]> {
@@ -744,6 +747,18 @@ export class TeamsService {
 
     if (activeProjectCount > 0) {
       throw new ForbiddenException('Move or delete active projects first to remove this team');
+    }
+
+    // The purge below skips the project teardown, and the Functions tables have no foreign key to the project (R4b):
+    // remove their rows, artefacts and sandboxes first. Best effort: whatever fails here is found by the Functions
+    // orphan sweep once the project rows are gone, so a storage or router outage never blocks the team delete.
+    if (this.edgeFunctionsCleanup) {
+      const trashed = await this.prisma.project.findMany({ where: { teamId, status: 'DELETED' }, select: { id: true } });
+      for (const { id } of trashed) {
+        await this.edgeFunctionsCleanup
+          .removeProjectData(id)
+          .catch((err) => this.logger.warn(`Functions data of project ${id} not removed before team delete (${teamId}); the orphan sweep retries: ${err?.message ?? err}`));
+      }
     }
 
     await this.prisma.$transaction(async (tx) => {
