@@ -23,11 +23,16 @@ function matches(row: Row, where: Row = {}): boolean {
     }
     if (v && typeof v === 'object' && !(v instanceof Date)) {
       if ('not' in v && row[k] === v.not) return false;
+      if ('lte' in v && !(row[k] !== null && row[k] !== undefined && row[k] <= v.lte)) return false;
       if ('in' in v && !v.in.includes(row[k])) return false;
       continue;
     }
     if (v === null) {
       if (row[k] !== null && row[k] !== undefined) return false;
+      continue;
+    }
+    if (v instanceof Date) {
+      if (!(row[k] instanceof Date) || row[k].getTime() !== v.getTime()) return false;
       continue;
     }
     if (row[k] !== v) return false;
@@ -56,7 +61,11 @@ function table(rows: Row[], unique: string[][] = [], defaults: () => Row = () =>
     rows,
     findFirst: jest.fn(async (a: Row = {}) => pick(sortRows(rows.filter((r) => matches(r, a.where)), a.orderBy)[0], a.select)),
     findUnique: jest.fn(async (a: Row = {}) => pick(rows.find((r) => matches(r, a.where)), a.select)),
-    findMany: jest.fn(async (a: Row = {}) => sortRows(rows.filter((r) => matches(r, a.where)), a.orderBy).map((r) => pick(r, a.select))),
+    findMany: jest.fn(async (a: Row = {}) =>
+      sortRows(rows.filter((r) => matches(r, a.where)), a.orderBy)
+        .slice(0, a.take ?? undefined)
+        .map((r) => pick(r, a.select)),
+    ),
     count: jest.fn(async (a: Row = {}) => rows.filter((r) => matches(r, a.where)).length),
     create: jest.fn(async (a: Row) => {
       const row = { id: randomUUID(), createdAt: new Date(), updatedAt: new Date(), ...defaults(), ...a.data };
@@ -84,6 +93,15 @@ function table(rows: Row[], unique: string[][] = [], defaults: () => Row = () =>
       const i = rows.findIndex((r) => matches(r, a.where));
       if (i === -1) throw Object.assign(new Error('Record not found'), { code: 'P2025' });
       return rows.splice(i, 1)[0];
+    }),
+    updateMany: jest.fn(async (a: Row) => {
+      let count = 0;
+      for (const row of rows) {
+        if (!matches(row, a.where)) continue;
+        Object.assign(row, a.data, { updatedAt: new Date() });
+        count++;
+      }
+      return { count };
     }),
     deleteMany: jest.fn(async (a: Row = {}) => {
       let count = 0;
@@ -125,6 +143,7 @@ export function fakePrisma(opts: { modules?: Record<string, unknown>; planFeatur
     edgeFunction: table([], [['projectId', 'slug']], () => ({ authMode: 'key', enabled: true, activeVersionId: null, deletedAt: null, limits: null })),
     edgeFunctionVersion: table([], [['functionId', 'number']], () => ({ bundleKey: null, bundleSha256: null, buildLog: null, builtAt: null })),
     projectFunctionSecret: table([], [['projectId', 'name']]),
+    edgeFunctionSchedule: table([], [], () => ({ payload: null, enabled: true, nextRunAt: null, lastRunAt: null, lastStatus: null, createdBy: null })),
     auditLog: table([]),
     systemSetting: { findMany: jest.fn(async () => []) },
   };

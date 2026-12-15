@@ -213,8 +213,12 @@ describe('EdgeFunctionsService', () => {
       const { svc, prisma, storage } = setup({ runtime: READY_RUNTIME });
       for (let i = 0; i < 3; i++) await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
       expect(prisma.edgeFunctionVersion.rows).toHaveLength(3);
+      const fnId = prisma.edgeFunction.rows[0].id;
+      prisma.edgeFunctionSchedule.rows.push({ id: 'sch-1', projectId: 'proj-a', functionId: fnId, cron: '* * * * *' });
+      prisma.edgeFunctionSchedule.rows.push({ id: 'sch-2', projectId: 'proj-b', functionId: 'other', cron: '* * * * *' });
       await expect(svc.remove('proj-a', 'hello', 'owner-a')).resolves.toEqual({ deleted: true, versionsRemoved: 3 });
       expect(prisma.edgeFunctionVersion.rows).toHaveLength(0);
+      expect(prisma.edgeFunctionSchedule.rows.map((r: any) => r.id)).toEqual(['sch-2']);
       expect([...storage.objects.keys()].filter((k) => k.includes('/proj-a/') || k.startsWith(`${FUNCTIONS_BUCKET}/proj-a/`))).toEqual([]);
     });
 

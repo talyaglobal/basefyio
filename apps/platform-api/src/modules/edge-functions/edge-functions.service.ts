@@ -314,6 +314,8 @@ export class EdgeFunctionsService {
       where: { id: fn.id },
       data: { deletedAt: new Date(), enabled: false, activeVersionId: null },
     });
+    // A deleted function has no schedules: nothing may fire it again, and a new function with the slug starts empty.
+    await this.prisma.edgeFunctionSchedule.deleteMany({ where: { projectId, functionId: fn.id } });
     const versionsRemoved = await this.purgeVersions(projectId, fn.id);
     return { deleted: true, versionsRemoved };
   }

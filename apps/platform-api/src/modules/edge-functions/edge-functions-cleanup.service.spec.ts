@@ -30,11 +30,12 @@ function seed(prisma: any, projectId: string, opts: { functions?: boolean; secre
   }
   if (opts.functions !== false) {
     prisma.edgeFunction.rows.push({ id: `f-${projectId}`, projectId, slug: 'hello' });
+    prisma.edgeFunctionSchedule.rows.push({ id: `sch-${projectId}`, projectId, functionId: `f-${projectId}`, cron: '* * * * *' });
     prisma.edgeFunctionVersion.rows.push({ id: `v-${projectId}`, functionId: `f-${projectId}`, projectId, number: 1, sourceKey: `${projectId}/f/v.tar.gz` });
   }
 }
 
-const TABLES = ['projectFunctionSecret', 'edgeFunction', 'edgeFunctionVersion'];
+const TABLES = ['projectFunctionSecret', 'edgeFunction', 'edgeFunctionVersion', 'edgeFunctionSchedule'];
 const projectIds = (prisma: any, t: string) => prisma[t].rows.map((r: any) => r.projectId).sort();
 
 describe('EdgeFunctionsCleanupService.removeProjectData', () => {

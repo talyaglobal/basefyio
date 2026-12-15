@@ -56,8 +56,9 @@ export class EdgeFunctionsCleanupService {
     let objects = 0;
     if (functionRows || versionRows) objects = await this.removeArtefacts(projectId);
 
-    const [secrets, versions, functions] = await this.prisma.$transaction([
+    const [secrets, , versions, functions] = await this.prisma.$transaction([
       this.prisma.projectFunctionSecret.deleteMany(where),
+      this.prisma.edgeFunctionSchedule.deleteMany(where),
       this.prisma.edgeFunctionVersion.deleteMany(where),
       this.prisma.edgeFunction.deleteMany(where),
     ]);
