@@ -1,0 +1,66 @@
+{
+  "generatedBy": "scripts/evidence/shots.mjs",
+  "baseHost": "app.basefyio.com",
+  "shots": [
+    {
+      "name": "overview",
+      "theme": "light",
+      "file": "overview-light.webp",
+      "width": 2208,
+      "height": 1012,
+      "bytes": 63238,
+      "capturedAt": "2026-12-15T11:48:19.145Z",
+      "platformVersion": "5.5.8"
+    },
+    {
+      "name": "tables",
+      "theme": "light",
+      "file": "tables-light.webp",
+      "width": 2208,
+      "height": 1012,
+      "bytes": 65388,
+      "capturedAt": "2026-12-15T11:48:29.481Z",
+      "platformVersion": "5.5.8"
+    },
+    {
+      "name": "sql",
+      "theme": "light",
+      "file": "sql-light.webp",
+      "width": 2208,
+      "height": 1012,
+      "bytes": 58668,
+      "capturedAt": "2026-12-15T11:48:42.112Z",
+      "platformVersion": "5.5.8"
+    },
+    {
+      "name": "overview",
+      "theme": "dark",
+      "file": "overview-dark.webp",
+      "width": 2208,
+      "height": 1012,
+      "bytes": 62452,
+      "capturedAt": "2026-12-15T11:48:50.469Z",
+      "platformVersion": "5.5.8"
+    },
+    {
+      "name": "tables",
+      "theme": "dark",
+      "file": "tables-dark.webp",
+      "width": 2208,
+      "height": 1012,
+      "bytes": 65696,
+      "capturedAt": "2026-12-15T11:49:00.885Z",
+      "platformVersion": "5.5.8"
+    },
+    {
+      "name": "sql",
+      "theme": "dark",
+      "file": "sql-dark.webp",
+      "width": 2208,
+      "height": 1012,
+      "bytes": 58176,
+      "capturedAt": "2026-12-15T11:49:13.570Z",
+      "platformVersion": "5.5.8"
+    }
+  ]
+}

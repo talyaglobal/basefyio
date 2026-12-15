@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// Captures the dashboard screenshots shown on the marketing site (apps/website/public/shots/):
+// project overview, table editor and SQL editor of the e2e fixture project, light and dark.
+// Run from the repository root (needs e2e/ installed for Playwright and apps/website/ for sharp):
+//   E2E_EMAIL=... E2E_PASSWORD=... node scripts/evidence/shots.mjs [--out apps/website/public/shots] [--themes light,dark]
+//
+// Read-only: it opens pages, closes the assistant panel, selects a table and runs one SELECT on
+// information_schema. Nothing is blurred or masked. Only the clipped area is published, and every
+// piece of text inside that area is scanned first (same rules as screenshots.mjs): a capture that
+// shows an e-mail address, key, token, IP or the project id is refused and the run fails.
+// Docs: docs/ops/evidence-pipeline.md.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { findSensitive } from './screenshots.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const VIEWPORT = { width: 1440, height: 900 };
+const SCALE = 2;
+/** The published area: the dashboard header, the navigation and the page, above the sidebar's key card. */
+const CLIP = { x: 0, y: 0, width: 1440, height: 660 };
+/** Width of the published file in pixels: the site shows it at up to 1104 CSS px, at 2x. */
+const OUT_WIDTH = 2208;
+const SQL = "select table_name, table_type\nfrom information_schema.tables\nwhere table_schema = 'public'\norder by table_name;";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function fail(msg) {
+  console.error(`error: ${msg}`);
+  process.exit(2);
+}
+
+const fromE2e = createRequire(join(ROOT, 'e2e', 'package.json'));
+const fromSite = createRequire(join(ROOT, 'apps', 'website', 'package.json'));
+
+function apiBase(baseURL, env) {
+  if (env.E2E_API_URL) return env.E2E_API_URL.replace(/\/$/, '');
+  const m = /^(https?:\/\/)app\.(.+)$/.exec(baseURL);
+  return m ? `${m[1]}api.${m[2]}/api` : `${baseURL.replace(/\/$/, '')}/api/proxy`;
+}
+
+async function resolveProject(env, api) {
+  const post = (p, body) => fetch(api + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const login = await post('/auth/login', { email: env.E2E_EMAIL, password: env.E2E_PASSWORD });
+  if (!login.ok) fail(`API sign-in failed (${login.status})`);
+  const h = { authorization: `Bearer ${(await login.json()).accessToken}` };
+  const get = async (p) => (await fetch(api + p, { headers: h })).json();
+  const teams = await get('/teams');
+  const team = teams.find((t) => t.isPersonal) ?? teams[0];
+  const list = await get(`/projects?teamId=${team.id}`);
+  const projects = Array.isArray(list) ? list : (list.projects ?? []);
+  const name = env.E2E_PROJECT_NAME || 'e2e-nav-v2';
+  const p = projects.find((x) => x.name === name && x.status !== 'DELETED');
+  if (!p) fail(`no project named ${name}. This script never creates a project.`);
+  return p.id;
+}
+
+/** Text that is drawn inside the clip: own text nodes and form values of visible elements, plus markers for canvases and frames. */
+function textsInClip(clip) {
+  const out = [];
+  const inside = (r) => r.width > 0 && r.height > 0 && r.right > clip.x && r.left < clip.x + clip.width && r.bottom > clip.y && r.top < clip.y + clip.height;
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    if (!inside(r)) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    if (el.tagName === 'CANVAS') out.push('\u0000CANVAS');
+    if (el.tagName === 'IFRAME') out.push('\u0000FOREIGN_FRAME');
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
+    if (own) out.push(own);
+    if ((el instanceof HTMLInputElement && el.type !== 'password') || el instanceof HTMLTextAreaElement) {
+      if (el.value) out.push(String(el.value));
+    }
+    for (const pseudo of ['::before', '::after']) {
+      const c = getComputedStyle(el, pseudo).content;
+      if (c && c !== 'none' && c !== 'normal') out.push(c);
+    }
+  }
+  return out;
+}
+
+async function closeAssistant(page) {
+  const btn = page.getByRole('button', { name: 'Close AI panel' });
+  if (await btn.count()) await btn.first().click().catch(() => {});
+  await sleep(600);
+}
+
+/** Per page: what to do after it loads, before the capture. */
+const ROUTES = [
+  { name: 'overview', path: '' },
+  {
+    name: 'tables',
+    path: '/tables',
+    async prepare(page) {
+      const row = page.getByText(/^vfy530_ite/).first();
+      if (await row.count()) await row.click().catch(() => {});
+      await sleep(2500);
+    },
+  },
+  {
+    name: 'sql',
+    path: '/sql',
+    async prepare(page) {
+      const editor = page.locator('.cm-content, textarea').first();
+      await editor.click();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.insertText(SQL);
+      await page.getByRole('button', { name: /^Run/ }).first().click();
+      await sleep(3500);
+      // Bring the result grid up into the published area (the header and the sidebar stay put).
+      // Drag the editor's resize grip up, as a person would, so the result grid shows in the published area.
+      const box = await page.evaluate(() => {
+        const el = [...document.querySelectorAll('body *')].find((e) => getComputedStyle(e).resize !== 'none' && e.getBoundingClientRect().height > 150);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.right - 3, y: r.bottom - 3 };
+      });
+      if (box) {
+        await page.mouse.move(box.x, box.y);
+        await page.mouse.down();
+        await page.mouse.move(box.x, box.y - 320, { steps: 8 });
+        await page.mouse.up();
+      }
+      await sleep(1000);
+    },
+  },
+];
+
+async function main() {
+  const { values } = parseArgs({
+    options: {
+      out: { type: 'string', default: join(ROOT, 'apps', 'website', 'public', 'shots') },
+      themes: { type: 'string', default: 'light,dark' },
+    },
+  });
+  const env = process.env;
+  if (!env.E2E_EMAIL || !env.E2E_PASSWORD) fail('E2E_EMAIL and E2E_PASSWORD must be set');
+  const baseURL = (env.E2E_BASE_URL || 'https://app.basefyio.com').replace(/\/$/, '');
+  const api = apiBase(baseURL, env);
+  const projectId = await resolveProject(env, api);
+  const known = { ids: [projectId], hosts: [new URL(api).host] };
+  let version = 'unknown';
+  try {
+    version = (await (await fetch(`${api}/health`)).json())?.release?.version ?? version;
+  } catch { /* keep unknown */ }
+
+  let chromium;
+  let sharp;
+  try { ({ chromium } = fromE2e('@playwright/test')); } catch { fail('Playwright is missing: cd e2e && npm ci'); }
+  try { sharp = fromSite('sharp'); } catch { fail('sharp is missing: cd apps/website && npm ci'); }
+  const outDir = resolve(values.out);
+  mkdirSync(outDir, { recursive: true });
+
+  const quiet = () => {
+    try {
+      window.localStorage.setItem('basefyio_tours_auto', 'off');
+      window.localStorage.setItem('basefyio_changelog_popup_dismissed', '2999-12-31');
+    } catch { /* storage unavailable */ }
+  };
+  const browser = await chromium.launch();
+  const signIn = await browser.newContext({ baseURL, viewport: VIEWPORT });
+  await signIn.addInitScript(quiet);
+  const lp = await signIn.newPage();
+  await lp.goto('/login');
+  await lp.locator('input[type="email"], input[name="email"]').first().fill(env.E2E_EMAIL);
+  await lp.locator('input[type="password"]').first().fill(env.E2E_PASSWORD);
+  await lp.getByRole('button', { name: /^sign in$/i }).first().click();
+  await lp.waitForURL(/\/dashboard/, { timeout: 45_000 });
+  const state = await signIn.storageState();
+  await signIn.close();
+
+  const shots = [];
+  const refused = [];
+  for (const theme of values.themes.split(',').map((t) => t.trim())) {
+    const ctx = await browser.newContext({ baseURL, viewport: VIEWPORT, deviceScaleFactor: SCALE, colorScheme: theme, storageState: state });
+    await ctx.addInitScript(quiet);
+    await ctx.addInitScript((t) => { try { window.localStorage.setItem('theme', t); } catch { /* ignore */ } }, theme);
+    const page = await ctx.newPage();
+    for (const r of ROUTES) {
+      await page.goto(`/dashboard/projects/${projectId}${r.path}`, { waitUntil: 'load' });
+      await sleep(5000);
+      await closeAssistant(page);
+      if (r.prepare) await r.prepare(page);
+      await page.mouse.move(VIEWPORT.width - 2, VIEWPORT.height - 2);
+      await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
+      await sleep(400);
+      const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+      if (isDark !== (theme === 'dark')) { refused.push(`${r.name} ${theme}: the page did not switch theme`); continue; }
+      const scan = async () => findSensitive(await page.evaluate(textsInClip, CLIP), [], known);
+      let kinds = await scan();
+      if (kinds.length) { refused.push(`${r.name} ${theme}: the clip shows ${kinds.join(', ')}`); continue; }
+      const raw = await page.screenshot({ type: 'png', clip: CLIP });
+      kinds = await scan();
+      if (kinds.length) { refused.push(`${r.name} ${theme}: the page changed during capture and shows ${kinds.join(', ')}`); continue; }
+      const file = `${r.name}-${theme}.webp`;
+      const img = sharp(raw).resize({ width: OUT_WIDTH }).webp({ quality: 80, effort: 6 });
+      const info = await img.toFile(join(outDir, file));
+      shots.push({ name: r.name, theme, file, width: info.width, height: info.height, bytes: info.size, capturedAt: new Date().toISOString(), platformVersion: version });
+      console.log(`captured ${file} ${info.width}x${info.height} ${Math.round(info.size / 1024)} KB`);
+      await sleep(1200);
+    }
+    await ctx.close();
+  }
+  await browser.close();
+  writeFileSync(join(outDir, 'manifest.json'), JSON.stringify({ generatedBy: 'scripts/evidence/shots.mjs', baseHost: new URL(baseURL).host, shots }, null, 2) + '\n');
+  for (const m of refused) console.error(`REFUSED  ${m}`);
+  if (refused.length) process.exit(1);
+}
+
+main().catch((e) => { console.error(`error: ${e?.message ? String(e.message).split('\n')[0] : 'unexpected failure'}`); process.exit(2); });
