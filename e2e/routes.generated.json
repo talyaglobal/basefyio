@@ -55,6 +55,7 @@
     "/dashboard/projects/[id]/storage",
     "/dashboard/projects/[id]/tables",
     "/dashboard/team",
+    "/dashboard/usage",
     "/forgot-password",
     "/login",
     "/reset-password",
