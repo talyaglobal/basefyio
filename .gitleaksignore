@@ -18,3 +18,5 @@ e6c8dd4ae0cec583a8fafa1236c16ba0db1bebe5:apps/platform-api/src/modules/edge-func
 9d068d57a90bdf2de606e4184b9d7d27b524c3a0:apps/website/src/app/about/page.tsx:generic-api-key:54
 # Made-up egress key in the Functions stage 2 runtime spec (plain test string, branch wp/edge-functions-stage2), checked 2026-12-15.
 e6c8dd4ae0cec583a8fafa1236c16ba0db1bebe5:apps/platform-api/src/modules/edge-functions/functions-stage2.spec.ts:generic-api-key:111
+# Made-up canary key in the Functions probe spec (plain test string, never a real key), checked 2026-12-15.
+82db2929e34fdeada073b4d9add8f4489c2ae3fa:apps/platform-api/src/modules/edge-functions/functions-stage10.spec.ts:generic-api-key:15
