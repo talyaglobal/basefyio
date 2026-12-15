@@ -1,10 +1,10 @@
 // Helpers for the runtime's real-execution tests: a ustar writer, a supervisor process and a client.
 
-export function ustar(files: Record<string, string>): Uint8Array<ArrayBuffer> {
+export function ustar(files: Record<string, string | Uint8Array>): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
   for (const [name, text] of Object.entries(files)) {
-    const body = enc.encode(text);
+    const body = typeof text === "string" ? enc.encode(text) : text;
     const h = new Uint8Array(512);
     const put = (s: string, off: number) => h.set(enc.encode(s), off);
     put(name, 0);
@@ -122,10 +122,10 @@ export async function deploy(
   s: Supervisor,
   project: string,
   slug: string,
-  code: string,
+  code: string | Record<string, string | Uint8Array>,
   opts: { env?: Record<string, string>; limits?: Record<string, number>; version?: string; envDigest?: string } = {},
 ): Promise<{ versionId: string; envDigest: string; buildLog: string }> {
-  const source = await gzip(ustar({ "index.ts": code }));
+  const source = await gzip(ustar(typeof code === "string" ? { "index.ts": code } : code));
   const b = await s.call("/v1/build", { method: "POST", body: source, headers: { "x-bf-entrypoint": "index.ts" } });
   const built = await b.json();
   if (built.status !== "READY") throw new Error(`build failed: ${built.log}`);

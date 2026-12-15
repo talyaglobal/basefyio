@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { gunzipSync } from 'zlib';
+import { gunzipSync, gzipSync } from 'zlib';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, NotFoundException } from '@nestjs/common';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
@@ -285,6 +285,19 @@ describe('EdgeFunctionsService', () => {
       expect(storage.objects.get(`${FUNCTIONS_BUCKET}/${row.bundleKey}`)).toBe(bundle.length);
       expect(await svc.artefactBytes('proj-a')).toBe(row.sourceSize + bundle.length);
       expect(JSON.stringify(out)).not.toContain(row.bundleKey);
+    });
+
+    it('stores a bundle with static files (gzip archive) as an opaque .tar.gz artefact, counted whole', async () => {
+      const artefact = gzipSync(Buffer.from('index.js and data.json in a tar'));
+      const { svc, prisma, storage } = setup({ runtime: bundling(artefact) });
+      const out = await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      expect(out.version).toMatchObject({ status: 'READY', bundleSha256: createHash('sha256').update(artefact).digest('hex') });
+      const row = prisma.edgeFunctionVersion.rows[0];
+      expect(row.bundleKey).toBe(`proj-a/${out.function.id}/${row.id}.tar.gz`);
+      expect(row.bundleSize).toBe(artefact.length);
+      const call = storage.putPlatformObjectStream.mock.calls.find((c: any[]) => c[1] === row.bundleKey);
+      expect((call as any[] | undefined)?.[3]).toBe('application/gzip');
+      expect(await svc.artefactBytes('proj-a')).toBe(row.sourceSize + artefact.length);
     });
 
     it('an oversized bundle fails the version', async () => {

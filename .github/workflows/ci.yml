@@ -145,7 +145,7 @@ jobs:
       - name: Runtime supervisor tests (deno)
         if: steps.changed.outputs.run == 'true'
         working-directory: apps/fn-runtime
-        run: deno test -A supervisor_test.ts build_test.ts net_test.ts
+        run: deno test -A supervisor_test.ts build_test.ts devloop_test.ts net_test.ts
       - name: Router and egress proxy tests (node)
         if: steps.changed.outputs.run == 'true'
         working-directory: apps/fn-router

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { gzipSync } from 'zlib';
+import { gunzipSync, gzipSync } from 'zlib';
 import { parse as parseDotenv } from 'dotenv';
 
 /** Same rules as the server (apps/platform-api edge-functions.constants.ts). */
@@ -116,6 +116,10 @@ export interface PackResult {
   warnings: string[];
 }
 
+/** Archive prefix of the shared code (`functions/_shared`); the build places it in `../_shared/` of the function. */
+export const SHARED_DIR = '_shared';
+export const SHARED_ARCHIVE_PREFIX = '_bf_shared/';
+
 async function collect(root: string, rel: string, out: PackFile[], skipped: string[]): Promise<void> {
   const entries = await fs.promises.readdir(path.join(root, rel), { withFileTypes: true });
   entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
@@ -140,8 +144,28 @@ async function collect(root: string, rel: string, out: PackFile[], skipped: stri
   }
 }
 
-/** Pack a function directory (entrypoint at its root) into a .tar.gz the server accepts. */
-export async function packFunctionDir(dir: string): Promise<PackResult> {
+/** The `_shared` directory beside a function directory (`functions/_shared`), when there is one. */
+export async function findSharedDir(functionDir: string): Promise<string | null> {
+  const shared = path.join(path.dirname(path.resolve(functionDir)), SHARED_DIR);
+  const st = await fs.promises.lstat(shared).catch(() => null);
+  if (!st) return null;
+  if (st.isSymbolicLink()) throw new PackError(`${shared} is a symbolic link. Functions cannot contain links: replace it with the real directory.`);
+  return st.isDirectory() ? shared : null;
+}
+
+/** Relative imports in a file that leave the function directory for somewhere other than ../_shared/. */
+export function outsideImports(code: string): string[] {
+  const out: string[] = [];
+  const re = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.\.\/[^'"]*)['"]/g;
+  for (const m of code.matchAll(re)) if (!m[1].startsWith(`../${SHARED_DIR}/`)) out.push(m[1]);
+  return out;
+}
+
+/**
+ * Pack a function directory (entrypoint at its root) into a .tar.gz the server accepts. `sharedDir`, when given, is
+ * packed under `_bf_shared/` so `import ... from "../_shared/x.ts"` works after the deploy; it counts in the limits.
+ */
+export async function packFunctionDir(dir: string, opts: { sharedDir?: string | null } = {}): Promise<PackResult> {
   let stat: fs.Stats;
   try {
     stat = await fs.promises.lstat(dir);
@@ -159,6 +183,19 @@ export async function packFunctionDir(dir: string): Promise<PackResult> {
   if (!entrypoint) {
     throw new PackError(`${dir} needs an entrypoint at its root: ${ENTRYPOINTS[0]} (or ${ENTRYPOINTS.slice(1).join(', ')}).`);
   }
+  const own = files.length;
+  if (files.some((f) => f.path.startsWith('_bf_'))) throw new PackError('Names starting with _bf_ are reserved for the build; rename the file or folder.');
+  if (opts.sharedDir) {
+    const shared: PackFile[] = [];
+    const sharedSkipped: string[] = [];
+    await collect(opts.sharedDir, '', shared, sharedSkipped);
+    skipped.push(...sharedSkipped.map((p) => `${SHARED_DIR}/${p}`));
+    for (const f of shared) {
+      const p = SHARED_ARCHIVE_PREFIX + f.path;
+      if (p.length > PACK_LIMITS.maxPathLength) throw new PackError(`The path is too long: ${SHARED_DIR}/${f.path}`);
+      files.push({ path: p, data: f.data });
+    }
+  }
   if (files.length > PACK_LIMITS.maxFiles) {
     throw new PackError(`${files.length} files is more than the limit of ${PACK_LIMITS.maxFiles}.`);
   }
@@ -171,11 +208,17 @@ export async function packFunctionDir(dir: string): Promise<PackResult> {
     throw new PackError(`The packed archive is ${archive.length} bytes; the limit is ${PACK_LIMITS.maxPackedBytes}.`);
   }
   const warnings: string[] = [];
-  const entry = files.find((f) => f.path === entrypoint)!;
-  if (/(?:from|import)\s*\(?\s*['"]\.\.\//.test(entry.data.toString('utf8'))) {
-    warnings.push(
-      `${entrypoint} imports from outside the function directory ("../"); only files inside it are uploaded, so move shared code into it.`,
-    );
+  for (const f of files.slice(0, own)) {
+    if (!/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(f.path) || f.path.includes('/')) continue;
+    const bad = outsideImports(f.data.toString('utf8'));
+    if (bad.length) {
+      warnings.push(
+        `${f.path} imports ${bad.map((b) => JSON.stringify(b)).join(', ')} from outside the function directory; only the function's files and ../${SHARED_DIR}/ are uploaded.`,
+      );
+    }
+    if (!opts.sharedDir && /['"]\.\.\/_shared\//.test(f.data.toString('utf8'))) {
+      warnings.push(`${f.path} imports ../${SHARED_DIR}/, but there is no ${SHARED_DIR} directory beside the function.`);
+    }
   }
   return { archive, files: files.map((f) => f.path), entrypoint, unpackedSize, skipped, warnings };
 }
@@ -403,4 +446,221 @@ export function freshLogs(items: LogItem[], seen: Set<string>): LogItem[] {
     out.push(it);
   }
   return out;
+}
+
+// ── several functions: deploy all, serve all ─────────────────────────────
+
+export const hasEntrypoint = async (dir: string): Promise<boolean> => {
+  for (const e of ENTRYPOINTS) if ((await fs.promises.stat(path.join(dir, e)).catch(() => null))?.isFile()) return true;
+  return false;
+};
+
+/** The project's functions directory: `--dir` when given, else `basefyio/functions`, then `supabase/functions`. */
+export async function findFunctionsRoot(cwd: string, dir?: string): Promise<string | null> {
+  const candidates = dir ? [path.resolve(cwd, dir)] : [path.resolve(cwd, 'basefyio/functions'), path.resolve(cwd, 'supabase/functions')];
+  for (const c of candidates) if ((await fs.promises.stat(c).catch(() => null))?.isDirectory()) return c;
+  return null;
+}
+
+/**
+ * The function directories under a functions root: every sub-directory with an entrypoint whose name is a valid
+ * function name. `_shared` and names starting with `_` or `.` are never functions; others are reported as skipped.
+ */
+export async function listFunctionDirs(root: string): Promise<{ functions: Array<{ name: string; dir: string }>; skipped: Array<{ name: string; reason: string }> }> {
+  const entries = await fs.promises.readdir(root, { withFileTypes: true });
+  entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const functions: Array<{ name: string; dir: string }> = [];
+  const skipped: Array<{ name: string; reason: string }> = [];
+  for (const e of entries) {
+    if (!e.isDirectory() || e.name.startsWith('_') || e.name.startsWith('.')) continue;
+    const dir = path.join(root, e.name);
+    if (!(await hasEntrypoint(dir))) {
+      skipped.push({ name: e.name, reason: `no ${ENTRYPOINTS[0]}` });
+      continue;
+    }
+    const problem = validateFunctionName(e.name);
+    if (problem) {
+      skipped.push({ name: e.name, reason: problem });
+      continue;
+    }
+    functions.push({ name: e.name, dir });
+  }
+  return { functions, skipped };
+}
+
+// ── download ──────────────────────────────────────────────────────────────
+
+/** Read a .tar.gz from the server: regular files only, every path relative and inside the archive. */
+export function untarGz(packed: Buffer, maxUnpacked: number = PACK_LIMITS.maxUnpackedBytes + 4 * 1024 * 1024): PackFile[] {
+  let tar: Buffer;
+  try {
+    tar = gunzipSync(packed, { maxOutputLength: maxUnpacked });
+  } catch {
+    throw new PackError('The downloaded archive could not be read.');
+  }
+  const files: PackFile[] = [];
+  const seen = new Set<string>();
+  let off = 0;
+  let paxPath: string | null = null;
+  const str = (h: Buffer, s: number, l: number) => {
+    const slice = h.subarray(s, s + l);
+    const nul = slice.indexOf(0);
+    return slice.subarray(0, nul === -1 ? l : nul).toString('utf8');
+  };
+  while (off + 512 <= tar.length) {
+    const h = tar.subarray(off, off + 512);
+    if (h.every((b) => b === 0)) break;
+    const sizeText = str(h, 124, 12).trim();
+    if (sizeText && !/^[0-7]+$/.test(sizeText)) throw new PackError('The downloaded archive has an unreadable header.');
+    const size = sizeText ? parseInt(sizeText, 8) : 0;
+    const type = String.fromCharCode(h[156] || 0x30);
+    const start = off + 512;
+    if (start + size > tar.length) throw new PackError('The downloaded archive is truncated.');
+    off = start + Math.ceil(size / 512) * 512;
+    const data = tar.subarray(start, start + size);
+    if (type === 'x') {
+      const m = /(?:^|\n)\d+ path=([^\n]*)\n/.exec(data.toString('utf8'));
+      if (m) paxPath = m[1];
+      continue;
+    }
+    const prefix = str(h, 257, 6).startsWith('ustar') ? str(h, 345, 155) : '';
+    const raw = paxPath ?? (prefix ? `${prefix}/${str(h, 0, 100)}` : str(h, 0, 100));
+    paxPath = null;
+    if (type === '5') continue;
+    if (type !== '0' && type !== '7') throw new PackError(`The downloaded archive holds an entry of type ${type}; only files are expected.`);
+    const p = raw.replace(/^(\.\/)+/, '');
+    if (!p || p.includes('\\') || p.includes('\0') || p.startsWith('/') || /^[A-Za-z]:/.test(p) || p.split('/').some((s) => s === '' || s === '.' || s === '..')) {
+      throw new PackError(`The downloaded archive holds an unsafe path: ${JSON.stringify(raw)}`);
+    }
+    if (seen.has(p)) throw new PackError(`The downloaded archive holds ${p} twice.`);
+    seen.add(p);
+    files.push({ path: p, data: Buffer.from(data) });
+  }
+  return files;
+}
+
+export interface DownloadPlan {
+  writes: Array<{ target: string; data: Buffer; shared: boolean }>;
+  /** Existing files with other contents; written only with --force. */
+  conflicts: string[];
+  /** Existing files with the same contents; left alone. */
+  same: string[];
+}
+
+/** Where each file of a downloaded version goes: the function's directory, and `_bf_shared/` to `../_shared/`. */
+export async function planDownload(files: PackFile[], functionDir: string): Promise<DownloadPlan> {
+  const sharedDir = path.join(path.dirname(path.resolve(functionDir)), SHARED_DIR);
+  const plan: DownloadPlan = { writes: [], conflicts: [], same: [] };
+  for (const f of files) {
+    const shared = f.path.startsWith(SHARED_ARCHIVE_PREFIX);
+    const rel = shared ? f.path.slice(SHARED_ARCHIVE_PREFIX.length) : f.path;
+    const base = shared ? sharedDir : path.resolve(functionDir);
+    const target = path.resolve(base, ...rel.split('/'));
+    if (!target.startsWith(base + path.sep)) throw new PackError(`Refusing to write outside ${base}: ${f.path}`);
+    const existing = await fs.promises.readFile(target).catch(() => null);
+    if (existing && existing.equals(f.data)) {
+      plan.same.push(target);
+      continue;
+    }
+    if (existing) plan.conflicts.push(target);
+    plan.writes.push({ target, data: f.data, shared });
+  }
+  return plan;
+}
+
+// ── schedules ─────────────────────────────────────────────────────────────
+
+/** `--payload` as JSON; anything else is refused (the schedule sends it as the JSON body). */
+export function parsePayloadArg(raw: string | undefined): unknown {
+  if (raw === undefined) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new PackError('--payload must be JSON, for example \'{"job":"cleanup"}\'.');
+  }
+}
+
+/** A cron expression has five fields (minute hour day month weekday, UTC); the server checks the rest. */
+export function checkCronArg(cron: string): string {
+  const c = cron.trim().replace(/\s+/g, ' ');
+  if (c.split(' ').length !== 5) throw new PackError('The schedule must be a five-field cron expression such as "*/5 * * * *" (minute hour day month weekday, UTC).');
+  return c;
+}
+
+// ── serve ─────────────────────────────────────────────────────────────────
+
+/** Variables the platform sets for every function; a local .env may not override them (as on the server). */
+export function servedEnv(input: {
+  name: string;
+  projectEnv: Record<string, string>;
+  fileEnv: Record<string, string>;
+  projectId?: string;
+  supabaseCompat?: boolean;
+}): { env: Record<string, string>; skipped: Array<{ name: string; reason: string }> } {
+  const { secrets, skipped } = parseEnvImport(Object.entries(input.fileEnv).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join('\n'));
+  const env: Record<string, string> = { ...secrets };
+  const url = (input.projectEnv.BASEFYIO_API_URL ?? '').replace(/\/+$/, '').replace(/\/api$/, '');
+  env.BASEFYIO_URL = url;
+  env.BASEFYIO_ANON_KEY = input.projectEnv.BASEFYIO_ANON_KEY ?? '';
+  env.BASEFYIO_SERVICE_ROLE_KEY = input.projectEnv.BASEFYIO_SERVICE_KEY ?? '';
+  env.BASEFYIO_PROJECT_ID = input.projectId ?? input.projectEnv.BASEFYIO_PROJECT_ID ?? '';
+  env.BASEFYIO_FUNCTION_NAME = input.name;
+  env.BASEFYIO_REGION = 'local';
+  if (input.supabaseCompat) {
+    env.SUPABASE_URL = env.BASEFYIO_URL;
+    env.SUPABASE_ANON_KEY = env.BASEFYIO_ANON_KEY;
+    env.SUPABASE_SERVICE_ROLE_KEY = env.BASEFYIO_SERVICE_ROLE_KEY;
+  }
+  return { env, skipped };
+}
+
+/** Split a local request path `/functions/v1/<name>/<rest>` (also under `/api`) into the function and its sub-path. */
+export function routeLocal(urlPath: string): { name: string; rest: string } | null {
+  const m = /^(?:\/api)?\/functions\/v1\/([^/?#]+)(\/[^?#]*)?$/.exec(urlPath);
+  if (!m) return null;
+  let name: string;
+  try {
+    name = decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+  return { name, rest: m[2] ?? '' };
+}
+
+/** The Deno flags `serve` runs a function with: the platform's permissions, the function's own config and lockfile. */
+export function serveDenoArgs(input: {
+  entry: string;
+  functionDir: string;
+  sharedDir: string | null;
+  workDir: string;
+  scratchDir: string;
+  config: string | null;
+  lock: string | null;
+  memoryMb?: number;
+  inspect?: string;
+}): string[] {
+  const read = [input.functionDir, ...(input.sharedDir ? [input.sharedDir] : []), input.workDir, input.scratchDir];
+  return [
+    'run',
+    '--no-prompt',
+    ...(input.config ? [`--config=${input.config}`] : ['--no-config']),
+    ...(input.lock ? [`--lock=${input.lock}`, '--frozen'] : ['--no-lock']),
+    ...(input.memoryMb ? [`--v8-flags=--max-old-space-size=${input.memoryMb}`] : []),
+    ...(input.inspect !== undefined ? [input.inspect ? `--inspect=${input.inspect}` : '--inspect'] : []),
+    '--allow-env',
+    '--allow-net',
+    `--allow-read=${read.join(',')}`,
+    `--allow-write=${input.scratchDir},${input.workDir}`,
+    input.entry,
+  ];
+}
+
+/** One stdout line of a served function: a tagged console line (`\x1e{json}`) or plain output. */
+export function parseShimLine(line: string): { level: string; message: string; invocationId: string } | null {
+  if (!line.startsWith('\x1e')) return null;
+  try {
+    const j = JSON.parse(line.slice(1));
+    if (j && typeof j.m === 'string') return { level: String(j.l ?? 'log'), message: j.m, invocationId: String(j.i ?? '') };
+  } catch { /* plain */ }
+  return null;
 }

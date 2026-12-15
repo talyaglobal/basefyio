@@ -565,9 +565,12 @@ export class EdgeFunctionsService {
     if (result.bundle.length > MAX_BUNDLE_BYTES) {
       return { ready: false, log: `${log}\nThe built bundle is ${result.bundle.length} bytes; the limit is ${MAX_BUNDLE_BYTES}.`, bundleKey: null, bundleSha256: null, bundleSize: null };
     }
-    const bundleKey = `${projectId}/${functionId}/${versionId}.js`;
+    // The artefact is the bundle alone, or (with static files) a gzip archive of the bundle and the files
+    // (apps/fn-runtime/artefact.ts). Stored and pushed as opaque bytes either way; its sha256 covers all of it.
+    const archive = isArtefactArchive(result.bundle);
+    const bundleKey = `${projectId}/${functionId}/${versionId}${archive ? '.tar.gz' : '.js'}`;
     try {
-      await this.storage.putPlatformObjectStream(FUNCTIONS_BUCKET, bundleKey, Readable.from(result.bundle), 'text/javascript');
+      await this.storage.putPlatformObjectStream(FUNCTIONS_BUCKET, bundleKey, Readable.from(result.bundle), archive ? 'application/gzip' : 'text/javascript');
     } catch (err: any) {
       this.logger.error(`Function bundle upload failed for project ${projectId}: ${err?.message ?? err}`);
       return { ready: false, log: `${log}\nThe built bundle could not be stored; deploy again.`, bundleKey: null, bundleSha256: null, bundleSize: null };
@@ -599,4 +602,9 @@ export class EdgeFunctionsService {
       }
     }
   }
+}
+
+/** True for the archive form of a built artefact (gzip magic bytes); JavaScript text never starts with them. */
+export function isArtefactArchive(bytes: Buffer): boolean {
+  return bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
 }

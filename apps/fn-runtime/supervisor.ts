@@ -12,6 +12,7 @@
 // The pod (Kubernetes) or the single-trust-domain compose host is the tenant boundary, not this process.
 
 import { buildFunction } from "./build.ts";
+import { unpackArtefact } from "./artefact.ts";
 
 const PORT = Number(Deno.env.get("FN_RUNTIME_PORT") ?? 9000);
 const HOST = Deno.env.get("FN_RUNTIME_HOST") ?? "0.0.0.0";
@@ -568,13 +569,22 @@ async function sha256Hex(b: Uint8Array<ArrayBuffer>): Promise<string> {
 }
 
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
+/** Bytes a loaded artefact (bundle plus static files) may unpack to: the build's cap with room for tar overhead. */
+const MAX_ARTEFACT_UNPACKED = 24 * 1024 * 1024;
 
 async function load(project: string, slug: string, body: LoadBody): Promise<Response> {
   if (!body || typeof body.bundle !== "string" || !SAFE_ID.test(String(body.versionId)) || typeof body.envDigest !== "string") {
     return relay(400, "bad_request", "versionId, envDigest and bundle are required.");
   }
-  const bundle = b64decode(body.bundle);
-  if ((await sha256Hex(bundle)) !== body.bundleSha256) return relay(400, "bad_request", "The bundle does not match its sha256.");
+  const artefactBytes = b64decode(body.bundle);
+  if ((await sha256Hex(artefactBytes)) !== body.bundleSha256) return relay(400, "bad_request", "The bundle does not match its sha256.");
+  // The bundle alone, or the bundle with the function's static files (artefact.ts).
+  let artefact;
+  try {
+    artefact = await unpackArtefact(artefactBytes, MAX_ARTEFACT_UNPACKED);
+  } catch (err) {
+    return relay(400, "bad_request", `The bundle could not be read: ${(err as Error).message}`);
+  }
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(body.env ?? {})) {
     if (!ENV_NAME.test(k) || FORBIDDEN_ENV.test(k) || typeof v !== "string") return relay(400, "bad_request", `Invalid environment variable ${JSON.stringify(k)}.`);
@@ -587,7 +597,13 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
   const dir = `${WORK}/${project}/${slug}-${body.versionId}`;
   await Deno.mkdir(`${dir}/code`, { recursive: true, mode: 0o700 });
   await Deno.mkdir(`${dir}/scratch`, { recursive: true, mode: 0o700 });
-  await Deno.writeFile(`${dir}/code/index.js`, bundle, { mode: 0o400 });
+  await Deno.writeFile(`${dir}/code/index.js`, artefact.bundle, { mode: 0o400 });
+  // Static files beside the bundle, read-only; the function's write permission covers its scratch directory only.
+  for (const a of artefact.assets) {
+    const target = `${dir}/code/${a.path}`;
+    await Deno.mkdir(target.slice(0, target.lastIndexOf("/")), { recursive: true, mode: 0o700 });
+    await Deno.writeFile(target, a.data, { mode: 0o400, createNew: true });
+  }
   // Values worth redacting: the secrets and keys the platform injected (variable names are not secret).
   const secrets = Object.entries(env)
     .filter(([k]) => !/^(BASEFYIO_URL|BASEFYIO_PROJECT_ID|BASEFYIO_FUNCTION_NAME|BASEFYIO_REGION|SUPABASE_URL|HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy)$/.test(k))

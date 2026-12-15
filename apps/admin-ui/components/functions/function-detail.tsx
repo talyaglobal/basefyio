@@ -17,6 +17,7 @@ import { useFunctionsCapability } from './use-functions-capability';
 import { FunctionsUnavailable } from './functions-unavailable';
 import { OverviewTab } from './overview-tab';
 import { CodeTab } from './code-tab';
+import { TestTab } from './test-request-editor';
 import { InvocationsTab } from './invocations-tab';
 import { LogsTab } from './logs-tab';
 import { VersionsTab } from './versions-tab';
@@ -104,6 +105,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
         <TabsList aria-label="Function sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="code">Code</TabsTrigger>
+          <TabsTrigger value="test">Test</TabsTrigger>
           <TabsTrigger value="invocations">Invocations</TabsTrigger>
           <TabsTrigger value="logs">Logs</TabsTrigger>
           <TabsTrigger value="versions">Versions</TabsTrigger>
@@ -116,6 +118,9 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
           </TabsContent>
           <TabsContent value="code">
             <CodeTab projectId={projectId} fn={fn} onDeployed={() => void reload()} />
+          </TabsContent>
+          <TabsContent value="test">
+            <TestTab projectId={projectId} fn={fn} />
           </TabsContent>
           <TabsContent value="invocations">
             <InvocationsTab projectId={projectId} slug={fn.slug} />

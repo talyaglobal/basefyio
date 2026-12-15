@@ -7,8 +7,13 @@
 // permission checks:
 //   - every import specifier in the sources is checked before anything runs: no `file:` URLs, no absolute paths,
 //     no relative path that leaves the build directory;
-//   - deno.json and package.json are reduced to the keys a function needs (import map, JSX options, npm
-//     dependencies), with no local paths; .npmrc, deno.jsonc and lock settings that point elsewhere are dropped;
+//   - deno.json (or deno.jsonc) and package.json are reduced to the keys a function needs (import map, JSX options,
+//     npm dependencies), with no local paths; .npmrc and config keys that point elsewhere are dropped;
+//   - deno.lock is reduced to registry entries (no local paths, no tarball outside the registries, no workspace
+//     members) and used frozen: the build installs exactly what it pins, or fails;
+//   - code shared between functions arrives as `_bf_shared/<path>` in the archive and is placed in `_shared/` beside
+//     the function's own directory (`fn/`), so `../_shared/x.ts` resolves inside the build directory; an import
+//     may reach `fn/` and `_shared/`, nothing else;
 //   - the bundler's source map lists every input the bundle holds, whatever its extension (Deno.bundle reads
 //     extensionless and .txt files without a permission check): every local input must be in the build directory
 //     or the npm cache, anything else fails the build; the `// path` comments of the bundle are checked as well;
@@ -17,7 +22,8 @@
 //     build directory is reported without its text, and no path outside the build directory is ever printed.
 // The specifier pre-scan below is a first, friendly filter only; the source map check is the boundary.
 // Stage 7 additionally runs each build in its own pod with an empty filesystem.
-import { gunzip, readTar } from "./tar.ts";
+import { gunzip, readTar, type TarFile } from "./tar.ts";
+import { packArtefact, refusedAssetPath } from "./artefact.ts";
 
 const PRE = await Deno.readTextFile(new URL("./shim/_bf_pre.ts", import.meta.url));
 const ENTRY = await Deno.readTextFile(new URL("./shim/_bf_entry.ts", import.meta.url));
@@ -43,8 +49,16 @@ export const MAX_BUNDLE_BYTES = 20 * 1024 * 1024;
 export interface BuildOutput {
   status: "READY" | "FAILED";
   log: string;
+  /** The artefact (artefact.ts): the bundle alone, or the bundle and the static files in one archive. */
   bundle?: Uint8Array;
 }
+
+/** Archive prefix of the code shared between functions (`basefyio/functions/_shared`), packed by the CLI. */
+export const SHARED_PREFIX = "_bf_shared/";
+/** Where the function's files and the shared files sit inside the build directory. */
+const FN = "fn";
+const SHARED = "_shared";
+const CONFIG_FILES = new Set(["deno.json", "deno.jsonc", "package.json", "deno.lock"]);
 
 const ENTRYPOINTS = new Set(["index.ts", "index.js", "index.mjs", "index.tsx", "index.jsx"]);
 export const DEFAULT_REGISTRY_HOSTS = ["registry.npmjs.org", "jsr.io", "deno.land", "esm.sh"];
@@ -70,8 +84,11 @@ export function specifiers(code: string): string[] {
   return out;
 }
 
-/** Why a specifier is refused, or null. `from` is the importing file's path inside the build directory. */
-export function refusedSpecifier(spec: string, from: string): string | null {
+/**
+ * Why a specifier is refused, or null. `from` is the importing file's path inside the build directory. With `roots`,
+ * a relative specifier must also land in one of those top-level directories (the function's own and the shared one).
+ */
+export function refusedSpecifier(spec: string, from: string, roots?: string[]): string | null {
   const s = spec.trim();
   if (/^file:/i.test(s)) return "file: URLs are not allowed";
   if (s.startsWith("/") || s.startsWith("\\") || /^[A-Za-z]:[\\/]/.test(s)) return "absolute paths are not allowed";
@@ -84,17 +101,21 @@ export function refusedSpecifier(spec: string, from: string): string | null {
         parts.pop();
       } else if (seg !== "." && seg !== "") parts.push(seg);
     }
+    if (roots && (parts.length < 2 || !roots.includes(parts[0]))) {
+      return "a relative import may only reach the function's own files and ../_shared/";
+    }
   }
   return null;
 }
 
 /** Import map values must be registry or relative-in-dir specifiers. */
-function checkImportMap(map: unknown, where: string): string | null {
+function checkImportMap(map: unknown, where: string, from = "deno.json", roots?: string[]): string | null {
   if (map === undefined) return null;
   if (!map || typeof map !== "object" || Array.isArray(map)) return `${where} must be an object`;
   for (const [k, v] of Object.entries(map as Record<string, unknown>)) {
     if (typeof v !== "string") return `${where}[${JSON.stringify(k)}] must be a string`;
-    const why = refusedSpecifier(v, "deno.json");
+    // A directory mapping ("@shared/": "../_shared/") is checked as a path inside that directory.
+    const why = refusedSpecifier(v.endsWith("/") ? v + "x" : v, from, roots);
     if (why) return `${where}[${JSON.stringify(k)}]: ${why}`;
   }
   return null;
@@ -102,27 +123,79 @@ function checkImportMap(map: unknown, where: string): string | null {
 
 const JSX_KEYS = ["jsx", "jsxImportSource", "jsxFactory", "jsxFragmentFactory", "jsxPrecompileSkipElements"];
 
-/** The user's deno.json, reduced to what a function needs. Throws a message on a refused value. */
-export function sanitizeDenoJson(raw: string | null): Record<string, unknown> {
+/**
+ * JSON with comments (deno.jsonc): line and block comments and trailing commas removed, strings left intact.
+ * The result is parsed with JSON.parse, so anything else that is not JSON still fails.
+ */
+export function stripJsonc(text: string): string {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j + 1;
+    } else if (c === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i++;
+    } else if (c === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end === -1 ? text.length : end + 2;
+      out += " ";
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  // Trailing commas before } or ] (outside strings: strings were copied whole, so re-scan with a string-aware pass).
+  let res = "";
+  for (let k = 0; k < out.length; k++) {
+    const c = out[k];
+    if (c === '"') {
+      let j = k + 1;
+      while (j < out.length && out[j] !== '"') j += out[j] === "\\" ? 2 : 1;
+      res += out.slice(k, j + 1);
+      k = j;
+      continue;
+    }
+    if (c === ",") {
+      let j = k + 1;
+      while (j < out.length && /\s/.test(out[j])) j++;
+      if (out[j] === "}" || out[j] === "]") continue;
+    }
+    res += c;
+  }
+  return res;
+}
+
+/**
+ * The user's deno.json (or deno.jsonc, `jsonc` true), reduced to what a function needs. Throws a message on a refused
+ * value. `from` and `roots` place the file for its relative import-map values (default: a lone function directory).
+ */
+export function sanitizeDenoJson(raw: string | null, opts: { jsonc?: boolean; from?: string; roots?: string[] } = {}): Record<string, unknown> {
+  const name = opts.jsonc ? "deno.jsonc" : "deno.json";
   let user: Record<string, unknown> = {};
   if (raw !== null) {
     try {
-      const v = JSON.parse(raw);
+      const v = JSON.parse(opts.jsonc ? stripJsonc(raw) : raw);
       if (v && typeof v === "object" && !Array.isArray(v)) user = v;
       else throw new Error();
     } catch {
-      throw new Error("deno.json is not a JSON object (deno.jsonc is not supported).");
+      throw new Error(opts.jsonc ? "deno.jsonc is not a JSON object (comments and trailing commas are allowed)." : "deno.json is not a JSON object (with comments, name it deno.jsonc).");
     }
   }
+  const from = opts.from ?? "deno.json";
   const out: Record<string, unknown> = {};
-  const im = checkImportMap(user.imports, "imports");
-  if (im) throw new Error(`deno.json: ${im}.`);
+  const im = checkImportMap(user.imports, "imports", from, opts.roots);
+  if (im) throw new Error(`${name}: ${im}.`);
   if (user.imports) out.imports = user.imports;
   if (user.scopes !== undefined) {
-    if (!user.scopes || typeof user.scopes !== "object") throw new Error("deno.json: scopes must be an object.");
+    if (!user.scopes || typeof user.scopes !== "object") throw new Error(`${name}: scopes must be an object.`);
     for (const [scope, map] of Object.entries(user.scopes as Record<string, unknown>)) {
-      const why = checkImportMap(map, `scopes[${JSON.stringify(scope)}]`) ?? refusedSpecifier(scope, "deno.json");
-      if (why) throw new Error(`deno.json: ${why}.`);
+      const why = checkImportMap(map, `scopes[${JSON.stringify(scope)}]`, from, opts.roots) ??
+        refusedSpecifier(scope.endsWith("/") ? scope + "x" : scope, from, opts.roots);
+      if (why) throw new Error(`${name}: ${why}.`);
     }
     out.scopes = user.scopes;
   }
@@ -131,7 +204,7 @@ export function sanitizeDenoJson(raw: string | null): Record<string, unknown> {
     const kept: Record<string, unknown> = {};
     for (const k of JSX_KEYS) if (typeof co[k] === "string") kept[k] = co[k];
     if (typeof kept.jsxImportSource === "string" && refusedSpecifier(kept.jsxImportSource as string, "deno.json")) {
-      throw new Error("deno.json: compilerOptions.jsxImportSource must be a registry package.");
+      throw new Error(`${name}: compilerOptions.jsxImportSource must be a registry package.`);
     }
     if (Object.keys(kept).length) out.compilerOptions = kept;
   }
@@ -166,6 +239,125 @@ export function sanitizePackageJson(raw: string): Record<string, unknown> {
   return out;
 }
 
+const REGISTRY_SPEC = /^(npm|jsr):/;
+const LOCK_CHARS = /^[A-Za-z0-9@._+~^<>=|/: -]{1,300}$/;
+/** A name, version or dependency inside the lock: registry characters, no `..`, and no scheme but npm: / jsr:. */
+const lockValue = (s: string) => LOCK_CHARS.test(s) && !s.includes("..") && !s.startsWith("/") && [...s.matchAll(/([A-Za-z][A-Za-z0-9+.-]*):/g)].every((m) => m[1] === "npm" || m[1] === "jsr");
+const NPM_ENTRY_KEYS = new Set(["integrity", "dependencies", "optionalDependencies", "optionalPeers", "os", "cpu", "bin", "scripts", "deprecated", "tarball"]);
+
+function stringList(v: unknown, where: string, ok: (s: string) => boolean): string[] {
+  if (!Array.isArray(v) || v.some((s) => typeof s !== "string" || !ok(s))) throw new Error(`deno.lock: ${where} is not a list of registry specifiers.`);
+  return v as string[];
+}
+
+function record(v: unknown, where: string): Record<string, unknown> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error(`deno.lock: ${where} must be an object.`);
+  return v as Record<string, unknown>;
+}
+
+/**
+ * The user's deno.lock, reduced to registry pins and checked so it cannot point the resolver at a local path or a
+ * host outside the registries. Throws a message on a refused value. The build then runs with it frozen.
+ */
+export function sanitizeDenoLock(raw: string, registryHosts: string[] = DEFAULT_REGISTRY_HOSTS): Record<string, unknown> {
+  let lock: Record<string, unknown>;
+  try {
+    lock = record(JSON.parse(raw), "the file");
+  } catch {
+    throw new Error("deno.lock is not a JSON object.");
+  }
+  const out: Record<string, unknown> = {};
+  const httpsOnRegistry = (u: string) => {
+    try {
+      const url = new URL(u);
+      return url.protocol === "https:" && !url.username && !url.password && registryHosts.includes(url.host);
+    } catch {
+      return false;
+    }
+  };
+  const depSpec = (s: string) => (REGISTRY_SPEC.test(s) || httpsOnRegistry(s)) && !/\.\.|\\/.test(s);
+  for (const [key, value] of Object.entries(lock)) {
+    switch (key) {
+      case "version":
+        if (value !== "4" && value !== "5") throw new Error("deno.lock: only lockfile versions 4 and 5 are supported; update it with a current deno.");
+        out.version = value;
+        break;
+      case "specifiers": {
+        const map = record(value, "specifiers");
+        for (const [k, v] of Object.entries(map)) {
+          if (!REGISTRY_SPEC.test(k) || typeof v !== "string" || !lockValue(v)) {
+            throw new Error(`deno.lock: specifiers[${JSON.stringify(k.slice(0, 100))}] is not a registry pin.`);
+          }
+        }
+        out.specifiers = map;
+        break;
+      }
+      case "jsr": {
+        const map = record(value, "jsr");
+        for (const [k, v] of Object.entries(map)) {
+          const e = record(v, `jsr[${JSON.stringify(k.slice(0, 100))}]`);
+          if (!lockValue(k) || typeof e.integrity !== "string" || Object.keys(e).some((x) => x !== "integrity" && x !== "dependencies")) {
+            throw new Error(`deno.lock: jsr[${JSON.stringify(k.slice(0, 100))}] is not a registry entry.`);
+          }
+          if (e.dependencies !== undefined) stringList(e.dependencies, `jsr[${JSON.stringify(k.slice(0, 100))}].dependencies`, depSpec);
+        }
+        out.jsr = map;
+        break;
+      }
+      case "npm": {
+        const map = record(value, "npm");
+        for (const [k, v] of Object.entries(map)) {
+          const where = `npm[${JSON.stringify(k.slice(0, 100))}]`;
+          const e = record(v, where);
+          if (!lockValue(k) || Object.keys(e).some((x) => !NPM_ENTRY_KEYS.has(x))) throw new Error(`deno.lock: ${where} is not a registry entry.`);
+          if (e.tarball !== undefined && (typeof e.tarball !== "string" || !httpsOnRegistry(e.tarball))) {
+            throw new Error(`deno.lock: ${where} downloads from outside the package registries.`);
+          }
+          for (const f of ["dependencies", "optionalDependencies", "optionalPeers"]) {
+            if (e[f] !== undefined) stringList(e[f], `${where}.${f}`, lockValue);
+          }
+        }
+        out.npm = map;
+        break;
+      }
+      case "remote": {
+        const map = record(value, "remote");
+        for (const [k, v] of Object.entries(map)) {
+          if (!httpsOnRegistry(k) || typeof v !== "string" || !/^[0-9a-f]{64}$/.test(v)) throw new Error("deno.lock: a remote entry is not a registry URL with its hash.");
+        }
+        out.remote = map;
+        break;
+      }
+      case "redirects": {
+        const map = record(value, "redirects");
+        for (const [k, v] of Object.entries(map)) {
+          if (!depSpec(k) || typeof v !== "string" || !depSpec(v)) throw new Error("deno.lock: a redirect leaves the package registries.");
+        }
+        out.redirects = map;
+        break;
+      }
+      case "workspace": {
+        const ws = record(value, "workspace");
+        const kept: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(ws)) {
+          if (k === "dependencies") kept.dependencies = stringList(v, "workspace.dependencies", depSpec);
+          else if (k === "packageJson") {
+            const pj = record(v, "workspace.packageJson");
+            if (Object.keys(pj).some((x) => x !== "dependencies")) throw new Error("deno.lock: workspace.packageJson may only list dependencies.");
+            kept.packageJson = { dependencies: stringList(pj.dependencies ?? [], "workspace.packageJson.dependencies", depSpec) };
+          } else throw new Error(`deno.lock: workspace.${k.slice(0, 40)} is not supported (workspaces, links and patches are local paths).`);
+        }
+        out.workspace = kept;
+        break;
+      }
+      default:
+        throw new Error(`deno.lock: the key ${JSON.stringify(key.slice(0, 40))} is not supported.`);
+    }
+  }
+  if (out.version === undefined) throw new Error("deno.lock: the version is missing.");
+  return out;
+}
+
 /** The module paths a non-minified bundle names in its `// path` comments (any extension, or none). */
 export function bundledModules(code: string): string[] {
   const out: string[] = [];
@@ -178,14 +370,14 @@ export function bundledModules(code: string): string[] {
  * a local input must be in the build directory or in the npm cache of the build cache. Remote modules are
  * https URLs (the bundler's network is limited to the registries).
  */
-export function refusedInputs(sources: unknown, outDir: string, dir: string, denoDir: string): string | null {
+export function refusedInputs(sources: unknown, outDir: string, dir: string, denoDir: string, roots?: string[]): string | null {
   if (!Array.isArray(sources) || sources.length === 0) return "the bundler did not list its inputs";
   for (const src of sources) {
     if (typeof src !== "string") return "the bundler listed an input it could not name";
     if (/^https:\/\//.test(src)) continue;
     if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return "an input with an unsupported scheme";
     const abs = normalize(src.startsWith("/") ? src : `${outDir}/${src}`);
-    if (within(abs, dir) && !within(abs, `${dir}/out`)) continue;
+    if (roots ? roots.some((r) => within(abs, `${dir}/${r}`)) : within(abs, dir) && !within(abs, `${dir}/out`)) continue;
     if (within(abs, `${denoDir}/npm`)) continue;
     return "a file from outside the function's own files and the package cache";
   }
@@ -194,7 +386,10 @@ export function refusedInputs(sources: unknown, outDir: string, dir: string, den
 
 /** Any path in a message that is not inside the build directory becomes <path>. */
 export function redactPaths(text: string, dir: string, made: string): string {
-  let t = text.split(dir).join(".").split(made).join(".");
+  let t = text;
+  // The function's own files read as they do in its directory, the shared ones as _shared/<path>.
+  for (const root of [dir, made]) t = t.split(`${root}/${FN}/`).join("./").split(`${root}/${SHARED}/`).join(`${SHARED}/`);
+  t = t.split(dir).join(".").split(made).join(".");
   t = t.replace(/file:\/\/\S+/g, "<path>");
   t = t.replace(/(^|[\s"'`(=,:])(\/[^\s"'`)]+)/g, "$1<path>");
   t = t.replace(/(?:\.{1,2}\/)*\.\.\/[^\s"'`)]*/g, "<path>");
@@ -244,9 +439,10 @@ export function errorLine(text: string, dir: string, made: string): string {
   return local.length > 2000 ? local.slice(0, 2000) + " ..." : local;
 }
 
-async function run(args: string[], cwd: string, env: Record<string, string>, deadline: number): Promise<{ ok: boolean; stdout: string; timedOut: boolean }> {
+async function run(args: string[], cwd: string, env: Record<string, string>, deadline: number): Promise<{ ok: boolean; stdout: string; timedOut: boolean; lockOutOfDate: boolean }> {
   const ms = Math.max(1, deadline - Date.now());
-  const child = new Deno.Command(Deno.execPath(), { args, cwd, env, clearEnv: true, stdin: "null", stdout: "piped", stderr: "null" }).spawn();
+  // stderr is read for one fact only (a frozen lockfile that does not match); its text is never shown.
+  const child = new Deno.Command(Deno.execPath(), { args, cwd, env, clearEnv: true, stdin: "null", stdout: "piped", stderr: "piped" }).spawn();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
@@ -256,16 +452,28 @@ async function run(args: string[], cwd: string, env: Record<string, string>, dea
   }, ms);
   const res = await child.output();
   clearTimeout(timer);
-  return { ok: res.success, stdout: new TextDecoder().decode(res.stdout), timedOut };
+  const lockOutOfDate = /lockfile is out of date|Integrity check failed/i.test(new TextDecoder().decode(res.stderr.subarray(0, 256 * 1024)));
+  return { ok: res.success, stdout: new TextDecoder().decode(res.stdout), timedOut, lockOutOfDate };
 }
+
+/** A non-code file of the function that is shipped beside the bundle (read-only), or false. */
+export function isStaticFile(path: string): boolean {
+  if (SOURCE_EXT.test(path) || CONFIG_FILES.has(path) || path.endsWith(".npmrc")) return false;
+  return refusedAssetPath(path) === null;
+}
+
+const LOCK_MESSAGE = "deno.lock does not match the function's imports. The build installs exactly what the lockfile pins; update it locally (deno install --entrypoint index.ts) and deploy again, or remove deno.lock.";
 
 export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
   const maxLog = input.maxLogBytes ?? 64 * 1024;
   if (!ENTRYPOINTS.has(input.entrypoint)) return fail(`Unsupported entrypoint ${JSON.stringify(input.entrypoint)}.`);
   const made = await Deno.makeTempDir({ dir: input.workRoot, prefix: "build-" });
   const dir = await Deno.realPath(made);
+  const fnDir = `${dir}/${FN}`;
   const denoDir = await Deno.realPath(input.denoDir).catch(() => input.denoDir);
   const cap = (t: string) => (t.length > maxLog ? t.slice(0, maxLog) + "\n[build log truncated]" : t);
+  const roots = [FN, SHARED];
+  const hosts = [...(input.registryHosts ?? DEFAULT_REGISTRY_HOSTS)];
   try {
     let files;
     try {
@@ -274,43 +482,70 @@ export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
       return fail(`The stored source could not be read: ${(err as Error).message}`);
     }
     let denoJson: string | null = null;
+    let denoJsonc: string | null = null;
     let packageJson: string | null = null;
+    let denoLock: string | null = null;
+    const assets: TarFile[] = [];
     const problems: string[] = [];
+    await Deno.mkdir(fnDir);
     for (const f of files) {
-      if (f.path.startsWith("_bf_") || f.path === "out" || f.path.startsWith("out/")) return fail(`The name ${JSON.stringify(f.path)} is reserved for the build.`);
-      // deno.jsonc, .npmrc, lock and workspace files could point the resolver elsewhere: not used.
-      if (f.path === "deno.jsonc" || f.path.endsWith(".npmrc") || f.path === "deno.lock") continue;
-      if (f.path === "deno.json") {
-        denoJson = new TextDecoder().decode(f.data);
-        continue;
+      const shared = f.path.startsWith(SHARED_PREFIX);
+      const rel = shared ? f.path.slice(SHARED_PREFIX.length) : f.path;
+      // The build's own names; `_bf_shared/` is the one prefix the CLI writes on purpose.
+      if (!rel || (!shared && (f.path.startsWith("_bf_") || f.path === "out" || f.path.startsWith("out/")))) {
+        return fail(`The name ${JSON.stringify(f.path)} is reserved for the build.`);
       }
-      if (f.path === "package.json") {
-        packageJson = new TextDecoder().decode(f.data);
-        continue;
+      // .npmrc and workspace files could point the resolver elsewhere: not used. Shared code brings no config.
+      if (f.path.endsWith(".npmrc")) continue;
+      if (!shared) {
+        if (f.path === "deno.json") {
+          denoJson = new TextDecoder().decode(f.data);
+          continue;
+        }
+        if (f.path === "deno.jsonc") {
+          denoJsonc = new TextDecoder().decode(f.data);
+          continue;
+        }
+        if (f.path === "package.json") {
+          packageJson = new TextDecoder().decode(f.data);
+          continue;
+        }
+        if (f.path === "deno.lock") {
+          denoLock = new TextDecoder().decode(f.data);
+          continue;
+        }
       }
-      if (SOURCE_EXT.test(f.path)) {
+      const at = `${shared ? SHARED : FN}/${rel}`;
+      if (SOURCE_EXT.test(rel)) {
         const code = new TextDecoder().decode(f.data);
         for (const spec of specifiers(code)) {
-          const why = refusedSpecifier(spec, f.path);
-          if (why) problems.push(`${f.path}: import ${JSON.stringify(spec.slice(0, 200))}: ${why}.`);
+          const why = refusedSpecifier(spec, at, roots);
+          if (why) problems.push(`${shared ? `${SHARED}/${rel}` : rel}: import ${JSON.stringify(spec.slice(0, 200))}: ${why}.`);
         }
-        if (/['"`]file:\/\//i.test(code)) problems.push(`${f.path}: file: URLs are not allowed.`);
+        if (/['"`]file:\/\//i.test(code)) problems.push(`${shared ? `${SHARED}/${rel}` : rel}: file: URLs are not allowed.`);
+      } else if (!shared && isStaticFile(rel)) {
+        assets.push({ path: rel, data: f.data });
       }
-      const target = `${dir}/${f.path}`;
+      const target = `${dir}/${at}`;
       await Deno.mkdir(target.slice(0, target.lastIndexOf("/")), { recursive: true });
       await Deno.writeFile(target, f.data);
     }
     if (problems.length) return fail(cap(problems.slice(0, 50).join("\n")));
+    if (denoJson !== null && denoJsonc !== null) return fail("The function has both deno.json and deno.jsonc; keep one.");
     try {
-      await Deno.writeTextFile(`${dir}/deno.json`, JSON.stringify(sanitizeDenoJson(denoJson)));
-      if (packageJson !== null) await Deno.writeTextFile(`${dir}/package.json`, JSON.stringify(sanitizePackageJson(packageJson)));
+      const config = sanitizeDenoJson(denoJsonc ?? denoJson, { jsonc: denoJsonc !== null, from: `${FN}/deno.json`, roots });
+      await Deno.writeTextFile(`${fnDir}/deno.json`, JSON.stringify(config));
+      if (packageJson !== null) await Deno.writeTextFile(`${fnDir}/package.json`, JSON.stringify(sanitizePackageJson(packageJson)));
+      if (denoLock !== null) await Deno.writeTextFile(`${fnDir}/deno.lock`, JSON.stringify(sanitizeDenoLock(denoLock, hosts)));
     } catch (err) {
       return fail((err as Error).message);
     }
-    await Deno.writeTextFile(`${dir}/_bf_pre.ts`, PRE);
-    await Deno.writeTextFile(`${dir}/_bf_entry.ts`, ENTRY.replaceAll("__BF_ENTRYPOINT__", input.entrypoint));
+    const assetBytes = assets.reduce((n, a) => n + a.data.length, 0);
+    const maxBundle = input.maxBundleBytes ?? MAX_BUNDLE_BYTES;
+    if (assetBytes > maxBundle) return fail(`The static files add up to ${assetBytes} bytes; the limit with the bundle is ${maxBundle}.`);
+    await Deno.writeTextFile(`${fnDir}/_bf_pre.ts`, PRE);
+    await Deno.writeTextFile(`${fnDir}/_bf_entry.ts`, ENTRY.replaceAll("__BF_ENTRYPOINT__", input.entrypoint));
 
-    const hosts = [...(input.registryHosts ?? DEFAULT_REGISTRY_HOSTS)];
     const env: Record<string, string> = { DENO_DIR: denoDir, DENO_NO_UPDATE_CHECK: "1", NO_COLOR: "1", HOME: dir };
     if (input.proxyUrl) {
       for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"]) env[k] = input.proxyUrl;
@@ -325,13 +560,13 @@ export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
         "run",
         "--unstable-bundle",
         "--no-prompt",
-        "--no-lock",
-        `--config=${dir}/deno.json`,
+        ...(denoLock !== null ? [`--lock=${fnDir}/deno.lock`, "--frozen"] : ["--no-lock"]),
+        `--config=${fnDir}/deno.json`,
         `--allow-read=${dir},${denoDir}`,
         `--allow-write=${dir},${denoDir}`,
         `--allow-net=${hosts.join(",")}`,
         BUNDLER,
-        `${dir}/_bf_entry.ts`,
+        `${fnDir}/_bf_entry.ts`,
         `${dir}/out`,
       ],
       dir,
@@ -343,29 +578,43 @@ export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
     try {
       result = JSON.parse(res.stdout.trim().split("\n").pop() ?? "");
     } catch { /* no result */ }
-    if (!result) return fail("The bundler stopped without a result.");
-    if (!result.ok) return fail(cap(["The bundle step failed:", ...result.errors.map((e) => errorLine(e, dir, made))].join("\n")));
-    const maxBundle = input.maxBundleBytes ?? MAX_BUNDLE_BYTES;
+    if (!result) return fail(denoLock !== null && res.lockOutOfDate ? LOCK_MESSAGE : "The bundler stopped without a result.");
+    if (!result.ok) {
+      const lines = ["The bundle step failed:", ...result.errors.map((e) => errorLine(e, dir, made))];
+      if (denoLock !== null && res.lockOutOfDate) lines.push(LOCK_MESSAGE);
+      return fail(cap(lines.join("\n")));
+    }
     const size = (await Deno.stat(`${dir}/out/_bf_entry.js`)).size;
-    if (size > maxBundle) return fail(`The built bundle is ${size} bytes; the limit is ${maxBundle}. Import fewer or smaller packages.`);
+    if (size + assetBytes > maxBundle) {
+      return fail(`The built bundle is ${size} bytes${assetBytes ? ` plus ${assetBytes} bytes of static files` : ""}; the limit is ${maxBundle}. Import fewer or smaller packages.`);
+    }
     const bytes = await Deno.readFile(`${dir}/out/_bf_entry.js`);
     const code = new TextDecoder().decode(bytes);
     const refused = () => fail("The bundle would include a file from outside the function's own files and the package cache; the build was refused.");
-    // Every input of the bundle, from the bundler's own list: the build directory or the npm cache only.
+    // Every input of the bundle, from the bundler's own list: the function's files, the shared files or the npm cache.
     let map: { sources?: unknown } = {};
     try {
       map = JSON.parse(await Deno.readTextFile(`${dir}/out/_bf_entry.js.map`));
     } catch {
       return fail("The bundler did not list its inputs; the build was refused.");
     }
-    if (refusedInputs(map.sources, `${dir}/out`, dir, denoDir)) return refused();
-    for (const m of bundledModules(code)) {
-      const abs = normalize(m.startsWith("/") ? m : `${dir}/${m}`);
-      if (!within(abs, dir) && !within(abs, `${denoDir}/npm`)) return refused();
-    }
     // A glob import lists directories at build time; not supported.
     if (/^var __glob = /m.test(code)) return fail("Imports built from a template (glob imports) are not supported; import each file by its name.");
-    return { status: "READY", log: `Bundle: ${bytes.length} bytes.`, bundle: bytes };
+    // (A glob is refused either way; it is named first so the message says why.)
+    if (refusedInputs(map.sources, `${dir}/out`, dir, denoDir, roots)) return refused();
+    for (const m of bundledModules(code)) {
+      const abs = normalize(m.startsWith("/") ? m : `${dir}/${m}`);
+      if (!roots.some((r) => within(abs, `${dir}/${r}`)) && !within(abs, `${denoDir}/npm`)) return refused();
+    }
+    let artefact: Uint8Array;
+    try {
+      artefact = await packArtefact(bytes, assets);
+    } catch (err) {
+      return fail((err as Error).message);
+    }
+    if (artefact.length > maxBundle) return fail(`The built bundle with its static files is ${artefact.length} bytes packed; the limit is ${maxBundle}.`);
+    const files_ = assets.length ? ` and ${assets.length} static file${assets.length === 1 ? "" : "s"} (${assetBytes} bytes)` : "";
+    return { status: "READY", log: `Bundle: ${bytes.length} bytes${files_}.${denoLock !== null ? " Dependencies installed from deno.lock." : ""}`, bundle: artefact };
   } finally {
     await Deno.remove(dir, { recursive: true }).catch(() => {});
   }

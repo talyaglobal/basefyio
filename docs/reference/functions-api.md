@@ -43,11 +43,40 @@ values. A function that exports no handler answers 500 `no_handler`; one that th
 `debug` are collected as the function's logs.
 
 Dependencies come in as `npm:` and `jsr:` specifiers (`import { z } from 'npm:zod@3'`) or from a
-`deno.json` import map in the directory. They are resolved when you deploy, not on each call. The
-build sets `minimumDependencyAge` to one day (`P1D`) unless your `deno.json` sets its own, so a
-package version published in the last day is not picked up; a pinned `deno.lock` bypasses the
-check. No dependency lifecycle scripts run. The names `_bf_*` and `out/` are reserved at the
-top level of the archive.
+`deno.json` (or `deno.jsonc`, comments and trailing commas allowed; not both) import map in the
+directory. They are resolved when you deploy, not on each call. Only the import map (`imports`,
+`scopes`), the JSX compiler options and `minimumDependencyAge` are read; other keys are dropped.
+The build sets `minimumDependencyAge` to one day (`P1D`) unless your config sets a longer one, so
+a package version published in the last day is not picked up. No dependency lifecycle scripts
+run. The names `_bf_*` and `out/` are reserved at the top level of the archive.
+
+**Lockfile.** A `deno.lock` (lockfile version 4 or 5) at the function's root is used **frozen**:
+the build installs exactly the versions it pins and fails with `deno.lock does not match the
+function's imports` when the lockfile and the imports disagree. Update it locally
+(`deno install --entrypoint index.ts`) and deploy again. Integrity hashes are checked when a
+package is downloaded. A lockfile may only name the package registries: an entry with a local
+path, a tarball or redirect outside the registries, or workspace members, links or patches
+fails the build. Without a `deno.lock` the build resolves the newest matching versions.
+
+**Shared code.** Put code used by several functions in `functions/_shared/` beside the function
+directories and import it as `../_shared/<file>` (or through an import map entry such as
+`"@shared/": "../_shared/"`). `basefyio functions deploy` packs that directory into the archive
+under `_bf_shared/`, and the build places it next to the function, so each deploy carries its
+own copy. An import may reach the function's own files and `../_shared/`, nothing else.
+`_shared` holds code only: its non-code files are bundled when imported, never shipped as files.
+
+**Static files.** Every non-code file of the function (for example `.json`, `.txt`, `.html`,
+images, `.wasm`), except the config files above, `.npmrc` and hidden files (names starting with
+`.`), ships beside the bundle, **read-only**. Read them relative to the entrypoint:
+
+```ts
+const html = await Deno.readTextFile(new URL('./page.html', import.meta.url));
+const { instance } = await WebAssembly.instantiate(await Deno.readFile(new URL('./lib.wasm', import.meta.url)));
+```
+
+Paths resolve against the function's root folder (the bundle sits there), also from code in a
+sub-folder. A function can never write next to its files. Bundle and static files together
+count against the 20 MB bundle limit.
 
 What a function cannot do:
 
@@ -56,8 +85,8 @@ What a function cannot do:
 - Reach any port other than 80 and 443, or any private, loopback or link-local address.
 - Use `node:http2` clients. Plain `fetch` and `node:http`/`node:https` clients go through the
   egress proxy (see [Egress](#egress)).
-- Read or write files outside its own directory. Its own directory is private and may be
-  discarded between calls: do not keep state on disk.
+- Read files outside its own files, or write anywhere but its private scratch directory (the
+  working directory), which may be discarded between calls: do not keep state on disk.
 - Run beyond its [limits](#limits).
 
 ## Authentication and scopes
@@ -140,7 +169,9 @@ curl -X POST "https://api.basefyio.com/api/projects/$PROJECT/functions/hello/dep
 ### Archive rules
 
 The upload is validated in memory and re-packed from the accepted entries; what is stored is
-never your original bytes.
+never your original bytes. The source download returns that stored archive, shared code
+included (under `_bf_shared/`); `basefyio functions download` writes it back to
+`functions/<name>/` and `functions/_shared/`.
 
 | Rule | Limit |
 |---|---|
@@ -152,7 +183,8 @@ never your original bytes.
 | entries | regular files and directories only: no symlinks, hard links, devices or FIFOs |
 | paths | relative, no `..`, no backslashes, no duplicates |
 | entrypoint | one of `index.ts`, `index.js`, `index.mjs`, `index.tsx`, `index.jsx` at the root |
-| built bundle | 20 MB |
+| shared code | entries under `_bf_shared/` are the shared directory (see [Shared code](#writing-a-function)); counted in every limit above |
+| built bundle | 20 MB, static files included |
 | code stored per project | 256 MB (sources plus bundles, counting versions of deleted functions not yet purged) |
 
 Archive errors carry a `code`: 413 `ARCHIVE_TOO_LARGE`, `ARCHIVE_UNPACKED_TOO_LARGE`,
