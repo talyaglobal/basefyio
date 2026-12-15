@@ -153,6 +153,7 @@ import type {
   EdgeFunctionVersion,
   FunctionAuthMode,
   FunctionInvocationDetail,
+  FunctionSchedule,
   FunctionSecret,
   FunctionsCapability,
   FunctionsUsage,
@@ -2706,6 +2707,40 @@ export const api = {
     },
     usage(projectId: string) {
       return request<FunctionsUsage>(`/projects/${projectId}/functions/usage`);
+    },
+    egress: {
+      get(projectId: string) {
+        return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`);
+      },
+      set(projectId: string, hosts: string[]) {
+        return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`, {
+          method: 'PUT',
+          body: JSON.stringify({ hosts }),
+        });
+      },
+    },
+    schedules: {
+      list(projectId: string, slug: string) {
+        return request<FunctionSchedule[]>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`);
+      },
+      create(projectId: string, slug: string, data: { cron: string; payload?: unknown; enabled?: boolean }) {
+        return request<FunctionSchedule>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`, {
+          method: 'POST',
+          body: JSON.stringify(data),
+        });
+      },
+      update(projectId: string, slug: string, id: string, data: { cron?: string; payload?: unknown; enabled?: boolean }) {
+        return request<FunctionSchedule>(
+          `/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`,
+          { method: 'PATCH', body: JSON.stringify(data) },
+        );
+      },
+      remove(projectId: string, slug: string, id: string) {
+        return request<{ deleted: boolean }>(
+          `/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`,
+          { method: 'DELETE' },
+        );
+      },
     },
     secrets: {
       list(projectId: string) {

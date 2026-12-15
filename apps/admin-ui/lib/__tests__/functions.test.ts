@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api } from '../api';
 import {
   apiBase,
+  cronHint,
+  cronProblem,
+  egressListProblem,
+  egressPatternProblem,
+  parsePayload,
   filterNavByFunctions,
   formatDuration,
   invocationUrl,
@@ -97,5 +103,83 @@ describe('formatting and queries', () => {
     expect(invocationsQuery({ status: 'error', before: '2026-01-01T00:00:00.000Z', limit: 20 })).toBe(
       '?limit=20&before=2026-01-01T00%3A00%3A00.000Z&status=error',
     );
+  });
+});
+
+describe('egress allow-list', () => {
+  it('accepts hosts, wildcards and the lone star', () => {
+    for (const ok of ['*', 'api.example.com', '*.example.com', 'localhost', 'a-b.c1.io']) {
+      expect(egressPatternProblem(ok)).toBeNull();
+    }
+  });
+
+  it('rejects everything else', () => {
+    for (const bad of ['', 'API.example.com', '*.', '**', 'a.*.com', 'ex ample.com', 'https://x.com', 'x.com:8080', '-a.com', 'a..com', 'a/b']) {
+      expect(egressPatternProblem(bad), bad).not.toBeNull();
+    }
+  });
+
+  it('checks the whole list', () => {
+    expect(egressListProblem(['*'])).toBeNull();
+    expect(egressListProblem([])).toBeNull();
+    expect(egressListProblem(['a.com', 'a.com'])).toMatch(/duplicate/);
+    expect(egressListProblem(Array.from({ length: 51 }, (_, i) => `h${i}.com`))).toMatch(/At most 50/);
+    expect(egressListProblem(['a.com', 'Bad'])).toMatch(/"Bad"/);
+  });
+});
+
+describe('schedule helpers', () => {
+  it('parses the optional payload', () => {
+    expect(parsePayload('  ')).toEqual({ ok: true, value: undefined });
+    expect(parsePayload('{"a":1}')).toEqual({ ok: true, value: { a: 1 } });
+    expect(parsePayload('null')).toEqual({ ok: true, value: null });
+    expect(parsePayload('{oops')).toEqual({ ok: false, message: 'The payload is not valid JSON.' });
+  });
+
+  it('checks the cron shape and hints common patterns', () => {
+    expect(cronProblem('*/5 * * * *')).toBeNull();
+    expect(cronProblem('* * * *')).not.toBeNull();
+    expect(cronProblem('')).not.toBeNull();
+    expect(cronProblem('* * * * $')).not.toBeNull();
+    expect(cronHint('*/5 * * * *')).toBe('every 5 minutes');
+    expect(cronHint('* * * * *')).toBe('every minute');
+    expect(cronHint('0 * * * *')).toBe('every hour');
+    expect(cronHint('30 2 * * *')).toBe('every day at 02:30 UTC');
+    expect(cronHint('1 2 3 4 5')).toBeNull();
+  });
+});
+
+describe('egress and schedules API paths', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stub(body: unknown) {
+    const fn = vi.fn(async () => Response.json(body));
+    vi.stubGlobal('fetch', fn);
+    return fn;
+  }
+  const last = (fn: ReturnType<typeof vi.fn>) => {
+    const [url, init] = fn.mock.calls.at(-1) as unknown as [string, RequestInit | undefined];
+    return { url: String(url), method: init?.method ?? 'GET', body: init?.body };
+  };
+
+  it('reads and writes the egress list', async () => {
+    const f = stub({ hosts: ['*'] });
+    await api.functions.egress.get('p1');
+    expect(last(f).url).toMatch(/\/projects\/p1\/functions\/egress$/);
+    await api.functions.egress.set('p1', ['a.com']);
+    expect(last(f)).toMatchObject({ method: 'PUT', body: JSON.stringify({ hosts: ['a.com'] }) });
+  });
+
+  it('calls the schedule routes', async () => {
+    const f = stub([]);
+    await api.functions.schedules.list('p1', 'my fn');
+    expect(last(f).url).toMatch(/\/projects\/p1\/functions\/my%20fn\/schedules$/);
+    await api.functions.schedules.create('p1', 'h', { cron: '*/5 * * * *', payload: { a: 1 } });
+    expect(last(f)).toMatchObject({ method: 'POST', body: JSON.stringify({ cron: '*/5 * * * *', payload: { a: 1 } }) });
+    await api.functions.schedules.update('p1', 'h', 's1', { enabled: false });
+    expect(last(f).url).toMatch(/\/functions\/h\/schedules\/s1$/);
+    expect(last(f)).toMatchObject({ method: 'PATCH', body: JSON.stringify({ enabled: false }) });
+    await api.functions.schedules.remove('p1', 'h', 's1');
+    expect(last(f).method).toBe('DELETE');
   });
 });

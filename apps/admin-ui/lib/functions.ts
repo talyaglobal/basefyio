@@ -243,3 +243,87 @@ export function invocationsQuery(opts: { limit?: number; before?: string | null;
   if (opts.status) q.set('status', opts.status);
   return `?${q.toString()}`;
 }
+
+export const MAX_EGRESS_HOSTS = 50;
+const HOST_LABEL = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
+export const EGRESS_PATTERN_RE = new RegExp(`^(\\*|(\\*\\.)?${HOST_LABEL}(\\.${HOST_LABEL})*)$`);
+
+/** A message when the egress pattern cannot be saved, else null. */
+export function egressPatternProblem(pattern: string): string | null {
+  if (!pattern) return 'Enter a host.';
+  if (pattern !== pattern.toLowerCase()) return 'Use lower-case letters.';
+  if (pattern.length > 253 || !EGRESS_PATTERN_RE.test(pattern)) {
+    return 'Use a host such as api.example.com, a wildcard such as *.example.com, or * for any public host.';
+  }
+  return null;
+}
+
+/** Problems for a whole list (count, each entry, duplicates), else null. */
+export function egressListProblem(hosts: string[]): string | null {
+  if (hosts.length > MAX_EGRESS_HOSTS) return `At most ${MAX_EGRESS_HOSTS} entries are allowed.`;
+  for (const h of hosts) {
+    const p = egressPatternProblem(h);
+    if (p) return `"${h}": ${p}`;
+  }
+  if (new Set(hosts).size !== hosts.length) return 'The list has duplicate entries.';
+  return null;
+}
+
+export interface FunctionSchedule {
+  id: string;
+  cron: string;
+  payload: unknown | null;
+  enabled: boolean;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  lastStatus: 'ok' | 'error' | 'timeout' | 'crashed' | 'skipped' | null;
+  createdAt: string;
+}
+
+export const MAX_SCHEDULES_PER_FUNCTION = 10;
+
+export const SCHEDULE_STATUS_TONE: Record<NonNullable<FunctionSchedule['lastStatus']>, 'success' | 'danger' | 'warning'> = {
+  ok: 'success',
+  error: 'danger',
+  timeout: 'warning',
+  crashed: 'danger',
+  skipped: 'warning',
+};
+
+/** Parse the optional payload text: empty means no payload; otherwise it must be valid JSON. */
+export function parsePayload(text: string): { ok: true; value: unknown | undefined } | { ok: false; message: string } {
+  const t = text.trim();
+  if (!t) return { ok: true, value: undefined };
+  try {
+    return { ok: true, value: JSON.parse(t) };
+  } catch {
+    return { ok: false, message: 'The payload is not valid JSON.' };
+  }
+}
+
+/** A light client check of a 5-field cron expression; the server is the authority. */
+export function cronProblem(cron: string): string | null {
+  const fields = cron.trim().split(/\s+/);
+  if (fields.length !== 5 || !fields[0]) return 'Use 5 fields: minute hour day-of-month month day-of-week (UTC).';
+  if (!fields.every((f) => /^[0-9A-Za-z*/,\-?]+$/.test(f))) return 'A field has characters a cron expression cannot use.';
+  return null;
+}
+
+/** A short hint for common patterns, else null. */
+export function cronHint(cron: string): string | null {
+  const f = cron.trim().split(/\s+/);
+  if (f.length !== 5) return null;
+  const [min, hour, dom, mon, dow] = f;
+  const rest = dom === '*' && mon === '*' && dow === '*';
+  if (cron.trim() === '* * * * *') return 'every minute';
+  let m = /^\*\/(\d+)$/.exec(min);
+  if (m && hour === '*' && rest) return `every ${m[1]} minutes`;
+  m = /^\*\/(\d+)$/.exec(hour);
+  if (min === '0' && m && dom === '*' && mon === '*' && dow === '*') return `every ${m[1]} hours`;
+  if (min === '0' && hour === '*' && rest) return 'every hour';
+  if (/^\d+$/.test(min) && hour === '*' && rest) return `every hour at minute ${min}`;
+  if (/^\d+$/.test(min) && /^\d+$/.test(hour) && rest) {
+    return `every day at ${hour.padStart(2, '0')}:${min.padStart(2, '0')} UTC`;
+  }
+  return null;
+}

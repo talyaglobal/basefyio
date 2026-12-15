@@ -34,6 +34,7 @@ import {
   type EdgeFunction,
 } from '@/lib/functions';
 import { useFunctionsCapability } from './use-functions-capability';
+import { EgressCard } from './egress-card';
 import { FunctionsUnavailable } from './functions-unavailable';
 
 export function FunctionsPage({ projectId }: { projectId: string }) {
@@ -125,6 +126,7 @@ function FunctionsList({ projectId }: { projectId: string }) {
             </tbody>
           </DataTable>
       )}
+      <EgressCard projectId={projectId} />
       <CreateFunctionDialog
         projectId={projectId}
         open={createOpen}

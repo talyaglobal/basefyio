@@ -20,6 +20,7 @@ import { CodeTab } from './code-tab';
 import { InvocationsTab } from './invocations-tab';
 import { LogsTab } from './logs-tab';
 import { VersionsTab } from './versions-tab';
+import { SchedulesTab } from './schedules-tab';
 import { SecretsPanel } from './secrets-panel';
 
 export function FunctionDetail({ projectId, slug }: { projectId: string; slug: string }) {
@@ -106,6 +107,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
           <TabsTrigger value="invocations">Invocations</TabsTrigger>
           <TabsTrigger value="logs">Logs</TabsTrigger>
           <TabsTrigger value="versions">Versions</TabsTrigger>
+          <TabsTrigger value="schedules">Schedules</TabsTrigger>
           <TabsTrigger value="secrets">Secrets</TabsTrigger>
         </TabsList>
         <div className="pt-5">
@@ -123,6 +125,9 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
           </TabsContent>
           <TabsContent value="versions">
             <VersionsTab projectId={projectId} fn={fn} onChanged={() => void reload()} />
+          </TabsContent>
+          <TabsContent value="schedules">
+            <SchedulesTab projectId={projectId} slug={fn.slug} />
           </TabsContent>
           <TabsContent value="secrets">
             <SecretsPanel projectId={projectId} />
