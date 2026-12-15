@@ -42,4 +42,31 @@ describe('restore script never carries psql meta-commands', () => {
     expect(lines).toContain('1\t\\N');
     expect(lines).toContain('\\.');
   });
+
+  it('refuses a COPY that does not read from stdin: a server-side program or file', async () => {
+    for (const stmt of [
+      "COPY public.t TO PROGRAM 'id';",
+      "copy public.t\n  from program 'id';",
+      "COPY public.t FROM '/etc/passwd';",
+      'COPY (SELECT 1) TO STDOUT;',
+    ]) {
+      const p = join(dir, 'dump.sql');
+      await writeFile(p, `CREATE TABLE public.t (id int);\n${stmt}\nSELECT 1;\n`);
+      await expect(writeRestoreScript(p, join(dir, 'restore.sql'), { targetOwner: '', stripAll: true })).rejects.toThrow(
+        /COPY that does not read from stdin/,
+      );
+    }
+  });
+
+  it('keeps a wide pg_dump COPY ... FROM stdin (more columns than the word cap) as copy-in', async () => {
+    const cols = Array.from({ length: 80 }, (_, i) => `c${i}`);
+    const p = join(dir, 'dump.sql');
+    const out = join(dir, 'restore.sql');
+    await writeFile(
+      p,
+      [`CREATE TABLE public.w (${cols.map((c) => `${c} text`).join(', ')});`, `COPY public.w (${cols.join(', ')}) FROM stdin;`, cols.map(() => '\\N').join('\t'), '\\.', ''].join('\n'),
+    );
+    await writeRestoreScript(p, out, { targetOwner: '', stripAll: true });
+    expect(await readFile(out, 'utf8')).toContain(cols.map(() => '\\N').join('\t'));
+  });
 });

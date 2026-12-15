@@ -9,7 +9,8 @@ files into something you can rely on:
 - **Off-site copies** — every artifact encrypted and copied to a bucket you own,
   somewhere else. Off until configured.
 - **Restore verification** — a daily drill that rebuilds the newest nightly
-  archive into a throwaway database and proves it restores. On by default.
+  archive into a throwaway database and proves it restores. On by default;
+  it runs only once a restricted replay role (`BACKUP_VERIFY_REPLAY_USER`) is set.
 - **Preview branches** — disposable copies of a project's database for trying a
   change against real structure.
 
@@ -193,9 +194,10 @@ nightly archive younger than 48 hours and under the size cap) and:
 
 1. downloads its newest archive and streams `database/dump.sql` and
    `database/tables.json` out of it;
-2. creates `bfverify_<unix time>_<hex>` on the cluster from `template0`;
-3. replays the dump with `psql -v ON_ERROR_STOP=0` — the same path the
-   dashboard restore uses — and counts the `ERROR:` lines;
+2. creates `bfverify_<unix time>_<hex>` on the cluster from `template0`,
+   owned by the restricted replay role (`BACKUP_VERIFY_REPLAY_USER`);
+3. replays the dump with `psql -v ON_ERROR_STOP=0` logged in as that role
+   (never the platform admin) and counts the `ERROR:` lines;
 4. counts every restored table and compares with the counts recorded at dump
    time;
 5. drops the throwaway database (always, also on failure or timeout) and
@@ -212,7 +214,7 @@ without the file are verified for a clean replay and a non-empty result only
 |---|---|
 | `PASSED` | no psql errors, every recorded table present, every known count equal |
 | `FAILED` | anything else — the details list missing tables, mismatched counts and the first psql errors; a ROOT alert is raised |
-| `SKIPPED` | no archive yet, archive above `BACKUP_VERIFY_MAX_ARCHIVE_MB`, not enough temp space, or the drill would push the disk above `BACKUP_VERIFY_MAX_DISK_PERCENT` |
+| `SKIPPED` | no restricted replay role configured (`BACKUP_VERIFY_REPLAY_USER`), no archive yet, archive above `BACKUP_VERIFY_MAX_ARCHIVE_MB`, not enough temp space, or the drill would push the disk above `BACKUP_VERIFY_MAX_DISK_PERCENT` |
 
 The project's **Backup & Export** page shows the last verdict and the history,
 and **Verify now** runs the drill immediately for that project
@@ -226,6 +228,8 @@ and **Verify now** runs the drill immediately for that project
 | `BACKUP_VERIFY_MAX_ARCHIVE_MB` | `256` | Larger archives are skipped; among the rest the smallest goes first |
 | `BACKUP_VERIFY_MAX_DISK_PERCENT` | `85` | Skipped when the drill would push the data volume above this usage |
 | `BACKUP_VERIFY_TIMEOUT_MS` | `1800000` | Whole-run bound; the drill is marked failed and cleaned up |
+| `BACKUP_VERIFY_REPLAY_USER` | — | Restricted login role the dump is replayed as; it owns the throwaway database. Required: without it the drill is skipped |
+| `BACKUP_VERIFY_REPLAY_PASSWORD` | — | Password of that role |
 | `BACKUP_TABLE_COUNTS` | `true` | Write `database/tables.json` into nightly archives |
 | `BACKUP_COUNT_MAX_TABLES` | `300` | Tables counted per archive (the rest are listed with `rows: null`) |
 | `BACKUP_COUNT_TIMEOUT_MS` | `20000` | Per-table count timeout at dump time; a slow table is recorded as unknown |
