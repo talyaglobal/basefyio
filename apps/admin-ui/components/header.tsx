@@ -363,11 +363,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             aria-expanded={dropdownOpen}
             className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover"
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-xs border border-brand-border bg-brand-subtle text-brand-text" aria-hidden>
+            <span className="flex size-4 shrink-0 items-center justify-center text-brand-text" aria-hidden>
               {orgUi && headerOwnerTeam ? (
-                <OrganizationKindIcon kind={headerOwnerTeam.kind} className="h-3.5 w-3.5" />
+                <OrganizationKindIcon kind={headerOwnerTeam.kind} className="h-4 w-4" />
               ) : (
-                <Users className="h-3.5 w-3.5" />
+                <Users className="h-4 w-4" />
               )}
             </span>
             <span className="max-w-[120px] truncate lg:max-w-[170px]">
@@ -416,7 +416,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         : 'hover:bg-accent'
                     }`}
                   >
-                    <div className="flex h-7 w-7 items-center justify-center rounded-sm border border-gold-border bg-gold-subtle text-gold-text shrink-0"><Users className="h-3.5 w-3.5" /></div>
+                    <div className="flex h-7 w-7 items-center justify-center rounded-sm text-gold-text shrink-0"><Users className="h-3.5 w-3.5" /></div>
                     <div className="min-w-0 text-left flex-1">
                       <p className="font-medium">All {nouns}</p>
                       <p className="text-xs text-muted-foreground">View all projects across {lowers}</p>

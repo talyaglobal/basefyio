@@ -109,7 +109,7 @@ export function OrganizationChooser({ section }: { section: 'organization' | 'bi
                   onClick={() => void choose(team)}
                   className="group h-auto w-full items-start justify-start gap-3.5 whitespace-normal p-4 text-left hover:border-brand-border hover:bg-brand-subtle"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text [&_svg]:size-5" aria-hidden>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md text-brand-text [&_svg]:size-5" aria-hidden>
                     {orgUi ? <OrganizationKindIcon kind={team.kind} className="h-5 w-5" /> : <Users />}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-2">

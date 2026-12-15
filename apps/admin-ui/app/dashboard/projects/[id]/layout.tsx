@@ -5,7 +5,7 @@ import { showsSetupView } from '@/lib/project-provisioning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { PanelLeft } from 'lucide-react';
+import { Circle, PanelLeft } from 'lucide-react';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -90,17 +90,19 @@ function SidebarControl({
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label="Sidebar control"
         aria-haspopup="menu"
         aria-expanded={open}
         title="Sidebar control"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+        className="h-8 w-8 text-muted-foreground"
       >
         <PanelLeft className="h-4 w-4" />
-      </button>
+      </Button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
@@ -124,7 +126,7 @@ function SidebarControl({
                   className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-hover"
                 >
                   <span className="flex h-3 w-3 shrink-0 items-center justify-center">
-                    {mode === o.mode && <span className="h-2 w-2 rounded-full bg-foreground" />}
+                    {mode === o.mode && <Circle className="size-2 fill-current" />}
                   </span>
                   {o.label}
                 </button>
