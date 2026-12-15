@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ProjectProvider } from '@/contexts/project-context';
 import { useDashboard } from '@/app/dashboard/layout';
+import { ContentLoader } from '@/components/ui/content-loader';
 import { NotFoundView } from '@/components/not-found-view';
 import { DbTlsNotice } from '@/components/db-tls-notice';
 import { ProjectPausedNotice } from '@/components/project-paused-notice';
@@ -332,17 +333,7 @@ export default function ProjectLayout({
     return () => { cancelled = true; };
   }, [id, loadAttempt, recoverProjectWithTeamSwitch, offerWake]);
 
-  if (projectLoading) {
-    return (
-      <ProjectProvider project={null} loading={true}>
-        <div className="flex h-64 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
-      </ProjectProvider>
-    );
-  }
-
-  if (!project) {
+  if (!project && !projectLoading) {
     return (
       <ProjectProvider project={null} loading={false}>
         <div className="flex min-h-64 items-center justify-center">
@@ -366,7 +357,7 @@ export default function ProjectLayout({
   // Async create (#331): until the project is ready its pages have nothing to show (their
   // API routes answer 409), so the setup view takes the whole page and swaps itself out
   // for the normal view the moment the project is ACTIVE.
-  if (showsSetupView(project.status)) {
+  if (project && showsSetupView(project.status)) {
     return (
       <ProjectProvider project={project} loading={false} refreshProject={refreshProject}>
         <ProjectProvisioningView project={project} onReady={(ready) => setProject(ready)} />
@@ -382,7 +373,7 @@ export default function ProjectLayout({
   const isFullHeightRoute = pathname.startsWith(`${basePath}/tables`) || pathname.startsWith(`${basePath}/sql`);
 
   return (
-    <ProjectProvider project={project} loading={false} refreshProject={refreshProject}>
+    <ProjectProvider project={project} loading={projectLoading} refreshProject={refreshProject}>
       <div
       className={cn(
         'absolute inset-0 flex min-w-0 overflow-hidden',
@@ -434,6 +425,7 @@ export default function ProjectLayout({
               })}
             </nav>
 
+            {project && (
             <div className="mx-2 mt-2 rounded-md border bg-muted/30 p-3" data-tour="project-shell-api-keys">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -466,6 +458,7 @@ export default function ProjectLayout({
                 anon: {project.anonKey}
               </p>
             </div>
+            )}
 
             <div className="mx-2 mt-2 space-y-0.5">
               <Link prefetch={false}
@@ -593,9 +586,9 @@ export default function ProjectLayout({
           <Menu className="h-4 w-4" />
           Menu
         </Button>
-        <span className="min-w-0 truncate text-sm font-medium">{project.name}</span>
+        <span className="min-w-0 truncate text-sm font-medium">{project?.name}</span>
       </div>
-      <ProjectPausedNotice project={project} onActivated={refreshProject} />
+      {project && <ProjectPausedNotice project={project} onActivated={refreshProject} />}
       <DbTlsNotice project={project} />
       <div className="relative flex min-h-0 min-w-0 flex-1">
         <div
@@ -608,9 +601,9 @@ export default function ProjectLayout({
           <h1 className="sr-only">
             {(navItems.find((item) => (item.href === '' ? pathname === basePath : pathname.startsWith(`${basePath}${item.href}`)))?.label ?? 'Project')}
             {' · '}
-            {project.name}
+            {project?.name}
           </h1>
-          {children}
+          {projectLoading ? <ContentLoader /> : children}
         </div>
         <ContextHelpPanel />
       </div>
