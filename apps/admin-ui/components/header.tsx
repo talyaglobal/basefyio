@@ -690,7 +690,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
 
         <Button
           size="sm"
-          className="hidden h-control-xs gap-1 bg-gold px-2 text-xs text-gold-foreground hover:bg-gold-hover active:bg-gold-hover xl:inline-flex"
+          className="hidden h-control-xs gap-1 border border-gold-border bg-gold-subtle px-2.5 text-xs font-medium text-gold-text shadow-soft-sm hover:bg-gold-subtle hover:border-gold-hover active:bg-gold-subtle xl:inline-flex"
           data-tour="shell-feedback"
           onClick={() => { setFeedbackOpen(true); }}
         >

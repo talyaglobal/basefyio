@@ -3,6 +3,7 @@
 import { sectionTitle } from '@/lib/section-title';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { ContentLoader } from '@/components/ui/content-loader';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
@@ -680,8 +681,8 @@ export default function DashboardLayout({
             >
               {/* Gate children until account status is resolved to prevent frozen-user flash */}
               {(!accountStatusLoaded && activeTeamId) || cardRedirect ? (
-                <div className="flex flex-1 items-center justify-center" data-tour-block>
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted border-t-foreground" />
+                <div className="flex flex-1" data-tour-block>
+                  <ContentLoader />
                 </div>
               ) : (
                 children

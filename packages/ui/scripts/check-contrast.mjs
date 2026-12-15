@@ -93,7 +93,8 @@ for (const fg of ['surface-navy-foreground', 'surface-navy-muted', 'surface-navy
 pairs.push(['gold', 'surface-navy', 4.5, 'gold title on navy surface']);
 for (const bg of ['surface-navy-accent', 'surface-navy-foreground', 'surface-navy-muted']) pairs.push(['surface-navy', bg, 4.5, 'button text on navy-band primary']);
 
-pairs.push(['input', 'background', 3, 'control edge']);
+pairs.push(['input', 'background', 1.4, 'soft field edge (shadow and focus ring carry the field)']);
+pairs.push(['faint', 'background', 3, 'checkbox and radio edge']);
 pairs.push(['ring', 'background', 3, 'focus ring']);
 pairs.push(['brand', 'background', 3, 'brand fill edge (button on ground)']);
 for (const c of CHARTS) for (const bg of ['background', 'subtle']) pairs.push([c, bg, 1.4, 'chart series (pastel fill; values and legend carry the meaning)']);
