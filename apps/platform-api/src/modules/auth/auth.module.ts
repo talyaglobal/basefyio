@@ -27,6 +27,7 @@ import { TurnstileService } from './turnstile.service';
     RootRoleGuard,
     ManagementPermissionGuard,
   ],
-  exports: [KeycloakAdminService, PlatformMfaService],
+  // TurnstileService: the public careers application form checks the same widget (action `careers`).
+  exports: [KeycloakAdminService, PlatformMfaService, TurnstileService],
 })
 export class AuthModule {}

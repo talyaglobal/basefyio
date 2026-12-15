@@ -10,6 +10,7 @@ import {
   Activity,
   Gauge,
   BarChart3,
+  Briefcase,
   HandCoins,
   Presentation,
   Box,
@@ -40,7 +41,7 @@ import { ConsoleAlertBar } from '@/components/console/alert-bar';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
 
-type NavItem = { href: string; label: string; icon: ElementType; exact?: boolean };
+type NavItem = { href: string; label: string; icon: ElementType; exact?: boolean; badge?: 'careers' };
 
 const NAV: Array<{ group: string; items: NavItem[] }> = [
   {
@@ -71,6 +72,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { href: '/console/seo', label: 'SEO manager', icon: Search },
       { href: '/console/marketing-agency', label: 'Marketing agency', icon: Megaphone },
       { href: '/console/gamification', label: 'Gamification', icon: Trophy },
+      { href: '/console/careers', label: 'Careers', icon: Briefcase, badge: 'careers' },
     ],
   },
 ];
@@ -86,6 +88,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() ?? '/console';
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [newApplications, setNewApplications] = useState(0);
 
   // One tab title per page, so open console tabs can be told apart.
   useEffect(() => {
@@ -117,6 +120,29 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
         // a transient failure leaves the spinner up rather than logging out.
       });
   }, [router]);
+
+  // The Careers item shows how many applications are still NEW; quiet on failure.
+  useEffect(() => {
+    if (!profile) return;
+    let alive = true;
+    const read = () =>
+      api.careers
+        .summary()
+        .then((c) => alive && setNewApplications(c.newApplications ?? 0))
+        .catch(() => {});
+    void read();
+    const timer = setInterval(read, 60_000);
+    const onChange = (e: Event) => {
+      const n = (e as CustomEvent<number>).detail;
+      if (typeof n === 'number') setNewApplications(n);
+    };
+    window.addEventListener('careers:new-count', onChange);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener('careers:new-count', onChange);
+    };
+  }, [profile]);
 
   const contextValue = useMemo(
     () => ({
@@ -196,7 +222,15 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
                         )}
                       >
                         <item.icon className="h-4 w-4 shrink-0" />
-                        {item.label}
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        {item.badge === 'careers' && newApplications > 0 && (
+                          <span
+                            className="shrink-0 rounded bg-white/15 px-1.5 text-caption tabular-nums text-white"
+                            aria-label={`${newApplications} new applications`}
+                          >
+                            {newApplications > 99 ? '99+' : newApplications}
+                          </span>
+                        )}
                       </Link>
                     );
                   })}

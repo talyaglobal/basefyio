@@ -282,6 +282,21 @@ export default () => {
 
   websiteUrl: process.env.WEBSITE_URL || 'http://localhost:3002',
 
+  /**
+   * Careers (modules/careers). Applications are refused until ROOT turns the `careers` feature
+   * flag on; these only shape what happens to an accepted one.
+   */
+  careers: {
+    /** Comma-separated recipients of the new-application mail (no attachment, no CV). */
+    notifyEmails: process.env.CAREERS_NOTIFY_EMAILS || 'support@talyasmart.com',
+    /** Days an application is kept (unsuccessful applicants, no talent-pool consent). */
+    retentionDays: Math.min(3650, Math.max(1, parseInt(process.env.CAREERS_RETENTION_DAYS || '180', 10) || 180)),
+    /** Days an application is kept when the applicant opted into the talent pool. */
+    talentPoolDays: Math.min(3650, Math.max(1, parseInt(process.env.CAREERS_TALENT_POOL_DAYS || '730', 10) || 730)),
+    /** HMAC key of the stored client-address hash; empty = derived from DB_CRED_ENC_KEY, neither = no hash stored. */
+    ipHashSecret: process.env.CAREERS_IP_HASH_SECRET || '',
+  },
+
   // State that must never be evicted — queue bookkeeping, the cron lease,
   // usage counters — lives on a `noeviction` instance when one is configured
   // (REDIS_QUEUE_URL), and on the cache instance otherwise (one Redis still

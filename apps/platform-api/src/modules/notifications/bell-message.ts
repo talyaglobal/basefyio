@@ -1,7 +1,8 @@
 import { RealtimeEventEnvelope } from '../../common/realtime/realtime-events.types';
 
 export interface BellMessage {
-  type: 'feedback';
+  /** `job_application`: a new careers application (ROOT only). */
+  type: 'feedback' | 'job_application';
   title: string;
   message: string;
   href: string;
@@ -42,6 +43,17 @@ export function bellMessage(e: RealtimeEventEnvelope): BellMessage | null {
       preview ? `${actor} on "${title}": ${preview}` : `${actor} commented on "${title}".`,
       p.feedbackId ? `/dashboard/feedbacks#feedback-${String(p.feedbackId)}` : '/dashboard/feedbacks',
     );
+  }
+  if (e.entityType === 'job_application' && e.action === 'created') {
+    // Never the applicant's name or address: this row outlives an erasure of the application.
+    const role = str('postingTitle', 'a role');
+    const ref = typeof p.reference === 'string' && p.reference ? ` (${p.reference})` : '';
+    return {
+      type: 'job_application',
+      title: 'New job application',
+      message: `A new application for "${role}" arrived${ref}.`,
+      href: `/console/careers?application=${encodeURIComponent(e.entityId)}`,
+    };
   }
   if (e.entityType === 'project') {
     const name = str('name', 'a project');

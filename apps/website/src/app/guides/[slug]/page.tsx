@@ -11,6 +11,7 @@ import {
   PageHeader,
   SourceList,
   formatLongDate,
+  TableSurface,
 } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
@@ -77,7 +78,9 @@ export default async function GuidePage(props: Params) {
           lead={g.answer}
           meta={
             <>
-              Last updated: <time dateTime={g.updated}>{formatLongDate(g.updated)}</time>. Written by the basefyio team.
+              Last updated:{" "}
+              <time dateTime={g.updated}>{formatLongDate(g.updated)}</time>.
+              Written by the basefyio team.
             </>
           }
         />
@@ -87,7 +90,9 @@ export default async function GuidePage(props: Params) {
             {s.paragraphs || s.bullets ? (
               <Measure>
                 <Prose size="lg" className="text-muted-foreground">
-                  {s.paragraphs?.map((p) => <p key={p}>{p}</p>)}
+                  {s.paragraphs?.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
                   {s.bullets ? (
                     <ul>
                       {s.bullets.map((b) => (
@@ -100,39 +105,43 @@ export default async function GuidePage(props: Params) {
             ) : null}
             {s.table ? (
               <div className={s.paragraphs || s.bullets ? "mt-6" : undefined}>
-                <Table
-                  caption={s.heading}
-                  density="prose"
-                  source={{
-                    label: g.sources ? "The pages listed under Sources" : "basefyio docs",
-                    href: g.sources ? "#sources" : docsUrl(),
-                  }}
-                  sourceDate={g.updated}
-                  sourceDateLabel="Last reviewed"
-                >
-                  <THead>
-                    <Tr>
-                      {s.table.headers.map((h) => (
-                        <Th key={h}>{h}</Th>
-                      ))}
-                    </Tr>
-                  </THead>
-                  <TBody>
-                    {s.table.rows.map((row) => (
-                      <Tr key={row[0]}>
-                        {row.map((cell, i) =>
-                          i === 0 ? (
-                            <Th key={i} scope="row">
-                              {cell}
-                            </Th>
-                          ) : (
-                            <Td key={i}>{cell}</Td>
-                          ),
-                        )}
+                <TableSurface>
+                  <Table
+                    caption={s.heading}
+                    density="prose"
+                    source={{
+                      label: g.sources
+                        ? "The pages listed under Sources"
+                        : "basefyio docs",
+                      href: g.sources ? "#sources" : docsUrl(),
+                    }}
+                    sourceDate={g.updated}
+                    sourceDateLabel="Last reviewed"
+                  >
+                    <THead>
+                      <Tr>
+                        {s.table.headers.map((h) => (
+                          <Th key={h}>{h}</Th>
+                        ))}
                       </Tr>
-                    ))}
-                  </TBody>
-                </Table>
+                    </THead>
+                    <TBody>
+                      {s.table.rows.map((row) => (
+                        <Tr key={row[0]}>
+                          {row.map((cell, i) =>
+                            i === 0 ? (
+                              <Th key={i} scope="row">
+                                {cell}
+                              </Th>
+                            ) : (
+                              <Td key={i}>{cell}</Td>
+                            ),
+                          )}
+                        </Tr>
+                      ))}
+                    </TBody>
+                  </Table>
+                </TableSurface>
               </div>
             ) : null}
           </Block>
@@ -147,7 +156,8 @@ export default async function GuidePage(props: Params) {
             <Measure>
               <SourceList sources={g.sources} />
               <p className="mt-3 text-body-sm text-muted-foreground">
-                Details about other products come from their public documentation and can change.
+                Details about other products come from their public
+                documentation and can change.
               </p>
             </Measure>
           </Block>
@@ -157,7 +167,9 @@ export default async function GuidePage(props: Params) {
           <ul className="list-disc space-y-1 pl-6 text-prose text-muted-foreground marker:text-faint">
             {g.related.map(([label, href]) => (
               <li key={href}>
-                <Link href={href.startsWith("/docs") ? docsUrl(href) : href}>{label}</Link>
+                <Link href={href.startsWith("/docs") ? docsUrl(href) : href}>
+                  {label}
+                </Link>
               </li>
             ))}
             {GUIDES.filter((o) => o.slug !== g.slug)

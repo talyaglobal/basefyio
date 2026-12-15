@@ -8,6 +8,14 @@ import { SkipLink } from "@/ui/skip-link";
 import { ColourSection } from "./_sections/colour";
 import { CodeSection } from "./_sections/code";
 import { ControlsSection } from "./_sections/controls";
+import { GlyphsSection } from "./_sections/glyphs";
+import {
+  AccordionSection,
+  CareersFormSection,
+  MarketingControlsSection,
+  StageSection,
+  WindowsSection,
+} from "./_sections/marketing";
 import { CalloutsSection, QuestionsSection, TabsSection } from "./_sections/disclosure";
 import { LogoSection } from "./_sections/logo";
 import { NavigationSection } from "./_sections/navigation";
@@ -18,6 +26,12 @@ import { TablesSection } from "./_sections/tables";
 import { TypeSection } from "./_sections/type";
 
 const CONTENTS = [
+  { id: "glyphs", label: "Glyphs" },
+  { id: "stage", label: "Stage, windows and pill tabs" },
+  { id: "windows", label: "Windows" },
+  { id: "buttons", label: "Buttons, badges and pills" },
+  { id: "accordion", label: "Section heading and accordion" },
+  { id: "form-additions", label: "File drop and form additions" },
   { id: "colour", label: "Colour" },
   { id: "type", label: "Type" },
   { id: "controls", label: "Controls" },
@@ -76,6 +90,12 @@ export default function DesignPage() {
             </nav>
           </Container>
         </Section>
+        <GlyphsSection />
+        <StageSection />
+        <WindowsSection />
+        <MarketingControlsSection />
+        <AccordionSection />
+        <CareersFormSection />
         <ColourSection />
         <TypeSection />
         <ControlsSection />

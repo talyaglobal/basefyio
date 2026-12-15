@@ -20,7 +20,7 @@ const CASES = [
   ['gradient', ['bg-gradient-to-r', 'from-zinc-50', 'via-primary/30', 'to-transparent', 'bg-brand-gradient', 'hover:bg-linear-to-t', 'from-gold', 'to-surface-navy', 'via-brand-subtle/40'], ['bg-primary', 'to-do-list', 'from-scratch', 'from the top']],
   ['clip-text', ['bg-clip-text'], ['bg-clip-border']],
   ['blur', ['backdrop-blur-sm', 'blur-md', 'backdrop-blur'], ['blurb', 'text-blur']],
-  ['shadow', ['shadow-md', 'shadow', 'hover:shadow-lg', 'shadow-blue-500/40', 'drop-shadow-sm', 'shadow-[0_0_12px]'], ['shadow-float', 'shadow-none']],
+  ['shadow', ['shadow-md', 'shadow', 'hover:shadow-lg', 'shadow-blue-500/40', 'drop-shadow-sm', 'shadow-[0_0_12px]', 'shadow-brand/40', 'shadow-windows', 'shadow-raised-lg'], ['shadow-float', 'shadow-none', 'shadow-raised', 'shadow-brand', 'shadow-window', 'hover:shadow-window', 'dark:shadow-raised']],
   ['radius', ['rounded-xl', 'rounded-2xl', 'rounded-3xl', 'rounded-t-xl', 'md:rounded-2xl'], ['rounded-lg', 'rounded-md', 'rounded-sm']],
   ['rounded-full', ['rounded-full', 'rounded-l-full'], ['rounded-lg']],
   ['transition-all', ['transition-all', 'transition-all duration-150'], ['transition-colors', 'transition-opacity']],
@@ -55,12 +55,18 @@ test('brand direction (owner, 2026-12-15): illustrations, icon tiles, tinted and
     'stroke-foreground fill-background',
     'stroke-primary fill-brand-subtle-strong',
     'fill-gold stroke-foreground',
+    // The stage and the named shadows (marketing v3, 2026-12-15).
+    'bg-stage text-stage-foreground border-stage-line',
+    'bg-stage-chip text-stage-muted rounded-lg shadow-window',
+    'bg-primary shadow-brand hover:bg-brand-hover',
+    'bg-background border-border-strong shadow-raised hover:shadow-window',
   ];
   for (const c of allowed) assert.deepEqual(rulesOf(SITE, cls(c)), [], `expected no violation for: ${c}`);
   const svg = '<svg viewBox="0 0 240 160" fill="none" strokeWidth={1.5}><rect className="fill-background stroke-primary" rx="6" /></svg>';
   assert.deepEqual(rulesOf(SITE, `export const A = () => ${svg};`), []);
   // The same direction keeps these out: brand gradients, glows, glass, decorative shadows, big radii.
   has(SITE, cls('bg-gradient-to-r from-brand to-gold'), 'gradient');
+  has(SITE, cls('bg-gradient-to-b from-stage to-stage-chip'), 'gradient');
   has(SITE, cls('shadow-lg shadow-primary/40'), 'shadow');
   has(SITE, cls('backdrop-blur-md bg-background/60'), 'blur');
   has(SITE, cls('rounded-2xl'), 'radius');
@@ -88,6 +94,13 @@ test('CSS and style-prop declarations', () => {
   lacks(CSS, css('box-shadow: var(--shadow-float);'), 'shadow');
   lacks(CSS, css('box-shadow: none;'), 'shadow');
   lacks(CSS, css('--shadow-float: 0 0 0 1px red;'), 'shadow');
+  for (const name of ['raised', 'brand', 'window']) {
+    lacks(CSS, css(`box-shadow: var(--shadow-${name});`), 'shadow');
+    lacks(ADMIN, `const s = { boxShadow: 'var(--shadow-${name})' };`, 'shadow');
+  }
+  has(CSS, css('box-shadow: var(--shadow-glow);'), 'shadow');
+  has(CSS, css('box-shadow: var(--shadow-window), 0 0 40px blue;'), 'shadow');
+  has(ADMIN, "const s = { boxShadow: 'var(--shadow-lifted)' };", 'shadow');
   has(CSS, css('transition: all 150ms;'), 'transition-all');
   has(CSS, css('transition-property: all;'), 'transition-all');
   lacks(CSS, css('transition: color 150ms;'), 'transition-all');

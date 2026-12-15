@@ -1,37 +1,18 @@
+import { ChevronRight } from "lucide-react";
+import NextLink from "next/link";
 import { GITHUB_URL, REGION_LINE } from "@/components/site/nav";
-import { docsUrl } from "@/lib/public-hosts";
+import { docsUrl, statusUrl } from "@/lib/public-hosts";
 import { formatPlanBytes, formatPlanCount, formatPlanPrice, type ChangelogEntry, type PublicPlan } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
+import type { PublicStatus } from "@/lib/status-types";
 import { Button } from "@/ui/button";
-import { CodeBlock } from "@/ui/code-block";
+import { CommandPill } from "@/ui/command-pill";
 import { Container } from "@/ui/container";
-import { DocLine } from "@/ui/doc-line";
-import { Heading } from "@/ui/heading";
-import { Lead } from "@/ui/lead";
-import { shotSourceLine } from "@/lib/shots";
-import { ProductShot } from "./product-shot";
 import { Section } from "@/ui/section";
-import { SourceLine } from "@/ui/source-line";
+import { Stage } from "@/ui/stage";
+import { StatusPill, type ServiceState } from "@/ui/status-pill";
 import { Tabs } from "@/ui/tabs";
-
-/** The minimal use of basefyio-js, as its README gives it (packages/sdk/README.md), wrapped to fit the column. */
-const JS_EXAMPLE = `import { createClient } from 'basefyio-js';
-
-const basefyio = createClient({
-  projectId: 'YOUR_PROJECT_ID',
-  apiKey: 'YOUR_ANON_KEY',
-});
-
-const { data, error } = await basefyio
-  .from('todos')
-  .select('*')
-  .eq('done', false);`;
-
-function curlExample(apiUrl: string): string {
-  return `curl -G "${apiUrl}/api/rest/v1/todos" \\
-  -d "select=*" -d "done=eq.false" \\
-  -H "apikey: YOUR_ANON_KEY"`;
-}
+import { RestView, SqlEditorView, TableEditorView } from "./hero-editor";
 
 export interface HeroProps {
   /** The newest changelog entry with a version, or null when the changelog did not answer. */
@@ -39,98 +20,126 @@ export interface HeroProps {
   changelogUrl: string;
   /** The live Free plan, or null when the plans endpoint did not answer. */
   freePlan: PublicPlan | null;
+  /** The live status summary, or null when the status API did not answer. */
+  status: PublicStatus | null;
   signupUrl: string;
 }
 
+/** The words of the status pill, from the summary's overall state; neutral when there is no summary. */
+export function serviceState(status: PublicStatus | null): { state: ServiceState; label: string } {
+  switch (status?.overall) {
+    case "operational":
+      return { state: "operational", label: "All systems operational" };
+    case "degraded":
+      return { state: "degraded", label: "Some systems degraded" };
+    case "down":
+      return { state: "outage", label: "Some systems down" };
+    default:
+      return { state: "unknown", label: "Status unavailable" };
+  }
+}
+
+const stageLink =
+  "rounded-[2px] text-stage-foreground underline decoration-stage-muted/50 decoration-1 underline-offset-[3px] transition-colors duration-fast ease-site hover:decoration-stage-foreground";
+
 /**
- * Block 1: the two-column opening. Left, the headline at display size with its key phrase in the
- * brand colour; right, the one sentence, the one action and the document line. Under both, a
- * tinted panel with the install command and the same query as a basefyio-js call and as curl,
- * beside a screenshot of the dashboard. No response is shown: no recording of this request
- * exists yet, and a response is never typed by hand (plan 3.4).
+ * Block 1. The release chip (live), the headline, the lead beside the actions, and the stage: the
+ * project window of a sample project in three views (table editor, SQL editor, REST API) that
+ * advance every six seconds, cropped by the stage's bottom strip with the live status, version,
+ * licence and region. No response is shown in the REST view: no recording of that request exists
+ * yet, and a response is never typed by hand.
  */
-export function Hero({ release, changelogUrl, freePlan, signupUrl }: HeroProps) {
+export async function Hero({ release, changelogUrl, freePlan, status, signupUrl }: HeroProps) {
   const buildVersion = process.env.NEXT_PUBLIC_RELEASE_VERSION;
   const versionValue = (release?.version ?? buildVersion ?? "").replace(/^v/, "");
   const versionHref = release ? `${changelogUrl}/${release.slug}` : changelogUrl;
+  const live = serviceState(status);
+
+  const views = [
+    { id: "table", label: "Table editor", content: <TableEditorView /> },
+    { id: "sql", label: "SQL editor", content: await SqlEditorView() },
+    { id: "rest", label: "REST API", content: await RestView({ apiUrl: getPublicApiUrl() }) },
+  ];
 
   return (
-    <Section rule={false} className="pb-16 pt-12 md:pb-24 md:pt-20">
-      <Container className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
-          <Heading level={1} size="site-h1" className="lg:text-display">
-            Every project gets <span className="block text-brand-text">its own SQL database</span>
-          </Heading>
-        </div>
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5 lg:pb-2">
-          <Lead>
+    <Section rule={false} className="pb-16 pt-10 md:pb-24 md:pt-16" data-home-section="hero" aria-labelledby="home-title">
+      <Container className="flex flex-col">
+        {release?.version ? (
+          <NextLink
+            href={`${changelogUrl}/${release.slug}`}
+            className="mb-6 inline-flex h-8 max-w-full items-center gap-2 self-start rounded-[10px] border border-border bg-background pl-1.5 pr-2.5 text-body-sm text-muted-foreground shadow-soft-sm transition-colors duration-fast ease-site hover:border-border-strong hover:text-foreground md:mb-8"
+          >
+            <span className="inline-flex h-5 shrink-0 items-center rounded-[6px] bg-brand-subtle px-1.5 text-caption tabular-nums text-brand-text">
+              v{release.version.replace(/^v/, "")}
+            </span>
+            <span className="min-w-0 truncate">{release.title}</span>
+            <ChevronRight aria-hidden="true" size={14} strokeWidth={1.75} className="shrink-0" />
+          </NextLink>
+        ) : null}
+
+        <h1
+          id="home-title"
+          className="max-w-[15ch] text-balance text-display-sm font-semibold text-foreground md:max-w-none md:text-site-h1 lg:text-display"
+        >
+          Every project gets <span className="text-brand-text md:block">its own SQL database</span>
+        </h1>
+
+        <div className="mt-6 grid grid-cols-1 gap-8 md:mt-8 lg:grid-cols-12 lg:items-end lg:gap-10">
+          <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead lg:col-span-6">
             With a REST API, sign-in, file storage, realtime, document stores and vector search on top. Use the hosted
             service in Germany, or run the same code on your own servers.
-          </Lead>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button href={signupUrl} variant="primary" size="lg">
-              Start a project
-            </Button>
-            <Button href={docsUrl()} variant="secondary" size="lg">
-              Read the docs
-            </Button>
-          </div>
-          <p className="text-body-sm text-muted-foreground">
-            {freePlan
-              ? `Free plan: ${formatPlanPrice(freePlan.priceMonthly)}, ${formatPlanCount(freePlan.maxProjects)} projects, ${formatPlanBytes(freePlan.maxDbSizeBytes)} database. No card needed.`
-              : "The Free plan needs no card."}
           </p>
+          <div className="flex flex-col gap-4 lg:col-span-6 lg:items-end">
+            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+              <Button href={signupUrl} variant="primary" size="lg">
+                Start a project
+              </Button>
+              <Button href={docsUrl()} variant="secondary" size="lg">
+                Read the docs
+              </Button>
+              <CommandPill command="npm install basefyio-js" />
+            </div>
+            <p className="text-body-sm text-muted-foreground lg:text-right">
+              {freePlan
+                ? `Free plan: ${formatPlanPrice(freePlan.priceMonthly)}, ${formatPlanCount(freePlan.maxProjects)} projects, ${formatPlanBytes(freePlan.maxDbSizeBytes)} database. No card needed.`
+                : "The Free plan needs no card."}
+            </p>
+          </div>
         </div>
       </Container>
 
-      <Container className="mt-12 md:mt-16">
-        <div className="grid grid-cols-1 gap-6 rounded-[8px] border border-brand-border bg-brand-subtle p-4 sm:p-6 lg:grid-cols-12 lg:gap-8 lg:p-8">
-          <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-            <CodeBlock code="npm install basefyio-js" lang="bash" title="Install" ground="paper" />
+      <Container className="mt-10 md:mt-14">
+        <Stage className="flex flex-col">
+          <div className="h-[21rem] overflow-hidden px-3 pt-4 sm:px-6 md:h-[31rem] md:px-10 md:pt-8 lg:h-[33rem]">
             <Tabs
-              label="The same query"
-              items={[
-                {
-                  id: "js",
-                  label: "JavaScript",
-                  content: (
-                    <div className="flex flex-col gap-2">
-                      <CodeBlock code={JS_EXAMPLE} lang="javascript" title="basefyio-js" ground="paper" />
-                      <SourceLine
-                        source={{ label: "basefyio-js README", href: `${GITHUB_URL}/blob/main/packages/sdk/README.md` }}
-                      />
-                    </div>
-                  ),
-                },
-                {
-                  id: "curl",
-                  label: "curl",
-                  content: (
-                    <div className="flex flex-col gap-2">
-                      <CodeBlock code={curlExample(getPublicApiUrl())} lang="bash" title="REST API" ground="paper" />
-                      <SourceLine source={{ label: "REST API reference", href: docsUrl("/docs/api") }} />
-                    </div>
-                  ),
-                },
-              ]}
+              label="Views of a sample project"
+              items={views}
+              variant="pill"
+              tone="stage"
+              autoAdvance={6000}
+              listClassName="mx-auto"
+              panelClassName="pt-4 md:pt-6"
             />
           </div>
-          <figure className="flex min-w-0 flex-col gap-2 lg:col-span-7 lg:self-center">
-            <ProductShot
-              name="overview"
-              alt="The overview page of a test project in the basefyio dashboard: status, last import, integrations, data snapshot and resources."
-            />
-            <figcaption className="text-body-sm text-muted-foreground">{shotSourceLine("overview")}</figcaption>
-          </figure>
-        </div>
-        <DocLine
-          className="mt-4"
-          version={versionValue ? { value: versionValue, href: versionHref } : undefined}
-          updated={release?.date}
-          dateLabel="Released"
-          licence={{ label: "AGPL-3.0 server, MIT clients", href: `${GITHUB_URL}/blob/main/COPYRIGHT.md` }}
-          region={REGION_LINE}
-        />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-stage-line bg-stage-chip px-4 py-3 text-body-sm text-stage-muted md:px-6">
+            <StatusPill tone="stage" state={live.state} label={live.label} href={statusUrl()} />
+            {versionValue ? (
+              <span className="whitespace-nowrap">
+                Version{" "}
+                <a href={versionHref} className={stageLink}>
+                  {versionValue}
+                </a>
+              </span>
+            ) : null}
+            <span className="whitespace-nowrap">
+              Licence{" "}
+              <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} className={stageLink}>
+                AGPL-3.0 server, MIT clients
+              </a>
+            </span>
+            <span>Region {REGION_LINE}</span>
+          </div>
+        </Stage>
       </Container>
     </Section>
   );

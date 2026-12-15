@@ -1,6 +1,8 @@
 import { planTableRows, type PlansReading } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
-import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
+import { TableFrame } from "@/components/pricing/table-frame";
+import { cx } from "@/ui/cx";
+import { TBody, THead, Td, Th, Tr } from "@/ui/table";
 
 /** The address the plans are read from, for the source line. */
 export function plansSourceHref(): string {
@@ -9,27 +11,43 @@ export function plansSourceHref(): string {
 
 /**
  * The plans as the live endpoint serves them: a row per limit, a column per plan. The source
- * line names the endpoint and the time it was read. The Pro column's header carries the brand
- * fill: the middle plan, picked out so the eye has a place to start (no claim attached). Callers render their own one-sentence
- * fallback when there is no reading.
+ * line names the endpoint and the time it was read. The Pro column is picked out with the brand
+ * tint (no claim attached). The first column stays in view while the table scrolls sideways on a
+ * narrow screen. Callers render their own one-sentence fallback when there is no reading.
  */
-export function PlanTable({ reading, caption = "Plans and their limits" }: { reading: PlansReading; caption?: string }) {
+export function PlanTable({
+  reading,
+  caption = "Plans and their limits",
+}: {
+  reading: PlansReading;
+  caption?: string;
+}) {
   const { plans, readAt } = reading;
   const rows = planTableRows(plans);
+  const pro = (name: string) => name === "pro";
   return (
-    <Table
+    <TableFrame
       caption={caption}
-      density="default"
+      minWidth="min-w-[34rem]"
       source={{ label: "GET /api/billing/plans", href: plansSourceHref() }}
       sourceDate={readAt}
     >
       <THead>
         <Tr>
-          <Th>
+          <Th className="sticky left-0 z-10 !bg-subtle">
             <span className="sr-only">Limit</span>
           </Th>
           {plans.map((p) => (
-            <Th key={p.id} numeric className={p.name === "pro" ? "!bg-brand-subtle-strong !text-brand-text" : undefined}>
+            <Th
+              key={p.id}
+              numeric
+              className={cx(
+                "font-semibold",
+                pro(p.name)
+                  ? "!bg-brand-subtle-strong !text-brand-text"
+                  : "!bg-subtle",
+              )}
+            >
               {p.displayName}
             </Th>
           ))}
@@ -38,15 +56,33 @@ export function PlanTable({ reading, caption = "Plans and their limits" }: { rea
       <TBody>
         {rows.map((row) => (
           <Tr key={row.label}>
-            <Th scope="row">{row.label}</Th>
+            <Th
+              scope="row"
+              className="sticky left-0 z-10 whitespace-nowrap bg-background"
+            >
+              {row.label}
+            </Th>
             {row.cells.map((cell, i) => (
-              <Td key={plans[i].id} numeric>
-                {cell}
+              <Td
+                key={plans[i].id}
+                numeric
+                className={cx(pro(plans[i].name) && "bg-brand-subtle/50")}
+              >
+                {cell === "\u2014" ? (
+                  <>
+                    <span aria-hidden="true" className="text-faint">
+                      {"\u2014"}
+                    </span>
+                    <span className="sr-only">Not included</span>
+                  </>
+                ) : (
+                  cell
+                )}
               </Td>
             ))}
           </Tr>
         ))}
       </TBody>
-    </Table>
+    </TableFrame>
   );
 }

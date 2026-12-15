@@ -26,7 +26,7 @@ Variables hold `H S% L%` triples; use them as `hsl(var(--x))` or `hsl(var(--x) /
 
 Brand identity: cobalt is the primary fill, text is navy ink on white or blue-tinted grounds, one
 gold accent, and a navy surface for footers, hero bands and sign-in panels. All flat fills: no
-gradients, no glow, no glass; the only shadow is `shadow-float` on floating layers.
+gradients, no glow, no glass. Shadows are four named tokens (below), never ad-hoc values.
 
 | Variable | Step | Light | Dark | Role |
 |---|---|---|---|---|
@@ -78,7 +78,7 @@ violet (`#7B4FD0` / `#B69AF5`), `--chart-5` rose (`#C8366B` / `#F27BA5`), `--cha
 (`#5E6B85` / `#A9B7D0`); each ≥ 3:1 on the ground and the subtle ground in both themes.
 
 Other variables: `--radius` 12px (scale xs 4, sm 6, md 8, lg 12; nothing larger in new code),
-`--shadow-float`, `--scrim` (dialog backdrop, a full colour value), `--control-xs` 24px,
+`--shadow-float`, `--shadow-raised`, `--shadow-brand`, `--shadow-window`, `--scrim` (dialog backdrop, a full colour value), `--control-xs` 24px,
 `--control-sm` 28px, `--control` 32px, `--control-lg` 40px, `--duration-fast` 110ms,
 `--duration-moderate` 150ms.
 
@@ -91,11 +91,15 @@ Other variables: `--radius` 12px (scale xs 4, sm 6, md 8, lg 12; nothing larger 
 - **Navy surface** (`bg-surface-navy`) for footers, hero bands and sign-in side panels, with the
   `surface-navy-*` text colours only.
 - **Borders**: `--border` / `--border-strong` are decorative. `--input` is the only control edge.
-- **One shadow**: `shadow-float`, for floating layers only (menu, popover, dialog, toast).
+- **Four named shadows, nothing else**: `shadow-float` for floating layers (menu, popover, dialog,
+  toast); `shadow-raised` for resting cards and secondary buttons; `shadow-brand` for the primary
+  button; `shadow-window` for product windows and the website's mega menu.
+- **Stage** (website only): one saturated cobalt panel per page (`bg-stage`, `text-stage-foreground`,
+  `text-stage-muted`, decorative `stage-line`, `bg-stage-chip` for pills and tab tracks).
 - **Named sizes only**: `text-caption` (12/16, 500), `text-body-sm` (13/20), `text-body` (14/20),
   `text-title-sm` (16/24, 600), `text-title` (20/28, 600), `text-code` (14/22), `text-prose`
   (16/26), `text-prose-lg` (17/28), `text-lead` (19/30), `text-doc-h3` (17/26, 600), `text-doc-h2`
-  (22/30, 600), `text-doc-h1` (32/40, 600), `text-site-h2` (28/34, 600), `text-site-h1` (48/52, 600), `text-display` (64/68, 600, marketing hero headline only).
+  (22/30, 600), `text-doc-h1` (32/40, 600), `text-site-h2` (28/34, 600), `text-site-h2-lg` (36/42, 600, section headings from md), `text-site-h1` (48/52, 600), `text-display-sm` (40/44, 600, hero headline below md), `text-display` (64/68, 600, marketing hero headline only).
   Weights 400, 500, 600 only. Sentence case; no uppercase-with-tracking labels.
 - **Mono** for code and machine text only, at 0.96em, ligatures off. Tabular numerals only in
   tables and numeric columns; no slashed zero on the sans.
@@ -107,12 +111,13 @@ It only adds names: colours `subtle`, `hover`, `active`, `faint`, `link`, `selec
 `border-strong`, `syntax-{keyword,string,number,function,comment}`, `chart-{1..6}`, `brand`
 (`DEFAULT`, `foreground`, `hover`, `active`, `subtle`, `subtle-strong`, `border`, `text`), `gold`
 (`DEFAULT`, `foreground`, `hover`, `subtle`, `border`, `text`), `surface-navy` (`DEFAULT`,
-`foreground`, `muted`, `accent`, `border`, `hover`), the tones
+`foreground`, `muted`, `accent`, `border`, `hover`), `stage` (`DEFAULT`, `foreground`, `muted`,
+`line`, `chip`), the tones
 `success`, `warning`, `danger`, `info`, `neutral` (`DEFAULT`, `foreground`, `subtle`, `border`,
 `text`); the named font sizes above; `h-`/`w-control-xs|control-sm|control|control-lg`;
-`shadow-float`; `duration-fast` (110ms) and `duration-moderate` (150ms); `font-bf-sans`,
-`font-bf-mono`. It also keeps the colour `subtle` out of the shadow-colour utilities, because
-apps/website already has a `shadow-subtle`. apps/website uses the preset; apps/admin-ui adopts
+`shadow-float`, `shadow-raised`, `shadow-brand`, `shadow-window`; `duration-fast` (110ms) and `duration-moderate` (150ms); `font-bf-sans`,
+`font-bf-mono`. It also keeps the colours `subtle` and `brand` out of the shadow-colour utilities, because
+apps/website had a `shadow-subtle` and `shadow-brand` is a shadow, not a colour. apps/website uses the preset; apps/admin-ui adopts
 it in the dashboard phase (it has different values under some of these names today).
 
 ## Regenerate

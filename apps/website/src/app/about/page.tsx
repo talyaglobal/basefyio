@@ -1,9 +1,13 @@
-import { DatabaseArt } from "@/components/illustrations";
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
-import { Block, Measure, PageHeader } from "@/components/page/parts";
+import {
+  Block,
+  Measure,
+  PageHeader,
+  TableSurface,
+} from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { aboutPageSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
@@ -20,7 +24,11 @@ const DESCRIPTION =
   "basefyio is an open-source backend platform from Talya Smart: its own SQL database, auth, storage and a REST API for every project. Who it is for and how to reach us.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildMetadata({ path: "/about", title: TITLE, description: DESCRIPTION });
+  return buildMetadata({
+    path: "/about",
+    title: TITLE,
+    description: DESCRIPTION,
+  });
 }
 
 export default async function AboutPage() {
@@ -36,7 +44,10 @@ export default async function AboutPage() {
       "Free plan",
       `${PLAN.free.price}, ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (limits apply per team)`,
     ],
-    ["Paid plans", `Pro ${PLAN.pro.perMonth}, Business ${PLAN.business.perMonth}`],
+    [
+      "Paid plans",
+      `Pro ${PLAN.pro.perMonth}, Business ${PLAN.business.perMonth}`,
+    ],
     ["Status", "Beta"],
   ];
 
@@ -50,44 +61,49 @@ export default async function AboutPage() {
             { name: "About", url },
           ]}
         />
-        <PageHeader art={DatabaseArt}
+        <PageHeader
           title="About basefyio"
           lead="basefyio is a backend-as-a-service platform for developers. Every project gets its own SQL database, an isolated authentication realm, S3-compatible object storage and an auto-generated REST API, and the whole platform can run on your own infrastructure."
         >
           <p className="mt-4 max-w-[42rem] text-prose text-muted-foreground">
-            The product&apos;s website is basefyio.com. It is not related to sites with similar names such as basefy.io.
+            The product&apos;s website is basefyio.com. It is not related to
+            sites with similar names such as basefy.io.
           </p>
         </PageHeader>
 
         <Block title="Facts at a glance" first>
-          <Table
-            caption="basefyio at a glance"
-            density="default"
-            source={{ label: "Pricing", href: "/pricing" }}
-            sourceDate={ABOUT_UPDATED}
-          >
-            <TBody>
-              {facts.map(([label, value]) => (
-                <Tr key={label}>
-                  <Th scope="row" className="w-[28%]">
-                    {label}
-                  </Th>
-                  <Td>{value}</Td>
-                </Tr>
-              ))}
-            </TBody>
-          </Table>
+          <TableSurface>
+            <Table
+              caption="basefyio at a glance"
+              density="default"
+              source={{ label: "Pricing", href: "/pricing" }}
+              sourceDate={ABOUT_UPDATED}
+            >
+              <TBody>
+                {facts.map(([label, value]) => (
+                  <Tr key={label}>
+                    <Th scope="row" className="w-[28%]">
+                      {label}
+                    </Th>
+                    <Td>{value}</Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          </TableSurface>
         </Block>
 
         <Block title="What it is">
           <Measure>
             <Prose size="lg" className="text-muted-foreground">
               <p>
-                basefyio is a multi-tenant platform: one installation manages many projects, each isolated from the
-                others. Besides the database, auth, storage and REST API, it includes realtime change events,
-                automation flows, AI search (embeddings and RAG queries), an App Builder that turns a spreadsheet into
-                tables, a dashboard with a SQL editor, a JavaScript/TypeScript SDK and a command-line tool. The product
-                is currently in beta.
+                basefyio is a multi-tenant platform: one installation manages
+                many projects, each isolated from the others. Besides the
+                database, auth, storage and REST API, it includes realtime
+                change events, automation flows, AI search (embeddings and RAG
+                queries), an App Builder that turns a spreadsheet into tables, a
+                dashboard with a SQL editor, a JavaScript/TypeScript SDK and a
+                command-line tool. The product is currently in beta.
               </p>
             </Prose>
           </Measure>
@@ -97,11 +113,15 @@ export default async function AboutPage() {
           <Measure>
             <Prose size="lg" className="text-muted-foreground">
               <p>
-                Developers and small teams who want a backend without building authentication, storage and an API
-                themselves, and who care about owning where their data runs. See <Link href="/use-cases">use cases</Link>{" "}
-                and the{" "}
-                <Link href="/guides/best-backend-database-for-startups">guide to choosing a backend for a startup</Link>
-                , or compare basefyio with <Link href="/compare">other platforms</Link>.
+                Developers and small teams who want a backend without building
+                authentication, storage and an API themselves, and who care
+                about owning where their data runs. See{" "}
+                <Link href="/use-cases">use cases</Link> and the{" "}
+                <Link href="/guides/best-backend-database-for-startups">
+                  guide to choosing a backend for a startup
+                </Link>
+                , or compare basefyio with{" "}
+                <Link href="/compare">other platforms</Link>.
               </p>
             </Prose>
           </Measure>
@@ -111,8 +131,9 @@ export default async function AboutPage() {
           <Measure>
             <Prose size="lg" className="text-muted-foreground">
               <p>
-                basefyio is developed and operated by Talya Smart. The server and dashboard are open source under
-                AGPL-3.0-or-later; the client SDK and CLI are MIT-licensed. The source is on{" "}
+                basefyio is developed and operated by Talya Smart. The server
+                and dashboard are open source under AGPL-3.0-or-later; the
+                client SDK and CLI are MIT-licensed. The source is on{" "}
                 <Link href="https://github.com/talyaglobal/basefyio" newTab>
                   GitHub
                 </Link>
@@ -126,9 +147,14 @@ export default async function AboutPage() {
           <Measure>
             <Prose size="lg" className="text-muted-foreground">
               <p>
-                Email <Link href="mailto:support@talyasmart.com">support@talyasmart.com</Link>. Documentation is at{" "}
-                <Link href={docsUrl()}>the docs</Link>, and service health is on the{" "}
-                <Link href="/status">status page</Link>. Legal: <Link href="/privacy">privacy</Link> and{" "}
+                Email{" "}
+                <Link href="mailto:support@talyasmart.com">
+                  support@talyasmart.com
+                </Link>
+                . Documentation is at <Link href={docsUrl()}>the docs</Link>,
+                and service health is on the{" "}
+                <Link href="/status">status page</Link>. Legal:{" "}
+                <Link href="/privacy">privacy</Link> and{" "}
                 <Link href="/terms">terms</Link>.
               </p>
             </Prose>

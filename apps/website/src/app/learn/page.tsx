@@ -1,4 +1,3 @@
-import { GuidesArt } from "@/components/illustrations";
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -40,7 +39,7 @@ export default async function LearnIndex() {
         )}
       />
       <Container className="py-10 md:py-14">
-        <PageHeader art={GuidesArt} title={TITLE} lead={DESCRIPTION} />
+        <PageHeader title={TITLE} lead={DESCRIPTION} />
 
         <HubIntro
           base={base}
@@ -51,7 +50,7 @@ export default async function LearnIndex() {
           items={terms.map((t) => ({ name: t.term, url: `${base}/learn/${t.slug}` }))}
         />
 
-        <IndexList
+        <IndexList glyph="learn"
           items={terms.map((t) => ({
             href: `/learn/${t.slug}`,
             title: t.aka ? `${t.term} (${t.aka})` : t.term,

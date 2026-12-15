@@ -58,4 +58,18 @@ describe('classifyHttpAudit (#188)', () => {
     expect(classifyHttpAudit({ method: 'POST', path: `/api/projects/${P}/branches`, success: true }).resourceType).toBe('branch');
     expect(classifyHttpAudit({ method: 'POST', path: `/api/projects/${P}/storage/buckets`, success: true }).resourceType).toBe('storage');
   });
+
+  it('records careers erasure, purge and publishing as their own events; plain careers writes stay ordinary', () => {
+    expect(classifyHttpAudit({ method: 'DELETE', path: `/api/admin/careers/applications/${P}`, success: true, statusCode: 200 })).toMatchObject({
+      event: 'careers.application.deleted', severity: 'HIGH', resourceType: 'job_application', resourceId: P,
+    });
+    expect(classifyHttpAudit({ method: 'POST', path: '/api/admin/careers/applications/purge-expired', success: true, statusCode: 201 })).toMatchObject({
+      event: 'careers.applications.purged', severity: 'HIGH',
+    });
+    expect(classifyHttpAudit({ method: 'POST', path: `/api/admin/careers/postings/${P}/publish`, success: true, statusCode: 201 })).toMatchObject({
+      event: 'careers.posting.published', resourceType: 'job_posting', resourceId: P,
+    });
+    expect(classifyHttpAudit({ method: 'DELETE', path: `/api/admin/careers/postings/${P}`, success: true, statusCode: 200 }).event).toBeNull();
+    expect(classifyHttpAudit({ method: 'POST', path: `/api/admin/careers/applications/${P}/notes`, success: true, statusCode: 201 }).event).toBeNull();
+  });
 });

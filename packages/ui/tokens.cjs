@@ -54,7 +54,12 @@ module.exports = {
       "chart-gold": "#EBC25F",
       "chart-violet": "#BBA9F0",
       "chart-rose": "#F4A9C1",
-      "chart-slate": "#B7C4DA"
+      "chart-slate": "#B7C4DA",
+      "stage": "#0047AB",
+      "stage-text": "#FFFFFF",
+      "stage-muted": "#C9DAF7",
+      "stage-line": "#1F5DB8",
+      "stage-chip": "#0B3C8C"
     },
     "dark": {
       "n1": "#0B1220",
@@ -106,7 +111,12 @@ module.exports = {
       "chart-gold": "#F2B707",
       "chart-violet": "#B69AF5",
       "chart-rose": "#F27BA5",
-      "chart-slate": "#A9B7D0"
+      "chart-slate": "#A9B7D0",
+      "stage": "#10224A",
+      "stage-text": "#EAF0FA",
+      "stage-muted": "#A9B7D0",
+      "stage-line": "#1D3566",
+      "stage-chip": "#0B1836"
     }
   },
   "colors": {
@@ -193,7 +203,12 @@ module.exports = {
       "chart-3": "#EBC25F",
       "chart-4": "#BBA9F0",
       "chart-5": "#F4A9C1",
-      "chart-6": "#B7C4DA"
+      "chart-6": "#B7C4DA",
+      "stage": "#0047AB",
+      "stage-foreground": "#FFFFFF",
+      "stage-muted": "#C9DAF7",
+      "stage-line": "#1F5DB8",
+      "stage-chip": "#0B3C8C"
     },
     "dark": {
       "background": "#0B1220",
@@ -278,7 +293,12 @@ module.exports = {
       "chart-3": "#F2B707",
       "chart-4": "#B69AF5",
       "chart-5": "#F27BA5",
-      "chart-6": "#A9B7D0"
+      "chart-6": "#A9B7D0",
+      "stage": "#10224A",
+      "stage-foreground": "#EAF0FA",
+      "stage-muted": "#A9B7D0",
+      "stage-line": "#1D3566",
+      "stage-chip": "#0B1836"
     }
   },
   "raw": {
@@ -293,7 +313,10 @@ module.exports = {
       "control": "32px",
       "control-lg": "40px",
       "duration-fast": "110ms",
-      "duration-moderate": "150ms"
+      "duration-moderate": "150ms",
+      "shadow-raised": "0 1px 2px rgb(11 27 58 / 0.08), 0 0 0 1px rgb(11 27 58 / 0.04)",
+      "shadow-brand": "inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 47 115 / 0.4)",
+      "shadow-window": "0 0 0 1px rgb(11 27 58 / 0.08), 0 2px 4px rgb(11 27 58 / 0.05), 0 24px 48px -12px rgb(11 27 58 / 0.28)"
     },
     "dark": {
       "radius": "14px",
@@ -306,7 +329,10 @@ module.exports = {
       "control": "32px",
       "control-lg": "40px",
       "duration-fast": "110ms",
-      "duration-moderate": "150ms"
+      "duration-moderate": "150ms",
+      "shadow-raised": "0 1px 2px rgb(0 0 0 / 0.5)",
+      "shadow-brand": "inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.5)",
+      "shadow-window": "0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.7)"
     }
   },
   "radius": {
@@ -440,6 +466,18 @@ module.exports = {
       68,
       600,
       "-0.03em"
+    ],
+    "site-h2-lg": [
+      36,
+      42,
+      600,
+      "-0.02em"
+    ],
+    "display-sm": [
+      40,
+      44,
+      600,
+      "-0.025em"
     ]
   }
 };

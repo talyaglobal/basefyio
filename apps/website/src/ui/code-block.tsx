@@ -3,7 +3,7 @@ import { CopyButton } from "./copy-button";
 import { cx } from "./cx";
 import { highlight, type CodeLanguage } from "./highlight";
 
-const LANGUAGE_NAME: Record<CodeLanguage, string> = {
+export const LANGUAGE_NAME: Record<CodeLanguage, string> = {
   sql: "SQL",
   typescript: "TypeScript",
   tsx: "TSX",
@@ -32,6 +32,11 @@ export interface CodeBlockProps {
   highlightLines?: number[];
   /** The block's ground: "subtle" (default) on the page, "paper" (the page ground) on a tinted panel. */
   ground?: "subtle" | "paper";
+  /**
+   * Draw the block's own edge, corners and ground (default). Off inside a frame that already has
+   * them (CodeWindow): the code then sits on its parent's ground.
+   */
+  frame?: boolean;
   className?: string;
 }
 
@@ -42,13 +47,30 @@ export interface CodeBlockProps {
  * sideways; nothing wraps. No window dots, no typing animation, no line numbers. Marked lines
  * (highlightLines) get the selection fill.
  */
-export async function CodeBlock({ code, lang, title, copy = true, bare = false, highlightLines, ground = "subtle", className }: CodeBlockProps) {
+export async function CodeBlock({
+  code,
+  lang,
+  title,
+  copy = true,
+  bare = false,
+  highlightLines,
+  ground = "subtle",
+  frame = true,
+  className,
+}: CodeBlockProps) {
   const lines = await highlight(code, lang);
   const label = title ?? LANGUAGE_NAME[lang];
   const marked = new Set(highlightLines ?? []);
 
   return (
-    <div className={cx("min-w-0 overflow-hidden rounded-[8px] border border-border", ground === "paper" ? "bg-background" : "bg-subtle", className)}>
+    <div
+      className={cx(
+        "min-w-0 overflow-hidden",
+        frame && "rounded-[8px] border border-border",
+        frame && (ground === "paper" ? "bg-background" : "bg-subtle"),
+        className,
+      )}
+    >
       {bare ? null : (
         <div className="flex h-9 items-center justify-between gap-3 border-b border-border pl-4 pr-1.5">
           <span className="min-w-0 truncate text-body-sm font-medium text-muted-foreground">{label}</span>

@@ -66,6 +66,7 @@
   "console": [
     "/console",
     "/console/capacity",
+    "/console/careers",
     "/console/costs",
     "/console/gamification",
     "/console/go-to-market",

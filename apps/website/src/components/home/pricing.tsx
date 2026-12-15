@@ -1,58 +1,104 @@
-import { GraduationCap, Mail, Users } from "lucide-react";
-import { PlanNotes } from "@/components/pricing/plan-notes";
-import { PlanTable } from "@/components/pricing/plan-table";
+import { ArrowRight } from "lucide-react";
 import { CONTACT_EMAIL } from "@/components/site/nav";
-import type { PlansReading } from "@/lib/platform-data";
+import {
+  formatPlanBytes,
+  formatPlanCount,
+  formatPlanPrice,
+  type PlansReading,
+  type PublicPlan,
+} from "@/lib/platform-data";
+import { getPublicApiUrl } from "@/lib/site-url";
+import { Button } from "@/ui/button";
 import { Container } from "@/ui/container";
-import { Heading } from "@/ui/heading";
+import { cx } from "@/ui/cx";
 import { Link } from "@/ui/link";
 import { Section } from "@/ui/section";
+import { SectionHeading } from "@/ui/section-heading";
+import { SourceLine } from "@/ui/source-line";
 
 /** The education discount as the billing code grants it (student.discount). */
 export const EDUCATION_LINE = "Education discount: 90% off a paid plan's monthly price once you verify an academic e-mail address.";
 
+/** The five limits a card shows, in this order; the rest are on /pricing. */
+function keyLimits(plan: PublicPlan): Array<{ label: string; value: string }> {
+  return [
+    { label: "Projects", value: formatPlanCount(plan.maxProjects) },
+    { label: "Database size", value: formatPlanBytes(plan.maxDbSizeBytes) },
+    { label: "File storage", value: formatPlanBytes(plan.maxStorageBytes) },
+    { label: "API requests per month", value: formatPlanCount(plan.maxApiRequests) },
+    { label: "Monthly active users", value: formatPlanCount(plan.maxMau) },
+  ];
+}
+
 /**
- * Block 4: the live plan table, the scope of the limits, Enterprise, the education discount and
- * the way to /pricing. With no answer from the plans endpoint the block is one sentence.
+ * Block 6: a card per live plan (name, monthly price, five limits, a way in), the way to the full
+ * comparison, and the notes on scope, Enterprise and the education discount. With no answer from
+ * the plans endpoint the block is one sentence.
  */
-export function HomePricing({ reading }: { reading: PlansReading | null }) {
+export function HomePricing({ reading, signupUrl }: { reading: PlansReading | null; signupUrl: string }) {
   return (
-    <Section id="pricing" tone="tint" spacing="spacious">
-      <Container className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3">
-          <span aria-hidden="true" className="block h-1 w-10 rounded-[2px] bg-gold" />
-          <Heading level={2} size="site-h2">
-            Pricing
-          </Heading>
-        </div>
+    <Section id="pricing" spacing="spacious" className="bg-subtle" aria-labelledby="pricing-title" data-home-section="pricing">
+      <Container className="flex flex-col gap-12">
+        <SectionHeading
+          id="pricing-title"
+          layout="split"
+          title="Pricing"
+          lead="Limits apply to the whole organization, not to each project."
+          actions={
+            <Button href="/pricing" variant="secondary" iconEnd={ArrowRight}>
+              Compare all limits
+            </Button>
+          }
+        />
         {reading ? (
-          <>
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
-              <div className="min-w-0 rounded-[8px] border border-brand-border bg-background p-4 sm:p-6 lg:col-span-8">
-                <PlanTable reading={reading} />
-              </div>
-              <div className="lg:col-span-4">
-                <PlanNotes
-                  items={[
-                    { icon: Users, text: "Limits apply to the whole organization, not to each project." },
-                    {
-                      icon: Mail,
-                      text: (
-                        <>
-                          Enterprise: limits arranged with us. Write to{" "}
-                          <Link href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}>{CONTACT_EMAIL}</Link>.
-                        </>
-                      ),
-                    },
-                    { icon: GraduationCap, tone: "gold", text: EDUCATION_LINE },
-                  ]}
-                />
-              </div>
+          <div className="flex flex-col gap-8">
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-5">
+              {reading.plans.map((plan) => {
+                const pro = plan.name === "pro";
+                return (
+                  <li
+                    key={plan.id}
+                    className={cx(
+                      "flex min-w-0 flex-col rounded-lg border bg-background p-6 shadow-soft-sm",
+                      pro ? "border-brand-border ring-1 ring-brand-border" : "border-border",
+                    )}
+                  >
+                    <h3 className="text-title-sm text-foreground">{plan.displayName}</h3>
+                    <p className="mt-3 flex items-baseline gap-1.5">
+                      <span className="font-display text-site-h2-lg font-semibold tabular-nums text-foreground">
+                        {formatPlanPrice(plan.priceMonthly)}
+                      </span>
+                      <span className="text-body text-muted-foreground">per month</span>
+                    </p>
+                    <dl className="mt-6 flex flex-col divide-y divide-border border-y border-border">
+                      {keyLimits(plan).map((l) => (
+                        <div key={l.label} className="flex h-10 items-center justify-between gap-3 text-body">
+                          <dt className="text-muted-foreground">{l.label}</dt>
+                          <dd className="tabular-nums font-medium text-foreground">{l.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <Button href={signupUrl} variant="secondary" size="lg" className="mt-6 w-full">
+                      Start a project
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="grid grid-cols-1 gap-4 border-t border-border pt-6 text-body text-muted-foreground md:grid-cols-3 md:gap-8">
+              <p>
+                Enterprise: limits arranged with us. Write to{" "}
+                <Link href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}>{CONTACT_EMAIL}</Link>.
+              </p>
+              <p>{EDUCATION_LINE}</p>
+              <SourceLine
+                className="md:text-right"
+                source={{ label: "GET /api/billing/plans", href: `${getPublicApiUrl()}/api/billing/plans` }}
+                date={reading.readAt}
+                dateLabel="Read"
+              />
             </div>
-            <p className="text-prose">
-              <Link href="/pricing">Compare plans in detail</Link>
-            </p>
-          </>
+          </div>
         ) : (
           <p className="text-prose text-foreground">
             Plans are not available right now. See <Link href="/pricing">/pricing</Link>.

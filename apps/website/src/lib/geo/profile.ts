@@ -167,6 +167,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
           { title: "All guides", url: "/guides", note: "Index of every guide" },
           ...GUIDES.map((g) => ({ title: g.title, url: `/guides/${g.slug}`, note: g.description })),
           { title: "About basefyio", url: "/about", note: "What basefyio is, who builds it, how to contact us" },
+          { title: "Careers", url: "/careers", note: "Open roles at basefyio, how the team works and how hiring works" },
         ],
       },
       ...contentSections(),

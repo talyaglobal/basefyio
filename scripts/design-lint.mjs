@@ -22,7 +22,14 @@ export const RULES = [
 ];
 
 const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
-const THEME_COLOURS = 'brand|gold|surface-navy|primary|secondary|accent|muted|background|foreground|card|popover|destructive|success|warning|danger|info|neutral|subtle|hover|active|border|link|selected|chart|syntax';
+const THEME_COLOURS = 'brand|gold|surface-navy|stage|primary|secondary|accent|muted|background|foreground|card|popover|destructive|success|warning|danger|info|neutral|subtle|hover|active|border|link|selected|chart|syntax';
+
+/**
+ * The named shadow tokens (packages/ui): float for floating layers, raised for resting cards and
+ * secondary buttons, brand for the primary button, window for product windows and the mega menu.
+ * Their var(--shadow-…) forms are allowed in CSS and style props too. Every other shadow is reported.
+ */
+const ALLOWED_SHADOW_CLASSES = new Set(['shadow-none', 'shadow-float', 'shadow-soft', 'shadow-soft-sm', 'shadow-raised', 'shadow-brand', 'shadow-window']);
 
 const RE = {
   gradientClass: new RegExp(`^(?:(?:bg|text|border)-[\\w-]*gradient|bg-(?:linear|radial|conic)-|gradient-[\\w-]+$|gradient$)`),
@@ -255,7 +262,7 @@ export function scanText(file, source, config = defaultConfig) {
       if (!quoted || /(?:class(?:Name)?\s*[=:]\s*\{?\s*|\b(?:cn|cx|clsx|twMerge)\(\s*)['"`]$/.test(around)) add('blur', index, tok);
     }
     if (base === 'shadow' || /^(?:drop-)?shadow-/.test(base) || base === 'drop-shadow') {
-      if (!['shadow-float', 'shadow-soft', 'shadow-soft-sm', 'shadow-none'].includes(base)) add('shadow', index, tok);
+      if (!ALLOWED_SHADOW_CLASSES.has(base)) add('shadow', index, tok);
     }
     if (RE.radius.test(base)) add('radius', index, tok);
     const arbR = RE.radiusArbitrary.exec(base);
@@ -284,8 +291,8 @@ export function scanText(file, source, config = defaultConfig) {
   };
   decl('gradient', /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/g);
   decl('blur', /\bblur\(/g);
-  decl('shadow', /\bbox-shadow\s*:\s*([^;}\n]+)/g, (m) => !/^\s*(?:none|inherit|initial|unset|var\(\s*--shadow-(?:float|soft|soft-sm)\s*\))\s*!?(?:important)?\s*$/.test(m[1]));
-  decl('shadow', /\bboxShadow\s*:\s*([^,}\n]+)/g, (m) => !/^\s*['"`]?\s*(?:none|inherit|var\(\s*--shadow-(?:float|soft|soft-sm)\s*\))\s*['"`]?\s*$/.test(m[1]));
+  decl('shadow', /\bbox-shadow\s*:\s*([^;}\n]+)/g, (m) => !/^\s*(?:none|inherit|initial|unset|var\(\s*--shadow-(?:float|soft|soft-sm|raised|brand|window)\s*\))\s*!?(?:important)?\s*$/.test(m[1]));
+  decl('shadow', /\bboxShadow\s*:\s*([^,}\n]+)/g, (m) => !/^\s*['"`]?\s*(?:none|inherit|var\(\s*--shadow-(?:float|soft|soft-sm|raised|brand|window)\s*\))\s*['"`]?\s*$/.test(m[1]));
   decl('shadow', /\bdrop-shadow\(/g);
   decl('transition-all', /\btransition(?:-property)?\s*:\s*all\b/g);
   decl('transition-all', /\btransition\s*:\s*['"`]all\b/g);

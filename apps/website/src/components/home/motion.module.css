@@ -1,0 +1,59 @@
+/*
+ * Content motion of the home page (plan 3.6): a blinking text cursor and events arriving in a log.
+ * CSS only, no observers. The global kill switch in packages/ui/base.css removes every animation
+ * under reduced motion; the rules at the end also make the end state explicit there: the cursor
+ * stays visible and every event line is shown.
+ */
+
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background-color: currentColor;
+  animation: cursor-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes cursor-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* One event line: arrives (opacity and a 4px rise) at its own delay, stays, and leaves at the end of the cycle. */
+.arrive {
+  animation: event-arrive 9s cubic-bezier(0.33, 1, 0.68, 1) infinite both;
+  animation-delay: var(--arrive-delay, 0s);
+}
+
+@keyframes event-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  5%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor,
+  .arrive {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

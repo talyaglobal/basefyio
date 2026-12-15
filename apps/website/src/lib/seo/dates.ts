@@ -11,3 +11,6 @@ export const HOME_UPDATED = "2026-11-25";
 
 /** GEO/citability pass (Promvia site check, 2026-12-14): hubs, glossary and comparison templates. */
 export const GEO_PASS_UPDATED = "2026-12-14";
+
+/** The careers pages and the applicant privacy notice (version 2026-12-15). */
+export const CAREERS_UPDATED = "2026-12-15";

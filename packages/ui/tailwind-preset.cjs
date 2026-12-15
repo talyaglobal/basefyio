@@ -41,8 +41,10 @@ module.exports = {
     // Tailwind's own default (every colour), minus the new "subtle": apps/website already
     // has a box shadow called "subtle", and a colour of the same name would make its
     // `shadow-subtle` class also set a shadow colour.
+    // "brand" is left out too: `shadow-brand` is the primary button's shadow, and a colour of the
+    // same name would recolour every layer of it (the white inner highlight included).
     boxShadowColor: ({ theme }) => {
-      const { subtle, ...colors } = theme('colors');
+      const { subtle, brand, ...colors } = theme('colors');
       return colors;
     },
     extend: {
@@ -95,11 +97,28 @@ module.exports = {
           comment: c('syntax-comment'),
         },
         chart,
+        // The stage: the one saturated cobalt panel per page, its text, grid lines and pills.
+        stage: {
+          DEFAULT: c('stage'),
+          foreground: c('stage-foreground'),
+          muted: c('stage-muted'),
+          line: c('stage-line'),
+          chip: c('stage-chip'),
+        },
       },
       fontSize,
       height: controls,
       width: controls,
-      boxShadow: { float: 'var(--shadow-float)', soft: 'var(--shadow-soft)', 'soft-sm': 'var(--shadow-soft-sm)' },
+      // float: menus and popovers; soft / soft-sm: resting cards and buttons; raised, brand: crisp resting
+      // card and primary button; window: product windows and the mega menu.
+      boxShadow: {
+        float: 'var(--shadow-float)',
+        soft: 'var(--shadow-soft)',
+        'soft-sm': 'var(--shadow-soft-sm)',
+        raised: 'var(--shadow-raised)',
+        brand: 'var(--shadow-brand)',
+        window: 'var(--shadow-window)',
+      },
       transitionDuration: {
         fast: `${tokens.duration.fast}ms`,
         moderate: `${tokens.duration.moderate}ms`,

@@ -365,6 +365,10 @@ Details: [REALTIME_API.md](realtime-api.md).
 | `SMTP_SECURE` | `starttls` | yes / yes | `starttls` (upgrade required, usually 587), `tls` (implicit, 465), `none` (plain text; a trusted relay only). |
 | `SMTP_TLS_REJECT_UNAUTHORIZED` | `true` | yes / yes | `false` accepts a self-signed server certificate. |
 | `FEEDBACK_NOTIFY_EMAILS` | `support@talyasmart.com` | no / no | Comma-separated recipients of new-feedback notifications. |
+| `CAREERS_NOTIFY_EMAILS` | `support@talyasmart.com` | no / yes | Comma-separated recipients of the new-application mail (role, name, e-mail, location, links, reference, a console link; never the CV or any attachment). The public form refuses applications with `404` `careers_closed` until the runtime flag `features.careers` is on (the "Accepting applications" switch on the console Careers page); CVs are kept in the private bucket `bf-platform-careers`. |
+| `CAREERS_RETENTION_DAYS` | `180` | no / yes | Days a job application is kept when the applicant did not opt into the talent pool; sets `retain_until` at intake. Expired applications are deleted only when ROOT presses "Delete expired" in the console (`POST /api/admin/careers/applications/purge-expired`); there is no scheduled purge. |
+| `CAREERS_TALENT_POOL_DAYS` | `730` | no / yes | Days a job application is kept when the applicant consented to the talent pool. |
+| `CAREERS_IP_HASH_SECRET` | unset (derived from `DB_CRED_ENC_KEY`) | no / yes | HMAC key of the client-address hash stored with an application (the raw address is never stored). With neither set, no hash is stored. |
 | `BILLING_SUMMARY_RECIPIENT` | `support@talyasmart.com` | no / no | Recipient of the scheduled billing summary mail. |
 
 Every platform mail is sent with an HTML part and a plain-text part made from it (links keep

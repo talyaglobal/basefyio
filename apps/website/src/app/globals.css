@@ -21,7 +21,7 @@
   }
 
   body {
-    @apply min-h-screen overflow-x-hidden bg-background text-foreground;
+    @apply min-h-screen overflow-x-clip bg-background text-foreground;
   }
 
   /* A sticky 56px header sits over the page: in-page anchors land below it. */

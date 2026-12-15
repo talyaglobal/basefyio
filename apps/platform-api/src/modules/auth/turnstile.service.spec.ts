@@ -135,4 +135,28 @@ describe('TurnstileService', () => {
       expect(down.getResponse().message).not.toMatch(/sign-up/i);
     });
   });
+
+  describe('careers application form', () => {
+    beforeEach(() => {
+      process.env.TURNSTILE_SITE_KEY = 'site';
+      process.env.TURNSTILE_SECRET_KEY = 'secret';
+    });
+
+    it('accepts only a token from the careers widget (action "careers")', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: true, action: 'login' }) }) as never;
+      const err = await new TurnstileService().assertHuman('login-token', '203.0.113.9', 'careers').catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse()).toMatchObject({ code: 'captcha_failed', message: expect.stringContaining('Submit application') });
+      global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: true, action: 'careers' }) }) as never;
+      await expect(new TurnstileService().assertHuman('careers-token', '203.0.113.9', 'careers')).resolves.toBeUndefined();
+    });
+
+    it('requires a token and never blames the visitor for our configuration', async () => {
+      await expect(new TurnstileService().assertHuman(undefined, undefined, 'careers')).rejects.toBeInstanceOf(BadRequestException);
+      global.fetch = jest.fn().mockResolvedValue({ json: async () => ({ success: false, 'error-codes': ['invalid-input-secret'] }) }) as never;
+      const down = await new TurnstileService().assertHuman('tok', undefined, 'careers').catch((e) => e);
+      expect(down).toBeInstanceOf(ServiceUnavailableException);
+      expect(down.getResponse().message).toMatch(/answers are kept/);
+    });
+  });
 });

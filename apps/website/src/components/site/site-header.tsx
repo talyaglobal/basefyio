@@ -1,91 +1,120 @@
-import { cookies } from "next/headers";
 import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
+import { cx } from "@/ui/cx";
+import { GithubMark } from "@/ui/glyph";
 import { Logo } from "@/ui/logo";
 import { isBeta, RELEASE_LABEL } from "@/lib/release-stage";
+import { DesktopNav } from "./desktop-nav";
+import { HeaderFrame } from "./header-frame";
 import { MobileMenu } from "./mobile-menu";
 import { NavLink } from "./nav-link";
-import { siteNav } from "./nav";
-import { ProductMenu } from "./product-menu";
-
-/**
- * The dashboard writes `basefyio_logged_in` on the parent domain; `bf_logged_in` is the older
- * name of the same marker. Either one set to "1" means the visitor has a session there.
- */
-const SIGNED_IN_MARKERS = ["bf_logged_in", "basefyio_logged_in"];
+import { SELF_HOST_COMMAND, siteNav } from "./nav";
+import { formatShortDate, getShellRelease, getShellStatus, isSignedIn } from "./shell-data";
 
 export interface SiteHeaderProps {
   /** False on the docs and status hosts, where links to the main site must be absolute. */
   onApex?: boolean;
-  /** The docs use a wider frame (tree, text, "On this page"); the header lines up with it. */
+  /**
+   * The docs use a wider frame (tree, text, "On this page"); the header lines up with it and
+   * keeps 56px, because the docs bar is pinned right under it (top-14).
+   */
   wide?: boolean;
+  /** Published job postings. Above zero, Careers carries a gold "Hiring" label. */
+  openRoles?: number;
 }
 
 /**
- * The one header of the public site (home, content pages, docs, status): 56px, sticky, a
- * hairline under it, no blur. Wordmark in the brand colour (with a neutral "Beta" label while the
- * release stage is beta), Product, Docs, Pricing, Changelog, Blog; on the right Sign in and the
- * one cobalt button.
- * A signed-in visitor sees only "Open dashboard" on the right.
+ * The one header of the public site (home, content pages, docs, status): 64px from lg (56px
+ * below, and on the docs), sticky, solid, with a hairline that appears once the page scrolls.
+ * Wordmark (with the release-stage label while in beta), the menus (Product, Developers, Pricing,
+ * Docs, Company), then GitHub, Sign in and the one cobalt button. A signed-in visitor sees
+ * "Open dashboard" instead of Sign in and Start a project.
+ *
+ * The Product menu's release card and the Status dot are read live; when the changelog or the
+ * status summary does not answer, the card turns into the self-hosting command and the dot is left out.
  */
-export async function SiteHeader({ onApex = true, wide = false }: SiteHeaderProps) {
+export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }: SiteHeaderProps) {
   const nav = siteNav(onApex);
-  const store = await cookies();
-  const signedIn = SIGNED_IN_MARKERS.some((key) => store.get(key)?.value === "1");
+  const [signedIn, release, status] = await Promise.all([isSignedIn(), getShellRelease(nav.changelog), getShellStatus()]);
+  const selfHostHref = nav.developers.run.find((e) => e.glyph === "self-hosting")?.href ?? nav.docs.href;
+  const primary = signedIn ? nav.dashboard : nav.start;
 
   return (
-    <header className={`sticky top-0 z-40 border-b border-border bg-background ${wide ? "print:hidden" : ""}`}>
-      <div className={`relative mx-auto flex h-14 w-full items-center gap-4 px-6 ${wide ? "max-w-[88rem]" : "max-w-6xl"}`}>
-        <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2 rounded-[4px] text-foreground">
+    <HeaderFrame className={wide ? "print:hidden" : undefined}>
+      <div
+        data-header-row
+        className={cx("relative mx-auto flex h-14 w-full items-center gap-6 px-6", wide ? "max-w-[88rem]" : "max-w-6xl lg:h-16")}
+      >
+        <NavLink href={nav.home} className="inline-flex shrink-0 items-center gap-2.5 rounded-[6px] text-foreground">
           <Logo height={20} title="basefyio home" className="text-logo" />
           {isBeta() ? (
-            <Badge tone="neutral" className="capitalize">
+            <Badge tone="brand" shape="pill" className="capitalize">
               {RELEASE_LABEL}
             </Badge>
           ) : null}
         </NavLink>
 
-        <nav aria-label="Site" className="hidden items-center gap-1 lg:flex">
-          <ProductMenu platform={nav.product.platform} more={nav.product.more} />
-          {nav.main.map((item) => (
-            <NavLink
-              key={item.label}
-              href={item.href}
-              className="inline-flex h-control items-center rounded-[6px] px-3 text-body font-medium text-foreground transition-colors duration-fast hover:bg-hover"
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        <DesktopNav
+          nav={{
+            product: nav.product,
+            developers: nav.developers,
+            company: nav.company,
+            pricing: nav.pricing,
+            docs: nav.docs,
+            careers: nav.careers,
+          }}
+          release={release}
+          releaseDate={release ? formatShortDate(release.date) : null}
+          status={status}
+          openRoles={openRoles}
+          selfHostCommand={SELF_HOST_COMMAND}
+          selfHostHref={selfHostHref}
+        />
 
-        <div className="ml-auto flex items-center gap-2">
-          {signedIn ? (
-            <Button href={nav.dashboard.href} variant="primary">
-              {nav.dashboard.label}
-            </Button>
-          ) : (
-            <>
-              <NavLink
-                href={nav.signIn.href}
-                className="hidden h-control items-center rounded-[6px] px-3 text-body font-medium text-foreground transition-colors duration-fast hover:bg-hover lg:inline-flex"
-              >
-                {nav.signIn.label}
-              </NavLink>
-              <Button href={nav.start.href} variant="primary">
-                {nav.start.label}
-              </Button>
-            </>
+        <div className="ml-auto flex items-center">
+          <a
+            href={nav.github.href}
+            className="hidden size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex"
+          >
+            <GithubMark size={20} title="basefyio on GitHub" />
+          </a>
+          <span aria-hidden="true" className="mx-3 hidden h-5 w-px bg-border lg:block" />
+          {signedIn ? null : (
+            <NavLink
+              href={nav.signIn.href}
+              className="mr-2 hidden h-9 items-center rounded-[10px] px-3 text-body font-medium text-foreground transition-colors duration-fast ease-site hover:bg-hover lg:inline-flex"
+            >
+              {nav.signIn.label}
+            </NavLink>
           )}
-          <div className="lg:hidden">
+          <Button href={primary.href} variant="primary" className="hidden sm:inline-flex">
+            {primary.label}
+          </Button>
+          <div className="ml-2 lg:hidden">
             <MobileMenu
-              platform={nav.product.platform}
-              more={nav.product.more}
-              main={nav.main}
+              home={nav.home}
+              sections={[
+                { kind: "group", id: "product", title: "Product", items: [...nav.product.platform, ...nav.product.more] },
+                {
+                  kind: "group",
+                  id: "developers",
+                  title: "Developers",
+                  items: [...nav.developers.build, ...nav.developers.run, ...nav.developers.learn],
+                },
+                { kind: "link", item: nav.pricing },
+                { kind: "link", item: nav.docs },
+                { kind: "group", id: "company", title: "Company", items: nav.company },
+              ]}
+              extras={nav.product.explore}
+              careersHref={nav.careers.href}
+              openRoles={openRoles}
+              status={status}
               signIn={signedIn ? null : nav.signIn}
+              primary={primary}
             />
           </div>
         </div>
       </div>
-    </header>
+    </HeaderFrame>
   );
 }

@@ -1,0 +1,9 @@
+/*
+ * The pill shape (round ends) of the src/ui pill primitives: Badge shape="pill", the pill Tabs
+ * track and tabs, CommandPill, StatusPill (plan 3.2: pills live only inside these primitives;
+ * pages use the primitives). One shared class instead of `rounded-full` in each file, so the
+ * website's rounded-full ratchet counts only round shapes outside the primitives.
+ */
+.pill {
+  border-radius: calc(infinity * 1px);
+}

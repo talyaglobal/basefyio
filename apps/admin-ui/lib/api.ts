@@ -7,6 +7,17 @@ import type { RealtimeProjectStatus } from './realtime-types';
 import { getAccessToken, clearTokens, hasSession, refreshSession } from './auth';
 import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, ConsoleStorage, ConsoleDisk } from './console-types';
 import type { ConsoleAlertFeed } from './console-alert-types';
+import type {
+  CareersSummary,
+  JobApplication,
+  JobApplicationPage,
+  JobApplicationQuery,
+  JobApplicationStatus,
+  JobPosting,
+  JobPostingInput,
+  JobPostingListItem,
+} from './careers-types';
+import { buildApplicationsQuery } from './careers-utils';
 import type { ConsoleStatus, PublicStatus, IncidentView, IncidentInput } from './platform-status-types';
 import type { CapacityOverview, CapacityHistoryPoint, CapacityBenchmarkRun, SimulationInput, SimulationResult } from './capacity-types';
 import type { AdvisorCategory, AdvisorReport, SlowQueryReport } from './advisors';
@@ -4352,6 +4363,98 @@ export const api = {
     },
   },
 
+  /** Careers (root only): job postings, applications and their CVs. */
+  careers: {
+    summary() {
+      return request<CareersSummary>('/admin/careers/summary');
+    },
+    setAccepting(enabled: boolean) {
+      return request<{ accepting: boolean }>('/admin/careers/accepting', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
+      });
+    },
+    postings() {
+      return request<{ items: JobPostingListItem[] }>('/admin/careers/postings').then((r) => r.items);
+    },
+    posting(id: string) {
+      return request<JobPosting>(`/admin/careers/postings/${encodeURIComponent(id)}`);
+    },
+    createPosting(body: JobPostingInput) {
+      return request<JobPosting>('/admin/careers/postings', { method: 'POST', body: JSON.stringify(body) });
+    },
+    updatePosting(id: string, body: Partial<JobPostingInput>) {
+      return request<JobPosting>(`/admin/careers/postings/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      });
+    },
+    deletePosting(id: string) {
+      return request<unknown>(`/admin/careers/postings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+    publishPosting(id: string) {
+      return request<JobPosting>(`/admin/careers/postings/${encodeURIComponent(id)}/publish`, { method: 'POST' });
+    },
+    closePosting(id: string) {
+      return request<JobPosting>(`/admin/careers/postings/${encodeURIComponent(id)}/close`, { method: 'POST' });
+    },
+    reopenPosting(id: string) {
+      return request<JobPosting>(`/admin/careers/postings/${encodeURIComponent(id)}/reopen`, { method: 'POST' });
+    },
+    applications(query: JobApplicationQuery = {}) {
+      return request<JobApplicationPage>(`/admin/careers/applications${buildApplicationsQuery(query)}`);
+    },
+    application(id: string) {
+      return request<JobApplication>(`/admin/careers/applications/${encodeURIComponent(id)}`);
+    },
+    /** `rating: null` clears the rating. Answers the full application with its events. */
+    updateApplication(id: string, body: { status?: JobApplicationStatus; rating?: number | null }) {
+      return request<JobApplication>(`/admin/careers/applications/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      });
+    },
+    addNote(id: string, noteBody: string) {
+      return request<JobApplication>(`/admin/careers/applications/${encodeURIComponent(id)}/notes`, {
+        method: 'POST',
+        body: JSON.stringify({ body: noteBody }),
+      });
+    },
+    deleteApplication(id: string) {
+      return request<unknown>(`/admin/careers/applications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+    purgeExpired() {
+      return request<{ deleted: number; failed: number }>('/admin/careers/applications/purge-expired', {
+        method: 'POST',
+      });
+    },
+    /** The CV as a blob with its original file name (the response is an attachment stream). */
+    async cv(id: string): Promise<{ blob: Blob; filename: string }> {
+      const url = `/api/proxy/admin/careers/applications/${encodeURIComponent(id)}/cv`;
+      const get = (token: string | null | undefined) => fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      let res = await get(getAccessToken());
+      if (res.status === 401 && hasSession()) {
+        const refreshed = await refreshSession();
+        if (refreshed.ok) res = await get(refreshed.tokens.accessToken);
+      }
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
+      }
+      const header = res.headers.get('content-disposition') ?? '';
+      const star = header.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      let filename = '';
+      if (star) {
+        try {
+          filename = decodeURIComponent(star);
+        } catch {
+          filename = star;
+        }
+      }
+      filename = filename || header.match(/filename="?([^";]+)"?/i)?.[1] || 'cv';
+      return { blob: await res.blob(), filename };
+    },
+  },
   /** Availability measurement: the public status payload and the console's fuller view. */
   platformStatus: {
     public() {

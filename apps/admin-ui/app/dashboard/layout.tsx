@@ -45,7 +45,7 @@ interface DashboardContextValue {
   featuresLoaded: boolean;
 }
 
-export const DEFAULT_FEATURES: FeatureFlags = { organizations_ui: false, nav_v2: false, guided_tours: false, ai_panel_v2: false };
+export const DEFAULT_FEATURES: FeatureFlags = { organizations_ui: false, nav_v2: false, guided_tours: false, ai_panel_v2: false, careers: false };
 
 /** Whether the simplified navigation (Phase 1) is on for this user. */
 export function useNavV2() {
@@ -495,12 +495,14 @@ export default function DashboardLayout({
           nav_v2: !!f?.nav_v2,
           guided_tours: !!f?.guided_tours,
           ai_panel_v2: !!f?.ai_panel_v2,
+          careers: !!f?.careers,
         };
         setFeatures((prev) =>
           prev.organizations_ui === next.organizations_ui &&
           prev.nav_v2 === next.nav_v2 &&
           prev.guided_tours === next.guided_tours &&
-          prev.ai_panel_v2 === next.ai_panel_v2
+          prev.ai_panel_v2 === next.ai_panel_v2 &&
+          prev.careers === next.careers
             ? prev
             : next,
         );

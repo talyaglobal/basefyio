@@ -63,6 +63,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/marketing-agency/marketing-agency.controller.ts': ['jwt-only', 'platform operator marketing'],
   'modules/marketing-insights/marketing-insights.controller.ts': ['jwt-only', 'platform operator marketing'],
   'modules/observability/observability.controller.ts': ['jwt-only', 'platform operator alerts and audit log'],
+  'modules/careers/careers-admin.controller.ts': ['jwt-only', 'careers in the root console (JwtAuthGuard + RootRoleGuard)'],
   'modules/platform-status/platform-status.controller.ts': ['jwt-only', 'status page administration; public routes need no credential'],
   'modules/features/features.controller.ts': ['jwt-only', 'dashboard feature flags and their operator management'],
   'modules/ai/ai.controller.ts': ['jwt-only', 'dashboard assistant (paid model calls)'],
@@ -97,6 +98,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
 
   // ── No account session at all ────────────────────────────────────────────
   'codefyio/codefyio.controller.ts': ['no-session', 'Codefyio adapter session'],
+  'modules/careers/careers-public.controller.ts': ['no-session', 'public careers postings and the anonymous application form (Turnstile, per-address caps)'],
   'modules/flows/flow-webhook.controller.ts': ['no-session', 'inbound webhook'],
   'modules/health/health.controller.ts': ['no-session', 'public probe'],
   'modules/health/metrics.controller.ts': ['no-session', 'metrics scrape'],

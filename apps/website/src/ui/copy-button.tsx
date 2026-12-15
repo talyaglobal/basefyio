@@ -24,14 +24,25 @@ const STATUS = {
  * announced through a polite status region beside the button, so the button keeps its name
  * ("Copy SQL") and the reset to "Copy" is not read out.
  */
-export function CopyButton({ text, subject, className }: CopyButtonProps) {
-  const [state, setState] = useState<keyof typeof STATUS>("idle");
+export type CopyState = keyof typeof STATUS;
+
+/** The sentence a polite status region announces for a copy outcome ("" when idle). */
+export function copyStatusText(state: CopyState): string {
+  return STATUS[state];
+}
+
+/**
+ * Copies text to the clipboard and reports "copied" or "failed" for two seconds, then "idle".
+ * Shared by CopyButton and the other copy controls (CommandPill).
+ */
+export function useCopy(text: string): { state: CopyState; copy: () => Promise<void> } {
+  const [state, setState] = useState<CopyState>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   async function copy() {
-    let next: keyof typeof STATUS = "failed";
+    let next: CopyState = "failed";
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
@@ -45,6 +56,11 @@ export function CopyButton({ text, subject, className }: CopyButtonProps) {
     timer.current = setTimeout(() => setState("idle"), 2000);
   }
 
+  return { state, copy };
+}
+
+export function CopyButton({ text, subject, className }: CopyButtonProps) {
+  const { state, copy } = useCopy(text);
   const word = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy";
   return (
     <>

@@ -1,105 +1,263 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/ui/button";
+import { cx } from "@/ui/cx";
+import { Glyph, GithubMark } from "@/ui/glyph";
+import { Logo } from "@/ui/logo";
+import { HiringBadge, StatusDot } from "./menu-parts";
 import { NavLink } from "./nav-link";
 import type { NavItem } from "./nav";
+import type { ShellStatus } from "./shell-data";
+import styles from "./site-menu.module.css";
 
-interface MobileMenuProps {
-  platform: NavItem[];
-  more: NavItem[];
-  main: NavItem[];
-  /** Sign in, or nothing when the visitor is signed in (the header then shows Open dashboard). */
+export type MobileSection =
+  | { kind: "group"; id: string; title: string; items: NavItem[] }
+  | { kind: "link"; item: NavItem };
+
+export interface MobileMenuProps {
+  home: string;
+  /** In order: Product, Developers (rows that open), Pricing, Docs (plain rows), Company. */
+  sections: MobileSection[];
+  /** Short links under the rows (Compare, Use cases, Integrations). */
+  extras: NavItem[];
+  careersHref: string;
+  openRoles?: number;
+  status: ShellStatus | null;
+  /** Sign in, or nothing when the visitor is signed in. */
   signIn: NavItem | null;
+  /** Start a project, or Open dashboard for a signed-in visitor. */
+  primary: NavItem;
 }
 
-const linkClass = "flex min-h-10 items-center text-prose text-foreground";
+const FOCUSABLE = 'a[href], button:not([disabled]), summary, input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
- * Below the lg breakpoint the header keeps the logo, its one button and this toggle. The list it
- * opens is the header's own list written out in full: Product's two columns, then Docs, Pricing,
- * Changelog, Blog and Sign in. It drops down under the header (no drawer, no backdrop) and
- * closes on Escape and on navigation.
+ * Below lg: the menu button opens a full-screen sheet. Product, Developers and Company are rows
+ * that open in place (glyph, title, one-line description per link); Pricing and Docs are plain
+ * rows. Sign in and Start a project stay pinned at the bottom. While it is open the page does not
+ * scroll and Tab stays inside the sheet; Escape, the close button, a link and any navigation
+ * close it, and focus goes back to the menu button.
  */
-export function MobileMenu({ platform, more, main, signIn }: MobileMenuProps) {
+export function MobileMenu({ home, sections, extras, careersHref, openRoles = 0, status, signIn, primary }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
-  const panelId = useId();
+  const sheetId = useId();
   const buttonId = useId();
+  const titleId = useId();
+  const sheetRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
+  const close = useCallback(
+    (restoreFocus = true) => {
+      setOpen(false);
+      if (restoreFocus) requestAnimationFrame(() => document.getElementById(buttonId)?.focus());
+    },
+    [buttonId],
+  );
+
+  // Navigation closes the sheet.
   useEffect(() => setOpen(false), [pathname]);
 
+  // Scroll lock, focus on open, Escape, Tab kept inside, closing when the window grows past lg.
   useEffect(() => {
     if (!open) return;
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    root.dataset.siteMenu = "open";
+    sheetRef.current?.querySelector<HTMLElement>("[data-sheet-close]")?.focus();
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setOpen(false);
-        document.getElementById(buttonId)?.focus();
+        e.preventDefault();
+        close();
+        return;
+      }
+      if (e.key !== "Tab" || !sheetRef.current) return;
+      const nodes = Array.from(sheetRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (n) => n.offsetParent !== null || n === document.activeElement,
+      );
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !sheetRef.current.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !sheetRef.current.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
       }
     };
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onWide = () => {
+      if (wide.matches) close(false);
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, buttonId]);
+    wide.addEventListener("change", onWide);
+    return () => {
+      root.style.overflow = previousOverflow;
+      delete root.dataset.siteMenu;
+      document.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
+    };
+  }, [open, close]);
+
+  const onPick = () => close(false);
 
   return (
     <>
       <Button
         id={buttonId}
         variant="ghost"
-        icon={open ? X : Menu}
+        icon={Menu}
         aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={open ? "Close menu" : "Open menu"}
-        onClick={() => setOpen((v) => !v)}
-        className="w-control px-0"
+        aria-controls={sheetId}
+        aria-haspopup="dialog"
+        aria-label="Open menu"
+        onClick={() => setOpen(true)}
+        size="lg"
+        className="w-10 px-0"
       >
         {null}
       </Button>
-      <div
-        id={panelId}
-        hidden={!open}
-        className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-border bg-background"
-      >
-        <nav aria-label="Site" className="mx-auto w-full max-w-6xl px-6 pb-6 pt-2">
-          <Group title="Platform" items={platform} />
-          <Group title="More" items={more} />
-          <ul className="mt-2 flex flex-col border-t border-border pt-2">
-            {main.map((item) => (
-              <li key={item.label}>
-                <NavLink href={item.href} className={linkClass}>
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-            {signIn ? (
-              <li>
-                <NavLink href={signIn.href} className={linkClass}>
-                  {signIn.label}
-                </NavLink>
-              </li>
+
+      {open ? (
+        <div
+          id={sheetId}
+          ref={sheetRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          className={cx(styles.sheet, "fixed inset-0 z-50 flex flex-col bg-background")}
+        >
+          <h2 id={titleId} className="sr-only">
+            Menu
+          </h2>
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-6">
+            <NavLink href={home} onClick={onPick} className="inline-flex min-h-10 items-center rounded-[6px] text-foreground">
+              <Logo height={20} title="basefyio home" />
+            </NavLink>
+            <Button
+              data-sheet-close=""
+              variant="ghost"
+              icon={X}
+              aria-label="Close menu"
+              onClick={() => close()}
+              size="lg"
+              className="-mr-2 w-10 px-0"
+            >
+              {null}
+            </Button>
+          </div>
+
+          <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8">
+            <ul className="flex flex-col">
+              {sections.map((section) =>
+                section.kind === "link" ? (
+                  <li key={section.item.label} className="border-b border-border">
+                    <NavLink
+                      href={section.item.href}
+                      onClick={onPick}
+                      aria-current={section.item.href === pathname ? "page" : undefined}
+                      className="flex h-[52px] items-center text-prose-lg font-medium text-foreground aria-[current=page]:text-brand-text"
+                    >
+                      {section.item.label}
+                    </NavLink>
+                  </li>
+                ) : (
+                  <li key={section.id} className="border-b border-border">
+                    <details className={cx(styles.row, "group")}>
+                      <summary className="flex h-[52px] cursor-pointer list-none items-center justify-between text-prose-lg font-medium text-foreground focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
+                        {section.title}
+                        <ChevronDown aria-hidden="true" size={18} strokeWidth={1.75} className={cx(styles.chevron, "text-muted-foreground")} />
+                      </summary>
+                      <ul className="-mx-2 flex flex-col pb-3 sm:grid sm:grid-cols-2 sm:gap-x-4">
+                        {section.items.map((entry) => (
+                          <li key={entry.label}>
+                            <SheetLink
+                              entry={entry}
+                              onPick={onPick}
+                              current={entry.href === pathname}
+                              badge={entry.href === careersHref && openRoles > 0 ? <HiringBadge /> : null}
+                              trailing={entry.glyph === "status" && status ? <StatusDot status={status} /> : null}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </li>
+                ),
+              )}
+            </ul>
+
+            {extras.length > 0 ? (
+              <ul className="mt-4 flex flex-wrap gap-x-6">
+                {extras.map((entry) => (
+                  <li key={entry.label}>
+                    <NavLink
+                      href={entry.href}
+                      onClick={onPick}
+                      className="inline-flex min-h-10 items-center text-body font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground"
+                    >
+                      {entry.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
             ) : null}
-          </ul>
-        </nav>
-      </div>
+          </nav>
+
+          <div className="shrink-0 border-t border-border bg-background px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+            <div className={cx("grid gap-3", signIn ? "grid-cols-2" : "grid-cols-1")}>
+              {signIn ? (
+                <Button href={signIn.href} variant="secondary" size="xl" onClick={onPick}>
+                  {signIn.label}
+                </Button>
+              ) : null}
+              <Button href={primary.href} variant="primary" size="xl" onClick={onPick}>
+                {primary.label}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
 
-function Group({ title, items }: { title: string; items: NavItem[] }) {
+function SheetLink({
+  entry,
+  onPick,
+  current,
+  badge,
+  trailing,
+}: {
+  entry: NavItem;
+  onPick: () => void;
+  current: boolean;
+  badge?: React.ReactNode;
+  trailing?: React.ReactNode;
+}) {
   return (
-    <div className="py-2">
-      <p className="pb-1 text-body-sm font-medium text-muted-foreground">{title}</p>
-      <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-        {items.map((item) => (
-          <li key={item.label}>
-            <NavLink href={item.href} className={linkClass}>
-              {item.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <NavLink
+      href={entry.href}
+      onClick={onPick}
+      aria-current={current ? "page" : undefined}
+      className="flex min-h-[60px] items-center gap-3 rounded-[10px] px-2 py-2 transition-colors duration-fast hover:bg-hover"
+    >
+      <span className="flex size-6 shrink-0 items-center justify-center text-brand-text">
+        {entry.glyph ? <Glyph name={entry.glyph} size={24} /> : <GithubMark size={20} className="text-foreground" />}
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="flex items-center gap-2 text-prose font-medium text-foreground">
+          {entry.label}
+          {badge}
+          {trailing}
+        </span>
+        {entry.description ? <span className="text-body-sm text-muted-foreground">{entry.description}</span> : null}
+      </span>
+    </NavLink>
   );
 }

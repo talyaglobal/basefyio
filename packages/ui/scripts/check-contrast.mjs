@@ -93,6 +93,14 @@ for (const fg of ['surface-navy-foreground', 'surface-navy-muted', 'surface-navy
 pairs.push(['gold', 'surface-navy', 4.5, 'gold title on navy surface']);
 for (const bg of ['surface-navy-accent', 'surface-navy-foreground', 'surface-navy-muted']) pairs.push(['surface-navy', bg, 4.5, 'button text on navy-band primary']);
 
+// The stage (the one cobalt panel per page): its text on the panel and on its pills and tab track,
+// the white "inverse" button's cobalt label, and the gold "live" ring against the stage.
+for (const fg of ['stage-foreground', 'stage-muted']) {
+  for (const bg of ['stage', 'stage-chip']) pairs.push([fg, bg, 4.5, 'text on the stage']);
+}
+pairs.push(['stage', 'stage-foreground', 4.5, 'inverse button label on its white fill']);
+pairs.push(['gold', 'stage', 3, 'gold live mark on the stage']);
+
 pairs.push(['input', 'background', 1.4, 'soft field edge (shadow and focus ring carry the field)']);
 pairs.push(['faint', 'background', 3, 'checkbox and radio edge']);
 pairs.push(['ring', 'background', 3, 'focus ring']);

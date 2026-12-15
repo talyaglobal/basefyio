@@ -367,7 +367,7 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
   const historyApi = `${getPublicApiUrl()}/api/platform-status/history`;
 
   return (
-    <SiteShell onApex={onApex}>
+    <SiteShell onApex={onApex} closing={false}>
       <Container size="site" className="py-10 md:py-14">
         {notice && (
           <Callout tone={notice.tone} label={notice.tone === "note" ? "Done" : "Not valid"} className="mb-8 max-w-[45rem]">
