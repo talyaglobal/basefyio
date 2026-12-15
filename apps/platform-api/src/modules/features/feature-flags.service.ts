@@ -40,6 +40,12 @@ export const FEATURE_FLAGS = {
    * global value counts (the form is anonymous); ROOT flips it from the console.
    */
   careers: false,
+  /**
+   * Realtime from the database log: kill switch (one of four gates, see modules/realtime-data/wal).
+   * Off stops every log stream and drops its slot within 30 s; the API write path publishes again.
+   * Only the global value counts.
+   */
+  realtime_wal: false,
 } as const;
 
 export type FeatureFlagName = keyof typeof FEATURE_FLAGS;

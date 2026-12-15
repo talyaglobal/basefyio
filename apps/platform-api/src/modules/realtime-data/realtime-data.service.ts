@@ -29,6 +29,7 @@ import { RealtimePolicyService, policyGroupOf } from './realtime-policy.service'
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { eventMatchesFilters, type RowFilter } from './realtime-filter';
+import { WalSourceService } from './wal/wal-source.service';
 import type {
   DataChangeEvent,
   DataChangeType,
@@ -110,6 +111,7 @@ export class RealtimeDataService {
     private readonly policy: RealtimePolicyService,
     private readonly presence: RealtimePresenceService,
     @Optional() private readonly replay?: RealtimeReplayService,
+    @Optional() private readonly walSource?: WalSourceService,
   ) {
     this.fanout.setLocalDeliverer((msg) => this.deliverLocal(msg));
     if (this.replay) {
@@ -452,6 +454,9 @@ export class RealtimeDataService {
   ): Promise<void> {
     if (!(await this.hasAnySubscribers(projectId)) && !(await this.replay?.isWarm(projectId))) return;
     if (!(await this.isEnabled(projectId, input.kind, input.entity))) return;
+    // Source arbitration: while a live stream from the database log covers the project, it publishes
+    // this change (and every other write); the API path steps aside. Gates closed: no Redis read.
+    if (this.walSource && !(await this.walSource.apiShouldPublish(projectId))) return;
 
     let old = input.old ?? null;
     if (input.type === 'UPDATE' && !old && input.new) {

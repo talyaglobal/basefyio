@@ -7,6 +7,9 @@ import { RealtimeBroadcastService } from './realtime-broadcast.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { RealtimeTicketService } from './realtime-ticket.service';
 import { QueryAccessTokenGuard } from './query-access-token.guard';
+import { FeaturesModule } from '../features/features.module';
+import { WalGatesService } from './wal/wal-gates.service';
+import { WalSourceService } from './wal/wal-source.service';
 import {
   RealtimeApiController,
   RealtimeBindingsController,
@@ -19,6 +22,7 @@ import {
  */
 @Global()
 @Module({
+  imports: [FeaturesModule],
   controllers: [
     RealtimeDataStreamController,
     RealtimeBindingsController,
@@ -33,6 +37,9 @@ import {
     RealtimeReplayService,
     RealtimeTicketService,
     QueryAccessTokenGuard,
+    // Realtime from the database log: gates and source arbiter (REALTIME_WAL_MODE=off by default).
+    WalGatesService,
+    WalSourceService,
   ],
   // The fan-out is exported for the metrics scrape, which counts the realtime
   // connections this process holds.

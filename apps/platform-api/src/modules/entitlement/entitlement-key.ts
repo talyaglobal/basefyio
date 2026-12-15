@@ -19,10 +19,18 @@ export enum EntitlementKey {
    * denied until the owner decides (plan N8).
    */
   EDGE_FUNCTIONS = 'edge_functions',
+  /**
+   * Realtime from the database log (one replication stream per project, a scarce
+   * resource). Default-deny: a plan grants it explicitly (owner decision W4).
+   */
+  REALTIME_WAL = 'realtime_wal',
 }
 
 /** Keys that are allowed only when the plan sets them to `true`. */
-export const DEFAULT_DENY_KEYS: ReadonlySet<EntitlementKey> = new Set([EntitlementKey.EDGE_FUNCTIONS]);
+export const DEFAULT_DENY_KEYS: ReadonlySet<EntitlementKey> = new Set([
+  EntitlementKey.EDGE_FUNCTIONS,
+  EntitlementKey.REALTIME_WAL,
+]);
 
 /** Whether a plan's `features` map allows `key`, honouring default-deny keys. */
 export function planAllows(features: Record<string, unknown>, key: EntitlementKey): boolean {
