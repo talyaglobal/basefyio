@@ -159,7 +159,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
+          <h1 className="flex items-center gap-2 text-display text-foreground">
             <KeyRound className="h-5 w-5 text-primary" /> {isEdit ? 'Edit API token' : 'Create API token'}
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -349,7 +349,7 @@ function SecretReveal({ token, onDone }: { token: CreatedApiToken; onDone: () =>
     <div className="mx-auto max-w-2xl space-y-5 p-6">
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-6 w-6 text-success-text" />
-        <h1 className="text-xl font-semibold">Token created</h1>
+        <h1 className="text-display text-foreground">Token created</h1>
       </div>
       <div className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text">
         This is the only time the token is shown. Copy and store it securely — you won&apos;t be

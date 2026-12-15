@@ -236,7 +236,7 @@ export default function ProjectLogsPage() {
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 text-muted-foreground">
             <ScrollText className="h-5 w-5 shrink-0" />
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            <h1 className="text-display text-foreground">
               Project logs
             </h1>
           </div>

@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import type { Project } from '@/lib/types';
+import { NAV_ACTIVE_MARKER } from '@/lib/nav-style';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ProjectProvider } from '@/contexts/project-context';
@@ -447,8 +448,8 @@ export default function ProjectLayout({
           <>
             <div className="border-b p-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                  <Database className="h-4 w-4 text-primary" />
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-brand-border bg-brand-subtle">
+                  <Database className="h-4 w-4 text-brand-text" />
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{project.name}</p>
@@ -471,10 +472,10 @@ export default function ProjectLayout({
                     href={href}
                     data-tour={item.tourAnchor}
                     className={cn(
-                      'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      'relative flex items-center gap-2.5 rounded-sm px-3 py-2 text-sm font-medium transition-colors',
                       active
-                        ? 'bg-selected text-primary'
-                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                        ? cn('bg-brand-subtle text-brand-text', NAV_ACTIVE_MARKER)
+                        : 'text-muted-foreground hover:bg-hover hover:text-foreground',
                     )}
                   >
                     <item.icon className="h-4 w-4 shrink-0" />
@@ -522,10 +523,10 @@ export default function ProjectLayout({
                 href={`${basePath}/logs`}
                 data-tour="project-shell-nav-logs"
                 className={cn(
-                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                  'relative flex items-center gap-2 rounded-sm px-3 py-2 text-sm font-medium transition-colors',
                   pathname.startsWith(`${basePath}/logs`)
-                    ? 'bg-selected text-primary'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                    ? cn('bg-brand-subtle text-brand-text', NAV_ACTIVE_MARKER)
+                    : 'text-muted-foreground hover:bg-hover hover:text-foreground',
                 )}
               >
                 <ScrollText className="h-4 w-4 shrink-0" />
@@ -563,10 +564,10 @@ export default function ProjectLayout({
           <>
             <div className="flex flex-col items-center gap-2 border-b py-3">
               <div
-                className="flex h-8 w-8 items-center justify-center rounded-md bg-muted"
+                className="flex h-8 w-8 items-center justify-center rounded-md border border-brand-border bg-brand-subtle"
                 title={project.name}
               >
-                <Database className="h-4 w-4 text-primary" />
+                <Database className="h-4 w-4 text-brand-text" />
               </div>
             </div>
             <nav aria-label="Project sections" data-tour="project-shell-nav" className="flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto py-2">
@@ -586,8 +587,8 @@ export default function ProjectLayout({
                     className={cn(
                       'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
                       active
-                        ? 'bg-selected text-primary'
-                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                        ? 'bg-brand-subtle text-brand-text'
+                        : 'text-muted-foreground hover:bg-hover hover:text-foreground',
                     )}
                   >
                     <item.icon className="h-4 w-4" />
@@ -603,8 +604,8 @@ export default function ProjectLayout({
                 className={cn(
                   'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
                   pathname.startsWith(`${basePath}/logs`)
-                    ? 'bg-selected text-primary'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                    ? 'bg-brand-subtle text-brand-text'
+                    : 'text-muted-foreground hover:bg-hover hover:text-foreground',
                 )}
               >
                 <ScrollText className="h-4 w-4" />

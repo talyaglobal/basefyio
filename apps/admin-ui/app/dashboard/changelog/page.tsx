@@ -109,7 +109,7 @@ export default function DashboardChangelogPage() {
       <TimelineBackground />
 
       <div className="relative">
-        <h1 className="mb-2 text-2xl font-semibold">Changelog</h1>
+        <h1 className="mb-2 text-display text-foreground">Changelog</h1>
         <p className="mb-10 text-sm text-muted-foreground">
           Latest updates, new features, and improvements to basefyio.
         </p>

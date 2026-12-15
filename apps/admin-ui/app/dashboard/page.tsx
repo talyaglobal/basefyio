@@ -18,7 +18,8 @@ import {
 import { api } from '@/lib/api';
 import type { ProjectListItem, TeamMember } from '@/lib/types';
 import { useActiveTeam, useDashboard, useOrgNoun } from './layout';
-import { Badge } from '@/components/ui/badge';
+import { Badge, StatusDot } from '@/components/ui/badge';
+import { IconTile, SectionHeader, type IconTone } from '@/components/ui/icon-tile';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/hint';
@@ -40,6 +41,8 @@ import {
   CheckCircle2,
   PauseCircle,
   X,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { format, subMonths, startOfMonth, endOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
@@ -72,23 +75,15 @@ function buildStatusData(
   // the cards and the Projects page show.
   const frozen = Math.max(0, deactivatedCount - paused);
   return [
-    { name: 'Active', value: active, color: '#14b8a6', query: 'status=ACTIVE' },
-    { name: 'Deactivated', value: paused, color: '#f59e0b', query: 'view=deactivated' },
-    { name: 'Frozen (legacy)', value: frozen, color: '#a78bfa', query: 'view=deactivated' },
-    { name: 'Deleted', value: deletedCount, color: '#ef4444', query: 'view=trash' },
+    { name: 'Active', value: active, color: 'hsl(var(--chart-1))', query: 'status=ACTIVE' },
+    { name: 'Deactivated', value: paused, color: 'hsl(var(--chart-3))', query: 'view=deactivated' },
+    { name: 'Frozen (legacy)', value: frozen, color: 'hsl(var(--chart-4))', query: 'view=deactivated' },
+    { name: 'Deleted', value: deletedCount, color: 'hsl(var(--chart-5))', query: 'view=trash' },
   ].filter((d) => d.value > 0);
 }
 
 // ── Stat Card ─────────────────────────────────────────────────
-const STAT_COLORS = [
-  '',
-  '',
-  '',
-  '',
-  '',
-  '',
-  '',
-] as const;
+const STAT_TONES: IconTone[] = ['brand', 'success', 'gold', 'info'];
 
 function StatCard({
   icon: Icon,
@@ -98,7 +93,7 @@ function StatCard({
   colorIndex = 0,
   href,
 }: {
-  icon: React.ElementType;
+  icon: LucideIcon;
   label: string;
   value: string | number;
   sub?: string;
@@ -109,17 +104,17 @@ function StatCard({
     <Link
       href={href}
       prefetch={false}
-      className={`block w-full text-left rounded-md border bg-background ${STAT_COLORS[colorIndex % STAT_COLORS.length]} p-5 transition-colors`}
+      className="group flex w-full flex-col gap-3 rounded-md border bg-card p-4 text-left transition-colors hover:border-brand-border hover:bg-brand-subtle"
     >
-      {/* Icon + Label row */}
-      <div className="flex items-center gap-2.5 mb-3">
-        <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-        <span className="text-xs font-medium text-muted-foreground leading-tight">{label}</span>
-        <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 ml-auto shrink-0" />
+      <div className="flex items-center gap-2.5">
+        <IconTile icon={Icon} tone={STAT_TONES[colorIndex % STAT_TONES.length]} size="md" />
+        <span className="min-w-0 flex-1 truncate text-body-sm font-medium text-muted-foreground">{label}</span>
+        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-brand-text" />
       </div>
-      {/* Value */}
-      <p className="text-3xl font-semibold tabular-nums tracking-tight">{value}</p>
-      {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
+      <div className="min-w-0">
+        <p className="text-display tabular-nums text-foreground">{value}</p>
+        {sub && <p className="mt-0.5 truncate text-caption font-normal text-muted-foreground">{sub}</p>}
+      </div>
     </Link>
   );
 }
@@ -332,7 +327,7 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+          <h1 className="text-display text-foreground">Overview</h1>
           <p className="text-sm text-muted-foreground">
             Your team&apos;s activity at a glance.
           </p>
@@ -486,7 +481,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Stat Cards */}
-      <div className="basefyio-grid-row-hover grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="overview-stats">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="overview-stats">
         <StatCard
           icon={Database}
           label="Total Projects"
@@ -530,39 +525,29 @@ export default function DashboardPage() {
       </div>
 
       {/* Charts Row */}
-      <div className="basefyio-grid-row-hover grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         {/* Monthly Area Chart */}
         <div className="lg:col-span-2 rounded-md border bg-card p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-semibold">Project Creation</h2>
-              <p className="text-xs text-muted-foreground">Last 6 months</p>
-            </div>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </div>
+          <SectionHeader className="mb-4" icon={TrendingUp} tone="brand" title="Project Creation" description="Last 6 months" />
           <ResponsiveContainer width="100%" height={200}>
             <AreaChart data={monthlyData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                </linearGradient>
-              </defs>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
               <XAxis dataKey="month" tick={{ fontSize: 12 }} className="text-muted-foreground" />
               <YAxis tick={{ fontSize: 12 }} allowDecimals={false} className="text-muted-foreground" />
               <Tooltip
                 contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
                 labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
-                itemStyle={{ color: 'hsl(var(--primary))' }}
+                itemStyle={{ color: 'hsl(var(--chart-1))' }}
               />
               <Area
                 type="monotone"
                 dataKey="count"
                 name="Projects"
-                stroke="hsl(var(--primary))"
-                strokeWidth={2}
-                fill="url(#areaGrad)"
+                stroke="hsl(var(--chart-1))"
+                strokeWidth={2.5}
+                fill="hsl(var(--chart-1))"
+                fillOpacity={0.12}
+                activeDot={{ r: 5, fill: 'hsl(var(--gold))', stroke: 'hsl(var(--card))', strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -570,13 +555,7 @@ export default function DashboardPage() {
 
         {/* Status Bar Chart */}
         <div className="rounded-md border bg-card p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-semibold">By Status</h2>
-              <p className="text-xs text-muted-foreground">Current distribution</p>
-            </div>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </div>
+          <SectionHeader className="mb-4" icon={Activity} tone="gold" title="By Status" description="Current distribution" />
           {statusData.length === 0 ? (
             <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
               No projects yet
@@ -595,6 +574,7 @@ export default function DashboardPage() {
                 />
                 <Bar
                   dataKey="value"
+                  maxBarSize={56}
                   name="Projects"
                   radius={[4, 4, 0, 0]}
                   className="cursor-pointer"
@@ -620,7 +600,7 @@ export default function DashboardPage() {
                 className="flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                 title={`View ${s.name} projects`}
               >
-                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
+                <span className="h-2.5 w-2.5 rounded-xs" style={{ background: s.color }} />
                 {s.name} ({s.value})
               </button>
             ))}
@@ -629,28 +609,31 @@ export default function DashboardPage() {
       </div>
 
       {/* Recent Projects + Quick Actions Row */}
-      <div className="basefyio-grid-row-hover grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         {/* Recent Projects */}
         <div className="lg:col-span-2 rounded-md border bg-card p-5" data-tour="overview-recent">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-semibold">Recent Projects</h2>
-              <p className="text-xs text-muted-foreground">Last updated</p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs"
-              onClick={() => router.push('/dashboard/projects')}
-            >
-              View all
-              <ArrowRight className="ml-1 h-3 w-3" />
-            </Button>
-          </div>
+          <SectionHeader
+            className="mb-4"
+            icon={FolderOpen}
+            tone="brand"
+            title="Recent Projects"
+            description="Last updated"
+            action={
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs text-link"
+                onClick={() => router.push('/dashboard/projects')}
+              >
+                View all
+                <ArrowRight className="ml-1 h-3 w-3" />
+              </Button>
+            }
+          />
 
           {recentProjects.length === 0 ? (
-            <div className="flex h-40 flex-col items-center justify-center gap-3 rounded-lg border border-dashed">
-              <FolderOpen className="h-8 w-8 text-muted-foreground/50" />
+            <div className="flex h-40 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-brand-border bg-subtle">
+              <IconTile icon={FolderOpen} tone="brand" size="lg" />
               <p className="text-sm text-muted-foreground">No projects yet</p>
               <Button size="sm" onClick={() => setDialogOpen(true)} data-tour="overview-create-first">
                 <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -663,11 +646,9 @@ export default function DashboardPage() {
                 <Link prefetch={false}
                   key={p.id}
                   href={`/dashboard/projects/${p.id}`}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent group"
+                  className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left transition-colors hover:bg-brand-subtle group"
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-muted">
-                    <Database className="h-4 w-4 text-foreground" />
-                  </div>
+                  <IconTile icon={Database} tone="brand" size="md" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{p.name}</p>
                     <p className="text-xs text-muted-foreground">
@@ -678,6 +659,7 @@ export default function DashboardPage() {
                     variant="secondary"
                     className={cn('shrink-0 text-xs h-5', projectStatusBadgeClass(p.status))}
                   >
+                    <StatusDot />
                     {projectStatusLabel(p.status).toUpperCase()}
                   </Badge>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -689,51 +671,40 @@ export default function DashboardPage() {
 
         {/* Quick Actions */}
         <div className="rounded-md border bg-card p-5 space-y-4" data-tour="overview-quick-actions">
-          <div>
-            <h2 className="font-semibold">Quick Actions</h2>
-            <p className="text-xs text-muted-foreground">Common tasks</p>
-          </div>
+          <SectionHeader icon={Zap} tone="gold" title="Quick Actions" description="Common tasks" />
 
           <div className="space-y-2">
             <button
               onClick={() => setDialogOpen(true)}
-              className="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-accent"
+              className="flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-brand-border hover:bg-brand-subtle"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border bg-muted text-foreground">
-                <Plus className="h-4 w-4" />
-              </div>
+              <IconTile icon={Plus} tone="brand" size="md" />
               New Project
             </button>
 
             <Link prefetch={false}
               href="/dashboard/projects"
-              className="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-accent"
+              className="flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-brand-border hover:bg-brand-subtle"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
-                <FolderOpen className="h-4 w-4 text-muted-foreground" />
-              </div>
+              <IconTile icon={FolderOpen} tone="success" size="md" />
               All Projects
               <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
             </Link>
 
             <Link prefetch={false}
               href="/dashboard/team"
-              className="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-accent"
+              className="flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-brand-border hover:bg-brand-subtle"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </div>
+              <IconTile icon={Users} tone="gold" size="md" />
               Team Settings
               <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
             </Link>
 
             <Link prefetch={false}
               href="/dashboard/account"
-              className="flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-accent"
+              className="flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-brand-border hover:bg-brand-subtle"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
-                <UserCog className="h-4 w-4 text-muted-foreground" />
-              </div>
+              <IconTile icon={UserCog} tone="info" size="md" />
               Account Settings
               <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
             </Link>

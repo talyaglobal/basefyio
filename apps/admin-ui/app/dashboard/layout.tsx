@@ -329,7 +329,7 @@ export default function DashboardLayout({
     : null;
   useEffect(() => {
     if (!cardRedirect || !activeTeamId) return;
-    // The card form is on the organization's own view, not on the all-organizations summary.
+    // The card form is on the organization's own view, not on the all-organizations prompt.
     setViewTeamId(activeTeamId);
     router.replace(cardRedirect);
   }, [cardRedirect, activeTeamId, router, setViewTeamId]);
@@ -362,9 +362,9 @@ export default function DashboardLayout({
     }
 
     if (accountStatus === 'FROZEN' && redirectTo) {
-      // The old address would show the all-organizations summary; the payment forms are on
-      // the active organization's own view.
-      if (redirectTo === '/dashboard/billing' && activeTeamId) setViewTeamId(activeTeamId);
+      // Under All organizations the billing pages ask which organization first; the payment
+      // forms are on the active organization's own view, so move the top bar there.
+      if (activeTeamId) setViewTeamId(activeTeamId);
       router.replace(redirectTo);
       if (!frozenRedirectToastShown.current) {
         frozenRedirectToastShown.current = true;

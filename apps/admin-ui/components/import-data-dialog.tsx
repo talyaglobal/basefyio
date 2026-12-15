@@ -749,7 +749,7 @@ function UploadStep(props: {
       {props.busy ? (
         <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
       ) : (
-        <Upload className="h-10 w-10 text-muted-foreground" />
+        <span className="flex h-12 w-12 items-center justify-center rounded-md border border-brand-border bg-brand-subtle text-brand-text" aria-hidden><Upload className="h-6 w-6" /></span>
       )}
       <div>
         <div className="font-medium">Drop CSV, XLSX or JSON file(s) here</div>

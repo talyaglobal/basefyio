@@ -3,6 +3,7 @@
 import { customerPlanLabel } from '@/lib/plan-label';
 import { useEffect, useState } from 'react';
 import { Server } from 'lucide-react';
+import { IconTile } from '@/components/ui/icon-tile';
 import { api } from '@/lib/api';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import type { MeteredResource, ProjectResources } from '@/lib/types';
@@ -36,9 +37,9 @@ function Meter({ label, m, note }: { label: string; m: MeteredResource; note: st
           {formatBytes(m.organizationBytes)} of {unlimited ? 'Unlimited' : formatBytes(m.limitBytes)} across the organization
         </span>
         {!unlimited && (
-          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
             <div
-              className={`h-full rounded-full ${pct >= 90 ? 'bg-destructive' : 'bg-primary'}`}
+              className={`h-full rounded-full ${pct >= 90 ? 'bg-destructive' : 'bg-chart-1'}`}
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -68,10 +69,10 @@ export function ProjectResourcesCard({ projectId, host, port }: ProjectResources
   }, [projectId]);
 
   return (
-    <div className="rounded-lg border bg-card p-5" data-testid="project-resources">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <Server className="h-4 w-4" />
+    <div className="overflow-hidden rounded-md border bg-card" data-testid="project-resources">
+      <div className="flex items-center justify-between gap-2 border-b bg-subtle px-4 py-3">
+        <div className="flex items-center gap-2.5 text-title-sm text-foreground">
+          <IconTile icon={Server} tone="brand" size="sm" />
           Resources{customerPlanLabel(res?.plan) ? ` · ${customerPlanLabel(res?.plan)} plan` : ''}
         </div>
         <a
@@ -84,11 +85,11 @@ export function ProjectResourcesCard({ projectId, host, port }: ProjectResources
         </a>
       </div>
 
-      {failed && <p className="mt-3 text-sm text-muted-foreground">Resource details are not available right now.</p>}
-      {!res && !failed && <p className="mt-3 text-sm text-muted-foreground">Loading...</p>}
+      {failed && <p className="px-4 py-3 text-sm text-muted-foreground">Resource details are not available right now.</p>}
+      {!res && !failed && <p className="px-4 py-3 text-sm text-muted-foreground">Loading...</p>}
 
       {res && (
-        <dl className="mt-3 grid gap-x-8 gap-y-3 text-sm md:grid-cols-2">
+        <dl className="grid gap-x-8 gap-y-4 p-4 text-sm md:grid-cols-2">
           <div>
             <dt className="text-muted-foreground">Connection</dt>
             <dd className="mt-0.5 font-mono text-foreground break-all">

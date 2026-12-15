@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
-import { BetaBadge } from '@/components/beta-badge';
-import { Logo } from '@/components/ui/logo';
+import { AuthShell } from '@/components/auth-shell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -310,17 +309,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-subtle px-4">
-      <div className="w-full max-w-sm space-y-6 rounded-md border bg-background p-8">
-        <div className="flex flex-col items-start gap-2">
-          <h1 className="flex items-center gap-2 text-foreground">
-            <Logo height={24} title="basefyio" />
-            <BetaBadge />
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Sign in to your account
-          </p>
-        </div>
+    <AuthShell title="Welcome back" subtitle="Sign in to your account">
 
         {providers.length > 0 && (
           <div className="space-y-2">
@@ -362,7 +351,7 @@ function LoginForm() {
                 <span className="w-full border-t" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-card px-2 text-muted-foreground">or</span>
+                <span className="bg-background px-2 text-muted-foreground">or</span>
               </div>
             </div>
           </div>
@@ -495,7 +484,6 @@ function LoginForm() {
             Sign up
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

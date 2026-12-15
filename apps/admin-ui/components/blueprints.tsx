@@ -196,7 +196,7 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
+          <h1 className="flex items-center gap-2 text-display text-foreground">
             <FileSpreadsheet className="h-5 w-5 text-muted-foreground" /> Sheet to App
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -505,7 +505,7 @@ export function BlueprintDetailView({
 
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold">{bp.name}</h1>
+          <h1 className="text-display text-foreground">{bp.name}</h1>
           <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
             <span className={`rounded px-2 py-0.5 text-xs font-medium ${statusVariant(bp.status)}`}>
               {bp.status}
