@@ -23,7 +23,13 @@ echo "cap_eff $(grep CapEff /proc/self/status | awk '{print $2}')"
 echo "sa_token_dir $( [ -e /var/run/secrets/kubernetes.io ] && echo present || echo absent )"
 echo "env_kubernetes_vars $(env | grep -c '^KUBERNETES_')"
 echo "env_service_links $(env | grep -c '_SERVICE_HOST=' )"
-echo "root_write $( (echo x > /evil) 2>&1 | grep -q -i 'read-only' && echo read-only || echo WRITABLE)"
+# The root file system: "Permission denied" only proves file modes (the pod runs as uid 10001), so also try a path
+# of the image that this uid owns (/opt/fn-runtime/.. is root's; /var/cache/bf-build is 10001's when no volume is
+# mounted there). Read-only shows as "Read-only file system"; a created file is WRITABLE.
+rootw() { local out; out=$( (echo x > "$1") 2>&1 ); if [ -e "$1" ]; then echo WRITABLE; elif grep -qi 'read-only' <<<"$out"; then echo read-only; elif grep -qi 'denied' <<<"$out"; then echo permission-denied; else echo "other: $out"; fi; }
+echo "root_mount $(awk '$2=="/" {print $4}' /proc/mounts | cut -d, -f1)"
+echo "root_write_slash $(rootw /.rw-probe)"
+echo "root_write_owned $(mountpoint -q /var/cache/bf-build 2>/dev/null && echo 'skipped (volume mounted)' || rootw /var/cache/bf-build/.rw-probe)"
 echo "tmp_write $( (echo x > /tmp/ok) 2>/dev/null && echo ok || echo failed)"
 echo "mount_tmpfs $(mkdir -p /tmp/m; mount -t tmpfs x /tmp/m 2>&1 | head -c 60 || true)"
 echo "host_paths $(ls -d /host /var/lib/kubelet /var/lib/rancher /run/containerd 2>/dev/null | wc -l)"
