@@ -17,7 +17,7 @@ export function HeroWindow({ changelog, changelogUrl }: { changelog: ChangelogRe
       <Window
         title="Changelog"
         toolbar={
-          <Link href={changelogUrl} className="px-2 text-body-sm">
+          <Link href={changelogUrl} variant="quiet" className="px-2 text-body-sm">
             Open
           </Link>
         }

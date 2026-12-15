@@ -221,7 +221,7 @@ export async function Capabilities() {
                 <div className="flex items-center gap-2.5">
                   <Glyph name={cell.glyph} size={20} className="text-brand-text" />
                   <h3 className="text-title-sm text-foreground">{cell.name}</h3>
-                  <Link href={docsUrl(cell.docs)} className="ml-auto text-body-sm" aria-label={`${cell.name} docs`}>
+                  <Link href={docsUrl(cell.docs)} variant="quiet" className="ml-auto text-body-sm" aria-label={`${cell.name} docs`}>
                     Docs
                   </Link>
                 </div>
@@ -263,7 +263,7 @@ export async function Capabilities() {
                       {CAPABILITIES.map((c) => (
                         <Tr key={c.name}>
                           <Th scope="row" className="whitespace-nowrap">
-                            <Link href={docsUrl(c.docs)}>{c.name}</Link>
+                            <Link href={docsUrl(c.docs)} variant="quiet">{c.name}</Link>
                           </Th>
                           <Td>{c.does}</Td>
                           <Td>{c.worthKnowing}</Td>

@@ -53,7 +53,7 @@ export default async function ChangelogPage() {
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-doc-h3 font-semibold text-foreground">
-                    <Link href={`/changelog/${e.slug}`}>{e.title}</Link>
+                    <Link href={`/changelog/${e.slug}`} variant="quiet" className="text-foreground">{e.title}</Link>
                   </h2>
                   {e.summary ? <p className="mt-2 text-prose text-muted-foreground">{e.summary}</p> : null}
                 </div>

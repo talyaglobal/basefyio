@@ -66,7 +66,7 @@ export function LimitsTable({ caption, rows, source, sourceDate }: LimitsTablePr
               </Td>
               <Td className="whitespace-nowrap">{row.plan}</Td>
               <Td>
-                <Link href={row.docsHref} aria-label={`${row.capability}: docs`}>
+                <Link href={row.docsHref} variant="quiet" aria-label={`${row.capability}: docs`}>
                   Docs
                 </Link>
               </Td>

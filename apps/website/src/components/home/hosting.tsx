@@ -97,7 +97,7 @@ export function Hosting({ status, npm }: HostingProps) {
                     <h4 className="text-body font-medium text-foreground">Availability, last 90 days</h4>
                     <a
                       href={statusUrl()}
-                      className="inline-flex items-center gap-1 text-body-sm text-link underline decoration-1 underline-offset-[3px] hover:decoration-2"
+                      className="inline-flex items-center gap-1 text-body-sm text-muted-foreground decoration-1 underline-offset-[3px] hover:text-foreground hover:underline"
                     >
                       Live status
                       <ArrowUpRight aria-hidden="true" size={14} strokeWidth={1.75} />
@@ -154,10 +154,10 @@ export function Hosting({ status, npm }: HostingProps) {
                 ))}
               </dl>
               <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-body">
-                <Link href={docsUrl("/docs/self-hosting")}>Self-hosting docs</Link>
+                <Link href={docsUrl("/docs/self-hosting")} variant="quiet">Self-hosting docs</Link>
                 <a
                   href={GITHUB_URL}
-                  className="inline-flex items-center gap-1.5 text-link underline decoration-1 underline-offset-[3px] hover:decoration-2"
+                  className="inline-flex items-center gap-1.5 text-muted-foreground decoration-1 underline-offset-[3px] hover:text-foreground hover:underline"
                 >
                   <GithubMark size={16} />
                   github.com/talyaglobal/basefyio
@@ -171,7 +171,7 @@ export function Hosting({ status, npm }: HostingProps) {
         <div className="flex flex-col gap-4">
           <div className="flex items-baseline justify-between gap-4">
             <h3 className="text-title-sm text-foreground">Clients</h3>
-            <Link href={docsUrl("/docs/sdk")} className="text-body-sm">
+            <Link href={docsUrl("/docs/sdk")} variant="quiet" className="text-body-sm">
               SDK docs
             </Link>
           </div>
