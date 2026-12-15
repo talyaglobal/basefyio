@@ -671,20 +671,6 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           <Menu className="h-4 w-4" />
         </button>
 
-        <div className="hidden xl:block">
-          <DocsMenu
-            open={docsMenuOpen}
-            onOpenChange={(next) => {
-              setDocsMenuOpen(next);
-              if (next) {
-                setDropdownOpen(false);
-                setProjectsMenuOpen(false);
-                setUserMenuOpen(false);
-              }
-            }}
-          />
-        </div>
-
         {inviteCount > 0 && (
           <Button
             variant="outline"
@@ -699,11 +685,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
 
         <Button
           size="sm"
-          className="hidden h-control-sm gap-1.5 bg-gold px-2.5 text-gold-foreground hover:bg-gold-hover active:bg-gold-hover xl:inline-flex"
+          className="hidden h-control-xs gap-1 bg-gold px-2 text-xs text-gold-foreground hover:bg-gold-hover active:bg-gold-hover xl:inline-flex"
           data-tour="shell-feedback"
           onClick={() => { setFeedbackOpen(true); }}
         >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
+          <MessageSquarePlus className="h-3 w-3" />
           <span>Feedback</span>
         </Button>
 

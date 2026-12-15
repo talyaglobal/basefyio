@@ -6,6 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import Cookies from 'js-cookie';
 import {
+  Book,
+  ExternalLink,
   ShieldCheck,
   Bot,
   Box,
@@ -101,6 +103,8 @@ const ALL_NAV_ITEMS: NavItem[] = [
     isActive: (p) => p.startsWith('/dashboard/feedbacks'),
   },
 ];
+
+const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.basefyio.com';
 
 // Root tools live in their own console on admin.<domain>; one door to it.
 const ROOT_NAV_ITEMS: NavItem[] = [
@@ -299,11 +303,27 @@ export function DashboardSidebar({
       <nav aria-label="Dashboard sections" data-tour="shell-sidebar" className="flex flex-1 flex-col gap-0.5 p-2 overflow-y-auto">
         {items.map((item) => renderNavLink(item, pathname, collapsed, host, router))}
 
-        {rootItems.length > 0 && (
-          <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
-            {rootItems.map((item) => renderNavLink(item, pathname, collapsed, host, router))}
-          </div>
-        )}
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
+          {rootItems.map((item) => renderNavLink(item, pathname, collapsed, host, router))}
+          <a
+            href={DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={collapsed ? 'Docs' : undefined}
+            className={cn(
+              'relative flex items-center gap-3 rounded-sm px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground',
+              collapsed && 'justify-center px-0',
+            )}
+          >
+            <Book className="h-4 w-4 shrink-0" />
+            {!collapsed && (
+              <>
+                <span className="truncate">Docs</span>
+                <ExternalLink className="ml-auto h-3 w-3 text-muted-foreground/50" />
+              </>
+            )}
+          </a>
+        </div>
       </nav>
 
       <div className="shrink-0 border-t border-border p-2">
