@@ -120,6 +120,26 @@ It only adds names: colours `subtle`, `hover`, `active`, `faint`, `link`, `selec
 apps/website had a `shadow-subtle` and `shadow-brand` is a shadow, not a colour. apps/website uses the preset; apps/admin-ui adopts
 it in the dashboard phase (it has different values under some of these names today).
 
+## Material roles (`md-*`)
+
+The M3 colour roles map onto the existing steps; there is no second token system.
+`--md-surface` and `--md-surface-container-lowest|low|(default)|high|highest` are the grounds
+n1..n5 (no new tint); `--md-on-surface` is the ink, `--md-on-surface-variant` the secondary text,
+`--md-outline-variant` the strong rule, `--md-primary-container` the cobalt tint, `--md-error*` the
+danger steps. New steps: `--md-primary` (light = brand; dark a lighter cobalt so the navy label keeps
+4.5:1 under a state layer), `--md-on-primary-container`, `--md-secondary-container` (tonal button,
+selected filter chip), `--md-outline` (3:1 on every surface: outlined buttons and chips) and the
+inverse set for the snackbar (`--md-inverse-surface`, `--md-inverse-on-surface`, `--md-inverse-primary`).
+Tailwind names: `bg-md-surface-container-low`, `text-md-on-surface`, `border-md-outline`, ...
+
+State layers are opacities, not colours: `--md-state-hover` 0.08, `--md-state-focus` 0.1,
+`--md-state-pressed` 0.1, `--md-state-dragged` 0.16, drawn as `currentColor` over the ground.
+The pointer ripple uses `--md-ripple-opacity` and `--md-ripple-duration` (300ms) and is off under
+`prefers-reduced-motion`. Easing: `ease-md-standard`, `ease-md-decelerate`. Type roles
+`text-md-headline-small` ... `text-md-label-small`; `label-small` is sentence-case Inter 12/16, never
+mono uppercase. `check-contrast.mjs` covers every on-role on its role, text on every surface
+container, the 8% and 10% state-layer composites and the outline at 3:1, in both themes.
+
 ## Regenerate
 
 ```sh

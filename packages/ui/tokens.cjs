@@ -59,7 +59,14 @@ module.exports = {
       "stage-text": "#FFFFFF",
       "stage-muted": "#C9DAF7",
       "stage-line": "#1F5DB8",
-      "stage-chip": "#0B3C8C"
+      "stage-chip": "#0B3C8C",
+      "md-primary": "#0047AB",
+      "md-on-primary-container": "#002A6B",
+      "md-secondary-container": "#DDE6F5",
+      "md-outline": "#71809C",
+      "md-inverse-surface": "#1A2B4A",
+      "md-inverse-on-surface": "#EEF3FB",
+      "md-inverse-primary": "#A8C4FF"
     },
     "dark": {
       "n1": "#0B1220",
@@ -116,7 +123,14 @@ module.exports = {
       "stage-text": "#EAF0FA",
       "stage-muted": "#A9B7D0",
       "stage-line": "#1D3566",
-      "stage-chip": "#0B1836"
+      "stage-chip": "#0B1836",
+      "md-primary": "#80AAF5",
+      "md-on-primary-container": "#DCE7FF",
+      "md-secondary-container": "#26375A",
+      "md-outline": "#7D8DAE",
+      "md-inverse-surface": "#E3EAF6",
+      "md-inverse-on-surface": "#14223D",
+      "md-inverse-primary": "#0047AB"
     }
   },
   "colors": {
@@ -208,7 +222,30 @@ module.exports = {
       "stage-foreground": "#FFFFFF",
       "stage-muted": "#C9DAF7",
       "stage-line": "#1F5DB8",
-      "stage-chip": "#0B3C8C"
+      "stage-chip": "#0B3C8C",
+      "md-primary": "#0047AB",
+      "md-on-primary": "#FFFFFF",
+      "md-primary-container": "#E4EEFC",
+      "md-on-primary-container": "#002A6B",
+      "md-secondary-container": "#DDE6F5",
+      "md-on-secondary-container": "#0B1B3A",
+      "md-surface": "#FFFFFF",
+      "md-surface-container-lowest": "#FFFFFF",
+      "md-surface-container-low": "#F7FAFF",
+      "md-surface-container": "#F1F6FE",
+      "md-surface-container-high": "#E7F0FC",
+      "md-surface-container-highest": "#DAE7FA",
+      "md-on-surface": "#0B1B3A",
+      "md-on-surface-variant": "#3F5784",
+      "md-outline": "#71809C",
+      "md-outline-variant": "#D2DFF3",
+      "md-inverse-surface": "#1A2B4A",
+      "md-inverse-on-surface": "#EEF3FB",
+      "md-inverse-primary": "#A8C4FF",
+      "md-error": "#94020D",
+      "md-on-error": "#FFFFFF",
+      "md-error-container": "#FFEBE7",
+      "md-on-error-container": "#94020D"
     },
     "dark": {
       "background": "#0B1220",
@@ -298,7 +335,30 @@ module.exports = {
       "stage-foreground": "#EAF0FA",
       "stage-muted": "#A9B7D0",
       "stage-line": "#1D3566",
-      "stage-chip": "#0B1836"
+      "stage-chip": "#0B1836",
+      "md-primary": "#80AAF5",
+      "md-on-primary": "#0B1B3A",
+      "md-primary-container": "#1B3266",
+      "md-on-primary-container": "#DCE7FF",
+      "md-secondary-container": "#26375A",
+      "md-on-secondary-container": "#EAF0FA",
+      "md-surface": "#0B1220",
+      "md-surface-container-lowest": "#0B1220",
+      "md-surface-container-low": "#101A2E",
+      "md-surface-container": "#16223A",
+      "md-surface-container-high": "#1D2B48",
+      "md-surface-container-highest": "#23345A",
+      "md-on-surface": "#EAF0FA",
+      "md-on-surface-variant": "#A9B7D0",
+      "md-outline": "#7D8DAE",
+      "md-outline-variant": "#34466A",
+      "md-inverse-surface": "#E3EAF6",
+      "md-inverse-on-surface": "#14223D",
+      "md-inverse-primary": "#0047AB",
+      "md-error": "#FE8C80",
+      "md-on-error": "#0B1220",
+      "md-error-container": "#33181E",
+      "md-on-error-container": "#FE8C80"
     }
   },
   "raw": {
@@ -316,7 +376,15 @@ module.exports = {
       "duration-moderate": "150ms",
       "shadow-raised": "0 1px 2px rgb(11 27 58 / 0.08), 0 0 0 1px rgb(11 27 58 / 0.04)",
       "shadow-brand": "inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 47 115 / 0.4)",
-      "shadow-window": "0 0 0 1px rgb(11 27 58 / 0.08), 0 2px 4px rgb(11 27 58 / 0.05), 0 24px 48px -12px rgb(11 27 58 / 0.28)"
+      "shadow-window": "0 0 0 1px rgb(11 27 58 / 0.08), 0 2px 4px rgb(11 27 58 / 0.05), 0 24px 48px -12px rgb(11 27 58 / 0.28)",
+      "md-state-hover": "0.08",
+      "md-state-focus": "0.1",
+      "md-state-pressed": "0.1",
+      "md-state-dragged": "0.16",
+      "md-ripple-opacity": "0.12",
+      "md-ripple-duration": "300ms",
+      "md-easing-standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "md-easing-emphasized-decelerate": "cubic-bezier(0.05, 0.7, 0.1, 1)"
     },
     "dark": {
       "radius": "14px",
@@ -332,7 +400,15 @@ module.exports = {
       "duration-moderate": "150ms",
       "shadow-raised": "0 1px 2px rgb(0 0 0 / 0.5)",
       "shadow-brand": "inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.5)",
-      "shadow-window": "0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.7)"
+      "shadow-window": "0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
+      "md-state-hover": "0.08",
+      "md-state-focus": "0.1",
+      "md-state-pressed": "0.1",
+      "md-state-dragged": "0.16",
+      "md-ripple-opacity": "0.12",
+      "md-ripple-duration": "300ms",
+      "md-easing-standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "md-easing-emphasized-decelerate": "cubic-bezier(0.05, 0.7, 0.1, 1)"
     }
   },
   "radius": {
@@ -478,6 +554,66 @@ module.exports = {
       44,
       600,
       "-0.025em"
+    ],
+    "md-headline-small": [
+      24,
+      32,
+      600,
+      null
+    ],
+    "md-title-large": [
+      22,
+      28,
+      600,
+      null
+    ],
+    "md-title-medium": [
+      16,
+      24,
+      600,
+      null
+    ],
+    "md-title-small": [
+      14,
+      20,
+      500,
+      null
+    ],
+    "md-body-large": [
+      16,
+      24,
+      null,
+      null
+    ],
+    "md-body-medium": [
+      14,
+      20,
+      null,
+      null
+    ],
+    "md-body-small": [
+      12,
+      16,
+      null,
+      null
+    ],
+    "md-label-large": [
+      14,
+      20,
+      500,
+      null
+    ],
+    "md-label-medium": [
+      12,
+      16,
+      500,
+      null
+    ],
+    "md-label-small": [
+      12,
+      16,
+      500,
+      null
     ]
   }
 };
