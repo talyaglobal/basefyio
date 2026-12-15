@@ -47,8 +47,8 @@ spec:
             - { name: FN_K8S_PIN_HOSTS, value: "fn-egress.fn-system.svc,fn-router.fn-system.svc" }
             # The router evicts idle sandboxes before the namespace quota refuses one (N4): MAX_PODS sandboxes plus
             # FN_K8S_MAX_BUILDS build pods fit sandboxes.yaml (checked by apps/fn-router/test/manifests.test.ts).
-            - { name: FN_K8S_MAX_PODS, value: "30" }
-            - { name: FN_K8S_MAX_BUILDS, value: "10" }
+            - { name: FN_K8S_MAX_PODS, value: "18" }
+            - { name: FN_K8S_MAX_BUILDS, value: "2" }
             # A team holds at most this many sandboxes; past it its own idle ones make room (N4). With 30 pods it takes
             # ten teams at their cap to fill the pool, and past that a team below 30/teams takes a quiet pod (no call
             # for FN_K8S_FAIR_IDLE_MS) of the team holding the most (MEDIUM-2). A team at its share is answered 429;
@@ -66,7 +66,7 @@ spec:
             - { name: FN_K8S_IDLE_MS, value: "600000" }
             - { name: FN_K8S_EVICT_IDLE_MS, value: "60000" }
             - { name: FN_K8S_SANDBOX_CPU, value: "1" }
-            - { name: FN_K8S_SANDBOX_CPU_REQUEST, value: 250m }
+            - { name: FN_K8S_SANDBOX_CPU_REQUEST, value: 100m }
             - { name: FN_K8S_SANDBOX_MEMORY, value: 1Gi }
             - { name: FN_K8S_SANDBOX_MEMORY_REQUEST, value: 256Mi }
             - { name: FN_K8S_SANDBOX_SCRATCH, value: 1Gi }
