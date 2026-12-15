@@ -1012,17 +1012,18 @@ return 0
         }
       }
 
-      // As before, a failed lookup means "not asked to change"; now also skipped while the
-      // master admin circuit is not closed, with the short optional timeout.
+      // Skipped while the master admin circuit is not closed, with the short optional timeout.
+      // When the answer is unknown (skipped or failed) the field is left out rather than sent as
+      // false: the dashboard reads the profile on its next load, which asks again.
       const userId = this.decodeJwtSubject(data.access_token);
-      const forcePasswordChange = await optionalKeycloakLookup(
+      const forcePasswordChange = await optionalKeycloakLookup<boolean | undefined>(
         'admin',
         'master',
         () =>
           userId
             ? this.keycloak.getPlatformUserForcePasswordChangeById(userId, normalizedEmail)
             : this.keycloak.getPlatformUserForcePasswordChangeByEmail(normalizedEmail),
-        false,
+        undefined,
       );
 
       return {
@@ -1031,7 +1032,7 @@ return 0
         idToken: data.id_token,
         expiresIn: data.expires_in,
         tokenType: data.token_type,
-        forcePasswordChange,
+        ...(forcePasswordChange === undefined ? {} : { forcePasswordChange }),
       };
     }
   }
