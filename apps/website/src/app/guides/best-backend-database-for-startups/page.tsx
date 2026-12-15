@@ -62,7 +62,7 @@ const OPTIONS: {
     url: "https://supabase.com/docs",
     bestFor: "Teams that want the most established SQL-based platform",
     // CHECKED 2026-11-26: Supabase docs: full Postgres database per project, auth, storage, realtime, edge functions.
-    data: "Postgres database per project",
+    data: "SQL database per project",
     // CHECKED 2026-11-26: Docker is the recommended self-hosting way.
     selfHost: "Yes, via Docker",
     batteries: "Auth, storage, realtime, edge functions",
@@ -99,7 +99,7 @@ const OPTIONS: {
     url: "https://neon.com/docs",
     bestFor: "Teams that want a managed, serverless database with branching",
     // CHECKED 2026-11-26: Neon docs index lists Postgres, managed auth, a Data API, realtime, functions and object storage.
-    data: "Managed Postgres with branching",
+    data: "Managed SQL database with branching",
     selfHost: "Managed service",
     batteries: "Database plus managed auth, Data API, realtime, functions and object storage (per its docs)",
   },

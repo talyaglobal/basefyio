@@ -19,7 +19,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
   "basefyio-vs-supabase": {
     slug: "basefyio-vs-supabase",
     competitor: "Supabase",
-    title: "basefyio vs. Supabase: Which Backend Should You Use?",
+    title: "basefyio and Supabase compared",
     description:
       "basefyio vs. Supabase compared on database, auth, storage, realtime, self-hosting, licensing and maturity, with sources and when to pick each one.",
     lastUpdated: UPDATED,
@@ -34,14 +34,14 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
         feature: "Database",
         basefyio: "Its own SQL database per project, with a SQL editor and direct connection details",
         // CHECKED 2026-11-26: database overview: "Every Supabase project gets a full Postgres database".
-        competitor: "Dedicated Postgres database per project",
+        competitor: "Dedicated SQL database per project",
         competitorSource: "https://supabase.com/docs/guides/database/overview",
       },
       {
         feature: "Auto-generated REST API",
         basefyio: "Yes, an auto-generated data API over your tables",
         // CHECKED 2026-11-26: API guide: RESTful API using PostgREST.
-        competitor: "Yes, PostgREST-based data API",
+        competitor: "Yes, a REST data API",
         competitorSource: "https://supabase.com/docs/guides/api",
       },
       {
@@ -76,7 +76,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
         feature: "AI and vector search",
         basefyio: "Embeddings, semantic search and RAG queries",
         // CHECKED 2026-11-26: AI guide: toolkit using Postgres and pgvector.
-        competitor: "Vector search with pgvector and an AI toolkit",
+        competitor: "Vector search and an AI toolkit",
         competitorSource: "https://supabase.com/docs/guides/ai",
       },
       {
@@ -157,7 +157,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
   "basefyio-vs-firebase": {
     slug: "basefyio-vs-firebase",
     competitor: "Firebase",
-    title: "basefyio vs. Firebase: Which Backend Should You Use?",
+    title: "basefyio and Firebase compared",
     description:
       "basefyio vs. Firebase compared on data model, auth, storage, realtime, self-hosting, lock-in and mobile SDKs, with sources and when to pick each one.",
     lastUpdated: UPDATED,
@@ -281,7 +281,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
   "basefyio-vs-appwrite": {
     slug: "basefyio-vs-appwrite",
     competitor: "Appwrite",
-    title: "basefyio vs. Appwrite: Which Backend Should You Use?",
+    title: "basefyio and Appwrite compared",
     description:
       "basefyio vs. Appwrite compared on database access, auth, storage, functions, SDKs, self-hosting and licensing, with sources and when to pick each one.",
     lastUpdated: UPDATED,

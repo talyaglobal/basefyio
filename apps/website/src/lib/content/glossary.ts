@@ -180,7 +180,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     body: [
       "Opening a database connection is relatively expensive, and the database has a finite connection limit. A pool keeps a fixed number of connections open and hands them out to requests as needed.",
       "Pooling is essential for serverless and high-concurrency apps, where thousands of short-lived requests would otherwise exhaust the database's connections.",
-      "Poolers like PgBouncer sit between the app and the database, multiplexing many client connections onto fewer server connections.",
+      "Connection poolers sit between the app and the database, multiplexing many client connections onto fewer server connections.",
     ],
     related: ["serverless-database", "database-index", "acid-transactions"],
   },
