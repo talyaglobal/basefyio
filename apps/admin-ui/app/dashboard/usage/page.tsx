@@ -9,6 +9,7 @@ import { showsAllOrganizations } from '@/lib/billing-summary';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { UsageMeter } from '@/components/usage-meter';
 import { enforcementSentence } from '@/lib/plan-resources';
+import { FunctionsUsageCard } from '@/components/functions/functions-usage-card';
 
 interface Usage {
   projectCount: number;
@@ -109,6 +110,7 @@ export default function UsagePage() {
       ) : (
         <p className="text-sm text-muted-foreground">Usage is not available for this organization.</p>
       )}
+      {activeTeamId && <FunctionsUsageCard teamId={activeTeamId} />}
     </div>
   );
 }

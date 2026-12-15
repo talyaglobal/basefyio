@@ -25,6 +25,7 @@ import {
   Trophy,
   TrendingUp,
   Wallet,
+  Zap,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
@@ -59,6 +60,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { href: '/console/manage', label: 'Users & billing', icon: ShieldCheck },
       { href: '/console/reliability', label: 'Reliability', icon: Activity },
       { href: '/console/capacity', label: 'Capacity', icon: Gauge },
+      { href: '/console/functions', label: 'Functions', icon: Zap },
       { href: '/console/techdocs', label: 'Technical docs', icon: BookOpen },
     ],
   },

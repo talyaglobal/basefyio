@@ -70,7 +70,8 @@ function inList(list: net.BlockList, a: string): boolean {
   return true;
 }
 
-type Decision = { ok: true; address: string; port: number; grant: EgressGrant } | { ok: false; status: number; reason: string };
+/** A refusal names the project when the token was valid, so the host log can attribute it (Stage 19). */
+type Decision = { ok: true; address: string; port: number; grant: EgressGrant } | { ok: false; status: number; reason: string; project?: string };
 
 export function createEgressProxy(opts: EgressOptions): http.Server {
   const buildHosts = opts.buildHosts ?? DEFAULT_BUILD_HOSTS;
@@ -104,6 +105,11 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
   async function decide(authHeader: string | undefined, rawHost: string, port: number): Promise<Decision> {
     const grant = grantOf(authHeader);
     if (!grant) return { ok: false, status: 407, reason: 'no valid egress token' };
+    const d = await decideFor(grant, rawHost, port);
+    return d.ok ? d : { ...d, project: grant.p };
+  }
+
+  async function decideFor(grant: EgressGrant, rawHost: string, port: number): Promise<Decision> {
     const host = rawHost.toLowerCase().replace(/^\[|\]$/g, '');
     if (!ALLOWED_PORTS.has(port)) return { ok: false, status: 403, reason: `port ${port} is not allowed (80 and 443 only)` };
     if (net.isIP(host)) {
@@ -167,7 +173,7 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
     }
     const port = target.port ? Number(target.port) : 80;
     const d = await decide(req.headers['proxy-authorization'], target.hostname, port);
-    log({ ts: new Date().toISOString(), project: d.ok ? d.grant.p : null, kind: 'http', host: target.hostname, port, decision: d.ok ? 'allow' : 'deny', reason: d.ok ? undefined : d.reason });
+    log({ ts: new Date().toISOString(), project: d.ok ? d.grant.p : (d.project ?? null), kind: 'http', host: target.hostname, port, decision: d.ok ? 'allow' : 'deny', reason: d.ok ? undefined : d.reason });
     if (!d.ok) {
       const headers: Record<string, string> = { 'content-type': 'text/plain' };
       if (d.status === 407) headers['proxy-authenticate'] = 'Basic realm="basefyio-egress"';
@@ -213,7 +219,7 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
     const hp = splitHostPort(req.url ?? '', 443);
     if (!hp) return refuseSocket(socket, 400 as number, 'bad CONNECT target');
     const d = await decide(req.headers['proxy-authorization'], hp.host, hp.port);
-    log({ ts: new Date().toISOString(), project: d.ok ? d.grant.p : null, kind: 'connect', host: hp.host, port: hp.port, decision: d.ok ? 'allow' : 'deny', reason: d.ok ? undefined : d.reason });
+    log({ ts: new Date().toISOString(), project: d.ok ? d.grant.p : (d.project ?? null), kind: 'connect', host: hp.host, port: hp.port, decision: d.ok ? 'allow' : 'deny', reason: d.ok ? undefined : d.reason });
     if (!d.ok) return refuseSocket(socket, d.status, d.reason);
     const release = track(d.grant.p);
     if (!release) return refuseSocket(socket, 429, 'too many open connections for this project');
@@ -246,7 +252,7 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
     }
     const port = target.port ? Number(target.port) : 80;
     const d = await decide(req.headers['proxy-authorization'], target.hostname, port);
-    log({ ts: new Date().toISOString(), project: d.ok ? d.grant.p : null, kind: 'upgrade', host: target.hostname, port, decision: d.ok ? 'allow' : 'deny', reason: d.ok ? undefined : d.reason });
+    log({ ts: new Date().toISOString(), project: d.ok ? d.grant.p : (d.project ?? null), kind: 'upgrade', host: target.hostname, port, decision: d.ok ? 'allow' : 'deny', reason: d.ok ? undefined : d.reason });
     if (!d.ok) return refuseSocket(socket, d.status, d.reason);
     const release = track(d.grant.p);
     if (!release) return refuseSocket(socket, 429, 'too many open connections for this project');

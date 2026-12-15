@@ -151,7 +151,7 @@ describe('EntitlementService — default-deny keys (Functions)', () => {
   it.each([
     ['no features map', null],
     ['an empty features map', {}],
-    ['the grandfathered legacy plan, until the owner decides (N8)', { grandfathered: true }],
+    ['a plan without a name it knows', { grandfathered: true }],
     ['an explicit false', { [key]: false }],
     ['a truthy non-boolean', { [key]: 'true' }],
   ])('denies on %s', async (_label, features) => {
@@ -168,9 +168,34 @@ describe('EntitlementService — default-deny keys (Functions)', () => {
     await expect(svc.resolve('p1')).resolves.toMatchObject({ [key]: true });
   });
 
-  it('denies when the team has no subscription', async () => {
+  it('a team without a subscription row counts as Free, which includes Functions (O3)', async () => {
     const svc = new EntitlementService(makePrisma({ teamId: 't1' }, null));
+    await expect(svc.can('p1', key)).resolves.toBe(true);
+  });
+
+  it('an unknown project is denied', async () => {
+    const svc = new EntitlementService(makePrisma(null, null));
     await expect(svc.can('p1', key)).resolves.toBe(false);
+  });
+
+  // Plan matrix (owner decision O3, 2026-12-15): every named plan includes Functions, unknown plans do not.
+  it.each([
+    ['free', null, true],
+    ['Free', {}, true],
+    ['pro', {}, true],
+    ['business', {}, true],
+    ['enterprise', {}, true],
+    ['legacy', { grandfathered: true }, true],
+    ['acme-contract', { enterprise: true }, true],
+    ['functions-pilot', { [key]: true }, true],
+    ['starter-2027', {}, false],
+    ['', {}, false],
+    ['pro', { [key]: false }, false],
+    ['free', { [key]: 'yes' }, false],
+  ])('plan %s with %j: %s', async (name, features, allowed) => {
+    const svc = new EntitlementService(makePrisma({ teamId: 't1' }, { plan: { name, features } }));
+    await expect(svc.can('p1', key)).resolves.toBe(allowed);
+    await expect(svc.resolve('p1')).resolves.toMatchObject({ [key]: allowed });
   });
 
   it('leaves the default-allow keys as they were', async () => {

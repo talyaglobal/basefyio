@@ -10,7 +10,7 @@ function makePrisma(rows: Array<{ key: string; value: unknown }>) {
   };
 }
 
-const OFF = { organizations_ui: false, nav_v2: false, guided_tours: false, ai_panel_v2: false, edge_functions: false, careers: false, realtime_wal: false };
+const OFF = { organizations_ui: false, nav_v2: false, guided_tours: false, ai_panel_v2: false, edge_functions: false, functions_default_on_for_new_projects: false, careers: false, realtime_wal: false };
 
 describe('FeatureFlagsService', () => {
   it('defaults every flag to off and reads the stored value when there is one', async () => {
@@ -29,7 +29,7 @@ describe('FeatureFlagsService', () => {
     ]);
     const service = new FeatureFlagsService(prisma as any);
     expect(await service.all()).toEqual(OFF);
-    expect((await service.management()).users).toEqual({ organizations_ui: [], nav_v2: [], guided_tours: [], ai_panel_v2: [], edge_functions: [], careers: [], realtime_wal: [] });
+    expect((await service.management()).users).toEqual({ organizations_ui: [], nav_v2: [], guided_tours: [], ai_panel_v2: [], edge_functions: [], functions_default_on_for_new_projects: [], careers: [], realtime_wal: [] });
   });
 
   it('reads the table once per 30 seconds', async () => {

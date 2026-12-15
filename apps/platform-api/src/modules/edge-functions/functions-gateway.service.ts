@@ -9,7 +9,7 @@ import { StorageService } from '../storage/storage.service';
 import { ConcurrencyGate } from '../admission/concurrency-gate';
 import { decryptRequired } from '../../common/crypto/field-crypto';
 import { mintEgressToken, sha256Hex } from '../../common/net/fn-wire';
-import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { EdgeFunctionsGatesService, FUNCTIONS_SUSPENDED_MESSAGE } from './edge-functions-gates.service';
 import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
 import { FunctionLimits, FunctionLimitsService } from './function-limits';
 import { FUNCTIONS_BUCKET, FUNCTION_SLUG_RE, isAllowedSecretName } from './edge-functions.constants';
@@ -127,6 +127,9 @@ export class FunctionsGatewayService {
   /** Calls in flight per project on this API process (F7: one project cannot take the whole pool). */
   private readonly inflight = new Map<string, number>();
   private totalInflight = 0;
+  /** Calls of Free-plan projects in flight on this process, and the most they may hold together (pool-fill rule). */
+  private freeInflight = 0;
+  private readonly maxFreeInflight: number;
   private readonly projectCache = new Map<string, { at: number; project: ProjectRow; secrets: Array<{ name: string; digest: string }> }>();
   /** Recent reloads per function on this process (HIGH-1): a function cannot make every call a reload. */
   private readonly reloads = new Map<string, number[]>();
@@ -146,6 +149,14 @@ export class FunctionsGatewayService {
   ) {
     this.maxInflight = Math.max(1, this.config.get<number>('edgeFunctions.gatewayMaxInflight') ?? 200);
     this.gate = new ConcurrencyGate({ maxInflight: this.maxInflight, maxWaiting: 100, maxWaitMs: 2000 });
+    const share = Number(this.config.get<number>('edgeFunctions.gatewayFreeShare') ?? 0.5);
+    this.maxFreeInflight = Math.max(1, Math.floor(this.maxInflight * (Number.isFinite(share) ? Math.min(1, Math.max(0.05, share)) : 0.5)));
+  }
+
+  /** Limits and tier of the project (tier: Free-plan projects share part of the pool only). */
+  private async planOf(projectId: string): Promise<{ limits: FunctionLimits; freeTier: boolean }> {
+    if (typeof this.limits.planForProject === 'function') return this.limits.planForProject(projectId);
+    return { limits: await this.limits.forProject(projectId), freeTier: false };
   }
 
   /** Entry point of the controller. Never throws once the server gates are open: every failure is a relay answer. */
@@ -162,12 +173,11 @@ export class FunctionsGatewayService {
       const caller = await this.identify(req);
       const projectId = caller.projectId;
 
-      if (!(await this.gates.projectSwitchOn(projectId))) throw new RelayError(403, 'functions_disabled', 'Functions are not enabled for this project.');
-      try {
-        await this.gates.assertProjectOpen(projectId);
-      } catch {
-        throw new RelayError(403, 'functions_disabled', "Functions are not included in this team's plan.");
-      }
+      // Gates 3 and 4 read the database on every call: a root suspension or a switch turned off applies at once.
+      const state = await this.gates.projectState(projectId);
+      if (state.suspension) throw new RelayError(403, 'functions_disabled', FUNCTIONS_SUSPENDED_MESSAGE);
+      if (!state.switchOn) throw new RelayError(403, 'functions_disabled', 'Functions are not enabled for this project.');
+      if (!(await this.gates.planIncluded(projectId))) throw new RelayError(403, 'functions_disabled', "Functions are not included in this team's plan.");
 
       const fn = (await this.prisma.edgeFunction.findFirst({
         where: { projectId, slug, deletedAt: null },
@@ -178,12 +188,12 @@ export class FunctionsGatewayService {
 
       this.assertAuthMode(fn.authMode, caller.payload);
 
-      const limits = await this.limits.forProject(projectId);
+      const { limits, freeTier } = await this.planOf(projectId);
       if (this.usage && !(await this.usage.admit(projectId, limits))) {
         throw new RelayError(429, 'quota_exceeded', `This project has used its ${limits.invocationsMonth} function calls for this month. Upgrade the plan for more.`);
       }
 
-      const release = await this.enter(projectId, limits);
+      const release = await this.enter(projectId, limits, freeTier);
       try {
         const body = await this.readBody(req, limits.maxBodyBytes);
         await this.relay(req, res, { projectId, fn, subpath, body, limits, invocationId, sharedOrigin: !req.customDomainProjectId, caller: caller.payload });
@@ -215,21 +225,29 @@ export class FunctionsGatewayService {
     return cap;
   }
 
-  /** Admission of one call (HTTP or schedule) to the per-project cap and the process pool. Returns the release. */
-  private async enter(projectId: string, limits: { concurrency: number }): Promise<() => void> {
+  /**
+   * Admission of one call (HTTP or schedule) to the per-project cap, the free share and the process pool.
+   * Free-plan projects together hold at most `maxFreeInflight` calls (pool-fill rule, Stage 19), so a crowd of
+   * free accounts cannot take the budget paid projects need. Returns the release.
+   */
+  private async enter(projectId: string, limits: { concurrency: number }, freeTier = false): Promise<() => void> {
     const mine = this.inflight.get(projectId) ?? 0;
     if (mine >= this.projectCap(projectId, limits.concurrency)) throw new RelayError(429, 'rate_limited', 'This project has too many function calls in flight; try again shortly.');
+    if (freeTier && this.freeInflight >= this.maxFreeInflight) {
+      throw new RelayError(429, 'rate_limited', 'Free-plan function capacity is busy right now; try again shortly, or upgrade the plan for reserved capacity.');
+    }
     this.inflight.set(projectId, mine + 1);
     this.totalInflight++;
+    if (freeTier) this.freeInflight++;
     let slot;
     try {
       slot = await this.gate.acquire();
     } catch (err) {
-      this.leave(projectId);
+      this.leave(projectId, freeTier);
       throw err;
     }
     if (slot.decision === 'shed_full' || slot.decision === 'shed_timeout') {
-      this.leave(projectId);
+      this.leave(projectId, freeTier);
       throw new RelayError(429, 'rate_limited', 'Too many function calls are in flight; try again shortly.');
     }
     let done = false;
@@ -237,11 +255,17 @@ export class FunctionsGatewayService {
       if (done) return;
       done = true;
       slot.release();
-      this.leave(projectId);
+      this.leave(projectId, freeTier);
     };
   }
 
-  private leave(projectId: string): void {
+  /** In-flight figures of this process (root console). */
+  inflightSnapshot(): { total: number; free: number; maxInflight: number; maxFreeInflight: number; projects: number } {
+    return { total: this.totalInflight, free: this.freeInflight, maxInflight: this.maxInflight, maxFreeInflight: this.maxFreeInflight, projects: this.inflight.size };
+  }
+
+  private leave(projectId: string, freeTier = false): void {
+    if (freeTier) this.freeInflight = Math.max(0, this.freeInflight - 1);
     this.totalInflight = Math.max(0, this.totalInflight - 1);
     const n = (this.inflight.get(projectId) ?? 1) - 1;
     if (n <= 0) this.inflight.delete(projectId);
@@ -483,12 +507,10 @@ export class FunctionsGatewayService {
     if (await this.gates.platformOpen()) return { status: 'skipped', httpStatus: null, error: 'Functions are switched off on this server.' };
     const live = await this.prisma.project.findFirst({ where: { id: projectId }, select: { status: true } });
     if (!live || live.status !== 'ACTIVE') return { status: 'skipped', httpStatus: null, error: 'The project is not active.' };
-    if (!(await this.gates.projectSwitchOn(projectId))) return { status: 'skipped', httpStatus: null, error: 'Functions are not enabled for this project.' };
-    try {
-      await this.gates.assertProjectOpen(projectId);
-    } catch {
-      return { status: 'skipped', httpStatus: null, error: "Functions are not included in this team's plan." };
-    }
+    const state = await this.gates.projectState(projectId);
+    if (state.suspension) return { status: 'skipped', httpStatus: null, error: FUNCTIONS_SUSPENDED_MESSAGE };
+    if (!state.switchOn) return { status: 'skipped', httpStatus: null, error: 'Functions are not enabled for this project.' };
+    if (!(await this.gates.planIncluded(projectId))) return { status: 'skipped', httpStatus: null, error: "Functions are not included in this team's plan." };
     const fn = (await this.prisma.edgeFunction.findFirst({
       where: { id: functionId, projectId, deletedAt: null },
       select: { id: true, slug: true, authMode: true, enabled: true, activeVersionId: true },
@@ -498,7 +520,7 @@ export class FunctionsGatewayService {
     const started = Date.now();
     const invocationId = randomUUID();
     const ctx = { projectId, functionId: fn.id, slug: fn.slug, versionId: fn.activeVersionId };
-    const limits = await this.limits.forProject(projectId);
+    const { limits, freeTier } = await this.planOf(projectId);
     if (this.usage && !(await this.usage.admit(projectId, limits))) {
       this.finish(ctx, invocationId, started, 429, 'rejected', 'Monthly call quota reached.', 'cron');
       return { status: 'rejected', httpStatus: 429, error: 'Monthly call quota reached.' };
@@ -506,7 +528,7 @@ export class FunctionsGatewayService {
     // Same admission as an HTTP call (N5): the project's cap and the process pool.
     let release: () => void;
     try {
-      release = await this.enter(projectId, limits);
+      release = await this.enter(projectId, limits, freeTier);
     } catch (err) {
       const r = this.toRelay(err);
       recordRelayError(this.metrics, r.status, String(r.code));

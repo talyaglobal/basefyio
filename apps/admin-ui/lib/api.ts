@@ -167,8 +167,12 @@ import type {
   FunctionSchedule,
   FunctionSecret,
   FunctionsCapability,
+  FunctionsConsoleOverview,
+  FunctionsEgressEntry,
+  FunctionsSettings,
   FunctionsUsage,
   InvocationPage,
+  TeamFunctionsUsage,
   LogsPage,
 } from './functions';
 
@@ -2734,6 +2738,17 @@ export const api = {
     usage(projectId: string) {
       return request<FunctionsUsage>(`/projects/${projectId}/functions/usage`);
     },
+    /** The project switch and plan facts; 404 while Functions is closed on the server (the card hides). */
+    settings(projectId: string) {
+      return request<FunctionsSettings>(`/projects/${projectId}/functions/settings`);
+    },
+    setEnabled(projectId: string, enabled: boolean) {
+      return request<FunctionsSettings>(`/projects/${projectId}/functions/settings`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+    },
+    /** The Functions line of the Usage page; 404 while Functions is closed on the server. */
+    teamUsage(teamId: string) {
+      return request<TeamFunctionsUsage>(`/teams/${teamId}/functions/usage`);
+    },
     egress: {
       get(projectId: string) {
         return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`);
@@ -4375,6 +4390,32 @@ export const api = {
     },
     techDoc(slug: string) {
       return request<TechDocPage>(`/admin/console/techdocs/${encodeURIComponent(slug)}`);
+    },
+    /** Functions (Stage 19): overview, suspend, egress host log, default for new projects. */
+    functions: {
+      overview() {
+        return request<FunctionsConsoleOverview>('/admin/console/functions');
+      },
+      egress(days = 1, projectId?: string) {
+        const q = new URLSearchParams({ days: String(days) });
+        if (projectId) q.set('projectId', projectId);
+        return request<FunctionsEgressEntry[]>(`/admin/console/functions/egress?${q.toString()}`);
+      },
+      suspend(projectId: string, reason: string) {
+        return request<{ suspended: boolean; sandboxStopped: boolean }>(`/admin/console/functions/projects/${encodeURIComponent(projectId)}/suspend`, {
+          method: 'POST',
+          body: JSON.stringify({ reason }),
+        });
+      },
+      unsuspend(projectId: string) {
+        return request<{ suspended: boolean }>(`/admin/console/functions/projects/${encodeURIComponent(projectId)}/unsuspend`, { method: 'POST' });
+      },
+      setDefaultOnForNewProjects(enabled: boolean) {
+        return request<{ defaultOnForNewProjects: boolean }>('/admin/console/functions/default-on-for-new-projects', {
+          method: 'PUT',
+          body: JSON.stringify({ enabled }),
+        });
+      },
     },
   },
 

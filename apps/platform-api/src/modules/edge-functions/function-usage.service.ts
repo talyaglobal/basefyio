@@ -62,6 +62,24 @@ export class FunctionUsageService {
     return { invocationsMonth: Number(inv ?? 0), computeMsMonth: Number(ms ?? 0) };
   }
 
+  /**
+   * Calls (attempts, refused ones included) and compute milliseconds of every project with a counter this month,
+   * largest first. SCAN, not KEYS. Used by the quota mails and the root console's top consumers.
+   */
+  async monthTotals(month = usageMonth()): Promise<Array<{ projectId: string; invocationsMonth: number; computeMsMonth: number }>> {
+    if (!this.redis) return [];
+    const d = this.redis.durable();
+    const keys = await d.scan(`fn:usage:*:${month}:inv`);
+    const ids = keys.map((k) => k.split(':')[2]).filter(Boolean);
+    const out: Array<{ projectId: string; invocationsMonth: number; computeMsMonth: number }> = [];
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const values = await d.mget(...chunk.flatMap((id) => [this.key(id, 'inv', month), this.key(id, 'ms', month)]));
+      chunk.forEach((projectId, j) => out.push({ projectId, invocationsMonth: Number(values[2 * j] ?? 0), computeMsMonth: Number(values[2 * j + 1] ?? 0) }));
+    }
+    return out.sort((a, b) => b.invocationsMonth - a.invocationsMonth);
+  }
+
   /** Every 10 minutes on the leader; a no-op while the server switch is off. */
   @Cron('*/10 * * * *')
   async flush(now = new Date()): Promise<number> {

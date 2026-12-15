@@ -14,6 +14,7 @@ import type { AiProjectConfig, AiUsageSummary, NetworkRestriction, Project, Proj
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
 import { CustomDomainsCard } from '@/components/custom-domains-card';
+import { FunctionsSettingsCard } from '@/components/functions/functions-settings-card';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -322,6 +323,8 @@ export function ProjectSettingsView() {
       />
 
       <RestValueFormatsCard projectId={project.id} />
+
+      <FunctionsSettingsCard projectId={project.id} />
 
       <AiProviderCard projectId={project.id} />
       <NetworkAccessCard projectId={project.id} />

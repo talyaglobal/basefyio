@@ -14,9 +14,9 @@ export enum EntitlementKey {
   /** Preview branches (child projects populated from a parent's database). */
   PROJECT_BRANCHES = 'project_branches',
   /**
-   * Functions (customer code). Default-deny: a plan created later must not
-   * receive compute by omission, and the grandfathered `legacy` plan is
-   * denied until the owner decides (plan N8).
+   * Functions (customer code). Default-deny for a plan this code does not know: a plan created later
+   * must not receive compute by omission. The named plans in FUNCTIONS_PLAN_NAMES include it (owner
+   * decision O3, 2026-12-15: every plan including Free, hard stop at the per-plan limits, no overage).
    */
   EDGE_FUNCTIONS = 'edge_functions',
   /**
@@ -32,8 +32,28 @@ export const DEFAULT_DENY_KEYS: ReadonlySet<EntitlementKey> = new Set([
   EntitlementKey.REALTIME_WAL,
 ]);
 
-/** Whether a plan's `features` map allows `key`, honouring default-deny keys. */
-export function planAllows(features: Record<string, unknown>, key: EntitlementKey): boolean {
+/**
+ * Plans that include Functions without a `features.edge_functions` entry (owner decision O3,
+ * 2026-12-15). A plan's own `edge_functions: false` still switches it off; an Enterprise plan under
+ * another name (`features.enterprise`) is included too. Any other plan name stays denied.
+ */
+export const FUNCTIONS_PLAN_NAMES: ReadonlyArray<string> = ['free', 'pro', 'business', 'enterprise', 'legacy'];
+
+/** Whether a plan includes Functions: explicit grant, explicit denial, then the plan name. */
+export function planIncludesFunctions(planName: string | null | undefined, features: Record<string, unknown> | null | undefined): boolean {
+  const f = features ?? {};
+  if (f[EntitlementKey.EDGE_FUNCTIONS] === true) return true;
+  if (f[EntitlementKey.EDGE_FUNCTIONS] !== undefined) return false;
+  if (f.enterprise === true) return true;
+  return FUNCTIONS_PLAN_NAMES.includes(String(planName ?? '').toLowerCase());
+}
+
+/**
+ * Whether a plan's `features` map allows `key`, honouring default-deny keys. `planName` lets a
+ * default-deny key be granted by plan name (Functions, see FUNCTIONS_PLAN_NAMES).
+ */
+export function planAllows(features: Record<string, unknown>, key: EntitlementKey, planName?: string | null): boolean {
+  if (key === EntitlementKey.EDGE_FUNCTIONS) return planIncludesFunctions(planName, features);
   if (DEFAULT_DENY_KEYS.has(key)) return features[key] === true;
   return features[key] !== false;
 }

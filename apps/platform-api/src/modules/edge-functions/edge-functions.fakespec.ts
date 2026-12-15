@@ -124,7 +124,12 @@ export interface FakeWorld {
  * Two projects in two teams. `owner-a` owns team A (project A), `owner-b` owns team B (project B),
  * `member-a` is a plain MEMBER of team A (no credentials permission).
  */
-export function fakePrisma(opts: { modules?: Record<string, unknown>; planFeatures?: Record<string, unknown> | null } = {}) {
+/**
+ * `planFeatures` given without `planName` means a plan this code does not know by name (`custom-contract`), so the
+ * features map alone decides Functions; without either, the plan is `pro` with an explicit grant.
+ */
+export function fakePrisma(opts: { modules?: Record<string, unknown>; planFeatures?: Record<string, unknown> | null; planName?: string } = {}) {
+  const planName = opts.planName ?? (opts.planFeatures === undefined ? 'pro' : 'custom-contract');
   const modules = opts.modules === undefined ? { edge_functions: true } : opts.modules;
   const project = table([
     { id: 'proj-a', teamId: 'team-a', status: 'ACTIVE', modules },
@@ -139,7 +144,7 @@ export function fakePrisma(opts: { modules?: Record<string, unknown>; planFeatur
     project,
     teamMember,
     teamRolePermission: table([]),
-    subscription: { findUnique: jest.fn(async () => ({ plan: { name: 'pro', features: opts.planFeatures === undefined ? { edge_functions: true } : opts.planFeatures } })) },
+    subscription: { findUnique: jest.fn(async () => ({ plan: { name: planName, features: opts.planFeatures === undefined ? { edge_functions: true } : opts.planFeatures } })) },
     edgeFunction: table([], [['projectId', 'slug']], () => ({ authMode: 'key', enabled: true, activeVersionId: null, deletedAt: null, limits: null })),
     edgeFunctionVersion: table([], [['functionId', 'number']], () => ({ bundleKey: null, bundleSha256: null, buildLog: null, builtAt: null })),
     projectFunctionSecret: table([], [['projectId', 'name']]),

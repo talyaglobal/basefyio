@@ -7,7 +7,7 @@ import { CustomDomainsModule } from '../custom-domains/custom-domains.module';
 import { EdgeFunctionsController } from './edge-functions.controller';
 import { FunctionSecretsController } from './function-secrets.controller';
 import { FunctionsInsightsController } from './functions-insights.controller';
-import { FunctionsGatewayController, FunctionsIngestController } from './functions-gateway.controller';
+import { FunctionsEgressReportController, FunctionsGatewayController, FunctionsIngestController } from './functions-gateway.controller';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { EdgeFunctionsService } from './edge-functions.service';
 import { EdgeFunctionsCleanupService } from './edge-functions-cleanup.service';
@@ -25,6 +25,11 @@ import { FunctionSchedulesService } from './function-schedules.service';
 import { FunctionsProbeService } from './functions-probe.service';
 import { FunctionsOrphanSweepService } from './functions-orphan-sweep.service';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
+import { FunctionsPlansService } from './functions-plans.service';
+import { FunctionsSwitchController, TeamFunctionsUsageController } from './functions-plans.controller';
+import { FunctionQuotaAlertsService } from './function-quota-alerts.service';
+import { FunctionsRootService } from './functions-root.service';
+import { FunctionsRootController } from './functions-root.controller';
 
 /** The `router` driver when EDGE_RUNTIME_URL and EDGE_ROUTER_KEY are set; otherwise nothing runs. */
 export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
@@ -46,8 +51,19 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
  */
 @Module({
   imports: [PrismaModule, FeaturesModule, StorageModule, CustomDomainsModule],
-  // FunctionsInsightsController before EdgeFunctionsController: its fixed paths win over `:slug`.
-  controllers: [FunctionsInsightsController, FunctionSchedulesController, EdgeFunctionsController, FunctionSecretsController, FunctionsGatewayController, FunctionsIngestController],
+  // FunctionsInsightsController and FunctionsSwitchController before EdgeFunctionsController: their fixed paths win over `:slug`.
+  controllers: [
+    FunctionsInsightsController,
+    FunctionsSwitchController,
+    FunctionSchedulesController,
+    EdgeFunctionsController,
+    FunctionSecretsController,
+    FunctionsGatewayController,
+    FunctionsIngestController,
+    TeamFunctionsUsageController,
+    FunctionsRootController,
+    FunctionsEgressReportController,
+  ],
   providers: [
     EdgeFunctionsGatesService,
     EdgeFunctionsService,
@@ -62,11 +78,15 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
     DeployGuard,
     FunctionsProbeService,
     FunctionsOrphanSweepService,
+    FunctionsPlansService,
+    FunctionQuotaAlertsService,
+    FunctionsRootService,
     // Provided here, not imported (as BillingModule does): PlatformAlertsModule imports AuthModule.
     PlatformAlertsService,
     { provide: FUNCTION_RUNTIME, useFactory: functionRuntimeFactory, inject: [ConfigService] },
   ],
   // The cleanup is what the project teardown calls; it never touches the tables itself.
-  exports: [EdgeFunctionsGatesService, EdgeFunctionsCleanupService],
+  // FunctionsPlansService: project creation asks it whether a new project starts with Functions on.
+  exports: [EdgeFunctionsGatesService, EdgeFunctionsCleanupService, FunctionsPlansService],
 })
 export class EdgeFunctionsModule {}

@@ -35,7 +35,11 @@ export class EntitlementService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  private async planFeatures(projectId: string): Promise<Record<string, boolean> | null> {
+  /**
+   * The plan's `features` and name for a project, or null for an unknown project. A team without a
+   * subscription row counts as Free (the row is created lazily on the free plan).
+   */
+  private async planOf(projectId: string): Promise<{ features: Record<string, boolean>; name: string } | null> {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
       select: { teamId: true },
@@ -43,24 +47,27 @@ export class EntitlementService {
     if (!project) return null;
     const sub = await this.prisma.subscription.findUnique({
       where: { teamId: project.teamId },
-      select: { plan: { select: { features: true } } },
+      select: { plan: { select: { features: true, name: true } } },
     });
     const features = sub?.plan?.features;
-    return features && typeof features === 'object' ? (features as Record<string, boolean>) : {};
+    return {
+      features: features && typeof features === 'object' ? (features as Record<string, boolean>) : {},
+      name: sub ? String(sub.plan?.name ?? '') : 'free',
+    };
   }
 
   /** True unless the plan explicitly disables the feature (default-deny keys: only when it grants it). */
   async can(projectId: string, key: EntitlementKey): Promise<boolean> {
-    const features = await this.planFeatures(projectId);
-    if (features === null) return false; // unknown project
-    return planAllows(features, key);
+    const plan = await this.planOf(projectId);
+    if (plan === null) return false; // unknown project
+    return planAllows(plan.features, key, plan.name);
   }
 
   /** Throws 404 if the project is unknown, 403 if the plan disables the feature. */
   async assertCan(projectId: string, key: EntitlementKey): Promise<void> {
-    const features = await this.planFeatures(projectId);
-    if (features === null) throw new NotFoundException('Project not found');
-    if (!planAllows(features, key)) {
+    const plan = await this.planOf(projectId);
+    if (plan === null) throw new NotFoundException('Project not found');
+    if (!planAllows(plan.features, key, plan.name)) {
       throw new ForbiddenException(`Your plan does not include this feature (${key})`);
     }
   }
@@ -130,10 +137,10 @@ export class EntitlementService {
 
   /** All entitlement keys with their effective allowed state (for UI). */
   async resolve(projectId: string): Promise<Record<string, boolean>> {
-    const features = (await this.planFeatures(projectId)) ?? {};
+    const plan = await this.planOf(projectId);
     const out: Record<string, boolean> = {};
     for (const key of Object.values(EntitlementKey)) {
-      out[key] = planAllows(features, key);
+      out[key] = plan ? planAllows(plan.features, key, plan.name) : planAllows({}, key, null);
     }
     return out;
   }

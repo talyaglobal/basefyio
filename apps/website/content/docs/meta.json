@@ -13,7 +13,7 @@
         { "title": "Realtime", "pages": ["realtime"] },
         { "title": "AI and vectors", "pages": ["ai"] },
         { "title": "Flows", "pages": ["flows"] },
-        { "title": "Platform", "pages": ["integrations", "api-tokens", "pricing-and-limits"] },
+        { "title": "Platform", "pages": ["integrations", "api-tokens", "pricing-and-limits", "functions-acceptable-use"] },
         { "title": "Security", "pages": ["security"] },
         { "title": "Troubleshooting", "pages": ["errors"] }
       ]

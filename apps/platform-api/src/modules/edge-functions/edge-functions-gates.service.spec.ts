@@ -97,26 +97,75 @@ describe('EdgeFunctionsGatesService: the four gates', () => {
     });
   });
 
-  describe('plan gate: default-deny', () => {
+  describe('plan gate: every named plan, default-deny for plans this code does not know (O3)', () => {
     it.each([
-      [null, false],
-      [{}, false],
-      [{ edge_functions: false }, false],
-      [{ edge_functions: 'yes' }, false],
-      [{ grandfathered: true }, false],
-      [{ edge_functions: true }, true],
-    ])('plan features %j → %s', async (planFeatures, allowed) => {
-      const prisma = fakePrisma({ planFeatures: planFeatures as any });
-      if (planFeatures === null) prisma.subscription.findUnique = jest.fn(async () => ({ plan: { name: 'pro', features: null } }));
+      ['custom-contract', null, false],
+      ['custom-contract', {}, false],
+      ['custom-contract', { grandfathered: true }, false],
+      ['custom-contract', { edge_functions: true }, true],
+      ['custom-contract', { enterprise: true }, true],
+      ['free', null, true],
+      ['pro', {}, true],
+      ['business', {}, true],
+      ['enterprise', {}, true],
+      ['legacy', { grandfathered: true }, true],
+      ['pro', { edge_functions: false }, false],
+      ['free', { edge_functions: 'yes' }, false],
+    ])('plan %s with features %j → %s', async (planName, planFeatures, allowed) => {
+      const prisma = fakePrisma({ planFeatures: planFeatures as any, planName });
       const gates = new EdgeFunctionsGatesService(gateDeps().config as any, gateDeps().flags as any, prisma, new EntitlementService(prisma));
       await expect(gates.evaluate('proj-a')).resolves.toEqual(allowed ? { available: true, blockedBy: null } : { available: false, blockedBy: 'plan' });
     });
 
-    it('a team without a subscription is denied', async () => {
+    it('a team without a subscription counts as Free, which includes Functions', async () => {
       const prisma = fakePrisma();
       prisma.subscription.findUnique = jest.fn(async () => null);
       const gates = new EdgeFunctionsGatesService(gateDeps().config as any, gateDeps().flags as any, prisma, new EntitlementService(prisma));
-      await expect(gates.evaluate('proj-a')).resolves.toEqual({ available: false, blockedBy: 'plan' });
+      await expect(gates.evaluate('proj-a')).resolves.toEqual({ available: true, blockedBy: null });
+    });
+  });
+
+  describe('root suspension', () => {
+    const suspended = { edge_functions: true, edge_functions_suspended: { at: '2026-12-15T20:00:00Z', by: 'root-1', reason: 'crypto mining' } };
+
+    it('closes the project before the switch and the plan, with 403 FUNCTIONS_SUSPENDED', async () => {
+      const gates = gatesWith(null, { modules: suspended });
+      await expect(gates.evaluate('proj-a')).resolves.toEqual({ available: false, blockedBy: 'suspended' });
+      await expect(gates.projectSwitchOn('proj-a')).resolves.toBe(false);
+      const err = await gates.assertProjectOpen('proj-a').catch((e) => e);
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect(err.getResponse().code).toBe('FUNCTIONS_SUSPENDED');
+    });
+
+    it('reads the database on every call: lifting it opens the next call, no cache', async () => {
+      const prisma = fakePrisma({ modules: suspended });
+      const { config, flags } = gateDeps();
+      const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+      await expect(gates.projectSwitchOn('proj-a')).resolves.toBe(false);
+      prisma.project.rows.find((r: any) => r.id === 'proj-a').modules = { edge_functions: true };
+      await expect(gates.projectSwitchOn('proj-a')).resolves.toBe(true);
+    });
+
+    it('only an object counts as a suspension', async () => {
+      for (const v of [true, 'yes', 1, null, []]) {
+        await expect(gatesWith(null, { modules: { edge_functions: true, edge_functions_suspended: v } }).projectSwitchOn('proj-a')).resolves.toBe(true);
+      }
+    });
+  });
+
+  describe('default on for new projects', () => {
+    it('is off unless the platform flag is true', async () => {
+      const prisma = fakePrisma();
+      for (const [value, expected] of [[undefined, false], [false, false], ['true', false], [true, true]] as const) {
+        const gates = new EdgeFunctionsGatesService(gateDeps().config as any, { all: jest.fn(async () => ({ functions_default_on_for_new_projects: value })) } as any, prisma, new EntitlementService(prisma));
+        await expect(gates.defaultOnForNewProjects()).resolves.toBe(expected);
+      }
+      const failing = new EdgeFunctionsGatesService(gateDeps().config as any, { all: jest.fn(async () => { throw new Error('db down'); }) } as any, prisma, new EntitlementService(prisma));
+      await expect(failing.defaultOnForNewProjects()).resolves.toBe(false);
+    });
+
+    it('the flag exists and is off by default', () => {
+      expect(FEATURE_FLAGS.functions_default_on_for_new_projects).toBe(false);
     });
   });
 });

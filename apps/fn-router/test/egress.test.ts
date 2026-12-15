@@ -4,7 +4,8 @@ import http from 'node:http';
 import net from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { blockList, createEgressProxy, DEFAULT_DENY_CIDRS } from '../src/egress.ts';
-import { mintEgressToken } from '../src/fn-wire.ts';
+import { mintEgressToken, sha256Hex, verifyRequest } from '../src/fn-wire.ts';
+import { createEgressReporter } from '../src/egress-report.ts';
 
 const KEY = 'e'.repeat(32);
 let proxy: http.Server;
@@ -235,6 +236,37 @@ test('the log names the host and the decision, never the path or the token', () 
   assert.ok(logs.some((l) => l.decision === 'allow' && l.project === 'proj'));
   assert.ok(!text.includes('/hello'));
   assert.ok(!text.includes(mintEgressToken(KEY, { p: 'proj', h: ['*'] })));
+});
+
+test('Stage 19: a refusal with a valid token names the project in the log; a refusal without one does not', () => {
+  assert.ok(logs.some((l) => l.decision === 'deny' && l.project === 'proj' && l.port === 22));
+  assert.ok(logs.some((l) => l.decision === 'deny' && l.project === null));
+});
+
+test('Stage 19: the egress reporter counts per project, host, port and decision and sends a signed report', async () => {
+  const seen: Array<{ url: string; init: any }> = [];
+  const reporter = createEgressReporter({
+    url: 'http://api.test/api/internal/functions/egress',
+    key: KEY,
+    intervalMs: 3_600_000,
+    maxKeys: 3,
+    fetchImpl: (async (url: string, init: any) => (seen.push({ url, init }), new Response(null, { status: 202 }))) as any,
+  });
+  for (let i = 0; i < 4; i++) reporter.note({ project: 'proj', host: 'API.Example.com', port: 443, decision: 'allow', path: '/secret' });
+  reporter.note({ project: null, host: 'x.example', port: 443, decision: 'deny' });
+  reporter.note({ project: 'proj', host: 'y.example', port: 80, decision: 'deny' });
+  reporter.note({ project: 'proj', host: 'z.example', port: 80, decision: 'deny' }); // past maxKeys: dropped
+  reporter.note({ host: '', port: 443, decision: 'allow' }); // ignored
+  const r = await reporter.flush();
+  reporter.stop();
+  assert.deepEqual(r, { sent: 3, ok: true });
+  const body = seen[0].init.body as Buffer;
+  const parsed = JSON.parse(body.toString());
+  assert.deepEqual(parsed.entries[0], { project: 'proj', host: 'api.example.com', port: 443, decision: 'allow', count: 4 });
+  assert.ok(!body.toString().includes('/secret'));
+  const v = verifyRequest(KEY, 'POST', '/api/internal/functions/egress', seen[0].init.headers);
+  assert.ok(v.ok && v.bodyHash === sha256Hex(body));
+  assert.deepEqual(await reporter.flush(), { sent: 0, ok: true });
 });
 
 test('per-project connection cap', async () => {

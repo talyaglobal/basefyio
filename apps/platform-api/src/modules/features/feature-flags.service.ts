@@ -35,6 +35,12 @@ export const FEATURE_FLAGS = {
    */
   edge_functions: false,
   /**
+   * Functions: new projects start with the project switch on (Stage 19). Off by default; turned on only at
+   * the GA gate (Stage 21), after which existing projects are backfilled in batches by
+   * scripts/ops/functions-enable-projects.mjs. Only the global value counts.
+   */
+  functions_default_on_for_new_projects: false,
+  /**
    * Careers: the public application form. Off means postings can still be read, but
    * POST /careers/postings/:slug/applications answers 404 `careers_closed`. Only the
    * global value counts (the form is anonymous); ROOT flips it from the console.
