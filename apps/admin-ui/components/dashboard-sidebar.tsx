@@ -12,6 +12,8 @@ import {
   Bot,
   Box,
   Check,
+  Gauge,
+  Plug,
   ChevronDown,
   ChevronRight,
   CreditCard,
@@ -68,6 +70,18 @@ const ALL_NAV_ITEMS: NavItem[] = [
     label: 'Team',
     icon: Users,
     isActive: (p) => p.startsWith('/dashboard/team'),
+  },
+  {
+    href: '/dashboard/usage',
+    label: 'Usage',
+    icon: Gauge,
+    isActive: (p) => p.startsWith('/dashboard/usage'),
+  },
+  {
+    href: '/dashboard/team#integrations',
+    label: 'Integrations',
+    icon: Plug,
+    isActive: () => false,
   },
   {
     href: '/dashboard/billing',

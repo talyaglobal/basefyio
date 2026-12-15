@@ -5,7 +5,7 @@ export type IconTileTone = "brand" | "gold" | "paper";
 
 const TONE: Record<IconTileTone, string> = {
   brand: "text-brand-text",
-  gold: "text-gold-text",
+  gold: "text-brand-text",
   paper: "text-brand-text",
 };
 

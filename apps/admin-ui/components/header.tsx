@@ -416,7 +416,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         : 'hover:bg-accent'
                     }`}
                   >
-                    <div className="flex h-7 w-7 items-center justify-center rounded-sm text-gold-text shrink-0"><Users className="h-3.5 w-3.5" /></div>
+                    <div className="flex h-7 w-7 items-center justify-center text-brand-text shrink-0"><Users className="h-4 w-4" /></div>
                     <div className="min-w-0 text-left flex-1">
                       <p className="font-medium">All {nouns}</p>
                       <p className="text-xs text-muted-foreground">View all projects across {lowers}</p>
@@ -440,9 +440,9 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                           : 'hover:bg-accent'
                       }`}
                     >
-                      <div className="flex h-7 w-7 items-center justify-center rounded-sm border border-brand-border bg-brand-subtle text-brand-text text-xs font-semibold shrink-0">
+                      <div className="flex h-7 w-7 items-center justify-center text-brand-text text-xs font-semibold shrink-0">
                         {orgUi ? (
-                          <OrganizationKindIcon kind={team.kind} className="h-3.5 w-3.5" />
+                          <OrganizationKindIcon kind={team.kind} className="h-4 w-4" />
                         ) : (
                           team.name.charAt(0).toUpperCase()
                         )}
@@ -622,8 +622,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                             : 'hover:bg-accent'
                         }`}
                       >
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-brand-border bg-brand-subtle text-xs font-semibold text-brand-text">
-                          {project.name.charAt(0).toUpperCase()}
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center text-brand-text">
+                          <Box className="h-4 w-4" aria-hidden />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium" title={project.name}>

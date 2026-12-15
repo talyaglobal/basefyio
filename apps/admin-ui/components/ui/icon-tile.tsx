@@ -7,11 +7,11 @@ export type IconTone = 'brand' | 'gold' | 'success' | 'warning' | 'danger' | 'in
 
 const TONE: Record<IconTone, string> = {
   brand: 'text-brand-text',
-  gold: 'text-gold-text',
-  success: 'text-success-text',
+  gold: 'text-brand-text',
+  success: 'text-brand-text',
   warning: 'text-warning-text',
   danger: 'text-danger-text',
-  info: 'text-info-text',
+  info: 'text-brand-text',
   neutral: 'text-muted-foreground',
 };
 

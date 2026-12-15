@@ -160,54 +160,6 @@ function invoiceStatusBadge(status: string) {
   return 'bg-muted text-muted-foreground';
 }
 
-function UsageMeter({
-  label,
-  current,
-  max,
-  format = 'number',
-}: {
-  label: string;
-  current: number;
-  max: number | null;
-  format?: 'number' | 'bytes';
-}) {
-  const percentage = max ? Math.min((current / max) * 100, 100) : 0;
-  const isNearLimit = max ? percentage >= 80 : false;
-  const isAtLimit = max ? percentage >= 100 : false;
-
-  return (
-    <div className="space-y-2">
-      <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">{label}</span>
-        <span className={isAtLimit ? 'text-destructive' : isNearLimit ? 'text-warning-text' : 'text-foreground'}>
-          {format === 'bytes' ? formatBytes(current) : formatNumber(current)}
-          {' / '}
-          {max === null ? 'Unlimited' : format === 'bytes' ? formatBytes(max) : formatNumber(max)}
-        </span>
-      </div>
-      {max !== null && (
-        <div className="h-2 bg-muted rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-colors ${
-              isAtLimit ? 'bg-destructive' : isNearLimit ? 'bg-warning' : 'bg-chart-1'
-            }`}
-            style={{ width: `${percentage}%` }}
-          />
-        </div>
-      )}
-      {isAtLimit && (
-        <p className="text-xs text-destructive">
-          Limit reached.{' '}
-          <a href="#plans" className="font-medium underline underline-offset-2">
-            See plans
-          </a>{' '}
-          to raise it.
-        </p>
-      )}
-    </div>
-  );
-}
-
 // ── Card Form (inside Stripe Elements) ──────────────────
 
 function CardForm({
@@ -1461,41 +1413,14 @@ function OrganizationBillingPage() {
         </div>
       )}
 
-      {/* Usage */}
-      {usage && currentPlan && (
-        <div data-tour="billing-usage" className="rounded-md border bg-card p-6">
-          <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Gauge} tone="success" size="sm" />Usage</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <UsageMeter label="Projects" current={usage.projectCount} max={currentPlan.maxProjects} />
-            <UsageMeter label="Team Members" current={usage.memberCount} max={currentPlan.maxTeamMembers} />
-            <UsageMeter label="Storage" current={parseInt(usage.storageBytes || '0', 10)} max={currentPlan.maxStorageBytes ? parseInt(currentPlan.maxStorageBytes, 10) : null} format="bytes" />
-            <UsageMeter label="Database Size" current={parseInt(usage.dbSizeBytes || '0', 10)} max={currentPlan.maxDbSizeBytes ? parseInt(currentPlan.maxDbSizeBytes, 10) : null} format="bytes" />
-            <UsageMeter label="API Requests (this month)" current={usage.apiRequestsMonth} max={currentPlan.maxApiRequests} />
-            <UsageMeter label="Bandwidth (this month)" current={parseInt(usage.bandwidthMonth || '0', 10)} max={currentPlan.maxBandwidthBytes ? parseInt(currentPlan.maxBandwidthBytes, 10) : null} format="bytes" />
-            <UsageMeter label="Monthly active users" current={usage.mauCount ?? 0} max={(currentPlan as any).maxMau ?? null} />
-          </div>
-          <p className="mt-4 text-xs text-muted-foreground">
-            Database size is measured every hour and file storage every 6 hours (and after an import); requests,
-            bandwidth and monthly active users update continuously. Sizes use binary units: 1 GB = 1,024 MB =
-            1,073,741,824 bytes.
-            {usage.lastCalculatedAt && !Number.isNaN(Date.parse(usage.lastCalculatedAt)) && (
-              <>
-                {' '}Last measured{' '}
-                <time dateTime={usage.lastCalculatedAt}>{new Date(usage.lastCalculatedAt).toLocaleString()}</time>.
-              </>
-            )}
-          </p>
-          {limits && !limits.exempt && (
-            <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-              {limits.metrics
-                .filter((m) => m.limit !== null)
-                .map((m) => (
-                  <li key={m.metric}>{enforcementSentence(m.metric, m.mode)}</li>
-                ))}
-            </ul>
-          )}
+      {/* Usage has its own page in the sidebar */}
+      <div data-tour="billing-usage" className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card p-4">
+        <div>
+          <h2 className="text-title-sm text-foreground">Usage</h2>
+          <p className="text-caption font-normal text-muted-foreground">Limits and current use of your plan have their own page.</p>
         </div>
-      )}
+        <Button variant="outline" size="sm" onClick={() => router.push('/dashboard/usage')}>View usage</Button>
+      </div>
 
       {/* Project costs */}
       <ProjectCostsPanel
