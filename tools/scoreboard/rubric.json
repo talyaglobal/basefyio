@@ -1423,12 +1423,7 @@
   "extensions created on provisioning": {
    "ours": 0.8333,
    "kind": "hosted",
-   "reason": "the CNPG cluster does not preload pg_stat_statements (ts_cluster data/cnpg/cluster.yaml); drop this entry once postgresql.parameters sets it"
-  },
-  "slow queries are surfaced from pg_stat_statements": {
-   "ours": 0.5,
-   "kind": "hosted",
-   "reason": "the page ships, but the hosted Postgres does not preload pg_stat_statements yet; drop this entry with the one above"
+   "reason": "hosted project databases do not all carry the full default set (newest project on 15 Dec: pg_trgm, pgcrypto, vector); the live server preloads pg_stat_statements (checked 15 Dec), so slow queries work there"
   },
   "per-object access policies": {
    "ours": 0.85,
