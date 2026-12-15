@@ -164,7 +164,7 @@ jobs:
           npm ci
           npx prisma generate
           npx prisma migrate deploy
-          npx jest src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts --no-coverage --forceExit
+          npx jest src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts --no-coverage --forceExit
 
   typecheck-admin-ui:
     name: Admin UI — typecheck

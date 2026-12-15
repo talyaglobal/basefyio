@@ -14,15 +14,16 @@ import { FunctionsGatewayService } from './functions-gateway.service';
 const { parseExpression } = require('cron-parser') as typeof import('cron-parser');
 
 export const MAX_SCHEDULES_PER_FUNCTION = 10;
+/** Schedules one project may have in all (M1). */
+export const MAX_SCHEDULES_PER_PROJECT = 100;
 const RELEASE_IF_OWNER = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0";
 export const MAX_SCHEDULE_PAYLOAD_BYTES = 64 * 1024;
 /** Due schedules one tick starts at most; the rest wait for the next minute. */
 export const SCHEDULES_PER_TICK = 100;
 /** Runs one project may start in one tick (N5): one project's many schedules cannot take every slot. */
 export const SCHEDULES_PER_PROJECT_PER_TICK = 10;
-/** Due rows looked at per page, and pages per tick. */
-const TICK_PAGE = 200;
-const TICK_PAGES = 5;
+/** Due rows one tick reads (at most SCHEDULES_PER_PROJECT_PER_TICK of each project). */
+const TICK_READ = 1000;
 
 export interface ScheduleView {
   id: string;
@@ -162,6 +163,8 @@ export class FunctionSchedulesService {
     await this.assertInterval(projectId, cron);
     const count = await this.prisma.edgeFunctionSchedule.count({ where: { functionId: fn.id } });
     if (count >= MAX_SCHEDULES_PER_FUNCTION) throw badRequest('TOO_MANY_SCHEDULES', `A function can have at most ${MAX_SCHEDULES_PER_FUNCTION} schedules.`);
+    const inProject = await this.prisma.edgeFunctionSchedule.count({ where: { projectId } });
+    if (inProject >= MAX_SCHEDULES_PER_PROJECT) throw badRequest('TOO_MANY_SCHEDULES', `A project can have at most ${MAX_SCHEDULES_PER_PROJECT} schedules.`);
     const r = await this.prisma.edgeFunctionSchedule.create({
       data: { projectId, functionId: fn.id, cron, payload: payload as any, enabled, nextRunAt: enabled ? nextRun(cron, new Date()) : null, createdBy: userId ?? null },
     });
@@ -191,8 +194,8 @@ export class FunctionSchedulesService {
 
   /**
    * Every minute on the leader. A no-op while the server switch is off. Returns how many runs it started.
-   * Fair across projects (N5): at most SCHEDULES_PER_PROJECT_PER_TICK runs per project per tick; a project's further
-   * due schedules stay due and go first next minute. A plan whose minimum interval grew since a schedule was made
+   * Fair across projects (N5, M1): the tick reads at most SCHEDULES_PER_PROJECT_PER_TICK due rows per project (in
+   * SQL), so one project's many schedules never hide another project's; its further due rows run next minute. A plan whose minimum interval grew since a schedule was made
    * (downgrade, N10) is honoured here: the next run is never sooner than that minimum.
    */
   @Cron(CronExpression.EVERY_MINUTE)
@@ -201,39 +204,59 @@ export class FunctionSchedulesService {
     let started = 0;
     const perProject = new Map<string, number>();
     const minMinutes = new Map<string, number>();
-    for (let page = 0; page < TICK_PAGES && started < SCHEDULES_PER_TICK; page++) {
-      const due = (await this.prisma.edgeFunctionSchedule.findMany({
-        where: { enabled: true, nextRunAt: { lte: now } },
-        orderBy: { nextRunAt: 'asc' },
-        skip: page * TICK_PAGE,
-        take: TICK_PAGE,
-      })) as Array<{ id: string; projectId: string; functionId: string; cron: string; payload: unknown; nextRunAt: Date }>;
-      for (const s of due) {
-        if (started >= SCHEDULES_PER_TICK) break;
-        const used = perProject.get(s.projectId) ?? 0;
-        if (used >= SCHEDULES_PER_PROJECT_PER_TICK) continue;
-        if (!minMinutes.has(s.projectId)) {
-          const limits = await this.limits.forProject(s.projectId).catch(() => null);
-          minMinutes.set(s.projectId, limits?.scheduleMinMinutes ?? 1);
-        }
-        // Claim the slot: only the update that still sees the old nextRunAt wins. A late tick fires once, for the
-        // latest missed slot, and moves to the next slot after now (and at least the plan's minimum away).
-        const floor = new Date(now.getTime() + (minMinutes.get(s.projectId)! - 1) * 60_000);
-        const next = nextRun(s.cron, floor);
-        const claimed = await this.prisma.edgeFunctionSchedule.updateMany({ where: { id: s.id, nextRunAt: s.nextRunAt }, data: { nextRunAt: next } });
-        if (claimed.count !== 1) continue;
-        perProject.set(s.projectId, used + 1);
-        const token = await this.acquire(s.id);
-        if (!token) {
-          await this.prisma.edgeFunctionSchedule.update({ where: { id: s.id }, data: { lastRunAt: now, lastStatus: 'skipped' } }).catch(() => undefined);
-          continue;
-        }
-        started++;
-        void this.run(s, now, token);
+    const due = await this.dueRows(now);
+    for (const s of due) {
+      if (started >= SCHEDULES_PER_TICK) break;
+      const used = perProject.get(s.projectId) ?? 0;
+      if (!minMinutes.has(s.projectId)) {
+        const limits = await this.limits.forProject(s.projectId).catch(() => null);
+        minMinutes.set(s.projectId, limits?.scheduleMinMinutes ?? 1);
       }
-      if (due.length < TICK_PAGE) break;
+      // The next slot after now, at least the plan's minimum away.
+      const floor = new Date(now.getTime() + (minMinutes.get(s.projectId)! - 1) * 60_000);
+      const next = nextRun(s.cron, floor);
+      if (used >= SCHEDULES_PER_PROJECT_PER_TICK) {
+        await this.prisma.edgeFunctionSchedule
+          .updateMany({ where: { id: s.id, nextRunAt: s.nextRunAt }, data: { nextRunAt: next, lastStatus: 'deferred' } })
+          .catch(() => undefined);
+        continue;
+      }
+      // Claim the slot: only the update that still sees the old nextRunAt wins. A late tick fires once, for the
+      // latest missed slot.
+      const claimed = await this.prisma.edgeFunctionSchedule.updateMany({ where: { id: s.id, nextRunAt: s.nextRunAt }, data: { nextRunAt: next } });
+      if (claimed.count !== 1) continue;
+      perProject.set(s.projectId, used + 1);
+      const token = await this.acquire(s.id);
+      if (!token) {
+        await this.prisma.edgeFunctionSchedule.update({ where: { id: s.id }, data: { lastRunAt: now, lastStatus: 'skipped' } }).catch(() => undefined);
+        continue;
+      }
+      started++;
+      void this.run(s, now, token);
     }
     return started;
+  }
+
+  /**
+   * The due rows of one tick, fairly: at most SCHEDULES_PER_PROJECT_PER_TICK per project (the oldest of each), then
+   * oldest first across projects (M1). A project's further due rows wait for the next tick without hiding anyone
+   * else's.
+   */
+  async dueRows(now: Date): Promise<Array<{ id: string; projectId: string; functionId: string; cron: string; payload: unknown; nextRunAt: Date }>> {
+    return (await this.prisma.$queryRawUnsafe(
+      `SELECT "id", "projectId", "functionId", "cron", "payload", "nextRunAt" FROM (
+         SELECT "id", "project_id" AS "projectId", "function_id" AS "functionId", "cron", "payload", "next_run_at" AS "nextRunAt",
+                row_number() OVER (PARTITION BY "project_id" ORDER BY "next_run_at", "id") AS "rn"
+           FROM "edge_function_schedules"
+          WHERE "enabled" = true AND "next_run_at" <= $1
+       ) AS "due"
+       WHERE "rn" <= $2
+       ORDER BY "nextRunAt", "id"
+       LIMIT $3`,
+      now,
+      SCHEDULES_PER_PROJECT_PER_TICK,
+      TICK_READ,
+    )) as Array<{ id: string; projectId: string; functionId: string; cron: string; payload: unknown; nextRunAt: Date }>;
   }
 
   /** Runs one schedule; the outcome lands on the row and in the call history. */

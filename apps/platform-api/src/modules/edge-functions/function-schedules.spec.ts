@@ -20,6 +20,20 @@ function setup(opts: { plan?: 'free' | 'pro'; closed?: 'server' } = {}) {
       return { status: 'ok', httpStatus: 200 };
     }),
   };
+  // The fair due-row query (function-schedules.service.ts dueRows) over the fake table; the SQL itself is checked
+  // against Postgres in function-schedules.pg.spec.ts.
+  (prisma as any).$queryRawUnsafe = jest.fn(async (_sql: string, now: Date, perProject: number, limit: number) => {
+    const due = prisma.edgeFunctionSchedule.rows
+      .filter((r: any) => r.enabled && r.nextRunAt && r.nextRunAt <= now)
+      .sort((a: any, b: any) => a.nextRunAt - b.nextRunAt || (a.id < b.id ? -1 : 1));
+    const seen = new Map<string, number>();
+    const fair = due.filter((r: any) => {
+      const n = (seen.get(r.projectId) ?? 0) + 1;
+      seen.set(r.projectId, n);
+      return n <= perProject;
+    });
+    return fair.slice(0, limit).map((r: any) => ({ id: r.id, projectId: r.projectId, functionId: r.functionId, cron: r.cron, payload: r.payload, nextRunAt: r.nextRunAt }));
+  });
   const svc = new FunctionSchedulesService(prisma, gates, limits as any, gateway as any);
   return { prisma, svc, gateway, finish: () => release(), gates, limits };
 }
@@ -139,8 +153,30 @@ describe('FunctionSchedulesService.tick', () => {
     expect(await svc.tick(new Date('2026-12-15T10:00:30Z'))).toBe(SCHEDULES_PER_PROJECT_PER_TICK + 3);
     const byProject = (gateway.invokeScheduled.mock.calls as any[]).reduce((m: Record<string, number>, c) => ((m[c[0]] = (m[c[0]] ?? 0) + 1), m), {});
     expect(byProject).toEqual({ 'proj-a': SCHEDULES_PER_PROJECT_PER_TICK, 'proj-b': 3 });
-    // The rest of project A's due rows were not claimed: still due.
+    // The rest of project A's due rows run in the next ticks.
     expect(prisma.edgeFunctionSchedule.rows.filter((r: any) => r.projectId === 'proj-a' && r.nextRunAt <= at)).toHaveLength(30 - SCHEDULES_PER_PROJECT_PER_TICK);
+  });
+
+  it('M1: a project with a thousand every-minute schedules never starves another project', async () => {
+    const { svc, prisma, gateway } = setup();
+    gateway.invokeScheduled.mockImplementation(async () => ({ status: 'ok', httpStatus: 200 }));
+    const start = new Date('2026-12-15T10:00:00Z');
+    for (let i = 0; i < 1000; i++) due(prisma, new Date(start.getTime() - 60_000), { cron: '* * * * *' });
+    due(prisma, start, { projectId: 'proj-b', functionId: 'fn-b', cron: '* * * * *' });
+    for (let minute = 0; minute < 3; minute++) {
+      await svc.tick(new Date(start.getTime() + minute * 60_000 + 5_000));
+      await flush();
+      await flush();
+    }
+    const runsOfB = (gateway.invokeScheduled.mock.calls as any[]).filter((c) => c[0] === 'proj-b').length;
+    expect(runsOfB).toBe(3); // every minute
+    expect((gateway.invokeScheduled.mock.calls as any[]).filter((c) => c[0] === 'proj-a').length).toBe(3 * SCHEDULES_PER_PROJECT_PER_TICK);
+  });
+
+  it('M1: a project has at most 100 schedules', async () => {
+    const { svc, prisma } = setup();
+    for (let i = 0; i < 100; i++) prisma.edgeFunctionSchedule.rows.push({ id: `s${i}`, projectId: 'proj-a', functionId: `other-${i}`, cron: '* * * * *' });
+    await expect(svc.create('proj-a', 'hello', { cron: '*/5 * * * *' }, 'owner-a')).rejects.toMatchObject({ response: { code: 'TOO_MANY_SCHEDULES' } });
   });
 
   it("N10: after a downgrade a schedule runs no more often than the plan's minimum interval", async () => {
