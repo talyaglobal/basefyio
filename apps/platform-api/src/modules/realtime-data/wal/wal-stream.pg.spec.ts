@@ -4,7 +4,7 @@
  *
  *   docker run -d --name bf-wal-rig -e POSTGRES_PASSWORD=rig -p 55432:5432 pgvector/pgvector:pg16 \
  *     -c wal_level=logical -c max_slot_wal_keep_size=64MB
- *   WAL_PG_TEST_URL=postgres://postgres:rig@localhost:55432/postgres npx jest wal-stream.pg
+ *   WAL_PG_TEST_URL=postgres://postgres:rig@localhost:55432/postgres npx jest --runInBand "wal/.*pg"
  *
  * Never point it at production: it creates and drops databases.
  */

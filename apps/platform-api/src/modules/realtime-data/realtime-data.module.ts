@@ -13,6 +13,9 @@ import { WalSourceService } from './wal/wal-source.service';
 import { WalDecoderService } from './wal/wal-decoder.service';
 import { WalPublicationService } from './wal/wal-publication.service';
 import { WalLifecycleService } from './wal/wal-lifecycle.service';
+import { WalSlotGuardService } from './wal/wal-slot-guard.service';
+import { WalConsoleController } from './wal/wal-console.controller';
+import { PlatformAlertsModule } from '../platform-alerts/platform-alerts.module';
 import {
   RealtimeApiController,
   RealtimeBindingsController,
@@ -25,11 +28,12 @@ import {
  */
 @Global()
 @Module({
-  imports: [FeaturesModule],
+  imports: [FeaturesModule, PlatformAlertsModule],
   controllers: [
     RealtimeDataStreamController,
     RealtimeBindingsController,
     RealtimeApiController,
+    WalConsoleController,
   ],
   providers: [
     RealtimeDataService,
@@ -46,6 +50,7 @@ import {
     WalDecoderService,
     WalPublicationService,
     WalLifecycleService,
+    WalSlotGuardService,
   ],
   // The fan-out is exported for the metrics scrape, which counts the realtime
   // connections this process holds.
