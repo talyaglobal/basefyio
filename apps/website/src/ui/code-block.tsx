@@ -30,6 +30,8 @@ export interface CodeBlockProps {
   bare?: boolean;
   /** 1-based line numbers to mark with the selection fill, e.g. the lines a step changes. */
   highlightLines?: number[];
+  /** The block's ground: "subtle" (default) on the page, "paper" (the page ground) on a tinted panel. */
+  ground?: "subtle" | "paper";
   className?: string;
 }
 
@@ -40,13 +42,13 @@ export interface CodeBlockProps {
  * sideways; nothing wraps. No window dots, no typing animation, no line numbers. Marked lines
  * (highlightLines) get the selection fill.
  */
-export async function CodeBlock({ code, lang, title, copy = true, bare = false, highlightLines, className }: CodeBlockProps) {
+export async function CodeBlock({ code, lang, title, copy = true, bare = false, highlightLines, ground = "subtle", className }: CodeBlockProps) {
   const lines = await highlight(code, lang);
   const label = title ?? LANGUAGE_NAME[lang];
   const marked = new Set(highlightLines ?? []);
 
   return (
-    <div className={cx("min-w-0 overflow-hidden rounded-[8px] border border-border bg-subtle", className)}>
+    <div className={cx("min-w-0 overflow-hidden rounded-[8px] border border-border", ground === "paper" ? "bg-background" : "bg-subtle", className)}>
       {bare ? null : (
         <div className="flex h-9 items-center justify-between gap-3 border-b border-border pl-4 pr-1.5">
           <span className="min-w-0 truncate text-body-sm font-medium text-muted-foreground">{label}</span>

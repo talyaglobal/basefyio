@@ -28,9 +28,10 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, "chil
 }
 
 /**
- * A ruled table: 1.5px ink rule on top, hairlines between rows, no vertical rules, no zebra
- * stripes, square corners. The first and last columns sit flush with the text column. Wide
- * tables scroll sideways inside a focusable region instead of breaking the page.
+ * A ruled table: a 1.5px cobalt rule on top, a brand-tinted header row, hairlines between rows,
+ * no vertical rules, no zebra stripes, square corners. Every cell has the same 12px side padding,
+ * so the header text and the body text line up inside the tint. Wide tables scroll sideways
+ * inside a focusable region instead of breaking the page.
  */
 export function Table({ caption, density = "default", source, sourceDate, sourceDateLabel, className, children, ...rest }: TableProps) {
   const captionId = useId();
@@ -39,8 +40,8 @@ export function Table({ caption, density = "default", source, sourceDate, source
       <div className="overflow-x-auto" role="region" aria-labelledby={captionId} tabIndex={0}>
         <table
           className={cx(
-            "w-full border-collapse border-t-[1.5px] border-foreground text-left",
-            "[&_:is(td,th)]:px-3 [&_:is(td,th):first-child]:pl-0 [&_:is(td,th):last-child]:pr-0",
+            "w-full border-collapse border-t-[1.5px] border-primary text-left",
+            "[&_:is(td,th)]:px-3",
             DENSITY[density],
             className,
           )}
@@ -59,7 +60,10 @@ export function Table({ caption, density = "default", source, sourceDate, source
 
 export function THead({ className, children, ...rest }: HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <thead className={cx("[&>tr>th]:border-b [&>tr>th]:border-border-strong", className)} {...rest}>
+    <thead
+      className={cx("[&>tr>th]:border-b [&>tr>th]:border-border-strong [&>tr>th]:bg-brand-subtle [&>tr>th]:text-foreground", className)}
+      {...rest}
+    >
       {children}
     </thead>
   );

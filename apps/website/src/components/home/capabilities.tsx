@@ -1,9 +1,23 @@
+import { ArchiveRestore, Braces, ChartScatter, Database, FolderOpen, KeyRound, Radio, Workflow } from "lucide-react";
+import {
+  AuthArt,
+  BackupsArt,
+  DatabaseArt,
+  DocumentsArt,
+  FlowsArt,
+  RealtimeArt,
+  StorageArt,
+  VectorsArt,
+} from "@/components/illustrations";
 import { docsUrl } from "@/lib/public-hosts";
 import { Container } from "@/ui/container";
+import { Details } from "@/ui/details";
 import { Heading } from "@/ui/heading";
+import { Lead } from "@/ui/lead";
 import { Link } from "@/ui/link";
 import { Section } from "@/ui/section";
 import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
+import { FeatureCard, type FeatureCardProps } from "./feature-card";
 
 interface Capability {
   name: string;
@@ -77,79 +91,93 @@ const CAPABILITIES: Capability[] = [
 /** abs.edge-functions, abs.graphql-cron, auth (no SAML), auth (no SMS codes). */
 const NOT_INCLUDED = "Edge functions, GraphQL, database cron, SAML single sign-on, SMS sign-in codes.";
 
-/** Block 2: one ruled table, a row per capability, the last row what the product does not have. */
+/**
+ * The cards: one per capability, each sentence the "What it does" cell of the table above (REST
+ * API rides on the Database card, as its own row does in the table). The rhythm alternates tinted
+ * and plain cards; Database spans two columns.
+ */
+const CARDS: Array<Omit<FeatureCardProps, "docsHref"> & { docs: string }> = [
+  {
+    title: "Database",
+    icon: Database,
+    art: DatabaseArt,
+    tone: "tint",
+    wide: true,
+    text: "Its own database and login role for each project, on a shared server.",
+    points: [
+      "SQL editor, branches, row level security",
+      "REST API for tables and functions: filters, ordering, paging, upsert, rpc",
+    ],
+    docs: "/docs/connect",
+  },
+  { title: "Auth", icon: KeyRound, art: AuthArt, docs: "/docs/auth", text: CAPABILITIES[2].does },
+  { title: "Storage", icon: FolderOpen, art: StorageArt, docs: "/docs/storage", text: CAPABILITIES[3].does },
+  { title: "Realtime", icon: Radio, art: RealtimeArt, tone: "tint", docs: "/docs/realtime", text: CAPABILITIES[4].does },
+  { title: "Document stores", icon: Braces, art: DocumentsArt, docs: "/docs/document-stores", text: CAPABILITIES[5].does },
+  { title: "AI and vectors", icon: ChartScatter, art: VectorsArt, tone: "tint", docs: "/docs/ai", text: CAPABILITIES[6].does },
+  { title: "Flows", icon: Workflow, art: FlowsArt, docs: "/docs/flows", text: CAPABILITIES[7].does },
+  { title: "Backups", icon: ArchiveRestore, art: BackupsArt, tone: "tint", docs: "/docs/backups", text: CAPABILITIES[8].does },
+];
+
+/**
+ * Block 2: a card per capability (name, one sentence, docs, an illustration of the idea), the
+ * line of what is not included, and the full table with the limits worth knowing behind a
+ * disclosure (native <details>: no JavaScript, and the text stays findable).
+ */
 export function Capabilities() {
   return (
-    <Section id="included">
-      <Container className="flex flex-col gap-6">
-        <Heading level={2} size="site-h2">
-          What is included, and what is not
-        </Heading>
-        {/* Below md the four columns would scroll sideways: the same rows as a list instead. */}
-        <div className="flex flex-col md:hidden">
-          <ul className="flex flex-col border-t-[1.5px] border-foreground">
-            {CAPABILITIES.map((c) => (
-              <li key={c.name} className="flex flex-col gap-1 border-b border-border py-4">
-                <Heading level={3} size="title-sm">
-                  {c.name}
-                </Heading>
-                <p className="text-body text-foreground">{c.does}</p>
-                <p className="text-body text-muted-foreground">{c.worthKnowing}</p>
-                <p className="text-body">
-                  <Link href={docsUrl(c.docs)}>{c.name} docs</Link>
-                </p>
-              </li>
-            ))}
-            <li className="flex flex-col gap-1 border-b border-border py-4">
-              <Heading level={3} size="title-sm">
-                Not included
-              </Heading>
-              <p className="text-body text-foreground">{NOT_INCLUDED}</p>
-            </li>
-          </ul>
-          <p className="pt-2 text-body-sm text-muted-foreground">
-            Source: <Link href={docsUrl("/docs/pricing-and-limits")}>Pricing and limits, in the docs</Link>
-          </p>
+    <Section id="included" spacing="spacious">
+      <Container className="flex flex-col gap-10">
+        <div className="grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-10">
+          <Heading level={2} size="site-h2" className="lg:col-span-6">
+            What is included, <span className="text-brand-text">and what is not</span>
+          </Heading>
+          <Lead className="lg:col-span-6">
+            The parts of a project, what each one does, and where its docs are. The limits of each part are in the
+            table below the cards.
+          </Lead>
         </div>
-        <div className="hidden md:block">
-        <Table
-          caption="Capabilities of a project"
-          density="default"
-          className="[&_td]:align-top [&_th]:align-top"
-          source={{ label: "Pricing and limits, in the docs", href: docsUrl("/docs/pricing-and-limits") }}
-        >
-          <THead>
-            <Tr>
-              <Th>Capability</Th>
-              <Th>What it does</Th>
-              <Th>Worth knowing</Th>
-              <Th>Docs</Th>
-            </Tr>
-          </THead>
-          <TBody>
-            {CAPABILITIES.map((c) => (
-              <Tr key={c.name}>
-                <Th scope="row" className="whitespace-nowrap">
-                  {c.name}
-                </Th>
-                <Td>{c.does}</Td>
-                <Td>{c.worthKnowing}</Td>
-                <Td>
-                  <Link href={docsUrl(c.docs)} aria-label={`${c.name} docs`}>
-                    Docs
-                  </Link>
-                </Td>
+
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+          {CARDS.map(({ docs, ...card }) => (
+            <FeatureCard key={card.title} {...card} docsHref={docsUrl(docs)} />
+          ))}
+        </ul>
+
+        <div className="flex flex-col gap-2 rounded-[8px] border border-border px-6 py-4 md:flex-row md:items-baseline md:gap-6">
+          <Heading level={3} size="title-sm" className="shrink-0">
+            Not included
+          </Heading>
+          <p className="text-prose text-muted-foreground">{NOT_INCLUDED}</p>
+        </div>
+
+        <Details summary="Limits worth knowing, capability by capability" className="border-t">
+          <Table
+            caption="Capabilities of a project"
+            density="default"
+            className="[&_td]:align-top [&_th]:align-top"
+            source={{ label: "Pricing and limits, in the docs", href: docsUrl("/docs/pricing-and-limits") }}
+          >
+            <THead>
+              <Tr>
+                <Th>Capability</Th>
+                <Th>What it does</Th>
+                <Th>Worth knowing</Th>
               </Tr>
-            ))}
-            <Tr>
-              <Th scope="row" className="whitespace-nowrap">
-                Not included
-              </Th>
-              <Td colSpan={3}>{NOT_INCLUDED}</Td>
-            </Tr>
-          </TBody>
-        </Table>
-        </div>
+            </THead>
+            <TBody>
+              {CAPABILITIES.map((c) => (
+                <Tr key={c.name}>
+                  <Th scope="row" className="whitespace-nowrap">
+                    <Link href={docsUrl(c.docs)}>{c.name}</Link>
+                  </Th>
+                  <Td>{c.does}</Td>
+                  <Td>{c.worthKnowing}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        </Details>
       </Container>
     </Section>
   );

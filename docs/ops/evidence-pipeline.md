@@ -120,6 +120,24 @@ Seeding the demo project is described in `scripts/evidence/SEEDING.md`.
 
 The page scan reads every frame, open shadow roots and ::before/::after content. A page with a canvas, or a frame from another origin, is refused because its pixels cannot be scanned.
 
+### Site screenshots (`shots.mjs`)
+
+The marketing site's product shots (`apps/website/public/shots/`) come from a second script:
+
+```bash
+export E2E_EMAIL=... E2E_PASSWORD=...        # the e2e account; the fixture project e2e-nav-v2
+node scripts/evidence/shots.mjs [--out apps/website/public/shots] [--themes light,dark]
+```
+
+It needs `e2e/` (Playwright) and `apps/website/` (sharp) installed. It opens the project
+overview, the table editor (one table selected) and the SQL editor (one `select` on
+`information_schema` run), closes the assistant panel, and captures only the top 1440x660 of a
+1440x900 page at scale 2: the sidebar's API key card sits below that line. The scan reads only
+the text drawn inside the captured area, with the same rules as above; any hit refuses the
+capture and the run exits 1. Output: `<name>-<theme>.webp` at 2208px wide (about 60 KB each)
+and `manifest.json` with size, capture time and platform version, which the site prints under
+each shot. Read-only: nothing is created, changed or deleted.
+
 ## Tests and known limits
 
 Unit tests (use the file form; the directory form fails on Node 26):

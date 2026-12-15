@@ -95,7 +95,7 @@ Other variables: `--radius` 12px (scale xs 4, sm 6, md 8, lg 12; nothing larger 
 - **Named sizes only**: `text-caption` (12/16, 500), `text-body-sm` (13/20), `text-body` (14/20),
   `text-title-sm` (16/24, 600), `text-title` (20/28, 600), `text-code` (14/22), `text-prose`
   (16/26), `text-prose-lg` (17/28), `text-lead` (19/30), `text-doc-h3` (17/26, 600), `text-doc-h2`
-  (22/30, 600), `text-doc-h1` (32/40, 600), `text-site-h2` (28/34, 600), `text-site-h1` (48/52, 600).
+  (22/30, 600), `text-doc-h1` (32/40, 600), `text-site-h2` (28/34, 600), `text-site-h1` (48/52, 600), `text-display` (64/68, 600, marketing hero headline only).
   Weights 400, 500, 600 only. Sentence case; no uppercase-with-tracking labels.
 - **Mono** for code and machine text only, at 0.96em, ligatures off. Tabular numerals only in
   tables and numeric columns; no slashed zero on the sans.

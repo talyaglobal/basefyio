@@ -1,3 +1,4 @@
+import { CompareArt } from "@/components/illustrations";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
@@ -84,7 +85,7 @@ export default async function ComparisonPage(props: Params) {
           ]}
         />
 
-        <PageHeader
+        <PageHeader art={CompareArt}
           title={c.title}
           lead={c.quickAnswer ?? c.intro}
           meta={

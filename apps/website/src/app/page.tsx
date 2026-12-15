@@ -3,6 +3,7 @@ import { Capabilities } from "@/components/home/capabilities";
 import { Hero } from "@/components/home/hero";
 import { Operations } from "@/components/home/operations";
 import { HomePricing } from "@/components/home/pricing";
+import { Showcase } from "@/components/home/showcase";
 import { HomeFaq } from "@/components/home-faq";
 import { SiteShell } from "@/components/site-shell";
 import { siteNav } from "@/components/site/nav";
@@ -32,7 +33,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The home page: five blocks (plan 1.3) and the questions. Every figure is read at request time
+ * The home page: the blocks of plan 1.3 and the questions, on alternating bands (plain, navy
+ * product band, tinted pricing, plain). Every figure is read at request time
  * from a public endpoint (plans, changelog, status, npm); a block whose endpoint does not answer
  * drops to one sentence. The "three requests, with what came back" block is left out until the
  * evidence pipeline has recorded those responses (scripts/evidence): output is never typed in.
@@ -57,6 +59,7 @@ export default async function Home() {
         signupUrl={getAppSignupUrl()}
       />
       <Capabilities />
+      <Showcase />
       <HomePricing reading={plans} />
       <Operations status={status} changelog={changelog} changelogUrl={nav.changelog} npm={{ js: jsVersion, cli: cliVersion }} />
       <HomeFaq />
