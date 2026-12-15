@@ -299,7 +299,8 @@ basefyio functions secrets unset NAME
 basefyio functions secrets import --env-file <path>
 ```
 
-`fn` is an alias of `functions`. Functions must be enabled for the project; when the server answers
+The routes these commands call, the limits and the error codes are in
+[functions-api.md](./functions-api.md). `fn` is an alias of `functions`. Functions must be enabled for the project; when the server answers
 404 with no body the CLI says "Functions is not enabled on this server". Every error shows the
 server's `code` and `message`.
 

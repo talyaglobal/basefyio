@@ -333,6 +333,7 @@ yourself. Reconnection uses exponential backoff (1 s doubling to 15 s). Protocol
 ## Functions — `bf.functions`
 
 Calls `{api}/functions/v1/<name>` with the project key and, when signed in, the user's token.
+The HTTP contract (auth modes, relay errors, limits) is in [functions-api.md](./functions-api.md).
 
 | Method | Returns |
 | --- | --- |

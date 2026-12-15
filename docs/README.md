@@ -42,6 +42,7 @@ documented route stops existing.
 | [reference/project-admin-api.md](./reference/project-admin-api.md) | tables, columns, rows, connection info, indexes, triggers, functions, extensions, export, backups, point-in-time recovery |
 | [reference/project-users-api.md](./reference/project-users-api.md) | `/api/projects/:projectId/auth/*` — administering a project's end users |
 | [reference/rag-api.md](./reference/rag-api.md) | `/api/projects/:projectId/rag/*` — retrieval over the project's documents |
+| [reference/functions-api.md](./reference/functions-api.md) | `/api/projects/:projectId/functions/*`, `/api/functions/v1/*` — deploy and call functions, secrets, egress, logs, schedules (enabled per project; not generally available) |
 | [reference/flows-api.md](./reference/flows-api.md) | `/api/projects/:projectId/flows/*` — automation flows |
 | [reference/data-engine-api.md](./reference/data-engine-api.md) | `/api/v1/projects/:projectId/*` — schema-flexible entities, queries, structures |
 | [reference/billing-api.md](./reference/billing-api.md) | `/api/billing/*` — plans, subscription, usage, invoices |
