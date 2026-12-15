@@ -381,4 +381,14 @@ describe('EdgeFunctionsService', () => {
       expect(a.activeVersionId).toBeNull();
     });
   });
+
+  it('a build does not start when the team behind the per-team build cap cannot be read (fail closed)', async () => {
+    const build = jest.fn();
+    const { svc, prisma } = setup({ runtime: { ...READY_RUNTIME, build } as any });
+    const real = prisma.project.findUnique;
+    prisma.project.findUnique = jest.fn(async (a: any) => (a?.select?.team ? Promise.reject(new Error('db down')) : real(a)));
+    const out = await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+    expect(build).not.toHaveBeenCalled();
+    expect(out.version.status).toBe('FAILED');
+  });
 });

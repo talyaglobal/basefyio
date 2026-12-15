@@ -16,8 +16,9 @@
 import http from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { projectRuntimeToken, sha256Hex, signRequest, UNSIGNED_PAYLOAD, verifyRequest } from './fn-wire.ts';
+import { projectRuntimeToken, relayProof, relayProofValid, sha256Hex, signRequest, UNSIGNED_PAYLOAD, verifyRequest } from './fn-wire.ts';
 import { type RuntimeDriver, StaticDriver } from './driver.ts';
+import { CapacityError } from './k8s-driver.ts';
 
 export { runtimeFor } from './driver.ts';
 
@@ -38,13 +39,24 @@ export interface RouterOptions {
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'host', 'content-length']);
 
+/** Upstream response headers named x-bf-* that the router passes on; every other x-bf-* is dropped (HIGH-1). */
+const PASS_CONTROL = new Set(['x-bf-cold-start', 'x-bf-invocation-id']);
+/** Per response: the router key and the request's signature header, to prove the router's relay answers. */
+const proofOf = new WeakMap<http.ServerResponse, { key: string; bind: string }>();
+
 function relay(res: http.ServerResponse, status: number, code: string, message: string) {
   if (res.headersSent) {
     res.destroy();
     return;
   }
   const body = JSON.stringify({ code, message });
-  res.writeHead(status, { 'content-type': 'application/json', 'x-bf-relay-error': 'true', 'content-length': Buffer.byteLength(body) });
+  const p = proofOf.get(res);
+  res.writeHead(status, {
+    'content-type': 'application/json',
+    'x-bf-relay-error': 'true',
+    ...(p ? { 'x-bf-relay-proof': relayProof(p.key, status, p.bind) } : {}),
+    'content-length': Buffer.byteLength(body),
+  });
   res.end(body);
 }
 
@@ -75,11 +87,12 @@ export function createRouter(opts: RouterOptions): http.Server {
     token: string,
     wallClockMs: number | null,
     project?: string,
+    maxResponseBytes?: number,
   ) {
     const headers: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers)) {
       const lk = k.toLowerCase();
-      if (HOP.has(lk) || lk === 'x-bf-signature' || lk === 'x-bf-body-sha256' || lk === 'x-bf-runtime-token' || lk === 'x-bf-owner') continue;
+      if (HOP.has(lk) || lk === 'x-bf-signature' || lk === 'x-bf-body-sha256' || lk === 'x-bf-runtime-token' || lk === 'x-bf-owner' || lk === 'x-bf-account') continue;
       if (typeof v === 'string') headers[lk] = v;
       else if (Array.isArray(v)) headers[lk] = v.join(', ');
     }
@@ -113,10 +126,18 @@ export function createRouter(opts: RouterOptions): http.Server {
     }
     const out: Record<string, string | string[]> = {};
     up.headers.forEach((v, k) => {
-      if (HOP.has(k)) return;
+      if (HOP.has(k) || k === 'x-relay-error' || k === 'sb-error-code') return;
+      if (k.startsWith('x-bf-') && !PASS_CONTROL.has(k)) return;
       if (k === 'set-cookie') out[k] = up.headers.getSetCookie();
       else out[k] = v;
     });
+    // A relay answer only if the runtime proves it with its token (function code holds none); passed on with
+    // the router's own proof for this request (HIGH-1).
+    if (up.headers.get('x-bf-relay-error') === 'true' && relayProofValid(token, up.status, headers['x-bf-invocation-id'] ?? '', up.headers.get('x-bf-relay-proof'))) {
+      out['x-bf-relay-error'] = 'true';
+      const p = proofOf.get(res);
+      if (p) out['x-bf-relay-proof'] = relayProof(p.key, up.status, p.bind);
+    }
     res.writeHead(up.status, out);
     if (!up.body) {
       if (timer) clearTimeout(timer);
@@ -124,7 +145,15 @@ export function createRouter(opts: RouterOptions): http.Server {
       return;
     }
     try {
+      let sent = 0;
       for await (const chunk of up.body as unknown as AsyncIterable<Uint8Array>) {
+        sent += chunk.length;
+        // A control answer (build, load) past the cap is cut, never relayed whole (MEDIUM-1).
+        if (maxResponseBytes !== undefined && sent > maxResponseBytes) {
+          abort.abort();
+          res.destroy();
+          return;
+        }
         if (!res.write(chunk)) await new Promise((r) => res.once('drain', r));
       }
       res.end();
@@ -178,6 +207,8 @@ export function createRouter(opts: RouterOptions): http.Server {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://router');
     const path = url.pathname;
+    const sig = req.headers['x-bf-signature'];
+    if (typeof sig === 'string') proofOf.set(res, { key: opts.key, bind: sig });
     try {
       if (path === '/healthz') {
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ ok: true, driver: driver.kind }));
@@ -197,9 +228,10 @@ export function createRouter(opts: RouterOptions): http.Server {
         const wall = Number(req.headers['x-bf-wall-clock-ms']);
         let t;
         try {
-          t = await driver.target(m[1], ownerOf(req));
+          t = await driver.target(m[1], ownerOf(req), accountOf(req));
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
+          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's functions use all of its sandboxes; try again shortly.");
           return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
         }
         try {
@@ -219,13 +251,14 @@ export function createRouter(opts: RouterOptions): http.Server {
         if (!SAFE_ID.test(project)) return relay(res, 400, 'bad_request', 'x-bf-project is required.');
         let t;
         try {
-          t = await driver.buildTarget(project);
+          t = await driver.buildTarget(project, ownerOf(req), accountOf(req));
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project, message: (err as Error)?.message });
+          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's builds use all of its build slots; try again shortly.");
           return relay(res, 503, 'runtime_unavailable', 'No build runtime is available.');
         }
         try {
-          return await forward(req, res, `${t.base}/v1/build`, body, t.token, null);
+          return await forward(req, res, `${t.base}/v1/build`, body, t.token, null, undefined, maxControl);
         } finally {
           await t.release().catch(() => {});
         }
@@ -235,11 +268,11 @@ export function createRouter(opts: RouterOptions): http.Server {
         if (!SAFE_ID.test(m[1]) || !SAFE_ID.test(m[2])) return relay(res, 400, 'bad_request', 'Invalid project or function.');
         let t;
         try {
-          t = await driver.target(m[1], ownerOf(req));
+          t = await driver.target(m[1], ownerOf(req), accountOf(req));
           // The load carries the function's secrets: only to a runtime that proves it serves this project (N9).
           if (driver.verify && !(await driver.verify(m[1], t))) {
             driver.touch(m[1]);
-            t = await driver.target(m[1], ownerOf(req));
+            t = await driver.target(m[1], ownerOf(req), accountOf(req));
             if (!(await driver.verify(m[1], t))) {
               driver.touch(m[1]);
               throw new Error('the runtime does not serve this project');
@@ -247,10 +280,11 @@ export function createRouter(opts: RouterOptions): http.Server {
           }
         } catch (err) {
           log({ ts: new Date().toISOString(), kind: 'driver', decision: 'error', project: m[1], message: (err as Error)?.message });
+          if (teamFull(err)) return relay(res, 429, 'team_capacity', "This team's functions use all of its sandboxes; try again shortly.");
           return relay(res, 503, 'runtime_unavailable', 'The functions runtime is not reachable.');
         }
         try {
-          return await forward(req, res, `${t.base}/v1/fn/${m[1]}/${m[2]}`, body, t.token, null, m[1]);
+          return await forward(req, res, `${t.base}/v1/fn/${m[1]}/${m[2]}`, body, t.token, null, m[1], 64 * 1024);
         } finally {
           driver.touch(m[1]);
         }
@@ -263,7 +297,7 @@ export function createRouter(opts: RouterOptions): http.Server {
           res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ unloaded: true }));
           return;
         }
-        return await forward(req, res, `${t.base}/v1/fn/${m[1]}`, null, t.token, null);
+        return await forward(req, res, `${t.base}/v1/fn/${m[1]}`, null, t.token, null, undefined, 64 * 1024);
       }
       return relay(res, 404, 'not_found', 'Not found.');
     } catch (err) {
@@ -271,6 +305,17 @@ export function createRouter(opts: RouterOptions): http.Server {
       return relay(res, 500, 'router_error', 'The function router failed.');
     }
   });
+}
+
+/** A refusal because the caller's own team holds its share (MEDIUM-2): 429 for that team, not 503 for all. */
+function teamFull(err: unknown): boolean {
+  return err instanceof CapacityError && err.scope === 'team';
+}
+
+/** The team owner's account from the signed x-bf-account header (per-account sandbox cap), or undefined. */
+function accountOf(req: http.IncomingMessage): string | undefined {
+  const v = req.headers['x-bf-account'];
+  return typeof v === 'string' && SAFE_ID.test(v) ? v : undefined;
 }
 
 /** The project's team from the signed x-bf-owner header (the driver caps sandboxes per team), or undefined. */

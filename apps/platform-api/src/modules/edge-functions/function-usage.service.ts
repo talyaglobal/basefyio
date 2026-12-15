@@ -67,7 +67,8 @@ export class FunctionUsageService {
   async flush(now = new Date()): Promise<number> {
     if (!this.gates.serverEnabled() || !this.redis) return 0;
     const month = usageMonth(now);
-    const keys = await this.redis.durable().keys(`fn:usage:*:${month}:inv`);
+    // SCAN, not KEYS: the durable Redis also holds rate limits and deploy slots (LOW-5).
+    const keys = await this.redis.durable().scan(`fn:usage:*:${month}:inv`);
     const projectIds = keys.map((k) => k.split(':')[2]).filter(Boolean);
     let written = 0;
     const teamTotals = new Map<string, { inv: number; ms: number }>();

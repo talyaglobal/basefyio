@@ -75,6 +75,25 @@ export interface K8sDriverOptions {
   maxPodsPerOwner?: number;
   /** At most this many build pods at once (all replicas); a build past it is refused, never queued into the quota. */
   maxBuilds?: number;
+  /** At most this many build pods of one team at once (MEDIUM-2), so a few teams cannot hold every build slot. */
+  maxBuildsPerOwner?: number;
+  /**
+   * At the pod cap with no idle pod to evict, a team below its fair share (maxPods / teams holding sandboxes) may
+   * take a pod of the team holding the most that has had no call for this long, even if not idle for evictIdleMs
+   * (MEDIUM-2). Default 15 s.
+   */
+  fairIdleMs?: number;
+  /** How long a new sandbox may wait for room before it is refused (bounded queue, MEDIUM-2). Default 0. */
+  capacityWaitMs?: number;
+  /**
+   * At most this many distinct teams hold sandboxes at once: a team without one gets a slot only by an idle pod of a
+   * single-pod team, else it is refused (pool fill by many small teams). Default unlimited.
+   */
+  maxTeams?: number;
+  /** At most this many sandboxes across all teams of one account (the team owner). Default unlimited. */
+  maxPodsPerAccount?: number;
+  /** At most this many build pods across all teams of one account. Default unlimited. */
+  maxBuildsPerAccount?: number;
   /** A pod must be idle this long before it may be evicted for another project (covers calls on other replicas). */
   evictIdleMs?: number;
   readyTimeoutMs?: number;
@@ -116,11 +135,21 @@ export class KubeError extends Error {
   }
 }
 
+/** No room for a pod. `team`: the caller's team holds its share (answered 429); `global`: the platform is full (503). */
+export class CapacityError extends Error {
+  readonly scope: 'team' | 'global';
+  constructor(message: string, scope: 'team' | 'global') {
+    super(message);
+    this.scope = scope;
+  }
+}
+
 /** The pod for a project or a build. Exported so the tests can check every isolation field. */
 export function podManifest(
   o: Pick<K8sDriverOptions, 'namespace' | 'image' | 'runtimeClassName' | 'nodeSelector' | 'tolerations' | 'imagePullSecrets' | 'env' | 'logSinkUrl'> & {
     hostAliases?: Array<{ ip: string; hostnames: string[] }>;
     owner?: string;
+    account?: string;
   },
   role: 'sandbox' | 'build',
   name: string,
@@ -149,6 +178,7 @@ export function podManifest(
         'basefyio.com/project-hash': short(project, 40),
         'basefyio.com/image-hash': short(o.image, 12),
         'basefyio.com/owner-hash': o.owner ? short(o.owner, 40) : 'none',
+        'basefyio.com/account-hash': o.account ? short(o.account, 40) : 'none',
       },
       annotations: { [PROJECT_ANNOTATION]: project, [LAST_USED]: new Date().toISOString() },
     },
@@ -268,10 +298,10 @@ export class KubernetesDriver implements RuntimeDriver {
     return `fn-p-${short(project, 24)}-${this.imageHash.slice(0, 8)}`;
   }
 
-  async target(project: string, owner?: string): Promise<Target> {
+  async target(project: string, owner?: string, account?: string): Promise<Target> {
     this.inflight.set(project, (this.inflight.get(project) ?? 0) + 1);
     try {
-      const t = await this.ensure(project, owner);
+      const t = await this.ensure(project, owner, account);
       this.used(project);
       return t;
     } catch (err) {
@@ -309,15 +339,38 @@ export class KubernetesDriver implements RuntimeDriver {
     this.cache.delete(project);
   }
 
-  async buildTarget(project: string) {
-    const name = `fn-b-${short(project, 16)}-${randomBytes(4).toString('hex')}`;
+  async buildTarget(project: string, owner?: string, account?: string) {
     const token = projectRuntimeToken(this.o.master, project);
     const builds = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=build')}`)) as { items: Pod[] };
-    if ((builds.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p)).length >= (this.o.maxBuilds ?? 10)) {
-      throw new Error('build capacity reached');
+    const running = (builds.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
+    if (account && this.o.maxBuildsPerAccount && running.filter((p) => p.metadata.labels?.['basefyio.com/account-hash'] === short(account, 40)).length >= this.o.maxBuildsPerAccount) {
+      throw new CapacityError('build capacity of this account reached', 'team');
     }
-    const pod = podManifest({ ...this.o, hostAliases: await this.hostAliases() }, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
-    await this.create(pod, project);
+    if (running.length >= (this.o.maxBuilds ?? 10)) throw new CapacityError('build capacity reached', 'global');
+    const manifest = async (name: string) => podManifest({ ...this.o, owner, account, hostAliases: await this.hostAliases() }, 'build', name, project, token, this.o.build ?? DEFAULT_BUILD);
+    let name = '';
+    if (owner) {
+      // A team's builds take named slots (fn-b-<team>-0, -1 ...): Kubernetes refuses a second pod of the same name, so
+      // the per-team cap holds across router replicas without a check-then-create race (MEDIUM-2).
+      const slots = Math.max(1, this.o.maxBuildsPerOwner ?? 2);
+      for (let i = 0; i < slots && !name; i++) {
+        const slot = `fn-b-${short(owner, 16)}-${i}`;
+        try {
+          await this.create(await manifest(slot), project);
+          name = slot;
+        } catch (err) {
+          if (!(err instanceof KubeError && err.status === 409)) throw err;
+          // A slot held by a finished or stale pod is freed for the next build.
+          const held = await this.getPod(slot).catch(() => null);
+          const stale = held && (finished(held) || Date.now() - (Date.parse(held.metadata.creationTimestamp ?? '') || Date.now()) > (this.o.buildMaxAgeMs ?? 15 * 60_000));
+          if (stale) await this.deletePod(slot).catch(() => {});
+        }
+      }
+      if (!name) throw new CapacityError('build capacity of this team reached', 'team');
+    } else {
+      name = `fn-b-${short(project, 16)}-${randomBytes(4).toString('hex')}`;
+      await this.create(await manifest(name), project);
+    }
     const release = async () => {
       await this.deletePod(name);
     };
@@ -406,17 +459,17 @@ export class KubernetesDriver implements RuntimeDriver {
     return Math.max(annotated, created, this.lastUsed.get(project) ?? 0);
   }
 
-  private async ensure(project: string, owner?: string): Promise<Target> {
+  private async ensure(project: string, owner?: string, account?: string): Promise<Target> {
     const cached = this.cache.get(project);
     if (cached && Date.now() - cached.checkedAt < 30_000) return cached.target;
     const pending = this.creating.get(project);
     if (pending) return pending;
-    const p = this.locate(project, owner).finally(() => this.creating.delete(project));
+    const p = this.locate(project, owner, account).finally(() => this.creating.delete(project));
     this.creating.set(project, p);
     return p;
   }
 
-  private async locate(project: string, owner?: string): Promise<Target> {
+  private async locate(project: string, owner?: string, account?: string): Promise<Target> {
     const name = this.sandboxName(project);
     const token = projectRuntimeToken(this.o.master, project);
     let pod = await this.getPod(name);
@@ -426,10 +479,26 @@ export class KubernetesDriver implements RuntimeDriver {
       pod = null;
     }
     if (!pod) {
-      await this.ownerRoom(project, owner);
-      await this.makeRoom(project);
+      // Room for one more: the team's own cap, then the global cap; wait a little for room before refusing.
+      const deadline = Date.now() + (this.o.capacityWaitMs ?? 0);
+      for (;;) {
+        try {
+          await this.ownerRoom(project, owner);
+          await this.accountRoom(project, account);
+          await this.teamRoom(project, owner);
+          await this.makeRoom(project, false, owner);
+          break;
+        } catch (err) {
+          // A team or account at its own share does not wait: only its own calls can free room (INFO).
+          if (!(err instanceof CapacityError) || err.scope === 'team' || Date.now() + 1_000 > deadline) {
+            if (err instanceof CapacityError) this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'refused', scope: err.scope, owner: owner ? short(owner, 40) : 'none' });
+            throw err;
+          }
+          await new Promise((r) => setTimeout(r, 1_000));
+        }
+      }
       try {
-        await this.create(podManifest({ ...this.o, owner, hostAliases: await this.hostAliases() }, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX), project);
+        await this.create(podManifest({ ...this.o, owner, account, hostAliases: await this.hostAliases() }, 'sandbox', name, project, token, this.o.sandbox ?? DEFAULT_SANDBOX), project);
         this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'created', pod: name });
       } catch (err) {
         if (!(err instanceof KubeError && err.status === 409)) throw err; // another replica created it
@@ -470,10 +539,61 @@ export class KubernetesDriver implements RuntimeDriver {
       .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
       .filter((c) => now - c.seen >= (this.o.evictIdleMs ?? 60_000))
       .sort((a, b) => a.seen - b.seen)[0];
-    if (!victim) throw new Error('sandbox capacity of this team reached');
+    if (!victim) throw new CapacityError('sandbox capacity of this team reached', 'team');
     this.cache.delete(victim.project);
     await this.deletePod(victim.p.metadata.name);
     this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason: 'owner-cap', pod: victim.p.metadata.name });
+  }
+
+  /** An account (the owner of the team) holds at most maxPodsPerAccount sandboxes across its teams. */
+  private async accountRoom(project: string, account: string | undefined) {
+    const cap = this.o.maxPodsPerAccount;
+    if (!account || !cap) return;
+    const sel = `basefyio.com/role=sandbox,basefyio.com/account-hash=${short(account, 40)}`;
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent(sel)}`)) as { items: Pod[] };
+    const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
+    if (live.length < cap) return;
+    const now = Date.now();
+    const victim = live
+      .map((p) => ({ p, project: p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '' }))
+      .filter((c) => c.project !== project && !(this.inflight.get(c.project) ?? 0))
+      .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
+      .filter((c) => now - c.seen >= (this.o.evictIdleMs ?? 60_000))
+      .sort((a, b) => a.seen - b.seen)[0];
+    if (!victim) throw new CapacityError('sandbox capacity of this account reached', 'team');
+    this.cache.delete(victim.project);
+    await this.deletePod(victim.p.metadata.name);
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason: 'account-cap', pod: victim.p.metadata.name });
+  }
+
+  /**
+   * At most maxTeams distinct teams hold sandboxes. A team without one takes a slot only from an idle single-pod team;
+   * otherwise the platform is full for new teams (pool fill by many small teams).
+   */
+  private async teamRoom(project: string, owner: string | undefined) {
+    const max = this.o.maxTeams;
+    if (!max) return;
+    const mine = owner ? short(owner, 40) : 'none';
+    const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=sandbox')}`)) as { items: Pod[] };
+    const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
+    const held = new Map<string, Pod[]>();
+    for (const p of live) {
+      const o = p.metadata.labels?.['basefyio.com/owner-hash'] ?? 'none';
+      held.set(o, [...(held.get(o) ?? []), p]);
+    }
+    if (held.has(mine) || held.size < max) return;
+    const now = Date.now();
+    const victim = [...held.values()]
+      .filter((ps) => ps.length === 1)
+      .map((ps) => ({ p: ps[0], project: ps[0].metadata.annotations?.[PROJECT_ANNOTATION] ?? '' }))
+      .filter((c) => c.project !== project && !(this.inflight.get(c.project) ?? 0))
+      .map((c) => ({ ...c, seen: this.lastSeen(c.p, c.project) }))
+      .filter((c) => now - c.seen >= (this.o.evictIdleMs ?? 60_000))
+      .sort((a, b) => a.seen - b.seen)[0];
+    if (!victim) throw new CapacityError('sandbox capacity reached (teams)', 'global');
+    this.cache.delete(victim.project);
+    await this.deletePod(victim.p.metadata.name);
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason: 'team-slots', pod: victim.p.metadata.name });
   }
 
   /** The pod's /etc/hosts entries for the service names it must reach (it has no DNS). */
@@ -497,7 +617,7 @@ export class KubernetesDriver implements RuntimeDriver {
    * At the pod cap (or when the quota refused a pod: `force`), evict the least recently used sandbox that has been
    * idle long enough; otherwise refuse.
    */
-  private async makeRoom(project: string, force = false) {
+  private async makeRoom(project: string, force = false, owner?: string) {
     const max = this.o.maxPods ?? 200;
     const list = (await this.kube('GET', `${this.podsPath()}?labelSelector=${encodeURIComponent('basefyio.com/role=sandbox')}`)) as { items: Pod[] };
     const live = (list.items ?? []).filter((p) => !p.metadata.deletionTimestamp && !finished(p));
@@ -512,12 +632,37 @@ export class KubernetesDriver implements RuntimeDriver {
       // The team holding the most sandboxes gives one up first; then the least recently used.
       .map((c) => ({ ...c, held: live.filter((p) => p.metadata.labels?.['basefyio.com/owner-hash'] === c.p.metadata.labels?.['basefyio.com/owner-hash']).length }))
       .sort((a, b) => b.held - a.held || a.seen - b.seen);
-    const victim = candidates[0];
-    if (!victim) throw new Error('sandbox capacity reached');
+    let victim: { p: Pod; project: string } | undefined = candidates[0];
+    let reason = 'idle';
+    // Fair share (MEDIUM-2): a team below maxPods / teams may take a quiet pod of the team holding the most, so a
+    // few teams keeping their sandboxes warm cannot hold them all. Pods in a call on this replica are never taken.
+    const mine = owner ? short(owner, 40) : 'none';
+    const held = new Map<string, number>();
+    for (const p of live) {
+      const o = p.metadata.labels?.['basefyio.com/owner-hash'] ?? 'none';
+      held.set(o, (held.get(o) ?? 0) + 1);
+    }
+    const teams = new Set([...held.keys(), mine]).size;
+    const fair = Math.max(1, Math.floor(max / teams));
+    const ownHeld = held.get(mine) ?? 0;
+    if (!victim && ownHeld < fair) {
+      const quiet = this.o.fairIdleMs ?? 15_000;
+      victim = live
+        .map((p) => ({ p, project: p.metadata.annotations?.[PROJECT_ANNOTATION] ?? '', owner: p.metadata.labels?.['basefyio.com/owner-hash'] ?? 'none' }))
+        .filter((c) => c.project !== project && c.owner !== mine && (held.get(c.owner) ?? 0) > fair && !(this.inflight.get(c.project) ?? 0))
+        // The other replica's "in use until" counts (like the idle path): a pod in a call there is never quiet.
+        .map((c) => ({ ...c, used: this.lastSeen(c.p, c.project) }))
+        .filter((c) => now - c.used >= quiet)
+        .sort((a, b) => (held.get(b.owner) ?? 0) - (held.get(a.owner) ?? 0) || a.used - b.used)[0];
+      reason = 'fair-share';
+    }
+    // At or above its share, the team waits for its own pods (429); below it, the platform is full (503).
+    if (!victim) throw new CapacityError('sandbox capacity reached', owner && ownHeld >= fair ? 'team' : 'global');
     this.cache.delete(victim.project);
     await this.deletePod(victim.p.metadata.name);
-    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', pod: victim.p.metadata.name });
+    this.log({ ts: new Date().toISOString(), kind: 'driver', decision: 'evicted', reason, pod: victim.p.metadata.name });
   }
+
 
   private async projectPods(project: string, role: 'sandbox' | 'build'): Promise<Pod[]> {
     const sel = `basefyio.com/role=${role},basefyio.com/project-hash=${short(project, 40)}`;

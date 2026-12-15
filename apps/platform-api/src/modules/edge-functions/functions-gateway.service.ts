@@ -16,6 +16,7 @@ import { FUNCTIONS_BUCKET, FUNCTION_SLUG_RE, isAllowedSecretName } from './edge-
 import { FunctionUsageService } from './function-usage.service';
 import { FunctionInvocationsService, InvocationStatus } from './function-invocations.service';
 import { egressAllowList } from './function-egress';
+import { readCapped, readJsonCapped, RELAY_BODY_MAX } from './router-function-runtime';
 
 /** Machine codes of relay errors (client contract v1). */
 export type RelayCode =
@@ -60,7 +61,26 @@ const DROP_INBOUND = new Set([
 const DROP_OUTBOUND = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'content-length', 'x-bf-relay-error', 'x-relay-error', 'sb-error-code']);
 /** Media types a browser would render as a page or run as script on our origin. */
 /** Response headers a function may not send on the shared API origin (they act on the whole origin). */
-const SHARED_ORIGIN_DROP = new Set(['clear-site-data', 'refresh', 'link', 'service-worker-allowed', 'content-security-policy-report-only', 'reporting-endpoints', 'report-to', 'nel', 'origin-agent-cluster', 'access-control-allow-credentials']);
+const SHARED_ORIGIN_DROP = new Set([
+  'clear-site-data',
+  'refresh',
+  'link',
+  'service-worker-allowed',
+  'content-security-policy-report-only',
+  'reporting-endpoints',
+  'report-to',
+  'nel',
+  'origin-agent-cluster',
+  'access-control-allow-credentials',
+  // LOW-2: these act on the whole API origin in the visitor's browser (HSTS reset, other transports).
+  'strict-transport-security',
+  'alt-svc',
+  'set-cookie',
+]);
+/** A redirect a function may send on the shared origin: a path on the same origin only (no open redirect, LOW-2). */
+const SAME_ORIGIN_PATH = /^\/(?![/\\])[^\s\x00-\x1f\\]*$/;
+/** Reloads (need_bundle) of one function on this API process per minute; past it the call is refused (HIGH-1). */
+const MAX_RELOADS_PER_MINUTE = 6;
 /** Egress grants of running functions are valid for one window plus one, and renewed through the environment digest. */
 const EGRESS_GRANT_WINDOW_MS = 12 * 3_600_000;
 const ACTIVE_CONTENT = /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|text\/xml|application\/xml|text\/javascript|application\/javascript|application\/x-javascript|text\/xsl)\b/i;
@@ -80,6 +100,8 @@ interface ProjectRow {
   supabaseCompat: boolean;
   modules: unknown;
   teamId?: string;
+  /** The team's first owner (the account), for the router's per-account cap. */
+  accountId?: string;
 }
 
 
@@ -104,6 +126,8 @@ export class FunctionsGatewayService {
   private readonly inflight = new Map<string, number>();
   private totalInflight = 0;
   private readonly projectCache = new Map<string, { at: number; project: ProjectRow; secrets: Array<{ name: string; digest: string }> }>();
+  /** Recent reloads per function on this process (HIGH-1): a function cannot make every call a reload. */
+  private readonly reloads = new Map<string, number[]>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -353,9 +377,11 @@ export class FunctionsGatewayService {
       if (typeof v === 'string') out[lk] = v;
       else if (Array.isArray(v)) out[lk] = v.join(', ');
     }
-    const host = String(req.headers?.['x-forwarded-host'] ?? req.headers?.host ?? '').split(',')[0].trim();
+    // The host the API was reached on (the ingress routes by it), never a client's x-forwarded-host (LOW-3); the
+    // scheme from Express, which reads x-forwarded-proto only from the trusted proxy hops.
+    const host = String(req.headers?.host ?? '').trim();
     out['x-bf-forwarded-host'] = /^[A-Za-z0-9.:[\]-]{1,255}$/.test(host) ? host : 'localhost';
-    out['x-bf-forwarded-proto'] = String(req.headers?.['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0].trim() === 'http' ? 'http' : 'https';
+    out['x-bf-forwarded-proto'] = req.protocol === 'http' ? 'http' : 'https';
     out['x-forwarded-for'] = String(req.ip ?? '');
     out['x-bf-invocation-id'] = invocationId;
     out['x-bf-version-id'] = versionId;
@@ -397,8 +423,10 @@ export class FunctionsGatewayService {
             wallClockMs: a.limits.wallClockMs,
             signal: abort.signal,
             ownerId: project.teamId,
+            accountId: project.accountId,
           },
           () => this.load(a.projectId, a.fn, versionId, envDigest, project, secrets, allow, a.limits),
+          `${a.projectId}/${a.fn.slug}`,
         );
       } catch (err) {
         if (err instanceof RelayError) throw err;
@@ -407,22 +435,39 @@ export class FunctionsGatewayService {
         }
         throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable; try again shortly.');
       }
-      await this.writeResponse(res, up, a.sharedOrigin);
+      await this.writeResponse(res, up, a.sharedOrigin, a.limits.maxBodyBytes);
     } finally {
       clearTimeout(wall);
     }
   }
 
   /** One call to the runtime; a runtime that does not hold the version answers need_bundle, then load and retry once. */
-  private async callWithLoad(r: Parameters<NonNullable<FunctionRuntime['invoke']>>[0], load: () => Promise<void>): Promise<Response> {
+  private async callWithLoad(r: Parameters<NonNullable<FunctionRuntime['invoke']>>[0], load: () => Promise<void>, fnKey: string): Promise<Response> {
     let up = await this.runtime.invoke!(r);
+    // The relay marker is kept by the runtime client only on answers the router proves (HIGH-1).
     if (up.status === 409 && up.headers.get('x-bf-relay-error') === 'true') {
-      const j = (await up.json().catch(() => null)) as { code?: string } | null;
+      const j = (await readJsonCapped(up)) as { code?: string } | null;
       if (j?.code !== 'need_bundle') throw new RelayError(502, 'function_crashed', 'The runtime refused the call.');
+      this.countReload(fnKey);
       await load();
       up = await this.runtime.invoke!(r);
     }
     return up;
+  }
+
+  /** At most MAX_RELOADS_PER_MINUTE loads of one function per minute on this process, or the call is refused. */
+  private countReload(fnKey: string): void {
+    const now = Date.now();
+    const recent = (this.reloads.get(fnKey) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= MAX_RELOADS_PER_MINUTE) {
+      this.reloads.set(fnKey, recent);
+      this.logger.warn(`Function ${fnKey} asked for its bundle ${recent.length} times in a minute; call refused`);
+      throw new RelayError(503, 'runtime_unavailable', 'The function is being reloaded too often; try again shortly.');
+    }
+    recent.push(now);
+    this.reloads.set(fnKey, recent);
+    // Forget functions with no reload in the last minute (never a wholesale clear, which would reset the limit).
+    if (this.reloads.size > 1000) for (const [k, ts] of this.reloads) if (!ts.some((t) => now - t < 60_000)) this.reloads.delete(k);
   }
 
   /**
@@ -494,12 +539,17 @@ export class FunctionsGatewayService {
           wallClockMs: limits.wallClockMs,
           signal: abort.signal,
           ownerId: project.teamId,
+            accountId: project.accountId,
         },
         () => this.load(projectId, fn, versionId, envDigest, project, secrets, allow, limits),
+        `${projectId}/${fn.slug}`,
       );
       const relayed = up.headers.get('x-bf-relay-error') === 'true';
       let code: string | undefined;
-      if (relayed) code = ((await up.json().catch(() => null)) as { code?: string } | null)?.code;
+      if (relayed) {
+        const c = ((await readJsonCapped(up)) as { code?: unknown } | null)?.code;
+        code = typeof c === 'string' ? c.slice(0, 64) : undefined;
+      }
       else await up.body?.cancel().catch(() => undefined);
       const status: InvocationStatus = code === 'function_timeout' ? 'timeout' : code === 'function_crashed' ? 'crashed' : up.status >= 400 ? 'error' : 'ok';
       const error = relayed ? `Runtime answered ${code ?? up.status}` : null;
@@ -525,24 +575,34 @@ export class FunctionsGatewayService {
     return s ? `?${s}` : '';
   }
 
-  private async writeResponse(res: any, up: Response, sharedOrigin: boolean): Promise<void> {
+  private async writeResponse(res: any, up: Response, sharedOrigin: boolean, maxBodyBytes = Number.POSITIVE_INFINITY): Promise<void> {
     const relayed = up.headers.get('x-bf-relay-error') === 'true';
+    // The plan's response cap (LOW-4): a declared size past it is refused before anything is sent.
+    const declared = Number(up.headers.get('content-length'));
+    if (!relayed && Number.isFinite(declared) && declared > maxBodyBytes) {
+      await up.body?.cancel().catch(() => undefined);
+      throw new RelayError(502, 'response_too_large', `The function's response is larger than ${maxBodyBytes} bytes.`);
+    }
     res.status(up.status);
     up.headers.forEach((value: string, key: string) => {
       const k = key.toLowerCase();
       if (DROP_OUTBOUND.has(k) || k === 'set-cookie') return;
       if (k.startsWith('x-bf-') && k !== 'x-bf-invocation-id' && k !== 'x-bf-cold-start') return;
       if (sharedOrigin && SHARED_ORIGIN_DROP.has(k)) return;
+      if (sharedOrigin && k === 'location' && !SAME_ORIGIN_PATH.test(value)) return;
       res.setHeader(key, value);
     });
     if (relayed) {
-      // A relay answer of the runtime (timeout, crash, cap): keep its body, add the client markers.
+      // A relay answer of the runtime (timeout, crash, cap): keep its body, add the client markers. Read with a cap
+      // (HIGH-1): it is the runtime's own short JSON, never a stream.
       res.setHeader('x-bf-relay-error', 'true');
       res.setHeader('x-relay-error', 'true');
-      const text = await up.text();
+      const raw = await readCapped(up, RELAY_BODY_MAX).catch(() => null);
+      const text = raw ? raw.toString('utf8') : JSON.stringify({ code: 'function_crashed', message: 'The runtime answer could not be read.' });
       let code = 'function_crashed';
       try {
-        code = JSON.parse(text)?.code ?? code;
+        const c = JSON.parse(text)?.code;
+        if (typeof c === 'string' && /^[a-z_]{1,64}$/.test(c)) code = c;
       } catch {
         /* keep */
       }
@@ -570,6 +630,18 @@ export class FunctionsGatewayService {
     res.flushHeaders?.();
     await new Promise<void>((resolve) => {
       const stream = Readable.fromWeb(up.body as any);
+      let sent = 0;
+      // The plan's response cap while streaming (LOW-4): past it the response is cut.
+      stream.on('data', (chunk: Buffer) => {
+        sent += chunk.length;
+        if (sent > maxBodyBytes) {
+          this.logger.warn(`Function response cut at ${maxBodyBytes} bytes`);
+          stream.unpipe(res);
+          stream.destroy();
+          res.destroy?.();
+          resolve();
+        }
+      });
       stream.on('error', () => {
         res.destroy?.();
         resolve();
@@ -588,8 +660,17 @@ export class FunctionsGatewayService {
     if (hit && Date.now() - hit.at < 5_000) return hit;
     const project = (await this.prisma.project.findUnique({
       where: { id: projectId },
-      select: { id: true, anonKey: true, serviceKey: true, supabaseCompat: true, modules: true, teamId: true },
-    })) as ProjectRow | null;
+      select: {
+        id: true,
+        anonKey: true,
+        serviceKey: true,
+        supabaseCompat: true,
+        modules: true,
+        teamId: true,
+        team: { select: { members: { where: { role: 'OWNER' }, orderBy: { createdAt: 'asc' }, take: 1, select: { userId: true } } } },
+      },
+    })) as (ProjectRow & { team?: { members?: Array<{ userId: string }> } }) | null;
+    if (project) project.accountId = project.team?.members?.[0]?.userId;
     if (!project) throw new RelayError(404, 'function_not_found', 'No function with this name.');
     const secrets = (await this.prisma.projectFunctionSecret.findMany({
       where: { projectId },
@@ -650,8 +731,10 @@ export class FunctionsGatewayService {
       env,
       limits: { wallClockMs: limits.wallClockMs, cpuMs: limits.cpuMs, memoryMb: limits.memoryMb, concurrency: limits.concurrency },
       ownerId: project.teamId,
+            accountId: project.accountId,
     });
     if (!out.ok) {
+      if (out.status === 429 && out.code === 'team_capacity') throw new RelayError(429, 'team_capacity', "This team's functions use all of their sandboxes; try again shortly.");
       if (out.status === 502) throw new RelayError(502, 'function_crashed', out.message ?? 'The function failed to start.');
       throw new RelayError(503, 'runtime_unavailable', 'The function could not be loaded; try again shortly.');
     }

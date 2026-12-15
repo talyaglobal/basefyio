@@ -108,7 +108,8 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
     if (!ALLOWED_PORTS.has(port)) return { ok: false, status: 403, reason: `port ${port} is not allowed (80 and 443 only)` };
     if (net.isIP(host)) {
       if (!publicAddress(host)) return { ok: false, status: 403, reason: 'address is not public' };
-      if (!grant.b && !hostAllowed(host, grant.h)) return { ok: false, status: 403, reason: 'host is not on the allow-list' };
+      // A build grant reaches the registry names only, never a bare address (LOW-1).
+      if (grant.b ? !hostAllowed(host, buildHosts) : !hostAllowed(host, grant.h)) return { ok: false, status: 403, reason: 'host is not on the allow-list' };
       return { ok: true, address: host, port, grant };
     }
     if (!isPlausiblePublicHostname(host) && !testPublic.size) return { ok: false, status: 403, reason: 'host name is not public' };

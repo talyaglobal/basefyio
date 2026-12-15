@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { createRouter } from '../src/router.ts';
-import { KubernetesDriver, podManifest, type Pod } from '../src/k8s-driver.ts';
+import { CapacityError, KubernetesDriver, podManifest, type Pod } from '../src/k8s-driver.ts';
 import { projectRuntimeToken, sha256Hex, signRequest, UNSIGNED_PAYLOAD } from '../src/fn-wire.ts';
 
 const hasDeno = spawnSync('deno', ['--version']).status === 0;
@@ -493,4 +493,103 @@ test('N4: a team at its sandbox cap gives up its own idle sandbox; other teams k
   d.touch('proj-t2a');
   await d.close();
   await strict.close();
+});
+
+const K8S_BASE = {
+  token: () => 'sa-token', namespace: NS, image: 'fn-runtime:test-1', master: MASTER,
+  runtimeClassName: null, unsafeForTests: true, sweepIntervalMs: 0,
+} as const;
+const sandboxOf = (project: string) => role('sandbox').find((p) => p.metadata.annotations!['basefyio.com/project'] === project)!;
+/** What another router replica would have written: created a while ago, "in use until" the given time. */
+function asIfOtherReplica(project: string, inUseUntil: number) {
+  const p = sandboxOf(project);
+  p.metadata.creationTimestamp = new Date(Date.now() - 10 * 60_000).toISOString();
+  p.metadata.annotations = { ...p.metadata.annotations, 'basefyio.com/in-use-until': new Date(inUseUntil).toISOString() };
+}
+
+test('MEDIUM-2: fair share takes only a quiet pod of the team holding the most, never one in a call on another replica', { skip: !hasDeno }, async () => {
+  for (const n of [...pods.keys()]) stopPod(n);
+  const podUrl = (p: Pod) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`;
+  const a = new KubernetesDriver({ ...K8S_BASE, apiUrl, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`, maxPods: 2, maxPodsPerOwner: 5, podUrl, log: () => undefined });
+  await a.target('proj-f1a', 'team-1');
+  a.touch('proj-f1a');
+  await a.target('proj-f1b', 'team-1');
+  a.touch('proj-f1b');
+  await a.close();
+  // Replica B decides with the realistic settings: 15 s of quiet for fair share, an hour for ordinary idle eviction.
+  const b = new KubernetesDriver({ ...K8S_BASE, apiUrl, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`, maxPods: 2, maxPodsPerOwner: 5, evictIdleMs: 60 * 60_000, fairIdleMs: 15_000, podUrl, log: () => undefined });
+  // Both pods are in a call on replica A (its mark runs ahead by the longest call and is refreshed only every 30 s).
+  asIfOtherReplica('proj-f1a', Date.now() + 100_000);
+  asIfOtherReplica('proj-f1b', Date.now() + 140_000);
+  await assert.rejects(b.target('proj-f2a', 'team-2'), (e: unknown) => e instanceof CapacityError && e.scope === 'global');
+  assert.deepEqual(role('sandbox').map((p) => p.metadata.annotations!['basefyio.com/project']).sort(), ['proj-f1a', 'proj-f1b']);
+  // f1b's mark ran out 20 s ago: quiet for fair share, though far from the hour of idle eviction.
+  asIfOtherReplica('proj-f1b', Date.now() - 20_000);
+  await b.target('proj-f2a', 'team-2');
+  b.touch('proj-f2a');
+  assert.deepEqual(role('sandbox').map((p) => p.metadata.annotations!['basefyio.com/project']).sort(), ['proj-f1a', 'proj-f2a']);
+  // team-1 is at its share now (1 of 2): a team refusal, at once, without the capacity wait.
+  const waiting = new KubernetesDriver({ ...K8S_BASE, apiUrl, logSinkUrl: 'http://127.0.0.1:1', maxPods: 2, evictIdleMs: 60 * 60_000, fairIdleMs: 15_000, capacityWaitMs: 3_000, log: () => undefined });
+  const t0 = Date.now();
+  await assert.rejects(waiting.target('proj-f1c', 'team-1'), (e: unknown) => e instanceof CapacityError && e.scope === 'team');
+  assert.ok(Date.now() - t0 < 1_000, 'a team refusal does not wait');
+  // A global refusal waits for room first.
+  const t1 = Date.now();
+  await assert.rejects(waiting.target('proj-f3a', 'team-3'), (e: unknown) => e instanceof CapacityError && e.scope === 'global');
+  assert.ok(Date.now() - t1 >= 1_500, 'waited for room before refusing');
+  await b.close();
+  await waiting.close();
+});
+
+test('pool fill: at most maxTeams teams hold sandboxes, and one account at most its pods across teams', { skip: !hasDeno }, async () => {
+  for (const n of [...pods.keys()]) stopPod(n);
+  const podUrl = (p: Pod) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`;
+  const d = new KubernetesDriver({ ...K8S_BASE, apiUrl, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`, maxTeams: 2, maxPodsPerAccount: 2, evictIdleMs: 60_000, podUrl, log: () => undefined });
+  await d.target('proj-t1', 'team-1', 'acct-1');
+  d.touch('proj-t1');
+  await d.target('proj-t2', 'team-2', 'acct-2');
+  d.touch('proj-t2');
+  // A third team: no team slot while both teams are recent.
+  await assert.rejects(d.target('proj-t3', 'team-3', 'acct-3'), (e: unknown) => e instanceof CapacityError && e.scope === 'global');
+  // Once team-1's only pod has been idle long enough, its slot goes to team-3.
+  asIfOtherReplica('proj-t1', Date.now() - 2 * 60_000);
+  const fresh = new KubernetesDriver({ ...K8S_BASE, apiUrl, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`, maxTeams: 2, maxPodsPerAccount: 2, evictIdleMs: 60_000, podUrl, log: () => undefined });
+  await fresh.target('proj-t3', 'team-3', 'acct-3');
+  fresh.touch('proj-t3');
+  assert.deepEqual(role('sandbox').map((p) => p.metadata.annotations!['basefyio.com/project']).sort(), ['proj-t2', 'proj-t3']);
+  // An account with many teams: two pods in all, then its own idle pod must make room, or it is refused as a team.
+  for (const n of [...pods.keys()]) stopPod(n);
+  const acct = new KubernetesDriver({ ...K8S_BASE, apiUrl, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`, maxPodsPerAccount: 2, evictIdleMs: 60 * 60_000, podUrl, log: () => undefined });
+  await acct.target('proj-a1', 'team-a1', 'acct-x');
+  acct.touch('proj-a1');
+  await acct.target('proj-a2', 'team-a2', 'acct-x');
+  acct.touch('proj-a2');
+  await assert.rejects(acct.target('proj-a3', 'team-a3', 'acct-x'), (e: unknown) => e instanceof CapacityError && e.scope === 'team');
+  await acct.target('proj-o1', 'team-o1', 'acct-other');
+  acct.touch('proj-o1');
+  assert.equal(role('sandbox').length, 3);
+  await d.close();
+  await fresh.close();
+  await acct.close();
+});
+
+test('MEDIUM-2: a team holds at most its build slots, also across router replicas', { skip: !hasDeno }, async () => {
+  const podUrl = (p: Pod) => `http://127.0.0.1:${pods.get(p.metadata.name)!.port}`;
+  const opts = { ...K8S_BASE, apiUrl, logSinkUrl: `http://127.0.0.1:${routerPort}/v1/ingest`, maxBuildsPerOwner: 1, podUrl, log: () => undefined };
+  const r1 = new KubernetesDriver(opts);
+  const r2 = new KubernetesDriver(opts);
+  // Two replicas at once: the named slot lets exactly one through.
+  const both = await Promise.allSettled([r1.buildTarget('proj-b1', 'team-b'), r2.buildTarget('proj-b2', 'team-b')]);
+  const won = both.filter((x) => x.status === 'fulfilled') as Array<PromiseFulfilledResult<{ release(): Promise<void> }>>;
+  const lost = both.filter((x) => x.status === 'rejected') as PromiseRejectedResult[];
+  assert.equal(won.length, 1);
+  assert.ok(lost[0].reason instanceof CapacityError && lost[0].reason.scope === 'team');
+  const other = await r1.buildTarget('proj-b3', 'team-c');
+  await won[0].value.release();
+  await other.release();
+  // A released slot is free again.
+  const again = await r2.buildTarget('proj-b4', 'team-b');
+  await again.release();
+  await r1.close();
+  await r2.close();
 });

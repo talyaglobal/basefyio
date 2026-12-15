@@ -6,7 +6,7 @@
 import { BadRequestException, ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
-import { BREAKER_OPEN_MS, BREAKER_THRESHOLD, RouterFunctionRuntime } from './router-function-runtime';
+import { BREAKER_OPEN_MS, BREAKER_THRESHOLD, BUILD_RESPONSE_MAX, readCapped, RELAY_BODY_MAX, RouterFunctionRuntime } from './router-function-runtime';
 import { egressAllowList, parseEgressAllowList, EGRESS_MODULE_KEY } from './function-egress';
 import { limitsForPlan, PLAN_FUNCTION_LIMITS, SERVER_FUNCTION_CAPS } from './function-limits';
 import { FunctionUsageService } from './function-usage.service';
@@ -16,7 +16,7 @@ import { FunctionsInsightsService } from './functions-insights.service';
 import { FunctionsGatewayService } from './functions-gateway.service';
 import { encryptRequired, resetFieldCryptoKeyCacheForTests } from '../../common/crypto/field-crypto';
 import { fakePrisma, gateDeps } from './edge-functions.fakespec';
-import { sha256Hex, signRequest, verifyRequest, verifyEgressToken } from '../../common/net/fn-wire';
+import { relayProof, sha256Hex, signRequest, verifyRequest, verifyEgressToken } from '../../common/net/fn-wire';
 import { isFunctionInvoke, isJsonBody, rewriteSupabasePaths } from '../../common/middleware/supabase-paths.middleware';
 
 const KEY = 'router-key-0123456789abcdef';
@@ -37,7 +37,10 @@ function fakeRedis() {
     expire: jest.fn(async () => 1),
     get: jest.fn(async (k: string) => (store.has(k) ? String(store.get(k)) : null)),
     mget: jest.fn(async (...ks: string[]) => ks.map((k) => (store.has(k) ? String(store.get(k)) : null))),
-    keys: jest.fn(async (pattern: string) => {
+    keys: jest.fn(async () => {
+      throw new Error('KEYS blocks the durable Redis; use SCAN');
+    }),
+    scan: jest.fn(async (pattern: string) => {
       const re = new RegExp('^' + pattern.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
       return [...store.keys()].filter((k) => re.test(k));
     }),
@@ -191,7 +194,7 @@ describe('FunctionUsageService', () => {
     const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
     const { redis, d } = fakeRedis();
     expect(await new FunctionUsageService(prisma, gates, redis).flush()).toBe(0);
-    expect(d.keys).not.toHaveBeenCalled();
+    expect(d.scan).not.toHaveBeenCalled();
   });
 });
 
@@ -450,5 +453,186 @@ describe('security review 2026-12-15', () => {
     // An odd id is not sent at all.
     await rt.invoke({ projectId: 'p1', slug: 's', subpath: '', search: '', method: 'GET', headers: {}, body: null, wallClockMs: 1000, ownerId: '../x' } as any);
     expect(seen[2].headers['x-bf-owner']).toBeUndefined();
+  });
+});
+
+describe('source review 2026-12-15 (hardening 2)', () => {
+  /** A writable stand-in for the Express response. */
+  function fakeRes() {
+    const { Writable } = require('stream');
+    const chunks: Buffer[] = [];
+    const headers: Record<string, string> = {};
+    const res: any = new Writable({
+      write(c: Buffer, _e: string, cb: () => void) {
+        chunks.push(Buffer.from(c));
+        cb();
+      },
+    });
+    res.statusCode = 200;
+    res.status = (n: number) => ((res.statusCode = n), res);
+    res.setHeader = (k: string, v: string) => (headers[k.toLowerCase()] = v);
+    res.flushHeaders = () => undefined;
+    const end = res.end.bind(res);
+    res.end = (b?: any) => end(b);
+    return { res, headers, body: () => Buffer.concat(chunks).toString('utf8') };
+  }
+  /** A body that keeps producing until cancelled; counts what was pulled. */
+  function endless(chunk = 64 * 1024) {
+    const stats = { pulled: 0, cancelled: false };
+    const stream = new ReadableStream<Uint8Array>({
+      pull(c) {
+        stats.pulled += chunk;
+        c.enqueue(new Uint8Array(chunk).fill(120));
+      },
+      cancel() {
+        stats.cancelled = true;
+      },
+    });
+    return { stream, stats };
+  }
+  const gw = () => new FunctionsGatewayService({} as any, { get: () => undefined } as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+
+  it('HIGH-1: the relay marker survives only with the router proof for this very request', async () => {
+    let answer: (headers: Record<string, string>) => Response = () => new Response('x');
+    const rt = new RouterFunctionRuntime({ url: 'http://router', key: KEY, fetchImpl: (async (_u: string, init: any) => answer(init.headers)) as any });
+    const call = () => rt.invoke({ projectId: 'p1', slug: 's', subpath: '', search: '', method: 'GET', headers: { 'x-bf-invocation-id': 'i' }, body: null, wallClockMs: 1000 } as any);
+    // A function's own marker (no proof, a forged proof, a proof for another request or status): removed.
+    for (const forged of [
+      () => ({}),
+      () => ({ 'x-bf-relay-proof': 'a'.repeat(64) }),
+      () => ({ 'x-bf-relay-proof': relayProof(KEY, 409, 't=1,v1=other') }),
+      (h: Record<string, string>) => ({ 'x-bf-relay-proof': relayProof(KEY, 200, h['x-bf-signature']) }),
+    ]) {
+      answer = (h) => new Response('{"code":"need_bundle"}', { status: 409, headers: { 'x-bf-relay-error': 'true', ...forged(h) } });
+      const r = await call();
+      expect(r.headers.get('x-bf-relay-error')).toBeNull();
+      expect(r.headers.get('x-bf-relay-proof')).toBeNull();
+      expect(r.status).toBe(409);
+      expect(await r.text()).toBe('{"code":"need_bundle"}');
+    }
+    answer = (h) => new Response('{"code":"need_bundle"}', { status: 409, headers: { 'x-bf-relay-error': 'true', 'x-bf-relay-proof': relayProof(KEY, 409, h['x-bf-signature']) } });
+    const ok = await call();
+    expect(ok.headers.get('x-bf-relay-error')).toBe('true');
+    expect(ok.headers.get('x-bf-relay-proof')).toBeNull();
+  });
+
+  it('HIGH-1: a relay body is read up to 64 KB, never a stream to its end', async () => {
+    const { stream, stats } = endless();
+    expect(await readCapped(new Response(stream), RELAY_BODY_MAX)).toBeNull();
+    expect(stats.pulled).toBeLessThanOrEqual(RELAY_BODY_MAX + 2 * 64 * 1024);
+    expect(stats.cancelled).toBe(true);
+    // The gateway's relayed answer: capped, and a generic body in its place.
+    const big = endless();
+    const { res, headers, body } = fakeRes();
+    await (gw() as any).writeResponse(res, new Response(big.stream, { status: 502, headers: { 'x-bf-relay-error': 'true' } }), true, 10 * 1024 * 1024);
+    expect(big.stats.pulled).toBeLessThanOrEqual(RELAY_BODY_MAX + 2 * 64 * 1024);
+    expect(headers['sb-error-code']).toBe('FUNCTION_CRASHED');
+    expect(body()).toContain('function_crashed');
+  });
+
+  it('HIGH-1: a function that asks for its bundle on every call is refused after a few reloads a minute', async () => {
+    const svc = gw();
+    const runtime = { invoke: jest.fn(async () => new Response('{"code":"need_bundle"}', { status: 409, headers: { 'x-bf-relay-error': 'true' } })) };
+    (svc as any).runtime = runtime;
+    const load = jest.fn(async () => undefined);
+    for (let i = 0; i < 6; i++) await (svc as any).callWithLoad({}, load, 'p1/s');
+    await expect((svc as any).callWithLoad({}, load, 'p1/s')).rejects.toMatchObject({ status: 503, code: 'runtime_unavailable' });
+    expect(load).toHaveBeenCalledTimes(6);
+    // Another function is not affected.
+    await (svc as any).callWithLoad({}, load, 'p1/other');
+    expect(load).toHaveBeenCalledTimes(7);
+  });
+
+  it('MEDIUM-1: a build answer past the bundle limit is cut while it streams', async () => {
+    const { stream, stats } = endless(1024 * 1024);
+    const rt = new RouterFunctionRuntime({ url: 'http://router', key: KEY, fetchImpl: (async () => new Response(stream, { status: 200 })) as any });
+    const out = await rt.build({ projectId: 'p1', functionId: 'f', slug: 's', versionId: 'v', versionNumber: 1, sourceSha256: 'x', entrypoint: 'index.ts', source: Buffer.from('x') } as any);
+    expect(out.status).toBe('FAILED');
+    expect(out.log).toMatch(/larger than the limit/);
+    expect(stats.pulled).toBeLessThanOrEqual(BUILD_RESPONSE_MAX + 2 * 1024 * 1024);
+    expect(stats.cancelled).toBe(true);
+  });
+
+  it('LOW-2: on the shared origin a function cannot set HSTS, Alt-Svc or a redirect to another origin', async () => {
+    const send = async (h: Record<string, string>, shared = true) => {
+      const { res, headers } = fakeRes();
+      await (gw() as any).writeResponse(res, new Response('ok', { status: 302, headers: h }), shared, 1024);
+      return headers;
+    };
+    const h = await send({ 'strict-transport-security': 'max-age=0', 'alt-svc': 'h3=":443"', location: 'https://evil.example', refresh: '0;url=https://evil', 'x-ok': '1' });
+    expect(h['strict-transport-security']).toBeUndefined();
+    expect(h['alt-svc']).toBeUndefined();
+    expect(h.location).toBeUndefined();
+    expect(h.refresh).toBeUndefined();
+    expect(h['x-ok']).toBe('1');
+    for (const bad of ['//evil.example', '/\\evil.example', 'javascript:alert(1)']) expect((await send({ location: bad })).location).toBeUndefined();
+    expect((await send({ location: '/functions/v1/next?x=1' })).location).toBe('/functions/v1/next?x=1');
+    // On the customer's own domain they are the customer's to send.
+    expect((await send({ location: 'https://elsewhere.example', 'strict-transport-security': 'max-age=1' }, false)).location).toBe('https://elsewhere.example');
+  });
+
+  it('LOW-3: the host given to the function is the one the API was reached on, not a client header', () => {
+    const out = (gw() as any).forwardHeaders({ headers: { host: 'api.example.test', 'x-forwarded-host': 'evil.test', 'x-forwarded-proto': 'http' }, protocol: 'https', ip: '1.2.3.4' }, true, 'i', 'v', 'd');
+    expect(out['x-bf-forwarded-host']).toBe('api.example.test');
+    expect(out['x-bf-forwarded-proto']).toBe('https');
+    expect(out['x-forwarded-host']).toBeUndefined();
+  });
+
+  it('pool fill: without the plan feature a call never reaches the runtime, a scheduled run neither', async () => {
+    const prisma = fakePrisma({ planFeatures: {} });
+    prisma.edgeFunction.rows.push({ id: 'fn-a', projectId: 'proj-a', slug: 'hello', deletedAt: null, enabled: true, activeVersionId: 'v1', authMode: 'public' });
+    const { config, flags } = gateDeps();
+    const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+    const runtime = { kind: 'router', available: () => true, build: jest.fn(), load: jest.fn(), invoke: jest.fn(async () => new Response('ok')) };
+    const svc = new FunctionsGatewayService(prisma, { get: () => undefined } as any, gates, {} as any, { forProject: async () => PLAN_FUNCTION_LIMITS.pro } as any, {} as any, runtime as any);
+    const { res, headers, body } = fakeRes();
+    await svc.handle({ method: 'GET', url: '/functions/v1/hello', headers: { 'x-bf-project': 'proj-a', host: 'api.example.test' } }, res, 'hello', '');
+    expect(res.statusCode).toBe(403);
+    expect(headers['sb-error-code']).toBe('FUNCTIONS_DISABLED');
+    expect(body()).toContain('plan');
+    expect((await svc.invokeScheduled('proj-a', 'fn-a', null)).status).toBe('skipped');
+    expect(runtime.invoke).not.toHaveBeenCalled();
+    expect(runtime.load).not.toHaveBeenCalled();
+  });
+
+  it("pool fill: calls, loads and builds name the team's account for the router's per-account cap, signed", async () => {
+    const seen: any[] = [];
+    const rt = new RouterFunctionRuntime({ url: 'http://router', key: KEY, fetchImpl: (async (_u: string, init: any) => (seen.push(init), new Response('{}'))) as any });
+    await rt.invoke({ projectId: 'p1', slug: 's', subpath: '', search: '', method: 'GET', headers: {}, body: null, wallClockMs: 1000, ownerId: 'team-1', accountId: 'user-1' } as any);
+    await rt.load({ projectId: 'p1', slug: 's', versionId: 'v', envDigest: 'd', bundle: Buffer.from('x'), bundleSha256: 'h', env: {}, limits: {} as any, ownerId: 'team-1', accountId: 'user-1' });
+    await rt.build({ projectId: 'p1', functionId: 'f', slug: 's', versionId: 'v', versionNumber: 1, sourceSha256: 'x', entrypoint: 'index.ts', source: Buffer.from('x'), ownerId: 'team-1', accountId: 'user-1' } as any);
+    for (const init of seen) expect(init.headers['x-bf-account']).toBe('user-1');
+    expect(verifyRequest(KEY, 'GET', '/v1/invoke/p1/s', { ...seen[0].headers, 'x-bf-account': 'user-2' }).ok).toBe(false);
+  });
+
+  it('the gateway reads the account (first team owner) with the project', async () => {
+    const prisma = { project: { findUnique: jest.fn(async () => ({ id: 'proj-a', teamId: 'team-a', team: { members: [{ userId: 'owner-a' }] } })) }, projectFunctionSecret: { findMany: jest.fn(async () => []) } };
+    const svc = new FunctionsGatewayService(prisma as any, { get: () => undefined } as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const { project } = await (svc as any).projectState('proj-a');
+    expect(project.accountId).toBe('owner-a');
+    expect((prisma.project.findUnique.mock.calls[0] as any)[0].select.team.select.members.where).toEqual({ role: 'OWNER' });
+  });
+
+  it('LOW: reload counters of quiet functions are pruned, never cleared wholesale (the limit holds)', async () => {
+    const svc = gw();
+    (svc as any).runtime = { invoke: jest.fn(async () => new Response('{"code":"need_bundle"}', { status: 409, headers: { 'x-bf-relay-error': 'true' } })) };
+    const load = jest.fn(async () => undefined);
+    for (let i = 0; i < 6; i++) await (svc as any).callWithLoad({}, load, 'hot');
+    const old = Date.now() - 120_000;
+    for (let i = 0; i < 1200; i++) (svc as any).reloads.set(`cold-${i}`, [old]);
+    await (svc as any).callWithLoad({}, load, 'new');
+    expect((svc as any).reloads.size).toBeLessThan(10);
+    await expect((svc as any).callWithLoad({}, load, 'hot')).rejects.toMatchObject({ status: 503 });
+  });
+
+  it("LOW-4: the plan's response cap holds: a declared size past it is refused, a stream past it is cut", async () => {
+    const { res } = fakeRes();
+    await expect((gw() as any).writeResponse(res, new Response('x'.repeat(2048), { headers: { 'content-length': '2048' } }), true, 1024)).rejects.toMatchObject({ code: 'response_too_large' });
+    const { stream, stats } = endless(1024);
+    const cut = fakeRes();
+    await (gw() as any).writeResponse(cut.res, new Response(stream), true, 8 * 1024);
+    expect(cut.res.destroyed).toBe(true);
+    expect(cut.body().length).toBeLessThanOrEqual(9 * 1024);
+    expect(stats.pulled).toBeLessThan(64 * 1024);
   });
 });

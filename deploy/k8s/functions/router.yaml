@@ -41,8 +41,20 @@ spec:
             # FN_K8S_MAX_BUILDS build pods fit sandboxes.yaml (checked by apps/fn-router/test/manifests.test.ts).
             - { name: FN_K8S_MAX_PODS, value: "30" }
             - { name: FN_K8S_MAX_BUILDS, value: "10" }
-            # A team holds at most this many sandboxes; past it its own idle ones make room (N4).
-            - { name: FN_K8S_MAX_PODS_PER_TEAM, value: "5" }
+            # A team holds at most this many sandboxes; past it its own idle ones make room (N4). With 30 pods it takes
+            # ten teams at their cap to fill the pool, and past that a team below 30/teams takes a quiet pod (no call
+            # for FN_K8S_FAIR_IDLE_MS) of the team holding the most (MEDIUM-2). A team at its share is answered 429;
+            # a new sandbox waits up to FN_K8S_CAPACITY_WAIT_MS for room. Builds: two per team, ten in all.
+            - { name: FN_K8S_MAX_PODS_PER_TEAM, value: "3" }
+            - { name: FN_K8S_MAX_BUILDS_PER_TEAM, value: "2" }
+            - { name: FN_K8S_FAIR_IDLE_MS, value: "15000" }
+            - { name: FN_K8S_CAPACITY_WAIT_MS, value: "5000" }
+            # Pool fill by many small teams or one account with many teams: at most 12 teams hold sandboxes at once
+            # (a new one takes an idle single-pod team's slot), and one account (the team owner) at most 6 sandboxes
+            # and 3 build pods across its teams. The plan gate (features.edge_functions, default-deny) is checked first.
+            - { name: FN_K8S_MAX_TEAMS, value: "12" }
+            - { name: FN_K8S_MAX_PODS_PER_ACCOUNT, value: "6" }
+            - { name: FN_K8S_MAX_BUILDS_PER_ACCOUNT, value: "3" }
             - { name: FN_K8S_IDLE_MS, value: "600000" }
             - { name: FN_K8S_EVICT_IDLE_MS, value: "60000" }
             - { name: FN_K8S_SANDBOX_CPU, value: "1" }

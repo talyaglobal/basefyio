@@ -199,8 +199,13 @@ own origin:
 - A response whose type a browser would render or run (`text/html`, XHTML, SVG, XML, JavaScript,
   XSL) is served as `text/plain; charset=utf-8`.
 - Every response carries `Content-Security-Policy: sandbox; default-src 'none'`.
+- Headers that act on the whole origin are dropped: `Strict-Transport-Security`, `Alt-Svc`,
+  `Clear-Site-Data`, `Refresh`, `Link`, `Report-To`, `NEL` and the like. A `Location` header is
+  kept only when it is a path on the same origin (`/functions/v1/next`), never another site.
 
-Every response carries `X-Content-Type-Options: nosniff`. Return JSON or binary from a function,
+A response body is capped at the plan's body size (10 MB): a larger declared size answers 502
+`response_too_large`, and a stream past it is cut. Every response carries
+`X-Content-Type-Options: nosniff`. Return JSON or binary from a function,
 not pages; serve a page from your own domain.
 
 ### Relay errors
@@ -220,7 +225,9 @@ function cannot set these headers; any it sends are dropped.
 | 413 | `payload_too_large` | the request body is over the plan's cap |
 | 429 | `rate_limited` | too many calls in flight for the project, or the gateway is saturated |
 | 429 | `quota_exceeded` | the month's call quota is used |
+| 429 | `team_capacity` | the team's projects already use their share of function sandboxes or build slots; retry shortly |
 | 502 | `function_crashed` | the function failed to start, died, or ran past its memory or CPU limit |
+| 502 | `response_too_large` | the function's response is larger than the plan's body cap |
 | 503 | `runtime_unavailable` | the runtime is not reachable; retry shortly |
 | 504 | `function_timeout` | the call ran past its wall-clock limit |
 

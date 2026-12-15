@@ -14,6 +14,10 @@ export interface FunctionBuildRequest {
   versionNumber: number;
   sourceSha256: string;
   entrypoint: string;
+  /** The project's team: the router caps builds per team (MEDIUM-2). */
+  ownerId?: string;
+  /** The account that owns the team (its first owner): the router caps sandboxes per account. */
+  accountId?: string;
   /** The stored (re-packed) source archive. The router holds no storage credential, so it is sent along. */
   source: Buffer;
 }
@@ -40,6 +44,8 @@ export interface FunctionLoadRequest {
   limits: { wallClockMs: number; cpuMs: number; memoryMb: number; concurrency: number };
   /** The project's team: the router caps sandboxes per team (N4). */
   ownerId?: string;
+  /** The account that owns the team (its first owner): the router caps sandboxes per account. */
+  accountId?: string;
 }
 
 export interface FunctionInvokeRequest {
@@ -56,6 +62,8 @@ export interface FunctionInvokeRequest {
   signal?: AbortSignal;
   /** The project's team: the router caps sandboxes per team (N4). */
   ownerId?: string;
+  /** The account that owns the team (its first owner): the router caps sandboxes per account. */
+  accountId?: string;
 }
 
 export interface FunctionRuntime {
