@@ -9,6 +9,7 @@ import {
   isKeycloakUnavailable,
   keycloakJwksFetcher,
   keycloakResilienceSettings,
+  rememberKeyFetchFailure,
 } from './keycloak-resilience';
 
 /**
@@ -51,8 +52,12 @@ export class ProjectJwtVerifier {
   /**
    * The verified claims, or null for anything that does not verify: bad
    * signature, expired, another realm, not an access token, unknown client.
+   * Throws KeycloakUnavailableError (503) when the realm's keys cannot be
+   * fetched and none were fetched before: the token is then neither accepted
+   * nor called invalid.
    */
   async verify(token: string, realm: string): Promise<Record<string, unknown> | null> {
+    const keyFetch = rememberKeyFetchFailure();
     try {
       const client = this.getJwksClient(realm);
       const payload = await new Promise<Record<string, unknown>>((resolve, reject) => {
@@ -63,7 +68,10 @@ export class ProjectJwtVerifier {
             client
               .getSigningKey(header.kid)
               .then((key) => cb(null, key.getPublicKey()))
-              .catch((err) => cb(err));
+              .catch((err) => {
+                keyFetch.note(err);
+                cb(err);
+              });
           },
           { algorithms: ['RS256'], issuer: this.expectedIssuer(realm) },
           (err, decoded) => {
@@ -82,6 +90,7 @@ export class ProjectJwtVerifier {
       }
       return payload;
     } catch (err: any) {
+      keyFetch.rethrow();
       this.logger.debug(`JWT verification failed (realm=${realm}): ${err?.message ?? err}`);
       return null;
     }

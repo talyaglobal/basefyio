@@ -210,20 +210,21 @@ describe('API under a Keycloak stall (admission gate enforced)', () => {
         authFastFailsUnder200ms: fastFails,
         clientErrors: [...new Set(authResults.filter((r) => r.status === 0).map((r) => r.body))],
         authMaxMs: authMax,
-        breakerState: keycloakBreaker('auth').state,
+        breakerState: keycloakBreaker('auth', 'realm-p').state,
       }),
     );
 
     expect(restStatuses.every((s) => s === 200)).toBe(true);
     expect(restMax).toBeLessThan(1_000);
-    expect(kcMaxActive).toBeLessThanOrEqual(64);
-    expect(gateDuringStorm.inflight).toBeLessThanOrEqual(64);
+    // The per-realm cap (16): one project's sign-ins cannot hold more than that.
+    expect(kcMaxActive).toBeLessThanOrEqual(16);
+    expect(gateDuringStorm.inflight).toBeLessThanOrEqual(16);
     expect(authByStatus[503]).toBe(300);
     const sample = authResults.find((r) => r.status === 503)!;
     expect(sample.body).toMatchObject({ statusCode: 503, code: KEYCLOAK_UNAVAILABLE_CODE });
     expect(Number(sample.retryAfter)).toBeGreaterThanOrEqual(1);
     expect(authMax).toBeLessThan(3_000 + 1_500);
-    expect(keycloakBreaker('auth').state).toBe('open');
+    expect(keycloakBreaker('auth', 'realm-p').state).toBe('open');
 
     // After the storm, with the circuit open: an auth request answers in milliseconds.
     const after = await call('POST', '/rest/v1/auth/refresh', 'p-after');

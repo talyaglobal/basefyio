@@ -31,7 +31,16 @@ import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
 import { TurnstileService } from './turnstile.service';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { decodeOAuthState, encodeOAuthState, platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
-import { installKeycloakGuard, isKeycloakUnavailable, rethrowIfKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
+import {
+  installKeycloakGuard,
+  isKeycloakCircuitClosed,
+  isKeycloakUnavailable,
+  keycloakResilienceSettings,
+  optionalKeycloakLookup,
+  rethrowIfKeycloakDown,
+  withKeycloakCallOptions,
+  withKeycloakDeadline,
+} from '../../common/auth/keycloak-resilience';
 
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
@@ -746,7 +755,23 @@ return 0
     }
   }
 
+  /**
+   * Every Keycloak call of one sign-in together is bounded (KEYCLOAK_SIGNIN_DEADLINE_MS, 12 s), so
+   * the lookups before and after the grant cannot add up to a request that holds its slot for
+   * longer than that.
+   */
   async login(
+    email: string,
+    password: string,
+    meta?: { ipAddress?: string; userAgent?: string },
+    captchaAnswer?: string,
+    totp?: string,
+    turnstileToken?: string,
+  ) {
+    return withKeycloakDeadline(() => this.loginWithinDeadline(email, password, meta, captchaAnswer, totp, turnstileToken));
+  }
+
+  private async loginWithinDeadline(
     email: string,
     password: string,
     meta?: { ipAddress?: string; userAgent?: string },
@@ -762,14 +787,20 @@ return 0
       where: { email: normalizedEmail },
       select: { id: true, mfaEnrolledAt: true },
     });
-    if (existingUser) {
+    // A pre-check only (the grant refuses a disabled or password-less account by itself): skipped
+    // while the master admin circuit is not closed, and given the short optional timeout.
+    if (existingUser && isKeycloakCircuitClosed('admin', 'master')) {
       try {
         // The two Keycloak lookups are independent, so they run together; the verdicts keep their old order
         // (inactive first, then social-only) and a failing lookup still lets the sign-in go on to Keycloak.
-        const [enabledResult, methodsResult] = await Promise.allSettled([
-          this.keycloak.getPlatformUserEnabledById(existingUser.id),
-          this.keycloak.getPlatformUserSignInMethodsById(existingUser.id),
-        ]);
+        const [enabledResult, methodsResult] = await withKeycloakCallOptions(
+          { timeoutMs: keycloakResilienceSettings().optionalLookupMs },
+          () =>
+            Promise.allSettled([
+              this.keycloak.getPlatformUserEnabledById(existingUser.id),
+              this.keycloak.getPlatformUserSignInMethodsById(existingUser.id),
+            ]),
+        );
         if (enabledResult.status === 'rejected') throw enabledResult.reason;
         if (!enabledResult.value) {
           throw new UnauthorizedException('ACCOUNT_INACTIVE');
@@ -806,8 +837,12 @@ return 0
     const challengeDue = security.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED;
     if (challengeDue) this.assertLoginChallengePresent(security, captchaAnswer, turnstileToken);
 
+    // resolveLoginMfa falls back to the stored mirror when Keycloak cannot be asked; the grant
+    // itself enforces the factor either way.
     const mfaState: LoginMfaState = this.mfa
-      ? await this.mfa.resolveLoginMfa(existingUser ? { ...existingUser, teamMembers: [] } : null)
+      ? await withKeycloakCallOptions({ timeoutMs: keycloakResilienceSettings().optionalLookupMs }, () =>
+          this.mfa!.resolveLoginMfa(existingUser ? { ...existingUser, teamMembers: [] } : null),
+        )
       : { hasOtp: false, required: false, requiredBy: [] };
     const code = totp?.replace(/\s+/g, '') || undefined;
     if (mfaState.hasOtp && !code) {
@@ -876,15 +911,21 @@ return 0
         try {
           data = await requestToken(email);
         } catch (grantErr) {
-          // Keycloak did not answer: not a wrong password, so neither a 401 nor a counted failure.
-          rethrowIfKeycloakUnavailable(grantErr);
-          const outcome = this.mfa ? await this.mfa.handleGrantError(grantErr, email, mfaState).catch(() => null) : null;
+          // Keycloak did not answer (or answered 5xx): not a wrong password, so neither a 401 nor a counted failure.
+          rethrowIfKeycloakDown(grantErr);
+          const outcome = this.mfa
+            ? await this.mfa.handleGrantError(grantErr, email, mfaState).catch((err) => {
+                // An admin lookup that got no answer must not turn into "Invalid credentials".
+                if (isKeycloakUnavailable(err)) throw err;
+                return null;
+              })
+            : null;
           if (outcome?.kind === 'enrollment_required') throw this.mfaEnrollmentRequired(outcome.enrollUrl, mfaState);
           if (outcome?.kind !== 'retry') throw new UnauthorizedException('Invalid credentials');
           try {
             data = await requestToken(email);
           } catch (retryErr) {
-            rethrowIfKeycloakUnavailable(retryErr);
+            rethrowIfKeycloakDown(retryErr);
             throw new UnauthorizedException('Invalid credentials');
           }
         }
@@ -971,22 +1012,18 @@ return 0
         }
       }
 
-      let forcePasswordChange = false;
-      try {
-        const userId = this.decodeJwtSubject(data.access_token);
-        if (userId) {
-          forcePasswordChange =
-            await this.keycloak.getPlatformUserForcePasswordChangeById(
-              userId,
-              normalizedEmail,
-            );
-        } else {
-          forcePasswordChange =
-            await this.keycloak.getPlatformUserForcePasswordChangeByEmail(normalizedEmail);
-        }
-      } catch {
-        forcePasswordChange = false;
-      }
+      // As before, a failed lookup means "not asked to change"; now also skipped while the
+      // master admin circuit is not closed, with the short optional timeout.
+      const userId = this.decodeJwtSubject(data.access_token);
+      const forcePasswordChange = await optionalKeycloakLookup(
+        'admin',
+        'master',
+        () =>
+          userId
+            ? this.keycloak.getPlatformUserForcePasswordChangeById(userId, normalizedEmail)
+            : this.keycloak.getPlatformUserForcePasswordChangeByEmail(normalizedEmail),
+        false,
+      );
 
       return {
         accessToken: data.access_token,
@@ -1033,7 +1070,7 @@ return 0
       );
       return true;
     } catch (err) {
-      rethrowIfKeycloakUnavailable(err);
+      rethrowIfKeycloakDown(err);
       return false;
     }
   }
@@ -1709,7 +1746,7 @@ return 0
         redirectTo,
       };
     } catch (err: any) {
-      rethrowIfKeycloakUnavailable(err);
+      rethrowIfKeycloakDown(err);
       throw new InternalServerErrorException('OAuth authentication failed');
     }
   }
@@ -1751,7 +1788,7 @@ return 0
     } catch (err) {
       // A Keycloak that did not answer says nothing about the token: 503, so the
       // dashboard keeps its session and retries instead of signing the user out.
-      rethrowIfKeycloakUnavailable(err);
+      rethrowIfKeycloakDown(err);
       try {
         const data = await tryRefresh(adminClientId);
         this.touchLastLogin(data.access_token);
@@ -1762,7 +1799,7 @@ return 0
           expiresIn: data.expires_in,
         };
       } catch (fallbackErr) {
-        rethrowIfKeycloakUnavailable(fallbackErr);
+        rethrowIfKeycloakDown(fallbackErr);
         throw new UnauthorizedException('Invalid or expired refresh token');
       }
     }

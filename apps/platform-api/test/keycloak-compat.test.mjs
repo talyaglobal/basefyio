@@ -81,6 +81,8 @@ const claims = (jwt) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').t
 
 test('boot: the API signs in and prepares the master realm', async () => {
   await kc.onModuleInit();
+  // Start-up steps run in the background so a stalled Keycloak never blocks API boot.
+  await kc.whenReady();
   const master = await adminGet('/master');
   assert.ok(master.accessTokenLifespan >= 1800, 'access token lifespan raised');
   assert.equal(master.loginWithEmailAllowed, true);

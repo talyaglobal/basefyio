@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  OnModuleDestroy,
   OnModuleInit,
   InternalServerErrorException,
   ConflictException,
@@ -18,6 +19,8 @@ import {
   installKeycloakGuard,
   isKeycloakUnavailable,
   keycloakAdminRequestOptions,
+  rethrowIfKeycloakUnavailable,
+  withLongKeycloakTimeout,
 } from '../../common/auth/keycloak-resilience';
 
 export interface ProjectClients {
@@ -286,7 +289,7 @@ export function newRealmPolicyDefaults(newProject: boolean): {
 }
 
 @Injectable()
-export class KeycloakAdminService implements OnModuleInit {
+export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(KeycloakAdminService.name);
   private client!: KcAdminClient;
 
@@ -342,7 +345,7 @@ export class KeycloakAdminService implements OnModuleInit {
         }
         // Nor a Keycloak that did not answer in time or whose circuit is open: retrying only
         // holds the caller longer. A refused connection is still retried.
-        if (isKeycloakUnavailable(err) && err.reason !== 'unreachable') {
+        if (isKeycloakUnavailable(err) && err.reason !== 'unreachable' && err.reason !== 'bad_gateway') {
           throw err;
         }
         if (attempt < maxAttempts) {
@@ -358,6 +361,16 @@ export class KeycloakAdminService implements OnModuleInit {
     throw lastErr;
   }
 
+  private bootstrap: Promise<void> = Promise.resolve();
+  private stopped = false;
+  private ready = false;
+
+  /**
+   * Builds the admin client and starts the start-up steps (sign in, master realm settings,
+   * platform clients) in the background: the API starts and serves everything that does not
+   * need Keycloak even while Keycloak is down or not answering. Every admin call signs in on
+   * its own (ensureAuth), so until Keycloak answers those calls fail with 503.
+   */
   async onModuleInit() {
     this.client = guardKeycloakAdminClient(
       new KcAdminClient({
@@ -365,15 +378,56 @@ export class KeycloakAdminService implements OnModuleInit {
         requestOptions: keycloakAdminRequestOptions(),
       }),
     );
-    await this.authenticate();
+    this.bootstrap = this.bootstrapInBackground();
+  }
+
+  onModuleDestroy() {
+    this.stopped = true;
+  }
+
+  /** Settles when the start-up steps have run (tests, tools). Never rejects. */
+  whenReady(): Promise<void> {
+    return this.bootstrap;
+  }
+
+  /** Whether the start-up steps have completed against Keycloak. */
+  isReady(): boolean {
+    return this.ready;
+  }
+
+  private async bootstrapInBackground(): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+      if (this.stopped) return;
+      try {
+        await this.authenticate();
+        break;
+      } catch (err: any) {
+        const delayMs = Math.min(60_000, 2_000 * 2 ** Math.min(attempt - 1, 5));
+        this.logger.warn(
+          `Keycloak sign-in at start-up failed (attempt ${attempt}: ${String(err?.message ?? err).slice(0, 160)}); retrying in ${delayMs / 1000} s`,
+        );
+        await new Promise<void>((resolve) => setTimeout(resolve, delayMs).unref?.());
+      }
+    }
     this.logger.log('Keycloak admin client initialized');
-    await this.ensureSignInClientFullTokens();
-    await this.ensureRealmTokenLifespan();
-    await this.ensureAutoLinkFlow('master');
-    await this.ensurePlatformOAuthClient();
-    await this.ensurePlatformClientOfflineAccess();
-    await this.ensurePlatformIdentityProviders();
-    await this.ensureRealmSmtp();
+    const steps: Array<[string, () => Promise<unknown>]> = [
+      ['sign-in client tokens', () => this.ensureSignInClientFullTokens()],
+      ['master realm lifespans', () => this.ensureRealmTokenLifespan()],
+      ['auto-link flow', () => this.ensureAutoLinkFlow('master')],
+      ['platform OAuth client', () => this.ensurePlatformOAuthClient()],
+      ['platform offline access', () => this.ensurePlatformClientOfflineAccess()],
+      ['platform identity providers', () => this.ensurePlatformIdentityProviders()],
+      ['realm SMTP', () => this.ensureRealmSmtp()],
+    ];
+    for (const [name, step] of steps) {
+      if (this.stopped) return;
+      try {
+        await step();
+      } catch (err: any) {
+        this.logger.warn(`Keycloak start-up step "${name}" failed: ${String(err?.message ?? err).slice(0, 160)}`);
+      }
+    }
+    this.ready = true;
   }
 
   /**
@@ -749,7 +803,10 @@ export class KeycloakAdminService implements OnModuleInit {
       };
 
       try {
-        const existing = await axios.get(`${idpBase}/${p.alias}`, { headers }).catch(() => null);
+        const existing = await axios.get(`${idpBase}/${p.alias}`, { headers }).catch((err) => {
+          rethrowIfKeycloakUnavailable(err);
+          return null;
+        });
         if (existing?.data) {
           await axios.put(`${idpBase}/${p.alias}`, idpBody, { headers });
           this.logger.log(`Platform ${p.alias} IdP updated`);
@@ -841,14 +898,15 @@ export class KeycloakAdminService implements OnModuleInit {
     const exists = await this.realmExists(realmName);
     if (exists) {
       this.logger.warn(`Realm "${realmName}" already exists, deleting before recreate`);
-      await this.client.realms.del({ realm: realmName });
+      await withLongKeycloakTimeout(() => this.client.realms.del({ realm: realmName }));
       // Re-authenticate after delete to ensure a fresh token for the create call
       await this.ensureAuth();
       // Wait briefly for Keycloak to fully clean up internal state (caches, JPA flush)
       await new Promise((r) => setTimeout(r, 2000));
     }
+    // Creating a realm takes Keycloak seconds to tens of seconds: the long admin timeout.
     await this.withRetry(`createRealm(${realmName})`, () =>
-      this.client.realms.create({
+      withLongKeycloakTimeout(() => this.client.realms.create({
         realm: realmName,
         enabled: true,
         registrationAllowed: true,
@@ -869,7 +927,7 @@ export class KeycloakAdminService implements OnModuleInit {
         waitIncrementSeconds: 60,
         maxFailureWaitSeconds: 900,
         ...(realmSmtpServer(this.config) ? { smtpServer: realmSmtpServer(this.config)! } : {}),
-      }),
+      })),
     );
 
     try {
@@ -1134,9 +1192,19 @@ export class KeycloakAdminService implements OnModuleInit {
     );
   }
 
+  /**
+   * Deleting a realm takes Keycloak long, and callers use it to roll back a half-made project:
+   * the long admin timeout, and it runs even while that realm's circuit is open (an open circuit
+   * must not leave an orphaned realm behind). It still fails when Keycloak does not answer.
+   */
   async deleteRealm(realmName: string): Promise<void> {
-    await this.ensureAuth();
-    await this.client.realms.del({ realm: realmName });
+    await withLongKeycloakTimeout(
+      async () => {
+        await this.ensureAuth();
+        await this.client.realms.del({ realm: realmName });
+      },
+      { ignoreOpenCircuit: true },
+    );
     this.logger.log(`Realm "${realmName}" deleted`);
   }
 
@@ -1176,7 +1244,9 @@ export class KeycloakAdminService implements OnModuleInit {
     try {
       const realm = await this.client.realms.findOne({ realm: realmName });
       return !!realm;
-    } catch {
+    } catch (err) {
+      // "Keycloak did not answer" is not "the realm is gone": a caller must not act on it.
+      rethrowIfKeycloakUnavailable(err);
       return false;
     }
   }
@@ -2517,10 +2587,12 @@ export class KeycloakAdminService implements OnModuleInit {
     if (users.some((u) => u.attributes && Object.keys(u.attributes).length > 0)) {
       await this.ensureUnmanagedAttributes(realmName);
     }
-    const res = await this.client.realms.partialImport({
-      realm: realmName,
-      rep: { ifResourceExists: 'SKIP', users: users.map((u) => ({ ...u, requiredActions: [] })) },
-    });
+    const res = await withLongKeycloakTimeout(() =>
+      this.client.realms.partialImport({
+        realm: realmName,
+        rep: { ifResourceExists: 'SKIP', users: users.map((u) => ({ ...u, requiredActions: [] })) },
+      }),
+    );
     const results = (res?.results ?? [])
       .filter((r) => r.resourceType === 'USER')
       .map((r) => ({
@@ -2573,9 +2645,10 @@ export class KeycloakAdminService implements OnModuleInit {
   /** Fetch a master-realm user by id (null if missing). */
   async getPlatformUserById(userId: string) {
     await this.ensureAuth();
-    const u = await this.client.users
-      .findOne({ realm: 'master', id: userId })
-      .catch(() => null);
+    const u = await this.client.users.findOne({ realm: 'master', id: userId }).catch((err) => {
+      rethrowIfKeycloakUnavailable(err);
+      return null;
+    });
     return u ?? null;
   }
 
@@ -2961,7 +3034,11 @@ export class KeycloakAdminService implements OnModuleInit {
     const headers = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' };
     const idpBase = `${baseUrl}/admin/realms/${realmName}/identity-provider/instances`;
 
-    const existing = await axios.get(`${idpBase}/${alias}`, { headers }).catch(() => null);
+    // No answer is not "no provider": the stored trust-email choice must not be lost.
+    const existing = await axios.get(`${idpBase}/${alias}`, { headers }).catch((err) => {
+      rethrowIfKeycloakUnavailable(err);
+      return null;
+    });
     const previousChoice = existing?.data?.config?.[TRUST_EMAIL_CHOICE_KEY];
     const trustEmail =
       opts.trustEmail !== undefined ? opts.trustEmail : previousChoice === 'false' ? false : true;

@@ -272,10 +272,10 @@ describe('keycloak-resilience', () => {
         'keycloak-auth:half-open->closed',
       ]);
       expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0][0]).toMatch(/Keycloak circuit "keycloak-auth" closed -> open \(failures in window: 5, in flight: 0\)/);
+      expect(warn.mock.calls[0][0]).toMatch(/Keycloak circuit "keycloak-auth" realm "-" closed -> open \(failures in window: 5, in flight: 0\)/);
       expect(log.mock.calls.map((c) => String(c[0]))).toEqual([
-        expect.stringMatching(/"keycloak-auth" open -> half-open/),
-        expect.stringMatching(/"keycloak-auth" half-open -> closed/),
+        expect.stringMatching(/"keycloak-auth" realm "-" open -> half-open/),
+        expect.stringMatching(/"keycloak-auth" realm "-" half-open -> closed/),
       ]);
     });
   });
@@ -361,7 +361,9 @@ describe('keycloak-resilience', () => {
   describe('CircuitBreaker (direct)', () => {
     it('reports Retry-After from the remaining cool-down', async () => {
       let now = 1_000_000;
-      const b = new CircuitBreaker('t', {
+      const b = new CircuitBreaker({
+        cls: 'auth',
+        realm: 'r',
         failures: 1,
         windowMs: 1_000,
         cooldownMs: 10_000,
@@ -384,7 +386,7 @@ describe('keycloak-resilience', () => {
     });
 
     it('a permit reported twice counts once', () => {
-      const b = new CircuitBreaker('t', { failures: 2, windowMs: 1_000, cooldownMs: 10_000, maxInFlight: 10, enabled: () => true });
+      const b = new CircuitBreaker({ cls: 'auth', realm: 'r', failures: 2, windowMs: 1_000, cooldownMs: 10_000, maxInFlight: 10, enabled: () => true });
       const p = b.acquire();
       p.failure();
       p.failure();

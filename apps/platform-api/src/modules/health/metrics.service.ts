@@ -22,10 +22,11 @@ export class MetricsService implements OnModuleDestroy {
   /**
    * Keycloak breaker events as basefyio_events_total{event="keycloak_<class>_<what>"}: `open`,
    * `half_open`, `closed` per state change, `rejected` per call refused without reaching Keycloak,
-   * `timeout` per call that got no answer in time. Fixed set: three classes, five events.
+   * `timeout` per call that got no answer in time. Class is auth, admin, jwks or global; realm
+   * names stay out of the series, so the set is fixed.
    */
   private readonly stopKeycloakEvents = onKeycloakBreakerEvent((e) => {
-    const name = e.target.replace(/-/g, '_');
+    const name = `keycloak_${e.cls}`;
     if (e.kind === 'state') this.increment(`${name}_${e.to.replace('-', '_')}`);
     else if (e.kind === 'rejected') this.increment(`${name}_rejected`);
     else this.increment(`${name}_timeout`);

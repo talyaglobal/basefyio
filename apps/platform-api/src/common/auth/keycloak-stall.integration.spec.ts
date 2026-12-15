@@ -32,7 +32,7 @@ import {
   resetKeycloakResilienceForTests,
 } from './keycloak-resilience';
 
-type Mode = 'ok' | 'hang' | 'slow' | 'error500';
+type Mode = 'ok' | 'hang' | 'slow' | 'error500' | 'notfound' | 'nokeys';
 
 /** A stand-in for Keycloak's token, userinfo and certs endpoints. */
 class FakeKeycloak {
@@ -42,6 +42,8 @@ class FakeKeycloak {
   active = 0;
   maxActive = 0;
   jwks: { keys: unknown[] } = { keys: [] };
+  /** Realms that never answer whatever the mode (one slow realm next to healthy ones). */
+  hungRealms = new Set<string>();
   private server!: http.Server;
   private held: http.ServerResponse[] = [];
 
@@ -80,8 +82,19 @@ class FakeKeycloak {
           res.end(JSON.stringify({ access_token: 'h.e30.s', refresh_token: 'r2', expires_in: 300, token_type: 'Bearer' }));
         }
       };
-      if (this.mode === 'hang') {
+      const realm = /\/realms\/([^/]+)/.exec(req.url || '')?.[1];
+      if (this.mode === 'hang' || (realm && this.hungRealms.has(realm))) {
         this.held.push(res);
+        return;
+      }
+      if (this.mode === 'notfound') {
+        res.writeHead(404, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Realm does not exist' }));
+        return;
+      }
+      if (this.mode === 'nokeys') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({}));
         return;
       }
       if (this.mode === 'slow') {
@@ -100,6 +113,7 @@ class FakeKeycloak {
     this.received = 0;
     this.maxActive = 0;
     this.mode = 'ok';
+    this.hungRealms.clear();
   }
 
   async stop(): Promise<void> {
@@ -220,13 +234,21 @@ describe('Keycloak call sites against a stalled Keycloak', () => {
       await expect(svc.refresh('r1')).resolves.toMatchObject({ accessToken: 'h.e30.s', refreshToken: 'r2' });
     });
 
-    it('a Keycloak that answers 500 is still a 401 for the user, and does not open the circuit', async () => {
+    it('a Keycloak that answers 500 is a 503 (the session is kept, never a 401), and does not open the circuit', async () => {
       kc.mode = 'error500';
       const { svc } = authService();
       for (let i = 0; i < 8; i++) {
-        await expect(svc.refresh('r1')).rejects.toBeInstanceOf(UnauthorizedException);
+        const err = await svc.refresh('r1').catch((e) => e);
+        expect(err).toBeInstanceOf(KeycloakUnavailableError);
+        expect(err.reason).toBe('server_error');
       }
-      expect(keycloakBreaker('auth').state).toBe('closed');
+      expect(keycloakBreaker('auth', 'master').state).toBe('closed');
+    });
+
+    it('a Keycloak that answers 400 (bad refresh token) is still a 401', async () => {
+      kc.mode = 'notfound';
+      const { svc } = authService();
+      await expect(svc.refresh('r1')).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
     it('a Keycloak that never answers gives a 503 within the timeout, not a 401 that signs the user out', async () => {
@@ -263,8 +285,8 @@ describe('Keycloak call sites against a stalled Keycloak', () => {
       expect(kc.maxActive).toBeLessThanOrEqual(64);
       expect(kc.received).toBeLessThanOrEqual(64);
       expect(ms).toBeLessThan(2_000);
-      expect(keycloakBreaker('auth').state).toBe('open');
-      expect(keycloakBreaker('auth').inFlight).toBe(0);
+      expect(keycloakBreaker('auth', 'master').state).toBe('open');
+      expect(keycloakBreaker('auth', 'master').inFlight).toBe(0);
 
       // While open: no request reaches Keycloak and the answer takes milliseconds.
       const before = kc.received;
@@ -290,6 +312,19 @@ describe('Keycloak call sites against a stalled Keycloak', () => {
     });
   });
 
+  describe('dashboard login, Keycloak answering 5xx', () => {
+    it('a 500 on the password grant is a 503 and does not count as a failed sign-in', async () => {
+      kc.mode = 'error500';
+      const { svc, prisma } = authService();
+      const err = await svc.login('ada@example.com', 'pw').catch((e) => e);
+      expect(isKeycloakUnavailable(err)).toBe(true);
+      const counted = prisma.loginSecurityState.update.mock.calls.some(
+        (c: any[]) => c[0]?.data?.failedAttempts?.increment === 1,
+      );
+      expect(counted).toBe(false);
+    });
+  });
+
   describe('SDK auth (userinfo and refresh on the projects HttpService instance)', () => {
     it('userinfo against a hung Keycloak is a 503 within the timeout, never a user', async () => {
       kc.mode = 'hang';
@@ -306,13 +341,40 @@ describe('Keycloak call sites against a stalled Keycloak', () => {
       await expect(sdk.me('p1', 'some-token')).resolves.toMatchObject({ id: 'u1', email: 'ada@example.com' });
     });
 
-    it('refresh against a hung Keycloak is a 503, and Keycloak answering 500 stays a 401', async () => {
+    it('refresh against a hung Keycloak is a 503, Keycloak answering 500 is a 503 too, 404 stays a 401', async () => {
       const sdk = sdkAuthService();
-      kc.mode = 'error500';
+      kc.mode = 'notfound';
       await expect(sdk.refresh('p1', 'r1')).rejects.toBeInstanceOf(UnauthorizedException);
+      kc.mode = 'error500';
+      expect(isKeycloakUnavailable(await sdk.refresh('p1', 'r1').catch((e) => e))).toBe(true);
       kc.mode = 'hang';
       const { error } = await elapsed(sdk.refresh('p1', 'r1'));
       expect(isKeycloakUnavailable(error)).toBe(true);
+    });
+  });
+
+  describe('one slow realm next to healthy ones', () => {
+    it('a realm that never answers opens its own circuit only; other realms and master keep answering', async () => {
+      kc.hungRealms.add('realm-slow');
+      const prisma = {
+        project: {
+          findFirst: jest.fn(async ({ where }: any) => ({ id: where.id, name: 'P', keycloakRealm: `realm-${where.id}`, anonKey: 'x' })),
+        },
+      };
+      const sdk = new ProjectSdkAuthService(
+        prisma as any, {} as any, {} as any, {} as any,
+        new HttpService(axios.create()), config() as any, {} as any, {} as any, {} as any,
+      );
+      const slow = await Promise.all(Array.from({ length: 20 }, () => sdk.refresh('slow', 'r').catch((e) => e)));
+      expect(slow.every((e) => isKeycloakUnavailable(e))).toBe(true);
+      expect(keycloakBreaker('auth', 'realm-slow').state).toBe('open');
+      expect(kc.maxActive).toBeLessThanOrEqual(16);
+
+      const { value, ms } = await elapsed(sdk.refresh('fast', 'r'));
+      expect(value).toMatchObject({ refreshToken: 'r2' });
+      expect(ms).toBeLessThan(200);
+      const { svc } = authService();
+      await expect(svc.refresh('r1')).resolves.toMatchObject({ refreshToken: 'r2' });
     });
   });
 
@@ -375,11 +437,36 @@ describe('Keycloak call sites against a stalled Keycloak', () => {
       await expect(v.verify(sign({}, { kid: 'unknown-kid' }), REALM)).resolves.toBeNull();
     });
 
-    it('with no key set ever fetched, a stalled Keycloak means every token is refused (never accepted)', async () => {
+    it('with no key set ever fetched, a stalled Keycloak is a 503 for the token (never accepted, never called invalid)', async () => {
       kc.mode = 'hang';
-      const { value, ms } = await elapsed(verifier().verify(sign({}), REALM));
-      expect(value).toBeNull();
+      const { value, error, ms } = await elapsed(verifier().verify(sign({}), REALM));
+      expect(value).toBeUndefined();
+      expect(isKeycloakUnavailable(error)).toBe(true);
       expect(ms).toBeLessThan(1_500);
+    });
+
+    it('stale keys older than KEYCLOAK_JWKS_STALE_MAX_MS are not used: 503, not accepted', async () => {
+      await expect(verifier().verify(sign({}), REALM)).resolves.toMatchObject({ sub: 'u1' });
+      kc.mode = 'hang';
+      const realNow = Date.now;
+      // One hour and a second later (the default maximum is one hour).
+      jest.spyOn(Date, 'now').mockImplementation(() => realNow() + 60 * 60 * 1000 + 1_000);
+      const token = jwt.sign(
+        { typ: 'Bearer', azp: `${REALM}-anon`, sub: 'u1', exp: Math.floor(Date.now() / 1000) + 600 },
+        privateKey.export({ format: 'pem', type: 'pkcs8' }),
+        { algorithm: 'RS256', keyid: 'k1', issuer: ISSUER },
+      );
+      const { value, error } = await elapsed(verifier().verify(token, REALM));
+      expect(value).toBeUndefined();
+      expect(isKeycloakUnavailable(error)).toBe(true);
+    });
+
+    it('a deleted realm (404 on the key set) or an answer without keys gets no stale keys: the token is refused', async () => {
+      await expect(verifier().verify(sign({}), REALM)).resolves.toMatchObject({ sub: 'u1' });
+      kc.mode = 'notfound';
+      await expect(verifier().verify(sign({}), REALM)).resolves.toBeNull();
+      kc.mode = 'nokeys';
+      await expect(verifier().verify(sign({}), REALM)).resolves.toBeNull();
     });
 
     it('a key set request Keycloak answers with an error (500) is not replaced by stale keys', async () => {

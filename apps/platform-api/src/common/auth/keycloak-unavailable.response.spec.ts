@@ -3,6 +3,10 @@ import { AllExceptionsFilter } from '../filters/all-exceptions.filter';
 import { GoTrueExceptionFilter } from '../../modules/projects/supabase-auth-compat.filter';
 import { KeycloakAdminService } from '../../modules/auth/keycloak-admin.service';
 import { KEYCLOAK_UNAVAILABLE_CODE, KeycloakUnavailableError } from './keycloak-resilience';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { ApiKeyGuard } from '../guards/api-key.guard';
+import * as jwt from 'jsonwebtoken';
+import { UnauthorizedException } from '@nestjs/common';
 
 function respond(filter: { catch(e: unknown, host: any): void }, exception: unknown) {
   const res: any = {
@@ -76,5 +80,89 @@ describe('KeycloakAdminService.withRetry and an unavailable Keycloak', () => {
     });
     await expect(withRetry(fn)).rejects.toBeInstanceOf(KeycloakUnavailableError);
     expect(fn).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('token checks when the signing keys cannot be fetched', () => {
+  beforeEach(() => jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined));
+  afterEach(() => jest.restoreAllMocks());
+
+  it('dashboard JWT: a key fetch that got no answer is a 503, any other failure stays a 401', () => {
+    const guard = new JwtAuthGuard();
+    const unavailable = new KeycloakUnavailableError('keycloak-jwks', 'timeout', 5, 'master');
+    expect(() => guard.handleRequest(null, false, unavailable, {} as any)).toThrow(KeycloakUnavailableError);
+    expect(() => guard.handleRequest(null, false, new Error('invalid signature'), {} as any)).toThrow(UnauthorizedException);
+    expect(guard.handleRequest(null, { sub: 'u1' }, undefined, {} as any)).toEqual({ sub: 'u1' });
+  });
+
+  it('project JWT (API-key guard): no keys and no answer is a 503; a bad key answer stays null (401); never accepted', async () => {
+    const token = jwt.sign({ sub: 'u1' }, 'x', { algorithm: 'HS256', keyid: 'k1' } as any).replace(/^[^.]+/, Buffer.from(JSON.stringify({ alg: 'RS256', kid: 'k1' })).toString('base64url'));
+    const self = (getSigningKey: () => Promise<any>) => ({
+      getJwksClient: () => ({ getSigningKey }),
+      expectedIssuer: () => 'https://auth.example.test/realms/r',
+      logger: new Logger('t'),
+    });
+    const verify = (getSigningKey: () => Promise<any>) =>
+      (ApiKeyGuard.prototype as any).verifyProjectJwt.call(self(getSigningKey), token, 'r');
+
+    await expect(
+      verify(() => Promise.reject(new KeycloakUnavailableError('keycloak-jwks', 'circuit_open', 5, 'r'))),
+    ).rejects.toBeInstanceOf(KeycloakUnavailableError);
+    await expect(verify(() => Promise.reject(Object.assign(new Error('no key'), { name: 'SigningKeyNotFoundError' })))).resolves.toBeNull();
+  });
+});
+
+describe('KeycloakAdminService decisions and start-up with an unavailable Keycloak', () => {
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  function withClient(client: any) {
+    const svc = new KeycloakAdminService({ get: () => undefined } as any);
+    (svc as any).client = client;
+    (svc as any).ensureAuth = async () => undefined;
+    return svc;
+  }
+
+  it('realmExists: "no answer" is an error, not "the realm is missing"; a 404 is still false', async () => {
+    const down = withClient({
+      realms: { findOne: async () => Promise.reject(new KeycloakUnavailableError('keycloak-admin', 'timeout', 5, 'p1')) },
+    });
+    await expect(down.realmExists('p1')).rejects.toBeInstanceOf(KeycloakUnavailableError);
+    const missing = withClient({
+      realms: { findOne: async () => Promise.reject(Object.assign(new Error('nf'), { response: { status: 404 } })) },
+    });
+    await expect(missing.realmExists('p1')).resolves.toBe(false);
+  });
+
+  it('getPlatformUserById: "no answer" is an error, not "no such user"', async () => {
+    const down = withClient({
+      users: { findOne: async () => Promise.reject(new KeycloakUnavailableError('keycloak-admin', 'circuit_open', 5, 'master')) },
+    });
+    await expect(down.getPlatformUserById('u1')).rejects.toBeInstanceOf(KeycloakUnavailableError);
+  });
+
+  it('start-up does not wait for Keycloak: onModuleInit returns at once and retries in the background', async () => {
+    jest.useFakeTimers();
+    const svc = new KeycloakAdminService({ get: () => undefined } as any);
+    let attempts = 0;
+    jest.spyOn(svc as any, 'authenticate').mockImplementation(() => {
+      attempts++;
+      return Promise.reject(new KeycloakUnavailableError('keycloak-admin', 'timeout', 5, 'master'));
+    });
+    const started = Date.now();
+    await svc.onModuleInit();
+    expect(Date.now() - started).toBeLessThan(50);
+    expect(svc.isReady()).toBe(false);
+    await jest.advanceTimersByTimeAsync(2_000 + 4_000);
+    expect(attempts).toBe(3);
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringMatching(/start-up failed \(attempt 1/));
+    svc.onModuleDestroy();
   });
 });
