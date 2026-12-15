@@ -10,6 +10,8 @@ import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type { RealmInfo, RealmUser, RealmUserDetail, RealmSession, RealmSessionFull, MfaUser, RealmPolicies, ProjectAuthConfig, AuthUsersTableStatus } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import { Skeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -138,9 +140,24 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
   }, [loadAll]);
 
   if (loading) {
+    // The page's own shape while it loads: title, the three stat cards, the tabs and an
+    // 8-row users table, so nothing moves when the realm and users arrive.
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <div className="space-y-6">
+        <PageHeader title="Authentication" />
+        <div className="grid gap-4 sm:grid-cols-3" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex h-[108px] flex-col gap-3 rounded-lg border bg-card p-4">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-4 border-b pb-3" aria-hidden>
+          {[52, 64, 36, 56, 56, 64, 44].map((w, i) => <Skeleton key={i} className="h-4" style={{ width: w }} />)}
+        </div>
+        <TableSkeleton rows={8} columns={6} label="Loading users…" />
       </div>
     );
   }
@@ -182,9 +199,10 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-display text-foreground">Authentication</h1>
-        <div className="flex gap-2">
+      <PageHeader
+        title="Authentication"
+        actions={
+        <>
           <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">
             <RefreshCw className="h-4 w-4" />
           </Button>
@@ -200,8 +218,9 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
               Add User
             </Button>
           )}
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {/* Realm stats */}
       {realm && (
@@ -211,7 +230,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
               <Shield className="h-4 w-4" />
               Realm
             </div>
-            <p className="mt-1 text-lg font-semibold">{realm.name}</p>
+            <p className="mt-1 break-all text-title-sm">{realm.name}</p>
             <Badge variant={realm.enabled ? 'default' : 'secondary'} className="mt-1">
               {realm.enabled ? 'Enabled' : 'Disabled'}
             </Badge>
@@ -428,7 +447,7 @@ function UsersTab({
               <th className="px-4 py-2 text-left font-medium">UID</th>
               <th className="px-4 py-2 text-left font-medium">Phone</th>
               <th className="px-4 py-2 text-left font-medium">Confirmed</th>
-              <th className="px-4 py-2 text-left font-medium">Created</th>
+              <th className="min-w-[120px] whitespace-nowrap px-4 py-2 text-left font-medium">Created</th>
               <th className="px-4 py-2 text-left font-medium">Status</th>
               <th className="sticky right-0 bg-muted px-4 py-2 text-right font-medium">Actions</th>
             </tr>
@@ -472,7 +491,7 @@ function UsersTab({
                     <Badge variant="secondary">Unconfirmed</Badge>
                   )}
                 </td>
-                <td className="px-4 py-2 text-muted-foreground">{fmtDateOnly(u.createdTimestamp)}</td>
+                <td className="min-w-[120px] whitespace-nowrap px-4 py-2 text-muted-foreground">{fmtDateOnly(u.createdTimestamp)}</td>
                 <td className="px-4 py-2">
                   <Badge variant={u.enabled ? 'default' : 'secondary'}>
                     {u.enabled ? 'Active' : 'Disabled'}

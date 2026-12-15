@@ -26,3 +26,25 @@ export function PageSkeleton({ rows = 8 }: { rows?: number }) {
     </div>
   );
 }
+
+/**
+ * A table placeholder: a header row and `rows` body rows of 44px, `columns` cells each. Use it
+ * where a list or table loads, so the real table lands in the same place (no spinner, no jump).
+ */
+export function TableSkeleton({ rows = 8, columns = 5, label = 'Loading…', className }: { rows?: number; columns?: number; label?: string; className?: string }) {
+  return (
+    <div role="status" aria-busy="true" className={cn('overflow-hidden rounded-md border', className)}>
+      <span className="sr-only">{label}</span>
+      <div className="flex h-9 items-center gap-4 border-b bg-muted/50 px-4">
+        {Array.from({ length: columns }, (_, c) => <Skeleton key={c} className="h-3 flex-1" style={{ maxWidth: c === 0 ? 160 : 96 }} />)}
+      </div>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex h-11 items-center gap-4 border-b px-4 last:border-0">
+          {Array.from({ length: columns }, (_, c) => (
+            <Skeleton key={c} className="h-3 flex-1" style={{ maxWidth: c === 0 ? `${140 + ((i * 37) % 80)}px` : `${56 + ((i * 13 + c * 29) % 48)}px` }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
