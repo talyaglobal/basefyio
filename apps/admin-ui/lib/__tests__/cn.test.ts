@@ -13,6 +13,11 @@ describe('cn keeps the text colour next to a design-system font size', () => {
     expect(cn('bg-primary text-primary-foreground text-body')).toContain('text-primary-foreground');
   });
 
+  it('knows the Material type roles are sizes, not colours', () => {
+    expect(cn('text-md-on-surface', 'text-md-label-small')).toBe('text-md-on-surface text-md-label-small');
+    expect(cn('text-md-body-small', 'text-md-title-large')).toBe('text-md-title-large');
+  });
+
   it('still lets a later class override an earlier one of the same kind', () => {
     expect(cn('text-body', 'text-body-sm')).toBe('text-body-sm');
     expect(cn('bg-danger text-danger-foreground', 'text-white')).toContain('text-white');
@@ -23,9 +28,16 @@ describe('cn keeps the text colour next to a design-system font size', () => {
 
 describe('every button variant and size keeps a readable text colour', () => {
   const FILLED = {
-    default: 'text-primary-foreground',
-    secondary: 'text-foreground',
-    destructive: 'text-danger-foreground',
+    default: 'text-md-on-primary',
+    filled: 'text-md-on-primary',
+    secondary: 'text-md-on-secondary-container',
+    tonal: 'text-md-on-secondary-container',
+    outline: 'text-brand-text',
+    outlined: 'text-brand-text',
+    text: 'text-brand-text',
+    ghost: 'text-foreground',
+    destructive: 'text-md-on-error',
+    danger: 'text-md-on-error',
     'destructive-outline': 'text-danger-text',
     link: 'text-link',
   } as const;
@@ -36,6 +48,8 @@ describe('every button variant and size keeps a readable text colour', () => {
       it(`${variant} / ${size}`, () => {
         const classes = cn(buttonVariants({ variant: variant as keyof typeof FILLED, size }));
         expect(classes.split(' ')).toContain(colour);
+        // Every M3 variant but the link carries the state layer.
+        if (variant !== 'link') expect(classes.split(' ')).toContain('md-state');
       });
     }
   }

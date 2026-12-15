@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { Toaster } from 'sonner';
+import { RippleRoot } from '@/components/ui/state-layer';
 import { ImportProgressProvider } from '@/lib/import-progress-context';
 import { ImportProgressToast } from '@/components/import-progress-toast';
 import { ExportProgressProvider } from '@/lib/export-progress-context';
@@ -103,6 +104,7 @@ export default function RootLayout({
             </ExportProgressProvider>
           </ImportProgressProvider>
           <Toaster position="bottom-right" richColors />
+          <RippleRoot />
         </ThemeProvider>
       </body>
     </html>

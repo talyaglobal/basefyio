@@ -61,7 +61,7 @@ export function Badge({
     return (
       <Link
         href={href}
-        className={cn(badgeVariants({ variant }), 'transition-shadow hover:shadow-soft-sm hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring', className)}
+        className={cn(badgeVariants({ variant }), 'md-state focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', className)}
         {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
       >
         {content}
@@ -71,6 +71,34 @@ export function Badge({
   return (
     <span className={cn(badgeVariants({ variant }), className)} {...props}>
       {content}
+    </span>
+  );
+}
+
+/**
+ * Material count badge: a small pill in the error role with a number (or a 6px dot when `count` is omitted),
+ * placed on an icon button or a navigation item. One of the few full-pill shapes (owner decision:
+ * switch, badge dot, progress and avatar only). The number is also given to screen readers via
+ * `label` (for example "3 unread"); the badge itself is decorative.
+ */
+export function CountBadge({ count, max = 99, label, className }: { count?: number; max?: number; label?: string; className?: string }) {
+  if (count === undefined) {
+    return (
+      <span
+        className={cn('inline-block size-1.5 shrink-0 rounded-full bg-md-error', className)} // design-lint-disable-line rounded-full -- M3 badge dot (owner: pills only for switch, badge dot, progress, avatar)
+        role={label ? 'status' : undefined}
+        aria-label={label}
+        aria-hidden={label ? undefined : true}
+      />
+    );
+  }
+  const text = count > max ? `${max}+` : String(count);
+  return (
+    <span
+      className={cn('inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-md-error px-1 text-caption leading-none text-md-on-error tabular-nums', className)} // design-lint-disable-line rounded-full -- M3 count badge (owner: pills only for switch, badge dot, progress, avatar)
+      aria-label={label}
+    >
+      {text}
     </span>
   );
 }

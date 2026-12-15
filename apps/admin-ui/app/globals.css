@@ -100,6 +100,70 @@
     @apply inline-flex items-center gap-1 rounded-xs border px-2 py-0.5 text-caption;
   }
 
+  /* ── State layer and pointer ripple (Material 3) ────────────
+     .md-state draws the M3 state layer as currentColor over the element's own fill, under its
+     content: hover 8%, keyboard focus 10%, pressed 10% (tokens --md-state-*). A highlighted menu
+     item ([data-highlighted]) and an open trigger ([data-state=open]) keep the hover layer.
+     The ripple is the ::after, started on pointer press only by components/ui/state-layer.tsx
+     (it sets data-md-ripple and the press point); never on keyboard, never when disabled, and off
+     under prefers-reduced-motion. data-md-force pins a state for the /_md preview. */
+  .md-state {
+    position: relative;
+    isolation: isolate;
+  }
+  .md-state::before,
+  .md-state::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .md-state::before {
+    transition: opacity var(--duration-fast) var(--md-easing-standard);
+  }
+  .md-state:hover::before,
+  .md-state[data-highlighted]::before,
+  .md-state[data-state='open']::before,
+  .md-state[data-md-force='hover']::before {
+    opacity: var(--md-state-hover);
+  }
+  .md-state:focus-visible::before,
+  .md-state[data-md-force='focus']::before {
+    opacity: var(--md-state-focus);
+  }
+  .md-state:active::before,
+  .md-state[data-md-force='pressed']::before {
+    opacity: var(--md-state-pressed);
+  }
+  .md-state:is(:disabled, [aria-disabled='true'], [data-disabled])::before,
+  .md-state:is(:disabled, [aria-disabled='true'], [data-disabled])::after {
+    display: none;
+  }
+  .md-state[data-md-ripple]::after {
+    animation: md-ripple var(--md-ripple-duration) var(--md-easing-standard) forwards;
+  }
+  @keyframes md-ripple {
+    from {
+      opacity: var(--md-ripple-opacity);
+      clip-path: circle(0px at var(--md-ripple-x, 50%) var(--md-ripple-y, 50%));
+    }
+    60% {
+      opacity: var(--md-ripple-opacity);
+    }
+    to {
+      opacity: 0;
+      clip-path: circle(var(--md-ripple-r, 100%) at var(--md-ripple-x, 50%) var(--md-ripple-y, 50%));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .md-state::before { transition: none; }
+    .md-state[data-md-ripple]::after { animation: none; }
+  }
+
   /* ── Grid list hover (card / tile grids) ───────────────── */
   .basefyio-grid-row-hover > * {
     @apply transition-colors duration-fast;
@@ -243,30 +307,55 @@
   opacity: 0.6;
 }
 
-/* Toasts (sonner): token colours in both themes. Higher specificity than sonner's own
-   [data-sonner-toaster][data-theme] variables. */
+/* Toasts (sonner) are Material snackbars: the inverse surface in both themes (dark ink in light,
+   light in dark), every type alike; the icon tells success from error. Higher specificity than
+   sonner's own [data-sonner-toaster][data-theme] variables; the toast() API is unchanged. */
 html [data-sonner-toaster][data-theme] {
-  --normal-bg: hsl(var(--popover));
-  --normal-border: hsl(var(--border));
-  --normal-text: hsl(var(--foreground));
-  --success-bg: hsl(var(--success-subtle));
-  --success-border: hsl(var(--success-border));
-  --success-text: hsl(var(--success-text));
-  --info-bg: hsl(var(--popover));
-  --info-border: hsl(var(--border));
-  --info-text: hsl(var(--foreground));
-  --warning-bg: hsl(var(--warning-subtle));
-  --warning-border: hsl(var(--warning-border));
-  --warning-text: hsl(var(--warning-text));
-  --error-bg: hsl(var(--danger-subtle));
-  --error-border: hsl(var(--danger-border));
-  --error-text: hsl(var(--danger-text));
-  --border-radius: calc(var(--radius) - 4px);
+  --normal-bg: hsl(var(--md-inverse-surface));
+  --normal-border: hsl(var(--md-inverse-surface));
+  --normal-text: hsl(var(--md-inverse-on-surface));
+  --success-bg: hsl(var(--md-inverse-surface));
+  --success-border: hsl(var(--md-inverse-surface));
+  --success-text: hsl(var(--md-inverse-on-surface));
+  --info-bg: hsl(var(--md-inverse-surface));
+  --info-border: hsl(var(--md-inverse-surface));
+  --info-text: hsl(var(--md-inverse-on-surface));
+  --warning-bg: hsl(var(--md-inverse-surface));
+  --warning-border: hsl(var(--md-inverse-surface));
+  --warning-text: hsl(var(--md-inverse-on-surface));
+  --error-bg: hsl(var(--md-inverse-surface));
+  --error-border: hsl(var(--md-inverse-surface));
+  --error-text: hsl(var(--md-inverse-on-surface));
+  --border-radius: calc(var(--radius) - 6px);
   font-family: inherit;
 }
 html [data-sonner-toast] {
   box-shadow: var(--shadow-float);
   font-size: 0.8125rem;
+}
+/* The action is a text button in the inverse primary; cancel is a quiet text button. [data-styled]
+   outranks sonner's own [data-sonner-toast][data-styled=true] [data-button] fill. */
+html [data-sonner-toast][data-styled] :is([data-button], [data-cancel]) {
+  height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: calc(var(--radius) - 6px);
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+html [data-sonner-toast][data-styled] [data-button] {
+  color: hsl(var(--md-inverse-primary));
+}
+html [data-sonner-toast][data-styled] [data-cancel] {
+  color: hsl(var(--md-inverse-on-surface));
+}
+html [data-sonner-toast][data-styled] :is([data-button], [data-cancel]):hover {
+  background: hsl(var(--md-inverse-primary) / var(--md-state-hover));
+}
+html [data-sonner-toast][data-styled] :is([data-button], [data-cancel]):focus-visible {
+  outline: 2px solid hsl(var(--md-inverse-primary));
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 /* Feedback label: gold text that softly glints between two gold tones. */

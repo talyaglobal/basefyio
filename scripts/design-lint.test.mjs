@@ -455,3 +455,26 @@ test('a disable directive inside a string literal does not silence the line', ()
   has(ADMIN, 'const s = "design-lint-disable-line shadow -- reason"; const a = "shadow-lg";', 'shadow');
   lacks(ADMIN, 'const a = "shadow-lg"; // design-lint-disable-line shadow -- reason', 'shadow');
 });
+
+// Material 3 primitives (apps/admin-ui components/ui, app/globals.css): the pointer ripple is a
+// user-triggered keyframe, not an attention animation, and needs no gradient or rounded box (it is
+// a clip-path circle); the few full pills (switch, badge dot, progress, avatar) use the lint's own
+// disable comment with a reason, so the rounded-full ratchet is never raised for them.
+test('md ripple: the press keyframe is neither an attention animation nor a gradient or pill', () => {
+  const css = `.md-state[data-md-ripple]::after { animation: md-ripple var(--md-ripple-duration) var(--md-easing-standard) forwards; }
+@keyframes md-ripple {
+  from { opacity: var(--md-ripple-opacity); clip-path: circle(0px at var(--md-ripple-x, 50%) var(--md-ripple-y, 50%)); }
+  to { opacity: 0; clip-path: circle(var(--md-ripple-r, 100%) at var(--md-ripple-x, 50%) var(--md-ripple-y, 50%)); }
+}`;
+  assert.deepEqual(scanText('apps/admin-ui/app/globals.css', css), []);
+  // The same shape with a real attention animation is still reported.
+  has('apps/admin-ui/app/globals.css', '.x { animation: pulse 2s infinite; }', 'attention-animation');
+});
+
+test('md pills: an allowed full pill carries a disable comment with a reason; a bare one still counts', () => {
+  const allowed = `export const D = () => <span className="size-1.5 rounded-full bg-md-error" />; // design-lint-disable-line rounded-full -- M3 badge dot (owner: pills only for switch, badge dot, progress, avatar)`;
+  assert.deepEqual(scanText('apps/admin-ui/components/ui/badge.tsx', allowed), []);
+  has('apps/admin-ui/components/ui/chip.tsx', cls('h-control rounded-full px-3'), 'rounded-full');
+  // Without a reason the comment itself fails.
+  assert.ok(rulesOf(ADMIN, `export const D = () => <span className="rounded-full" />; // design-lint-disable-line rounded-full`).includes('disable-reason'));
+});
