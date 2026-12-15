@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { listChangelogEntries, getLatestVersion } from '@/lib/changelog';
 
-// Cache for 1 minute so the widget doesn't hammer the filesystem on every
-// pageview. Entries are committed to git, not user-mutable, so staleness up
-// to ~1 minute is harmless.
-export const revalidate = 60;
+// Entries are committed to git and fixed per build. Next's default for a revalidated route is
+// "s-maxage=60, stale-while-revalidate=<a year>", which let shared caches keep answering with
+// the previous release's entry after a deploy. Always ask the pod that serves this build.
+export const dynamic = 'force-dynamic';
+const HEADERS = { 'Cache-Control': 'private, no-cache, must-revalidate' };
 
 /**
  * Returns just the metadata the "What's new" header dot needs: latest
@@ -13,7 +14,7 @@ export const revalidate = 60;
 export async function GET() {
   const entries = listChangelogEntries();
   if (entries.length === 0) {
-    return NextResponse.json({ latest: null });
+    return NextResponse.json({ latest: null }, { headers: HEADERS });
   }
   const top = entries[0];
   return NextResponse.json({
@@ -26,5 +27,5 @@ export async function GET() {
       summary: top.summary,
     },
     version: getLatestVersion(),
-  });
+  }, { headers: HEADERS });
 }

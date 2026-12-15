@@ -12,3 +12,15 @@ export function fetchLatestChangelog(): Promise<any | null> {
     .catch(() => null);
   return pending;
 }
+
+/**
+ * The version label for the sidebar and the feedback form. The number baked into the running
+ * bundle is the build the page really is, so after a "new version" reload it is always the new
+ * one. The changelog route is only a fallback (dev builds have no baked-in number); its answer
+ * can lag behind a deploy in shared caches.
+ */
+export function appVersionLabel(latest: { version?: string } | null | undefined): string {
+  const baked = process.env.NEXT_PUBLIC_RELEASE_VERSION;
+  if (baked) return `v${baked}`;
+  return latest?.version ?? '';
+}

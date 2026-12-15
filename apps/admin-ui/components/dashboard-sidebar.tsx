@@ -27,7 +27,7 @@ import { api } from '@/lib/api';
 import type { Team } from '@/lib/types';
 import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
 import { useTourActive } from '@/components/tour/tour-provider';
-import { fetchLatestChangelog } from '@/lib/latest-changelog';
+import { appVersionLabel, fetchLatestChangelog } from '@/lib/latest-changelog';
 
 const COLLAPSED_KEY = 'basefyio_dashboard_nav_collapsed';
 const SIDEBAR_MODE_KEY = 'basefyio_dashboard_sidebar_mode';
@@ -187,7 +187,7 @@ export function DashboardSidebar({
 
   useEffect(() => {
     fetchLatestChangelog()
-      .then((d) => { if (d?.version) setAppVersion(d.version); })
+      .then((d) => { const v = appVersionLabel(d); if (v) setAppVersion(v); })
       .catch(() => {});
   }, []);
 
