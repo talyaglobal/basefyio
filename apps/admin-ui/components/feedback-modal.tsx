@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { AlertTriangle, ArrowLeft, Lightbulb, Loader2, Paperclip, X, Camera } from 'lucide-react';
-import { fetchLatestChangelog } from '@/lib/latest-changelog';
+import { appVersionLabel, fetchLatestChangelog } from '@/lib/latest-changelog';
 
 type ModalStep = 'choose' | 'issue' | 'idea';
 
@@ -58,7 +58,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
 
   useEffect(() => {
     fetchLatestChangelog()
-      .then((d) => { if (d?.version) setAppVersion(d.version); })
+      .then((d) => { const v = appVersionLabel(d); if (v) setAppVersion(v); })
       .catch(() => {});
   }, []);
 
