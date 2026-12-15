@@ -47,6 +47,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/billing/billing.controller.ts': ['mixed', 'billing reads take billing:read; every payment, plan or account change needs a dashboard session'],
   'modules/billing/plan-limits.controller.ts': ['mixed', 'plan limit status takes billing:read; the enforcement switch is root-only on a dashboard session'],
   'modules/feedback/feedback.controller.ts': ['mixed', 'triage reads, comments and status take feedback:*; edits and deletes need a session'],
+  'modules/realtime-data/wal/wal-console.controller.ts': ['jwt-only', 'root console for realtime from the database log: slots, guard, breaker reopen'],
   'modules/realtime-data/realtime-data.controller.ts': ['mixed', 'binding management takes realtime:*; the stream and broadcast take a project key'],
 
   // ── Dashboard session only ───────────────────────────────────────────────
