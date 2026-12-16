@@ -182,19 +182,21 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
           </NextLink>
         ) : null}
 
-        <h1
-          id="home-title"
-          className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none"
-        >
-          Every project gets <span className="text-brand-text md:block">its own SQL database</span>
-        </h1>
-
-        <div className="mt-6 flex flex-col items-start gap-8 md:mt-8">
-          <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead">
-            With a REST API, sign-in, file storage, realtime, document stores and vector search on top. Use the hosted
-            service, or run the same code on your own servers.
-          </p>
-          <div className="flex w-full flex-col items-start gap-6">
+        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:gap-10">
+          <div className="flex flex-col gap-6 md:gap-8 lg:col-span-7">
+            <h1
+              id="home-title"
+              className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none"
+            >
+              Every project gets <span className="text-brand-text md:block">its own SQL database</span>
+            </h1>
+            <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead">
+              With a REST API, sign-in, file storage, realtime, document stores and vector search on top. Use the hosted
+              service, or run the same code on your own servers.
+            </p>
+          </div>
+          {/* Right column: the Free plan line beside the headline, the buttons beside the paragraph. */}
+          <div className="flex flex-col items-start gap-6 lg:col-span-5 lg:items-end lg:justify-between lg:pb-1 lg:pt-3">
             {freePlan ? (
               <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-y border-border py-3 text-body text-foreground sm:items-center">
                 <span className="font-semibold">Free plan</span>
@@ -209,7 +211,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             ) : (
               <p className="border-y border-border py-3 text-body font-medium text-foreground">The Free plan needs no card.</p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
               <Button href={signupUrl} variant="primary" size="lg">
                 Start a project
               </Button>
