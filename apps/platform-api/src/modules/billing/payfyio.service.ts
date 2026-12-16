@@ -73,7 +73,7 @@ export class PayfyioService {
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
       this.logger.warn(`Payfyio ${method} ${path.split('?')[0]} failed (${res.status}): ${detail.slice(0, 300)}`);
-      throw new Error(`Payfyio request failed (${res.status})`);
+      throw Object.assign(new Error(`Payfyio request failed (${res.status})`), { status: res.status, detail });
     }
     return res.json();
   }
@@ -99,12 +99,30 @@ export class PayfyioService {
     orderId: string;
     returnUrl?: string;
   }): Promise<{ sessionToken: string; expiresAt?: string }> {
-    const json: any = await this.call('/api/v1/checkout/session-token', 'POST', {
+    const body = {
       amount: PayfyioService.formatAmount(p.amountCents),
       currency: p.currency.toUpperCase(),
       orderId: p.orderId,
-      ...(p.returnUrl ? { returnUrl: p.returnUrl } : {}),
-    });
+    };
+    let json: any;
+    try {
+      json = await this.call('/api/v1/checkout/session-token', 'POST', {
+        ...body,
+        ...(p.returnUrl ? { returnUrl: p.returnUrl } : {}),
+      });
+    } catch (err: any) {
+      // The return address must be on an origin allowed in the Payfyio project's settings. When
+      // it is not, the customer must still be able to pay: the payment settles through the
+      // webhook and the billing page reads the invoice, so the return address is only a
+      // convenience. Retry without it, and say loudly that the setting needs fixing.
+      const rejectedReturnUrl =
+        p.returnUrl && err?.status === 400 && /returnUrl/i.test(String(err?.detail ?? ''));
+      if (!rejectedReturnUrl) throw err;
+      this.logger.error(
+        `Payfyio rejected the return URL ${p.returnUrl}; starting the payment without it. Add this origin to the allowed origins of the Payfyio project.`,
+      );
+      json = await this.call('/api/v1/checkout/session-token', 'POST', body);
+    }
     if (!json?.sessionToken) throw new Error('Payfyio returned no session token');
     return { sessionToken: json.sessionToken, expiresAt: json.expiresAt };
   }

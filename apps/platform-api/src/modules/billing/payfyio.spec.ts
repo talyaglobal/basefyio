@@ -57,6 +57,29 @@ describe('PayfyioService', () => {
     expect(JSON.parse(init.body)).toEqual({ amount: '25.00', currency: 'USD', orderId: 'inv1', returnUrl: 'https://app/r' });
   });
 
+  it('retries without the return URL when Payfyio rejects its origin, so the customer can still pay', async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        text: async () => '{"code":"VALIDATION_FAILED","message":"returnUrl must be an https URL on one of the project allowed origins"}',
+      })
+      .mockResolvedValueOnce({ ok: true, status: 201, json: async () => ({ sessionToken: 'st_2' }) });
+    const r = await new PayfyioService().createSessionToken({ amountCents: 100, currency: 'usd', orderId: 'inv2', returnUrl: 'https://app/r' });
+    expect(r.sessionToken).toBe('st_2');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).returnUrl).toBe('https://app/r');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ amount: '1.00', currency: 'USD', orderId: 'inv2' });
+  });
+
+  it('does not retry other Payfyio errors', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 500, text: async () => 'boom' });
+    await expect(
+      new PayfyioService().createSessionToken({ amountCents: 100, currency: 'usd', orderId: 'inv3', returnUrl: 'https://app/r' }),
+    ).rejects.toThrow('Payfyio request failed (500)');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('lists payments by order id', async () => {
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ payments: [{ id: 'p1', orderId: 'r:a:b', status: 'initiated' }], nextCursor: null }) });
     const list = await new PayfyioService().listPayments('r:a:b');
