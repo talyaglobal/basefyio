@@ -188,23 +188,14 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
           Every project gets <span className="text-brand-text md:block">its own SQL database</span>
         </h1>
 
-        <div className="mt-6 grid grid-cols-1 gap-8 md:mt-8 lg:grid-cols-12 lg:items-end lg:gap-10">
-          <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead lg:col-span-6">
+        <div className="mt-6 flex flex-col items-start gap-8 md:mt-8">
+          <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead">
             With a REST API, sign-in, file storage, realtime, document stores and vector search on top. Use the hosted
             service, or run the same code on your own servers.
           </p>
-          <div className="flex flex-col gap-4 lg:col-span-6 lg:items-end">
-            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-              <Button href={signupUrl} variant="primary" size="lg">
-                Start a project
-              </Button>
-              <Button href={docsUrl()} variant="secondary" size="lg">
-                Read the docs
-              </Button>
-              <CommandPill command="npm install basefyio-js" />
-            </div>
+          <div className="flex w-full flex-col items-start gap-6">
             {freePlan ? (
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-y border-border py-3 text-body text-foreground sm:items-center lg:justify-end">
+              <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-y border-border py-3 text-body text-foreground sm:items-center">
                 <span className="font-semibold">Free plan</span>
                 <ul className="flex flex-col gap-y-1 font-medium sm:flex-row sm:flex-wrap sm:items-center sm:[&>li+li]:ml-4 sm:[&>li+li]:border-l sm:[&>li+li]:border-border sm:[&>li+li]:pl-4">
                   <li>{formatPlanPrice(freePlan.priceMonthly)}</li>
@@ -215,8 +206,17 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
                 </ul>
               </div>
             ) : (
-              <p className="border-y border-border py-3 text-body font-medium text-foreground lg:text-right">The Free plan needs no card.</p>
+              <p className="border-y border-border py-3 text-body font-medium text-foreground">The Free plan needs no card.</p>
             )}
+            <div className="flex flex-wrap items-center gap-3">
+              <Button href={signupUrl} variant="primary" size="lg">
+                Start a project
+              </Button>
+              <Button href={docsUrl()} variant="secondary" size="lg">
+                Read the docs
+              </Button>
+              <CommandPill command="npm install basefyio-js" />
+            </div>
           </div>
         </div>
       </Container>
