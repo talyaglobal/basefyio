@@ -137,7 +137,12 @@ export function Hosting({ status, npm }: HostingProps) {
               <p className="text-body text-muted-foreground">Run the same code on your own servers.</p>
             </div>
             <div className="flex flex-1 flex-col gap-4 p-5 md:p-6">
-              <Window tone="terminal" title="Install on your server" toolbar={<CopyButton text={SELF_HOST} subject="install command" />}>
+              <Window
+                tone="terminal"
+                title="Install on your server"
+                toolbar={<CopyButton text={SELF_HOST} subject="install command" />}
+                flat
+              >
                 <CodeBlock code={SELF_HOST} lang="bash" bare frame={false} />
               </Window>
               <dl className="flex flex-col divide-y divide-border border-y border-border">
