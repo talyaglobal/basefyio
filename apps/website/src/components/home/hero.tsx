@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { Partners } from "./partners";
 import { padVersion } from "@/lib/version-format";
 import NextLink from "next/link";
 import { GITHUB_URL } from "@/components/site/nav";
@@ -221,7 +222,9 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
         </div>
       </Container>
 
-      <Container className="mt-10 md:mt-14">
+      <Partners />
+
+      <Container className="mt-8 md:mt-10">
         <Stage className="flex flex-col">
           <div className={heroShotsReady() ? "px-3 py-4 sm:px-6 md:px-10 md:pb-8 md:pt-8" : "h-[21rem] overflow-hidden px-3 pt-4 sm:px-6 md:h-[31rem] md:px-10 md:pt-8 lg:h-[33rem]"}>
             <Tabs

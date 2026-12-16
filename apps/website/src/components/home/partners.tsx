@@ -1,0 +1,56 @@
+import { Container } from "@/ui/container";
+import styles from "./partners.module.css";
+
+/** Sister products. Wordmarks are set in type until their own logo files are supplied. */
+const PARTNERS = [
+  { name: "buildfyio", host: "buildfyio.com" },
+  { name: "nfyio", host: "nfyio.com" },
+  { name: "payfyio", host: "payfyio.com" },
+  { name: "authfyio", host: "authfyio.com" },
+  { name: "envfyio", host: "envfyio.com" },
+  { name: "gitfyio", host: "gitfyio.com" },
+  { name: "codefyio", host: "codefyio.com" },
+  { name: "sharefyio", host: "sharefyio.com" },
+  { name: "excelfyio", host: "excelfyio.com" },
+  { name: "mcpfyio", host: "mcpfyio.com" },
+] as const;
+
+function Group({ hidden }: { hidden?: boolean }) {
+  return (
+    <ul className={styles.group} aria-hidden={hidden ? true : undefined}>
+      {PARTNERS.map((p) => (
+        <li key={p.host} className="shrink-0">
+          <a
+            href={`https://${p.host}`}
+            target="_blank"
+            rel="noopener"
+            tabIndex={hidden ? -1 : undefined}
+            className="flex flex-col items-start gap-0.5 px-8 py-1 text-muted-foreground transition-colors duration-fast ease-site hover:text-foreground md:px-10"
+          >
+            <span className="text-title-sm font-semibold">{p.name}</span>
+            <span className="text-body-sm">{p.host}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A quiet grey strip of the other products, between the hero text and the product window. */
+export function Partners() {
+  return (
+    <Container className="mt-10 md:mt-14">
+      <section aria-labelledby="partners-title" className="border-y border-border py-5">
+        <h2 id="partners-title" className="mb-3 text-body-sm font-medium text-muted-foreground">
+          Our partners
+        </h2>
+        <div className={styles.viewport}>
+          <div className={styles.track}>
+            <Group />
+            <Group hidden />
+          </div>
+        </div>
+      </section>
+    </Container>
+  );
+}
