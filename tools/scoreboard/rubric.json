@@ -652,10 +652,10 @@
    "category": "Realtime",
    "name": "changes are read from the database log, not only from API writes",
    "weight": 2.5,
-   "ours": 0.5,
+   "ours": 0,
    "rival": 1,
    "workstream": "Realtime from the database log",
-   "evidence": "pgoutput decoder (apps/platform-api/src/modules/realtime-data/wal/) live on production for the internal pilot project only since 16 Dec; not offered to customers yet (Stage 6)",
+   "evidence": "only writes that pass through the API broadcast; direct SQL is invisible",
    "rivalEvidence": "logical replication"
   },
   {
@@ -1429,11 +1429,6 @@
    "ours": 0.85,
    "kind": "tightened",
    "reason": "RLS policies on storage.objects exist only for projects a root admin switched to Supabase compatibility; every other project has three preset rules"
-  },
-  "changes are read from the database log, not only from API writes": {
-   "ours": 0.5,
-   "kind": "tightened",
-   "reason": "proven on production for the internal pilot only (e2e-nav-v2, 16 Dec: SQL-editor writes, RLS per subscriber, API writes once, rolling deploys with announced gaps; .claude/notes/wal-realtime-pilot-results.md). Not offered on any customer plan yet (needs the wal-worker Deployment, Stage 6), temporary slots only until max_slot_wal_keep_size is set, so a decoder restart drops SQL writes in a gap of a few seconds; full mark after the 3-day soak and Stage 6"
   }
  },
  "floor": 84.1
