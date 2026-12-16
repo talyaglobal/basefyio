@@ -98,8 +98,8 @@ export default function PrivacyPage() {
 
           <h2>8. International transfers</h2>
           <p>
-            The hosted service runs in one region, eu-central (Falkenstein, Germany).
-            Where data is transferred across borders, we apply appropriate safeguards
+            Project data is stored in the region the project runs in, and we do not move it to another
+            region on our own. Where data is transferred across borders, we apply appropriate safeguards
             consistent with applicable data-protection law.
           </p>
 

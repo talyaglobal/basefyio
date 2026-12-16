@@ -11,6 +11,9 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const FONT_SIZES = [
   'caption', 'body-sm', 'body', 'title-sm', 'title', 'title-lg', 'display', 'mono-xs', 'mono-sm', 'mono',
   'code', 'prose', 'prose-lg', 'lead', 'doc-h1', 'doc-h2', 'doc-h3', 'site-h1', 'site-h2',
+  // Material type roles (packages/ui tokens.json, md-*).
+  'md-headline-small', 'md-title-large', 'md-title-medium', 'md-title-small', 'md-body-large', 'md-body-medium',
+  'md-body-small', 'md-label-large', 'md-label-medium', 'md-label-small',
 ];
 const CONTROL_SIZES = ['control-xs', 'control-sm', 'control', 'control-lg'];
 

@@ -29,6 +29,12 @@ for (const [name, [size, lineHeight, fontWeight, letterSpacing]] of Object.entri
 const controls = {};
 for (const [name, px] of Object.entries(tokens.controlHeight)) controls[name] = rem(px);
 
+// Material roles: every md-* variable as `md-<role>` (bg-md-surface-container-low, text-md-on-surface, ...).
+const md = {};
+for (const name of Object.keys(tokens.variables)) {
+  if (name.startsWith('md-')) md[name.slice(3)] = c(name);
+}
+
 const chart = {};
 for (const name of Object.keys(tokens.variables)) {
   const m = /^chart-(\d+)$/.exec(name);
@@ -44,7 +50,8 @@ module.exports = {
     // "brand" is left out too: `shadow-brand` is the primary button's shadow, and a colour of the
     // same name would recolour every layer of it (the white inner highlight included).
     boxShadowColor: ({ theme }) => {
-      const { subtle, brand, ...colors } = theme('colors');
+      // "md" (the Material roles) too: `shadow-md` is a shadow size.
+      const { subtle, brand, md: _md, ...colors } = theme('colors');
       return colors;
     },
     extend: {
@@ -97,6 +104,7 @@ module.exports = {
           comment: c('syntax-comment'),
         },
         chart,
+        md,
         // The stage: the one saturated cobalt panel per page, its text, grid lines and pills.
         stage: {
           DEFAULT: c('stage'),
@@ -118,6 +126,10 @@ module.exports = {
         raised: 'var(--shadow-raised)',
         brand: 'var(--shadow-brand)',
         window: 'var(--shadow-window)',
+      },
+      transitionTimingFunction: {
+        'md-standard': 'var(--md-easing-standard)',
+        'md-decelerate': 'var(--md-easing-emphasized-decelerate)',
       },
       transitionDuration: {
         fast: `${tokens.duration.fast}ms`,

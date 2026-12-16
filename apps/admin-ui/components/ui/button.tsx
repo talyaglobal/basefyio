@@ -1,23 +1,40 @@
 // components/ui/button.tsx — one height scale shared with Input/Select (xs 24 · sm 28 · md 32 · lg 40).
-// Primary is the brand (cobalt) fill; hover and pressed use the brand-hover / brand-active tokens so the
-// text keeps its contrast in both themes.
+// Material 3 buttons on our tokens: filled (cobalt), tonal (secondary container), outlined (3:1
+// outline, cobalt label), text (cobalt label) and danger. No elevated variant and no resting shadow.
+// Hover, focus and pressed are the state layer (`md-state`, app/globals.css): an 8 / 10 / 10%
+// overlay of the label colour, plus a pointer ripple; the fill itself never changes per state.
+// The older variant names stay and map onto the M3 ones, so no call site changes.
 import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+const FILLED = 'md-state bg-md-primary text-md-on-primary';
+const TONAL = 'md-state border border-transparent bg-md-secondary-container text-md-on-secondary-container';
+const OUTLINED = 'md-state border border-md-outline bg-transparent text-brand-text';
+const TEXT = 'md-state text-brand-text';
+const DANGER = 'md-state bg-md-error text-md-on-error';
+
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-body-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-fast ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-body-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-fast ease-md-standard ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-soft-sm hover:bg-brand-hover active:bg-brand-active',
-        secondary: 'border border-transparent bg-muted text-foreground hover:bg-hover',
-        outline: 'border border-border-strong bg-background text-foreground shadow-soft-sm hover:bg-hover',
-        ghost: 'text-foreground hover:bg-hover',
-        destructive: 'bg-danger text-danger-foreground shadow-soft-sm hover:bg-danger/90',
-        'destructive-outline': 'border border-danger-border bg-background text-danger-text hover:bg-danger-subtle',
+        // Material 3 names.
+        filled: FILLED,
+        tonal: TONAL,
+        outlined: OUTLINED,
+        text: TEXT,
+        danger: DANGER,
+        // Existing names (every call site keeps working).
+        default: FILLED,
+        secondary: TONAL,
+        outline: OUTLINED,
+        /** Neutral text button in the ink colour (toolbars, icon buttons). */
+        ghost: 'md-state text-foreground',
+        destructive: DANGER,
+        'destructive-outline': 'md-state border border-danger-border bg-transparent text-danger-text',
         link: 'h-auto px-0 text-link underline-offset-4 hover:underline',
       },
       size: {

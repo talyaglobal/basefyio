@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
@@ -18,7 +18,7 @@ export interface DurableCommands {
 }
 
 @Injectable()
-export class RedisService implements OnModuleInit, OnModuleDestroy {
+export class RedisService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(RedisService.name);
   private client!: Redis;
   /**
@@ -44,7 +44,13 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  onModuleDestroy() {
+  /**
+   * Closed last, after every other module's onModuleDestroy: services that hand off on shutdown (the
+   * database-log decoder clearing its live key and lease, the cron leader releasing its lease) still need
+   * Redis then. With the close in onModuleDestroy Nest could run it first, so those writes were dropped and
+   * a rolling deploy held the realtime source and the lease on a dead pod until their TTLs ran out.
+   */
+  onApplicationShutdown() {
     this.client.disconnect();
     if (this.durableClient !== this.client) this.durableClient.disconnect();
   }

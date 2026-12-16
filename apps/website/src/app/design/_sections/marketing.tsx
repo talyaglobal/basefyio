@@ -322,7 +322,7 @@ export function AccordionSection() {
           <SectionHeading
             id={`${theme}-sh-split`}
             layout="split"
-            title="Hosted in Germany, or on your own servers"
+            title="Hosted by us, or on your own servers"
             lead="Split layout: the heading on the left, the lead on the right, on one bottom line from lg."
             actions={
               <Button variant="secondary" href="#accordion" iconEnd={ArrowRight}>

@@ -1,11 +1,27 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-/** Card: soft rounded corners, a light border and a soft shadow, p-5. `interactive` = whole card is a link target (hover border, no lift). */
-export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean; elevated?: boolean }>(
-  ({ className, interactive, elevated, ...p }, ref) => (
-    <div ref={ref} className={cn('rounded-md border bg-card text-card-foreground shadow-soft', elevated && 'border-border-strong',
-      interactive && 'transition-colors duration-fast hover:border-border-strong hover:bg-subtle focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ring-offset-background', className)} {...p} />
+/**
+ * Card, Material 3 style on our tokens (radius stays the 10px card token, rounded-md):
+ *  - outlined (default): hairline border on the card ground, no resting shadow;
+ *  - filled: the highest surface container, no border line;
+ *  - tonal: the low surface container (a quiet group inside a page).
+ * `interactive` = the whole card is a link target: state layer on hover and press (no lift), a
+ * focus ring when a control inside has keyboard focus. `elevated` keeps a stronger border.
+ */
+export type CardVariant = 'outlined' | 'filled' | 'tonal';
+
+const CARD_VARIANT: Record<CardVariant, string> = {
+  // !shadow-none: packages/ui base.css lifts every `.border.bg-card` with the soft shadow; M3 cards rest flat.
+  outlined: 'border bg-card text-card-foreground !shadow-none',
+  filled: 'border border-transparent bg-md-surface-container-highest text-md-on-surface',
+  tonal: 'border border-transparent bg-md-surface-container-low text-md-on-surface',
+};
+
+export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean; elevated?: boolean; variant?: CardVariant }>(
+  ({ className, interactive, elevated, variant = 'outlined', ...p }, ref) => (
+    <div ref={ref} className={cn('rounded-md', CARD_VARIANT[variant], elevated && 'border-border-strong',
+      interactive && 'md-state transition-colors duration-fast hover:border-border-strong focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ring-offset-background', className)} {...p} />
   ));
 Card.displayName = 'Card';
 

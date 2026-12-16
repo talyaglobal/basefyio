@@ -32,6 +32,9 @@ export async function withAdmin<T>(target: AdminTarget, database: string, fn: (c
     ssl: target.ssl as any,
     connectionTimeoutMillis: 10_000,
     statement_timeout: 15_000,
+    // Superuser inside a customer database: a database-level search_path set by the customer must not
+    // redirect a catalogue name, function or operator to one of theirs (security tick 2026-12-16).
+    options: '-c search_path=pg_catalog',
   } as any);
   c.on('error', () => undefined);
   await c.connect();

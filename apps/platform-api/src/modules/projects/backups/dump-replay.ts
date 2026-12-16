@@ -88,8 +88,15 @@ export class DumpStatementSplitter {
   private buf: string[] = [];
   private hasContent = false;
   private afterCopy: string | null = null;
+  /** The last two words of the statement, kept past the 64-word cap (a wide `COPY ... FROM stdin`). */
+  private tailWords: [string, string] = ['', ''];
   /** Backslashes outside quotes inside a statement: psql would run them as commands. */
   strayBackslashes = 0;
+  /**
+   * `COPY` statements that do not read from stdin (`COPY ... TO/FROM 'file'`, `PROGRAM`, `TO stdout`).
+   * pg_dump never writes one; the backup drill refuses a dump that has any.
+   */
+  serverCopies = 0;
 
   /** True while the lines pushed are COPY data. */
   get inCopyData(): boolean {
@@ -130,6 +137,7 @@ export class DumpStatementSplitter {
   private reset() {
     this.buf = [];
     this.words = [];
+    this.tailWords = ['', ''];
     this.hasContent = false;
     this.parenDepth = 0;
     this.beginDepth = 0;
@@ -145,6 +153,11 @@ export class DumpStatementSplitter {
           return true;
         }
       }
+      if (this.tailWords[0] === 'from' && this.tailWords[1] === 'stdin') {
+        out.push({ kind: 'copy', text });
+        return true;
+      }
+      this.serverCopies++;
     }
     const setsEncoding =
       (w[0] === 'set' && (w[1] === 'client_encoding' || w[1] === 'names' ||
@@ -270,6 +283,7 @@ export class DumpStatementSplitter {
           if (this.beginDepth > 0) this.beginDepth--;
         }
         if (this.words.length < 64) this.words.push(word);
+        this.tailWords = [this.tailWords[1], word];
         i = j;
         continue;
       }

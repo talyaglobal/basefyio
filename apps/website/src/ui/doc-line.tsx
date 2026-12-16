@@ -12,7 +12,7 @@ export interface DocLineProps {
   dateLabel?: "Updated" | "Released";
   /** e.g. { label: "AGPL-3.0", href: "https://github.com/…/LICENSE" }. */
   licence?: { label: string; href?: string };
-  /** e.g. "eu-central (Falkenstein, Germany)". */
+  /** e.g. "Default". */
   region?: string;
   /** Docs: which installation the page applies to. */
   appliesTo?: "Hosted" | "Self-hosted" | "Hosted and self-hosted";

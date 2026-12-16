@@ -227,7 +227,7 @@ function FormRow({
   );
 }
 
-const REGION_OPTIONS = [{ id: 'eu-central', label: 'EU (Germany)' }] as const;
+const REGION_OPTIONS = [{ id: 'eu-central', label: 'Default' }] as const;
 const COMING_SOON_REGIONS = ['US East', 'US West', 'Asia Pacific'] as const;
 
 export function CreateProjectDialog({
@@ -1520,7 +1520,6 @@ export function CreateProjectDialog({
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">Data stays in the EU.</p>
               </FormRow>
 
               {(databaseType ?? 'RELATIONAL') === 'RELATIONAL' && (

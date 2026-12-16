@@ -5,6 +5,7 @@ import { Database } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import type { RealtimeDatabaseStatus } from '@/lib/realtime-types';
+import { Button } from '@/components/ui/button';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 /**
@@ -98,14 +99,15 @@ export function RealtimeSourceCard({ projectId }: { projectId: string }) {
           Current source: <strong>{db.source === 'database_log' ? 'database log' : 'API'}</strong>
           {db.stream ? ` (stream ${db.stream.state})` : ''}
         </span>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           disabled={busy}
           onClick={() => switchTo(onLog ? 'api' : 'database_log')}
-          className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-accent disabled:opacity-50"
         >
           {onLog ? 'Use the API' : 'Use the database log'}
-        </button>
+        </Button>
       </div>
       {db.lastGap && (
         <p className="text-xs text-muted-foreground">

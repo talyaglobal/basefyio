@@ -26,7 +26,15 @@ const step = (name, theme) => {
   if (!entry) throw new Error(`unknown palette step "${name}"`);
   return entry[theme].toUpperCase();
 };
+// A composite "ground+layer@alpha" is the ground with a state layer of `layer` at `alpha` on top
+// (M3 state layers: currentColor over the container), blended in 8-bit sRGB like a browser does.
 function color(name, theme) {
+  const layered = /^([\w-]+)\+([\w-]+)@([\d.]+)$/.exec(name);
+  if (layered) {
+    const [, ground, layer, alpha] = layered;
+    const g = parseHex(color(ground, theme)), l = parseHex(color(layer, theme)), a = Number(alpha);
+    return toHex(g.map((v, i) => Math.round(v + (l[i] - v) * a)));
+  }
   const ref = tokens.variables[name];
   if (ref === undefined) throw new Error(`unknown variable "--${name}"`);
   if (typeof ref === 'string') return step(ref, theme);
@@ -107,6 +115,40 @@ pairs.push(['ring', 'background', 3, 'focus ring']);
 pairs.push(['brand', 'background', 3, 'brand fill edge (button on ground)']);
 for (const c of CHARTS) for (const bg of ['background', 'subtle']) pairs.push([c, bg, 1.4, 'chart series (pastel fill; values and legend carry the meaning)']);
 
+// Material roles (md-*). Every on-* role on its own role and on the surfaces it is drawn on (4.5),
+// on-surface and on-surface-variant on every surface container, the outline of outlined buttons and
+// chips against every surface (3.0, non-text), the snackbar's inverse pair, and the state layers:
+// the role's content over its ground with the hover and focus/pressed layers (8, 10%)
+// still reads at 4.5. Disabled content (38%) is exempt by WCAG and not listed. md-outline-variant
+// is decorative, like --border.
+const MD_SURFACES = ['md-surface', 'md-surface-container-lowest', 'md-surface-container-low', 'md-surface-container', 'md-surface-container-high', 'md-surface-container-highest'];
+const MD_STATES = [0.08, 0.1]; // hover; focus and pressed. Dragged (16%) is drawn on drag handles only, never under text.
+const MD_ON = [
+  ['md-on-primary', 'md-primary'],
+  ['md-on-primary-container', 'md-primary-container'],
+  ['md-on-secondary-container', 'md-secondary-container'],
+  ['md-on-error', 'md-error'],
+  ['md-on-error-container', 'md-error-container'],
+  ['md-inverse-on-surface', 'md-inverse-surface'],
+  ['md-inverse-primary', 'md-inverse-surface'],
+];
+for (const [fg, bg] of MD_ON) {
+  pairs.push([fg, bg, 4.5, 'md on-role on its role']);
+  for (const a of MD_STATES) pairs.push([fg, `${bg}+${fg}@${a}`, 4.5, `md on-role over its ${a * 100}% state layer`]);
+}
+for (const bg of MD_SURFACES) {
+  for (const fg of ['md-on-surface', 'md-on-surface-variant', 'brand-text', 'md-error']) {
+    pairs.push([fg, bg, 4.5, 'md text on surface']);
+    for (const a of MD_STATES) pairs.push([fg, `${bg}+${fg}@${a}`, 4.5, `md text over its ${a * 100}% state layer`]);
+  }
+  pairs.push(['md-outline', bg, 3, 'md outline (outlined button, chip) on surface']);
+  pairs.push(['md-primary', bg, 3, 'md filled button edge on surface']);
+  pairs.push(['md-on-surface', `${bg}+brand-text@0.1`, 4.5, 'md text on a selected (primary-tinted) row']);
+}
+for (const bg of ['md-primary-container', 'md-secondary-container']) {
+  for (const fg of ['md-on-surface', 'md-on-surface-variant']) pairs.push([fg, bg, 4.5, 'md text on a container (selected chip, tonal button)']);
+}
+
 // ---------- run ----------
 
 let failures = 0;
@@ -116,7 +158,7 @@ for (const theme of ['light', 'dark']) {
     const r = ratio(a, b);
     const ok = r >= min;
     if (!ok) failures++;
-    return { ok, text: `${ok ? 'ok  ' : 'FAIL'}  ${`--${fg}`.padEnd(22)} ${a}  on  ${`--${bg}`.padEnd(16)} ${b}  ${r.toFixed(2).padStart(5)}:1  (min ${min}:1, ${why})` };
+    return { ok, text: `${ok ? 'ok  ' : 'FAIL'}  ${`--${fg}`.padEnd(28)} ${a}  on  ${`--${bg}`.padEnd(44)} ${b}  ${r.toFixed(2).padStart(5)}:1  (min ${min}:1, ${why})` };
   });
   console.log(`\n${theme} theme (${pairs.length} pairs)`);
   for (const row of rows) console.log(`  ${row.text}`);

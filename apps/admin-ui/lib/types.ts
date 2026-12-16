@@ -219,7 +219,7 @@ export interface Project {
   maxRowsPerTable?: number;
   /** Pooler connection cap override; null = plan / platform default. */
   maxDbConnections?: number | null;
-  /** Where the data lives; `eu-central` (Germany) is the only region today. */
+  /** Where the data lives; `eu-central` is the only region today. */
   region?: string;
   /** `shared` or a dedicated size (`micro` … `xl`). */
   computeTier?: string;

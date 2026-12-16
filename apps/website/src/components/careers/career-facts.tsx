@@ -1,9 +1,7 @@
 import type { ChangelogReading } from "@/lib/platform-data";
 import { latestRelease } from "@/lib/platform-data";
-import type { PublicStatus } from "@/lib/status-types";
 import { Fact, type FactProps } from "@/ui/fact";
-import { GITHUB_URL, REGION_LINE } from "@/components/site/nav";
-import { statusUrl } from "@/lib/public-hosts";
+import { GITHUB_URL } from "@/components/site/nav";
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -22,11 +20,9 @@ export function releasesInLast30Days(reading: ChangelogReading, now = Date.now()
 export function CareerFacts({
   changelog,
   changelogUrl,
-  status,
 }: {
   changelog: ChangelogReading | null;
   changelogUrl: string;
-  status: PublicStatus | null;
 }) {
   const facts: Array<Pick<FactProps, "value" | "unit" | "label" | "source" | "date">> = [];
   const readDate = changelog?.readAt;
@@ -55,16 +51,6 @@ export function CareerFacts({
     label: "for the server; the client libraries are MIT",
     source: { label: "LICENSE on GitHub", href: `${GITHUB_URL}/blob/main/LICENSE` },
   });
-  if (status) {
-    const [region, place] = REGION_LINE.replace(")", "").split(" (");
-    facts.push({
-      value: region,
-      label: place ? `hosted in ${place}` : "hosting region",
-      source: { label: "Status page", href: statusUrl() },
-      date: new Date().toISOString(),
-    });
-  }
-
   return (
     <ul className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
       {facts.map((fact, i) => (

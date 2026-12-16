@@ -629,6 +629,8 @@ these is passed by either compose file today; use an override.
 | `BACKUP_VERIFY_PROJECT_IDS` | unset | no / no | Comma-separated project ids to drill instead of the rotation. |
 | `BACKUP_VERIFY_MAX_ARCHIVE_MB` | `1024` | no / no | Larger archives are skipped. |
 | `BACKUP_VERIFY_TIMEOUT_MS` | `1800000` | no / no | Time allowed per drill. |
+| `BACKUP_VERIFY_REPLAY_USER` | unset | no / no | Restricted login role the drill replays the dump as (no superuser, CREATEROLE, REPLICATION or BYPASSRLS). Unset or not restricted: the drill is skipped. |
+| `BACKUP_VERIFY_REPLAY_PASSWORD` | unset | no / no | Password of `BACKUP_VERIFY_REPLAY_USER`. |
 | `BRANCH_LIMIT_PER_PROJECT` | `3` | no / no | Live preview branches per project. |
 | `BRANCH_MAX_DB_MB` | `2048` | no / no | Largest parent database a full-data branch may copy; larger ones need a schema-only branch. |
 

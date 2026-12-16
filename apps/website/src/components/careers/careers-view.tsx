@@ -128,7 +128,7 @@ export function CareersView({
 
       <Section rule={false} spacing="compact" aria-label="basefyio in numbers">
         <Container>
-          <CareerFacts changelog={changelog} changelogUrl={nav.changelog} status={status} />
+          <CareerFacts changelog={changelog} changelogUrl={nav.changelog} />
         </Container>
       </Section>
 

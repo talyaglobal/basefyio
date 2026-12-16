@@ -60,7 +60,7 @@ export function SignatureSection({ version }: { version: string }) {
               version={{ value: version, href: "https://github.com/talyaglobal/basefyio/releases" }}
               updated={SAMPLE_WRITTEN}
               licence={{ label: "AGPL-3.0", href: "https://github.com/talyaglobal/basefyio/blob/main/LICENSE" }}
-              region="eu-central (Falkenstein, Germany)"
+              region="Default"
             />
             <DocLine appliesTo="Hosted and self-hosted" since={version} updated={SAMPLE_WRITTEN} markdownHref="#signature" />
           </Group>

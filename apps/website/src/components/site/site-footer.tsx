@@ -7,7 +7,7 @@ import { GithubMark } from "@/ui/glyph";
 import { Logo } from "@/ui/logo";
 import { StatusPill } from "@/ui/status-pill";
 import { HiringBadge } from "./menu-parts";
-import { GITHUB_URL, REGION_LINE, siteNav } from "./nav";
+import { GITHUB_URL, siteNav } from "./nav";
 import { NavLink } from "./nav-link";
 import { getShellStatus } from "./shell-data";
 import { ThemeSelect } from "./theme-select";
@@ -112,8 +112,6 @@ export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterPro
               <NavLink href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} className={metaLink}>
                 Server AGPL-3.0, clients MIT
               </NavLink>
-              <span aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">{REGION_LINE}</span>
               <span aria-hidden="true">·</span>
               <a href={`${apexRoot}/llms.txt`} className={metaLink}>
                 llms.txt

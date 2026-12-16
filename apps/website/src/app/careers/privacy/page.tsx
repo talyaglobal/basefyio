@@ -115,8 +115,8 @@ export default async function CareersPrivacyPage() {
 
           <h2 id="where">Where it is stored</h2>
           <p>
-            Applications and CV files are stored on servers in Germany, in a private storage area that is not open to the
-            public. If you apply from outside the European Economic Area, your data is sent to Germany to be processed. If
+            Applications and CV files are stored in a private storage area that is not open to the public, in the region
+            where we host the application. If you apply from outside that region, your data is sent there to be processed. If
             you apply from Türkiye, see the Turkish notice below for how that transfer is covered.
           </p>
 
@@ -220,8 +220,8 @@ export default async function CareersPrivacyPage() {
               Cloudflare. Kanunen zorunlu olmadıkça verileriniz üçüncü kişilerle paylaşılmaz.
             </p>
             <p>
-              Başvurular ve özgeçmiş dosyaları Almanya&apos;daki sunucularda, herkese açık olmayan özel bir depolama
-              alanında saklanır. Türkiye&apos;den başvurduğunuzda verileriniz yurt dışına, Almanya&apos;ya aktarılmış olur; bu
+              Başvurular ve özgeçmiş dosyaları, uygulamayı barındırdığımız bölgede, herkese açık olmayan özel bir depolama
+              alanında saklanır. Türkiye&apos;den başvurduğunuzda verileriniz yurt dışına, bu bölgeye aktarılmış olur; bu
               aktarım KVKK m. 9 kapsamındaki şartlara uygun olarak yapılır.
             </p>
 

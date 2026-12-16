@@ -39,7 +39,7 @@ export default async function AboutPage() {
     ["Name", "basefyio (website: basefyio.com)"],
     ["Made by", "Talya Smart"],
     ["Licenses", "Server and dashboard AGPL-3.0-or-later, SDK and CLI MIT"],
-    ["Hosting", "eu-central (Falkenstein, Germany), or your own servers"],
+    ["Hosting", "Hosted by basefyio, or your own servers"],
     [
       "Free plan",
       `${PLAN.free.price}, ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (limits apply per team)`,

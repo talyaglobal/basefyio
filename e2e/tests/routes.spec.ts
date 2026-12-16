@@ -50,8 +50,11 @@ const NOT_LIVE_YET = new Set<string>(['/unsubscribe', '/dashboard/account/mcp', 
 
 const PUBLIC_ONLY = new Set(['/', '/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth/handoff', '/cli-authorize']);
 
+// The component preview answers 404 unless a build sets NEXT_PUBLIC_MD_PREVIEW=1, so production has nothing to open there.
+const PREVIEW_ONLY = new Set(['/%5Fmd', '/_md']);
+
 for (const route of inventory.dashboard) {
-  if (PUBLIC_ONLY.has(route)) continue;
+  if (PUBLIC_ONLY.has(route) || PREVIEW_ONLY.has(route)) continue;
   test(`opens ${route}`, async ({ page, baseURL }) => {
     const target = fill(route);
     test.skip(target === null, `no fixture for ${route}`);

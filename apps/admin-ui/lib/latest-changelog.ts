@@ -19,8 +19,14 @@ export function fetchLatestChangelog(): Promise<any | null> {
  * one. The changelog route is only a fallback (dev builds have no baked-in number); its answer
  * can lag behind a deploy in shared caches.
  */
+/** "5.7.31" or "v5.7.31" → "v05.07.31": every part two digits, as the release rule says. Anything else is shown as given. */
+export function paddedVersion(raw: string): string {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(raw.trim());
+  return m ? `v${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')}` : raw;
+}
+
 export function appVersionLabel(latest: { version?: string } | null | undefined): string {
   const baked = process.env.NEXT_PUBLIC_RELEASE_VERSION;
-  if (baked) return `v${baked}`;
-  return latest?.version ?? '';
+  if (baked) return paddedVersion(baked);
+  return latest?.version ? paddedVersion(latest.version) : '';
 }

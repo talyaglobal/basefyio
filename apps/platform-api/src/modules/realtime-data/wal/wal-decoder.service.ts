@@ -306,10 +306,10 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
     const temporary = await this.useTemporarySlots();
     const target: ReplicationTarget = { ...this.adminTarget(), database: dbName };
     const parsers = parsersForProject(modules);
-    const fillPool = new Pool({ ...target, max: 1, idleTimeoutMillis: 30_000, statement_timeout: 2_000 } as any);
-    fillPool.on('error', () => undefined);
+    let fillPool: Pool | undefined;
     let stream: WalStream;
     try {
+      fillPool = await this.fillPoolFor(projectId, dbName);
       const publications = await this.publicationsFor(projectId, dbName);
       stream = new WalStream({
         projectId,
@@ -327,10 +327,38 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
       await this.source.markLive(projectId, this.holder);
     } catch (err: any) {
       this.running.delete(projectId);
-      await fillPool.end().catch(() => undefined);
+      await fillPool?.end().catch(() => undefined);
       const delay = this.backoff(projectId);
       this.logger.warn(`could not start the database stream of ${projectId}: ${err?.message ?? err}; next try in ${Math.round(delay / 1000)} s`);
     }
+  }
+
+  /**
+   * The pool that reads back unchanged large values. It logs in as the project's own database role, never
+   * as the platform superuser: the read compares the customer's key columns, and a customer can define the
+   * types, operators, casts and domain checks that comparison runs (security tick 2026-12-16, HIGH-1).
+   * search_path is pinned to pg_catalog so a database-level search_path cannot redirect anything either.
+   */
+  private async fillPoolFor(projectId: string, dbName: string): Promise<Pool> {
+    const p = await this.prisma.project.findFirst({
+      where: { id: projectId, status: 'ACTIVE' },
+      select: { dbHost: true, dbPort: true, dbUser: true, dbPassword: true },
+    });
+    if (!p?.dbUser) throw new Error('project database login not found');
+    const pool = new Pool({
+      host: p.dbHost,
+      port: p.dbPort,
+      user: p.dbUser,
+      password: p.dbPassword,
+      database: dbName,
+      ssl: this.adminTarget().ssl as any,
+      max: 1,
+      idleTimeoutMillis: 30_000,
+      statement_timeout: 2_000,
+      options: PIN_SEARCH_PATH,
+    } as any);
+    pool.on('error', () => undefined);
+    return pool;
   }
 
   private backoff(projectId: string): number {
@@ -377,20 +405,57 @@ export type RealtimeSinkFill = (
   columns: string[],
 ) => Promise<Record<string, unknown> | null>;
 
+/** Connection option for every session we open inside a customer database. */
+export const PIN_SEARCH_PATH = '-c search_path=pg_catalog';
+
 const quoteIdent = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
-/** Read back columns the log did not carry (unchanged large values), by key, as the superuser. */
-function makeFill(pool: Pool, parsers: TypeParsers): RealtimeSinkFill {
+/**
+ * Read back columns the log did not carry (unchanged large values), by key, as the project's own role
+ * (see fillPoolFor). Defence in depth on top of that: the comparison names pg_catalog's equality operator
+ * and casts each value to the column's exact type, so no operator from a customer schema is chosen.
+ * A key type with no pg_catalog equality fails the read and the event keeps `partial` (fails closed).
+ */
+export function makeFill(pool: Pool, parsers: TypeParsers): RealtimeSinkFill {
+  const columnTypes = new Map<string, Map<string, string>>();
+  const typesOf = async (schema: string, entity: string): Promise<Map<string, string>> => {
+    const k = `${schema}.${entity}`;
+    const hit = columnTypes.get(k);
+    if (hit) return hit;
+    const r = await pool.query(
+      `SELECT a.attname::text AS name, pg_catalog.format_type(a.atttypid, a.atttypmod) AS type
+         FROM pg_catalog.pg_attribute a
+        WHERE a.attrelid = pg_catalog.to_regclass($1::text) AND a.attnum > 0 AND NOT a.attisdropped`,
+      [`${quoteIdent(schema)}.${quoteIdent(entity)}`],
+    );
+    const m = new Map<string, string>(r.rows.map((x: { name: string; type: string }) => [x.name, x.type]));
+    if (columnTypes.size > 500) columnTypes.clear();
+    columnTypes.set(k, m);
+    return m;
+  };
   return async (_projectId, kind, entity, key, columns) => {
     const schema = kind === 'collection' ? 'nosql' : 'public';
     const keys = Object.keys(key);
     if (!keys.length || !columns.length) return null;
-    const where = keys.map((k, i) => `${quoteIdent(k)} = $${i + 1}`).join(' AND ');
+    const types = await typesOf(schema, entity);
+    if (keys.some((k) => !types.has(k)) || columns.some((c) => !types.has(c))) return null;
+    const where = keys
+      .map((k, i) => `${quoteIdent(k)} OPERATOR(pg_catalog.=) CAST($${i + 1}::text AS ${types.get(k)})`)
+      .join(' AND ');
     const r = await pool.query({
       text: `SELECT ${columns.map(quoteIdent).join(', ')} FROM ${quoteIdent(schema)}.${quoteIdent(entity)} WHERE ${where} LIMIT 1`,
-      values: keys.map((k) => key[k]),
+      values: keys.map((k) => keyText(key[k])),
       types: parsers as any,
     });
     return (r.rows[0] as Record<string, unknown>) ?? null;
   };
+}
+
+/** A key value as the text form Postgres reads back with the column's input function. */
+function keyText(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  if (v instanceof Date) return v.toISOString();
+  if (Buffer.isBuffer(v)) return `\\x${v.toString('hex')}`;
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
 }

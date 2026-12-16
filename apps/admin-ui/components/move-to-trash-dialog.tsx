@@ -37,6 +37,12 @@ export const TRASH_RETENTION_HOURS = 24;
  * the Projects list menu and project Settings: the same retention, a reason,
  * the project name typed to confirm, and a red button.
  */
+/** Projects this tab is moving to trash. The project's own "deleted" realtime event reaches this tab too, and it must not announce it a second time. */
+const trashedHere = new Set<string>();
+export function movedToTrashHere(projectId: string): boolean {
+  return trashedHere.has(projectId);
+}
+
 export function MoveToTrashDialog({
   project,
   open,
@@ -86,6 +92,7 @@ export function MoveToTrashDialog({
   const submit = async () => {
     if (!matches || busy) return;
     setBusy(true);
+    trashedHere.add(project.id);
     try {
       const picked = DELETE_REASONS.find((r) => r.code === reason);
       await api.projects.delete(project.id, {
@@ -97,6 +104,7 @@ export function MoveToTrashDialog({
       onOpenChange(false);
       onMoved(project.id);
     } catch (err: any) {
+      trashedHere.delete(project.id);
       toast.error(err?.message || 'Failed to move the project to trash');
     } finally {
       setBusy(false);

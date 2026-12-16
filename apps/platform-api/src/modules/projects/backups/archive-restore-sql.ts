@@ -295,7 +295,8 @@ export function buildExportDumpArgs(login: { host: string; port: number; user: s
  * Stream `dumpPath` through the ACL rewriter into `outPath`, with `before` written
  * first and `after` last, for psql (the backup drill only). psql meta-command lines
  * between statements are dropped, COPY data is passed on unchanged, and a dump with
- * a backslash anywhere else outside quotes is refused: pg_dump never writes one.
+ * a backslash anywhere else outside quotes, or with a COPY that does not read from
+ * stdin (a server-side file or program), is refused: pg_dump never writes either.
  * Returns what the rewriter did and the relations created.
  */
 export async function writeRestoreScript(
@@ -323,6 +324,9 @@ export async function writeRestoreScript(
       }
       if (splitter.strayBackslashes > 0) {
         throw new Error('the dump has a psql command inside a statement and was not replayed');
+      }
+      if (splitter.serverCopies > 0) {
+        throw new Error('the dump has a COPY that does not read from stdin and was not replayed');
       }
       if (!data) for (const r of relationsInDump(line)) relations.add(r);
       await write(`${line}\n`);

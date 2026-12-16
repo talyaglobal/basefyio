@@ -45,8 +45,7 @@ files. The project Overview shows both numbers.
 
 ## What a project gets
 
-- **Region and location.** EU (Germany), Falkenstein. It is the only region today; data stays
-  in the EU.
+- **Region.** The hosted service runs in a single default region today.
 - **Compute.** Every project runs on the platform's shared PostgreSQL server, together with
   other projects. It gets a share of the server's CPU and memory; no CPU or RAM is reserved
   for it, so there is no per-project RAM figure to quote. Dedicated sizes (Micro to XL, with a

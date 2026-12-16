@@ -478,7 +478,16 @@ export default function DashboardPage() {
         <div className="lg:col-span-2 rounded-md border bg-card p-5">
           <SectionHeader className="mb-4" icon={TrendingUp} tone="brand" title="Project Creation" description="Last 6 months" />
           <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={monthlyData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+            <BarChart
+              data={monthlyData}
+              margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
+              className="cursor-pointer"
+              // The whole column answers, not only the bar: a short bar has little to aim at.
+              onClick={(state: any) => {
+                const bar = monthlyData[Number(state?.activeIndex)];
+                if (bar) toggleMonth(bar.key);
+              }}
+            >
               <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
               <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} className="text-muted-foreground" />
               <YAxis tick={{ fontSize: 12 }} allowDecimals={false} tickLine={false} axisLine={false} className="text-muted-foreground" />
@@ -494,8 +503,6 @@ export default function DashboardPage() {
                 fill={BRAND_BAR}
                 radius={[4, 4, 0, 0]}
                 maxBarSize={40}
-                className="cursor-pointer"
-                onClick={(d: any) => d?.payload?.key && toggleMonth(d.payload.key)}
               >
                 {monthlyData.map((m) => (
                   <Cell key={m.key} fill={BRAND_BAR} fillOpacity={selectedMonth && selectedMonth !== m.key ? 0.35 : 1} />
@@ -559,7 +566,15 @@ export default function DashboardPage() {
             </div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={statusData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+              <BarChart
+                data={statusData}
+                margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
+                className="cursor-pointer"
+                onClick={(state: any) => {
+                  const bar = statusData[Number(state?.activeIndex)];
+                  if (bar) router.push(`/dashboard/projects?${bar.query}`);
+                }}
+              >
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
@@ -574,11 +589,6 @@ export default function DashboardPage() {
                   maxBarSize={56}
                   name="Projects"
                   radius={[4, 4, 0, 0]}
-                  className="cursor-pointer"
-                  onClick={(d: any) => {
-                    const q = d?.payload?.query;
-                    if (q) router.push(`/dashboard/projects?${q}`);
-                  }}
                 >
                   {statusData.map((entry, i) => (
                     <Cell key={i} fill={entry.color} />

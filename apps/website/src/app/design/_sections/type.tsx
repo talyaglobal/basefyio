@@ -27,6 +27,16 @@ const SIZE_CLASS: Record<FontSizeName, string> = {
   "site-h1": "text-site-h1",
   "display-sm": "text-display-sm",
   display: "text-display",
+  "md-headline-small": "text-md-headline-small",
+  "md-title-large": "text-md-title-large",
+  "md-title-medium": "text-md-title-medium",
+  "md-title-small": "text-md-title-small",
+  "md-body-large": "text-md-body-large",
+  "md-body-medium": "text-md-body-medium",
+  "md-body-small": "text-md-body-small",
+  "md-label-large": "text-md-label-large",
+  "md-label-medium": "text-md-label-medium",
+  "md-label-small": "text-md-label-small",
 };
 
 interface Sample {
@@ -43,7 +53,7 @@ const SCALES: Array<{ surface: string; samples: Sample[] }> = [
       { name: "display", use: "Home hero headline (lg and up)", text: "Every project gets its own SQL database" },
       { name: "site-h1", use: "Page title; hero headline from md", text: "A reference manual, set in one typeface" },
       { name: "display-sm", use: "Hero headline below md", text: "One project, every part of a backend" },
-      { name: "site-h2-lg", use: "Section title from md", text: "Hosted in Germany, or on your own servers" },
+      { name: "site-h2-lg", use: "Section title from md", text: "Hosted by us, or on your own servers" },
       { name: "site-h2", use: "Section title below md", text: "Every table says where its numbers come from" },
       { name: "lead", use: "Opening paragraph", text: "The page leads with one plain sentence that says what the thing is." },
       { name: "prose-lg", use: "Body", text: "Sentences carry the argument; tables carry the figures; code shows the call and what came back." },
