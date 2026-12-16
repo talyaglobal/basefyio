@@ -72,6 +72,27 @@ function readEnvFile(file: string): Record<string, string> {
   }
 }
 
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+
+/** Host header of a request to the local server (blocks DNS rebinding). */
+export function isLocalHost(host: string | undefined): boolean {
+  return typeof host === 'string' && LOCAL_HOST.test(host);
+}
+
+/** True when the request does not come from another web page (no Origin, or a local one, and not cross-site). */
+export function isLocalRequest(origin: string | undefined, fetchSite: string | string[] | undefined): boolean {
+  if (fetchSite === 'cross-site' || fetchSite === 'same-site') {
+    // same-site from another local port is still local; the Origin check below decides.
+    if (fetchSite === 'cross-site') return false;
+  }
+  if (!origin) return true;
+  try {
+    return LOCAL_HOST.test(new URL(origin).host);
+  } catch {
+    return false;
+  }
+}
+
 export async function functionsServe(nameArg: string | undefined, options: ServeOptions) {
   if (process.platform === 'win32') {
     error('functions serve runs on macOS and Linux (on Windows, use WSL).');
@@ -252,13 +273,18 @@ export async function functionsServe(nameArg: string | undefined, options: Serve
   const byName = new Map(served.map((f) => [f.name, f]));
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
+    // A web page the developer has open must not reach local functions (they hold real keys): only local hosts, and
+    // never a cross-site request (browsers send Origin / Sec-Fetch-Site; curl and the SDK do not).
+    if (!isLocalHost(req.headers.host) || !isLocalRequest(req.headers.origin, req.headers['sec-fetch-site'])) {
+      return relay(res, 403, 'forbidden_origin', 'Local functions only answer requests from this machine, not from other web pages.');
+    }
     const route = routeLocal(url.pathname);
     if (!route) return relay(res, 404, 'not_found', 'Call /functions/v1/<name>.');
     const fn = byName.get(route.name);
     if (!fn) return relay(res, 404, 'function_not_found', `No function "${route.name}" is served here.`);
     if (req.method === 'OPTIONS' && req.headers['access-control-request-method']) {
       res.writeHead(204, {
-        'access-control-allow-origin': String(req.headers.origin ?? '*'),
+        'access-control-allow-origin': String(req.headers.origin ?? 'http://localhost'),
         'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
         'access-control-allow-headers': String(req.headers['access-control-request-headers'] ?? '*'),
         'access-control-max-age': '600',
@@ -274,7 +300,7 @@ export async function functionsServe(nameArg: string | undefined, options: Serve
       { socketPath: fn.socket, method: req.method, path: `/${fn.name}${route.rest}${url.search}`, headers },
       (up) => {
         const out = { ...up.headers, 'x-bf-invocation-id': id } as http.OutgoingHttpHeaders;
-        if (!out['access-control-allow-origin']) out['access-control-allow-origin'] = '*';
+        if (!out['access-control-allow-origin'] && req.headers.origin) out['access-control-allow-origin'] = String(req.headers.origin);
         res.writeHead(up.statusCode ?? 502, out);
         up.pipe(res);
       },

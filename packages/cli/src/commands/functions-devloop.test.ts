@@ -287,9 +287,14 @@ export default { async fetch(req: Request, env: Record<string, string>) {
     const missing = await fetch(`http://127.0.0.1:${port}/functions/v1/nope`);
     expect(missing.status).toBe(404);
     expect(missing.headers.get('x-bf-relay-error')).toBe('true');
-    const pre = await fetch(url, { method: 'OPTIONS', headers: { origin: 'http://app.test', 'access-control-request-method': 'POST', 'access-control-request-headers': 'x-custom' } });
+    const pre = await fetch(url, { method: 'OPTIONS', headers: { origin: 'http://localhost:3000', 'access-control-request-method': 'POST', 'access-control-request-headers': 'x-custom' } });
     expect(pre.status).toBe(204);
     expect(pre.headers.get('access-control-allow-headers')).toBe('x-custom');
+    // Another web page never reaches local functions (they hold real keys).
+    const foreign = await fetch(url, { method: 'OPTIONS', headers: { origin: 'http://app.test', 'access-control-request-method': 'POST' } });
+    expect(foreign.status).toBe(403);
+    const foreignPost = await fetch(url, { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
+    expect(foreignPost.status).toBe(403);
     proc.kill('SIGINT');
     await new Promise((r) => proc!.once('exit', r));
     proc = null;
