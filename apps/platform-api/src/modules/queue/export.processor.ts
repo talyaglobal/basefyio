@@ -24,6 +24,7 @@ import { BackupOffsiteService } from '../projects/backups/backup-offsite.service
 import { TABLE_COUNTS_ENTRY, collectTableCounts } from '../projects/backups/table-counts';
 import { ENCRYPTED_SUFFIX, createEncryptStream, getBackupKey } from '../projects/backups/backup-crypto';
 import { envFlag, envInt } from '../projects/backups/backup-env';
+import { redactSecrets } from './export-redact';
 import { buildExportDumpArgs } from '../projects/backups/archive-restore-sql';
 import {
   AdminLogin,
@@ -549,9 +550,11 @@ export class ExportProcessor extends WorkerHost {
       ...safeProject
     } = project as typeof project & { dbReadonlyPassword?: string | null };
 
+    // Secrets of related rows (SMTP password, mail provider and embedding keys, OAuth client secrets) never leave.
+    const { value: exportable, redacted: redactedPaths } = redactSecrets(safeProject);
     await writeFile(
       join(metadataDir, 'project.json'),
-      JSON.stringify(safeProject, null, 2),
+      JSON.stringify(exportable, null, 2),
       'utf8',
     );
 
@@ -565,7 +568,7 @@ export class ExportProcessor extends WorkerHost {
           projectSlug: project.slug,
           // The dump keeps table privileges (#318); older archives were dumped with --no-acl.
           databaseAcl: true,
-          redacted: ['dbPassword', 'dbReadonlyPassword', 'githubToken', 'vercelToken', 'buildfyioToken', 'serviceKey'],
+          redacted: ['dbPassword', 'dbReadonlyPassword', 'githubToken', 'vercelToken', 'buildfyioToken', 'serviceKey', ...redactedPaths],
         },
         null,
         2,
