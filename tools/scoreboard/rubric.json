@@ -1436,5 +1436,5 @@
    "reason": "proven on production for the internal pilot only (e2e-nav-v2, 16 Dec: SQL-editor writes, RLS per subscriber, API writes once, rolling deploys with announced gaps; .claude/notes/wal-realtime-pilot-results.md). Not offered on any customer plan yet (needs the wal-worker Deployment, Stage 6), temporary slots only until max_slot_wal_keep_size is set, so a decoder restart drops SQL writes in a gap of a few seconds; full mark after the 3-day soak and Stage 6"
   }
  },
- "floor": 79.8
+ "floor": 84.1
 }

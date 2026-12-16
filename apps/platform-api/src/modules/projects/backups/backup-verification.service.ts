@@ -61,6 +61,31 @@ const DEFAULT_MAX_ARCHIVE_MB = 256;
  * be what fills the disk.
  */
 const DEFAULT_MAX_DISK_PERCENT = 85;
+/** Lock wait allowed to one statement of the replay. */
+const REPLAY_LOCK_TIMEOUT_MS = 60_000;
+
+/** Why the drill does not run at all when no restricted replay role is usable. */
+export const REPLAY_ROLE_REQUIRED = 'restore drill needs a restricted replay role (BACKUP_VERIFY_REPLAY_USER)';
+
+/** The login the dump is replayed with: never the platform admin. */
+export interface ReplayLogin {
+  user: string;
+  password: string;
+}
+
+export type ReplayLoginCheck = { ok: true; login: ReplayLogin } | { ok: false; reason: string };
+
+const REPLAY_ROLE_RE = /^[a-z_][a-z0-9_]{0,62}$/;
+
+/**
+ * Read once per check: the role must exist, log in, and hold none of the
+ * attributes or server-file roles that reach outside its own database.
+ */
+const REPLAY_ROLE_SQL = `select r.rolsuper, r.rolcanlogin, r.rolcreaterole, r.rolreplication, r.rolbypassrls,
+  (pg_has_role(r.oid, 'pg_execute_server_program', 'MEMBER')
+    or pg_has_role(r.oid, 'pg_write_server_files', 'MEMBER')
+    or pg_has_role(r.oid, 'pg_read_server_files', 'MEMBER')) as server_files
+from pg_catalog.pg_roles r where r.rolname = $1`;
 
 export interface VerificationOptions {
   trigger: 'scheduled' | 'manual';
@@ -100,6 +125,10 @@ export interface VerificationSummary {
  *
  * Daily at 05:00 UTC, four projects per run (the disk guard still applies), rotating through those that
  * have a fresh backup — or on demand from the project's Backup page.
+ *
+ * The dump is replayed by psql as a restricted login role (BACKUP_VERIFY_REPLAY_USER),
+ * never as the platform admin, into a throwaway database that role owns. Without a
+ * usable restricted role the drill does not run at all (SKIPPED, REPLAY_ROLE_REQUIRED).
  */
 @Injectable()
 export class BackupVerificationService {
@@ -127,6 +156,12 @@ export class BackupVerificationService {
   async runScheduledVerification(): Promise<void> {
     if (!this.enabled) {
       this.logger.log('Backup restore verification is disabled (BACKUP_VERIFY_ENABLED=false)');
+      return;
+    }
+    // Once per run: without a restricted role nothing is replayed, and the log says why once.
+    const role = await this.checkReplayRoleWithOwnPool();
+    if (!role.ok) {
+      this.logger.warn(`Backup restore verification paused: ${role.reason}`);
       return;
     }
     const ids = await this.pickProjects(envInt('BACKUP_VERIFY_PROJECTS_PER_RUN', 4));
@@ -184,10 +219,29 @@ export class BackupVerificationService {
 
   // ── Dashboard entry points ─────────────────────────────────────────────────
 
-  async startManual(projectId: string, userId: string): Promise<{ verificationId: string }> {
+  async startManual(
+    projectId: string,
+    userId: string,
+  ): Promise<{ verificationId: string; status?: BackupVerificationStatus; message?: string }> {
     await this.assertMember(projectId, userId);
     if (this.running) {
       throw new ConflictException('A restore verification is already running; try again in a few minutes.');
+    }
+    const role = await this.checkReplayRoleWithOwnPool();
+    if (!role.ok) {
+      const skipped = await this.prisma.backupVerification.create({
+        data: {
+          projectId,
+          trigger: 'manual',
+          requestedBy: userId,
+          status: 'SKIPPED',
+          error: role.reason,
+          finishedAt: new Date(),
+          durationMs: 0,
+        },
+      });
+      this.logger.warn(`Manual restore verification for ${projectId} not run: ${role.reason}`);
+      return { verificationId: skipped.id, status: 'SKIPPED', message: role.reason };
     }
     const row = await this.prisma.backupVerification.create({
       data: { projectId, trigger: 'manual', requestedBy: userId, status: 'RUNNING' },
@@ -259,11 +313,17 @@ export class BackupVerificationService {
       pool = this.adminPool();
       await this.sweepStaleVerifyDatabases(pool);
 
-      const project = await this.prisma.project.findFirst({
-        where: { id: projectId, status: { not: 'DELETED' } },
-        select: { id: true, name: true, databaseType: true },
-      });
-      if (!project) {
+      // Fail closed: the dump is the tenant's SQL and is only ever replayed as a restricted role.
+      const role = await this.checkReplayRole(pool);
+      const project = role.ok
+        ? await this.prisma.project.findFirst({
+            where: { id: projectId, status: { not: 'DELETED' } },
+            select: { id: true, name: true, databaseType: true },
+          })
+        : null;
+      if (!role.ok) {
+        outcome = this.skipped(role.reason);
+      } else if (!project) {
         outcome = this.skipped('project not found or deleted');
       } else if (project.databaseType !== 'RELATIONAL') {
         outcome = this.skipped('only PostgreSQL projects have a database dump to restore');
@@ -293,7 +353,7 @@ export class BackupVerificationService {
             if (roomProblem) {
               outcome = this.skipped(roomProblem);
             } else {
-              outcome = await this.restoreAndCompare(pool, backup.name, tmp, abort.signal, (db) => {
+              outcome = await this.restoreAndCompare(pool, role.login, backup.name, tmp, abort.signal, (db) => {
                 verifyDb = db;
                 return update({ verifyDbName: db });
               });
@@ -342,6 +402,7 @@ export class BackupVerificationService {
   /** Download, extract, create the throwaway database, replay, count, compare. */
   private async restoreAndCompare(
     pool: Pool,
+    replay: ReplayLogin,
     objectKey: string,
     tmp: string,
     signal: AbortSignal,
@@ -368,7 +429,11 @@ export class BackupVerificationService {
     }
 
     const verifyDb = `${VERIFY_DB_PREFIX}${Math.floor(Date.now() / 1000)}_${randomBytes(3).toString('hex')}`;
-    await pool.query(`CREATE DATABASE ${quoteIdent(verifyDb)} TEMPLATE template0 ENCODING 'UTF8'`);
+    // Owned by the restricted replay role, which replays into it; the admin login only
+    // creates, counts and drops it.
+    await pool.query(
+      `CREATE DATABASE ${quoteIdent(verifyDb)} OWNER ${quoteIdent(replay.user)} TEMPLATE template0 ENCODING 'UTF8'`,
+    );
     await onDatabaseCreated(verifyDb);
     // The restored copy holds a project's data: no other role on the cluster may connect to it.
     await pool.query(`REVOKE CONNECT ON DATABASE ${quoteIdent(verifyDb)} FROM PUBLIC`);
@@ -377,7 +442,7 @@ export class BackupVerificationService {
     // which a dedicated host's dump may not share with this cluster: leave them out.
     const drillPath = join(tmp, 'drill.sql');
     await writeRestoreScript(dumpPath, drillPath, { targetOwner: '', stripAll: true });
-    const psql = await this.runPsql(verifyDb, drillPath, signal);
+    const psql = await this.runPsql(verifyDb, replay, drillPath, signal);
     const actual = await this.countRestored(verifyDb);
     const comparison = expected ? compareTableCounts(expected.tables, actual.tables) : null;
 
@@ -439,10 +504,12 @@ export class BackupVerificationService {
 
   private async runPsql(
     verifyDb: string,
+    replay: ReplayLogin,
     dumpPath: string,
     signal: AbortSignal,
   ): Promise<{ errorCount: number; errors: string[] }> {
-    const admin = this.adminConnection();
+    const server = this.adminConnection();
+    const statementTimeoutMs = envInt('BACKUP_VERIFY_TIMEOUT_MS', 30 * 60 * 1000);
     let stderr = '';
     try {
       const res = await execFileAsync(
@@ -450,13 +517,15 @@ export class BackupVerificationService {
         [
           '--quiet',
           ...buildRestorePsqlArgs(
-            { host: admin.host, port: Number(admin.port), user: admin.user, dbName: verifyDb },
+            { host: server.host, port: Number(server.port), user: replay.user, dbName: verifyDb },
             dumpPath,
           ),
         ],
         {
-          // No inherited environment: psql gets libpq's settings and nothing else.
-          env: minimalPgEnv(admin.password, { PGOPTIONS: '-c client_min_messages=warning' }),
+          // No inherited environment: psql gets libpq's settings and the replay role's password, nothing else.
+          env: minimalPgEnv(replay.password, {
+            PGOPTIONS: `-c client_min_messages=warning -c statement_timeout=${statementTimeoutMs} -c lock_timeout=${REPLAY_LOCK_TIMEOUT_MS}`,
+          }),
           maxBuffer: 16 * 1024 * 1024,
           signal,
         },
@@ -473,7 +542,9 @@ export class BackupVerificationService {
 
   private async countRestored(verifyDb: string): Promise<TableCountsFile> {
     const admin = this.adminConnection();
-    const client = new Client({ ...admin, database: verifyDb });
+    // The database belongs to the replay role, which may have set its defaults (ALTER
+    // DATABASE ... SET): the admin session pins its own search path over them.
+    const client = new Client({ ...admin, database: verifyDb, options: '-c search_path=pg_catalog' });
     await client.connect();
     try {
       await client.query('BEGIN READ ONLY');
@@ -503,6 +574,48 @@ export class BackupVerificationService {
     }
     if (dropped.length) this.logger.warn(`Dropped stale verification database(s): ${dropped.join(', ')}`);
     return dropped;
+  }
+
+  // ── Replay role ────────────────────────────────────────────────────────────
+
+  /**
+   * The restricted login the dump is replayed with (BACKUP_VERIFY_REPLAY_USER /
+   * BACKUP_VERIFY_REPLAY_PASSWORD), or why the drill must not run. Refused: unset,
+   * the admin login itself, a role that is missing, cannot log in, is a superuser,
+   * has CREATEROLE, REPLICATION or BYPASSRLS, or holds a server-file role.
+   */
+  async checkReplayRole(pool: Pick<Pool, 'query'>): Promise<ReplayLoginCheck> {
+    const user = (process.env.BACKUP_VERIFY_REPLAY_USER ?? '').trim();
+    const password = process.env.BACKUP_VERIFY_REPLAY_PASSWORD ?? '';
+    if (!user) return { ok: false, reason: REPLAY_ROLE_REQUIRED };
+    const refuse = (why: string) => ({ ok: false as const, reason: `${REPLAY_ROLE_REQUIRED}: ${why}` });
+    if (!REPLAY_ROLE_RE.test(user)) return refuse('the role name is not a plain lowercase identifier');
+    if (user === this.adminConnection().user) return refuse('the replay role cannot be the platform admin login');
+    if (!password) return refuse('BACKUP_VERIFY_REPLAY_PASSWORD is not set');
+    let row: Record<string, unknown> | undefined;
+    try {
+      row = (await pool.query(REPLAY_ROLE_SQL, [user])).rows[0];
+    } catch (err: any) {
+      return refuse(`the role could not be checked (${String(err?.message ?? err).slice(0, 200)})`);
+    }
+    if (!row) return refuse('the role does not exist');
+    if (row.rolsuper !== false) return refuse('the role is a superuser');
+    if (row.rolcanlogin !== true) return refuse('the role cannot log in');
+    if (row.rolcreaterole !== false || row.rolreplication !== false || row.rolbypassrls !== false) {
+      return refuse('the role has CREATEROLE, REPLICATION or BYPASSRLS');
+    }
+    if (row.server_files !== false) return refuse('the role is a member of a server file or program role');
+    return { ok: true, login: { user, password } };
+  }
+
+  private async checkReplayRoleWithOwnPool(): Promise<ReplayLoginCheck> {
+    if (!(process.env.BACKUP_VERIFY_REPLAY_USER ?? '').trim()) return { ok: false, reason: REPLAY_ROLE_REQUIRED };
+    const pool = this.adminPool();
+    try {
+      return await this.checkReplayRole(pool);
+    } finally {
+      await pool.end().catch(() => undefined);
+    }
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

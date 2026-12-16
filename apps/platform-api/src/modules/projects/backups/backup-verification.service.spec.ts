@@ -30,7 +30,12 @@ jest.mock('../project-activity.service', () => ({
 }));
 
 import { ConflictException } from '@nestjs/common';
-import { BackupVerificationService, describeDiskShortage, extractZipEntries } from './backup-verification.service';
+import {
+  BackupVerificationService,
+  REPLAY_ROLE_REQUIRED,
+  describeDiskShortage,
+  extractZipEntries,
+} from './backup-verification.service';
 import { LIST_USER_TABLES_SQL } from './table-counts';
 
 const ENV_KEYS = [
@@ -40,7 +45,21 @@ const ENV_KEYS = [
   'BACKUP_VERIFY_PROJECTS_PER_RUN',
   'BACKUP_VERIFY_MAX_ARCHIVE_MB',
   'BACKUP_VERIFY_TIMEOUT_MS',
+  'BACKUP_VERIFY_REPLAY_USER',
+  'BACKUP_VERIFY_REPLAY_PASSWORD',
 ];
+
+const REPLAY_USER = 'bf_restore_drill';
+const REPLAY_PASSWORD = 'replay-secret';
+/** A restricted login role as pg_roles describes it. */
+const RESTRICTED_ROLE = {
+  rolsuper: false,
+  rolcanlogin: true,
+  rolcreaterole: false,
+  rolreplication: false,
+  rolbypassrls: false,
+  server_files: false,
+};
 const saved: Record<string, string | undefined> = {};
 
 let dir: string;
@@ -70,7 +89,14 @@ function psqlResult(stderr: string, fail = false) {
   });
 }
 
-function fakes(opts: { zip?: { path: string; size: number } | null; restoredCounts?: Record<string, number> } = {}) {
+function fakes(
+  opts: {
+    zip?: { path: string; size: number } | null;
+    restoredCounts?: Record<string, number>;
+    /** The pg_roles row of the replay role; null when the role does not exist. */
+    role?: Record<string, unknown> | null;
+  } = {},
+) {
   let row: any = null;
   const prisma = {
     backupVerification: {
@@ -116,8 +142,10 @@ function fakes(opts: { zip?: { path: string; size: number } | null; restoredCoun
     if (m) return { rows: [{ n: String(counts[m[1]]) }] };
     return { rows: [] };
   });
+  const role = opts.role === undefined ? RESTRICTED_ROLE : opts.role;
   poolQuery.mockImplementation(async (sql: string) => {
     if (sql.startsWith('select datname')) return { rows: [] };
+    if (sql.includes('pg_catalog.pg_roles')) return { rows: role ? [role] : [] };
     return { rows: [] };
   });
 
@@ -155,6 +183,8 @@ afterAll(async () => {
 beforeEach(() => {
   jest.clearAllMocks();
   for (const k of ENV_KEYS) delete process.env[k];
+  process.env.BACKUP_VERIFY_REPLAY_USER = REPLAY_USER;
+  process.env.BACKUP_VERIFY_REPLAY_PASSWORD = REPLAY_PASSWORD;
   psqlResult('');
 });
 
@@ -235,7 +265,9 @@ describe('BackupVerificationService.verifyLatestBackup', () => {
     expect(r.psqlErrorCount).toBe(0);
     expect(r.backupObjectKey).toBe('p1/42-auto-backup-shop.zip');
     expect(createCalls()).toHaveLength(1);
-    expect(createCalls()[0]).toMatch(/^CREATE DATABASE "bfverify_\d+_[0-9a-f]{6}" TEMPLATE template0/);
+    expect(createCalls()[0]).toMatch(
+      /^CREATE DATABASE "bfverify_\d+_[0-9a-f]{6}" OWNER "bf_restore_drill" TEMPLATE template0/,
+    );
     expect(dropCalls()).toHaveLength(1);
     expect(dropCalls()[0]).toMatch(/WITH \(FORCE\)/);
     expect(poolEnd).toHaveBeenCalled();
@@ -327,6 +359,121 @@ describe('BackupVerificationService.verifyLatestBackup', () => {
 
     prisma.teamMember.findUnique.mockResolvedValue(null);
     await expect(svc.startManual('p1', 'nobody')).rejects.toThrow(/member/);
+  });
+});
+
+describe('BackupVerificationService replay role (fail closed)', () => {
+  const psqlCalls = () => execFileMock.mock.calls.filter((c) => c[0] === 'psql');
+
+  it('without BACKUP_VERIFY_REPLAY_USER the drill is skipped and psql never runs', async () => {
+    delete process.env.BACKUP_VERIFY_REPLAY_USER;
+    const zip = await makeZip({ 'database/dump.sql': DUMP, 'database/tables.json': TABLES_JSON });
+    const { svc, prisma, storage } = fakes({ zip, restoredCounts: { users: 3, orders: 10 } });
+
+    const r = await svc.verifyLatestBackup('p1', { trigger: 'scheduled' });
+
+    expect(r.status).toBe('SKIPPED');
+    expect(r.error).toBe(REPLAY_ROLE_REQUIRED);
+    expect(psqlCalls()).toHaveLength(0);
+    expect(createCalls()).toHaveLength(0);
+    expect(storage.getPlatformObject).not.toHaveBeenCalled();
+    expect(prisma.rootAlert.create).not.toHaveBeenCalled();
+  });
+
+  it('the daily run logs once and drills nothing without a replay role', async () => {
+    delete process.env.BACKUP_VERIFY_REPLAY_USER;
+    process.env.BACKUP_VERIFY_PROJECT_IDS = 'a,b,c';
+    const { svc } = fakes({ zip: null });
+    const spy = jest.spyOn(svc, 'verifyLatestBackup');
+    const warn = jest.spyOn((svc as any).logger, 'warn').mockImplementation(() => undefined);
+    await svc.runScheduledVerification();
+    expect(spy).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain(REPLAY_ROLE_REQUIRED);
+    expect(psqlCalls()).toHaveLength(0);
+  });
+
+  it('the manual endpoint answers with the reason and records a SKIPPED row instead of replaying', async () => {
+    delete process.env.BACKUP_VERIFY_REPLAY_USER;
+    const { svc, prisma } = fakes({ zip: null });
+    const spy = jest.spyOn(svc, 'verifyLatestBackup');
+    const out = await svc.startManual('p1', 'u1');
+    expect(out).toEqual({ verificationId: 'v1', status: 'SKIPPED', message: REPLAY_ROLE_REQUIRED });
+    expect(prisma.backupVerification.create.mock.calls[0][0].data).toMatchObject({
+      status: 'SKIPPED',
+      error: REPLAY_ROLE_REQUIRED,
+      trigger: 'manual',
+    });
+    expect(spy).not.toHaveBeenCalled();
+    expect(psqlCalls()).toHaveLength(0);
+  });
+
+  it('refuses a replay role that is a superuser, missing, the admin login, or holds a server-file role', async () => {
+    const zip = await makeZip({ 'database/dump.sql': DUMP, 'database/tables.json': TABLES_JSON });
+    const cases: Array<{ role?: Record<string, unknown> | null; user?: string; why: RegExp }> = [
+      { role: { ...RESTRICTED_ROLE, rolsuper: true }, why: /superuser/ },
+      { role: null, why: /does not exist/ },
+      { role: { ...RESTRICTED_ROLE, rolcreaterole: true }, why: /CREATEROLE/ },
+      { role: { ...RESTRICTED_ROLE, server_files: true }, why: /server file/ },
+      { user: 'admin', why: /platform admin/ },
+    ];
+    for (const c of cases) {
+      jest.clearAllMocks();
+      psqlResult('');
+      process.env.BACKUP_VERIFY_REPLAY_USER = c.user ?? REPLAY_USER;
+      const { svc } = fakes({ zip, restoredCounts: { users: 3, orders: 10 }, role: c.role });
+      const r = await svc.verifyLatestBackup('p1', { trigger: 'manual', requestedBy: 'u1' });
+      expect(r.status).toBe('SKIPPED');
+      expect(r.error).toContain(REPLAY_ROLE_REQUIRED);
+      expect(r.error).toMatch(c.why);
+      expect(psqlCalls()).toHaveLength(0);
+      expect(createCalls()).toHaveLength(0);
+    }
+  });
+
+  it('a restricted role owns the throwaway database and psql logs in as it, with its own password only', async () => {
+    const zip = await makeZip({ 'database/dump.sql': DUMP, 'database/tables.json': TABLES_JSON });
+    const { svc } = fakes({ zip, restoredCounts: { users: 3, orders: 10 } });
+
+    const r = await svc.verifyLatestBackup('p1', { trigger: 'scheduled' });
+
+    expect(r.status).toBe('PASSED');
+    expect(createCalls()[0]).toContain('OWNER "bf_restore_drill"');
+    const revoke = poolQuery.mock.calls.map((c) => String(c[0])).find((q) => q.startsWith('REVOKE CONNECT'));
+    expect(revoke).toMatch(/FROM PUBLIC$/);
+    expect(psqlCalls()).toHaveLength(1);
+    const [, args, opts] = psqlCalls()[0];
+    expect(args[args.indexOf('--username') + 1]).toBe(REPLAY_USER);
+    expect(args).not.toContain('admin');
+    expect(opts.env.PGPASSWORD).toBe(REPLAY_PASSWORD);
+    expect(Object.values(opts.env)).not.toContain('pw');
+    expect(Object.keys(opts.env).sort()).toEqual(
+      expect.arrayContaining(['PATH', 'PGPASSWORD', 'PGCONNECT_TIMEOUT', 'PGOPTIONS']),
+    );
+    expect(opts.env.BACKUP_VERIFY_REPLAY_PASSWORD).toBeUndefined();
+    expect(opts.env.PGOPTIONS).toMatch(/-c statement_timeout=\d+/);
+    expect(opts.env.PGOPTIONS).toMatch(/-c lock_timeout=\d+/);
+    // The admin login still drops the database afterwards.
+    expect(dropCalls()).toHaveLength(1);
+  });
+
+  it('a dump with a psql meta-command inside a statement or a server-side COPY never reaches psql', async () => {
+    const dumps = [
+      "CREATE TABLE users();\nCOPY public.users TO PROGRAM 'id';\n",
+      "CREATE TABLE users();\nCOPY public.users FROM '/etc/hostname';\n",
+      'CREATE TABLE users();\nSELECT 1 \\! id\n;\n',
+    ];
+    for (const dump of dumps) {
+      jest.clearAllMocks();
+      psqlResult('');
+      const zip = await makeZip({ 'database/dump.sql': dump });
+      const { svc } = fakes({ zip, restoredCounts: { users: 1 } });
+      const r = await svc.verifyLatestBackup('p1', { trigger: 'scheduled' });
+      expect(r.status).toBe('FAILED');
+      expect(r.error).toMatch(/was not replayed/);
+      expect(psqlCalls()).toHaveLength(0);
+      expect(dropCalls()).toHaveLength(1);
+    }
   });
 });
 
