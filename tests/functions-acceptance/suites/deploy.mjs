@@ -46,5 +46,28 @@ export const tests = [
   { id: 'D11', area: 'archive', name: 'no version or function was created by any refused upload', run: async (c) => { const r = await c.cp('GET', c.fp('/acc-deploy-bad/versions')); ok([404, 400].includes(r.status) || (Array.isArray(r.json) && r.json.length === 0), 'status ' + r.status); } },
   { id: 'D12', area: 'deploy', name: 'delete removes the function; calls answer function_not_found', run: async (c) => { const d = await c.remove('deploy'); ok(d.status < 300, 'delete ' + d.status); const r = await c.call(S); eq(r.status, 404); eq(r.json?.code, 'function_not_found'); } },
   { id: 'D13', area: 'deploy', name: '61st deploy in an hour is refused', heavy: true, run: async () => skip('not run on production: needs 60 deploys; run on staging (documented)') },
-  { id: 'D14', area: 'deploy', name: 'lockfile honoured (Stage 14)', run: async () => skip('Stage 14 not built') },
+  { id: 'D14', area: 'deploy', name: 'lockfile honoured: a matching deno.lock deploys and runs, a mismatching one fails the build and keeps the active version', run: async (c) => {
+    // deno.lock v5 as `deno install --entrypoint index.ts` writes it for the import below (ms 2.1.3 is long past the one-day age floor)
+    const lock = JSON.stringify({ version: '5', specifiers: { 'npm:ms@2.1.3': '2.1.3' }, npm: { 'ms@2.1.3': { integrity: 'sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==' } } }, null, 2) + '\n';
+    const src = (spec) => [
+      { path: 'index.ts', data: `import ms from '${spec}';\nexport default { fetch: () => new Response(String(ms('2 days'))) };\n` },
+      { path: 'deno.lock', data: lock },
+    ];
+    try {
+      await c.makeRoom();
+      const good = await c.deploy('lock', src('npm:ms@2.1.3'));
+      eq(good.status < 300, true, 'deploy status ' + good.status + ' ' + good.text.slice(0, 160));
+      eq(good.version.status, 'READY', 'matching lockfile builds: ' + (good.version.buildLog ?? '').slice(-300));
+      const goodNumber = good.version.number;
+      const a = await c.call('acc-lock'); eq(a.status, 200, a.text.slice(0, 160)); eq(a.text, '172800000');
+      // the lock pins ms@2.1.3 only: an import of another version no longer matches it
+      const bad = await c.deploy('lock', src('npm:ms@2.1.2'));
+      eq(bad.status < 300, true, 'a failed build is not an HTTP error, got ' + bad.status);
+      eq(bad.version.status, 'FAILED', 'mismatching lockfile must fail the build');
+      const b = await c.call('acc-lock'); eq(b.status, 200); eq(b.text, '172800000', 'still serving the previous version');
+      const v = await c.cp('GET', c.fp('/acc-lock/versions')); const vs = Array.isArray(v.json) ? v.json : v.json?.versions ?? v.json?.items ?? [];
+      eq(vs.find((x) => x.active)?.number, goodNumber, 'active version unchanged');
+      ok(String(bad.version.buildLog ?? '').includes("deno.lock does not match the function's imports"), 'build log names the mismatch: ' + String(bad.version.buildLog ?? '').slice(-300));
+    } finally { await c.remove('lock').catch(() => {}); }
+  } },
 ];

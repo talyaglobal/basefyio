@@ -4,7 +4,7 @@
 //   ACC_EMAIL + ACC_PASSWORD (E2E_EMAIL / E2E_PASSWORD are accepted too): a dashboard login
 //   ACC_PROJECT   project id (uuid) or name (default e2e-nav-v2, found through the account's teams)
 //   ACC_SERVICE_KEY  optional, enables the service-role cases
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { targz } from './tar.mjs';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -128,6 +128,7 @@ export class Ctx {
   async cleanup() {
     for (const s of [...this.deployed.keys()]) await this.remove(s).catch(() => {});
     if (this.secretKeyId) await this.cp('DELETE', `/projects/${this.projectId}/api-keys/secret/${this.secretKeyId}`).catch(() => {});
+    if (this._userId) await this.cp('DELETE', `/projects/${this.projectId}/auth/users/${this._userId}`).catch(() => {});
   }
 
   /**
@@ -152,12 +153,21 @@ export class Ctx {
     return { status: r.status, headers: r.headers, text, json, buf, ms: performance.now() - t0, ttfb, relay: r.headers.get('x-bf-relay-error') === 'true', code: r.headers.get('sb-error-code') };
   }
 
-  /** anonymous end-user token of the project (no email needed). */
+  /**
+   * End-user access token of the fixture project. Anonymous sign-in is off there, so a dedicated
+   * test user is created through the control plane (verified, no mail is sent), signed in with the
+   * anon key, and deleted again by cleanup(). ACC_USER_TOKEN overrides it. Returns '' when it fails.
+   */
   async userToken() {
-    if (process.env.ACC_USER_TOKEN) return process.env.ACC_USER_TOKEN; // an end-user access token of the project (anonymous sign-in is off in the fixture project)
-    if (this._user) return this._user;
-    const base = API.replace(/\/api$/, '/api') + `/p/${this.projectId}`;
-    const r = await fetch(`${base}/rest/v1/auth/signin/anonymous`, { method: 'POST', headers: { apikey: this.anonKey, 'content-type': 'application/json' }, body: '{}' });
+    if (process.env.ACC_USER_TOKEN) return process.env.ACC_USER_TOKEN;
+    if (this._user !== undefined) return this._user;
+    this._user = '';
+    const email = `acc-suite+${randomBytes(6).toString('hex')}@example.invalid`;
+    const password = `Acc-${randomBytes(12).toString('hex')}-1aA`;
+    const cr = await this.cp('POST', `/projects/${this.projectId}/auth/users`, { email, password, firstName: 'Acc', lastName: 'Suite' });
+    if (cr.status >= 300) return this._user;
+    this._userId = cr.json?.id;
+    const r = await fetch(`${API}/p/${this.projectId}/rest/v1/auth/signin`, { method: 'POST', headers: { apikey: this.anonKey, 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
     const j = await r.json().catch(() => ({}));
     this._user = j.accessToken || j.access_token || j.session?.accessToken || '';
     return this._user;
