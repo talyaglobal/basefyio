@@ -3611,7 +3611,7 @@ export const api = {
     },
     set(
       projectId: string,
-      body: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean; confirmLockout?: boolean },
+      body: { enabled: boolean; allowedCidrs: string[]; tlsRequired?: boolean; confirmLockout?: boolean },
     ) {
       return request<NetworkRestriction>(`/projects/${projectId}/network-restrictions`, {
         method: 'PUT',

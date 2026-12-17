@@ -2302,6 +2302,8 @@ export interface NetworkRestriction {
   enabled: boolean;
   allowedCidrs: string[];
   tlsRequired: boolean;
+  /** The platform refuses unencrypted connections for every project, so the per-project TLS switch has no effect. */
+  tlsEnforcedByPlatform: boolean;
   maxCidrs: number;
   /** Whether the pooler applies the rules at all. */
   enforced: boolean;
