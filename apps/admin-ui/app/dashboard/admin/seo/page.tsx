@@ -63,6 +63,26 @@ function EndpointPill({ label, ok, detail }: { label: string; ok: boolean; detai
   );
 }
 
+const LAST_AUDIT_KEY = 'basefyio:seo-audit:last';
+
+function readLastAudit(): SeoAuditResult | null {
+  try {
+    const raw = window.sessionStorage.getItem(LAST_AUDIT_KEY);
+    const parsed = raw ? (JSON.parse(raw) as SeoAuditResult) : null;
+    return parsed && Array.isArray(parsed.findings) && parsed.endpoints && parsed.pages ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastAudit(audit: SeoAuditResult) {
+  try {
+    window.sessionStorage.setItem(LAST_AUDIT_KEY, JSON.stringify(audit));
+  } catch {
+    // Storage full or blocked: the result is still on screen, it just will not survive a reload.
+  }
+}
+
 export default function SeoManagerPage() {
   const { profile } = useDashboard();
   const router = useRouter();
@@ -83,7 +103,9 @@ export default function SeoManagerPage() {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.message || `Audit failed (${res.status})`);
       }
-      setResult(await res.json());
+      const audit: SeoAuditResult = await res.json();
+      setResult(audit);
+      saveLastAudit(audit);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Audit failed');
     } finally {
@@ -97,8 +119,10 @@ export default function SeoManagerPage() {
       router.replace('/dashboard');
       return;
     }
-    if (isRoot) runAudit();
-  }, [profile, isRoot, runAudit, router]);
+    // The audit fetches a sample of live pages, so it only runs when asked. Opening the page shows the
+    // last result of this browser session (if any) with its timestamp.
+    if (isRoot) setResult((current) => current ?? readLastAudit());
+  }, [profile, isRoot, router]);
 
   if (!profile || !isRoot) return null;
 
@@ -148,7 +172,7 @@ export default function SeoManagerPage() {
         </div>
       ) : !result ? (
         <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
-          No audit has run yet.
+          No audit has run in this session. Use "Run audit" to check the live site.
         </div>
       ) : (
         <>

@@ -1,5 +1,6 @@
 // Pure helpers for the careers console page (labels, tones, retention, slugs, query strings, sizes).
 import type {
+  CareersSummary,
   JobApplicationCounts,
   JobApplicationQuery,
   JobApplicationStatus,
@@ -217,4 +218,22 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * What the empty Applications list should say, from the two facts that decide whether anyone can
+ * apply: is any posting published, and is "Accepting applications" on.
+ */
+export function applicationsEmptyHint(summary: Pick<CareersSummary, 'accepting' | 'publishedPostings'>): string {
+  const published = summary.publishedPostings > 0;
+  if (!published && summary.accepting) {
+    return 'No posting is published, so there is nothing to apply to. Publish a posting in the Postings tab.';
+  }
+  if (!published) {
+    return 'No posting is published and applications are switched off. Publish a posting, then turn on "Accepting applications" above.';
+  }
+  if (!summary.accepting) {
+    return 'Applications are switched off, so visitors cannot apply yet. Turn on "Accepting applications" above.';
+  }
+  return 'New applications appear here as soon as someone applies, and in the notification bell.';
 }

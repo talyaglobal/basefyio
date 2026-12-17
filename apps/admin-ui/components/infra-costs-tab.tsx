@@ -416,8 +416,8 @@ export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean }
         { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), hint: (report.config.extraMonthlyCosts?.length ?? 0) > 0 ? `${report.config.server.label} + ${report.config.extraMonthlyCosts!.length} other item${report.config.extraMonthlyCosts!.length === 1 ? '' : 's'}` : report.config.server.label },
         { label: 'Share of the bill (projected)', value: formatUsd(report.summary.allocatedRawUsd), hint: report.summary.billShare < 1 ? `Tier estimate ${formatUsd(report.summary.tierEstimateRawUsd)}; each project shown at ${Math.round(report.summary.billShare * 100)}% of its tier so the total fits the bill` : `${Math.round(report.summary.recoveryRatio * 100)}% of the bill` },
         { label: `Priced ×${report.config.markup}`, value: formatUsd(report.summary.allocatedPricedUsd), hint: 'what customers see' },
-        { label: 'Contracted MRR (list price)', value: formatUsd(report.summary.planRevenueUsd), hint: `Plan list price of ${report.summary.payingTeams} paying teams (ACTIVE, TRIALING or PAST_DUE), same as Overview, not collected${report.summary.pastDueTeams ? ` · ${report.summary.pastDueTeams} past due${report.summary.pastDueRevenueUsd ? `, ${formatUsd(report.summary.pastDueRevenueUsd)} of it` : ''}` : ''}` },
-        { label: 'Teams and projects costed', value: `${report.summary.teams} / ${report.summary.projects}`, hint: 'Teams with at least one ACTIVE or PAUSED project / those projects (previews included), listed below. Paying teams above count every team.' },
+        { label: 'Contracted MRR (list price)', value: formatUsd(report.summary.planRevenueUsd), hint: `Plan list price of ${report.summary.payingTeams} paying organizations (ACTIVE, TRIALING or PAST_DUE), same as Overview, not collected${report.summary.pastDueTeams ? ` · ${report.summary.pastDueTeams} past due${report.summary.pastDueRevenueUsd ? `, ${formatUsd(report.summary.pastDueRevenueUsd)} of it` : ''}` : ''}` },
+        { label: 'Organizations and projects costed', value: `${report.summary.teams} / ${report.summary.projects}`, hint: 'Organizations with at least one ACTIVE or PAUSED project / those projects (previews included), listed below. Paying organizations above count every organization.' },
         { label: 'Margin vs allocated', value: fmtSigned(report.summary.marginVsAllocatedUsd), tone: marginTone(report.summary.marginVsAllocatedUsd), hint: 'Contracted MRR minus the projects\' share of the bill' },
         { label: 'Margin vs bill', value: fmtSigned(report.summary.marginVsBillUsd), tone: marginTone(report.summary.marginVsBillUsd), hint: 'Contracted MRR minus the actual monthly bill' },
       ]
@@ -494,7 +494,7 @@ export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean }
 
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="Search team or project…"
+              placeholder="Search organization or project…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="h-8 w-64 text-sm"
@@ -528,7 +528,7 @@ export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean }
             <table className="w-full min-w-[1100px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground [&_th]:whitespace-nowrap">
-                  <th className="pb-2 pr-3 font-medium">Team / project</th>
+                  <th className="pb-2 pr-3 font-medium">Organization / project</th>
                   <th className="pb-2 pr-3 font-medium text-right">Compute</th>
                   <th className="pb-2 pr-3 font-medium text-right">Database</th>
                   <th className="pb-2 pr-3 font-medium text-right">Files</th>
@@ -544,7 +544,7 @@ export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean }
                 {visibleTeams.length === 0 && (
                   <tr>
                     <td colSpan={10} className="py-6 text-center text-sm text-muted-foreground">
-                      No teams or projects match{query.trim() ? ` “${query.trim()}”` : ' this filter'}.
+                      No organizations or projects match{query.trim() ? ` “${query.trim()}”` : ' this filter'}.
                     </td>
                   </tr>
                 )}
