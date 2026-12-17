@@ -1,0 +1,1070 @@
+{
+  "summary": {
+    "target": "https://api.basefyio.com/api",
+    "project": "a09b4515-d035-4888-9074-90746a70f2aa",
+    "at": "2026-12-15T18:44:52.143Z",
+    "mode": "safe",
+    "pass": 89,
+    "fail": 19,
+    "skip": 9,
+    "total": 117,
+    "httpCalls": 97,
+    "deploys": 24,
+    "seconds": 152
+  },
+  "rows": [
+    {
+      "suite": "auth",
+      "id": "A-key-none",
+      "area": "auth",
+      "name": "key mode, none credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 6009
+    },
+    {
+      "suite": "auth",
+      "id": "A-key-anon",
+      "area": "auth",
+      "name": "key mode, anon credential -> 200",
+      "status": "PASS",
+      "note": "",
+      "ms": 463
+    },
+    {
+      "suite": "auth",
+      "id": "A-key-service",
+      "area": "auth",
+      "name": "key mode, service credential -> 200",
+      "status": "SKIP",
+      "note": "ACC_SERVICE_KEY not set",
+      "ms": 0
+    },
+    {
+      "suite": "auth",
+      "id": "A-key-user",
+      "area": "auth",
+      "name": "key mode, user credential -> 200",
+      "status": "SKIP",
+      "note": "anonymous sign-in unavailable",
+      "ms": 184
+    },
+    {
+      "suite": "auth",
+      "id": "A-key-expired",
+      "area": "auth",
+      "name": "key mode, expired credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 87
+    },
+    {
+      "suite": "auth",
+      "id": "A-key-other",
+      "area": "auth",
+      "name": "key mode, other credential -> 403 forbidden",
+      "status": "FAIL",
+      "note": "status: expected 403, got 401",
+      "ms": 97
+    },
+    {
+      "suite": "auth",
+      "id": "A-key-platform",
+      "area": "auth",
+      "name": "key mode, platform credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 99
+    },
+    {
+      "suite": "auth",
+      "id": "A-key-dashboard",
+      "area": "auth",
+      "name": "key mode, dashboard credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 93
+    },
+    {
+      "suite": "auth",
+      "id": "A-user-none",
+      "area": "auth",
+      "name": "user mode, none credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 3025
+    },
+    {
+      "suite": "auth",
+      "id": "A-user-anon",
+      "area": "auth",
+      "name": "user mode, anon credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 112
+    },
+    {
+      "suite": "auth",
+      "id": "A-user-service",
+      "area": "auth",
+      "name": "user mode, service credential -> 200",
+      "status": "SKIP",
+      "note": "ACC_SERVICE_KEY not set",
+      "ms": 0
+    },
+    {
+      "suite": "auth",
+      "id": "A-user-user",
+      "area": "auth",
+      "name": "user mode, user credential -> 200",
+      "status": "SKIP",
+      "note": "anonymous sign-in unavailable",
+      "ms": 113
+    },
+    {
+      "suite": "auth",
+      "id": "A-user-expired",
+      "area": "auth",
+      "name": "user mode, expired credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 85
+    },
+    {
+      "suite": "auth",
+      "id": "A-user-other",
+      "area": "auth",
+      "name": "user mode, other credential -> 403 forbidden",
+      "status": "FAIL",
+      "note": "status: expected 403, got 401",
+      "ms": 102
+    },
+    {
+      "suite": "auth",
+      "id": "A-user-platform",
+      "area": "auth",
+      "name": "user mode, platform credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 94
+    },
+    {
+      "suite": "auth",
+      "id": "A-user-dashboard",
+      "area": "auth",
+      "name": "user mode, dashboard credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 124
+    },
+    {
+      "suite": "auth",
+      "id": "A-public-none",
+      "area": "auth",
+      "name": "public mode, none credential -> 200",
+      "status": "FAIL",
+      "note": "status: expected 200, got 401",
+      "ms": 4133
+    },
+    {
+      "suite": "auth",
+      "id": "A-public-anon",
+      "area": "auth",
+      "name": "public mode, anon credential -> 200",
+      "status": "PASS",
+      "note": "",
+      "ms": 396
+    },
+    {
+      "suite": "auth",
+      "id": "A-public-service",
+      "area": "auth",
+      "name": "public mode, service credential -> 200",
+      "status": "SKIP",
+      "note": "ACC_SERVICE_KEY not set",
+      "ms": 0
+    },
+    {
+      "suite": "auth",
+      "id": "A-public-user",
+      "area": "auth",
+      "name": "public mode, user credential -> 200",
+      "status": "SKIP",
+      "note": "anonymous sign-in unavailable",
+      "ms": 140
+    },
+    {
+      "suite": "auth",
+      "id": "A-public-expired",
+      "area": "auth",
+      "name": "public mode, expired credential -> 200",
+      "status": "PASS",
+      "note": "",
+      "ms": 143
+    },
+    {
+      "suite": "auth",
+      "id": "A-public-other",
+      "area": "auth",
+      "name": "public mode, other credential -> 200",
+      "status": "PASS",
+      "note": "",
+      "ms": 99
+    },
+    {
+      "suite": "auth",
+      "id": "A-public-platform",
+      "area": "auth",
+      "name": "public mode, platform credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 116
+    },
+    {
+      "suite": "auth",
+      "id": "A-public-dashboard",
+      "area": "auth",
+      "name": "public mode, dashboard credential -> 401 unauthorized",
+      "status": "PASS",
+      "note": "",
+      "ms": 97
+    },
+    {
+      "suite": "conformance",
+      "id": "H1",
+      "area": "handler",
+      "name": "object form fetch(req, env, ctx) answers",
+      "status": "PASS",
+      "note": "",
+      "ms": 4133
+    },
+    {
+      "suite": "conformance",
+      "id": "H2",
+      "area": "handler",
+      "name": "default-exported function form",
+      "status": "PASS",
+      "note": "",
+      "ms": 4047
+    },
+    {
+      "suite": "conformance",
+      "id": "H3",
+      "area": "handler",
+      "name": "Deno.serve form captured",
+      "status": "PASS",
+      "note": "",
+      "ms": 3630
+    },
+    {
+      "suite": "conformance",
+      "id": "H4-GET",
+      "area": "handler",
+      "name": "method GET",
+      "status": "PASS",
+      "note": "",
+      "ms": 5066
+    },
+    {
+      "suite": "conformance",
+      "id": "H4-POST",
+      "area": "handler",
+      "name": "method POST",
+      "status": "PASS",
+      "note": "",
+      "ms": 143
+    },
+    {
+      "suite": "conformance",
+      "id": "H4-PUT",
+      "area": "handler",
+      "name": "method PUT",
+      "status": "PASS",
+      "note": "",
+      "ms": 182
+    },
+    {
+      "suite": "conformance",
+      "id": "H4-PATCH",
+      "area": "handler",
+      "name": "method PATCH",
+      "status": "PASS",
+      "note": "",
+      "ms": 164
+    },
+    {
+      "suite": "conformance",
+      "id": "H4-DELETE",
+      "area": "handler",
+      "name": "method DELETE",
+      "status": "PASS",
+      "note": "",
+      "ms": 140
+    },
+    {
+      "suite": "conformance",
+      "id": "H5",
+      "area": "handler",
+      "name": "HEAD and OPTIONS reach the function",
+      "status": "PASS",
+      "note": "",
+      "ms": 241
+    },
+    {
+      "suite": "conformance",
+      "id": "H6",
+      "area": "handler",
+      "name": "sub-path and query arrive intact",
+      "status": "FAIL",
+      "note": "path (the platform keeps /<name> in front of the sub-path): expected \"/acc-echo/a/b%20c\", got \"/a/b%20c\"",
+      "ms": 139
+    },
+    {
+      "suite": "conformance",
+      "id": "H7",
+      "area": "handler",
+      "name": "?apikey= is removed before the function sees it",
+      "status": "PASS",
+      "note": "",
+      "ms": 185
+    },
+    {
+      "suite": "conformance",
+      "id": "H8",
+      "area": "handler",
+      "name": "request headers in, platform headers stripped",
+      "status": "FAIL",
+      "note": "x-forwarded-for forwarded is false",
+      "ms": 147
+    },
+    {
+      "suite": "conformance",
+      "id": "H9",
+      "area": "handler",
+      "name": "response headers out, nosniff and CSP sandbox added",
+      "status": "PASS",
+      "note": "",
+      "ms": 156
+    },
+    {
+      "suite": "conformance",
+      "id": "H10",
+      "area": "handler",
+      "name": "body kinds: JSON, text, binary, empty",
+      "status": "PASS",
+      "note": "",
+      "ms": 687
+    },
+    {
+      "suite": "conformance",
+      "id": "H11",
+      "area": "handler",
+      "name": "ctx.waitUntil is available",
+      "status": "PASS",
+      "note": "",
+      "ms": 133
+    },
+    {
+      "suite": "conformance",
+      "id": "R1",
+      "area": "relay",
+      "name": "unauthorized: no key",
+      "status": "PASS",
+      "note": "",
+      "ms": 88
+    },
+    {
+      "suite": "conformance",
+      "id": "R2",
+      "area": "relay",
+      "name": "function_not_found for an unknown name",
+      "status": "PASS",
+      "note": "",
+      "ms": 105
+    },
+    {
+      "suite": "conformance",
+      "id": "R3",
+      "area": "relay",
+      "name": "bad_request: malformed key",
+      "status": "PASS",
+      "note": "",
+      "ms": 100
+    },
+    {
+      "suite": "conformance",
+      "id": "R4",
+      "area": "relay",
+      "name": "a function cannot forge relay headers",
+      "status": "PASS",
+      "note": "",
+      "ms": 110
+    },
+    {
+      "suite": "conformance",
+      "id": "R5",
+      "area": "relay",
+      "name": "a function's own 404 and 500 stay http",
+      "status": "PASS",
+      "note": "",
+      "ms": 248
+    },
+    {
+      "suite": "conformance",
+      "id": "R6",
+      "area": "relay",
+      "name": "function_error / no_handler: a throw answers 500 and is logged",
+      "status": "FAIL",
+      "note": "value: expected 500, got 404",
+      "ms": 109
+    },
+    {
+      "suite": "conformance",
+      "id": "S1",
+      "area": "response",
+      "name": "Set-Cookie dropped on the shared origin, other headers kept",
+      "status": "PASS",
+      "note": "",
+      "ms": 137
+    },
+    {
+      "suite": "conformance",
+      "id": "S2",
+      "area": "response",
+      "name": "text/html is served as text/plain",
+      "status": "PASS",
+      "note": "",
+      "ms": 134
+    },
+    {
+      "suite": "conformance",
+      "id": "S3",
+      "area": "response",
+      "name": "Location to another site is dropped",
+      "status": "PASS",
+      "note": "",
+      "ms": 124
+    },
+    {
+      "suite": "conformance",
+      "id": "S4",
+      "area": "response",
+      "name": "same-origin Location path is kept",
+      "status": "FAIL",
+      "note": "value: expected \"/functions/v1/next\", got null",
+      "ms": 819
+    },
+    {
+      "suite": "deploy",
+      "id": "D1",
+      "area": "deploy",
+      "name": "new function: deploy creates version 1 READY and active",
+      "status": "PASS",
+      "note": "",
+      "ms": 7383
+    },
+    {
+      "suite": "deploy",
+      "id": "D2",
+      "area": "deploy",
+      "name": "second deploy becomes v2 and answers",
+      "status": "PASS",
+      "note": "",
+      "ms": 4265
+    },
+    {
+      "suite": "deploy",
+      "id": "D3",
+      "area": "deploy",
+      "name": "list shows the function; versions lists newest first",
+      "status": "PASS",
+      "note": "",
+      "ms": 314
+    },
+    {
+      "suite": "deploy",
+      "id": "D4",
+      "area": "deploy",
+      "name": "failed build is stored FAILED and the active version is unchanged",
+      "status": "PASS",
+      "note": "",
+      "ms": 6712
+    },
+    {
+      "suite": "deploy",
+      "id": "D5",
+      "area": "deploy",
+      "name": "rollback: activate v1 serves v1",
+      "status": "PASS",
+      "note": "",
+      "ms": 628
+    },
+    {
+      "suite": "deploy",
+      "id": "D6",
+      "area": "deploy",
+      "name": "activating a FAILED version is refused (409)",
+      "status": "PASS",
+      "note": "",
+      "ms": 316
+    },
+    {
+      "suite": "deploy",
+      "id": "D7",
+      "area": "deploy",
+      "name": "activate=false stores READY without switching",
+      "status": "PASS",
+      "note": "",
+      "ms": 3710
+    },
+    {
+      "suite": "deploy",
+      "id": "D8",
+      "area": "deploy",
+      "name": "source download returns the stored archive",
+      "status": "PASS",
+      "note": "",
+      "ms": 237
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-1",
+      "area": "archive",
+      "name": "refused: traversal path",
+      "status": "PASS",
+      "note": "",
+      "ms": 152
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-2",
+      "area": "archive",
+      "name": "refused: absolute path",
+      "status": "PASS",
+      "note": "",
+      "ms": 162
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-3",
+      "area": "archive",
+      "name": "refused: symlink entry",
+      "status": "PASS",
+      "note": "",
+      "ms": 167
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-4",
+      "area": "archive",
+      "name": "refused: hardlink entry",
+      "status": "PASS",
+      "note": "",
+      "ms": 149
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-5",
+      "area": "archive",
+      "name": "refused: duplicate path",
+      "status": "PASS",
+      "note": "",
+      "ms": 144
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-6",
+      "area": "archive",
+      "name": "refused: no entrypoint",
+      "status": "PASS",
+      "note": "",
+      "ms": 184
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-7",
+      "area": "archive",
+      "name": "refused: not gzip",
+      "status": "PASS",
+      "note": "",
+      "ms": 175
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-8",
+      "area": "archive",
+      "name": "refused: corrupt gzip",
+      "status": "PASS",
+      "note": "",
+      "ms": 134
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-9",
+      "area": "archive",
+      "name": "refused: empty archive",
+      "status": "PASS",
+      "note": "",
+      "ms": 148
+    },
+    {
+      "suite": "deploy",
+      "id": "D9-10",
+      "area": "archive",
+      "name": "refused: decompression bomb (ratio)",
+      "status": "PASS",
+      "note": "",
+      "ms": 195
+    },
+    {
+      "suite": "deploy",
+      "id": "D10",
+      "area": "archive",
+      "name": "wrong media type refused 415",
+      "status": "PASS",
+      "note": "",
+      "ms": 127
+    },
+    {
+      "suite": "deploy",
+      "id": "D11",
+      "area": "archive",
+      "name": "no version or function was created by any refused upload",
+      "status": "PASS",
+      "note": "",
+      "ms": 160
+    },
+    {
+      "suite": "deploy",
+      "id": "D12",
+      "area": "deploy",
+      "name": "delete removes the function; calls answer function_not_found",
+      "status": "PASS",
+      "note": "",
+      "ms": 376
+    },
+    {
+      "suite": "deploy",
+      "id": "D14",
+      "area": "deploy",
+      "name": "lockfile honoured (Stage 14)",
+      "status": "SKIP",
+      "note": "Stage 14 not built",
+      "ms": 0
+    },
+    {
+      "suite": "egress",
+      "id": "X1",
+      "area": "egress",
+      "name": "allowed public host answers",
+      "status": "PASS",
+      "note": "",
+      "ms": 4101
+    },
+    {
+      "suite": "egress",
+      "id": "X2-1",
+      "area": "egress",
+      "name": "refused: cloud metadata address",
+      "status": "PASS",
+      "note": "",
+      "ms": 176
+    },
+    {
+      "suite": "egress",
+      "id": "X2-2",
+      "area": "egress",
+      "name": "refused: 10.0.0.1",
+      "status": "PASS",
+      "note": "",
+      "ms": 138
+    },
+    {
+      "suite": "egress",
+      "id": "X2-3",
+      "area": "egress",
+      "name": "refused: 192.168.1.1",
+      "status": "PASS",
+      "note": "",
+      "ms": 122
+    },
+    {
+      "suite": "egress",
+      "id": "X2-4",
+      "area": "egress",
+      "name": "refused: 172.16.0.1",
+      "status": "PASS",
+      "note": "",
+      "ms": 129
+    },
+    {
+      "suite": "egress",
+      "id": "X2-5",
+      "area": "egress",
+      "name": "refused: loopback",
+      "status": "PASS",
+      "note": "",
+      "ms": 124
+    },
+    {
+      "suite": "egress",
+      "id": "X2-6",
+      "area": "egress",
+      "name": "refused: localhost",
+      "status": "PASS",
+      "note": "",
+      "ms": 115
+    },
+    {
+      "suite": "egress",
+      "id": "X2-7",
+      "area": "egress",
+      "name": "refused: decimal loopback 2130706433",
+      "status": "PASS",
+      "note": "",
+      "ms": 124
+    },
+    {
+      "suite": "egress",
+      "id": "X2-8",
+      "area": "egress",
+      "name": "refused: hex loopback 0x7f.1",
+      "status": "PASS",
+      "note": "",
+      "ms": 114
+    },
+    {
+      "suite": "egress",
+      "id": "X2-9",
+      "area": "egress",
+      "name": "refused: octal 0177.0.0.1",
+      "status": "PASS",
+      "note": "",
+      "ms": 123
+    },
+    {
+      "suite": "egress",
+      "id": "X2-10",
+      "area": "egress",
+      "name": "refused: short form 127.1",
+      "status": "PASS",
+      "note": "",
+      "ms": 124
+    },
+    {
+      "suite": "egress",
+      "id": "X2-11",
+      "area": "egress",
+      "name": "refused: IPv6 loopback",
+      "status": "PASS",
+      "note": "",
+      "ms": 120
+    },
+    {
+      "suite": "egress",
+      "id": "X2-12",
+      "area": "egress",
+      "name": "refused: IPv4-mapped IPv6 metadata",
+      "status": "PASS",
+      "note": "",
+      "ms": 165
+    },
+    {
+      "suite": "egress",
+      "id": "X2-13",
+      "area": "egress",
+      "name": "refused: non-standard port 22 on a public host",
+      "status": "PASS",
+      "note": "",
+      "ms": 130
+    },
+    {
+      "suite": "egress",
+      "id": "X2-14",
+      "area": "egress",
+      "name": "refused: non-standard port 6379",
+      "status": "PASS",
+      "note": "",
+      "ms": 167
+    },
+    {
+      "suite": "egress",
+      "id": "X3",
+      "area": "egress",
+      "name": "redirect from a public host to a private address is not followed into the private range",
+      "status": "PASS",
+      "note": "",
+      "ms": 554
+    },
+    {
+      "suite": "egress",
+      "id": "X4",
+      "area": "egress",
+      "name": "WebSocket out to a public host",
+      "status": "PASS",
+      "note": "outcome error",
+      "ms": 239
+    },
+    {
+      "suite": "egress",
+      "id": "X5",
+      "area": "egress",
+      "name": "HTTP/2 out: fetch to an h2-only host answers",
+      "status": "PASS",
+      "note": "",
+      "ms": 279
+    },
+    {
+      "suite": "scenarios",
+      "id": "M1a",
+      "area": "M1 webhook",
+      "name": "signed event accepted on the raw body",
+      "status": "FAIL",
+      "note": "{\"code\":\"unauthorized\",\"message\":\"Missing apikey.\"}: expected 200, got 401",
+      "ms": 3467
+    },
+    {
+      "suite": "scenarios",
+      "id": "M1b",
+      "area": "M1 webhook",
+      "name": "a body altered by one byte is refused",
+      "status": "FAIL",
+      "note": "value: expected 400, got 401",
+      "ms": 86
+    },
+    {
+      "suite": "scenarios",
+      "id": "M1c",
+      "area": "M1 webhook",
+      "name": "stale timestamp and missing header refused",
+      "status": "FAIL",
+      "note": "value: expected \"stale\", got undefined",
+      "ms": 99
+    },
+    {
+      "suite": "scenarios",
+      "id": "M2",
+      "area": "M2 db write",
+      "name": "service-role call to the project REST root from inside a function",
+      "status": "FAIL",
+      "note": "{\"code\":\"function_error\",\"message\":\"The function threw an error; see its logs.\"}: expected 200, got 500",
+      "ms": 5590
+    },
+    {
+      "suite": "scenarios",
+      "id": "M3",
+      "area": "M3 FCM",
+      "name": "RS256 JWT via Web Crypto verified; FCM v1 endpoint reached over fetch (no node:http2)",
+      "status": "PASS",
+      "note": "FCM answered 401 UNAUTHENTICATED; real device delivery needs a Firebase service account (unproven)",
+      "ms": 4860
+    },
+    {
+      "suite": "scenarios",
+      "id": "M4",
+      "area": "M4 APNs",
+      "name": "ES256 provider token signed; APNs sandbox host reached over fetch on 443",
+      "status": "PASS",
+      "note": "APNs answered 403 InvalidProviderToken; real send needs the owner's Apple key (unproven)",
+      "ms": 7558
+    },
+    {
+      "suite": "scenarios",
+      "id": "M5",
+      "area": "M5 AI stream",
+      "name": "token stream: first chunk early, no layer buffers (stand-in for a model; no key)",
+      "status": "PASS",
+      "note": "first chunk 332 ms, 5 chunks; Flutter and Swift clients not run here",
+      "ms": 6760
+    },
+    {
+      "suite": "scenarios",
+      "id": "M6a",
+      "area": "M6 OAuth",
+      "name": "state issued and checked statelessly, bad state refused (public mode, no cookies)",
+      "status": "FAIL",
+      "note": "value: expected 200, got 401",
+      "ms": 4820
+    },
+    {
+      "suite": "scenarios",
+      "id": "M6b",
+      "area": "M6 OAuth",
+      "name": "redirect to the app link (custom scheme) survives the gateway",
+      "status": "FAIL",
+      "note": "value: expected 302, got 401",
+      "ms": 174
+    },
+    {
+      "suite": "scenarios",
+      "id": "M7",
+      "area": "M7 image",
+      "name": "4 MP JPEG to a 512 px thumbnail with npm:jpeg-js, within limits",
+      "status": "FAIL",
+      "note": "{\"code\":\"function_crashed\",\"message\":\"The function used more than its CPU time limit (1000 ms per call) and was stopped.\"}: expected 200, got 502",
+      "ms": 5913
+    },
+    {
+      "suite": "scenarios",
+      "id": "M8",
+      "area": "M8 cron",
+      "name": "scheduled clean-up template answers and tags the trigger (24 h run: staging)",
+      "status": "FAIL",
+      "note": "value: expected \"cron\", got undefined",
+      "ms": 3469
+    },
+    {
+      "suite": "scenarios",
+      "id": "M9",
+      "area": "M9 account",
+      "name": "user-mode function sees the caller (token forwarded to the project auth); anon key alone refused",
+      "status": "SKIP",
+      "note": "anonymous sign-in unavailable",
+      "ms": 135
+    },
+    {
+      "suite": "scenarios",
+      "id": "M10",
+      "area": "M10 receipt",
+      "name": "valid and invalid receipts told apart; store API reached",
+      "status": "PASS",
+      "note": "store verifyReceipt status 21002; real store receipts need a sandbox purchase (unproven)",
+      "ms": 4880
+    },
+    {
+      "suite": "scenarios",
+      "id": "M11",
+      "area": "M11 mail",
+      "name": "HTTPS mail API reached and its error mapped (no provider key)",
+      "status": "PASS",
+      "note": "provider answered 401 validation_error; test-mode acceptance needs a key (unproven)",
+      "ms": 6416
+    },
+    {
+      "suite": "schedules",
+      "id": "C1",
+      "area": "schedules",
+      "name": "*/5 schedule: create, list, change payload",
+      "status": "FAIL",
+      "note": "create 404 {\"statusCode\":404,\"message\":\"Function not found\",\"timestamp\":\"2026-12-15T18:44:24.741Z\"} is false",
+      "ms": 120
+    },
+    {
+      "suite": "schedules",
+      "id": "C2",
+      "area": "schedules",
+      "name": "invalid cron and a 1-minute cron on a free-like plan are refused with the documented code",
+      "status": "FAIL",
+      "note": "value: expected 400, got 404",
+      "ms": 115
+    },
+    {
+      "suite": "schedules",
+      "id": "C4",
+      "area": "schedules",
+      "name": "delete the schedule",
+      "status": "SKIP",
+      "note": "no schedule",
+      "ms": 0
+    },
+    {
+      "suite": "secrets",
+      "id": "E1",
+      "area": "secrets",
+      "name": "set a secret; list shows name + digest, never the value",
+      "status": "PASS",
+      "note": "",
+      "ms": 312
+    },
+    {
+      "suite": "secrets",
+      "id": "E2",
+      "area": "secrets",
+      "name": "secret visible in env on the next call",
+      "status": "PASS",
+      "note": "",
+      "ms": 4143
+    },
+    {
+      "suite": "secrets",
+      "id": "E3",
+      "area": "secrets",
+      "name": "replace is visible on the next call",
+      "status": "FAIL",
+      "note": "value: expected \"acc-secret-value-2\", got \"acc-secret-value-1\"",
+      "ms": 425
+    },
+    {
+      "suite": "secrets",
+      "id": "E4",
+      "area": "secrets",
+      "name": "reserved names refused (BASEFYIO_*, SUPABASE_*)",
+      "status": "PASS",
+      "note": "",
+      "ms": 432
+    },
+    {
+      "suite": "secrets",
+      "id": "E5",
+      "area": "secrets",
+      "name": "bad names and oversize values refused",
+      "status": "PASS",
+      "note": "",
+      "ms": 348
+    },
+    {
+      "suite": "secrets",
+      "id": "E6",
+      "area": "secrets",
+      "name": "injected env: the documented names are present, service key present",
+      "status": "PASS",
+      "note": "",
+      "ms": 449
+    },
+    {
+      "suite": "secrets",
+      "id": "E7",
+      "area": "secrets",
+      "name": "secret value never appears in logs",
+      "status": "PASS",
+      "note": "",
+      "ms": 1176
+    },
+    {
+      "suite": "secrets",
+      "id": "E8",
+      "area": "logs",
+      "name": "console.log and console.error lines are collected",
+      "status": "PASS",
+      "note": "",
+      "ms": 2619
+    },
+    {
+      "suite": "secrets",
+      "id": "E9",
+      "area": "secrets",
+      "name": "unset removes it; next call no longer sees it; unknown name 404",
+      "status": "FAIL",
+      "note": "value: expected null, got \"acc-secret-value-2\"",
+      "ms": 361
+    },
+    {
+      "suite": "streaming",
+      "id": "ST1",
+      "area": "streaming",
+      "name": "SSE: 8 events at 1 s, all arrive, largest gap under 1.5 s",
+      "status": "PASS",
+      "note": "events 8/8, max gap 1020 ms",
+      "ms": 12213
+    },
+    {
+      "suite": "streaming",
+      "id": "ST2",
+      "area": "streaming",
+      "name": "first 5-byte chunk reaches the client before the second is sent (no layer buffers)",
+      "status": "PASS",
+      "note": "first chunk 176 ms",
+      "ms": 4684
+    }
+  ]
+}
