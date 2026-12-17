@@ -35,4 +35,4 @@ images:
   - name: basefyio-fn-router
     newName: ghcr.io/talyaglobal/basefyio-fn-router
     # Pinned by digest (N7); the zeros are a placeholder that must be replaced before applying.
-    digest: sha256:9c294e1009edd8bb3679c5cfa5a6455d2f1c1cd76ba7e16277ec386aed21f1ef
+    digest: sha256:a946dd529e2009f7108ade44851e61168fa94f680f4e589fe0e79c9715c6a527

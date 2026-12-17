@@ -44,7 +44,7 @@ spec:
             - { name: FN_DRAIN_MS, value: "170000" }
             - { name: FN_K8S_NAMESPACE, value: fn-sandboxes }
             # Pinned by digest (the router refuses a tag); a new digest recycles idle sandboxes on the next sweep.
-            - { name: FN_K8S_IMAGE, value: "ghcr.io/talyaglobal/basefyio-fn-runtime@sha256:14dabf0970bae821b5c59d3fa01e2d5a17e4a132604041c63d696ad00e3352f9" }
+            - { name: FN_K8S_IMAGE, value: "ghcr.io/talyaglobal/basefyio-fn-runtime@sha256:af010b82442740b9d877a63b1bc8eef863e0679066b27b5ccc9202c3a3b8a297" }
             - { name: FN_K8S_RUNTIME_CLASS, value: gvisor-fn }
             - { name: FN_K8S_LOG_SINK_URL, value: http://fn-router.fn-system.svc:8080/v1/ingest }
             # Pods have no DNS (N2): the names they must reach are pinned in their /etc/hosts.
