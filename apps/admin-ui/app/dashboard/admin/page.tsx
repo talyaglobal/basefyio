@@ -29,6 +29,8 @@ import {
 } from 'recharts';
 import { toast } from 'sonner';
 import { countryName } from '@/lib/country-names';
+import { formatChartDate, utcTimeWithLocal } from '@/lib/chart-dates';
+import { StatCard } from '@/components/console/ui';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { useDashboard } from '@/app/dashboard/layout';
 import { api } from '@/lib/api';
@@ -56,7 +58,6 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
-import { InfraCostsTab } from '@/components/infra-costs-tab';
 import { tabFromSearch, type AdminTab } from '@/lib/admin-tabs';
 import { formatDate, formatDateTime, humanizeCode } from '@/lib/format';
 
@@ -140,6 +141,8 @@ function planToDraft(p: ManagementPlan): PlanDraft {
 
 // Granting these hands a role control over customer accounts, plans or billing, so it is confirmed.
 const SENSITIVE_PERMISSIONS = new Set<string>(['canManageUsers', 'canManagePlans', 'canManageUserPackages']);
+// The old ?tab=infraCosts link now lives at /console/costs; the page redirects there.
+const LEGACY_COSTS_TAB = 'infraCosts';
 
 const ROLE_PERMISSION_COLUMNS = [
   ['canAccessManagement', 'Admin Access'],
@@ -247,6 +250,10 @@ export default function ManagementPage() {
   // Result of the last permission-matrix tick, shown beside the role for a few seconds.
   const [roleMatrixStatus, setRoleMatrixStatus] = useState<{ role: string; ok: boolean; message: string } | null>(null);
   const roleMatrixTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const redirectToCosts = useMemo(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === LEGACY_COSTS_TAB,
+    [],
+  );
   const [usersPage, setUsersPage] = useState(1);
 
   const isRoot = profile?.role === 'ROOT';
@@ -588,11 +595,16 @@ export default function ManagementPage() {
   }, [loading, activeTab, managementPermissions, isRoot, usersPage, usersSearchQ, loadUsersTab]);
 
   useEffect(() => {
+    if (redirectToCosts) router.replace('/console/costs');
+  }, [redirectToCosts, router]);
+
+  useEffect(() => {
+    if (redirectToCosts) return;
     const url = new URL(window.location.href);
     if (activeTab === 'users') url.searchParams.delete('tab');
     else url.searchParams.set('tab', activeTab);
     window.history.replaceState(null, '', url);
-  }, [activeTab]);
+  }, [activeTab, redirectToCosts]);
 
   useEffect(() => {
     if (usersPage > usersTotalPages) setUsersPage(usersTotalPages);
@@ -733,10 +745,11 @@ export default function ManagementPage() {
           <div>
             <h1 className="flex items-center gap-2 font-display text-title-lg tracking-normal">
               <ShieldCheck className="h-6 w-6 text-primary" />
-              Admin
+              Users &amp; billing
             </h1>
             <p className="text-sm text-muted-foreground">
-              Role-based admin area. Permissions are controlled by ROOT.
+              Users, organizations, plans and payments, plus audit logs, alerts and traffic reports.
+              What each role can open is set by ROOT. Infrastructure costs are in the console.
             </p>
           </div>
         </div>
@@ -899,21 +912,6 @@ export default function ManagementPage() {
           Stripe
         </button>
         )}
-        {(managementPermissions?.canManagePlans || isRoot) && (
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'infraCosts'}
-          className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-            activeTab === 'infraCosts'
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-          onClick={() => setActiveTab('infraCosts')}
-        >
-          Infrastructure Costs
-        </button>
-        )}
         {isRoot && (
         <button
           type="button"
@@ -992,17 +990,14 @@ export default function ManagementPage() {
               </p>
 
               {/* Summary + URL inspection badges */}
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 {sp && [
-                  { label: 'Clicks', value: sp.totals.clicks.toLocaleString('en-US'), color: 'from-blue-500/20 to-blue-600/10 border-blue-500/20' },
-                  { label: 'Impressions', value: sp.totals.impressions.toLocaleString('en-US'), color: 'from-indigo-500/20 to-indigo-600/10 border-indigo-500/20' },
-                  { label: 'Avg CTR', value: `${sp.totals.ctr}%`, color: 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20' },
-                  { label: 'Avg Position', value: String(sp.totals.avgPosition), color: 'from-amber-500/20 to-amber-600/10 border-amber-500/20' },
+                  { label: 'Clicks', value: sp.totals.clicks.toLocaleString('en-US'), tone: 'default' as const },
+                  { label: 'Impressions', value: sp.totals.impressions.toLocaleString('en-US'), tone: 'default' as const },
+                  { label: 'Avg CTR', value: `${sp.totals.ctr}%`, tone: 'default' as const },
+                  { label: 'Avg Position', value: String(sp.totals.avgPosition), tone: 'default' as const },
                 ].map((c) => (
-                  <div key={c.label} className={`rounded-xl border bg-gradient-to-br ${c.color} px-3 py-2 backdrop-blur-sm`}>
-                    <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{c.label}</div>
-                    <div className="text-lg font-bold tabular-nums">{c.value}</div>
-                  </div>
+                  <StatCard key={c.label} compact label={c.label} value={c.value} tone={c.tone} />
                 ))}
                 {gscData.urlInspection &&
                   typeof gscData.urlInspection === 'object' &&
@@ -1010,21 +1005,13 @@ export default function ManagementPage() {
                   (gscData.urlInspection as { issues: string[] }).issues.map((issue) => {
                     const isGood = /ALLOWED|SUCCESSFUL|INDEXING_ALLOWED/.test(issue);
                     return (
-                      <div
+                      <StatCard
                         key={issue}
-                        className={`rounded-xl border px-3 py-2 backdrop-blur-sm bg-gradient-to-br ${
-                          isGood
-                            ? 'from-emerald-500/15 to-emerald-600/5 border-emerald-500/20'
-                            : 'from-red-500/15 to-red-600/5 border-red-500/20'
-                        }`}
-                      >
-                        <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                          {issue.split(':')[0]?.trim()}
-                        </div>
-                        <div className={`text-sm font-semibold ${isGood ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-                          {humanizeIssue(issue.split(':').slice(1).join(':').trim())}
-                        </div>
-                      </div>
+                        compact
+                        label={issue.split(':')[0]?.trim()}
+                        value={<span className="text-sm">{humanizeIssue(issue.split(':').slice(1).join(':').trim())}</span>}
+                        tone={isGood ? 'good' : 'bad'}
+                      />
                     );
                   })
                 }
@@ -1038,7 +1025,7 @@ export default function ManagementPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
                         data={sp.byDate.map((row) => ({
-                          label: row.date.slice(5),
+                          label: formatChartDate(row.date),
                           clicks: row.clicks,
                           impressions: row.impressions,
                         }))}
@@ -1065,7 +1052,7 @@ export default function ManagementPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
                         data={sp.byDate.map((row) => ({
-                          label: row.date.slice(5),
+                          label: formatChartDate(row.date),
                           ctr: row.ctr,
                           position: row.position,
                         }))}
@@ -1253,12 +1240,8 @@ export default function ManagementPage() {
               </p>
             </div>
           ) : gaData && gaData.configured ? (() => {
-            // GA4 days arrive as 20260924 or 2026-09-24; show "Sep 24" like every other date
-            const fmtLabel = (raw: string) => {
-              const iso = raw.length === 8 ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}` : raw.slice(0, 10);
-              const d = new Date(`${iso}T00:00:00Z`);
-              return Number.isNaN(d.getTime()) ? raw : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-            };
+            // GA4 days arrive as 20260924 or 2026-09-24; formatChartDate shows "Sep 24" like every other chart
+            const fmtLabel = formatChartDate;
             const fmtMetric = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
             const fmtDuration = (s: number) => {
               const m = Math.floor(s / 60);
@@ -1285,24 +1268,10 @@ export default function ManagementPage() {
               )}
 
               {/* Summary cards */}
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(gaData.summary || {}).map(([k, v], i) => {
-                  const colors = [
-                    'from-blue-500/20 to-blue-600/10 border-blue-500/20',
-                    'from-violet-500/20 to-violet-600/10 border-violet-500/20',
-                    'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20',
-                    'from-amber-500/20 to-amber-600/10 border-amber-500/20',
-                    'from-rose-500/20 to-rose-600/10 border-rose-500/20',
-                    'from-cyan-500/20 to-cyan-600/10 border-cyan-500/20',
-                    'from-indigo-500/20 to-indigo-600/10 border-indigo-500/20',
-                  ];
-                  return (
-                    <div key={k} className={`rounded-xl border bg-gradient-to-br ${colors[i % colors.length]} px-3 py-2 backdrop-blur-sm`}>
-                      <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{fmtMetric(k)}</div>
-                      <div className="text-lg font-bold tabular-nums">{fmtSummary(k, Number(v))}</div>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                {Object.entries(gaData.summary || {}).map(([k, v]) => (
+                  <StatCard key={k} compact label={fmtMetric(k)} value={fmtSummary(k, Number(v))} />
+                ))}
               </div>
 
               {/* Sessions & Page Views chart */}
@@ -1573,12 +1542,6 @@ export default function ManagementPage() {
         </section>
       )}
 
-      {activeTab === 'infraCosts' && (managementPermissions?.canManagePlans || isRoot) && (
-        <section className="space-y-6 rounded-xl border bg-card p-4">
-          <InfraCostsTab />
-        </section>
-      )}
-
       {activeTab === 'stripe' && (managementPermissions?.canManagePlans || isRoot) && (
         <section className="space-y-6 rounded-xl border bg-card p-4">
           <div className="flex items-start justify-between gap-4">
@@ -1607,21 +1570,18 @@ export default function ManagementPage() {
             return (
             <div className="space-y-6">
               {/* Summary cards */}
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { label: 'Net Revenue', value: fmt(s.totalRevenue), color: 'from-emerald-500/20 to-emerald-600/10 border-emerald-500/20' },
-                  { label: 'Gross', value: fmt(s.totalGross), color: 'from-blue-500/20 to-blue-600/10 border-blue-500/20' },
-                  { label: 'Stripe Fees', value: fmt(s.totalFees), color: 'from-rose-500/20 to-rose-600/10 border-rose-500/20' },
-                  { label: 'MRR', value: fmt(s.mrr), color: 'from-violet-500/20 to-violet-600/10 border-violet-500/20' },
-                  { label: 'Active Subs', value: String(s.activeSubscriptions), color: 'from-cyan-500/20 to-cyan-600/10 border-cyan-500/20' },
-                  { label: 'Past Due', value: String(s.pastDueSubscriptions), color: s.pastDueSubscriptions > 0 ? 'from-amber-500/20 to-amber-600/10 border-amber-500/20' : 'from-gray-500/10 to-gray-600/5 border-gray-500/15' },
-                  { label: 'Canceled', value: String(s.canceledSubscriptions), color: 'from-gray-500/10 to-gray-600/5 border-gray-500/15' },
-                  { label: 'Customers', value: String(s.totalCustomers), color: 'from-indigo-500/20 to-indigo-600/10 border-indigo-500/20' },
-                ].map((c) => (
-                  <div key={c.label} className={`rounded-xl border bg-gradient-to-br ${c.color} px-3 py-2 backdrop-blur-sm`}>
-                    <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{c.label}</div>
-                    <div className="text-lg font-bold tabular-nums">{c.value}</div>
-                  </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {([
+                  { label: 'Net Revenue', value: fmt(s.totalRevenue), tone: 'good' },
+                  { label: 'Gross', value: fmt(s.totalGross), tone: 'default' },
+                  { label: 'Stripe Fees', value: fmt(s.totalFees), tone: 'bad' },
+                  { label: 'MRR', value: fmt(s.mrr), tone: 'default' },
+                  { label: 'Active Subs', value: String(s.activeSubscriptions), tone: 'default' },
+                  { label: 'Past Due', value: String(s.pastDueSubscriptions), tone: s.pastDueSubscriptions > 0 ? 'warn' : 'default' },
+                  { label: 'Canceled', value: String(s.canceledSubscriptions), tone: 'default' },
+                  { label: 'Customers', value: String(s.totalCustomers), tone: 'default' },
+                ] as const).map((c) => (
+                  <StatCard key={c.label} compact label={c.label} value={c.value} tone={c.tone} />
                 ))}
               </div>
 
@@ -1832,11 +1792,13 @@ export default function ManagementPage() {
               }
             };
 
+            // The server sends at 08:00 UTC; print that and the same moment in the browser's zone.
+            const sendAt = utcTimeWithLocal(8);
             const scheduleItems = [
-              { key: 'daily', label: 'Daily', desc: 'Every day at 08:00 UTC' },
-              { key: 'weekly', label: 'Weekly', desc: 'Every Friday at 08:00 UTC' },
-              { key: 'monthly', label: 'Monthly', desc: 'Last day of every month at 08:00 UTC' },
-              { key: 'yearly', label: 'Yearly', desc: 'December 31st at 08:00 UTC' },
+              { key: 'daily', label: 'Daily', desc: `Every day at ${sendAt}` },
+              { key: 'weekly', label: 'Weekly', desc: `Every Friday at ${sendAt}` },
+              { key: 'monthly', label: 'Monthly', desc: `Last day of every month at ${sendAt}` },
+              { key: 'yearly', label: 'Yearly', desc: `December 31st at ${sendAt}` },
             ];
 
             const contentItems = [
