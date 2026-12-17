@@ -7,7 +7,10 @@ project and its users safe.
 
 **Please do not report security vulnerabilities through public GitHub issues.**
 
-Instead, email **security@basefyio.com** with:
+Instead, use GitHub's **private vulnerability reporting**:
+<https://github.com/talyaglobal/basefyio/security/advisories/new>
+(repository **Security** tab, then **Report a vulnerability**). Only the
+maintainers can see your report. Please include:
 
 - A description of the vulnerability and its impact
 - Steps to reproduce (proof-of-concept if possible)
