@@ -50,6 +50,89 @@ written, and the pooler config is unchanged.
 The second way, a node port with `externalTrafficPolicy: Local` reached directly (no balancer), also keeps
 addresses. It gives up the balancer's health checks and failover, so it is not used.
 
+## Per-project hosts and certificates
+
+With `DB_TLS_HOST_SUFFIX` set (for example `db.basefyio.com`) every project gets its own CA and the host
+`<projectId>.<suffix>`; unset, nothing below exists. The pooler serves one certificate and picks it before the
+client names a database, so the gate terminates TLS and picks the certificate by SNI.
+
+- **CA**: ECDSA P-256, 10 years, `pathlen:0`, with a critical name constraint permitting only the project's host and
+  excluding every IP address. Made with the image's `openssl` in a private temporary directory that is always
+  removed. Stored in `project_db_certificates`, the key encrypted with `DB_CRED_ENC_KEY`; it never leaves the API.
+- **Server certificate**: SAN = the host, `serverAuth`, one year, reissued under the same CA 30 days before it ends
+  (daily at 03:20 on the cron leader). The customer's downloaded CA keeps working.
+- **Issuance**: at project creation in the background (a failure never fails the creation), and a backfill of ACTIVE
+  projects every 10 minutes, `DB_TLS_BACKFILL_BATCH` (default 20) at a time. Two replicas issuing at once end with
+  one CA: the row's primary key is the project id.
+- **Alerts**: `db_tls_renewal_failed` and `db_tls_certificate_expiring` (under 14 days left), both critical;
+  `db_direct_unavailable` (warning) while the gate refuses new direct sessions.
+- **Download**: `GET /api/public/projects/:id/database-ca.crt`, no session, rate limited.
+- A certificate issued under another suffix is never served or renewed; replacing a CA changes what customers pinned
+  and is an operator decision.
+
+With `PGBOUNCER_GATE_RULES=true` as well, the API writes `gate-tls.json` next to `gate-rules.json`: per host the server
+certificate and its decrypted key, the project's database and its login roles. Never a CA key. Mode 0600 from the
+first byte, so the gate container must run as the same user as the API container. The gate re-reads it every 5
+seconds and keeps the previous certificates when a new file is damaged.
+
+Clients with no SNI, or with `db.basefyio.com`, keep getting the shared certificate exactly as before. On a project
+host the pooled listener only accepts that project's database.
+
+## Direct (unpooled) connections
+
+```
+client --TLS, SNI <projectId>.db.basefyio.com--> load balancer :5432 --> pg-gate :6434 --plain TCP, same node--> PostgreSQL :5432
+```
+
+The second hop is plain TCP on purpose: across two TLS legs PostgreSQL would offer SCRAM-SHA-256-PLUS and the
+client's channel binding would fail. PostgreSQL offers SCRAM-SHA-256; `channel_binding=require` fails, the default
+`prefer` works. CNPG's `host all all all scram-sha-256` lets the gate's pod address in, which is why the gate itself
+restricts who may try:
+
+1. TLS only (`sslmode=disable` gets `28000`); `sslnegotiation=direct` is refused, GSSAPI declined;
+2. the SNI must be a known project host;
+3. the startup database must be that project's, the user one of its login roles (owner, read-only, extra login
+   roles). `postgres`, `basefyio`, `keycloak` and every other platform role can never be tried from outside;
+4. `replication` is refused;
+5. the project's network rules from `gate-rules.json`, exactly as on the pooled listener;
+6. per-project and total concurrent sessions per gate (`PG_GATE_DIRECT_MAX_PER_PROJECT` 5, `PG_GATE_DIRECT_MAX_TOTAL`
+   40; `53300` beyond), released on every way a session ends. PostgreSQL has `max_connections` 300.
+
+Every refusal is a normal PostgreSQL error and never says whether another project, database or role exists. The
+password is checked by PostgreSQL. A CancelRequest (plain, or inside TLS as PostgreSQL 17+ libpq sends it) goes to the
+PostgreSQL of the session whose key this gate saw; an unknown key is dropped. With more than one API replica a
+cancel that the balancer sends to the other pod is therefore lost, as it already is on the pooled path.
+
+**Same node, fail closed.** New direct sessions are refused (`57P03`) unless PostgreSQL's primary runs on the gate's
+node. Nothing on the pod's network says which node a ClusterIP leads to, so the gate asks the Kubernetes API every 30
+seconds: its own node (`PG_GATE_NODE_NAME`, from the Downward API `spec.nodeName`) against the `spec.nodeName` of the
+single running pod matching `PG_GATE_PG_SELECTOR` in `PG_GATE_PG_NAMESPACE`. No answer, a failed or a stale (90 s)
+answer also refuses. `PG_GATE_DIRECT_NODE_CHECK=off` skips it, for a single host only. Sessions already open are not
+cut. After a failover the check follows within 30 seconds. The gate writes `gate-status.json` every 30 seconds; the
+API raises `db_direct_unavailable` from it.
+
+Clients verified against PostgreSQL 16 through the gate with the project CA (name constraints included): psql with
+libpq 14 and 16, psycopg 3 with libpq 18, node-postgres 8, postgres.js 3 (with `ssl: { ca }`; it does not read
+`sslrootcert`), pgx 5, Prisma 5. **Prisma ignores `sslmode=verify-full&sslrootcert=`** and does not verify the server
+with it: Prisma users write `?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict` (the path is relative to
+`schema.prisma`). The dashboard's Prisma example must use that form.
+
+### What the cluster must provide
+
+- `api` pod, `pg-gate` container (same image, `node dist/pg-gate`, same user as the API container): env
+  `PG_GATE_DIRECT_LISTEN_PORT=6434`, `PG_GATE_DIRECT_UPSTREAM=<CNPG -rw service>:5432`,
+  `PG_GATE_NODE_NAME` from `fieldRef: spec.nodeName`, `PG_GATE_PG_NAMESPACE=<PostgreSQL namespace>`,
+  `PG_GATE_PG_SELECTOR=cnpg.io/cluster=<name>,cnpg.io/instanceRole=primary`; container port 6434; the shared
+  `/etc/pgbouncer` volume writable for `gate-status.json`.
+- The pod's service account: a Role in PostgreSQL's namespace with `get`, `list` on `pods`, bound to it, and the token
+  mounted (`automountServiceAccountToken` not false).
+- API env: `DB_TLS_HOST_SUFFIX`, `PGBOUNCER_GATE_RULES=true`; `DB_TLS_DIRECT_LIVE=true` only once the path below works.
+- `pgbouncer-public` Service: port 5432 to target port 6434 (PROXY protocol per the balancer's setting; with
+  `PG_GATE_REQUIRE_PROXY=false` the gate accepts both, and `PG_GATE_PROXY_TRUSTED_CIDRS` limits whose header counts).
+- NetworkPolicy: ingress to the api pod on 6434 (and 6433) from the balancer; egress from the api pod to PostgreSQL on
+  5432 (already there for the API) and to the Kubernetes API on 443/6443.
+- DNS: `*.db.basefyio.com` CNAME `db.basefyio.com`, DNS only.
+
 ## TLS
 
 Production already refuses plaintext on the public pooler endpoint (`PGBOUNCER_CLIENT_TLS_MODE=require`, certificate from the `pgbouncer-tls` Secret). The per-project TLS switch matters where the platform-wide mode is `allow`, for example self-hosted installs.

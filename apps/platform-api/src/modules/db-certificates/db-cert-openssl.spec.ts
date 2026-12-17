@@ -88,7 +88,7 @@ describe('openssl configs', () => {
 
   it('never issues past the end of the CA', async () => {
     const leaf = await issueServerCertificate(HOST, ca, { now: new Date(Date.now() + (CA_DAYS - 100) * DAY) });
-    expect(leaf.expiresAt.getTime()).toBeLessThanOrEqual(new X509Certificate(ca.certPem).validToDate.getTime() - DAY + 60_000);
+    expect(leaf.expiresAt.getTime()).toBeLessThanOrEqual(new Date(new X509Certificate(ca.certPem).validTo).getTime() - DAY + 60_000);
     await expect(issueServerCertificate(HOST, ca, { now: new Date(Date.now() + CA_DAYS * DAY) })).rejects.toThrow('expires too soon');
   });
 

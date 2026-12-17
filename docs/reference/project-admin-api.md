@@ -888,6 +888,10 @@ statements and `prisma migrate` work on a direct session. Because the gate termi
 offers `SCRAM-SHA-256` without channel binding: `channel_binding=require` fails, the default
 `prefer` works.
 
+Prisma does not read `sslmode=verify-full&sslrootcert=` and connects without verifying the server
+when given them. For Prisma write `?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict`
+(the path is relative to `schema.prisma`).
+
 ## Custom domains
 
 A hostname of the project's own (for example `api.example.com`) that serves the project's API with its own

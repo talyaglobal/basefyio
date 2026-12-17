@@ -56,8 +56,8 @@ try {
 }
 
 d('direct listener against PostgreSQL 16', () => {
-  const admin = new Client({ connectionString: url });
-  const upstream = new URL(url!);
+  const admin = new Client({ connectionString: url ?? 'postgresql://unused@127.0.0.1:1/x' });
+  const upstream = new URL(url ?? 'postgresql://unused@127.0.0.1:1/x');
   let gate: Server;
   let port: number;
   let ca1: string;

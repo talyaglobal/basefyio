@@ -75,7 +75,7 @@ function fakePrisma(projects: Array<{ id: string; status?: string; teamId?: stri
 }
 
 function make(opts: { cfg?: Record<string, unknown>; projects?: any[]; leader?: boolean } = {}) {
-  const cfg = { 'dbTls.hostSuffix': SUFFIX, publicApiUrl: 'https://api.example.test', 'pgbouncer.externalPort': 6432, ...opts.cfg };
+  const cfg: Record<string, unknown> = { 'dbTls.hostSuffix': SUFFIX, publicApiUrl: 'https://api.example.test', 'pgbouncer.externalPort': 6432, ...opts.cfg };
   const prisma = fakePrisma(opts.projects ?? [{ id: P1 }, { id: P2 }]);
   const pooler = { regenerateConfig: jest.fn().mockResolvedValue(undefined) };
   const alerts = { raise: jest.fn().mockResolvedValue(undefined), resolve: jest.fn().mockResolvedValue({ resolved: 0 }) };

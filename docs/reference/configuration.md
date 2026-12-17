@@ -305,6 +305,27 @@ Customer connections go through PgBouncer; the API writes its `pgbouncer.ini` an
 | `PGBOUNCER_DB_CLIENT_LIMITS` | off | no / no | Also write `max_db_client_connections` (10× the server cap). Needs PgBouncer 1.24+; the API checks the pooler's version first. |
 | `PGBOUNCER_SERVER_RESET_QUERY` | unset (no reset); `RESET ALL` in the production compose file, an empty value in `.env.production` turns it off | no / yes | Writes `server_reset_query` plus `server_reset_query_always = 1`, so the reset also runs in transaction pooling. Transaction pooling otherwise hands a backend to the next client with every session `SET` still on it: one `SET default_transaction_read_only = on` from a psql one-liner makes the owner's other clients fail with "cannot execute INSERT in a read-only transaction". `RESET ALL` is the recommended value (it keeps prepared statements; `DISCARD ALL` would drop them). Only `RESET …`, `DISCARD …`, `DEALLOCATE ALL`, `CLOSE ALL`, `UNLISTEN *` and `SELECT pg_advisory_unlock_all()` are accepted; anything else is ignored with a warning. Costs one extra statement on the server connection per transaction. |
 
+### Per-project database TLS and the database gate
+
+Each project's own CA and host `<projectId>.<DB_TLS_HOST_SUFFIX>`, and the gate's direct (unpooled) listener. See
+[Network restrictions](../ops/network-restrictions.md).
+
+| Variable | Default | Compose (dev / prod) | Purpose |
+|---|---|---|---|
+| `DB_TLS_HOST_SUFFIX` | unset (off) | no / no | e.g. `db.basefyio.com`. Turns on per-project CAs and server certificates (issued at creation, backfilled, renewed), the CA download route and `gate-tls.json` (with `PGBOUNCER_GATE_RULES`). Unset: nothing is issued or advertised and the routes answer 404 or "off". Needs `DB_CRED_ENC_KEY` and a wildcard DNS record. |
+| `DB_TLS_DIRECT_LIVE` | `false` | no / no | Advertise `directUri` (verify-full, port below) in the connection details. Set only once the gate's direct listener is reachable. |
+| `DB_TLS_DIRECT_PORT` | `5432` | no / no | Public port of the direct path. |
+| `DB_TLS_POOLER_SNI_LIVE` | `false` | no / no | Advertise `verifiedPoolerUri` (the pooled port on the project host). Set only once the pooled port goes through the gate. |
+| `DB_TLS_BACKFILL_BATCH` | `20` | no / no | Projects given a certificate per backfill pass (every 10 minutes, 1–200). |
+
+The gate sidecar (`node dist/pg-gate`) reads its own variables: `PG_GATE_LISTEN_PORT` (6433), `PG_GATE_UPSTREAM`,
+`PG_GATE_CERT`/`PG_GATE_KEY`, `PG_GATE_RULES_FILE`, `PG_GATE_TLS_FILE` (`gate-tls.json` beside the rules),
+`PG_GATE_STATUS_FILE` (`gate-status.json` beside the rules), `PG_GATE_REQUIRE_PROXY` (`true`; `false` accepts
+connections with and without a PROXY header), `PG_GATE_PROXY_TRUSTED_CIDRS` (unset: any peer), and for the direct
+listener `PG_GATE_DIRECT_LISTEN_PORT` (unset: off), `PG_GATE_DIRECT_UPSTREAM` (PostgreSQL `host:port`),
+`PG_GATE_DIRECT_MAX_PER_PROJECT` (5), `PG_GATE_DIRECT_MAX_TOTAL` (40), `PG_GATE_DIRECT_NODE_CHECK` (`kubernetes`,
+or `off` for a single host), `PG_GATE_NODE_NAME`, `PG_GATE_PG_NAMESPACE`, `PG_GATE_PG_SELECTOR`.
+
 With none of the per-database values set, the generated `pgbouncer.ini` is byte-identical to the
 one earlier versions wrote. The ini is regenerated and reloaded when the API starts, so a changed
 pool global takes effect on the next API restart.
