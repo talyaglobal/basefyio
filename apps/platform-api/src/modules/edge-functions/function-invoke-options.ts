@@ -19,6 +19,11 @@ import { BadRequestException } from '@nestjs/common';
  *             Credentials (cookies) are never allowed on the shared API origin, whatever the options say.
  *  rateLimit  `{ perMinute }`: calls a minute per caller address, for `public` functions only. Calls past it get 429
  *             `rate_limited` with `Retry-After` and are not counted against the month's call quota.
+ *  redirectSchemes
+ *             `["myapp", "com.example.app"]`: the custom URL schemes a redirect (3xx) of the function may send on the
+ *             shared API origin, so an OAuth callback can hand over to a mobile app (M6b). Nothing is allowed by
+ *             default; a scheme a browser or the operating system handles itself (web, script, browser launchers
+ *             such as `googlechromes` or `x-safari-https`, `ms-*` and other OS handlers) is never allowed.
  */
 export interface FunctionCorsOptions {
   mode: 'custom' | 'function';
@@ -39,9 +44,11 @@ export interface FunctionRateLimitOptions {
 export interface FunctionInvokeOptions {
   cors: FunctionCorsOptions | null;
   rateLimit: FunctionRateLimitOptions | null;
+  /** Custom URL schemes a redirect may send on the shared origin (lower case); null = none. */
+  redirectSchemes: string[] | null;
 }
 
-export const NO_INVOKE_OPTIONS: FunctionInvokeOptions = Object.freeze({ cors: null, rateLimit: null }) as FunctionInvokeOptions;
+export const NO_INVOKE_OPTIONS: FunctionInvokeOptions = Object.freeze({ cors: null, rateLimit: null, redirectSchemes: null }) as FunctionInvokeOptions;
 
 /** Headers the client libraries send; a custom CORS list always allows them so the SDKs keep working. */
 export const CLIENT_LIBRARY_HEADERS = ['authorization', 'apikey', 'content-type', 'x-client-info', 'x-region', 'traceparent', 'tracestate', 'baggage'];
@@ -115,12 +122,54 @@ export function parseRateLimitOptions(raw: unknown): FunctionRateLimitOptions | 
   return { perMinute: n };
 }
 
+export const MAX_REDIRECT_SCHEMES = 10;
+const SCHEME_RE = /^[a-z][a-z0-9+.-]{0,63}$/;
+
+/** Schemes a browser handles itself: a redirect to one is a web redirect, script or a local file on our origin. */
+const BROWSER_SCHEMES = new Set([
+  'http', 'https', 'ws', 'wss', 'ftp', 'ftps', 'sftp', 'javascript', 'vbscript', 'livescript', 'data', 'blob', 'file', 'filesystem',
+  'about', 'view-source', 'jar', 'intent', 'chrome', 'chrome-extension', 'moz-extension', 'resource', 'ms-browser-extension', 'mhtml',
+]);
+/** Browser launchers and operating-system handlers, by exact name. */
+const HANDLER_SCHEMES = new Set([
+  'safari', 'webkit', 'firefox', 'opera', 'brave', 'edge', 'ie', 'iexplore', 'mozilla', 'duckduckgo', 'ddgquicklink',
+  'mailto', 'tel', 'telprompt', 'sms', 'mms', 'facetime', 'facetime-audio', 'callto', 'sip', 'sips', 'skype', 'imessage',
+  'itms', 'itms-apps', 'itms-appss', 'itms-services', 'macappstore', 'market', 'shortcuts', 'workflow', 'prefs', 'app-prefs',
+  'app-settings', 'settings', 'shell', 'search', 'search-ms', 'smb', 'nfs', 'afp', 'ldap', 'ldaps', 'telnet', 'ssh', 'vnc',
+  'rdp', 'news', 'nntp', 'gopher', 'irc', 'ircs', 'magnet', 'git', 'svn', 'res', 'its', 'mk', 'hcp', 'help', 'calculator',
+  'onenote', 'outlook', 'excel', 'powerpoint', 'word', 'webcal', 'webcals', 'feed', 'x-man-page', 'applescript', 'vscode',
+]);
+/** Browser launchers and operating-system handlers, by prefix (families of names). */
+const HANDLER_PREFIX = /^(?:x-safari|googlechrome|microsoft-edge|firefox|opera-|opera\.|brave-|duckduckgo|chrome|edge-|ms-|x-apple|x-web-search|search-ms|windows|microsoft\.|vnd\.|web\+|ext\+|moz-|android-|itms|touch-http|x-callback|x-success|x-error|x-cancel|com\.apple\.|com\.microsoft\.|org\.mozilla\.|com\.google\.chrome|com\.brave\.|com\.opera\.)/;
+
+/** Whether a URL scheme is one a browser or the operating system handles itself (never a redirect target on our origin). */
+export function deniedAppScheme(scheme: string): boolean {
+  const s = scheme.toLowerCase();
+  return !SCHEME_RE.test(s) || BROWSER_SCHEMES.has(s) || HANDLER_SCHEMES.has(s) || HANDLER_PREFIX.test(s);
+}
+
+/** The `redirectSchemes` value of a PATCH body: null removes it. Throws 400 on a malformed or denied scheme. */
+export function parseRedirectSchemes(raw: unknown): string[] | null {
+  if (raw === null) return null;
+  if (!Array.isArray(raw)) throw new BadRequestException('redirectSchemes must be a list of URL schemes (["myapp"]) or null.');
+  if (raw.length > MAX_REDIRECT_SCHEMES) throw new BadRequestException(`redirectSchemes holds at most ${MAX_REDIRECT_SCHEMES} schemes.`);
+  const out: string[] = [];
+  for (const x of raw) {
+    const v = typeof x === 'string' ? x.trim().toLowerCase().replace(/:(\/\/)?$/, '') : '';
+    if (!SCHEME_RE.test(v)) throw new BadRequestException(`${JSON.stringify(x)} is not a URL scheme: use the name only, such as "myapp" or "com.example.app".`);
+    if (deniedAppScheme(v)) throw new BadRequestException(`"${v}" is a scheme a browser or the operating system handles itself; only an app's own scheme may be a redirect target.`);
+    if (!out.includes(v)) out.push(v);
+  }
+  return out.length ? out : null;
+}
+
 /** The stored value, read tolerantly: anything malformed counts as absent (the platform's defaults). */
 export function invokeOptionsOf(raw: unknown): FunctionInvokeOptions {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return NO_INVOKE_OPTIONS;
   const r = raw as Record<string, unknown>;
   let cors: FunctionCorsOptions | null = null;
   let rateLimit: FunctionRateLimitOptions | null = null;
+  let redirectSchemes: string[] | null = null;
   try {
     cors = r.cors === undefined || r.cors === null ? null : parseCorsOptions(r.cors);
   } catch {
@@ -131,7 +180,12 @@ export function invokeOptionsOf(raw: unknown): FunctionInvokeOptions {
   } catch {
     rateLimit = null;
   }
-  return { cors, rateLimit };
+  try {
+    redirectSchemes = r.redirectSchemes === undefined || r.redirectSchemes === null ? null : parseRedirectSchemes(r.redirectSchemes);
+  } catch {
+    redirectSchemes = null;
+  }
+  return { cors, rateLimit, redirectSchemes };
 }
 
 /** Whether an origin is on a custom list (`*`, exact, or one leading `*.` label). */

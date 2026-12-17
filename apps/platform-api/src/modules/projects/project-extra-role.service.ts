@@ -284,13 +284,15 @@ export class ProjectExtraRoleService {
   /**
    * Stops a login role at once: no new logins, then every open session of it ends. Used before a role is dropped
    * when its access must end now (the functions database path turned off); a missing role is not an error.
+   * `keepLogin`: only the open sessions end (the role's rights were narrowed and the old sessions must not keep the
+   * wider ones, e.g. a functions role moved from service to rls); new logins stay possible.
    */
-  async endSessions(p: AdminTarget & { roleName: string }): Promise<number> {
+  async endSessions(p: AdminTarget & { roleName: string; keepLogin?: boolean }): Promise<number> {
     assertIdent(p.roleName, 'role');
     return this.withClient(p, async (c) => {
       const exists = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [p.roleName]);
       if (!exists.rowCount) return 0;
-      await c.query(`ALTER ROLE "${p.roleName}" NOLOGIN`);
+      if (!p.keepLogin) await c.query(`ALTER ROLE "${p.roleName}" NOLOGIN`);
       const r = await c.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1 AND pid <> pg_backend_pid()', [p.roleName]);
       return r.rowCount ?? 0;
     });

@@ -152,10 +152,10 @@ characters: lower-case letters, digits, `-` and `_`, starting with a letter or d
 | GET | `/api/projects/:projectId/functions` | list, ordered by slug |
 | POST | `/api/projects/:projectId/functions` | create — `{ slug, name?, authMode? }` (`authMode` default `key`); 409 if the slug exists |
 | GET | `/api/projects/:projectId/functions/:slug` | one function |
-| PATCH | `/api/projects/:projectId/functions/:slug` | `{ name?, authMode?, enabled?, cors?, rateLimit? }`; `enabled: false` makes the function answer 404 until it is switched on; see [Invoke options](#invoke-options) |
+| PATCH | `/api/projects/:projectId/functions/:slug` | `{ name?, authMode?, enabled?, cors?, rateLimit?, redirectSchemes? }`; `enabled: false` makes the function answer 404 until it is switched on; see [Invoke options](#invoke-options) |
 | DELETE | `/api/projects/:projectId/functions/:slug` | stops it at once and removes its versions → `{ deleted: true, versionsRemoved }` |
 
-A function is `{ id, slug, name, authMode, enabled, activeVersion, path, cors, rateLimit, createdAt, updatedAt }`;
+A function is `{ id, slug, name, authMode, enabled, activeVersion, path, cors, rateLimit, redirectSchemes, createdAt, updatedAt }`;
 `path` is `/functions/v1/<slug>` and `activeVersion` is a version number or `null`. A project
 can hold at most 100 functions, and no more than its plan allows (see [Limits](#limits)):
 creating one past the plan's number answers 403 `FUNCTIONS_PLAN_LIMIT`.
@@ -178,7 +178,7 @@ A call without a key must name its project in the URL: call a `public` function 
 
 ### Invoke options
 
-Two optional settings per function, set with `PATCH`. Leave a key out to keep its value; send
+Three optional settings per function, set with `PATCH`. Leave a key out to keep its value; send
 `null` to remove it. Without them the platform's defaults apply.
 
 **`cors`** — how browsers may call the function.
@@ -199,6 +199,12 @@ Two optional settings per function, set with `PATCH`. Leave a key out to keep it
 - `mode: "function"`: the preflight (`OPTIONS` with `Origin` and
   `Access-Control-Request-Method`) is passed to your code, without a key check, and your
   response is returned as it is. Use it only when the function answers `OPTIONS` itself.
+  Because no key is checked, the platform hands the preflight over **anonymous**: `Authorization`,
+  `apikey` and `Cookie` are removed, the body is never read or passed, and the request carries
+  `x-bf-preflight: 1` (which a caller cannot set). Treat it as a preflight only: answer with
+  `Access-Control-*` headers and no data, never act on it. Preflights handed to a function are
+  limited to 120 a minute per caller address in every auth mode (429 `rate_limited` with
+  `Retry-After` past it) and count toward the month's quota like any call.
 
 A preflight carries no key, so the platform knows the function only on the project-scoped URL
 (`/api/p/<projectId>/functions/v1/<name>`) or a custom domain; on the bare path the default
@@ -207,6 +213,21 @@ answer applies.
 **`rateLimit`** — `{ "perMinute": 1…100000 }`, only for `public` functions (a key already
 identifies the caller). Calls past the limit from one address in a minute answer 429
 `rate_limited` with `Retry-After`, and do not count toward the month's quota.
+
+**`redirectSchemes`** — the custom URL schemes of your own app that a redirect (3xx) of the
+function may send on the shared API origin, for example an OAuth callback handing over to a
+mobile app:
+
+```json
+{ "redirectSchemes": ["myapp", "com.example.app"] }
+```
+
+Give the scheme name only (`"myapp"`, not `"myapp://"`); at most 10. Nothing is allowed by
+default, a dotted (reverse-DNS) scheme included. Schemes a browser or the operating system
+handles itself are refused with 400 and never pass, whatever is stored: web and script schemes
+(`http`, `https`, `javascript`, `data`, `file`, …), browser launchers (`x-safari-https`,
+`googlechromes`, `microsoft-edge`, `firefox`, `opera-http`, …) and OS handlers (`ms-*`,
+`search-ms`, `x-apple.*`, `microsoft.*`, `tel`, `mailto`, `shortcuts`, `itms-services`, …).
 
 ## Versions and deploys
 
@@ -305,9 +326,10 @@ own origin:
 - Headers that act on the whole origin are dropped: `Strict-Transport-Security`, `Alt-Svc`,
   `Clear-Site-Data`, `Refresh`, `Link`, `Report-To`, `NEL` and the like. A `Location` header is
   kept only when it is a path on the same origin (`/functions/v1/next`), never another site. On a
-  redirect (3xx), an app link with a custom scheme (`myapp://auth/callback?code=…`,
-  `com.example.app:/oauth2redirect`) is kept too, so an OAuth callback can hand over to a mobile
-  app; web, script and local schemes (`http`, `https`, `javascript`, `data`, `file`, …) are not.
+  redirect (3xx), an app link (`myapp://auth/callback?code=…`, `com.example.app:/oauth2redirect`)
+  is kept too when its scheme is in the function's [`redirectSchemes`](#invoke-options), so an
+  OAuth callback can hand over to a mobile app; web, script and local schemes, browser launchers
+  and OS handlers never are.
 
 A response body is capped at the plan's body size (10 MB): a larger declared size answers 502
 `response_too_large`, and a stream past it is cut. Every response carries
@@ -452,8 +474,15 @@ a superuser, cannot bypass row-level security, and holds at most `maxConnections
 (the default) each session starts as `anon` and may switch to `authenticated`; row-level
 security applies as it does to the REST API. `access: "service"` starts as `service_role`, which
 bypasses row-level security the same way the service key does: use it only for trusted
-server-side work. Turning the path off ends the role's open sessions and drops the role. For up to
-a minute after turning it on, a connection may be refused while every pooler learns the new role.
+server-side work. Turning the path off ends the role's open sessions and drops the role; changing
+`access` from `service` back to `rls` ends the role's open sessions too, so no pooled connection
+keeps `service_role`. For up to a minute after turning it on, a connection may be refused while
+every pooler learns the new role.
+
+`rls` is row-level security for the code you deploy, not a wall against it: like any client of
+the REST API, a session may `SET ROLE authenticated` and set `request.jwt.claims` itself, so
+function code can act as any user of the project. Your policies protect the project's data from
+callers of your function, not from the function's own code.
 
 While it is on, every function gets `BASEFYIO_DB_URL`
 (`postgresql://kb_fn_…:…@basefyio-db.internal:6432/<database>?sslmode=disable`). The address is
@@ -834,9 +863,14 @@ curl -i https://api.basefyio.com/api/functions/v1/report -X POST \
 ```
 
 The call is checked like a synchronous one (key, access mode, rate and quota) and then queued; it
-runs with the same method, path, query, body and headers (credentials are kept only until the
-call ends, cookies are never kept) and `x-bf-trigger: async`, and is retried like an event
-(5 attempts). The body may be at most **256 KiB** (413 `payload_too_large`).
+runs with the same method, path, query and body, and `x-bf-trigger: async`, and is retried like
+an event (5 attempts). The body may be at most **256 KiB** (413 `payload_too_large`). A queued call
+is stored until it runs (up to 14 days when it ends as failed), so only these request headers are
+kept: `content-type`, `content-encoding`, `accept`, `accept-language`, `traceparent`,
+`tracestate`, `x-request-id` and `user-agent`, plus the caller's address as `x-bf-client-ip`.
+Custom headers are not stored: put what the function needs in the body. The key is kept as its
+role only (the current key of that role is sent), a user token encrypted and only until the call
+ends; cookies are never kept.
 
 `GET /api/functions/v1/_invocations/:id` with the same key returns
 `{ id, status, attempts, maxAttempts, lastHttpStatus, lastError, createdAt, updatedAt, nextAttemptAt, deliveredAt }`,

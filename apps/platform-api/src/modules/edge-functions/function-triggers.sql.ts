@@ -131,15 +131,37 @@ BEGIN
 END
 $bf$`;
 
-/** Oldest rows first, skipping rows another poll holds (two API replicas never move one row twice). */
-export const CLAIM_OUTBOX_SQL = `
-  SELECT id::text AS id, trigger_id, op, schema_name, table_name, row_key, created_at
-    FROM bf_hooks.outbox
-   ORDER BY created_at, id
-   LIMIT $1
-   FOR UPDATE SKIP LOCKED`;
+/** Bytes of a row key (as JSON text) the pump copies; a larger key is dropped with its row, never read into the API. */
+export const OUTBOX_ROW_KEY_MAX_BYTES = 8192;
 
-export const DELETE_OUTBOX_SQL = `DELETE FROM bf_hooks.outbox WHERE id = ANY ($1::uuid[])`;
+/**
+ * Claims and removes one batch: oldest rows first, skipping rows another poll holds (two API replicas never move one
+ * row twice). Runs inside the pump's transaction, so a failed copy rolls the delete back.
+ *
+ * `bf_hooks.outbox` belongs to the project's own role, so anything in it may have been written by hand. Every column
+ * is bounded here, inside the project database, before it reaches the API: identifiers are cut to their longest
+ * valid length, a row key larger than OUTBOX_ROW_KEY_MAX_BYTES comes back as NULL with `oversize`, and a time that is
+ * not finite as NULL. Rows are found by ctid (never by a cast of `id`), so no value of one row can fail the statement
+ * for the batch. $1 = batch size, $2 = OUTBOX_ROW_KEY_MAX_BYTES.
+ */
+export const CLAIM_OUTBOX_SQL = `
+  WITH picked AS (
+    SELECT ctid FROM bf_hooks.outbox
+     ORDER BY created_at, id
+     LIMIT $1
+     FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM bf_hooks.outbox o
+   WHERE o.ctid = ANY (ARRAY(SELECT ctid FROM picked))
+  RETURNING left(o.id::text, 36) AS id,
+            left(o.trigger_id::text, 64) AS trigger_id,
+            left(o.op::text, 8) AS op,
+            left(o.schema_name::text, 64) AS schema_name,
+            left(o.table_name::text, 64) AS table_name,
+            CASE WHEN octet_length(o.row_key::text) <= $2 THEN o.row_key END AS row_key,
+            COALESCE(octet_length(o.row_key::text) > $2, false) AS oversize,
+            CASE WHEN isfinite(o.created_at)
+                 THEN to_char(o.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END AS created_at`;
 
 /** Rows waiting, counted up to a cap (never a full scan of a large backlog). */
 export const COUNT_OUTBOX_SQL = `SELECT count(*)::int AS n FROM (SELECT 1 FROM bf_hooks.outbox LIMIT $1) AS s`;

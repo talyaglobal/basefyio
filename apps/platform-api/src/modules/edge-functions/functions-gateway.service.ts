@@ -24,7 +24,7 @@ import { MetricsService } from '../health/metrics.service';
 import { recordColdStart, recordFunctionCall, recordRelayError } from './functions-metrics';
 import { RedisService } from '../redis/redis.service';
 import { FunctionEnvStampService } from './function-env-stamp.service';
-import { CLIENT_LIBRARY_HEADERS, CORS_METHODS, FunctionCorsOptions, FunctionInvokeOptions, invokeOptionsOf, originAllowed } from './function-invoke-options';
+import { CLIENT_LIBRARY_HEADERS, CORS_METHODS, deniedAppScheme, FunctionCorsOptions, FunctionInvokeOptions, invokeOptionsOf, originAllowed } from './function-invoke-options';
 
 /** Machine codes of relay errors (client contract v1). */
 export type RelayCode =
@@ -91,19 +91,30 @@ const SHARED_ORIGIN_DROP = new Set([
 const SAME_ORIGIN_PATH = /^\/(?![/\\])[^\s\x00-\x1f\\]*$/;
 /**
  * An app link a 3xx may send on the shared origin (M6b, the OAuth callback returning to a mobile app): a custom URL
- * scheme such as `myapp://auth/callback` or `com.example.app:/oauth2redirect`. Never a scheme a browser handles
- * itself (web, script, data, file and the like: that would be an open redirect or script on our origin), and nothing
- * with white space, control characters or backslashes.
+ * scheme such as `myapp://auth/callback` or `com.example.app:/oauth2redirect`, and only one the function's owner listed
+ * in its `redirectSchemes` invoke option. Never a scheme a browser or the operating system handles itself (web,
+ * script, data, file, browser launchers such as `googlechromes:` or `x-safari-https:`, `ms-*` and other OS handlers:
+ * that would be an open redirect on our origin), whatever the list says, and nothing with white space, control
+ * characters or backslashes. Nothing is allowed by default: a dotted scheme is not proof of an app's own scheme
+ * (`microsoft.windows.camera:` is an OS handler).
  */
 const APP_LINK = /^([a-z][a-z0-9+.-]{0,63}):[^\s\x00-\x1f\x7f\\]{1,2048}$/i;
-const BROWSER_SCHEMES = new Set([
-  'http', 'https', 'ws', 'wss', 'ftp', 'ftps', 'sftp', 'javascript', 'vbscript', 'data', 'blob', 'file', 'filesystem', 'about',
-  'view-source', 'jar', 'intent', 'chrome', 'chrome-extension', 'moz-extension', 'resource', 'ms-browser-extension', 'livescript', 'mhtml',
-]);
-export function isAppLink(value: string): boolean {
+export function isAppLink(value: string, allowed: readonly string[] | null | undefined): boolean {
   const m = APP_LINK.exec(value);
-  return !!m && !BROWSER_SCHEMES.has(m[1].toLowerCase());
+  if (!m || !allowed?.length) return false;
+  const scheme = m[1].toLowerCase();
+  return allowed.includes(scheme) && !deniedAppScheme(scheme);
 }
+/** Request headers a preflight handed to its function never carries (it was not authenticated). */
+const PREFLIGHT_STRIP = new Set(['authorization', 'apikey', 'cookie']);
+/**
+ * Preflights one address may send to one function a minute when the function answers its own (cors.mode "function"),
+ * in every auth mode: a preflight runs the function without a key. Browsers cache a preflight answer (5 s without
+ * Access-Control-Max-Age), so a real page stays far below this.
+ */
+export const PREFLIGHT_PER_MINUTE = 120;
+/** Headers the event queue itself sets on a database event (FunctionEventsService.deliver); never a caller's. */
+const EVENT_QUEUE_HEADERS = new Set(['x-bf-event-table']);
 /** CORS headers the platform's middleware sets; removed when a function's own CORS options apply. */
 const CORS_RESPONSE_HEADERS = ['access-control-allow-origin', 'access-control-allow-methods', 'access-control-allow-headers', 'access-control-max-age', 'access-control-expose-headers', 'access-control-allow-credentials'];
 /** Response headers a browser page may read on a function's answer under custom CORS options. */
@@ -213,15 +224,22 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       throw new NotFoundException('Cannot ' + req.method + ' ' + String(req.originalUrl ?? req.url).split('?')[0]);
     }
     // A preflight carries no key: the platform answers it unless the function asked to answer its own (Stage 15).
-    if (preflight && !(await this.preflight(req, res, String(slugRaw ?? '')))) return;
+    let preflightProject: string | null = null;
+    if (preflight) {
+      const p = await this.preflight(req, res, String(slugRaw ?? ''));
+      if (!p) return;
+      preflightProject = p;
+    }
     const started = Date.now();
     const invocationId = randomUUID();
     let ctx: { projectId: string; functionId: string; slug: string; versionId: string | null } | null = null;
     try {
       const slug = String(slugRaw ?? '');
       if (!FUNCTION_SLUG_RE.test(slug)) throw new RelayError(404, 'function_not_found', 'No function with this name.');
-      this.refusePlatformCredentials(req);
-      const caller = await this.identify(req);
+      // A preflight handed to the function is anonymous: whatever credentials it carries are never checked, used or
+      // forwarded (relay strips them), so its project is the one the URL or custom domain named.
+      if (!preflightProject) this.refusePlatformCredentials(req);
+      const caller = preflightProject ? { projectId: preflightProject, payload: null } : await this.identify(req);
       const projectId = caller.projectId;
 
       // Gates 3 and 4 read the database on every call: a root suspension or a switch turned off applies at once.
@@ -238,8 +256,10 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       ctx = { projectId, functionId: fn.id, slug, versionId: fn.activeVersionId };
       const options = invokeOptionsOf(fn.invokeOptions);
 
-      // A preflight reaches this point only for a function that answers its own (cors.mode "function").
+      // A preflight reaches this point only for a function that answers its own (cors.mode "function"). It skips the
+      // auth mode (a browser sends no key on a preflight), so it is held to its own per-address limit in every mode.
       if (!preflight) this.assertAuthMode(fn.authMode, caller.payload);
+      else await this.assertRate(fn.id, req, PREFLIGHT_PER_MINUTE, 'pf');
       // Before the quota: calls past the per-address limit never count against the month (Stage 15).
       if (fn.authMode === 'public' && options.rateLimit) await this.assertRate(fn.id, req, options.rateLimit.perMinute);
 
@@ -256,8 +276,9 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
 
       const release = await this.enter(projectId, limits, freeTier);
       try {
-        const body = await this.readBody(req, limits.maxBodyBytes);
-        await this.relay(req, res, { projectId, fn, subpath, body, limits, invocationId, sharedOrigin: !req.customDomainProjectId, caller: caller.payload, options });
+        // A preflight's body is never read or relayed.
+        const body = preflight ? null : await this.readBody(req, limits.maxBodyBytes);
+        await this.relay(req, res, { projectId, fn, subpath, body, limits, invocationId, sharedOrigin: !req.customDomainProjectId, caller: caller.payload, options, preflight });
       } finally {
         release();
       }
@@ -463,13 +484,15 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     return chunks.length ? Buffer.concat(chunks) : null;
   }
 
-  private forwardHeaders(req: any, sharedOrigin: boolean, invocationId: string, versionId: string, envDigest: string): Record<string, string> {
+  private forwardHeaders(req: any, sharedOrigin: boolean, invocationId: string, versionId: string, envDigest: string, preflight = false): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(req.headers ?? {})) {
       const lk = k.toLowerCase();
       if (DROP_INBOUND.has(lk) || lk.startsWith('x-bf-') || lk.startsWith('x-forwarded-') || lk === 'x-project-id') continue;
       // Cookies of the shared API origin belong to no customer.
       if (lk === 'cookie' && sharedOrigin) continue;
+      // A preflight handed to the function was never authenticated: no credential of it reaches the code.
+      if (preflight && PREFLIGHT_STRIP.has(lk)) continue;
       if (typeof v === 'string') out[lk] = v;
       else if (Array.isArray(v)) out[lk] = v.join(', ');
     }
@@ -485,20 +508,20 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     out['x-bf-invocation-id'] = invocationId;
     out['x-bf-version-id'] = versionId;
     out['x-bf-env-digest'] = envDigest;
+    if (preflight) out['x-bf-preflight'] = '1';
     return out;
   }
 
   private async relay(
     req: any,
     res: any,
-    a: { projectId: string; fn: FunctionRow; subpath: string; body: Buffer | null; limits: FunctionLimits; invocationId: string; sharedOrigin: boolean; caller: ApiKeyPayload | null; options?: FunctionInvokeOptions },
+    a: { projectId: string; fn: FunctionRow; subpath: string; body: Buffer | null; limits: FunctionLimits; invocationId: string; sharedOrigin: boolean; caller: ApiKeyPayload | null; options?: FunctionInvokeOptions; preflight?: boolean },
   ): Promise<void> {
     if (!this.runtime.invoke || !this.runtime.load) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not available on this server.');
     if (!this.runtime.available()) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable; try again shortly.');
     const versionId = a.fn.activeVersionId!;
     const { project, secrets } = await this.projectState(a.projectId);
-    const allow = egressAllowList(project.modules, this.tcpEgress());
-    const envDigest = this.envDigest(versionId, project, secrets, allow, a.limits);
+    const { allow, envDigest } = this.runEnv(versionId, project, secrets, a.limits);
     const rawUrl = String(req.url ?? '');
     const search = rawUrl.includes('?') ? '?' + rawUrl.split('?').slice(1).join('?') : '';
     const cleanSearch = this.stripGatewayParams(search);
@@ -517,8 +540,8 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
             subpath: a.subpath,
             search: cleanSearch,
             method: req.method,
-            headers: this.forwardHeaders(req, a.sharedOrigin, a.invocationId, versionId, envDigest),
-            body: a.body,
+            headers: this.forwardHeaders(req, a.sharedOrigin, a.invocationId, versionId, envDigest, a.preflight === true),
+            body: a.preflight ? null : a.body,
             wallClockMs: a.limits.wallClockMs,
             signal: abort.signal,
             ownerId: project.teamId,
@@ -534,7 +557,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
         }
         throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable; try again shortly.');
       }
-      await this.writeResponse(res, up, a.sharedOrigin, a.limits.maxBodyBytes, a.options?.cors ?? null, typeof req.headers?.origin === 'string' ? req.headers.origin : undefined);
+      await this.writeResponse(res, up, a.sharedOrigin, a.limits.maxBodyBytes, a.options?.cors ?? null, typeof req.headers?.origin === 'string' ? req.headers.origin : undefined, a.options?.redirectSchemes ?? null);
     } finally {
       clearTimeout(wall);
     }
@@ -612,8 +635,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       if (!this.runtime.invoke || !this.runtime.load || !this.runtime.available()) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable.');
       const versionId = fn.activeVersionId;
       const { project, secrets } = await this.projectState(projectId);
-      const allow = egressAllowList(project.modules, this.tcpEgress());
-      const envDigest = this.envDigest(versionId, project, secrets, allow, limits);
+      const { allow, envDigest } = this.runEnv(versionId, project, secrets, limits);
       const body = Buffer.from(JSON.stringify(payload ?? null));
       const key = project.serviceKey ?? '';
       const up = await this.callWithLoad(
@@ -807,14 +829,16 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       if (!this.runtime.invoke || !this.runtime.load || !this.runtime.available()) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable.');
       const versionId = fn.activeVersionId;
       const { project, secrets } = await this.projectState(e.projectId);
-      const allow = egressAllowList(project.modules);
-      const envDigest = this.envDigest(versionId, project, secrets, allow, limits);
+      const { allow, envDigest } = this.runEnv(versionId, project, secrets, limits);
       const body = e.body ?? Buffer.alloc(0);
       const t = Math.floor(Date.now() / 1000);
       const headers: Record<string, string> = { ...e.headers };
       for (const k of Object.keys(headers)) {
         const lk = k.toLowerCase();
-        if ((lk.startsWith('x-bf-') && !(lk === 'x-bf-client-ip' && isIP(headers[k]))) || lk === 'apikey' || lk === 'authorization') delete headers[k];
+        // The queue's own event headers pass on event deliveries only (their headers are built by the platform); an
+        // asynchronous call's stored headers came from a caller, so every x-bf-* of theirs is dropped.
+        const queueHeader = e.trigger === 'event' && EVENT_QUEUE_HEADERS.has(lk) && /^[^\x00-\x1f\x7f]{1,256}$/.test(String(headers[k]));
+        if ((lk.startsWith('x-bf-') && !queueHeader && !(lk === 'x-bf-client-ip' && isIP(headers[k]))) || lk === 'apikey' || lk === 'authorization') delete headers[k];
       }
       Object.assign(headers, credentialHeaders(e.trigger, e.auth, project), {
         'x-bf-trigger': e.trigger,
@@ -895,7 +919,15 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     return s ? `?${s}` : '';
   }
 
-  private async writeResponse(res: any, up: Response, sharedOrigin: boolean, maxBodyBytes = Number.POSITIVE_INFINITY, cors: FunctionCorsOptions | null = null, origin?: string): Promise<void> {
+  private async writeResponse(
+    res: any,
+    up: Response,
+    sharedOrigin: boolean,
+    maxBodyBytes = Number.POSITIVE_INFINITY,
+    cors: FunctionCorsOptions | null = null,
+    origin?: string,
+    redirectSchemes: readonly string[] | null = null,
+  ): Promise<void> {
     const relayed = up.headers.get('x-bf-relay-error') === 'true';
     if (up.headers.get('x-bf-cold-start') === '1') { recordColdStart(this.metrics, 'http'); res.__bfCold = true; }
     // The plan's response cap (LOW-4): a declared size past it is refused before anything is sent.
@@ -914,8 +946,9 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       if (DROP_OUTBOUND.has(k) || k === 'set-cookie') return;
       if (k.startsWith('x-bf-') && k !== 'x-bf-invocation-id' && k !== 'x-bf-cold-start') return;
       if (sharedOrigin && SHARED_ORIGIN_DROP.has(k)) return;
-      // A path on this origin, or (on a redirect) an app link with a custom scheme (M6b); never another web site.
-      if (sharedOrigin && k === 'location' && !SAME_ORIGIN_PATH.test(value) && !(redirect && isAppLink(value))) return;
+      // A path on this origin, or (on a redirect) an app link with a scheme the function's owner listed (M6b); never
+      // another web site, a browser launcher or an OS handler.
+      if (sharedOrigin && k === 'location' && !SAME_ORIGIN_PATH.test(value) && !(redirect && isAppLink(value, redirectSchemes))) return;
       if (cors?.mode === 'custom' && k.startsWith('access-control-')) return;
       res.setHeader(key, value);
     });
@@ -990,7 +1023,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
    * preflight is known only from the URL (`/api/p/<projectId>/...`) or a custom domain; otherwise, and for any
    * function without CORS options, the platform's default answer stands (the CORS middleware has set it).
    */
-  private async preflight(req: any, res: any, slug: string): Promise<boolean> {
+  private async preflight(req: any, res: any, slug: string): Promise<string | false> {
     try {
       if (!FUNCTION_SLUG_RE.test(slug)) return endPreflight(res);
       const host = String(req.headers?.host ?? '');
@@ -1004,7 +1037,10 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       if (!fn || !fn.enabled || !fn.activeVersionId) return endPreflight(res);
       const { cors } = invokeOptionsOf(fn.invokeOptions);
       if (!cors) return endPreflight(res);
-      if (cors.mode === 'function') return true;
+      if (cors.mode === 'function') {
+        if (domainProject) req.customDomainProjectId = domainProject;
+        return projectId;
+      }
       answerCustomPreflight(req, res, cors);
       return false;
     } catch (err) {
@@ -1017,12 +1053,12 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
    * Per-address limit of a public function (Stage 15): a fixed one-minute window per function and caller address, in
    * the durable Redis so every replica counts together; this process's own count when Redis cannot be reached.
    */
-  private async assertRate(functionId: string, req: any, perMinute: number): Promise<void> {
+  private async assertRate(functionId: string, req: any, perMinute: number, kind: 'rl' | 'pf' = 'rl'): Promise<void> {
     const now = Date.now();
     const window = Math.floor(now / 60_000);
     const retryAfter = Math.max(1, Math.ceil(((window + 1) * 60_000 - now) / 1000));
     const who = clientIp(req) ?? 'unknown';
-    const key = `fn:rl:${functionId}:${who}:${window}`;
+    const key = `fn:${kind}:${functionId}:${who}:${window}`;
     let n: number | null = null;
     if (this.redis) {
       try {
@@ -1039,7 +1075,10 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       this.localRate.set(key, { window, n });
       if (this.localRate.size > 10_000) for (const [k, v] of this.localRate) if (v.window < window) this.localRate.delete(k);
     }
-    if (n > perMinute) throw new RelayError(429, 'rate_limited', `This function takes at most ${perMinute} calls a minute from one address; try again shortly.`, retryAfter);
+    if (n > perMinute) {
+      const what = kind === 'pf' ? 'preflight requests' : 'calls';
+      throw new RelayError(429, 'rate_limited', `This function takes at most ${perMinute} ${what} a minute from one address; try again shortly.`, retryAfter);
+    }
   }
 
   /**
@@ -1081,6 +1120,16 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
   /** Stage 17: exact host:port grants reach the token only while the server allows them. */
   private tcpEgress(): boolean {
     return this.config.get<boolean>('edgeFunctions.tcpEgress') === true;
+  }
+
+  /**
+   * The egress allow-list and the environment digest of one run. Every invocation path (HTTP, cron, event, async) uses
+   * this one helper, so they compute the same grants and the same digest: a different digest per path would make the
+   * runtime reload the function back and forth (and hit MAX_RELOADS_PER_MINUTE).
+   */
+  runEnv(versionId: string, project: ProjectRow, secrets: Array<{ name: string; digest: string }>, limits: FunctionLimits): { allow: string[]; envDigest: string } {
+    const allow = egressAllowList(project.modules, this.tcpEgress());
+    return { allow, envDigest: this.envDigest(versionId, project, secrets, allow, limits) };
   }
 
   /** Anything that must reload the function when it changes. Secret values enter only through their digests. */
@@ -1280,14 +1329,20 @@ export function asyncCredentials(req: any, caller: ApiKeyPayload | null): AsyncA
   return { apikey: caller.role, bearer };
 }
 
-/** Headers of an asynchronous call kept for its delivery: never credentials, cookies or control headers; 16 KB at most. */
+/**
+ * Request headers an asynchronous call keeps for its delivery. The call waits in `edge_function_events` (up to 14 days
+ * once it has failed), so only headers that describe the body or trace the call are stored, never a custom header that
+ * could carry a credential of the caller's own (an `x-api-key`, a signature, a session id).
+ */
+export const ASYNC_STORED_HEADERS = new Set(['content-type', 'content-encoding', 'accept', 'accept-language', 'traceparent', 'tracestate', 'x-request-id', 'user-agent']);
+
+/** Headers of an asynchronous call kept for its delivery: ASYNC_STORED_HEADERS only; 16 KB at most. */
 export function asyncHeaders(req: any): Record<string, string> {
   const out: Record<string, string> = {};
   let bytes = 0;
   for (const [k, v] of Object.entries(req?.headers ?? {})) {
     const lk = k.toLowerCase();
-    if (DROP_INBOUND.has(lk) || lk.startsWith('x-bf-') || lk.startsWith('x-forwarded-') || lk === 'x-project-id') continue;
-    if (lk === 'authorization' || lk === 'apikey' || lk === 'cookie' || lk === 'prefer') continue;
+    if (!ASYNC_STORED_HEADERS.has(lk)) continue;
     const value = typeof v === 'string' ? v : Array.isArray(v) ? v.join(', ') : null;
     if (value === null) continue;
     bytes += lk.length + value.length;

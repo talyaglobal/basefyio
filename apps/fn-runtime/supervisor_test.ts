@@ -463,6 +463,13 @@ Deno.test({ name: "H8: the caller's address arrives as x-bf-client-ip only when 
   assertEquals(await (await invoke(s, P, "ip", v, { method: "GET", headers: { "x-bf-client-ip": "x<script>" } })).text(), "none");
 } });
 
+Deno.test({ name: "Security review: x-bf-preflight reaches the function on an OPTIONS call only", ...opts, fn: async () => {
+  const v = await deploy(s, P, "pf", `export default { fetch(req: Request) { return new Response(req.headers.get("x-bf-preflight") ?? "none"); } };`);
+  assertEquals(await (await invoke(s, P, "pf", v, { method: "OPTIONS", headers: { "x-bf-preflight": "1" } })).text(), "1");
+  assertEquals(await (await invoke(s, P, "pf", v, { method: "POST", headers: { "x-bf-preflight": "1" } })).text(), "none");
+  assertEquals(await (await invoke(s, P, "pf", v, { method: "OPTIONS", headers: { "x-bf-preflight": "yes" } })).text(), "none");
+} });
+
 Deno.test({ name: "Stage 16: an event delivery passes its trigger and event headers; other x-bf-* and other triggers do not", ...opts, fn: async () => {
   const v = await deploy(s, P, "evt", `export default { fetch(req: Request) {
     const h: Record<string, string | null> = {};

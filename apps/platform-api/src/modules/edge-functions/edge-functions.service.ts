@@ -35,7 +35,7 @@ import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
 import { DeployGuard } from './deploy-guard';
 import { FunctionLimitsService } from './function-limits';
 import { auditFunctions } from './functions-audit';
-import { FunctionCorsOptions, FunctionRateLimitOptions, invokeOptionsOf, parseCorsOptions, parseRateLimitOptions } from './function-invoke-options';
+import { FunctionCorsOptions, FunctionRateLimitOptions, invokeOptionsOf, parseCorsOptions, parseRateLimitOptions, parseRedirectSchemes } from './function-invoke-options';
 
 export interface EdgeFunctionView {
   id: string;
@@ -49,6 +49,8 @@ export interface EdgeFunctionView {
   /** Invocation options (Stage 15); null = the platform's defaults. */
   cors: FunctionCorsOptions | null;
   rateLimit: FunctionRateLimitOptions | null;
+  /** Custom URL schemes a redirect may send on the shared origin (M6b); null = none. */
+  redirectSchemes: string[] | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -294,7 +296,7 @@ export class EdgeFunctionsService {
   async update(
     projectId: string,
     rawSlug: string,
-    body: { name?: unknown; authMode?: unknown; enabled?: unknown; cors?: unknown; rateLimit?: unknown },
+    body: { name?: unknown; authMode?: unknown; enabled?: unknown; cors?: unknown; rateLimit?: unknown; redirectSchemes?: unknown },
     userId: string | undefined,
   ): Promise<EdgeFunctionView> {
     await this.open(projectId, userId, true);
@@ -306,18 +308,23 @@ export class EdgeFunctionsService {
       if (typeof body.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false.');
       data.enabled = body.enabled;
     }
-    // Stage 15: CORS and the per-address rate limit. Absent keeps the stored value, null removes it.
-    if (body?.cors !== undefined || body?.rateLimit !== undefined) {
+    // Stage 15: CORS, the per-address rate limit and the app-link schemes of redirects. Absent keeps the stored
+    // value, null removes it.
+    if (body?.cors !== undefined || body?.rateLimit !== undefined || body?.redirectSchemes !== undefined) {
       const current = invokeOptionsOf(fn.invokeOptions);
       const next = {
         cors: body.cors !== undefined ? parseCorsOptions(body.cors) : current.cors,
         rateLimit: body.rateLimit !== undefined ? parseRateLimitOptions(body.rateLimit) : current.rateLimit,
+        redirectSchemes: body.redirectSchemes !== undefined ? parseRedirectSchemes(body.redirectSchemes) : current.redirectSchemes,
       };
       const mode = (data.authMode as string | undefined) ?? fn.authMode;
       if (next.rateLimit && body.rateLimit !== undefined && mode !== 'public') {
         throw new BadRequestException('rateLimit applies to public functions only (authMode "public"): a key already identifies the caller.');
       }
-      data.invokeOptions = next.cors || next.rateLimit ? { ...(next.cors ? { cors: next.cors } : {}), ...(next.rateLimit ? { rateLimit: next.rateLimit } : {}) } : Prisma.DbNull;
+      data.invokeOptions =
+        next.cors || next.rateLimit || next.redirectSchemes
+          ? { ...(next.cors ? { cors: next.cors } : {}), ...(next.rateLimit ? { rateLimit: next.rateLimit } : {}), ...(next.redirectSchemes ? { redirectSchemes: next.redirectSchemes } : {}) }
+          : Prisma.DbNull;
     }
     const updated = (await this.prisma.edgeFunction.update({ where: { id: fn.id }, data })) as FunctionRow;
     return this.view(updated);

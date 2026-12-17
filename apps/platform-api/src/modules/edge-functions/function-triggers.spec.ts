@@ -5,9 +5,9 @@ import { emitAuthUserEvent, emitStorageObjectEvent } from '../../common/events/f
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { fakePrisma, gateDeps } from './edge-functions.fakespec';
 import { PLAN_FUNCTION_LIMITS } from './function-limits';
-import { backoffMs, ClaimedEvent, eventEnvelope, eventView, FunctionEventsService } from './function-events.service';
+import { backoffMs, ClaimedEvent, eventEnvelope, eventView, EVENT_PAYLOAD_MAX_BYTES, FunctionEventsService, outboxEvents } from './function-events.service';
 import { FunctionTriggersService, parseEvents } from './function-triggers.service';
-import { attachTriggerSql, detachTriggerSql, quoteIdent, quoteLiteral } from './function-triggers.sql';
+import { attachTriggerSql, CLAIM_OUTBOX_SQL, detachTriggerSql, OUTBOX_ROW_KEY_MAX_BYTES, quoteIdent, quoteLiteral } from './function-triggers.sql';
 import {
   BACKOFF_BASE_MS,
   BACKOFF_MAX_MS,
@@ -91,11 +91,42 @@ describe('Stage 16 gateway helpers', () => {
     expect(asyncCredentials({ headers: {} }, null)).toEqual({ apikey: null, bearer: null });
   });
 
-  it('keeps ordinary headers of an asynchronous call; drops credentials, cookies, control and forwarding headers', () => {
-    const h = asyncHeaders({ ip: '203.0.113.7', headers: { 'content-type': 'application/json', 'x-app': '1', authorization: 'Bearer t', apikey: 'k', cookie: 'c=1', 'x-bf-trigger': 'cron', 'x-forwarded-for': '6.6.6.6', prefer: 'respond-async', host: 'h' } });
-    expect(h).toEqual({ 'content-type': 'application/json', 'x-app': '1', 'x-bf-client-ip': '203.0.113.7' });
-    const big = asyncHeaders({ headers: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`x-h${i}`, 'v'.repeat(1000)])) });
-    expect(Object.keys(big).length).toBeLessThan(20);
+  it('stores only the allow-listed headers of an asynchronous call: never credentials, cookies, control, forwarding or custom headers', () => {
+    const h = asyncHeaders({
+      ip: '203.0.113.7',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        'accept-language': 'en',
+        traceparent: '00-abc-def-01',
+        tracestate: 'v=1',
+        'x-request-id': 'r-1',
+        'user-agent': 'app/1',
+        'x-app': '1',
+        'x-api-key': 'customer-secret',
+        'x-signature': 'sig',
+        authorization: 'Bearer t',
+        apikey: 'k',
+        cookie: 'c=1',
+        'x-bf-trigger': 'cron',
+        'x-forwarded-for': '6.6.6.6',
+        prefer: 'respond-async',
+        host: 'h',
+      },
+    });
+    expect(h).toEqual({
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'accept-language': 'en',
+      traceparent: '00-abc-def-01',
+      tracestate: 'v=1',
+      'x-request-id': 'r-1',
+      'user-agent': 'app/1',
+      'x-bf-client-ip': '203.0.113.7',
+    });
+    expect(JSON.stringify(h)).not.toMatch(/customer-secret|sig|x-app/);
+    const big = asyncHeaders({ headers: { 'user-agent': 'u'.repeat(20 * 1024), 'content-type': 'text/plain' } });
+    expect(big['user-agent']).toBeUndefined();
   });
 
   it('events run with the service key; an asynchronous call with the current key of its caller role', () => {
@@ -508,7 +539,7 @@ describe('FunctionEventsService: the outbox pump', () => {
   }
   const row = (o: any = {}) => ({ id: `0000000${Math.floor(Math.random() * 9)}-1111-2222-3333-444444444444`, trigger_id: T1, op: 'insert', schema_name: 'public', table_name: 'orders', row_key: { id: 1 }, created_at: new Date('2030-01-01T00:00:00Z'), ...o });
 
-  it('copies matching rows with the outbox id as the dedupe key, then deletes every claimed row, in one transaction', async () => {
+  it('claims and deletes the batch in one statement, copies matching rows with the outbox id as the dedupe key, then commits', async () => {
     const rows = [row({ id: 'a1' }), row({ id: 'a2', op: 'delete' }), row({ id: 'a3', trigger_id: 'unknown' }), row({ id: 'a4', table_name: 'other' })];
     const { events, prisma, r, trig } = pumpSetup(rows);
     expect(await events.pumpProject('proj-a', [trig as any])).toBe(1);
@@ -518,12 +549,13 @@ describe('FunctionEventsService: the outbox pump', () => {
     expect(data.data[0]).toMatchObject({ projectId: 'proj-a', functionId: 'fn-a', triggerId: T1, eventType: 'db.insert', dedupeKey: 'db:a1', maxAttempts: 4, payload: { data: { schema: 'public', table: 'orders', op: 'insert', key: { id: 1 } } } });
     const sql = r.queries.map((q) => q.sql);
     expect(sql[0]).toBe('BEGIN');
-    const del = r.queries.find((q) => /DELETE FROM bf_hooks.outbox WHERE id = ANY/.test(q.sql))!;
-    expect(del.params).toEqual([['a1', 'a2', 'a3', 'a4']]);
-    expect(sql.indexOf('COMMIT')).toBeGreaterThan(sql.indexOf(del.sql));
+    const claim = r.queries.find((q) => /FOR UPDATE SKIP LOCKED/.test(q.sql))!;
+    expect(claim.sql).toMatch(/DELETE FROM bf_hooks\.outbox/);
+    expect(claim.params).toEqual([200, OUTBOX_ROW_KEY_MAX_BYTES]);
+    expect(sql.indexOf('COMMIT')).toBeGreaterThan(sql.indexOf(claim.sql));
   });
 
-  it('a failed copy rolls the project transaction back, so the rows stay for the next poll', async () => {
+  it('a failed copy rolls the project transaction back (the claim\'s delete with it), so the rows stay for the next poll', async () => {
     const { events, prisma, r, trig } = pumpSetup([row({ id: 'a1' })]);
     prisma.edgeFunctionEvent.createMany = jest.fn(async () => {
       throw new Error('platform db down');
@@ -531,7 +563,48 @@ describe('FunctionEventsService: the outbox pump', () => {
     expect(await events.pumpProject('proj-a', [trig as any])).toBe(0);
     const sql = r.queries.map((q) => q.sql);
     expect(sql).toContain('ROLLBACK');
-    expect(sql.some((s) => /DELETE FROM bf_hooks.outbox/.test(s))).toBe(false);
+    expect(sql).not.toContain('COMMIT');
+  });
+
+  it('every column of the claim is bounded in SQL: identifiers cut, an oversized key never selected, a bad time nulled', () => {
+    for (const bound of ['left(o.id::text, 36)', 'left(o.trigger_id::text, 64)', 'left(o.op::text, 8)', 'left(o.schema_name::text, 64)', 'left(o.table_name::text, 64)']) expect(CLAIM_OUTBOX_SQL).toContain(bound);
+    expect(CLAIM_OUTBOX_SQL).toMatch(/CASE WHEN octet_length\(o\.row_key::text\) <= \$2 THEN o\.row_key END AS row_key/);
+    expect(CLAIM_OUTBOX_SQL).toMatch(/isfinite\(o\.created_at\)/);
+    // No unbounded column is returned.
+    expect(CLAIM_OUTBOX_SQL).not.toMatch(/RETURNING[\s\S]*\bo\.row_key\s*,/);
+    expect(OUTBOX_ROW_KEY_MAX_BYTES).toBe(8192);
+  });
+
+  it('oversized, malformed and poisoned rows are dropped (and counted) without holding back the good rows', () => {
+    const trig = { id: T1, functionId: 'fn-a', enabled: true, schemaName: 'public', tableName: 'orders', events: ['insert'], maxAttempts: 3 };
+    const rows = [
+      row({ id: 'good-1' }),
+      row({ id: 'big', row_key: null, oversize: true }),
+      row({ id: 'nul', row_key: { id: 'a\u0000b' } }),
+      row({ id: 'lone', row_key: { id: '\ud800' } }),
+      row({ id: 'fat', row_key: { id: 'x'.repeat(EVENT_PAYLOAD_MAX_BYTES) } }),
+      row({ id: 'bad id!' }),
+      row({ id: 'when', created_at: null }),
+      row({ id: 'odd', created_at: '200000-01-01T00:00:00.000Z' }),
+      row({ id: 'gone', trigger_id: 'removed' }),
+      row({ id: 'good-2', row_key: null }),
+    ];
+    let n = 0;
+    const out = outboxEvents('proj-a', rows, [trig], () => `ev-${++n}`, Date.parse('2031-01-01T00:00:00Z'));
+    expect(out.events.map((e) => e.dedupeKey)).toEqual(['db:good-1', 'db:when', 'db:odd', 'db:good-2']);
+    expect(out.dropped).toBe(5);
+    // A time that is missing or not a real date becomes the pump's own time; a missing key an empty one.
+    expect(out.events[1].payload.occurredAt).toBe('2031-01-01T00:00:00.000Z');
+    expect(out.events[2].payload.occurredAt).toBe('2031-01-01T00:00:00.000Z');
+    expect(out.events[3].payload.data.key).toEqual({});
+    for (const e of out.events) expect(Buffer.byteLength(JSON.stringify(e.payload))).toBeLessThanOrEqual(EVENT_PAYLOAD_MAX_BYTES);
+  });
+
+  it('a batch that is only poisoned rows is still removed from the outbox (committed), so the queue moves on', async () => {
+    const { events, prisma, r, trig } = pumpSetup([row({ id: 'p1', oversize: true, row_key: null }), row({ id: 'p2', row_key: { k: 'a\u0000' } })]);
+    expect(await events.pumpProject('proj-a', [trig as any])).toBe(0);
+    expect(prisma.edgeFunctionEvent.createMany).not.toHaveBeenCalled();
+    expect(r.queries.map((q) => q.sql)).toContain('COMMIT');
   });
 
   it('an outbox that disappeared is installed again', async () => {
@@ -574,15 +647,15 @@ describe('FunctionEventsService: the outbox pump', () => {
 // ── Gateway: invokeEvent and Prefer: respond-async ───────────────────────────
 
 describe('FunctionsGatewayService: event deliveries and asynchronous calls', () => {
-  function gw(o: { response?: () => Response; fn?: Record<string, unknown>; status?: string } = {}) {
+  function gw(o: { response?: () => Response; fn?: Record<string, unknown>; status?: string; config?: Record<string, unknown>; modules?: unknown } = {}) {
     const prisma = fakePrisma();
-    Object.assign(prisma.project.rows[0], { anonKey: 'anon-a', serviceKey: 'service-a', supabaseCompat: false, status: o.status ?? 'ACTIVE', team: { members: [] } });
+    Object.assign(prisma.project.rows[0], { anonKey: 'anon-a', serviceKey: 'service-a', supabaseCompat: false, status: o.status ?? 'ACTIVE', team: { members: [] }, ...(o.modules !== undefined ? { modules: { ...(prisma.project.rows[0].modules ?? {}), ...(o.modules as object) } } : {}) });
     prisma.edgeFunction.rows.push({ id: 'fn-a', projectId: 'proj-a', slug: 'hook', deletedAt: null, enabled: true, activeVersionId: 'v1', authMode: 'key', ...o.fn });
     prisma.project.findUnique = jest.fn(async () => ({ ...prisma.project.rows[0] }));
     const { config, flags } = gateDeps();
     const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
     const runtime = { kind: 'router', available: () => true, build: jest.fn(), load: jest.fn(), invoke: jest.fn(async () => (o.response ? o.response() : new Response('ok'))) };
-    const svc = new FunctionsGatewayService(prisma, { get: () => undefined } as any, gates, {} as any, { forProject: async () => PLAN_FUNCTION_LIMITS.pro } as any, {} as any, runtime as any);
+    const svc = new FunctionsGatewayService(prisma, { get: (k: string) => o.config?.[k] } as any, gates, {} as any, { forProject: async () => PLAN_FUNCTION_LIMITS.pro } as any, {} as any, runtime as any);
     return { svc, runtime, prisma };
   }
   const ev = (o: any = {}) => ({ projectId: 'proj-a', functionId: 'fn-a', eventId: 'e1', eventType: 'db.insert', attempt: 1, trigger: 'event' as const, method: 'POST', subpath: '', search: '', headers: { 'content-type': 'application/json', 'x-bf-event-table': 'public.orders' }, body: Buffer.from('{"a":1}'), ...o });
@@ -623,6 +696,35 @@ describe('FunctionsGatewayService: event deliveries and asynchronous calls', () 
     const other = gw();
     expect((await other.svc.invokeEvent(ev({ projectId: 'proj-b' }))).outcome).toBe('fail');
     expect(other.runtime.invoke).not.toHaveBeenCalled();
+  });
+
+  it('x-bf-event-table reaches the function on a database event; on an asynchronous call (caller headers) it is dropped', async () => {
+    const { svc, runtime } = gw();
+    await svc.invokeEvent(ev());
+    expect((runtime.invoke.mock.calls[0] as any[])[0].headers['x-bf-event-table']).toBe('public.orders');
+    await svc.invokeEvent(ev({ trigger: 'async', eventType: 'invoke.async', headers: { 'x-bf-event-table': 'forged.table', 'x-bf-event-id': 'forged' }, auth: { apikey: 'anon', bearer: null } }));
+    const h = (runtime.invoke.mock.calls[1] as any[])[0].headers;
+    expect(h['x-bf-event-table']).toBeUndefined();
+    expect(h['x-bf-event-id']).toBe('e1');
+    // A value with a control character is not passed even on an event.
+    await svc.invokeEvent(ev({ headers: { 'x-bf-event-table': 'a\r\nb' } }));
+    expect((runtime.invoke.mock.calls[2] as any[])[0].headers['x-bf-event-table']).toBeUndefined();
+  });
+
+  it('event, asynchronous and scheduled runs use the same egress grants and environment digest as HTTP calls (no reload ping-pong)', async () => {
+    const modules = { edge_functions_egress: ['api.example.com', 'db.example.com:5432'] };
+    const { svc, runtime, prisma } = gw({ config: { 'edgeFunctions.tcpEgress': true }, modules });
+    const expected = svc.runEnv('v1', { ...prisma.project.rows[0] } as any, [], PLAN_FUNCTION_LIMITS.pro);
+    expect(expected.allow).toEqual(['api.example.com', 'db.example.com:5432']);
+    expect(runtime.invoke).not.toHaveBeenCalled();
+    await svc.invokeEvent(ev());
+    await svc.invokeEvent(ev({ trigger: 'async', eventType: 'invoke.async', headers: {}, auth: { apikey: 'anon', bearer: null } }));
+    await svc.invokeScheduled('proj-a', 'fn-a', null);
+    const digests = runtime.invoke.mock.calls.map((c: any[]) => c[0].headers['x-bf-env-digest']);
+    expect(digests).toEqual([expected.envDigest, expected.envDigest, expected.envDigest]);
+    // Without the server's TCP switch the grant is left out on every path alike.
+    const off = gw({ modules });
+    expect(off.svc.runEnv('v1', { ...off.prisma.project.rows[0] } as any, [], PLAN_FUNCTION_LIMITS.pro).allow).toEqual(['api.example.com']);
   });
 
   it('an event cannot pass control headers of its own or another credential', async () => {

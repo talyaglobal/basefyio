@@ -5,8 +5,9 @@ import { EdgeFunctionsService } from './edge-functions.service';
 import { NullFunctionRuntime } from './function-runtime';
 import { fakePrisma, gateDeps } from './edge-functions.fakespec';
 import { FunctionEnvStampService } from './function-env-stamp.service';
-import { invokeOptionsOf, originAllowed, parseCorsOptions, parseRateLimitOptions } from './function-invoke-options';
-import { FunctionsGatewayService, clientIp, drainBudgetMs, isAppLink, isPreflight } from './functions-gateway.service';
+import { deniedAppScheme, invokeOptionsOf, originAllowed, parseCorsOptions, parseRateLimitOptions, parseRedirectSchemes } from './function-invoke-options';
+import { FunctionsGatewayService, PREFLIGHT_PER_MINUTE, clientIp, drainBudgetMs, isAppLink, isPreflight } from './functions-gateway.service';
+import { PLAN_FUNCTION_LIMITS } from './function-limits';
 import { isFunctionPathAnyForm } from '../../common/middleware/supabase-paths.middleware';
 
 /** The durable Redis surface the env stamp and the rate limit use, in memory. */
@@ -61,9 +62,26 @@ describe('Stage 15: invoke options (cors, rateLimit)', () => {
   });
 
   it('a malformed stored value reads as no options (platform defaults)', () => {
-    expect(invokeOptionsOf(null)).toEqual({ cors: null, rateLimit: null });
-    expect(invokeOptionsOf({ cors: { mode: 'weird' }, rateLimit: { perMinute: -1 } })).toEqual({ cors: null, rateLimit: null });
-    expect(invokeOptionsOf({ rateLimit: { perMinute: 5 } })).toEqual({ cors: null, rateLimit: { perMinute: 5 } });
+    expect(invokeOptionsOf(null)).toEqual({ cors: null, rateLimit: null, redirectSchemes: null });
+    expect(invokeOptionsOf({ cors: { mode: 'weird' }, rateLimit: { perMinute: -1 }, redirectSchemes: ['https'] })).toEqual({ cors: null, rateLimit: null, redirectSchemes: null });
+    expect(invokeOptionsOf({ rateLimit: { perMinute: 5 } })).toEqual({ cors: null, rateLimit: { perMinute: 5 }, redirectSchemes: null });
+  });
+
+  it('redirectSchemes: app schemes only (name, lower case, at most 10); browser launchers and OS handlers are refused', () => {
+    expect(parseRedirectSchemes(['MyApp', 'com.example.app:', 'exp+my-app://', 'myapp'])).toEqual(['myapp', 'com.example.app', 'exp+my-app']);
+    expect(parseRedirectSchemes(null)).toBeNull();
+    expect(parseRedirectSchemes([])).toBeNull();
+    for (const bad of [
+      'https', 'javascript', 'data', 'file', 'x-safari-https', 'googlechromes', 'googlechrome', 'microsoft-edge', 'microsoft-edge-https', 'firefox',
+      'opera-http', 'search-ms', 'ms-settings', 'ms-word', 'x-apple.systempreferences', 'microsoft.windows.camera', 'shortcuts', 'itms-services', 'tel',
+      'mailto', 'vnd.youtube', 'intent', 'android-app', 'brave-https', 'com.apple.reminderkit', 'my app', '1app', '',
+    ]) {
+      expect(() => parseRedirectSchemes([bad])).toThrow(BadRequestException);
+    }
+    expect(() => parseRedirectSchemes('myapp')).toThrow(BadRequestException);
+    expect(() => parseRedirectSchemes(Array.from({ length: 11 }, (_, i) => `app${i}`))).toThrow(BadRequestException);
+    expect(deniedAppScheme('myapp')).toBe(false);
+    expect(deniedAppScheme('operationsapp')).toBe(false);
   });
 
   it('origin matching: exact, wildcard, and one leading label', () => {
@@ -95,15 +113,30 @@ describe('Stage 15: invoke options (cors, rateLimit)', () => {
     await expect(svc.update('proj-a', 'hook', { name: 'Hook' }, 'owner-a')).resolves.toMatchObject({ rateLimit: { perMinute: 10 }, cors: { mode: 'custom' } });
     await expect(svc.update('proj-a', 'hook', { cors: null, rateLimit: null }, 'owner-a')).resolves.toMatchObject({ cors: null, rateLimit: null });
     await expect(svc.update('proj-a', 'hook', { cors: { mode: 'nope' } }, 'owner-a')).rejects.toBeInstanceOf(BadRequestException);
+    // M6b: the app schemes a redirect may send, kept when absent, removed with null; a browser launcher is refused.
+    await expect(svc.update('proj-a', 'hook', { redirectSchemes: ['myapp'] }, 'owner-a')).resolves.toMatchObject({ redirectSchemes: ['myapp'], rateLimit: null });
+    await expect(svc.update('proj-a', 'hook', { name: 'Hook 2' }, 'owner-a')).resolves.toMatchObject({ redirectSchemes: ['myapp'] });
+    await expect(svc.update('proj-a', 'hook', { redirectSchemes: ['googlechromes'] }, 'owner-a')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.update('proj-a', 'hook', { redirectSchemes: null }, 'owner-a')).resolves.toMatchObject({ redirectSchemes: null });
   });
 });
 
 describe('Gateway helpers', () => {
-  it('M6b: an app link is a custom scheme; web, script and local schemes are not', () => {
-    for (const ok of ['myapp://callback?code=1', 'com.example.app:/oauth2redirect', 'exp+my-app://expo-auth-session', 'fb123://authorize']) expect(isAppLink(ok)).toBe(true);
-    for (const bad of ['https://evil.test', 'http://x', 'javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'vbscript:x', 'file:///etc', 'blob:x', '//evil.test', '/path', 'myapp://a\r\nset-cookie: x', 'ws://x', 'about:blank']) {
-      expect(isAppLink(bad)).toBe(false);
+  it('M6b: an app link is a scheme the function listed; nothing by default; browser launchers and OS handlers never', () => {
+    const listed = ['myapp', 'com.example.app', 'exp+my-app', 'fb123'];
+    for (const ok of ['myapp://callback?code=1', 'MyApp://callback', 'com.example.app:/oauth2redirect', 'exp+my-app://expo-auth-session', 'fb123://authorize']) expect(isAppLink(ok, listed)).toBe(true);
+    // Not listed: nothing passes by default, a dotted scheme included.
+    for (const v of ['myapp://callback?code=1', 'com.example.app:/oauth2redirect', 'otherapp://x']) {
+      expect(isAppLink(v, null)).toBe(false);
+      expect(isAppLink(v, [])).toBe(false);
     }
+    expect(isAppLink('otherapp://x', listed)).toBe(false);
+    for (const bad of ['https://evil.test', 'http://x', 'javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'vbscript:x', 'file:///etc', 'blob:x', '//evil.test', '/path', 'myapp://a\r\nset-cookie: x', 'ws://x', 'about:blank']) {
+      expect(isAppLink(bad, listed)).toBe(false);
+    }
+    // Browser launchers and OS handlers stay closed even when a stored list names them (written before the deny list).
+    const launchers = ['x-safari-https', 'googlechromes', 'microsoft-edge', 'firefox', 'opera-http', 'search-ms', 'ms-settings', 'microsoft.windows.camera', 'x-apple.systempreferences'];
+    for (const s of launchers) expect(isAppLink(`${s}://evil.test/x`, [s])).toBe(false);
   });
 
   it('H8: the client address comes from Express req.ip only (trusted hops applied there)', () => {
@@ -214,5 +247,88 @@ describe('Gateway: rate limit and shutdown (unit)', () => {
     await g.beforeApplicationShutdown();
     expect(Date.now() - t1).toBeGreaterThanOrEqual(400);
     expect(g.scheduledInflightCount()).toBe(0);
+  });
+});
+
+describe('Gateway: a preflight handed to the function (cors.mode "function")', () => {
+  function setup(authMode = 'key', invokeOptions: unknown = { cors: { mode: 'function' } }) {
+    const prisma = fakePrisma();
+    Object.assign(prisma.project.rows[0], { anonKey: 'anon-a', serviceKey: 'service-a', supabaseCompat: false, team: { members: [] } });
+    prisma.edgeFunction.rows.push({ id: 'fn-a', projectId: 'proj-a', slug: 'hook', deletedAt: null, enabled: true, activeVersionId: 'v1', authMode, invokeOptions });
+    prisma.project.findUnique = jest.fn(async () => ({ ...prisma.project.rows[0] }));
+    const { config, flags } = gateDeps();
+    const gates = new EdgeFunctionsGatesService(config as any, flags as any, prisma, new EntitlementService(prisma));
+    const runtime = { kind: 'router', available: () => true, build: jest.fn(), load: jest.fn(), invoke: jest.fn(async () => new Response('own-preflight')) };
+    // The key guard must never run for a preflight: it would validate (and the gateway would then trust) a forged key.
+    const guard = { canActivate: jest.fn(async () => { throw new Error('the key guard ran for a preflight'); }) };
+    const svc = new FunctionsGatewayService(prisma, { get: () => undefined } as any, gates, {} as any, { forProject: async () => PLAN_FUNCTION_LIMITS.pro } as any, guard as any, runtime as any);
+    return { svc, runtime, guard };
+  }
+  function res() {
+    const r: any = { headers: {} as Record<string, string>, statusCode: 0, body: '' };
+    r.status = (s: number) => ((r.statusCode = s), r);
+    r.setHeader = (k: string, v: string) => (r.headers[k.toLowerCase()] = v);
+    r.removeHeader = () => undefined;
+    r.getHeader = (k: string) => r.headers[k.toLowerCase()];
+    r.end = (b?: string) => ((r.body = b ?? ''), r);
+    r.on = () => r;
+    r.write = () => true;
+    r.once = () => r;
+    r.emit = () => true;
+    return r;
+  }
+  const preflightReq = (ip = '198.51.100.20') => ({
+    method: 'OPTIONS',
+    ip,
+    url: '/api/functions/v1/hook?apikey=forged-key',
+    originalUrl: '/api/p/proj-a/functions/v1/hook?apikey=forged-key',
+    headers: { origin: 'https://app.test', 'access-control-request-method': 'POST', 'x-bf-project': 'proj-a', apikey: 'forged-key', authorization: 'Bearer forged', cookie: 'session=1', 'x-custom': 'kept' },
+    body: Buffer.from('smuggled body'),
+    query: { apikey: 'forged-key' },
+  });
+
+  it.each(['key', 'user', 'public'])('%s mode: no credential, cookie or body reaches the code; the call is marked x-bf-preflight', async (mode) => {
+    const { svc, runtime, guard } = setup(mode);
+    const r = res();
+    await svc.handle(preflightReq(), r, 'hook', '');
+    expect(guard.canActivate).not.toHaveBeenCalled();
+    expect(runtime.invoke).toHaveBeenCalledTimes(1);
+    const call = (runtime.invoke.mock.calls[0] as any[])[0];
+    expect(call.method).toBe('OPTIONS');
+    expect(call.body).toBeNull();
+    expect(call.headers.apikey).toBeUndefined();
+    expect(call.headers.authorization).toBeUndefined();
+    expect(call.headers.cookie).toBeUndefined();
+    expect(call.headers['x-bf-preflight']).toBe('1');
+    expect(call.headers['x-custom']).toBe('kept');
+    expect(call.search).toBe('');
+  });
+
+  it('an ordinary call never carries x-bf-preflight, even when the caller sends it', async () => {
+    const { svc, runtime } = setup('public');
+    await svc.handle({ method: 'POST', ip: '198.51.100.21', url: '/api/functions/v1/hook', headers: { 'x-bf-project': 'proj-a', 'x-bf-preflight': '1' }, body: Buffer.from('x'), query: {} }, res(), 'hook', '');
+    expect((runtime.invoke.mock.calls[0] as any[])[0].headers['x-bf-preflight']).toBeUndefined();
+  });
+
+  it('preflights are held to a per-address limit in every auth mode', async () => {
+    const { svc, runtime } = setup('key');
+    for (let i = 0; i < PREFLIGHT_PER_MINUTE; i++) await svc.handle(preflightReq(), res(), 'hook', '');
+    expect(runtime.invoke).toHaveBeenCalledTimes(PREFLIGHT_PER_MINUTE);
+    const over = res();
+    await svc.handle(preflightReq(), over, 'hook', '');
+    expect(over.statusCode).toBe(429);
+    expect(JSON.parse(over.body).code).toBe('rate_limited');
+    expect(runtime.invoke).toHaveBeenCalledTimes(PREFLIGHT_PER_MINUTE);
+    // Another address has its own count.
+    await svc.handle(preflightReq('198.51.100.99'), res(), 'hook', '');
+    expect(runtime.invoke).toHaveBeenCalledTimes(PREFLIGHT_PER_MINUTE + 1);
+  });
+
+  it('without cors.mode "function" the platform answers the preflight and the code never runs', async () => {
+    const { svc, runtime } = setup('key', null);
+    const r = res();
+    await svc.handle(preflightReq(), r, 'hook', '');
+    expect(r.statusCode).toBe(204);
+    expect(runtime.invoke).not.toHaveBeenCalled();
   });
 });

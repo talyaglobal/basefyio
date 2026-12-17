@@ -10,7 +10,7 @@ import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { FunctionLimitsService } from './function-limits';
 import { AsyncInvokeSink, AsyncRequest, AsyncStatusView, EventOutcome, FunctionsGatewayService, RelayError } from './functions-gateway.service';
 import { outboxBacklog, installDbTrigger, setDbTriggersPaused } from './function-trigger-installer';
-import { CLAIM_OUTBOX_SQL, DELETE_OUTBOX_SQL } from './function-triggers.sql';
+import { CLAIM_OUTBOX_SQL, OUTBOX_ROW_KEY_MAX_BYTES } from './function-triggers.sql';
 import {
   ASYNC_EVENT_TYPE,
   BACKOFF_BASE_MS,
@@ -131,6 +131,60 @@ export function eventEnvelope(e: { id: string; eventType: string; projectId: str
   );
 }
 
+/** Bytes of one database event's stored payload (JSON) at most; a larger one is dropped, never copied. */
+export const EVENT_PAYLOAD_MAX_BYTES = 16 * 1024;
+
+/** Whether a JSON value can be stored in a Postgres jsonb column (no NUL, no lone surrogate), at a bounded depth. */
+function jsonbSafe(v: unknown, depth = 0): boolean {
+  if (depth > 64) return false;
+  if (typeof v === 'string') return !v.includes('\u0000') && (typeof (v as any).isWellFormed !== 'function' || (v as any).isWellFormed());
+  if (v === null || typeof v === 'number' || typeof v === 'boolean') return true;
+  if (Array.isArray(v)) return v.every((x) => jsonbSafe(x, depth + 1));
+  if (typeof v === 'object') return Object.entries(v as Record<string, unknown>).every(([k, x]) => jsonbSafe(k, depth + 1) && jsonbSafe(x, depth + 1));
+  return false;
+}
+
+/**
+ * The events one claimed outbox batch becomes (pure; the claim SQL has bounded every column already). Only rows of a
+ * known, switched-on trigger of this project whose table and operation match it are copied; rows of a removed trigger
+ * are left out quietly, and a row that is oversized or malformed (a key past the cap, a payload past
+ * EVENT_PAYLOAD_MAX_BYTES, text a jsonb column refuses, a bad id) is counted in `dropped`. No row can throw here, so
+ * one row written by hand never holds the batch (or the queue behind it) back.
+ */
+export function outboxEvents(
+  projectId: string,
+  rows: any[],
+  triggers: Array<Pick<DbTriggerRow, 'id' | 'functionId' | 'enabled' | 'schemaName' | 'tableName' | 'events' | 'maxAttempts'>>,
+  newId: () => string,
+  now = Date.now(),
+): { events: any[]; dropped: number } {
+  const byId = new Map(triggers.map((t) => [t.id, t]));
+  const events: any[] = [];
+  let dropped = 0;
+  for (const r of rows) {
+    try {
+      if (r?.oversize === true || typeof r?.id !== 'string' || !/^[0-9A-Za-z-]{1,36}$/.test(r.id)) {
+        dropped++;
+        continue;
+      }
+      const t = byId.get(String(r.trigger_id));
+      const op = String(r.op);
+      if (!t || !t.enabled || t.schemaName !== r.schema_name || t.tableName !== r.table_name || !t.events.includes(op)) continue;
+      const at = typeof r.created_at === 'string' ? Date.parse(r.created_at) : r.created_at instanceof Date ? r.created_at.getTime() : NaN;
+      const key = r.row_key === null || r.row_key === undefined ? {} : r.row_key;
+      const payload = { data: { schema: r.schema_name, table: r.table_name, op, key }, occurredAt: new Date(Number.isFinite(at) ? at : now).toISOString() };
+      if (!jsonbSafe(key) || Buffer.byteLength(JSON.stringify(payload)) > EVENT_PAYLOAD_MAX_BYTES) {
+        dropped++;
+        continue;
+      }
+      events.push({ id: newId(), projectId, functionId: t.functionId, triggerId: t.id, eventType: `db.${op}`, dedupeKey: `db:${r.id}`, payload, maxAttempts: t.maxAttempts });
+    } catch {
+      dropped++;
+    }
+  }
+  return { events, dropped };
+}
+
 async function mapLimit<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Promise<void> {
   let i = 0;
   const workers = Array.from({ length: Math.min(n, items.length) }, async () => {
@@ -146,8 +200,10 @@ async function mapLimit<T>(items: T[], n: number, fn: (x: T) => Promise<void>): 
  * The delivery side of Functions event triggers (Stage 16), and the queue behind asynchronous calls.
  *
  * Sources: database rows reach `bf_hooks.outbox` in the project database (trigger function, function-triggers.sql.ts);
- * the pump moves them to `edge_function_events` in one transaction per project (copy with a unique key, then delete
- * the copied rows), so a crash between the two leaves duplicates that the key absorbs, never a lost row. Storage and
+ * the pump moves them to `edge_function_events` in one transaction per project (claim and delete the batch, copy it
+ * with a unique key, then commit), so a failed copy rolls the delete back and a lost commit leaves duplicates that the
+ * key absorbs, never a lost row. The outbox is writable by the project's own role, so the claim bounds every column in
+ * the project database and oversized or malformed rows are deleted without being copied (outboxEvents). Storage and
  * auth events and asynchronous calls are written to `edge_function_events` directly.
  *
  * Delivery, every second on the scheduler leader: claim due events with a lease (FOR UPDATE SKIP LOCKED, re-checked on
@@ -435,38 +491,22 @@ export class FunctionEventsService implements AsyncInvokeSink, OnModuleInit, OnM
       await this.checkBacklog(projectId, triggers, now, true);
       return 0;
     }
-    const byId = new Map(triggers.map((t) => [t.id, t]));
     let claimed = 0;
     let events: any[] = [];
+    let dropped = 0;
     try {
       await this.runner!.runAsOwner(projectId, async (c) => {
         await c.query('BEGIN');
         try {
           await c.query(`SET LOCAL statement_timeout = '10s'`);
-          const { rows } = await c.query(CLAIM_OUTBOX_SQL, [batch]);
+          // Claim and delete in one statement, every column bounded in the project database; the copy below and the
+          // COMMIT decide (a failed copy rolls the delete back, a lost COMMIT leaves duplicates the key absorbs).
+          const { rows } = await c.query(CLAIM_OUTBOX_SQL, [batch, OUTBOX_ROW_KEY_MAX_BYTES]);
           claimed = rows.length;
-          events = rows.flatMap((r: any) => {
-            const t = byId.get(r.trigger_id);
-            const op = String(r.op);
-            // Only rows of a known, switched-on trigger of this project whose table and operation match it; anything
-            // else (a removed trigger, a row written by hand) is dropped with the batch.
-            if (!t || !t.enabled || t.schemaName !== r.schema_name || t.tableName !== r.table_name || !t.events.includes(op)) return [];
-            return [
-              {
-                id: randomUUID(),
-                projectId,
-                functionId: t.functionId,
-                triggerId: t.id,
-                eventType: `db.${op}`,
-                dedupeKey: `db:${r.id}`,
-                payload: { data: { schema: r.schema_name, table: r.table_name, op, key: r.row_key ?? {} }, occurredAt: new Date(r.created_at).toISOString() },
-                maxAttempts: t.maxAttempts,
-              },
-            ];
-          });
-          // Copy first (idempotent by the outbox row id), then delete; one transaction on the project side.
+          const out = outboxEvents(projectId, rows, triggers, () => randomUUID());
+          events = out.events;
+          dropped = out.dropped;
           if (events.length) await this.prisma.edgeFunctionEvent.createMany({ data: events, skipDuplicates: true });
-          if (rows.length) await c.query(DELETE_OUTBOX_SQL, [rows.map((r: any) => r.id)]);
           await c.query('COMMIT');
         } catch (err) {
           await c.query('ROLLBACK').catch(() => undefined);
@@ -479,6 +519,7 @@ export class FunctionEventsService implements AsyncInvokeSink, OnModuleInit, OnM
       else this.logger.warn(`Outbox of project ${projectId} not read: ${err?.message ?? err}`);
       return 0;
     }
+    if (dropped) this.logger.warn(`Project ${projectId}: ${dropped} outbox row(s) dropped (oversized or malformed)`);
     if (events.length) {
       await this.rateCount(projectId, events.length);
       this.bumpPending(projectId, events.length);

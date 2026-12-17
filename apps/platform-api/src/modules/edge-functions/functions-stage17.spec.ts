@@ -164,6 +164,23 @@ describe('Stage 17: the functions database path', () => {
     await expect(svc.set('proj-a', { enabled: 'yes' }, 'owner-a')).rejects.toThrow(BadRequestException);
   });
 
+  it('service back to rls ends the open sessions of the role (pooled ones stay service_role otherwise), keeping its login', async () => {
+    const { svc, extraRole, rows } = dbDeps();
+    await svc.set('proj-a', { enabled: true, access: 'rls' }, 'owner-a');
+    expect(extraRole.endSessions).not.toHaveBeenCalled();
+    await svc.set('proj-a', { enabled: true, access: 'service' }, 'owner-a');
+    expect(extraRole.endSessions).not.toHaveBeenCalled();
+    await svc.set('proj-a', { enabled: true, access: 'rls' }, 'owner-a');
+    expect(extraRole.endSessions).toHaveBeenCalledTimes(1);
+    expect(extraRole.endSessions).toHaveBeenCalledWith(expect.objectContaining({ roleName: rows[0].roleName, keepLogin: true }));
+    // After the narrower membership and the anon login default are in place.
+    expect(extraRole.endSessions.mock.invocationCallOrder[0]).toBeGreaterThan(extraRole.setLoginDefaults.mock.invocationCallOrder[2]);
+    expect((extraRole.provision.mock.calls[2] as any[])[0].memberOf).toEqual(['anon', 'authenticated']);
+    // rls again: nothing to end.
+    await svc.set('proj-a', { enabled: true, access: 'rls' }, 'owner-a');
+    expect(extraRole.endSessions).toHaveBeenCalledTimes(1);
+  });
+
   it('turning it off removes the setting first, then drops the role and forgets it', async () => {
     const { svc, extraRole, rows, project, pgbouncer } = dbDeps();
     await svc.set('proj-a', { enabled: true }, 'owner-a');
@@ -275,6 +292,11 @@ describe('Stage 17: turning the path off ends the role at once', () => {
     expect(sql[1][0]).toBe('ALTER ROLE "kb_fn_0123456789" NOLOGIN');
     expect(sql[2][0]).toMatch(/pg_terminate_backend\(pid\) FROM pg_stat_activity WHERE usename = \$1/);
     expect(sql[2][1]).toEqual(['kb_fn_0123456789']);
+    // keepLogin: the sessions end, the role may still log in (access narrowed, not removed).
+    sql.length = 0;
+    expect(await svc.endSessions({ host: 'h', port: 5432, user: 'u', password: 'p', roleName: 'kb_fn_0123456789', keepLogin: true })).toBe(2);
+    expect(sql.map(([q]) => q).some((q) => /NOLOGIN/.test(q))).toBe(false);
+    expect(sql[1][0]).toMatch(/pg_terminate_backend/);
     exists = false;
     sql.length = 0;
     expect(await svc.endSessions({ host: 'h', port: 5432, user: 'u', password: 'p', roleName: 'kb_fn_0123456789' })).toBe(0);

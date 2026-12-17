@@ -121,7 +121,7 @@ export class FunctionDbService {
   private async project(projectId: string) {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { not: 'DELETED' } },
-      select: { id: true, dbName: true, dbUser: true, dbHost: true, dbPort: true, status: true, rlsBootstrappedAt: true, infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } } },
+      select: { id: true, dbName: true, dbUser: true, dbHost: true, dbPort: true, status: true, rlsBootstrappedAt: true, modules: true, infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } } },
     });
     if (!project) throw new NotFoundException('Project not found');
     return project;
@@ -140,6 +140,7 @@ export class FunctionDbService {
     }
     const target = this.provisioning.resolveAdminTarget(project as any);
     const existing = await this.prisma.projectExtraRole.findFirst({ where: { projectId, kind: DB_ROLE_KIND } });
+    const previous = dbPathSetting((project as { modules?: unknown }).modules)?.access ?? null;
     const roleName = existing?.roleName ?? `kb_fn_${randomBytes(5).toString('hex')}`;
     // A change of access keeps the credential; a first turn-on makes one.
     const password = (existing?.password && decryptField(existing.password)) || randomBytes(24).toString('base64url');
@@ -154,6 +155,13 @@ export class FunctionDbService {
         mustNotExist: !existing,
       });
       await this.extraRole.setLoginDefaults({ ...target, roleName, defaultRole: DEFAULT_ROLE[access], connectionLimit: this.maxConnections() });
+      // From service to rls (or from an unknown state): sessions opened as service_role keep that role until they end,
+      // and the pooler keeps its server connections open, so every open session of the role ends now. New ones start
+      // as anon (the login default above); the role keeps its LOGIN.
+      if (existing && access === 'rls' && previous !== 'rls') {
+        const ended = await this.extraRole.endSessions({ ...target, roleName, keepLogin: true });
+        if (ended) this.logger.log(`Functions database role ${roleName}: ${ended} session(s) ended after the change to rls`);
+      }
     } catch (err: any) {
       if (err instanceof BadRequestException) throw err;
       throw new InternalServerErrorException(`The functions database role could not be set up: ${err?.message ?? err}`);

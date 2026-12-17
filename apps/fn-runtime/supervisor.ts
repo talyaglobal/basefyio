@@ -826,6 +826,9 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
       if (v && v.length <= 512 && /^[\x20-\x7e]*$/.test(v)) headers.set(name, v);
     }
   }
+  // A browser preflight the API handed to a function answering its own (cors.mode "function"): it was not
+  // authenticated and carries no credential (set only by the API, on OPTIONS only).
+  if (req.method === "OPTIONS" && req.headers.get("x-bf-preflight") === "1") headers.set("x-bf-preflight", "1");
   // The caller's address as the API saw it (H8): the documented replacement for x-forwarded-for, set only by the API.
   const clientIp = req.headers.get("x-bf-client-ip");
   if (clientIp && /^[0-9A-Fa-f:.]{2,45}$/.test(clientIp)) headers.set("x-bf-client-ip", clientIp);

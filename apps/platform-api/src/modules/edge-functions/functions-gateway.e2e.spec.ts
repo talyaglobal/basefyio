@@ -366,7 +366,7 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     expect(j.headers['x-bf-client-ip']).toBe('203.0.113.5');
   });
 
-  it('M6b: a redirect to an app link (custom scheme) passes; a web or script scheme on the shared origin does not', async () => {
+  it('M6b: a redirect to an app link the function listed passes; unlisted schemes, launchers and web schemes on the shared origin do not', async () => {
     await deploy('applink', `export default { fetch(req: Request) { const to = new URL(req.url).searchParams.get("to") ?? ""; return new Response(null, { status: 302, headers: { location: to } }); } };`);
     const loc = async (to: string) => {
       const r = await fetch(`${base}/functions/v1/applink?to=${encodeURIComponent(to)}`, { headers: { apikey: ANON }, redirect: 'manual' });
@@ -374,7 +374,12 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
       await r.body?.cancel();
       return r.headers.get('location');
     };
+    // Nothing by default.
+    expect(await loc('myapp://auth/callback?code=abc')).toBeNull();
+    const row = prisma.edgeFunction.rows.find((x: any) => x.slug === 'applink');
+    row.invokeOptions = { redirectSchemes: ['myapp', 'com.example.app'] };
     expect(await loc('myapp://auth/callback?code=abc')).toBe('myapp://auth/callback?code=abc');
+    for (const launcher of ['x-safari-https://evil.test/x', 'googlechromes://evil.test/x', 'microsoft-edge:https://evil.test', 'otherapp://x']) expect(await loc(launcher)).toBeNull();
     expect(await loc('com.example.app:/oauth2redirect')).toBe('com.example.app:/oauth2redirect');
     expect(await loc('/functions/v1/echo')).toBe('/functions/v1/echo');
     for (const bad of ['https://evil.test/x', 'javascript:alert(1)', 'data:text/html,x', '//evil.test/x', 'file:///etc/passwd']) expect(await loc(bad)).toBeNull();
@@ -408,6 +413,22 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     expect(own.status).toBe(200);
     expect(await own.text()).toBe('own-preflight');
     expect(own.headers.get('access-control-allow-origin')).toBe('*');
+    // A preflight handed to the code carries no credential, cookie or body of the caller, and is marked as one.
+    await deploy('corsecho', `export default { async fetch(req: Request) { const h: Record<string, string> = {}; req.headers.forEach((v, k) => (h[k] = v)); return Response.json({ method: req.method, headers: h, body: await req.text() }); } };`, 'key');
+    prisma.edgeFunction.rows.find((x: any) => x.slug === 'corsecho').invokeOptions = { cors: { mode: 'function' } };
+    const forged = await fetch(`${base}/api/p/proj-a/functions/v1/corsecho`, {
+      method: 'OPTIONS',
+      headers: { origin: 'https://anything.test', 'access-control-request-method': 'POST', apikey: 'forged-key', authorization: 'Bearer forged', cookie: 'session=1', 'content-type': 'text/plain' },
+      body: 'smuggled',
+    });
+    expect(forged.status).toBe(200);
+    const seen = await forged.json();
+    expect(seen.method).toBe('OPTIONS');
+    expect(seen.headers.apikey).toBeUndefined();
+    expect(seen.headers.authorization).toBeUndefined();
+    expect(seen.headers.cookie).toBeUndefined();
+    expect(seen.headers['x-bf-preflight']).toBe('1');
+    expect(seen.body).toBe('');
     // Without options the platform answers the preflight and the code never runs.
     row.invokeOptions = null;
     const plain = await pre('https://anything.test');
