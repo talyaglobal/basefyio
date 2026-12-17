@@ -79,7 +79,7 @@ Replace the URI with the actual **Pooler Connection URI** from your Connection p
 
 Each project has its own certificate authority (CA), made for that project only. With the CA, your client checks that it is talking to your project's database and not to someone in between. This matters because the pooler asks for the password inside the encrypted connection: a client that does not verify the server would hand it to whoever answers.
 
-The Connection page shows a **Verified connection** section, and **Settings → Database TLS** shows the CA's fingerprint and expiry. Both appear once your project has its certificate and the verified address is available; until then the pages look as before and the connection strings above keep working unchanged.
+The Connection page shows a **Verified connection** section (the **Raw Editor** tab has a notice with a button that opens it), and **Settings → Database TLS** shows the CA's fingerprint and expiry. The project's read-only role and any extra database users get the same verified strings under their own entries. All of these appear once your project has its certificate and the verified address is available; until then the pages look as before and the connection strings above keep working unchanged.
 
 1. Click **Download CA certificate** (or fetch it in a script, no sign-in needed):
 
@@ -104,9 +104,9 @@ The CA is only valid for your project's own address, `YOUR_PROJECT_ID.db.basefyi
 | Port | `6432` | `5432` |
 | Connections | Pooled, transaction mode | One session straight to PostgreSQL |
 | Use it for | Application traffic | Migrations, `LISTEN`/`NOTIFY`, advisory locks, session-level prepared statements |
-| Limit | Your plan's pooler limit | A small cap on concurrent sessions per project |
+| Limit | Your plan's pooler limit | A cap on concurrent sessions per project, shown on the page |
 
-Keep application traffic on the pooler: direct sessions are limited so one project cannot use up the database's connections. The Direct choice appears only when it is available for your project. A connection that does not use TLS, or one for a role or database outside your project, is refused.
+Keep application traffic on the pooler: direct sessions are limited so one project cannot use up the database's connections. The Connection page states the limit for your project. It is counted per API replica that accepts direct connections, and a platform-wide cap on direct sessions applies as well, so treat it as a ceiling rather than a guarantee. A connection over a limit is refused with SQLSTATE `53300` (too many connections); the pooler has no such cap. The Direct choice appears only when it is available for your project. A connection that does not use TLS, or one for a role or database outside your project, is refused.
 
 ### Client examples
 
@@ -148,17 +148,21 @@ conn, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
 For **Prisma**, use a different form of the string. Prisma does not verify the server when it is given `sslmode=verify-full`; it verifies when it is given `sslmode=require` together with `sslcert` and `sslaccept=strict`:
 
 ```text
-# .env (keep basefyio-ca.crt next to schema.prisma)
+# .env (a relative sslcert path is read from the folder that holds schema.prisma)
 DATABASE_URL="postgresql://USER:[YOUR-PASSWORD]@YOUR_PROJECT_ID.db.basefyio.com:6432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
 ```
 
-For **JDBC** (not yet tested against basefyio), the pgjdbc driver takes the same two parameters in its URL:
+A relative `sslcert` path is read from the folder that holds `schema.prisma`, not from the working directory. This holds for `prisma migrate` and for the client at runtime (checked with Prisma 5.22). A deployed app, where the schema file may not travel with the code, should use an absolute path.
+
+For **JDBC**, the pgjdbc driver takes the same two parameters in its URL (checked with pgjdbc 42.7 on Java 21):
 
 ```text
 jdbc:postgresql://YOUR_PROJECT_ID.db.basefyio.com:6432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
 ```
 
-Do not add `channel_binding=require`; it does not work with these endpoints, and the default does.
+Pass the user and password as driver properties. `sslrootcert` is read from the working directory unless you give a full path. A different project's CA and a wrong host name are both refused.
+
+Do not set `channel_binding=require` (`channelBinding=require` in pgjdbc); it does not work with these endpoints, and the default does.
 
 ## Prisma, Drizzle, and ORMs
 
