@@ -11,7 +11,8 @@
  *     which is where that wait happens;
  *   - `next build` makes a request at all;
  *   - the short-lived cache or the single read in flight stops working (every render would then
- *     ask the API itself).
+ *     ask the API itself);
+ *   - status data is answered from an old reading while the API is down.
  *
  *   npm run upstream:check
  */
@@ -101,7 +102,23 @@ for (const [name, url] of [["answers nothing", hungUrl], ["stops in the middle o
   check(hits.good === 2, `a loader without \`revalidate\` is read every time (${hits.good} requests for 2 calls)`);
 }
 
-// 5: `next build` asks nobody.
+// 5: when the upstream goes away, the last answer is kept for most loaders and never for status data.
+{
+  let up = true;
+  const flaky = await serve("good", (_req, res) => {
+    res.writeHead(up ? 200 : 503, { "content-type": "application/json" });
+    res.end(JSON.stringify([{ slug: "x" }]));
+  });
+  const read = (name, ...stale) => fetchFirstJson(name, [flaky], { next: { revalidate: 0.05 } }, 2000, accept, ...stale);
+  await read("t-stale");
+  await read("t-status", 0);
+  up = false;
+  await new Promise((r) => setTimeout(r, 80));
+  check((await read("t-stale"))?.[0]?.slug === "x", "the last good answer is kept while the upstream is down");
+  check((await read("t-status", 0)) === null, "status data is never answered from an old reading");
+}
+
+// 6: `next build` asks nobody.
 {
   process.env.NEXT_PHASE = "phase-production-build";
   hits.good = 0;

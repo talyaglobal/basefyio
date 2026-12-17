@@ -28,7 +28,10 @@
 /** How long the candidate that answered is tried first before the order is re-learned. */
 const PREFERRED_TTL_MS = 60_000;
 
-/** The last good answer is still shown this long when the upstream stops answering. */
+/**
+ * The last good answer is still shown this long past its lifetime when the upstream stops answering. Status data
+ * passes 0: an old "operational" must never be shown as current while the API is down.
+ */
 const STALE_ON_ERROR_MS = 5 * 60_000;
 
 /** The candidate that answered last, per loader name (a few fixed names). */
@@ -111,6 +114,7 @@ export async function fetchFirstJson<T>(
   init: RequestInit,
   budgetMs: number,
   accept: (value: T) => boolean,
+  staleOnErrorMs: number = STALE_ON_ERROR_MS,
 ): Promise<T | null> {
   // `next build` renders every page once to learn whether it can be static; none of them keeps
   // what this returns, so the build asks nobody (see the header).
@@ -140,5 +144,5 @@ export async function fetchFirstJson<T>(
   if (data) return data;
   // Nothing answered: a recent good answer is better than an empty block; older than a few
   // minutes it is dropped, and the pages say that nothing answered.
-  return ttlMs > 0 && last && Date.now() - last.at < STALE_ON_ERROR_MS ? (last.data as T) : null;
+  return ttlMs > 0 && staleOnErrorMs > 0 && last && Date.now() - last.at < ttlMs + staleOnErrorMs ? (last.data as T) : null;
 }
