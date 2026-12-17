@@ -55,7 +55,7 @@ Run now starts one run at once, with the schedule's payload and the trigger `cro
 basefyio functions schedule run scheduled-cleanup <schedule-id>
 ```
 
-If the previous run of that schedule is still going, the answer is 409 `SCHEDULE_RUNNING`. Run now needs the same permissions as a deploy, because it runs your code with the service key.
+A Run now is tried once: a failure shows in `lastError` but is not retried and sends no alert, and the regular timetable stays as it was. If the previous run of that schedule is still going, the answer is 409 `SCHEDULE_RUNNING`. Run now needs the same permissions as a deploy, because it runs your code with the service key.
 
 ## Manage schedules
 

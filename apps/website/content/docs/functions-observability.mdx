@@ -117,7 +117,7 @@ The owners of the team always get the quota e-mail. The `quota` switch adds the 
 | `quota` | the quota alert for the extra addresses and the webhook, on or off |
 | `updatedAt` | when the settings last changed |
 
-The PUT that first sets or changes a webhook address returns `webhookSecret` **once**: store it then. Use rotate-secret to get a new one. The answers 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL` and `INVALID_THRESHOLD` say which setting was refused. Use the test route to send a test alert to the addresses and the webhook and see whether each arrived.
+The PUT that first sets or changes a webhook address returns `webhookSecret` **once**: store it then. Use rotate-secret to get a new one. The answers 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL` and `INVALID_THRESHOLD` say which setting was refused. Rotate-secret answers 400 `NO_WEBHOOK` when no webhook address is set. Use the test route to send a test alert to the addresses and the webhook: `emails` is the number of addresses mailed and `webhook` the delivery result. It allows 10 tests an hour; more answer 429 `TOO_MANY_TESTS`.
 
 ### The webhook
 
@@ -133,9 +133,17 @@ Each alert is a `POST` of JSON to your webhook address:
 }
 ```
 
-`type` is one of `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`, `function.quota` or `test`. `function` is the function's name, or `null` when the alert is not about one function. `details` carries the figures behind the alert; read only the fields you need, because more can be added.
+`type` is one of `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`, `function.quota` or `test`. `function` is the function's name, or `null` when the alert is not about one function. `details` carries the figures behind the alert; read only the fields you need, because more can be added:
 
-The call carries the header `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`, made with your signing secret. Check it before you trust the call. The [payment webhook](/docs/functions-payment-webhook) template checks exactly this scheme, so you can deploy it as it is, with the signing secret as its `WEBHOOK_SIGNING_SECRET`, to receive alerts in a function of your own.
+| `type` | `details` |
+| --- | --- |
+| `function.error_rate` | `calls`, `serverErrors`, `errorRatePct`, `thresholdPct`, `windowMinutes` |
+| `function.error_rate_resolved` | `calls`, `serverErrors`, `thresholdPct`, `windowMinutes` |
+| `function.schedule_failed` | `scheduleId`, `status`, `httpStatus`, `error`, `attempts` |
+| `function.quota` | `threshold` (80 or 100), `used`, `limit` |
+| `test` | nothing |
+
+The call carries the header `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`, made with your signing secret. Check it before you trust the call. The [payment webhook](/docs/functions-payment-webhook) template checks exactly this scheme, so you can deploy it as it is to receive alerts in a function of your own: set the signing secret as its `WEBHOOK_SIGNING_SECRET` and `x-basefyio-signature` as its `WEBHOOK_SIGNATURE_HEADER`.
 
 The webhook has a 10 second timeout, redirects are not followed and a failed delivery is **not retried**, so answer 2xx quickly and keep the e-mail alert on as the second route.
 

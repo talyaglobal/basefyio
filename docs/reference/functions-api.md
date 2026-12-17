@@ -408,12 +408,12 @@ empty buckets are omitted from `series`. Definitions, the same in `totals` and i
 | `errors` | calls where the function failed: status `error`, `timeout` or `crashed`; includes the 4xx answers of your own code |
 | `serverErrors` | the part of `errors` that is a 5xx answer, a timeout or a crash (`totals` only) |
 | `rejected` | calls refused before the code ran |
-| `coldStarts` | calls that waited for the function to load |
+| `coldStarts` | calls that waited for the function to load (counted from the gateway's per-call record; 0 where the gateway does not record it yet) |
 | `p50Ms`, `p95Ms` | median and 95th percentile duration in milliseconds |
 | `avgCpuMs` | average CPU time per call in milliseconds |
 
 The figures are computed from the 14-day call history (no extra storage or cost) and the answer
-is cached for up to 30 seconds.
+is cached for up to 30 seconds. Another `range` answers 400 `INVALID_RANGE`.
 
 ## Alerts
 
@@ -424,7 +424,7 @@ One set of alert settings per project.
 | GET | `/api/projects/:projectId/function-alerts` | read the settings (`functions:read`) |
 | PUT | `/api/projects/:projectId/function-alerts` | change them (`functions:write`) |
 | POST | `/api/projects/:projectId/function-alerts/rotate-secret` | new webhook signing secret → `{ webhookSecret }`, shown once |
-| POST | `/api/projects/:projectId/function-alerts/test` | send a test alert → `{ emails, webhook: { status, error } \| null }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | send a test alert → `{ emails, webhook: { status, error } \| null }`: `emails` is the number of addresses mailed, `webhook` the delivery result (`null` without a webhook) |
 
 Settings:
 
@@ -453,15 +453,20 @@ Settings:
 | `failedSchedules` | default `true` |
 | `quota` | default `true` |
 
-The PUT that first sets or changes a webhook address returns `webhookSecret` once, in its answer.
-Errors: 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, `INVALID_THRESHOLD`.
+The PUT that first sets or changes a webhook address returns `webhookSecret` once, in its answer
+(format `whsec_` and 48 hex characters). Clearing the address removes the secret.
+Errors: 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, `INVALID_THRESHOLD`; rotate-secret without a
+webhook address answers 400 `NO_WEBHOOK`; more than 10 test alerts in an hour answer 429
+`TOO_MANY_TESTS`; 503 `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` when the server cannot store a
+signing secret.
 
 **When an alert is sent**
 
 - **Error rate.** Every 5 minutes, for each function, over the last 15 minutes: 5xx answers, timeouts
   and crashes divided by calls. An alert (`function.error_rate`) is sent once when a function crosses
   the threshold with at least `minCalls` calls, and once when it recovers
-  (`function.error_rate_resolved`); after that it can fire again.
+  (`function.error_rate_resolved`: below half the threshold, or no calls in the window); after
+  that it can fire again.
 - **Failed schedule** (`function.schedule_failed`). A run that still failed after its last retry;
   at most one alert per schedule per hour.
 - **Quota** (`function.quota`). At 80% and at 100% of the monthly calls. The team's owners always
@@ -475,7 +480,16 @@ Errors: 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, `INVALID_THRESHOLD`.
 
 `type` is one of `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`,
 `function.quota`, `test`; `function` is the slug, or `null` when the alert is not about one
-function. The header `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`
+function. `details` by type:
+
+| `type` | `details` |
+|---|---|
+| `function.error_rate` | `{ calls, serverErrors, errorRatePct, thresholdPct, windowMinutes }` |
+| `function.error_rate_resolved` | `{ calls, serverErrors, thresholdPct, windowMinutes }` |
+| `function.schedule_failed` | `{ scheduleId, status, httpStatus, error, attempts }` |
+| `function.quota` | `{ threshold, used, limit }` (`threshold` is 80 or 100) |
+| `test` | `{}` |
+ The header `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`
 is made with the signing secret. The call has a 10 s timeout, redirects are not followed and a
 failed delivery is not retried. The payment-webhook template checks this exact scheme.
 
@@ -498,8 +512,8 @@ A schedule as listed also has `timezone`, `maxRetries`, `attempt`, `retryAt` and
   schedule's **time zone**.
 - `timezone` is an IANA name; default `UTC`. Daylight-saving changes follow the zone: a local time
   that is skipped does not run, and one that is repeated runs once.
-- `maxRetries` is 0 to 3, default 0. Only 5xx answers, timeouts, crashes and `runtime_unavailable`
-  refusals are retried; a 4xx answer of the function's own code is not. A failed run is tried
+- `maxRetries` is 0 to 3, default 0. Only 5xx answers, timeouts, crashes and 503 refusals (such as
+  `runtime_unavailable`) are retried; a 4xx answer of the function's own code is not. A failed run is tried
   again after 1, 2 and 4 minutes, up to `maxRetries`; a pending retry is dropped when the next
   regular run starts. `attempt`, `retryAt` and `lastError` describe the state.
 - The shortest interval between runs is **5 minutes on Free** and **1 minute on paid plans**.
@@ -516,7 +530,9 @@ A schedule as listed also has `timezone`, `maxRetries`, `attempt`, `retryAt` and
 - Deleting a function deletes its schedules.
 
 **Run now** starts one run at once with the schedule's payload, recorded with trigger `cron`. It
-answers 409 `SCHEDULE_RUNNING` while the previous run of that schedule is still going. It needs
+is tried once: a failure sets `lastError` but is not retried, sends no failed-schedule alert and
+leaves the regular timetable as it was. It answers 409 `SCHEDULE_RUNNING` while the previous run
+of that schedule is still going. It needs
 `functions:write` and `secrets:write`, because it runs code with the service key.
 
 Errors are 400 `INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`,
@@ -539,7 +555,9 @@ Beyond the envelope in [errors.md](./errors.md):
 | 403 | `FUNCTIONS_PLAN_LIMIT` | the plan's number of functions per project is reached |
 | 400 | `INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE` | a schedule was refused, see [Schedules](#schedules) |
 | 409 | `SCHEDULE_RUNNING` | Run now while the previous run of that schedule is still going |
-| 400 | `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, `INVALID_THRESHOLD` | an alert setting was refused, see [Alerts](#alerts) |
+| 400 | `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, `INVALID_THRESHOLD`, `NO_WEBHOOK` | an alert setting was refused, see [Alerts](#alerts) |
+| 429 | `TOO_MANY_TESTS` | more than 10 test alerts in an hour |
+| 400 | `INVALID_RANGE` | metrics `range` is not `1h`, `24h`, `7d` or `14d` |
 
 Source: `apps/platform-api/src/modules/edge-functions/` (controllers, `function-limits.ts`,
 `function-archive.ts`, `function-egress.ts`, `deploy-guard.ts`), `apps/fn-runtime/`.
