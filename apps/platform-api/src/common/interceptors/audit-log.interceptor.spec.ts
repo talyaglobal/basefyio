@@ -312,6 +312,57 @@ describe('AuditLogInterceptor → alerts and plain GET policy (#188)', () => {
   });
 });
 
+describe('console polling reads are not recorded; everything else still is', () => {
+  const user = { sub: 'user-1', roles: ['ROOT'] };
+  const PID = '3f2c6d3e-1b1a-4c5e-9d2b-0a1b2c3d4e5f';
+  const call = async (request: Record<string, unknown>, fail?: Error) => {
+    const interceptor = new AuditLogInterceptor();
+    const obs = fail ? throwError(() => fail) : of({});
+    await lastValueFrom(interceptor.intercept(context({ user, traceId: 't', ...request }), { handle: () => obs })).catch(() => undefined);
+    await flush();
+  };
+
+  it.each([
+    '/api/auth/profile',
+    '/api/admin/console/alerts',
+    '/api/admin/careers/summary',
+    '/api/notifications?limit=50',
+    '/api/admin/capacity/overview',
+  ])('writes nothing for a successful GET %s', async (url) => {
+    await call({ method: 'GET', url });
+    expect(auditCreate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    '/api/auth/profile',
+    '/api/admin/console/alerts',
+    '/api/admin/careers/summary',
+    '/api/notifications?limit=50',
+    '/api/admin/capacity/overview',
+  ])('still records a failed GET %s', async (url) => {
+    await call({ method: 'GET', url }, new ForbiddenException());
+    expect(auditCreate).toHaveBeenCalledTimes(1);
+    expect(auditCreate.mock.calls[0][0].data).toMatchObject({ success: false });
+  });
+
+  it.each([
+    ['GET', '/api/observability/audit-logs'],
+    ['GET', '/api/account/api-tokens'],
+    ['GET', '/api/admin/console/auth-users'],
+    ['GET', `/api/projects/${PID}/api-keys`],
+    ['GET', '/api/admin/careers/applications'],
+    ['PUT', '/api/auth/profile'],
+    ['POST', '/api/notifications/read-all'],
+    ['DELETE', '/api/notifications'],
+    ['POST', '/api/admin/console/alerts/acknowledge-all'],
+    ['PATCH', `/api/projects/${PID}`],
+  ])('still records %s %s', async (method, url) => {
+    await call({ method, url });
+    expect(auditCreate).toHaveBeenCalledTimes(1);
+    expect(auditCreate.mock.calls[0][0].data).toMatchObject({ action: `${method} ${url.split('?')[0]}`, success: true });
+  });
+});
+
 describe('credentials in the query string never reach the audit log (#15)', () => {
   const user = { sub: 'user-1', roles: ['USER'] };
 
