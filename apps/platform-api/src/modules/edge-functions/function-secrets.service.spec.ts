@@ -194,4 +194,16 @@ describe('secret names', () => {
     expect(() => parseSecretEntries({})).toThrow(BadRequestException);
     expect(() => parseSecretEntries({ secrets: [] })).toThrow(BadRequestException);
   });
+
+  it('E3/E9: every write bumps the environment stamp, so the next call on any replica reloads the function', async () => {
+    const { prisma, svc: plain } = setup();
+    const bump = jest.fn(async () => undefined);
+    const svc = new FunctionSecretsService(prisma, (plain as any).gates, { bump } as any);
+    process.env.DB_CRED_ENC_KEY = KEY;
+    resetFieldCryptoKeyCacheForTests();
+    await svc.upsert('proj-a', { secrets: { API_TOKEN: 'v1' } }, 'owner-a');
+    expect(bump).toHaveBeenCalledWith('proj-a');
+    await svc.remove('proj-a', 'API_TOKEN', 'owner-a');
+    expect(bump).toHaveBeenCalledTimes(2);
+  });
 });

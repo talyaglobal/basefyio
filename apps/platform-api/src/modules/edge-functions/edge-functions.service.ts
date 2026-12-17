@@ -11,6 +11,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'crypto';
+import { Prisma } from '@prisma/client';
 import { Readable } from 'stream';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -34,6 +35,7 @@ import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
 import { DeployGuard } from './deploy-guard';
 import { FunctionLimitsService } from './function-limits';
 import { auditFunctions } from './functions-audit';
+import { FunctionCorsOptions, FunctionRateLimitOptions, invokeOptionsOf, parseCorsOptions, parseRateLimitOptions } from './function-invoke-options';
 
 export interface EdgeFunctionView {
   id: string;
@@ -44,6 +46,9 @@ export interface EdgeFunctionView {
   activeVersion: number | null;
   /** Path the function will answer on once a runtime serves it. */
   path: string;
+  /** Invocation options (Stage 15); null = the platform's defaults. */
+  cors: FunctionCorsOptions | null;
+  rateLimit: FunctionRateLimitOptions | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -78,6 +83,7 @@ type FunctionRow = {
   authMode: string;
   enabled: boolean;
   activeVersionId: string | null;
+  invokeOptions?: unknown;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -189,6 +195,7 @@ export class EdgeFunctionsService {
       enabled: fn.enabled,
       activeVersion,
       path: `/functions/v1/${fn.slug}`,
+      ...invokeOptionsOf(fn.invokeOptions),
       createdAt: fn.createdAt,
       updatedAt: fn.updatedAt,
     };
@@ -287,7 +294,7 @@ export class EdgeFunctionsService {
   async update(
     projectId: string,
     rawSlug: string,
-    body: { name?: unknown; authMode?: unknown; enabled?: unknown },
+    body: { name?: unknown; authMode?: unknown; enabled?: unknown; cors?: unknown; rateLimit?: unknown },
     userId: string | undefined,
   ): Promise<EdgeFunctionView> {
     await this.open(projectId, userId, true);
@@ -298,6 +305,19 @@ export class EdgeFunctionsService {
     if (body?.enabled !== undefined) {
       if (typeof body.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false.');
       data.enabled = body.enabled;
+    }
+    // Stage 15: CORS and the per-address rate limit. Absent keeps the stored value, null removes it.
+    if (body?.cors !== undefined || body?.rateLimit !== undefined) {
+      const current = invokeOptionsOf(fn.invokeOptions);
+      const next = {
+        cors: body.cors !== undefined ? parseCorsOptions(body.cors) : current.cors,
+        rateLimit: body.rateLimit !== undefined ? parseRateLimitOptions(body.rateLimit) : current.rateLimit,
+      };
+      const mode = (data.authMode as string | undefined) ?? fn.authMode;
+      if (next.rateLimit && body.rateLimit !== undefined && mode !== 'public') {
+        throw new BadRequestException('rateLimit applies to public functions only (authMode "public"): a key already identifies the caller.');
+      }
+      data.invokeOptions = next.cors || next.rateLimit ? { ...(next.cors ? { cors: next.cors } : {}), ...(next.rateLimit ? { rateLimit: next.rateLimit } : {}) } : Prisma.DbNull;
     }
     const updated = (await this.prisma.edgeFunction.update({ where: { id: fn.id }, data })) as FunctionRow;
     return this.view(updated);

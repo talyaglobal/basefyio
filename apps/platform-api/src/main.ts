@@ -3,6 +3,7 @@
 import './mail-provider-env';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { ValidationPipe, RequestMethod } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
@@ -15,9 +16,11 @@ import { RealtimeDataService } from './modules/realtime-data/realtime-data.servi
 import {
   STORAGE_REQUEST_TIMEOUT_MS,
   isFormBody,
+  isFunctionPathAnyForm,
   isJsonBody,
   rewriteSupabasePaths,
 } from './common/middleware/supabase-paths.middleware';
+import { drainBudgetMs } from './modules/edge-functions/functions-gateway.service';
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
 
 async function bootstrap() {
@@ -46,7 +49,7 @@ async function bootstrap() {
     process.env.CORS_ORIGIN || 'http://localhost:3000,http://localhost:3002';
   const allowedOrigins = rawOrigins.split(',').map((o) => o.trim()).filter((o) => o !== '*');
 
-  app.enableCors({
+  const corsOptions: CorsOptions = {
     origin: (origin, callback) => {
       // Server-to-server requests (no origin header) are always allowed.
       if (!origin) return callback(null, true);
@@ -125,7 +128,14 @@ async function bootstrap() {
       'x-bf-invocation-id',
     ],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  });
+  };
+  // Functions (Stage 15): a browser call may carry any header the function reads, so the default preflight answer
+  // allows whatever headers it asks for (still not credentialed, so no cookie ever rides along); and the preflight
+  // continues to the gateway, which applies the function's own CORS options when it has any (function-invoke-options.ts).
+  const functionsCorsOptions: CorsOptions = { ...corsOptions, allowedHeaders: undefined, preflightContinue: true };
+  app.enableCors((req: { url?: string }, callback: (err: Error | null, options: CorsOptions) => void) =>
+    callback(null, isFunctionPathAnyForm(req.url) ? functionsCorsOptions : corsOptions),
+  );
 
   // Supabase-compatible paths (`/auth/v1/…` at the root, `/api/p/<projectId>/…`),
   // before anything reads the URL — see the middleware for the shapes.
@@ -211,8 +221,13 @@ async function bootstrap() {
   console.log(`Platform API running on http://localhost:${port}`);
 }
 
-/** Below Docker's 30 s grace period, with room for the exit itself. */
-const DRAIN_DEADLINE_MS = 25_000;
+/**
+ * Below Docker's 30 s grace period, with room for the exit itself. SHUTDOWN_DRAIN_MS raises it where the platform
+ * gives a longer termination window (Kubernetes: 175 s with terminationGracePeriodSeconds 190 including the 10 s
+ * preStop), so a release does not cut function calls and streams of up to 150 s (Stage 13). The process still exits as
+ * soon as nothing is in flight.
+ */
+const DRAIN_DEADLINE_MS = drainBudgetMs();
 
 function trustedProxyHops(): number {
   const n = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? '1', 10);

@@ -20,6 +20,7 @@ import { FunctionLimits, PLAN_FUNCTION_LIMITS } from './function-limits';
 import { fakePrisma, gateDeps, tgzOf } from './edge-functions.fakespec';
 import { encryptRequired, keyedDigest, resetFieldCryptoKeyCacheForTests } from '../../common/crypto/field-crypto';
 import { rewriteSupabasePaths } from '../../common/middleware/supabase-paths.middleware';
+import { FunctionEnvStampService } from './function-env-stamp.service';
 
 const hasDeno = spawnSync('deno', ['--version']).status === 0;
 // The router runs from its TypeScript sources (Node type stripping, Node 23.6 and later).
@@ -69,6 +70,7 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
   let config: any;
   let svc: EdgeFunctionsService;
   let limits: FunctionLimits = { ...PLAN_FUNCTION_LIMITS.pro };
+  const stamp = new FunctionEnvStampService();
 
   const startRouter = async () => {
     router = spawn(process.execPath, [resolve(__dirname, '../../../../fn-router/src/main.ts')], {
@@ -145,7 +147,7 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
         return true;
       },
     };
-    const gateway = new FunctionsGatewayService(prisma, config, gates, storage as any, { forProject: async () => limits } as any, guard as any, rt);
+    const gateway = new FunctionsGatewayService(prisma, config, gates, storage as any, { forProject: async () => limits } as any, guard as any, rt, undefined, undefined, undefined, undefined, stamp);
 
     // A minimal Express stand-in: the path rewrite, then the gateway with Nest's NotFoundException mapping.
     server = createServer((req: any, res: any) => {
@@ -334,10 +336,100 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     await deploy('secret', `export default { fetch(_r: Request, env: Record<string, string>) { return new Response(env.API_TOKEN ?? "unset"); } };`);
     expect(await (await fetch(`${base}/functions/v1/secret`, { headers: { apikey: ANON } })).text()).toBe('unset');
     prisma.projectFunctionSecret.rows.push({ id: 's1', projectId: 'proj-a', name: 'API_TOKEN', valueEnc: encryptRequired('tok-123456'), digest: keyedDigest('proj-a:API_TOKEN', 'tok-123456') });
-    await new Promise((r) => setTimeout(r, 5_100)); // the gateway's 5 s project cache
+    // E3/E9: the secrets service bumps the environment stamp on every write; the very next call sees the change.
+    await stamp.bump('proj-a');
     const r = await fetch(`${base}/functions/v1/secret`, { headers: { apikey: ANON } });
     expect(await r.text()).toBe('tok-123456');
     expect(JSON.stringify([...r.headers])).not.toContain('tok-123456');
+    // Replaced and then removed: each visible on the next call.
+    prisma.projectFunctionSecret.rows[0] = { ...prisma.projectFunctionSecret.rows[0], valueEnc: encryptRequired('tok-654321'), digest: keyedDigest('proj-a:API_TOKEN', 'tok-654321') };
+    await stamp.bump('proj-a');
+    expect(await (await fetch(`${base}/functions/v1/secret`, { headers: { apikey: ANON } })).text()).toBe('tok-654321');
+    prisma.projectFunctionSecret.rows.length = 0;
+    await stamp.bump('proj-a');
+    expect(await (await fetch(`${base}/functions/v1/secret`, { headers: { apikey: ANON } })).text()).toBe('unset');
+  });
+
+  it('E3/E9: a change written through another replica (no stamp seen here, no Redis) is visible within one second', async () => {
+    prisma.projectFunctionSecret.rows.push({ id: 's2', projectId: 'proj-a', name: 'API_TOKEN', valueEnc: encryptRequired('tok-other'), digest: keyedDigest('proj-a:API_TOKEN', 'tok-other') });
+    await new Promise((r) => setTimeout(r, 1_100));
+    expect(await (await fetch(`${base}/functions/v1/secret`, { headers: { apikey: ANON } })).text()).toBe('tok-other');
+    prisma.projectFunctionSecret.rows.length = 0;
+    await stamp.bump('proj-a');
+  });
+
+  it('H8: no x-forwarded-* reaches the function; the address the platform saw is x-bf-client-ip, which a caller cannot set', async () => {
+    const r = await fetch(`${base}/functions/v1/echo`, { headers: { apikey: ANON, 'x-forwarded-for': '6.6.6.6', 'x-real-ip': '6.6.6.6', 'x-bf-client-ip': '6.6.6.6' } });
+    const j = await r.json();
+    expect(j.headers['x-forwarded-for']).toBeUndefined();
+    expect(Object.keys(j.headers).filter((k) => k.startsWith('x-forwarded-'))).toEqual([]);
+    expect(j.headers['x-bf-client-ip']).toBe('203.0.113.5');
+  });
+
+  it('M6b: a redirect to an app link (custom scheme) passes; a web or script scheme on the shared origin does not', async () => {
+    await deploy('applink', `export default { fetch(req: Request) { const to = new URL(req.url).searchParams.get("to") ?? ""; return new Response(null, { status: 302, headers: { location: to } }); } };`);
+    const loc = async (to: string) => {
+      const r = await fetch(`${base}/functions/v1/applink?to=${encodeURIComponent(to)}`, { headers: { apikey: ANON }, redirect: 'manual' });
+      expect(r.status).toBe(302);
+      await r.body?.cancel();
+      return r.headers.get('location');
+    };
+    expect(await loc('myapp://auth/callback?code=abc')).toBe('myapp://auth/callback?code=abc');
+    expect(await loc('com.example.app:/oauth2redirect')).toBe('com.example.app:/oauth2redirect');
+    expect(await loc('/functions/v1/echo')).toBe('/functions/v1/echo');
+    for (const bad of ['https://evil.test/x', 'javascript:alert(1)', 'data:text/html,x', '//evil.test/x', 'file:///etc/passwd']) expect(await loc(bad)).toBeNull();
+  });
+
+  it('Stage 15 CORS: custom options answer the preflight from the list; mode "function" hands the preflight to the code', async () => {
+    await deploy('corsy', `export default { fetch(req: Request) { return new Response(req.method === "OPTIONS" ? "own-preflight" : "ok", { status: req.method === "OPTIONS" ? 200 : 200, headers: { "access-control-allow-origin": "*", "x-mine": "1" } }); } };`, 'public');
+    const row = prisma.edgeFunction.rows.find((x: any) => x.slug === 'corsy');
+    row.invokeOptions = { cors: { mode: 'custom', origins: ['https://app.example.com'], maxAge: 600 } };
+    const pre = (origin: string) =>
+      fetch(`${base}/api/p/proj-a/functions/v1/corsy`, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type, x-custom' } });
+    const ok = await pre('https://app.example.com');
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get('access-control-allow-origin')).toBe('https://app.example.com');
+    expect(ok.headers.get('access-control-max-age')).toBe('600');
+    expect(ok.headers.get('access-control-allow-headers')).toContain('apikey');
+    const no = await pre('https://evil.test');
+    expect(no.status).toBe(204);
+    expect(no.headers.get('access-control-allow-origin')).toBeNull();
+    // The actual call: the function's own CORS header is replaced by the list's verdict.
+    const call = await fetch(`${base}/api/p/proj-a/functions/v1/corsy`, { headers: { origin: 'https://evil.test' } });
+    expect(await call.text()).toBe('ok');
+    expect(call.headers.get('access-control-allow-origin')).toBeNull();
+    expect(call.headers.get('x-mine')).toBe('1');
+    const good = await fetch(`${base}/api/p/proj-a/functions/v1/corsy`, { headers: { origin: 'https://app.example.com' } });
+    expect(good.headers.get('access-control-allow-origin')).toBe('https://app.example.com');
+    await good.body?.cancel();
+
+    row.invokeOptions = { cors: { mode: 'function' } };
+    const own = await pre('https://anything.test');
+    expect(own.status).toBe(200);
+    expect(await own.text()).toBe('own-preflight');
+    expect(own.headers.get('access-control-allow-origin')).toBe('*');
+    // Without options the platform answers the preflight and the code never runs.
+    row.invokeOptions = null;
+    const plain = await pre('https://anything.test');
+    expect(plain.status).toBe(204);
+    expect(await plain.text()).toBe('');
+  });
+
+  it('Stage 15 rate limit: a public function past its per-address limit is 429 with Retry-After, before the quota', async () => {
+    await deploy('limited', `export default { fetch() { return new Response("ok"); } };`, 'public');
+    const row = prisma.edgeFunction.rows.find((x: any) => x.slug === 'limited');
+    row.invokeOptions = { rateLimit: { perMinute: 2 } };
+    const call = () => fetch(`${base}/api/p/proj-a/functions/v1/limited`);
+    for (let i = 0; i < 2; i++) {
+      const r = await call();
+      expect(r.status).toBe(200);
+      await r.body?.cancel();
+    }
+    const over = await call();
+    expect(over.status).toBe(429);
+    expect(Number(over.headers.get('retry-after'))).toBeGreaterThanOrEqual(1);
+    expect(await relayOf(over)).toBe('rate_limited');
+    row.invokeOptions = null;
   });
 
   it('gates: server switch or kill flag off is the ordinary 404; the project switch off is a relay 403', async () => {

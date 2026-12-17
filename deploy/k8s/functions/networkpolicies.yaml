@@ -2,6 +2,7 @@
 #   api -> router:8080        router -> sandbox:9000      sandbox -> router:8080 (log ingest; every other route
 #   router -> api:4000 (ingest, signed)                    needs the api's signature)
 #   router -> API server       sandbox -> egress:3128      egress -> public internet :80/:443
+#   egress -> api:4000 (the platform route, M2: a function's calls to its own project API)
 # Sandboxes and build pods reach nothing else: no DNS (N2: a lookup would carry data out in the query name; the
 # router pins the proxy's and its own address in each pod's /etc/hosts), no node, no API server, no other
 # namespace. Function processes dial only through the proxy (HTTPS_PROXY), which resolves their hosts; a direct
@@ -98,6 +99,12 @@ spec:
             # in place of the placeholder (TEST-NET 192.0.2.2/32).
             except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8, 0.0.0.0/8, 192.0.2.2/32]
       ports: [{ port: 80, protocol: TCP }, { port: 443, protocol: TCP }]
+    # The platform route (M2): the API pods only, on their own port; the proxy refuses /api/internal and /metrics.
+    # The basefyio-app namespace admits it with its own policy (ts_cluster: allow-fn-egress-platform).
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: basefyio-app } }
+          podSelector: { matchLabels: { app: api } }
+      ports: [{ port: 4000, protocol: TCP }]
     - to:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
           podSelector: { matchLabels: { k8s-app: kube-dns } }

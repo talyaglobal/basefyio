@@ -11,9 +11,17 @@
  *   - caps concurrent connections per project, and logs host names only (never paths, headers or bodies).
  * Build tokens (`b: true`) reach the package registries only.
  *
+ * The platform route (M2): a function reaches its own project's API (`BASEFYIO_URL`) without a tunnel through the
+ * cluster's public load balancer, which stays on the deny list (a tunnel there could carry any Host header to the
+ * ingress). The bundle's shim sends `fetch` calls for the platform's own origin as plain `http://` requests for the
+ * alias PLATFORM_ALIAS; the proxy sees the whole request, forces the platform host name, drops forwarding headers the
+ * function could forge, refuses internal paths, and sends it to the API inside the cluster
+ * (FN_EGRESS_PLATFORM_UPSTREAM). Without that setting the alias is an `.internal` name and is refused like any other.
+ *
  * It holds no platform secret: only the key that verifies egress tokens.
  */
 import http from 'node:http';
+import https from 'node:https';
 import net from 'node:net';
 import { lookup } from 'node:dns/promises';
 import type { Duplex } from 'node:stream';
@@ -37,7 +45,19 @@ export interface EgressOptions {
   allowedPorts?: number[];
   log?: (line: Record<string, unknown>) => void;
   resolve?: (host: string) => Promise<string[]>;
+  /**
+   * The platform route (M2): `host` is the platform API's public host name (the Host header the API is given),
+   * `upstream` the API inside the cluster (http://api.basefyio-app.svc:4000). Unset = no platform route.
+   */
+  platform?: { host: string; upstream: string };
 }
+
+/** The name the bundle's shim gives the platform API (never resolvable: `.internal` is refused for every other use). */
+export const PLATFORM_ALIAS = 'basefyio-platform.internal';
+/** Paths of the API a function never reaches through the platform route (signed internal routes, metrics). */
+const PLATFORM_DENY_PATH = /^\/(?:api\/)?(?:internal|metrics)(?:[/?]|$)/i;
+/** Request headers a function may not pass to the platform API: forwarding claims and proxy controls. */
+const PLATFORM_DROP = /^(?:x-forwarded-.*|forwarded|x-real-ip|true-client-ip|cf-connecting-ip|x-client-ip|x-bf-.*|proxy-.*|connection|keep-alive|te|trailer|upgrade|host)$/i;
 
 export const DEFAULT_BUILD_HOSTS = ['registry.npmjs.org', 'jsr.io', 'deno.land', 'esm.sh'];
 
@@ -70,6 +90,13 @@ function inList(list: net.BlockList, a: string): boolean {
   return true;
 }
 
+/** An upstream answer's headers without its hop-by-hop ones (the proxy's own `Connection` decides, e.g. while draining). */
+function responseHeaders(h: http.IncomingHttpHeaders): http.OutgoingHttpHeaders {
+  const out: http.OutgoingHttpHeaders = {};
+  for (const [k, v] of Object.entries(h)) if (v !== undefined && !/^(connection|keep-alive|proxy-connection|te|trailer|upgrade)$/i.test(k)) out[k] = v;
+  return out;
+}
+
 /** A refusal names the project when the token was valid, so the host log can attribute it (Stage 19). */
 type Decision = { ok: true; address: string; port: number; grant: EgressGrant } | { ok: false; status: number; reason: string; project?: string };
 
@@ -84,6 +111,71 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
     (async (host: string) => (await lookup(host, { all: true, verbatim: true })).map((a) => a.address));
   const open = new Map<string, number>();
   const ALLOWED_PORTS = new Set(opts.allowedPorts ?? [80, 443]);
+
+  let platformUpstream: URL | null = null;
+  if (opts.platform?.upstream) {
+    platformUpstream = new URL(opts.platform.upstream);
+    if (platformUpstream.protocol !== 'http:' && platformUpstream.protocol !== 'https:') throw new Error('FN_EGRESS_PLATFORM_UPSTREAM must be an http(s) URL');
+    if (!opts.platform.host || !/^[a-z0-9.-]{1,253}$/i.test(opts.platform.host)) throw new Error('FN_EGRESS_PLATFORM_HOST must be a host name');
+  }
+
+  /** One request over the platform route (M2). The grant must be a function's (never a build's). */
+  function platformRequest(req: http.IncomingMessage, res: http.ServerResponse, target: URL) {
+    const grant = grantOf(req.headers['proxy-authorization']);
+    const deny = (status: number, reason: string) => {
+      log({ ts: new Date().toISOString(), project: grant?.p ?? null, kind: 'platform', host: PLATFORM_ALIAS, decision: 'deny', reason });
+      const headers: Record<string, string> = { 'content-type': 'text/plain' };
+      if (status === 407) headers['proxy-authenticate'] = 'Basic realm="basefyio-egress"';
+      res.writeHead(status, headers).end(reason);
+    };
+    if (!grant) return deny(407, 'no valid egress token');
+    if (grant.b) return deny(403, 'builds do not reach the platform API');
+    if (!platformUpstream || !opts.platform) return deny(403, 'host name is not public');
+    if (target.port && target.port !== '80') return deny(403, 'the platform route takes port 80 only');
+    // One canonical path (dot segments are resolved by the URL parser already): repeated slashes collapsed, and no
+    // encoded separators, so an internal route cannot be spelled past the check.
+    const path = target.pathname.replace(/\/{2,}/g, '/');
+    if (/%2f|%5c|\\/i.test(target.pathname) || PLATFORM_DENY_PATH.test(path)) return deny(404, 'not reachable from a function');
+    const release = track(grant.p);
+    if (!release) {
+      res.writeHead(429, { 'content-type': 'text/plain' }).end('too many open connections for this project');
+      return;
+    }
+    log({ ts: new Date().toISOString(), project: grant.p, kind: 'platform', host: opts.platform.host, decision: 'allow' });
+    const headers: Record<string, string | string[]> = {};
+    for (const [k, v] of Object.entries(req.headers)) if (v !== undefined && !PLATFORM_DROP.test(k)) headers[k] = v;
+    headers.host = opts.platform.host;
+    headers['x-forwarded-host'] = opts.platform.host;
+    headers['x-forwarded-proto'] = 'https';
+    // The sandbox's own address, set here and never taken from the function: the API's limits and logs count it.
+    headers['x-forwarded-for'] = String(req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    const base = platformUpstream.pathname.replace(/\/+$/, '');
+    const mod = platformUpstream.protocol === 'https:' ? https : http;
+    const upstream = mod.request({
+      host: platformUpstream.hostname,
+      port: platformUpstream.port || (platformUpstream.protocol === 'https:' ? 443 : 80),
+      method: req.method,
+      path: `${base}${path}${target.search}`,
+      headers,
+      setHost: false,
+      timeout: idle,
+      ...(platformUpstream.protocol === 'https:' ? { servername: opts.platform.host } : {}),
+    });
+    upstream.on('response', (up) => {
+      res.writeHead(up.statusCode ?? 502, responseHeaders(up.headers));
+      up.pipe(res);
+    });
+    upstream.on('timeout', () => upstream.destroy(new Error('idle timeout')));
+    upstream.on('error', () => {
+      if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' }).end('the platform API could not be reached');
+      else res.destroy();
+    });
+    res.on('close', () => {
+      release();
+      upstream.destroy();
+    });
+    req.pipe(upstream);
+  }
 
   const defaults = blockList(DEFAULT_DENY_CIDRS);
   const extra = blockList(opts.denyCidrs ?? []);
@@ -111,6 +203,7 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
 
   async function decideFor(grant: EgressGrant, rawHost: string, port: number): Promise<Decision> {
     const host = rawHost.toLowerCase().replace(/^\[|\]$/g, '');
+    if (host === PLATFORM_ALIAS) return { ok: false, status: 403, reason: 'the platform API is reached with plain requests over the platform route, never a tunnel' };
     if (!ALLOWED_PORTS.has(port)) return { ok: false, status: 403, reason: `port ${port} is not allowed (80 and 443 only)` };
     if (net.isIP(host)) {
       if (!publicAddress(host)) return { ok: false, status: 403, reason: 'address is not public' };
@@ -171,6 +264,7 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
       res.writeHead(400, { 'content-type': 'text/plain' }).end('use CONNECT for https');
       return;
     }
+    if (target.hostname.toLowerCase() === PLATFORM_ALIAS) return platformRequest(req, res, target);
     const port = target.port ? Number(target.port) : 80;
     const d = await decide(req.headers['proxy-authorization'], target.hostname, port);
     log({ ts: new Date().toISOString(), project: d.ok ? d.grant.p : (d.project ?? null), kind: 'http', host: target.hostname, port, decision: d.ok ? 'allow' : 'deny', reason: d.ok ? undefined : d.reason });
@@ -198,7 +292,7 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
       timeout: idle,
     });
     upstream.on('response', (up) => {
-      res.writeHead(up.statusCode ?? 502, up.headers);
+      res.writeHead(up.statusCode ?? 502, responseHeaders(up.headers));
       up.pipe(res);
     });
     upstream.on('timeout', () => upstream.destroy(new Error('idle timeout')));

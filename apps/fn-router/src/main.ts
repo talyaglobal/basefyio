@@ -33,6 +33,10 @@ if (role === 'egress') {
     // The cluster's own public node and load-balancer addresses (M2), plus the built-in private ranges.
     denyCidrs: list(process.env.FN_EGRESS_DENY_CIDRS),
     allowedPorts: list(process.env.FN_EGRESS_TEST_PORTS).length ? [80, 443, ...list(process.env.FN_EGRESS_TEST_PORTS).map(Number)] : undefined,
+    // The platform route (M2): functions reach their project's API inside the cluster, never through the public LB.
+    platform: process.env.FN_EGRESS_PLATFORM_UPSTREAM && process.env.FN_EGRESS_PLATFORM_HOST
+      ? { host: process.env.FN_EGRESS_PLATFORM_HOST, upstream: process.env.FN_EGRESS_PLATFORM_UPSTREAM }
+      : undefined,
   });
   port = Number(process.env.PORT ?? 3128);
 } else {
@@ -94,9 +98,23 @@ if (role === 'egress') {
 
 server.keepAliveTimeout = 65_000;
 server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`fn-${role} listening on ${port}`));
+
+// Stage 13: a rollout does not cut calls and streams in flight. On SIGTERM the listener closes (Kubernetes has already
+// taken the pod out of the Service), idle keep-alive connections close, every further answer says `Connection: close`
+// so callers reconnect to another replica, and the process exits as soon as nothing is in flight, at the latest after
+// FN_DRAIN_MS (default 170 s: the longest call, 150 s, plus slack; terminationGracePeriodSeconds is 180).
+const drainMs = Math.max(1_000, Number(process.env.FN_DRAIN_MS ?? 170_000) || 170_000);
+let draining = false;
+server.prependListener('request', (_req: unknown, res: { setHeader(n: string, v: string): void }) => {
+  if (draining) res.setHeader('connection', 'close');
+});
 const stop = () => {
+  if (draining) return;
+  draining = true;
+  console.log(`fn-${role} draining (at most ${Math.round(drainMs / 1000)} s)`);
   server.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 20_000).unref();
+  server.closeIdleConnections?.();
+  setTimeout(() => process.exit(0), drainMs).unref();
 };
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);

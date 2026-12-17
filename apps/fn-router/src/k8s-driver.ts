@@ -27,8 +27,15 @@ import { projectRuntimeToken } from './fn-wire.ts';
 import type { RuntimeDriver, Target } from './driver.ts';
 
 const SA_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
-/** Until when a replica may still have a call on the pod: set at each use to now + the longest call (N8). */
+/**
+ * Until when a replica may still have a call on the pod: set at each use to now + the longest call (N8). Each router
+ * process writes its own key (`in-use-until.<replica>`), so one replica's write never hides another's calls (Stage
+ * 13: a pod is never recycled while any replica may still be in a call on it); the shared key is written too, for
+ * routers of the previous version during a rollout.
+ */
 const LAST_USED = 'basefyio.com/in-use-until';
+/** How often a replica refreshes its in-use-until on a pod in use; the value covers a call starting just after a write. */
+const ANNOTATE_EVERY_MS = 30_000;
 const PROJECT_ANNOTATION = 'basefyio.com/project';
 
 export interface Resources {
@@ -197,7 +204,8 @@ export function podManifest(
       hostPID: false,
       hostIPC: false,
       restartPolicy: 'Never',
-      terminationGracePeriodSeconds: 5,
+      // The supervisor gives each function its shutdown signal and 5 s of grace (Stage 15), then flushes its logs.
+      terminationGracePeriodSeconds: 12,
       // No DNS (N2): a name lookup would carry data out in the query, past the allow-list. The pod reaches only the
       // router and the egress proxy, pinned in /etc/hosts; a function's own hosts are resolved by the proxy.
       dnsPolicy: 'None',
@@ -279,6 +287,8 @@ export class KubernetesDriver implements RuntimeDriver {
   private readonly annotatedAt = new Map<string, number>();
   /** The in-use-until value this replica last wrote per project (its own calls are known exactly). */
   private readonly annotatedUntil = new Map<string, string>();
+  /** This router process's own in-use-until key. */
+  private readonly replicaKey = `${LAST_USED}.${randomBytes(4).toString('hex')}`;
   private readonly inflight = new Map<string, number>();
   private readonly timer: NodeJS.Timeout | null;
   private readonly log: (line: Record<string, unknown>) => void;
@@ -475,11 +485,12 @@ export class KubernetesDriver implements RuntimeDriver {
     this.lastUsed.set(project, now);
     const cached = this.cache.get(project);
     // Last use on the pod itself, at most twice a minute: the sweep of any replica reads it.
-    if (cached && now - (this.annotatedAt.get(project) ?? 0) > 30_000) {
+    if (cached && now - (this.annotatedAt.get(project) ?? 0) > ANNOTATE_EVERY_MS) {
       this.annotatedAt.set(project, now);
-      const until = new Date(now + (this.o.maxCallMs ?? 160_000)).toISOString();
+      // A call may start just before the next refresh is due: the value covers the longest call from then.
+      const until = new Date(now + (this.o.maxCallMs ?? 160_000) + ANNOTATE_EVERY_MS).toISOString();
       this.annotatedUntil.set(project, until);
-      void this.kube('PATCH', `${this.podsPath()}/${cached.name}`, { metadata: { annotations: { [LAST_USED]: until } } }, 'application/merge-patch+json').catch(
+      void this.kube('PATCH', `${this.podsPath()}/${cached.name}`, { metadata: { annotations: { [LAST_USED]: until, [this.replicaKey]: until } } }, 'application/merge-patch+json').catch(
         (e) => this.warn('annotate', e),
       );
     }
@@ -490,9 +501,15 @@ export class KubernetesDriver implements RuntimeDriver {
    * calls, which it tracks exactly: its last use counts instead. Another replica's value covers its longest call.
    */
   private lastSeen(p: Pod, project: string): number {
-    const raw = p.metadata.annotations?.[LAST_USED] ?? '';
-    const mine = raw !== '' && raw === this.annotatedUntil.get(project);
-    const annotated = mine ? 0 : Date.parse(raw) || 0;
+    // Every replica's own key counts, except this process's (its calls are tracked exactly); the shared key counts unless
+    // this process wrote its current value (then any other new-version replica's calls are on its own key).
+    let annotated = 0;
+    for (const [k, v] of Object.entries(p.metadata.annotations ?? {})) {
+      if (k === this.replicaKey) continue;
+      if (k === LAST_USED) {
+        if (v !== '' && v !== this.annotatedUntil.get(project)) annotated = Math.max(annotated, Date.parse(v) || 0);
+      } else if (k.startsWith(`${LAST_USED}.`)) annotated = Math.max(annotated, Date.parse(v) || 0);
+    }
     const created = Date.parse(p.metadata.creationTimestamp ?? '') || 0;
     return Math.max(annotated, created, this.lastUsed.get(project) ?? 0);
   }
@@ -763,7 +780,7 @@ export class KubernetesDriver implements RuntimeDriver {
 
   private async deletePod(name: string) {
     try {
-      await this.kube('DELETE', `${this.podsPath()}/${name}`, { kind: 'DeleteOptions', apiVersion: 'v1', gracePeriodSeconds: 5, propagationPolicy: 'Background' });
+      await this.kube('DELETE', `${this.podsPath()}/${name}`, { kind: 'DeleteOptions', apiVersion: 'v1', gracePeriodSeconds: 12, propagationPolicy: 'Background' });
     } catch (err) {
       if (!(err instanceof KubeError && err.status === 404)) throw err;
     }

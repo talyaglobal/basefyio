@@ -360,6 +360,36 @@ test('the sweep removes idle sandboxes, pods of an older image and stale build p
   assert.equal(role('sandbox').length, 0);
 });
 
+test('Stage 13: each replica marks its own in-use-until; a pod is recycled only once every replica\'s mark has passed', { skip: !hasDeno }, async () => {
+  const now = Date.now();
+  // This replica's own use writes its own key and the shared one, covering a call that starts just before the next refresh.
+  await driver.target('proj-r13-own');
+  driver.touch('proj-r13-own');
+  // The mark is written in the background: wait for it.
+  const ownKeys = () => Object.keys(sandboxOf('proj-r13-own').metadata.annotations ?? {}).filter((k) => k.startsWith('basefyio.com/in-use-until.'));
+  for (let i = 0; i < 50 && ownKeys().length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+  const own = sandboxOf('proj-r13-own').metadata.annotations!;
+  const keys = ownKeys();
+  assert.equal(keys.length, 1, 'one key of its own');
+  assert.equal(own[keys[0]], own['basefyio.com/in-use-until']);
+  assert.ok(Date.parse(own[keys[0]]) >= now + 160_000 + 30_000 - 1_000, 'covers the longest call after the next refresh');
+  stopPod(sandboxOf('proj-r13-own').metadata.name);
+  // Pods of an older image (a rollout): the shared key was last written by this replica (so its own calls, which it
+  // tracks exactly, do not count), but another replica's own key still runs ahead: that pod is kept.
+  const fake = (name: string, ann: Record<string, string>): FakePod => ({
+    metadata: { name, labels: { 'app.kubernetes.io/part-of': 'basefyio-functions', 'basefyio.com/role': 'sandbox', 'basefyio.com/image-hash': 'old' }, annotations: { 'basefyio.com/project': `proj-${name}`, ...ann }, creationTimestamp: new Date(now - 10 * 60_000).toISOString() },
+    status: { phase: 'Running' },
+  });
+  const mine = new Date(now - 120_000).toISOString();
+  pods.set('fn-p-r13-busy', fake('fn-p-r13-busy', { 'basefyio.com/in-use-until': mine, 'basefyio.com/in-use-until.0ther000': new Date(now + 100_000).toISOString() }));
+  (driver as unknown as { annotatedUntil: Map<string, string> }).annotatedUntil.set('proj-fn-p-r13-busy', mine);
+  pods.set('fn-p-r13-quiet', fake('fn-p-r13-quiet', { 'basefyio.com/in-use-until': mine, 'basefyio.com/in-use-until.0ther000': mine }));
+  const gone = await driver.sweep(now);
+  assert.ok(gone.includes('fn-p-r13-quiet'), 'every mark passed: recycled');
+  assert.ok(!gone.includes('fn-p-r13-busy'), "another replica's call is not cut");
+  stopPod('fn-p-r13-busy');
+});
+
 test('at the pod quota the least recently used idle sandbox is evicted; a busy quota refuses', { skip: !hasDeno }, async () => {
   const small = new KubernetesDriver({
     apiUrl,
@@ -504,7 +534,10 @@ const sandboxOf = (project: string) => role('sandbox').find((p) => p.metadata.an
 function asIfOtherReplica(project: string, inUseUntil: number) {
   const p = sandboxOf(project);
   p.metadata.creationTimestamp = new Date(Date.now() - 10 * 60_000).toISOString();
-  p.metadata.annotations = { ...p.metadata.annotations, 'basefyio.com/in-use-until': new Date(inUseUntil).toISOString() };
+  // Every replica's marks as of now: the shared key and one replica's own key, nothing older.
+  const kept = Object.fromEntries(Object.entries(p.metadata.annotations ?? {}).filter(([k]) => !k.startsWith('basefyio.com/in-use-until')));
+  const until = new Date(inUseUntil).toISOString();
+  p.metadata.annotations = { ...kept, 'basefyio.com/in-use-until': until, 'basefyio.com/in-use-until.0ther000': until };
 }
 
 test('MEDIUM-2: fair share takes only a quiet pod of the team holding the most, never one in a call on another replica', { skip: !hasDeno }, async () => {

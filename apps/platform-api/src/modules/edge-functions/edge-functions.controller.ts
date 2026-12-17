@@ -128,7 +128,7 @@ export class EdgeFunctionsController {
   update(
     @Param('projectId') projectId: string,
     @Param('slug') slug: string,
-    @Body() body: { name?: unknown; authMode?: unknown; enabled?: unknown },
+    @Body() body: { name?: unknown; authMode?: unknown; enabled?: unknown; cors?: unknown; rateLimit?: unknown },
     @CurrentUser() user: JwtPayload,
   ) {
     return this.functions.update(projectId, slug, body ?? {}, user?.sub);

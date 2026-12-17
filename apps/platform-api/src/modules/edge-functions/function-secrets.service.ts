@@ -1,9 +1,10 @@
-import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encryptRequired, isEncryptionEnabled, keyedDigest } from '../../common/crypto/field-crypto';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { functionsAccess } from './edge-functions-access';
+import { FunctionEnvStampService } from './function-env-stamp.service';
 import {
   MAX_SECRETS_PER_PROJECT,
   MAX_SECRET_VALUE_BYTES,
@@ -72,6 +73,7 @@ export class FunctionSecretsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gates: EdgeFunctionsGatesService,
+    @Optional() private readonly envStamp?: FunctionEnvStampService,
   ) {}
 
   private async open(projectId: string, userId: string | undefined, manage: boolean): Promise<void> {
@@ -132,6 +134,8 @@ export class FunctionSecretsService {
         }),
       ),
     );
+    // Every API replica sees the change on its next call (E3).
+    await this.envStamp?.bump(projectId);
     await this.audit(userId, via, 'function_secrets.set', projectId, rows.map((r) => r.name));
     return this.list(projectId, userId);
   }
@@ -146,6 +150,7 @@ export class FunctionSecretsService {
     const name = validateSecretName(rawName);
     const result = await this.prisma.projectFunctionSecret.deleteMany({ where: { projectId, name } });
     if (result.count === 0) throw new NotFoundException('Secret not found');
+    await this.envStamp?.bump(projectId);
     await this.audit(userId, via, 'function_secrets.unset', projectId, [name]);
     return { deleted: true };
   }

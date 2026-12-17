@@ -30,6 +30,7 @@ import { FunctionsSwitchController, TeamFunctionsUsageController } from './funct
 import { FunctionQuotaAlertsService } from './function-quota-alerts.service';
 import { FunctionsRootService } from './functions-root.service';
 import { FunctionsRootController } from './functions-root.controller';
+import { FunctionEnvStampService } from './function-env-stamp.service';
 
 /** The `router` driver when EDGE_RUNTIME_URL and EDGE_ROUTER_KEY are set; otherwise nothing runs. */
 export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
@@ -65,6 +66,7 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
     FunctionsEgressReportController,
   ],
   providers: [
+    FunctionEnvStampService,
     EdgeFunctionsGatesService,
     EdgeFunctionsService,
     EdgeFunctionsCleanupService,

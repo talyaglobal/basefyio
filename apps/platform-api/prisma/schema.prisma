@@ -2815,6 +2815,8 @@ model EdgeFunction {
   activeVersionId String?   @map("active_version_id")
   /// Per-function overrides of the plan limits (timeout, memory); null = the plan's.
   limits          Json?
+  /// Invocation options (Stage 15): `{ cors, rateLimit }`; null = the platform's defaults (function-invoke-options.ts).
+  invokeOptions   Json?     @map("invoke_options")
   createdBy       String?   @map("created_by")
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")

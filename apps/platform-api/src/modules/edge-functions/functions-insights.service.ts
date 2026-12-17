@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
@@ -9,6 +9,7 @@ import { FunctionInvocationsService } from './function-invocations.service';
 import { FunctionUsageService } from './function-usage.service';
 import { FunctionLimitsService } from './function-limits';
 import { EGRESS_MODULE_KEY, egressAllowList, parseEgressAllowList } from './function-egress';
+import { FunctionEnvStampService } from './function-env-stamp.service';
 
 /**
  * Read side of Functions (Stage 3) and the project's egress allow-list. Same order as the control plane:
@@ -24,6 +25,7 @@ export class FunctionsInsightsService {
     private readonly invocations: FunctionInvocationsService,
     private readonly usageSvc: FunctionUsageService,
     private readonly limits: FunctionLimitsService,
+    @Optional() private readonly envStamp?: FunctionEnvStampService,
   ) {}
 
   private async open(projectId: string, userId: string | undefined, manage: boolean): Promise<void> {
@@ -64,6 +66,8 @@ export class FunctionsInsightsService {
       JSON.stringify(hosts),
       projectId,
     );
+    // The egress list is part of every function's environment: the next call on any replica reloads it.
+    await this.envStamp?.bump(projectId);
     return { hosts };
   }
 
