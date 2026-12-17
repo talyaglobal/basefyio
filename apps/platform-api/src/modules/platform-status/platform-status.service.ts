@@ -72,7 +72,17 @@ export const TRACKED_COMPONENTS: Array<{ id: string; label: string; covers: stri
   { id: 'billing', label: 'Billing & payments', covers: ['Checkout, invoices and plan changes (Stripe)'] },
   { id: 'website', label: 'Website & docs', covers: ['<domain>', 'docs.<domain>', 'status.<domain>'] },
   { id: 'email', label: 'E-mail delivery', covers: ['Sign-up, reset, invite and project mail'] },
+  { id: 'functions', label: 'Functions', covers: ['Function calls (api.<domain>/functions/v1)', 'Deploys, schedules and logs'] },
 ];
+
+/**
+ * Tracked components shown on the public page. Functions appears only where the server switch for Functions is on
+ * (EDGE_FUNCTIONS_ENABLED), so a server without it never lists a product it does not run. Incidents can name it
+ * either way.
+ */
+export function visibleTrackedComponents(env: NodeJS.ProcessEnv = process.env): typeof TRACKED_COMPONENTS {
+  return TRACKED_COMPONENTS.filter((t) => t.id !== 'functions' || env.EDGE_FUNCTIONS_ENABLED === 'true');
+}
 
 export const COMPONENT_IDS: readonly string[] = [...PROBES, ...TRACKED_COMPONENTS.map((t) => t.id)];
 
@@ -418,7 +428,7 @@ export class PlatformStatusService {
 
     // Components without a probe: an open incident naming them is the only signal.
     const openAny = views.filter((i) => i.status !== 'RESOLVED');
-    const tracked: TrackedComponent[] = TRACKED_COMPONENTS.map((t) => {
+    const tracked: TrackedComponent[] = visibleTrackedComponents().map((t) => {
       const hits = openAny.filter((i) => i.components.includes(t.id));
       const severe = hits.some((i) => !i.excludedFromSlo && (i.impact === 'CRITICAL' || i.impact === 'MAJOR'));
       const state: ComponentState = severe ? 'down' : hits.length > 0 ? 'degraded' : 'operational';

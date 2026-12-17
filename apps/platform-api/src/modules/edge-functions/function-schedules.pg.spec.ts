@@ -49,6 +49,6 @@ d('edge_function_schedules due rows on Postgres', () => {
     const by = due.reduce((m: Record<string, number>, r) => ((m[r.projectId] = (m[r.projectId] ?? 0) + 1), m), {});
     expect(by).toEqual({ [`${tag}-busy`]: SCHEDULES_PER_PROJECT_PER_TICK, [`${tag}-quiet`]: 1 });
     expect(due[0].nextRunAt).toBeInstanceOf(Date);
-    expect(due.map((r) => r.nextRunAt.getTime())).toEqual([...due.map((r) => r.nextRunAt.getTime())].sort((a, b) => a - b));
+    expect(due.map((r) => r.nextRunAt!.getTime())).toEqual([...due.map((r) => r.nextRunAt!.getTime())].sort((a, b) => a - b));
   });
 });

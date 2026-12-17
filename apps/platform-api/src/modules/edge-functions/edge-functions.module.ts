@@ -30,6 +30,8 @@ import { FunctionsSwitchController, TeamFunctionsUsageController } from './funct
 import { FunctionQuotaAlertsService } from './function-quota-alerts.service';
 import { FunctionsRootService } from './functions-root.service';
 import { FunctionsRootController } from './functions-root.controller';
+import { FunctionAlertsService } from './function-alerts.service';
+import { FunctionAlertsController } from './function-alerts.controller';
 
 /** The `router` driver when EDGE_RUNTIME_URL and EDGE_ROUTER_KEY are set; otherwise nothing runs. */
 export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
@@ -63,6 +65,7 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
     TeamFunctionsUsageController,
     FunctionsRootController,
     FunctionsEgressReportController,
+    FunctionAlertsController,
   ],
   providers: [
     EdgeFunctionsGatesService,
@@ -80,6 +83,7 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
     FunctionsOrphanSweepService,
     FunctionsPlansService,
     FunctionQuotaAlertsService,
+    FunctionAlertsService,
     FunctionsRootService,
     // Provided here, not imported (as BillingModule does): PlatformAlertsModule imports AuthModule.
     PlatformAlertsService,
