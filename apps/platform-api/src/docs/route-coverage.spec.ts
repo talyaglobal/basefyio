@@ -51,6 +51,8 @@ const DOC_MAP: DocMapEntry[] = [
       `${M}/projects/branches/project-branches.controller.ts`,
       `${M}/network-restrictions/network-restrictions.controller.ts`,
       `${M}/custom-domains/custom-domains.controller.ts`,
+      `${M}/db-certificates/db-certificates.controller.ts`,
+      `${M}/db-certificates/db-certificates-public.controller.ts`,
     ],
   },
   { doc: 'docs/reference/project-users-api.md', controllers: [`${M}/projects/project-auth.controller.ts`] },
