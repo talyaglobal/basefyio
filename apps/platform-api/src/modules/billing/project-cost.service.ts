@@ -3,6 +3,13 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsageService } from './usage.service';
 import {
+  CUSTOMER_SUBSCRIPTION,
+  CUSTOMER_TEAM,
+  INTERNAL_PROJECT,
+  INTERNAL_SUBSCRIPTION,
+  INTERNAL_TEAM,
+} from '../../common/customer-scope';
+import {
   BillingPeriod,
   CostLine,
   CostTotals,
@@ -152,6 +159,10 @@ export interface PlatformCostReport {
     marginVsBillUsd: number;
     /** tierEstimate / actualBill — above 1 means every project costed at its full tier passes the bill. */
     recoveryRatio: number;
+    /** Every figure in this summary covers customer teams only. */
+    scope: 'customer teams only';
+    /** Teams the owner marked internal: not in the figures above, counted here so nothing is hidden. */
+    internal: { teams: number; projects: number; payingSubscriptions: number };
   };
   teams: PlatformTeamCost[];
   storagePending: boolean;
@@ -321,7 +332,8 @@ export class ProjectCostService {
     await this.ensureFreshDbSizes();
 
     const teams = await this.prisma.team.findMany({
-      where: { projects: { some: { status: { in: [...BILLABLE_STATUSES] } } } },
+      // Customer teams only: teams marked internal are counted on their own line (summary.internal).
+      where: { ...CUSTOMER_TEAM, projects: { some: { status: { in: [...BILLABLE_STATUSES] } } } },
       select: {
         id: true,
         name: true,
@@ -375,10 +387,16 @@ export class ProjectCostService {
       .sort((a, b) => b.totals.projectedRawUsd - a.totals.projectedRawUsd);
 
     const tierEstimateRawUsd = sumProjectCosts(teamReports.flatMap((t) => t.projects)).projectedRawUsd;
-    const paying = await this.prisma.subscription.findMany({
-      where: { status: { in: [...PAYING_STATUSES] }, plan: { priceMonthly: { gt: 0 } } },
-      select: { status: true, plan: { select: { priceMonthly: true } } },
-    });
+    const payingWhere: Prisma.SubscriptionWhereInput = { status: { in: [...PAYING_STATUSES] }, plan: { priceMonthly: { gt: 0 } } };
+    const [paying, internalTeams, internalProjects, internalPaying] = await Promise.all([
+      this.prisma.subscription.findMany({
+        where: { ...payingWhere, ...CUSTOMER_SUBSCRIPTION },
+        select: { status: true, plan: { select: { priceMonthly: true } } },
+      }),
+      this.prisma.team.count({ where: INTERNAL_TEAM }),
+      this.prisma.project.count({ where: { ...INTERNAL_PROJECT, status: { in: [...BILLABLE_STATUSES] } } }),
+      this.prisma.subscription.count({ where: { ...payingWhere, ...INTERNAL_SUBSCRIPTION } }),
+    ]);
     const pastDue = paying.filter((p) => p.status === 'PAST_DUE');
     const pastDueRevenueUsd = round2(pastDue.reduce((sum, p) => sum + p.plan.priceMonthly / 100, 0));
     const planRevenueUsd = round2(paying.reduce((sum, p) => sum + p.plan.priceMonthly / 100, 0));
@@ -414,6 +432,8 @@ export class ProjectCostService {
         marginVsAllocatedUsd: round2(planRevenueUsd - allocated.projectedRawUsd),
         marginVsBillUsd: round2(planRevenueUsd - actualMonthlyBillUsd),
         recoveryRatio: actualMonthlyBillUsd > 0 ? round2(tierEstimateRawUsd / actualMonthlyBillUsd) : 0,
+        scope: 'customer teams only',
+        internal: { teams: internalTeams, projects: internalProjects, payingSubscriptions: internalPaying },
       },
       teams: teamReports,
       storagePending: allRows.some((r) => !r.usage?.storageCalculatedAt),

@@ -228,6 +228,7 @@ export default function ManagementPage() {
   const [savingActiveUserId, setSavingActiveUserId] = useState<string | null>(null);
   const [unlockingUserId, setUnlockingUserId] = useState<string | null>(null);
   const [deletingTeamId, setDeletingTeamId] = useState<string | null>(null);
+  const [internalTeamId, setInternalTeamId] = useState<string | null>(null);
   const [savingPackageUserId, setSavingPackageUserId] = useState<string | null>(null);
   const [savingPlanName, setSavingPlanName] = useState<string | null>(null);
   const [rolePermissions, setRolePermissions] = useState<RolePermissionMatrix[]>([]);
@@ -2872,7 +2873,18 @@ export default function ManagementPage() {
               {visibleTeams.map((t) => (
                 <tr key={t.id} className="border-b last:border-0">
                   <td className="px-2 py-2">
-                    <div className="font-medium">{t.name}</div>
+                    <div className="font-medium">
+                      {t.name}
+                      {t.isInternal && (
+                        <span
+                          className="ml-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400"
+                          title="Internal organization: left out of the customer KPIs (MRR, paying teams, customer counts, capacity profile)"
+                          data-testid={`internal-badge-${t.id}`}
+                        >
+                          Internal
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-muted-foreground">{t.slug}</div>
                   </td>
                   <td className="px-2 py-2"><OrganizationKindBadge kind={t.kind ?? (t.isPersonal ? 'PERSONAL' : 'COMPANY')} /></td>
@@ -2897,6 +2909,38 @@ export default function ManagementPage() {
                     {formatDate(t.createdAt)}
                   </td>
                   <td className="px-2 py-2">
+                    {isRoot && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mr-2"
+                        disabled={internalTeamId === t.id}
+                        data-testid={`internal-toggle-${t.id}`}
+                        onClick={async () => {
+                          const next = !t.isInternal;
+                          const ok = await confirmDialog({
+                            title: next ? 'Mark organization as internal' : 'Mark organization as customer',
+                            description: next
+                              ? `Mark "${t.name}" as internal? It is removed from the customer KPIs: contracted MRR, paying organizations, customer counts and the capacity profile no longer include it (its projects and subscriptions too). It stays visible, counted on the "Internal (excluded from KPIs)" line, and nothing about its billing or its members changes.`
+                              : `Mark "${t.name}" as a customer organization again? It is counted in the customer KPIs (contracted MRR, paying organizations, customer counts and the capacity profile) from now on.`,
+                            confirmText: next ? 'Mark internal' : 'Mark as customer',
+                          });
+                          if (!ok) return;
+                          setInternalTeamId(t.id);
+                          try {
+                            await api.console.setTeamInternal(t.id, next);
+                            setTeams((prev) => prev.map((x) => (x.id === t.id ? { ...x, isInternal: next } : x)));
+                            toast.success(next ? `"${t.name}" is now internal (excluded from customer KPIs)` : `"${t.name}" is now counted as a customer`);
+                          } catch (err: any) {
+                            toast.error(err?.message || 'Could not change the organization');
+                          } finally {
+                            setInternalTeamId(null);
+                          }
+                        }}
+                      >
+                        {internalTeamId === t.id ? 'Saving...' : t.isInternal ? 'Mark as customer' : 'Mark internal'}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"

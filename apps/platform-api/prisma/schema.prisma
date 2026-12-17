@@ -184,6 +184,11 @@ model Team {
   requireMfa          Boolean   @default(false) @map("require_mfa")
   requireMfaUpdatedAt DateTime? @map("require_mfa_updated_at")
 
+  /// Marked by hand in the root console for the owner's own organizations (the platform's own
+  /// accounts, test and demo teams). Internal teams stay fully visible but are left out of the
+  /// customer KPIs (MRR, paying teams, customer counts, capacity profile). Never affects billing.
+  isInternal Boolean @default(false) @map("is_internal")
+
   // GitHub OAuth (team-level)
   githubOAuthToken  String? @map("github_oauth_token")
   githubOAuthLogin  String? @map("github_oauth_login")

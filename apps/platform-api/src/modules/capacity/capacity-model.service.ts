@@ -21,6 +21,7 @@ import {
 } from './capacity-model';
 import type { CapacityMetrics, CapacityOverview } from './capacity.types';
 import { CapacitySamplerService, isSamplerEnabled } from './capacity-sampler.service';
+import { CUSTOMER_PROJECT, CUSTOMER_PROJECT_USAGE } from '../../common/customer-scope';
 
 const SCENARIOS_KEY = 'capacity.scenarios';
 const FRESH_MS = 3 * 60_000;
@@ -143,9 +144,10 @@ export class CapacityModelService {
     }
     const mean = (xs: number[], fallback: number) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : fallback);
     const [dbBytes, storageBytes, projects] = await Promise.all([
-      this.prisma.projectUsage.aggregate({ _sum: { dbSizeBytes: true } }),
-      this.prisma.projectUsage.aggregate({ _sum: { storageBytes: true } }),
-      this.prisma.project.count({ where: { status: { not: 'DELETED' } } }),
+      // Per customer project: internal teams' projects are in neither the sums nor the count.
+      this.prisma.projectUsage.aggregate({ where: CUSTOMER_PROJECT_USAGE, _sum: { dbSizeBytes: true } }),
+      this.prisma.projectUsage.aggregate({ where: CUSTOMER_PROJECT_USAGE, _sum: { storageBytes: true } }),
+      this.prisma.project.count({ where: { status: { not: 'DELETED' }, ...CUSTOMER_PROJECT } }),
     ]);
     const total = Math.max(1, projects);
     return {
