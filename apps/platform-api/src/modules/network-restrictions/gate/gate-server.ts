@@ -27,13 +27,14 @@ import {
   parseSaslInitial,
   ScramGuard,
   preciseDelay,
+  ProtocolVersions,
   ScramMock,
   SignInTiming,
   TimingStep,
 } from './gate-scram';
 import { GateTlsState, LoadedTlsHost } from './gate-tls';
-import { errorResponse, parseStartupPacket, StartupPacket } from './pg-startup';
-import { parseProxyHeader } from './proxy-protocol';
+import { errorResponse, parseStartupPacket, PROTOCOL_3, StartupPacket } from './pg-startup';
+import { parseProxyHeader, PeerNonces, signedPeerHeader, verifyPeerHeader } from './proxy-protocol';
 
 /**
  * The database gate (feedback #1, IP allowlist). It sits between the PROXY-protocol load balancer and the
@@ -94,6 +95,33 @@ export interface GateOptions {
    * cannot name its own address). The client address is only ever known through a trusted header.
    */
   proxyTrustedCidrs?: string[];
+  /**
+   * Pooled listener only: the pooler's unix socket (e.g. /etc/pgbouncer/.s.PGSQL.6432) instead of loopback TLS to
+   * upstreamHost:upstreamPort. The client's TLS still ends at the gate; the hop to the pooler is a socket inside the
+   * pod, so neither the gate nor the pooler encrypts it a second time (PgBouncer does not apply client_tls_sslmode to
+   * unix-socket clients). The gate then enforces the platform's TLS requirement itself (gate-rules.json). Unset: as
+   * before.
+   */
+  upstreamSocket?: string;
+  /**
+   * Pooled listener only: what a refusal by a project's address list does. `enforce` (default) refuses the client.
+   * `report` logs "would refuse" and lets it through, as the pooler did before the gate (it never saw addresses):
+   * for the move of the public pooled port behind the gate, while client addresses are not yet known, and to see who
+   * an address list would refuse before it is enforced. The TLS requirement is enforced in both modes.
+   */
+  addressRules?: 'enforce' | 'report';
+  /**
+   * Signed PROXY headers between gates (proxy-protocol.ts). With `key`, a tunnel (direct listener off PostgreSQL's
+   * node) checks the balancer's header itself and passes the client's address on in a signed header; with `accept`
+   * as well (the peer port), only such a header is believed, never the network a connection came from.
+   */
+  peerHeaders?: { key: Buffer; accept?: boolean; nonces?: PeerNonces };
+  /**
+   * Told the sending address of each connection whose start was read, and what it began with: no header, a header
+   * from a trusted address, one from an untrusted address (refused), or a gate's signed header. For gate-status.json,
+   * so an operator can see which addresses the balancer's connections come from before trusting them.
+   */
+  observePeer?: (address: string, header: 'none' | 'trusted' | 'untrusted' | 'signed') => void;
   /** Per-project server certificates by SNI (gate-tls.json); null or unset: the shared certificate only. */
   tls?: () => GateTlsState | null;
   /** `pooled` (default): to the pooler over loopback TLS. `direct`: to PostgreSQL, project hosts only. */
@@ -159,7 +187,7 @@ export interface DirectOptions {
   /** The mock sign-in's iteration count: PostgreSQL's scram_iterations when the roles' passwords were set (4096). */
   scramIterations?: number;
   /** Shared by the listeners of one process (public and peer port): what the mock learns from real sign-ins. */
-  learned?: { timing: SignInTiming; authFailure: AuthFailureTemplate };
+  learned?: { timing: SignInTiming; authFailure: AuthFailureTemplate; protocol?: ProtocolVersions };
 }
 
 const MAX_PREAMBLE = 16 * 1024;
@@ -359,7 +387,48 @@ export function startGate(opts: GateOptions): Server {
   const learned = opts.direct?.learned ?? { timing: new SignInTiming(), authFailure: new AuthFailureTemplate() };
   const signInTiming = learned.timing;
   const authFailure = learned.authFailure;
+  const protocolVersions = learned.protocol ?? new ProtocolVersions();
   const scramMock = new ScramMock(opts.direct?.mockSecret ?? randomBytes(32), opts.direct?.scramIterations ?? 4096);
+  /** Connections that carried only the balancer's LOCAL header (its health check): closed without a log line. */
+  const quiet = new WeakSet<Socket>();
+  const peerNonces = opts.peerHeaders?.nonces ?? new PeerNonces();
+
+  /**
+   * The PROXY header at the start of a connection. Believed only from a peer in proxyTrustedCidrs; on a listener that
+   * accepts peer headers (the peer port) only a gate's signed header is believed, from anywhere, and any other header
+   * is refused. Without a header the address is unknown, and the connection is refused when a header is required.
+   */
+  async function readProxyHeader(raw: Socket, needPayload = false): Promise<{ clientIp: string | null; local: boolean; present: boolean; rest: Buffer }> {
+    const peer = plainIp(raw.remoteAddress);
+    // Gone before it was accepted (a health check that connects and resets at once): no address, nothing to say.
+    if (!peer) {
+      quiet.add(raw);
+      throw new Error('client closed during the handshake');
+    }
+    const peerTrusted = !!opts.proxyTrustedCidrs?.length && ipInAny(peer, opts.proxyTrustedCidrs);
+    let headerBytes: Buffer | null = null;
+    const r = await readUntil(raw, (buf) => {
+      const p = parseProxyHeader(buf);
+      if (p.ok) {
+        // A tunnel opens only with the client's first byte after the header.
+        if (needPayload && buf.length <= p.header.length) return { ok: false, needMore: true };
+        headerBytes = Buffer.from(buf.subarray(0, p.header.length));
+        return { ok: true, value: p.header, consumed: p.header.length };
+      }
+      if (!p.needMore && !opts.requireProxyHeader) return { ok: true, value: null, consumed: 0 };
+      return { ok: false, needMore: p.needMore, error: p.needMore ? undefined : p.error };
+    });
+    const h = r.value;
+    opts.observePeer?.(peer, !h ? 'none' : opts.peerHeaders?.accept ? 'signed' : peerTrusted ? 'trusted' : 'untrusted');
+    if (h && opts.peerHeaders?.accept) {
+      const v = verifyPeerHeader(headerBytes!, opts.peerHeaders.key, peerNonces);
+      if (!v.ok) throw new Error(`PROXY header from ${peer} refused on the peer port (${v.error})`);
+      return { clientIp: v.client ? plainIp(v.client.ip) : null, local: !v.client, present: true, rest: r.rest };
+    }
+    if (h && !peerTrusted) throw new Error(`PROXY header from an untrusted peer ${peer}`);
+    if (!h && opts.requireProxyHeader) throw new Error('no PROXY header');
+    return { clientIp: h?.kind === 'proxied' ? h.sourceIp : null, local: h?.kind === 'local', present: !!h, rest: r.rest };
+  }
 
   const server = createServer({ pauseOnConnect: true }, (raw: Socket) => {
     // Never an unhandled error, whatever happens to the socket later.
@@ -386,8 +455,8 @@ export function startGate(opts: GateOptions): Server {
     const timer = setTimeout(() => raw.destroy(), handshakeMs);
     handle(raw)
       .catch((err) => {
-        // The balancer's TCP health check connects and closes without a byte: not worth a log line.
-        if (raw.bytesRead > 0) limited('handshake', `gate: closed ${raw.remoteAddress}: ${logName(err?.message ?? err)}`);
+        // The balancer's TCP health check connects and closes without a byte (or with only a LOCAL PROXY header).
+        if (raw.bytesRead > 0 && !quiet.has(raw)) limited('handshake', `gate: closed ${raw.remoteAddress}: ${logName(err?.message ?? err)}`);
         raw.destroy();
       })
       .finally(() => {
@@ -399,22 +468,15 @@ export function startGate(opts: GateOptions): Server {
 
   async function handle(raw: Socket): Promise<void> {
     raw.setNoDelay(true);
-    // 1. PROXY header, believed only from a configured trusted peer.
+    // 1. PROXY header, believed only from a configured trusted peer (on the peer port: only a gate's signed header).
     let clientIp: string | null = null;
     let rest: Buffer;
     {
-      const peer = plainIp(raw.remoteAddress);
-      const peerTrusted = !!opts.proxyTrustedCidrs?.length && ipInAny(peer, opts.proxyTrustedCidrs);
-      const r = await readUntil(raw, (buf) => {
-        const p = parseProxyHeader(buf);
-        if (p.ok) return { ok: true, value: p.header, consumed: p.header.length };
-        if (!p.needMore && !opts.requireProxyHeader) return { ok: true, value: null, consumed: 0 };
-        return { ok: false, needMore: p.needMore, error: p.needMore ? undefined : p.error };
-      });
-      if (r.value && !peerTrusted) throw new Error(`PROXY header from an untrusted peer ${peer}`);
-      if (!r.value && opts.requireProxyHeader) throw new Error('no PROXY header');
-      if (r.value && r.value.kind === 'proxied') clientIp = r.value.sourceIp;
+      const r = await readProxyHeader(raw);
+      clientIp = r.clientIp;
       rest = r.rest;
+      // The balancer's health check with PROXY on: a LOCAL header and nothing more. Not worth a log line.
+      if (r.local && !rest.length) quiet.add(raw);
     }
 
     // 2. First packet: SSLRequest / GSSENCRequest / CancelRequest / StartupMessage / direct TLS.
@@ -429,15 +491,17 @@ export function startGate(opts: GateOptions): Server {
       // A cancel request names no database and carries only a secret key: passed on as it came.
       return routeCancel(raw, raw, first.rest);
     }
-    if (first.value.kind === 'direct_tls') {
-      // sslnegotiation=direct (PostgreSQL 17+, opt-in) is not supported yet; the default negotiation is.
-      throw new Error('direct TLS negotiation is not supported; use the default sslnegotiation=postgres');
-    }
     let project: LoadedTlsHost | null = null;
-    if (first.value.kind === 'ssl') {
-      // The client must wait for our answer before it starts TLS; bytes already sent are a protocol error.
-      if (first.rest.length) throw new Error('data after SSLRequest before the answer');
-      raw.write('S');
+    if (first.value.kind === 'ssl' || first.value.kind === 'direct_tls') {
+      // sslnegotiation=direct (libpq 17+): the ClientHello comes first, without an SSLRequest. Its bytes are put back
+      // so the TLS socket reads them. Otherwise the client must wait for our 'S' before it starts TLS; bytes it already
+      // sent are a protocol error.
+      const directTls = first.value.kind === 'direct_tls';
+      if (directTls) raw.unshift(first.rest);
+      else {
+        if (first.rest.length) throw new Error('data after SSLRequest before the answer');
+        raw.write('S');
+      }
       // Read once per connection, so a reload never changes the certificate in the middle of a handshake.
       const tlsState = opts.tls?.() ?? null;
       const secure = new TLSSocket(raw, {
@@ -455,6 +519,11 @@ export function startGate(opts: GateOptions): Server {
       });
       stream = secure;
       tls = true;
+      // As PostgreSQL 17: direct negotiation needs ALPN "postgresql", so no other protocol's client is answered.
+      if (directTls && secure.alpnProtocol !== 'postgresql') {
+        endWith(secure, raw, errorResponse('08P01', 'Direct SSL negotiation requires the ALPN protocol "postgresql".'));
+        return;
+      }
       project = tlsState?.lookup((secure as any).servername) ?? null;
       first = await readUntil<StartupPacket>(secure, startupParser);
       // PostgreSQL 17's libpq sends its CancelRequest inside TLS when sslmode asks for it.
@@ -481,9 +550,13 @@ export function startGate(opts: GateOptions): Server {
     }
     const decision = decide(rules, { database: packet.database, clientIp, tls });
     if (!decision.allow) {
-      log(`gate: refused ${clientIp ?? 'unknown'} -> ${logName(packet.database)} (${tls ? 'tls' : 'plain'})`);
-      endWith(stream, raw, errorResponse(decision.code, decision.message));
-      return;
+      if (decision.reason === 'address' && opts.addressRules === 'report') {
+        limited('would-refuse', `gate: would refuse ${clientIp ?? 'unknown'} -> ${logName(packet.database)} (address rules in report mode; let through)`);
+      } else {
+        limited('refused', `gate: refused ${clientIp ?? 'unknown'} -> ${logName(packet.database)} (${decision.reason === 'tls' ? 'TLS required' : 'address list'}, ${tls ? 'tls' : 'plain'})`);
+        endWith(stream, raw, errorResponse(decision.code, decision.message));
+        return;
+      }
     }
 
     // 4. Replay the startup to the pooler and join the streams.
@@ -496,9 +569,12 @@ export function startGate(opts: GateOptions): Server {
    * gate has not seen the key.
    */
   function routeCancel(raw: Socket, client: Duplex, packet: Buffer): void {
-    if (packet.length < 16) throw new Error('short CancelRequest');
-    const cancel = packet.subarray(0, 16);
-    let target = { host: opts.upstreamHost, port: opts.upstreamPort };
+    // 16 bytes with a protocol 3.0 key, up to 268 with a 3.2 one; parseStartupPacket checked the length.
+    if (packet.length < 16 || packet.length < packet.readUInt32BE(0)) throw new Error('short CancelRequest');
+    const cancel = packet.subarray(0, packet.readUInt32BE(0));
+    let target: { host: string; port: number } | { path: string } = opts.upstreamSocket
+      ? { path: opts.upstreamSocket }
+      : { host: opts.upstreamHost, port: opts.upstreamPort };
     if (mode === 'direct') {
       const known = opts.direct!.cancelKeys.lookup(cancel);
       if (!known) {
@@ -513,7 +589,7 @@ export function startGate(opts: GateOptions): Server {
     // A cancel connection carries 16 bytes and is closed by the server at once; this bounds it in any case.
     const deadline = setTimeout(() => session.end(), 5_000);
     session.finally(() => clearTimeout(deadline));
-    const plain = netConnect({ host: target.host, port: target.port });
+    const plain = netConnect(target);
     session.finally(() => plain.destroy());
     plain.once('error', () => session.end());
     plain.once('connect', () => {
@@ -676,6 +752,7 @@ export function startGate(opts: GateOptions): Server {
       // Each SCRAM message the client sends is checked by the same parser as on the mock path.
       let forwardedAt = 0;
       let firstSeen = false;
+      let negotiated: number | null = null;
       const g = new ScramGuard(
         (error) => {
           // Malformed: the gate answers exactly as the mock does, and PostgreSQL never sees the message.
@@ -693,10 +770,12 @@ export function startGate(opts: GateOptions): Server {
           unregister?.();
           unregister = d.cancelKeys.register(key, target);
         },
+        onNegotiate: (version) => (negotiated = version),
         onAuth: (code, rest) => {
           if (!firstSeen) {
             firstSeen = true;
             signInTiming.observe('first', performance.now() - connectStart);
+            protocolVersions.observe(packet.version, negotiated);
           }
           if (code === 10) g.serverSaid({ kind: 'sasl' });
           else if (code === 11) {
@@ -795,7 +874,7 @@ export function startGate(opts: GateOptions): Server {
       for (const m of msgs) handle(m);
     };
     later('first', () => {
-      const v = negotiateProtocol(packet.params);
+      const v = negotiateProtocol(packet.params, packet.version, protocolVersions.newestMinor);
       stream.write(v ? Buffer.concat([v, authSasl()]) : authSasl());
       state = 'initial';
       drain();
@@ -805,23 +884,35 @@ export function startGate(opts: GateOptions): Server {
     stream.resume();
   }
 
-  /** Connect to the pooler over loopback TLS, replay the startup, then copy both ways. */
+  /**
+   * Connect to the pooler (its unix socket, or loopback TLS), replay the startup, then copy both ways.
+   */
   function pipeToUpstream(raw: Socket, client: Duplex, leftover: Buffer, startup: Buffer): void {
     const session = new Session();
     if (!session.own(raw) || !session.own(client)) return;
+    // As PgBouncer's tcp_keepalive: a client that vanished (no FIN, no reset) is found and its pooler slot freed.
+    raw.setKeepAlive(true, 30_000);
     const deadline = setTimeout(() => {
       log('gate: the pooler did not answer on loopback in time; closed');
       session.end();
     }, 10_000);
     session.finally(() => clearTimeout(deadline));
-    const plain = netConnect({ host: opts.upstreamHost, port: opts.upstreamPort });
+    const where = opts.upstreamSocket ?? `${opts.upstreamHost}:${opts.upstreamPort}`;
+    const plain = netConnect(opts.upstreamSocket ? { path: opts.upstreamSocket } : { host: opts.upstreamHost, port: opts.upstreamPort });
     session.finally(() => plain.destroy());
     plain.once('error', (err) => {
-      if (!session.ended) log(`gate: pooler ${opts.upstreamHost}:${opts.upstreamPort} failed: ${err.message}`);
+      if (!session.ended) log(`gate: pooler ${where} failed: ${err.message}`);
       session.end();
     });
     plain.once('connect', () => {
       if (session.ended) return plain.destroy();
+      if (opts.upstreamSocket) {
+        // A socket inside the pod: no second TLS layer (see GateOptions.upstreamSocket).
+        clearTimeout(deadline);
+        if (!session.own(plain)) return;
+        plain.write(leftover.length ? Buffer.concat([startup, leftover]) : startup);
+        return wire(session, client, plain);
+      }
       plain.write(sslRequest());
       plain.once('data', (b: Buffer) => {
         if (session.ended) return;
@@ -851,6 +942,7 @@ export function startGate(opts: GateOptions): Server {
    */
   function tunnel(raw: Socket): void {
     const t = opts.tunnel!;
+    const proxyAware = !!opts.peerHeaders && (opts.requireProxyHeader || !!opts.proxyTrustedCidrs?.length);
     // A connection becomes a tunnel only with its first byte (clients always speak first), so idle connections
     // cannot fill the tunnel cap; the ones waiting are bounded in number and time.
     if (waiting >= (t.maxWaiting ?? 1024)) {
@@ -873,12 +965,32 @@ export function startGate(opts: GateOptions): Server {
       raw.destroy();
     }, t.clientFirstByteMs ?? 2_000);
     raw.once('close', stopWaiting);
-    raw.once('data', (first: Buffer) => {
-      raw.pause();
-      stopWaiting();
-      openTunnel(raw, first);
-    });
-    raw.resume();
+    if (!proxyAware) {
+      // No PROXY in play (no trusted balancer, no header required): the bytes are passed on unread, as they came.
+      raw.once('data', (first: Buffer) => {
+        raw.pause();
+        stopWaiting();
+        openTunnel(raw, first);
+      });
+      raw.resume();
+      return;
+    }
+    // PROXY in play: the balancer's header is checked here, by the rules of this listener, and the client's address
+    // goes on in a header signed for the peer port (which believes nothing else). A connection without a header is
+    // passed on unchanged when none is required. The tunnel opens with the client's first byte after the header.
+    readProxyHeader(raw, true)
+      .then((h) => {
+        stopWaiting();
+        if (raw.destroyed) return;
+        const signed = h.present ? signedPeerHeader(opts.peerHeaders!.key, h.clientIp ? { ip: h.clientIp, port: 0 } : null) : null;
+        openTunnel(raw, signed ? Buffer.concat([signed, h.rest]) : h.rest);
+      })
+      .catch((err) => {
+        stopWaiting();
+        // A health check (nothing, or only a LOCAL header) closes without a log line.
+        if (raw.bytesRead > 0 && !/client closed/.test(String(err?.message))) limited('tunnel-proxy', `gate: direct connection closed before the tunnel: ${logName(err?.message ?? err)}`);
+        raw.destroy();
+      });
   }
 
   function openTunnel(raw: Socket, first: Buffer): void {
@@ -994,9 +1106,10 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
+/** A CancelRequest for `key` (process id and secret, 8 bytes with protocol 3.0, longer with 3.2). */
 function cancelRequest(key: Buffer): Buffer {
   const b = Buffer.alloc(8);
-  b.writeUInt32BE(16, 0);
+  b.writeUInt32BE(8 + key.length, 0);
   b.writeUInt32BE(80877102, 4);
   return Buffer.concat([b, key]);
 }
@@ -1018,14 +1131,14 @@ function sslRequest(): Buffer {
   return b;
 }
 
-/** The StartupMessage as the client sent it, rebuilt from its parameters. */
-export function rebuildStartup(p: Extract<StartupPacket, { kind: 'startup' }>): Buffer {
+/** The StartupMessage as the client sent it (its protocol version included), rebuilt from its parameters. */
+export function rebuildStartup(p: { params: Record<string, string>; version?: number; [other: string]: unknown }): Buffer {
   const parts: Buffer[] = [];
   for (const [k, v] of Object.entries(p.params)) parts.push(Buffer.from(`${k}\0${v}\0`, 'utf8'));
   parts.push(Buffer.from([0]));
   const body = Buffer.concat(parts);
   const head = Buffer.alloc(8);
   head.writeUInt32BE(body.length + 8, 0);
-  head.writeUInt32BE(196608, 4);
+  head.writeUInt32BE(p.version ?? PROTOCOL_3, 4);
   return Buffer.concat([head, body]);
 }

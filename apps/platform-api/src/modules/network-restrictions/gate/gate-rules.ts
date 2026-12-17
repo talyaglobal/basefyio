@@ -13,7 +13,8 @@ export interface GateRulesFile {
   databases: Record<string, { allowedCidrs: string[]; tlsRequired: boolean }>;
 }
 
-export type GateDecision = { allow: true } | { allow: false; code: string; message: string };
+/** `reason` says which rule refused: the TLS requirement, or the address list (an unknown address included). */
+export type GateDecision = { allow: true } | { allow: false; code: string; message: string; reason: 'tls' | 'address' };
 
 export function buildGateRules(
   projects: Array<{ dbName: string; networkRestriction?: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean } | null }>,
@@ -66,7 +67,7 @@ export function parseGateRules(text: string): GateRulesFile | null {
 export function decide(rules: GateRulesFile, input: { database: string; clientIp: string | null; tls: boolean }): GateDecision {
   const rule = rules.databases[input.database];
   if (!input.tls && (rules.tlsRequiredEverywhere || rule?.tlsRequired)) {
-    return { allow: false, code: '28000', message: 'This database requires an encrypted connection. Connect with sslmode=require.' };
+    return { allow: false, code: '28000', message: 'This database requires an encrypted connection. Connect with sslmode=require.', reason: 'tls' };
   }
   if (!rule || rule.allowedCidrs.length === 0) return { allow: true };
   if (!input.clientIp || !ipInAny(input.clientIp, rule.allowedCidrs)) {
@@ -74,6 +75,7 @@ export function decide(rules: GateRulesFile, input: { database: string; clientIp
       allow: false,
       code: '28000',
       message: `Connections from ${input.clientIp ?? 'an unknown address'} are not allowed for this database. Add the address in the project's network access settings.`,
+      reason: 'address',
     };
   }
   return { allow: true };

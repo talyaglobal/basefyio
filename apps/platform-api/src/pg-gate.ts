@@ -3,12 +3,18 @@
  * container; never started by the API itself. See docs/ops/network-restrictions.md.
  *
  *   PG_GATE_LISTEN_PORT     6433
- *   PG_GATE_UPSTREAM        127.0.0.1:6432   (the pooler in the same pod)
+ *   PG_GATE_UPSTREAM        127.0.0.1:6432   (the pooler in the same pod, over loopback TLS)
+ *   PG_GATE_UPSTREAM_SOCKET the pooler's unix socket instead, e.g. /etc/pgbouncer/.s.PGSQL.6432 (needs
+ *                           PGBOUNCER_UNIX_SOCKET_DIR=/etc/pgbouncer on the API); no second TLS layer inside the pod
+ *   PG_GATE_POOLED_ADDRESS_RULES  enforce (default) | report: on the pooled port, report logs who an address list
+ *                           would refuse and lets them through (the pooler's behaviour before the gate); TLS is
+ *                           enforced either way. The direct port always enforces.
  *   PG_GATE_CERT / _KEY     /etc/pgbouncer/server.crt, /etc/pgbouncer/server.key (the shared certificate)
  *   PG_GATE_RULES_FILE      /etc/pgbouncer/gate-rules.json (written by the API when PGBOUNCER_GATE_RULES=true)
  *   PG_GATE_TLS_FILE        /etc/pgbouncer/gate-tls.json   (per-project certificates, with DB_TLS_HOST_SUFFIX)
  *   PG_GATE_STATUS_FILE     /etc/pgbouncer/gate-status.json (written by the gate, read by the API for alerts)
- *   PG_GATE_REQUIRE_PROXY   true (refuse a connection that does not start with a PROXY header); false accepts both
+ *   PG_GATE_REQUIRE_PROXY   true (refuse a connection that does not start with a PROXY header); false accepts both,
+ *                           so the balancer's setting can change while the gate runs (see the runbook)
  *   PG_GATE_PROXY_TRUSTED_CIDRS  the peers (balancer, nodes) whose PROXY header is believed. Unset: none, so any
  *                           connection that starts with a PROXY header is refused, and PG_GATE_REQUIRE_PROXY=true
  *                           refuses to start. The NodePorts must be reachable only from the balancer.
@@ -29,8 +35,9 @@
  *   PG_GATE_DIRECT_MAX_HANDSHAKES    256  unfinished handshakes (before the startup packet), direct and peer port together
  *   PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS  3000  their deadline (the pooled port keeps its 10 s and no cap)
  *   PG_GATE_DIRECT_AUTH_TIMEOUT_MS   5000  from the startup packet to the first ReadyForQuery (2000 to 15000)
- *   PG_GATE_MOCK_SECRET              the secret the mock sign-in's salts derive from; the same on every replica
- *                                    (from a Secret). Unset: derived from the shared server key (PG_GATE_KEY)
+ *   PG_GATE_MOCK_SECRET              the secret the mock sign-in's salts and the signed PROXY headers between gates
+ *                                    derive from; the same on every replica (from a Secret). Unset: derived from the
+ *                                    shared server key (PG_GATE_KEY)
  *   PG_GATE_SCRAM_ITERATIONS         4096  the mock's iteration count (PostgreSQL's scram_iterations)
  *   PG_GATE_DIRECT_CONNECTION_CHECK_MS  5000  client_connection_check_interval set at sign-in (PostgreSQL 14+; 0: not set)
  *   PG_GATE_DIRECT_NODE_CHECK        kubernetes (default) | off
@@ -70,8 +77,9 @@ import {
   refusingLocalityCheck,
 } from './modules/network-restrictions/gate/gate-locality';
 import { GateRulesFile, parseGateRules } from './modules/network-restrictions/gate/gate-rules';
+import { peerHeaderKey } from './modules/network-restrictions/gate/proxy-protocol';
 import { directSessionRefusal, startGate, TunnelOptions } from './modules/network-restrictions/gate/gate-server';
-import { AuthFailureTemplate, SignInTiming } from './modules/network-restrictions/gate/gate-scram';
+import { AuthFailureTemplate, ProtocolVersions, SignInTiming } from './modules/network-restrictions/gate/gate-scram';
 import { GateTlsState, parseGateTls } from './modules/network-restrictions/gate/gate-tls';
 
 const env = process.env;
@@ -79,6 +87,12 @@ const rulesPath = env.PG_GATE_RULES_FILE || '/etc/pgbouncer/gate-rules.json';
 const tlsPath = env.PG_GATE_TLS_FILE || join(dirname(rulesPath), 'gate-tls.json');
 const statusPath = env.PG_GATE_STATUS_FILE || join(dirname(rulesPath), 'gate-status.json');
 const [upHost, upPort] = (env.PG_GATE_UPSTREAM || '127.0.0.1:6432').split(':');
+const upstreamSocket = env.PG_GATE_UPSTREAM_SOCKET || undefined;
+const addressRules = (env.PG_GATE_POOLED_ADDRESS_RULES || 'enforce').toLowerCase();
+if (addressRules !== 'enforce' && addressRules !== 'report') {
+  process.stdout.write(`pg-gate: PG_GATE_POOLED_ADDRESS_RULES must be enforce or report, not ${JSON.stringify(addressRules)}; not starting\n`);
+  process.exit(1);
+}
 const log = (line: string) => process.stdout.write(`${new Date().toISOString()} ${line}\n`);
 const intEnv = (name: string, fallback: number, min = 1, max = Number.MAX_SAFE_INTEGER) => {
   const n = parseInt(env[name] || '', 10);
@@ -168,6 +182,30 @@ if (requireProxyHeader && !proxyTrustedCidrs.length) {
 if (!proxyTrustedCidrs.length) log('pg-gate: no PG_GATE_PROXY_TRUSTED_CIDRS: PROXY headers are refused and client addresses are unknown');
 const cert = readFileSync(env.PG_GATE_CERT || '/etc/pgbouncer/server.crt');
 const key = readFileSync(env.PG_GATE_KEY || '/etc/pgbouncer/server.key');
+// The secret every replica shares: the mock sign-in's salts and the signed headers between gates derive from it.
+let mockSecret: Buffer;
+let mockSecretFromKey = false;
+if (env.PG_GATE_MOCK_SECRET) mockSecret = Buffer.from(env.PG_GATE_MOCK_SECRET, 'utf8');
+else {
+  mockSecret = createHash('sha256').update('pg-gate mock salt\0').update(key).digest();
+  mockSecretFromKey = true;
+}
+const peerKey = peerHeaderKey(mockSecret);
+if (addressRules === 'report') log('pg-gate: pooled address rules in REPORT mode: refusals by an address list are logged, not applied');
+
+// The addresses public connections came from since the last status write (at most 32), and how they began: what an
+// operator compares with PG_GATE_PROXY_TRUSTED_CIDRS before the balancer is switched to PROXY.
+type PeerKind = 'none' | 'trusted' | 'untrusted' | 'signed';
+let recentPeers = new Map<string, Record<PeerKind, number>>();
+const observePeer = (address: string, kind: PeerKind) => {
+  let e = recentPeers.get(address);
+  if (!e) {
+    if (recentPeers.size >= 32) return;
+    e = { none: 0, trusted: 0, untrusted: 0, signed: 0 };
+    recentPeers.set(address, e);
+  }
+  e[kind]++;
+};
 
 const servers = [
   startGate({
@@ -181,10 +219,15 @@ const servers = [
     requireProxyHeader,
     proxyTrustedCidrs,
     deny,
+    upstreamSocket,
+    addressRules: addressRules as 'enforce' | 'report',
+    observePeer,
     log,
   }),
 ];
-servers[0].on('listening', () => log(`pg-gate: listening on ${env.PG_GATE_LISTEN_PORT || '6433'}`));
+servers[0].on('listening', () =>
+  log(`pg-gate: listening on ${env.PG_GATE_LISTEN_PORT || '6433'} -> ${upstreamSocket ?? `${upHost}:${upPort || '6432'} (TLS)`}, address rules ${addressRules}`),
+);
 
 // The direct listener.
 const directPort = parseInt(env.PG_GATE_DIRECT_LISTEN_PORT || '', 10);
@@ -223,12 +266,7 @@ if (Number.isFinite(directPort) && directPort > 0) {
   });
   const authTimeoutMs = intEnv('PG_GATE_DIRECT_AUTH_TIMEOUT_MS', DIRECT_DEFAULTS.authTimeoutMs, 2_000, 15_000);
   // The mock sign-in's salts must be the same on every replica and after a restart, as a real role's salt is.
-  let mockSecret: Buffer;
-  if (env.PG_GATE_MOCK_SECRET) mockSecret = Buffer.from(env.PG_GATE_MOCK_SECRET, 'utf8');
-  else {
-    mockSecret = createHash('sha256').update('pg-gate mock salt\0').update(key).digest();
-    log('pg-gate: no PG_GATE_MOCK_SECRET; mock salts derive from the shared server key and change when it is rotated');
-  }
+  if (mockSecretFromKey) log('pg-gate: no PG_GATE_MOCK_SECRET; mock salts derive from the shared server key and change when it is rotated');
   const scramIterations = intEnv('PG_GATE_SCRAM_ITERATIONS', 4096, 1, 1_000_000);
   const connectionCheckMs = env.PG_GATE_DIRECT_CONNECTION_CHECK_MS === '0' ? 0 : intEnv('PG_GATE_DIRECT_CONNECTION_CHECK_MS', DIRECT_DEFAULTS.connectionCheckMs, 1_000, 600_000);
   // Off PostgreSQL's node the direct port stays open and passes connections on to a gate on that node (its peer
@@ -258,7 +296,7 @@ if (Number.isFinite(directPort) && directPort > 0) {
       stats: tunnelStats,
     };
   }
-  const learned = { timing: new SignInTiming(), authFailure: new AuthFailureTemplate() };
+  const learned = { timing: new SignInTiming(), authFailure: new AuthFailureTemplate(), protocol: new ProtocolVersions() };
   const cancelKeys = new CancelKeyRegistry();
   // One limiter for the direct and the peer port together.
   handshakes = new HandshakeLimiter(
@@ -292,6 +330,9 @@ if (Number.isFinite(directPort) && directPort > 0) {
     deny,
     direct: directOptions,
     tunnel,
+    // A tunnel checks the balancer's header and signs the client's address for the peer port.
+    peerHeaders: { key: peerKey },
+    observePeer,
     log,
   });
   log(
@@ -323,6 +364,8 @@ if (Number.isFinite(directPort) && directPort > 0) {
       proxyTrustedCidrs,
       deny,
       direct: { ...directOptions, notLocal: 'close' },
+      // Only another gate's signed header is believed here (the peer port has no Service; the balancer never reaches it).
+      peerHeaders: { key: peerKey, accept: true },
       log,
     });
     peer.on('listening', () => log(`gate: peer port listening on ${peerPort}`));
@@ -339,6 +382,11 @@ function writeStatus() {
     version: 1,
     updatedAt: new Date().toISOString(),
     certificates: tlsState?.size ?? 0,
+    // What the API needs before it may tell customers that address lists are applied (network-restrictions view()).
+    proxy: { required: requireProxyHeader, trustedRanges: proxyTrustedCidrs.length },
+    pooled: { listening: servers[0]?.listening === true, addressRules, upstream: upstreamSocket ? 'socket' : 'tls' },
+    // Since the previous write: sending address -> connections without a header / trusted / untrusted / signed.
+    recentPeers: Object.fromEntries(recentPeers),
     direct: locality
       ? {
           configured: true,
@@ -360,6 +408,7 @@ function writeStatus() {
         }
       : { configured: false, listening: false },
   };
+  recentPeers = new Map();
   try {
     const tmp = `${statusPath}.${process.pid}.tmp`;
     writeFileSync(tmp, JSON.stringify(status) + '\n');
