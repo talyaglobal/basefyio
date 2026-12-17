@@ -73,10 +73,10 @@ export default function ConsoleOverviewPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Recurring revenue"
+          label="Contracted MRR"
           icon={DollarSign}
           value={formatUsd(money.mrrUsd)}
-          hint={`List price of ${counts.payingTeams} paying of ${counts.teams} teams${counts.pastDueTeams ? ` · ${counts.pastDueTeams} past due` : ''}; Stripe shows what was billed`}
+          hint={`Plan list price, not collected · ${counts.payingTeams} paying of ${counts.teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)${counts.pastDueTeams ? ` · ${counts.pastDueTeams} past due${money.pastDueMrrUsd ? `, ${formatUsd(money.pastDueMrrUsd)} of it` : ''}` : ''} · the payment provider shows what was billed`}
         />
         <StatCard
           label="Infrastructure bill"
@@ -87,7 +87,7 @@ export default function ConsoleOverviewPage() {
           label="Margin vs bill"
           value={formatUsd(margin)}
           tone={margin >= 0 ? 'good' : 'bad'}
-          hint="Recurring revenue minus the monthly bill"
+          hint="Contracted MRR (list price) minus the monthly infrastructure bill"
         />
         <StatCard
           label="Priced usage"
@@ -98,19 +98,19 @@ export default function ConsoleOverviewPage() {
           label="Users"
           icon={Users}
           value={formatCount(counts.users)}
-          hint={`+${counts.usersLast30d} in 30 days · ${counts.activeUsersLast30d} signed in`}
+          hint={`All registered users · +${counts.usersLast30d} in 30 days · ${counts.activeUsersLast30d} signed in during the last 30 days`}
         />
         <StatCard
-          label="Projects"
+          label="Active projects"
           icon={Box}
           value={formatCount(counts.projects.active)}
-          hint={`${counts.projects.paused + counts.projects.deactivated} deactivated · ${counts.projects.deleted} in trash · ${counts.projects.permanentlyDeleted ?? 0} deleted for good`}
+          hint={`Real projects only, no previews · ${counts.projects.paused} paused · ${counts.projects.deactivated} deactivated · ${counts.projects.deleted} in trash · ${counts.projects.permanentlyDeleted ?? 0} deleted for good`}
         />
         <StatCard
           label="Databases"
           icon={Database}
           value={formatBytes(footprint.dbBytes)}
-          hint={`${formatCount(footprint.apiRequestsMonth)} API requests this month`}
+          hint={`ACTIVE + PAUSED projects · ${formatCount(footprint.apiRequestsMonth)} API requests this calendar month (same projects)`}
         />
         <StatCard
           label="File storage"
