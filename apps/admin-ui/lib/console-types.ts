@@ -55,6 +55,10 @@ export interface ConsolePlanMix {
 export interface ConsoleOverview {
   generatedAt: string;
   period: { start: string; end: string; elapsedFraction: number; daysLeft: number };
+  /** Customer KPIs cover customer teams only. */
+  scope?: 'customer teams only';
+  /** Organizations marked internal: left out of every customer figure, counted here. */
+  internal?: { teams: number; projects: number; payingSubscriptions: number };
   counts: {
     users: number;
     usersLast30d: number;

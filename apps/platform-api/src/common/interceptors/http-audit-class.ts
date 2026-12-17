@@ -56,6 +56,8 @@ const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchPa
   { method: 'DELETE', match: (p) => p[0] === 'admin' && p[1] === 'careers' && p[2] === 'applications' && p.length === 4, event: 'careers.application.deleted', severity: 'HIGH', resourceType: 'job_application' },
   { method: 'POST', match: (p) => p[0] === 'admin' && p[1] === 'careers' && p[2] === 'applications' && p[3] === 'purge-expired', event: 'careers.applications.purged', severity: 'HIGH', resourceType: 'job_application' },
   { method: 'POST', match: (p) => p[0] === 'admin' && p[1] === 'careers' && p[2] === 'postings' && p[4] === 'publish', event: 'careers.posting.published', severity: 'MEDIUM', resourceType: 'job_posting' },
+  // Root console: marking an organization internal removes it from the customer KPIs.
+  { method: 'PATCH', match: (p) => p[0] === 'admin' && p[1] === 'console' && p[2] === 'teams' && p[4] === 'internal', event: 'team.internal.changed', severity: 'MEDIUM', resourceType: 'team' },
   // Data Engine: a hard delete of one document (`?purge=true`), vector included. `/v1/projects/:id/data/:entity/:docId`.
   { method: 'DELETE', match: (p, q) => p[0] === 'v1' && p[1] === 'projects' && p[3] === 'data' && p.length === 6 && q.get('purge') === 'true', event: 'data.document.purged', severity: 'HIGH', resourceType: 'data_document' },
 ];

@@ -4429,6 +4429,13 @@ export const api = {
     overview() {
       return request<ConsoleOverview>('/admin/console/overview');
     },
+    /** ROOT only: mark an organization internal (left out of the customer KPIs) or customer again. */
+    setTeamInternal(teamId: string, isInternal: boolean) {
+      return request<{ teamId: string; slug: string; isInternal: boolean }>(
+        `/admin/console/teams/${encodeURIComponent(teamId)}/internal`,
+        { method: 'PATCH', body: JSON.stringify({ isInternal }) },
+      );
+    },
     projects(includeDeleted = false) {
       return request<ConsoleProjectList>(`/admin/console/projects${includeDeleted ? '?includeDeleted=true' : ''}`);
     },

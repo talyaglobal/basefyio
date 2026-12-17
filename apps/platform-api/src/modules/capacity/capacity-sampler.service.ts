@@ -14,6 +14,7 @@ import { RealtimeStreamService } from '../../common/realtime/realtime-stream.ser
 import { RealtimeFanoutService } from '../realtime-data/realtime-fanout.service';
 import { ProjectSleepService } from '../projects/project-sleep.service';
 import { HostReader } from './host-reader';
+import { CUSTOMER_PROJECT, CUSTOMER_SUBSCRIPTION, CUSTOMER_TEAM, CUSTOMER_TEAM_USAGE, INTERNAL_PROJECT, INTERNAL_TEAM } from '../../common/customer-scope';
 import type { CapacityMetrics } from './capacity.types';
 
 export const SAMPLE_RETENTION_DAYS = 30;
@@ -291,14 +292,17 @@ export class CapacitySamplerService {
   }
 
   private async tenancyStats(): Promise<CapacityMetrics['tenancy']> {
-    const [organizations, paying, byStatus, nosql, usage] = await Promise.all([
-      this.prisma.team.count(),
+    // Customer teams only; teams marked internal are counted on their own (`internal`).
+    const [organizations, paying, byStatus, nosql, usage, internalOrganizations, internalProjects] = await Promise.all([
+      this.prisma.team.count({ where: CUSTOMER_TEAM }),
       this.prisma.subscription.count({
-        where: { status: { in: ['ACTIVE', 'TRIALING', 'PAST_DUE'] as any }, plan: { priceMonthly: { gt: 0 } } },
+        where: { status: { in: ['ACTIVE', 'TRIALING', 'PAST_DUE'] as any }, plan: { priceMonthly: { gt: 0 } }, ...CUSTOMER_SUBSCRIPTION },
       }),
-      this.prisma.project.groupBy({ by: ['status'], _count: { _all: true } }),
-      this.prisma.project.count({ where: { databaseType: 'NOSQL', status: { not: 'DELETED' } } }),
-      this.prisma.teamUsage.aggregate({ _sum: { apiRequestsMonth: true } }),
+      this.prisma.project.groupBy({ by: ['status'], where: CUSTOMER_PROJECT, _count: { _all: true } }),
+      this.prisma.project.count({ where: { databaseType: 'NOSQL', status: { not: 'DELETED' }, ...CUSTOMER_PROJECT } }),
+      this.prisma.teamUsage.aggregate({ where: CUSTOMER_TEAM_USAGE, _sum: { apiRequestsMonth: true } }),
+      this.prisma.team.count({ where: INTERNAL_TEAM }),
+      this.prisma.project.count({ where: { ...INTERNAL_PROJECT, status: { not: 'DELETED' } } }),
     ]);
     const count = (s: string) => byStatus.find((r) => r.status === s)?._count._all ?? 0;
     const awake = count('ACTIVE');
@@ -318,6 +322,7 @@ export class CapacitySamplerService {
       dueToSleep: this.sleepPreview?.dueToSleep ?? null,
       warned: this.sleepPreview?.warned ?? null,
       apiRequestsMonth: usage._sum.apiRequestsMonth ?? null,
+      internal: { organizations: internalOrganizations, projects: internalProjects },
     };
   }
 

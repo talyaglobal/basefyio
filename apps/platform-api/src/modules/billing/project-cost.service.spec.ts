@@ -79,9 +79,10 @@ describe('ProjectCostService.getPlatformReport past-due split', () => {
   it('keeps past-due teams inside the contracted MRR and reports them separately', async () => {
     const prisma: any = {
       systemSetting: { findUnique: jest.fn().mockResolvedValue(null) },
-      team: { findMany: jest.fn().mockResolvedValue([]) },
+      team: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
       project: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
       subscription: {
+        count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([
           { status: 'ACTIVE', plan: { priceMonthly: 4000 } },
           { status: 'TRIALING', plan: { priceMonthly: 2500 } },

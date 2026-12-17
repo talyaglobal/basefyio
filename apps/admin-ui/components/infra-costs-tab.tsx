@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatUsd } from '@/components/project-costs-panel';
 import { formatBytes, formatNumber } from '@/lib/format';
+import { internalLine } from '@/lib/internal-teams';
 
 function fmtSigned(n: number): string {
   const abs = formatUsd(Math.abs(n));
@@ -415,8 +416,8 @@ export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean }
         { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), hint: (report.config.extraMonthlyCosts?.length ?? 0) > 0 ? `${report.config.server.label} + ${report.config.extraMonthlyCosts!.length} other item${report.config.extraMonthlyCosts!.length === 1 ? '' : 's'}` : report.config.server.label },
         { label: 'Share of the bill (projected)', value: formatUsd(report.summary.allocatedRawUsd), hint: report.summary.billShare < 1 ? `Tier estimate ${formatUsd(report.summary.tierEstimateRawUsd)}; each project shown at ${Math.round(report.summary.billShare * 100)}% of its tier so the total fits the bill` : `${Math.round(report.summary.recoveryRatio * 100)}% of the bill` },
         { label: `Priced ×${report.config.markup}`, value: formatUsd(report.summary.allocatedPricedUsd), hint: 'what customers see' },
-        { label: 'Contracted MRR (list price)', value: formatUsd(report.summary.planRevenueUsd), hint: `Plan list price of ${report.summary.payingTeams} paying organizations (ACTIVE, TRIALING or PAST_DUE), same as Overview, not collected${report.summary.pastDueTeams ? ` · ${report.summary.pastDueTeams} organizations past due${report.summary.pastDueRevenueUsd ? `, ${formatUsd(report.summary.pastDueRevenueUsd)} of it` : ''}` : ''}` },
-        { label: 'Organizations and projects costed', value: `${report.summary.teams} / ${report.summary.projects}`, hint: 'Organizations with at least one ACTIVE or PAUSED project / those projects (previews included), listed below. Paying organizations above count every organization.' },
+        { label: 'Contracted MRR (list price)', value: formatUsd(report.summary.planRevenueUsd), hint: `Customer teams only · plan list price of ${report.summary.payingTeams} paying organizations (ACTIVE, TRIALING or PAST_DUE), same as Overview, not collected${report.summary.pastDueTeams ? ` · ${report.summary.pastDueTeams} organizations past due${report.summary.pastDueRevenueUsd ? `, ${formatUsd(report.summary.pastDueRevenueUsd)} of it` : ''}` : ''}` },
+        { label: 'Organizations and projects costed', value: `${report.summary.teams} / ${report.summary.projects}`, hint: `Customer organizations with at least one ACTIVE or PAUSED project / those projects (previews included), listed below.${internalLine(report.summary.internal) ? ` ${internalLine(report.summary.internal)}.` : ''}` },
         { label: 'Margin vs allocated', value: fmtSigned(report.summary.marginVsAllocatedUsd), tone: marginTone(report.summary.marginVsAllocatedUsd), hint: 'Contracted MRR minus the projects\' share of the bill' },
         { label: 'Margin vs bill', value: fmtSigned(report.summary.marginVsBillUsd), tone: marginTone(report.summary.marginVsBillUsd), hint: 'Contracted MRR minus the actual monthly bill' },
       ]

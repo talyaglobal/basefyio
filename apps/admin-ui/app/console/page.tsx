@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { formatBytes, formatCount, formatDate, formatUsd, monthLabel, timeAgo } from '@/components/console/format';
 import { ErrorState, PageHeader, Panel, Spinner, StatCard, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
 import { DiskPanel } from '@/components/console/disk-panel';
+import { internalLine } from '@/lib/internal-teams';
 
 const CATEGORY_LABELS: Record<StorageCategory, string> = {
   project: 'Live and deactivated projects',
@@ -76,7 +77,7 @@ export default function ConsoleOverviewPage() {
           label="Contracted MRR"
           icon={DollarSign}
           value={formatUsd(money.mrrUsd)}
-          hint={`Plan list price, not collected · ${counts.payingTeams} paying of ${counts.teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)${counts.pastDueTeams ? ` · ${counts.pastDueTeams} past due${money.pastDueMrrUsd ? `, ${formatUsd(money.pastDueMrrUsd)} of it` : ''}` : ''} · the payment provider shows what was billed`}
+          hint={`Customer teams only · plan list price, not collected · ${counts.payingTeams} paying of ${counts.teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)${counts.pastDueTeams ? ` · ${counts.pastDueTeams} past due${money.pastDueMrrUsd ? `, ${formatUsd(money.pastDueMrrUsd)} of it` : ''}` : ''} · the payment provider shows what was billed`}
         />
         <StatCard
           label="Infrastructure bill"
@@ -119,6 +120,12 @@ export default function ConsoleOverviewPage() {
           hint={`All ${formatCount(storage.bucketCount)} buckets: ${formatBytes(storage.byCategory.project)} live and deactivated projects, ${formatBytes(storage.byCategory.deleted_project)} deleted projects, ${formatBytes(storage.byCategory.backups)} backups, ${formatBytes(storage.byCategory.platform)} platform, ${formatBytes(storage.byCategory.orphan)} no owner · ${formatBytes(footprint.bandwidthMonthBytes)} egress`}
         />
       </div>
+
+      {internalLine(data.internal) && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="overview-internal-line">
+          {internalLine(data.internal)}. Money, team, project, database and usage figures above cover customer organizations only.
+        </p>
+      )}
 
       <div className="mt-4">
         <DiskPanel initial={data.disk?.filesystems} />
