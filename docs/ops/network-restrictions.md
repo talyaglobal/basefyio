@@ -133,9 +133,12 @@ restricts who may try:
    after the time PostgreSQL took for the same step on recent valid sign-ins. Every SCRAM message a client sends is
    checked by the gate with one parser on both paths, so a malformed message gets the gate's own answer whether the
    pair is valid or not, and PostgreSQL only ever sees well-formed ones. `postgres`, `keycloak` and every other
-   platform role can never be signed in as from outside, and a client cannot tell valid user/database pairs from
-   invalid ones. What a client can learn is only what depends on the host: whether it is a project host, its
-   network rules and its caps. (On the pooled listener PgBouncer answers as it always has.)
+   platform role can never be signed in as from outside, and the answers to a sign-in do not tell valid
+   user/database pairs from invalid ones (but see the known limits below). The gate keeps its answer times close
+   to PostgreSQL's: it waits for the median time PostgreSQL took for the same step on its last 15 valid sign-ins
+   (±25%), timed to a fraction of a millisecond; measured on one host, a wrong password took 0.50 ms after the final
+   message for a real role and 0.53 ms for an unknown one. User names are not secret, so the gate does nothing more
+   elaborate. (On the pooled listener PgBouncer answers as it always has.)
 
 **Caps.** A session counts as *signing in* from its startup packet until PostgreSQL's first ReadyForQuery, and as
 *signed in* after it. Per gate process (one per API pod):
@@ -149,14 +152,17 @@ restricts who may try:
 | `PG_GATE_DIRECT_MAX_PENDING_PER_TEAM` | 4 | sessions signing in on all hosts of one team |
 | `PG_GATE_DIRECT_MAX_PENDING` | 12 | sessions signing in, all clients (each holds a PostgreSQL backend) |
 | `PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS` | 2 | sessions signing in from one client address, only when the address came from a trusted PROXY header |
-| `PG_GATE_DIRECT_MAX_MOCK` | 128 | sign-ins of pairs that are not the project's, answered by the gate (no backend) |
+| `PG_GATE_DIRECT_MAX_MOCK` | 1024 | sign-ins of pairs that are not the project's, answered by the gate (no backend; about 80 KB each) |
 | `PG_GATE_DIRECT_AUTH_TIMEOUT_MS` | 5000 | time to sign in (2000 to 15000); then the session is closed |
+| `PG_GATE_DIRECT_MAX_HANDSHAKES` | 256 | connections on the direct and peer ports that have not finished the TLS handshake and sent their startup packet; more are closed at once (the pooled listener has no such cap) |
+| `PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS` | 3000 | time from accepting a connection to its startup packet (1000 to 10000); then it is closed |
 
 The team comes from `gate-tls.json` (`teamId` per host, written by the API); a file from an older API has none, and
 each of its projects then counts as its own team. A session that is signing in never uses a project's signed-in
 slots, so silent connections cannot lock a project out. A pair that is not the project's is admitted exactly when a
 valid pair would be (the same checks, the same answer) and is then held in the mock pool, without a backend and
-without a sign-in slot. Only when the mock pool is full does such an attempt take the sign-in slot a valid one would
+without a sign-in slot. Measured with the defaults under `--max-old-space-size=160`: a full mock pool (1024) plus
+256 unfinished handshakes keep the gate process at 147 MB resident (15 MB of heap), inside a 256 Mi limit. Only when the mock pool is full does such an attempt take the sign-in slot a valid one would
 have taken. So filling the mock pool changes no answer (further invalid attempts only cost what valid ones cost),
 and a full host, team or total refuses valid and invalid pairs alike: no pool tells a client which pairs are valid.
 What filling the team's sign-in slots does reveal is which hosts share a team (only after the mock pool is full).
@@ -166,6 +172,16 @@ node's address, so no per-address cap applies then (it would refuse everyone tog
 300 ms round trip signs in through the gate in about 1.9 s, well inside the 5 s deadline. Set
 `DB_TLS_DIRECT_MAX_PER_PROJECT` on the API to the same value as `PG_GATE_DIRECT_MAX_PER_PROJECT`: the dashboard
 shows it as the project's limit.
+
+**Known limits until PROXY is on.** Without a trusted PROXY header the gate cannot tell clients apart, so the
+per-host sign-in cap (2) is shared by everyone:
+- anyone who knows a project's database user name can block new Direct sign-ins to that project with 2 connections
+  that start signing in with that name and then go silent (each is closed after `PG_GATE_DIRECT_AUTH_TIMEOUT_MS`,
+  and can be reopened). Sessions already signed in and the pooled listener are not affected;
+- the same 2 connections tell whether a user name exists on a host: with a real name the next sign-in on that host
+  gets `53300`, with an unknown name (held in the mock pool) it does not.
+Guessed names only fill the mock pool and block nobody. `PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS` ends both once
+PROXY gives the gate each client's address.
 
 **Clients that leave.** The caps count PostgreSQL backends, not sockets. When a signed-in client goes away (or a
 reload ends its session), the gate ends its side of the connection to PostgreSQL and, if the backend has not closed
@@ -181,8 +197,10 @@ none are left and never more than 3 exist.
 The arithmetic: PostgreSQL has `max_connections` 300, 3 of them reserved for superusers, so 297 for everyone else.
 Measured live (2026-12-17): 109, later 151 in use. Each signed-in slot and each sign-in slot stands for at most one
 PostgreSQL backend (mock sign-ins have none; a slot is kept until PostgreSQL has closed its backend), so one gate
-holds at most 12 + 12 = 24 backends. Only gates on PostgreSQL's node dial PostgreSQL (the others pass connections on
-and hold none), so normally 24 in all; even if all 4 API replicas (the HPA maximum) ran on PostgreSQL's node,
+process holds at most 12 + 12 = 24 backends. The count lives in that process: after a restart (a deploy, a crash)
+the new process starts at 0 and does not count backends a tenant left running (a statement that ignores cancels,
+with `client_connection_check_interval` set to 0), so for a while PostgreSQL can hold more than 24 for one gate. Only gates on PostgreSQL's node dial PostgreSQL (the others pass connections on
+and hold none), so normally 24 in all (plus such leftovers after a restart); even if all 4 API replicas (the HPA maximum) ran on PostgreSQL's node,
 4 × 24 = 96, and 151 + 96 = 247 leaves 50 free. One tenant can hold at most its project's 3 and its team's 6 of a
 gate's 12 signed-in slots, and 2 of its 12 sign-in slots per host (4 per team). The old
 defaults (5 and 40, nothing for signing in) allowed 4 × 40 = 160 signed-in sessions plus an unbounded number signing
@@ -210,7 +228,10 @@ never passes a connection on again (so there are no loops) and, off PostgreSQL's
 checks), closes the connection before TLS. Peers are found like the primary: the api pods (`PG_GATE_PEER_SELECTOR`,
 `app=api`) in the gate's own namespace that run on the primary's node, are Running and Ready and not terminating,
 never the gate's own pod (`PG_GATE_POD_NAME`); refreshed every 15 seconds and matched against the primary's node at
-each connection, tried in random order (2 s connect timeout each). With no peer the connection is closed with a FIN
+each connection, tried in random order (2 s connect timeout each). A connection is passed on only after the client
+has sent its first byte: until then it does not count as a tunnel and no peer is dialled; a client that sends nothing
+within `PG_GATE_DIRECT_TUNNEL_WAIT_MS` (2000) is closed, and at most `PG_GATE_DIRECT_MAX_TUNNEL_WAITING` (1024)
+connections may wait for their first byte (more are closed at once), so idle connections cannot use up the tunnels. With no peer the connection is closed with a FIN
 (the client sees "server closed the connection"), never refused, and logged at a limited rate. A gate keeps at most
 `PG_GATE_DIRECT_MAX_TUNNELS` (256) tunnels; more are closed the same way. A tunnel owns both sockets: a reset, a FIN
 or an error on either side closes both; a peer that sends nothing for 15 seconds is given up; TCP keepalive (30 s)
@@ -219,7 +240,7 @@ the session's gate when one api pod runs on PostgreSQL's node; with two there, a
 one and is then dropped, as on the pooled path. Sessions already open are never cut by the check. After a failover
 the check and the peer list follow within 30 seconds.
 
-The gate writes `gate-status.json` every 30 seconds (`peers`, `tunnels` included); the API raises
+The gate writes `gate-status.json` every 30 seconds (`peers`, `tunnels`, `tunnelsWaiting` and `handshakes` included); the API raises
 `db_direct_unavailable` from it when the check cannot answer (not configured, failing, stale), or when the pod is off
 PostgreSQL's node and knows no gate on that node to pass connections to; not when the pod is simply on another node.
 

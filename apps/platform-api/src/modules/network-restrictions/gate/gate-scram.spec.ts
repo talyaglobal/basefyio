@@ -67,13 +67,27 @@ describe('gate SCRAM pieces', () => {
     expect(negotiateProtocol({ user: 'u', '_pq_.x': '1' })).toEqual(frame('v', Buffer.from('\0\x03\0\0\0\0\0\x01_pq_.x\0', 'latin1')));
   });
 
-  it('timing follows what it observes, with a bounded spread', () => {
+  it('timing follows the median of recent sign-ins, with a bounded spread', () => {
     const t = new SignInTiming({ first: 5 }, () => 0.5);
-    for (let i = 0; i < 50; i++) t.observe('first', 20);
-    expect(Math.round(t.mean('first'))).toBe(20);
-    expect(t.delay('first')).toBeCloseTo(t.mean('first'));
+    expect(t.mean('first')).toBe(5);
+    t.observe('first', 40); // a cold first sign-in
+    for (let i = 0; i < 14; i++) t.observe('first', 1.5);
+    expect(t.mean('first')).toBe(1.5);
+    expect(t.delay('first')).toBeCloseTo(1.5);
     t.observe('first', 1e9);
-    expect(Math.round(t.mean('first'))).toBe(20);
+    expect(t.mean('first')).toBe(1.5);
+  });
+
+  it('preciseDelay waits below a millisecond when asked, and can be cancelled', async () => {
+    const { preciseDelay } = await import('./gate-scram');
+    const t0 = performance.now();
+    const took = await new Promise<number>((r) => preciseDelay(0.4, () => r(performance.now() - t0)));
+    expect(took).toBeGreaterThanOrEqual(0.4);
+    expect(took).toBeLessThan(5); // loose: parallel suites can stall the event loop
+    let ran = false;
+    preciseDelay(3, () => (ran = true))();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(ran).toBe(false);
   });
 
   it('the guard passes well-formed messages after the request and rejects a malformed one without passing it', async () => {

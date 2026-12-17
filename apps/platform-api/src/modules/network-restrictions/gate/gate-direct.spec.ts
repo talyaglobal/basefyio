@@ -70,6 +70,11 @@ describe('DirectLimits: sessions that have not signed in', () => {
     expect(perGate).toBe(24);
     expect(150 + 4 * perGate).toBeLessThanOrEqual(297 - 50);
     expect(DIRECT_DEFAULTS.authTimeoutMs).toBe(5_000);
+    // Filling the mock pool must cost far more than 128 connections, and fit a 256 Mi sidecar (measured ~80 KB each).
+    expect(DIRECT_DEFAULTS.mock).toBeGreaterThanOrEqual(1_000);
+    expect(DIRECT_DEFAULTS.mock * 80 * 1024).toBeLessThan(100 * 1024 * 1024);
+    expect(DIRECT_DEFAULTS.handshakes).toBeLessThanOrEqual(256);
+    expect(DIRECT_DEFAULTS.handshakeTimeoutMs).toBeLessThanOrEqual(5_000);
   });
 });
 

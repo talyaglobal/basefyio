@@ -404,7 +404,8 @@ d('direct listener against PostgreSQL 16', () => {
           const r = median(real.map((x) => x.messages[step].afterMs));
           const m = median(mock.map((x) => x.messages[step].afterMs));
           // Same order of magnitude; the network between a client and the gate is far noisier than this.
-          expect({ step, close: Math.abs(r - m) <= Math.max(3, r) }).toEqual({ step, close: true });
+          // Within half a millisecond, or a quarter of PostgreSQL's own time when that is longer (the fork).
+          expect({ step, r, m, close: Math.abs(r - m) <= Math.max(0.5, r / 4) }).toEqual({ step, r, m, close: true });
         }
       } finally {
         g.server.close();

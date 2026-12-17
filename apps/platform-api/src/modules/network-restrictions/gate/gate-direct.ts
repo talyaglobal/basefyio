@@ -22,10 +22,38 @@ export const DIRECT_DEFAULTS = {
   pendingPerTeam: 4,
   pending: 12,
   pendingPerAddress: 2,
-  mock: 128,
+  mock: 1024,
   authTimeoutMs: 5_000,
   connectionCheckMs: 5_000,
+  /** Connections on the direct and peer ports still before their startup packet (PROXY, SSLRequest, TLS). */
+  handshakes: 256,
+  handshakeTimeoutMs: 3_000,
 } as const;
+
+/**
+ * Concurrent unfinished handshakes (from accept to the startup packet) on the direct listeners of one process, with
+ * their deadline: each holds a TLS session's memory, so they are bounded before anything about them is known.
+ */
+export class HandshakeLimiter {
+  open = 0;
+
+  constructor(
+    readonly max: number = DIRECT_DEFAULTS.handshakes,
+    readonly timeoutMs: number = DIRECT_DEFAULTS.handshakeTimeoutMs,
+  ) {}
+
+  /** A place, or null when all are taken; the function given back frees it (once). */
+  enter(): (() => void) | null {
+    if (this.open >= this.max) return null;
+    this.open++;
+    let left = false;
+    return () => {
+      if (left) return;
+      left = true;
+      this.open--;
+    };
+  }
+}
 
 export interface DirectCaps {
   /** Signed-in sessions of one project. */

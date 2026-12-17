@@ -1,4 +1,5 @@
 import { createHmac, randomBytes } from 'crypto';
+import { performance } from 'perf_hooks';
 import { Transform, TransformCallback } from 'stream';
 
 /**
@@ -174,29 +175,57 @@ export class AuthFailureTemplate {
 export type TimingStep = 'first' | 'continue' | 'final';
 
 /**
- * How long PostgreSQL takes for each step of a sign-in, learned from the valid ones the gate relays (an average
- * that follows the server), so the mock exchange answers after a comparable time. A sample is up to ±25 % of it.
+ * How long PostgreSQL takes for each step of a sign-in, learned from the valid ones the gate relays (the median of
+ * the last 15, so one slow or cold sign-in does not skew it), so the mock exchange answers after a comparable time.
+ * A sample is up to ±25 % of it.
  */
 export class SignInTiming {
-  private readonly avg: Record<TimingStep, number>;
+  private readonly guess: Record<TimingStep, number>;
+  private readonly recent: Record<TimingStep, number[]> = { first: [], continue: [], final: [] };
 
   constructor(initial: Partial<Record<TimingStep, number>> = {}, private readonly random: () => number = Math.random) {
-    // Measured against PostgreSQL 16 on one machine: a fork for the first answer, then about a millisecond.
-    this.avg = { first: initial.first ?? 5, continue: initial.continue ?? 1, final: initial.final ?? 1 };
+    // Measured against PostgreSQL 16 on one machine: a fork for the first answer, then under a millisecond.
+    this.guess = { first: initial.first ?? 2, continue: initial.continue ?? 0.7, final: initial.final ?? 0.7 };
   }
 
   observe(step: TimingStep, ms: number): void {
     if (!Number.isFinite(ms) || ms < 0 || ms > 2_000) return;
-    this.avg[step] = this.avg[step] * 0.8 + ms * 0.2;
+    const r = this.recent[step];
+    r.push(ms);
+    if (r.length > 15) r.shift();
   }
 
   mean(step: TimingStep): number {
-    return this.avg[step];
+    const r = this.recent[step];
+    if (!r.length) return this.guess[step];
+    const sorted = [...r].sort((x, y) => x - y);
+    return sorted[sorted.length >> 1];
   }
 
   delay(step: TimingStep): number {
-    return Math.max(0, this.avg[step] * (0.75 + 0.5 * this.random()));
+    return Math.max(0, this.mean(step) * (0.75 + 0.5 * this.random()));
   }
+}
+
+/**
+ * Runs `fn` after `ms` milliseconds with sub-millisecond precision (timers alone wait at least 1 ms): a timer for
+ * most of the wait, then a few event-loop turns. Returns a function that cancels it.
+ */
+export function preciseDelay(ms: number, fn: () => void): () => void {
+  const until = performance.now() + ms;
+  let cancelled = false;
+  let timer: NodeJS.Timeout | null = null;
+  const spin = () => {
+    if (cancelled) return;
+    if (performance.now() >= until) fn();
+    else setImmediate(spin);
+  };
+  if (ms > 2) timer = setTimeout(spin, ms - 1.5);
+  else setImmediate(spin);
+  return () => {
+    cancelled = true;
+    if (timer) clearTimeout(timer);
+  };
 }
 
 /** The mock salt and server nonce. The salt is an HMAC of host and user under a secret every replica shares. */

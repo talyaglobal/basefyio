@@ -2,6 +2,7 @@ import { createServer, connect as netConnect, Server, Socket } from 'net';
 import { connect as tlsConnect, createSecureContext, SecureContext, TLSSocket } from 'tls';
 import { Duplex } from 'stream';
 import { randomBytes } from 'crypto';
+import { performance } from 'perf_hooks';
 import { ipInAny } from '../cidr';
 import { decide, GateRulesFile } from './gate-rules';
 import {
@@ -12,6 +13,7 @@ import {
   DirectLimits,
   DirectSessionInfo,
   DirectSessions,
+  HandshakeLimiter,
   logName,
 } from './gate-direct';
 import {
@@ -24,6 +26,7 @@ import {
   parseSaslFinal,
   parseSaslInitial,
   ScramGuard,
+  preciseDelay,
   ScramMock,
   SignInTiming,
   TimingStep,
@@ -119,8 +122,12 @@ export interface TunnelOptions {
   connectTimeoutMs?: number;
   /** A peer that has sent nothing this long after the tunnel opened is taken as stuck (clients always speak first). */
   firstByteMs?: number;
-  /** Updated with the number of open tunnels (for gate-status.json and the specs). */
-  stats?: { tunnels: number };
+  /** How long a new connection may stay silent before its first byte; until then it is no tunnel. Default 2000. */
+  clientFirstByteMs?: number;
+  /** Connections still waiting for their first byte, at most; more are closed at once. Default 1024. */
+  maxWaiting?: number;
+  /** Updated with the number of open tunnels and of connections waiting for a first byte. */
+  stats?: { tunnels: number; waiting?: number };
 }
 
 export interface DirectOptions {
@@ -136,6 +143,8 @@ export interface DirectOptions {
   authTimeoutMs?: number;
   /** client_connection_check_interval set at sign-in, in ms (0: not set). */
   connectionCheckMs?: number;
+  /** Caps unfinished handshakes on this listener (share one between the direct and the peer port). Unset: none. */
+  handshakes?: HandshakeLimiter;
   /**
    * While `allowNew()` says no and there is no `tunnel`: `refuse` answers 57P03 after TLS (the default), `close`
    * closes the connection before reading anything (the peer port, which must neither forward nor end TLS off
@@ -346,6 +355,7 @@ export function startGate(opts: GateOptions): Server {
   if (mode === 'direct' && !opts.direct) throw new Error('the direct listener needs its limits, cancel keys and node check');
   const limited = rateLimitedLog(log);
   let tunnels = 0;
+  let waiting = 0;
   const learned = opts.direct?.learned ?? { timing: new SignInTiming(), authFailure: new AuthFailureTemplate() };
   const signInTiming = learned.timing;
   const authFailure = learned.authFailure;
@@ -354,6 +364,8 @@ export function startGate(opts: GateOptions): Server {
   const server = createServer({ pauseOnConnect: true }, (raw: Socket) => {
     // Never an unhandled error, whatever happens to the socket later.
     raw.on('error', () => undefined);
+    let leave: (() => void) | null = null;
+    let handshakeMs = opts.handshakeTimeoutMs ?? 10_000;
     if (mode === 'direct') {
       const here = opts.direct!.allowNew();
       if (!here.ok && opts.tunnel) return tunnel(raw);
@@ -361,15 +373,30 @@ export function startGate(opts: GateOptions): Server {
         limited('not-local', `gate: direct connection closed: not on PostgreSQL's node (${here.reason})`);
         return closeCleanly(raw);
       }
+      // Direct and peer ports only: unfinished handshakes are capped and get a short deadline.
+      const hs = opts.direct!.handshakes;
+      if (hs) {
+        leave = hs.enter();
+        if (!leave) {
+          limited('handshake-cap', `gate: direct connection closed: ${hs.max} handshakes are unfinished`);
+          return closeCleanly(raw);
+        }
+        raw.once('close', leave);
+        handshakeMs = hs.timeoutMs;
+      }
     }
-    const timer = setTimeout(() => raw.destroy(), opts.handshakeTimeoutMs ?? 10_000);
+    const timer = setTimeout(() => raw.destroy(), handshakeMs);
     handle(raw)
       .catch((err) => {
         // The balancer's TCP health check connects and closes without a byte: not worth a log line.
         if (raw.bytesRead > 0) limited('handshake', `gate: closed ${raw.remoteAddress}: ${logName(err?.message ?? err)}`);
         raw.destroy();
       })
-      .finally(() => clearTimeout(timer));
+      .finally(() => {
+        clearTimeout(timer);
+        // The startup packet is in (or the connection is gone): the handshake is over.
+        leave?.();
+      });
   });
 
   async function handle(raw: Socket): Promise<void> {
@@ -564,7 +591,7 @@ export function startGate(opts: GateOptions): Server {
       for (const r of held.splice(0)) r();
     };
     const target = { host: opts.upstreamHost, port: opts.upstreamPort };
-    const connectStart = Date.now();
+    const connectStart = performance.now();
     const up = netConnect(target);
     up.on('error', () => undefined);
     up.setNoDelay(true);
@@ -659,7 +686,7 @@ export function startGate(opts: GateOptions): Server {
           if (error) endWith(stream, raw, error);
           else session.end();
         },
-        () => (forwardedAt = Date.now()),
+        () => (forwardedAt = performance.now()),
       );
       const user = clipName(packet.user);
       const sc = new BackendKeyScanner({
@@ -671,19 +698,19 @@ export function startGate(opts: GateOptions): Server {
         onAuth: (code, rest) => {
           if (!firstSeen) {
             firstSeen = true;
-            signInTiming.observe('first', Date.now() - connectStart);
+            signInTiming.observe('first', performance.now() - connectStart);
           }
           if (code === 10) g.serverSaid({ kind: 'sasl' });
           else if (code === 11) {
-            signInTiming.observe('continue', Date.now() - forwardedAt);
+            signInTiming.observe('continue', performance.now() - forwardedAt);
             g.serverSaid({ kind: 'continue', text: rest.toString('utf8') });
           } else {
-            if (code === 12) signInTiming.observe('final', Date.now() - forwardedAt);
+            if (code === 12) signInTiming.observe('final', performance.now() - forwardedAt);
             g.serverSaid({ kind: 'done' });
           }
         },
         onError: (body) => {
-          if (authFailure.learn(body, user)) signInTiming.observe('final', Date.now() - forwardedAt);
+          if (authFailure.learn(body, user)) signInTiming.observe('final', performance.now() - forwardedAt);
           g.serverSaid({ kind: 'done' });
         },
         onReady: () => {
@@ -723,14 +750,14 @@ export function startGate(opts: GateOptions): Server {
     let state: 'wait' | 'initial' | 'final' | 'done' = 'wait';
     let gs2 = '';
     let nonce = '';
-    let timer: NodeJS.Timeout | null = null;
+    let timer: (() => void) | null = null;
     const held: Array<{ type: number; body: Buffer }> = [];
-    session.finally(() => timer && clearTimeout(timer));
+    session.finally(() => timer?.());
     const later = (step: TimingStep, fn: () => void) => {
-      timer = setTimeout(() => {
+      timer = preciseDelay(signInTiming.delay(step), () => {
         timer = null;
         if (!session.ended) fn();
-      }, signInTiming.delay(step));
+      });
     };
     const finish = (bytes: Buffer) => {
       state = 'done';
@@ -826,6 +853,38 @@ export function startGate(opts: GateOptions): Server {
    */
   function tunnel(raw: Socket): void {
     const t = opts.tunnel!;
+    // A connection becomes a tunnel only with its first byte (clients always speak first), so idle connections
+    // cannot fill the tunnel cap; the ones waiting are bounded in number and time.
+    if (waiting >= (t.maxWaiting ?? 1024)) {
+      limited('tunnel-waiting', `gate: direct connection closed: ${t.maxWaiting ?? 1024} connections wait for a first byte`);
+      return closeCleanly(raw);
+    }
+    waiting++;
+    if (t.stats) t.stats.waiting = waiting;
+    let waited = false;
+    const stopWaiting = () => {
+      if (waited) return;
+      waited = true;
+      waiting--;
+      if (t.stats) t.stats.waiting = waiting;
+      clearTimeout(silent);
+      raw.off('close', stopWaiting);
+    };
+    const silent = setTimeout(() => {
+      stopWaiting();
+      raw.destroy();
+    }, t.clientFirstByteMs ?? 2_000);
+    raw.once('close', stopWaiting);
+    raw.once('data', (first: Buffer) => {
+      raw.pause();
+      stopWaiting();
+      openTunnel(raw, first);
+    });
+    raw.resume();
+  }
+
+  function openTunnel(raw: Socket, first: Buffer): void {
+    const t = opts.tunnel!;
     const count = (n: number) => {
       tunnels += n;
       if (t.stats) t.stats.tunnels = tunnels;
@@ -874,6 +933,7 @@ export function startGate(opts: GateOptions): Server {
         }, t.firstByteMs ?? (opts.handshakeTimeoutMs ?? 10_000) + 5_000);
         session.finally(() => clearTimeout(silent));
         up.once('data', () => clearTimeout(silent));
+        up.write(first);
         raw.pipe(up);
         up.pipe(raw);
         raw.resume();

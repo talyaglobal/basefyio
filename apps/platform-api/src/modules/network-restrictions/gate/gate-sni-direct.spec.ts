@@ -5,7 +5,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { connect as tlsConnect, createSecureContext, TLSSocket } from 'tls';
 import { generateProjectCa, issueServerCertificate } from '../../db-certificates/db-cert-openssl';
-import { CancelKeyRegistry, DirectLimits, DirectSessions } from './gate-direct';
+import { CancelKeyRegistry, DirectLimits, DirectSessions, HandshakeLimiter } from './gate-direct';
 import { errorFields, scramExchange, serverFirst } from '../../../../test/gate-scram-client';
 import { DIRECT_MESSAGES, directSessionRefusal, rebuildStartup, startGate } from './gate-server';
 import { parseStartupPacket } from './pg-startup';
@@ -780,8 +780,11 @@ const msg = (type: string, body: Buffer) => {
   });
 
   /** A gate on another node: it never answers itself, only passes connections on to `peers`. */
-  async function remoteGate(peers: () => Array<{ host: string; port: number }>, over: { max?: number; firstByteMs?: number; log?: (l: string) => void } = {}) {
-    const stats = { tunnels: 0 };
+  async function remoteGate(
+    peers: () => Array<{ host: string; port: number }>,
+    over: { max?: number; firstByteMs?: number; clientFirstByteMs?: number; maxWaiting?: number; log?: (l: string) => void } = {},
+  ) {
+    const stats = { tunnels: 0, waiting: 0 };
     const server = startGate({
       mode: 'direct',
       listenPort: 0,
@@ -794,7 +797,7 @@ const msg = (type: string, body: Buffer) => {
       tls: () => null, // it holds no project certificate: TLS cannot end here
       requireProxyHeader: false,
       direct: { limits: new DirectLimits({}), cancelKeys: new CancelKeyRegistry(), allowNew: () => ({ ok: false, reason: 'other node' }) },
-      tunnel: { peers, max: over.max ?? 64, firstByteMs: over.firstByteMs, stats },
+      tunnel: { peers, max: over.max ?? 64, firstByteMs: over.firstByteMs, clientFirstByteMs: over.clientFirstByteMs, maxWaiting: over.maxWaiting, stats },
       log: over.log,
     });
     await new Promise<void>((r) => server.on('listening', () => r()));
@@ -891,6 +894,95 @@ const msg = (type: string, body: Buffer) => {
     } finally {
       remote.server.close();
       peerPort.close();
+    }
+  });
+
+  it('direct (hardening 1): an idle connection is no tunnel; it waits at most clientFirstByteMs, and waiting ones are capped', async () => {
+    const local = await gate({ mode: 'direct' });
+    const remote = await remoteGate(() => [{ host: '127.0.0.1', port: local.port }], { max: 2, clientFirstByteMs: 500, maxWaiting: 21 });
+    const idle: Socket[] = [];
+    const closedAt: number[] = [];
+    const t0 = Date.now();
+    const openIdle = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        const s = netConnect({ host: '127.0.0.1', port: remote.port });
+        s.on('error', () => undefined);
+        s.on('close', () => closedAt.push(Date.now() - t0));
+        idle.push(s);
+      }
+    };
+    try {
+      openIdle(20);
+      await waitFor(() => remote.stats.waiting === 20);
+      // Twenty idle connections wait for their first byte without being tunnels (the tunnel cap is 2).
+      expect([remote.stats.waiting, remote.stats.tunnels, closedAt.length]).toEqual([20, 0, 0]);
+      const c = await tlsClient(remote.port, { servername: H1, ca: ca1 });
+      c.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(c.t))[0]).toBe(0x52);
+      expect(remote.stats.tunnels).toBe(1);
+      c.t.destroy();
+      // The waiting ones are capped too: of two more, one waits and one is closed at once.
+      openIdle(2);
+      await waitFor(() => closedAt.length === 1);
+      expect([remote.stats.waiting, closedAt.length]).toEqual([21, 1]);
+      expect(closedAt[0]).toBeLessThan(400);
+      await waitFor(() => closedAt.length === 22, 2_000);
+      expect(closedAt.length).toBe(22);
+      expect(Math.max(...closedAt)).toBeLessThan(1_500);
+      expect(remote.stats.waiting).toBe(0);
+      await waitFor(() => remote.stats.tunnels === 0);
+      expect(remote.stats.tunnels).toBe(0);
+    } finally {
+      for (const s of idle) s.destroy();
+      remote.server.close();
+      local.server.close();
+    }
+  });
+
+  it('direct (hardening 3): unfinished handshakes are capped and closed at a short deadline; the pooled listener is not', async () => {
+    const handshakes = new HandshakeLimiter(3, 400);
+    const server = startGate({
+      mode: 'direct',
+      listenPort: 0,
+      listenHost: '127.0.0.1',
+      upstreamHost: '127.0.0.1',
+      upstreamPort: fakePgPort,
+      cert: shared.cert,
+      key: shared.key,
+      rules: () => OPEN_RULES,
+      tls: () => tlsState,
+      requireProxyHeader: false,
+      direct: { limits: new DirectLimits({}), cancelKeys: new CancelKeyRegistry(), allowNew: () => ({ ok: true }), handshakes },
+    });
+    await new Promise<void>((r) => server.on('listening', () => r()));
+    const port = (server.address() as any).port;
+    const pooled = await gate({});
+    try {
+      // Three clients finish TLS and never send a startup packet.
+      const held = [await tlsClient(port, { servername: H1, ca: ca1 }), await tlsClient(port, { servername: H1, ca: ca1 }), await tlsClient(port, { servername: H1, ca: ca1 })];
+      expect(handshakes.open).toBe(3);
+      const t0 = Date.now();
+      const over = await probe(port, Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]));
+      expect(over).toMatchObject({ accepted: true, data: Buffer.alloc(0) });
+      expect(over.closedAfterMs).toBeLessThan(300);
+      for (const h of held) h.t.resume();
+      await Promise.all(held.map((h) => new Promise((r) => (h.raw.destroyed ? r(null) : h.raw.once('close', r)))));
+      expect(Date.now() - t0).toBeLessThan(800);
+      await waitFor(() => handshakes.open === 0);
+      expect(handshakes.open).toBe(0);
+      const ok = await tlsClient(port, { servername: H1, ca: ca1 });
+      ok.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(ok.t))[0]).toBe(0x52);
+      expect(handshakes.open).toBe(0);
+      ok.t.destroy();
+      // The pooled listener keeps its own 10 s and no cap: five idle TLS clients all get in.
+      const idle = [];
+      for (let i = 0; i < 5; i++) idle.push(await tlsClient(pooled.port, { servername: H1, ca: ca1 }));
+      expect(idle.every((x) => !x.raw.destroyed)).toBe(true);
+      for (const x of idle) x.raw.destroy();
+    } finally {
+      server.close();
+      pooled.server.close();
     }
   });
 

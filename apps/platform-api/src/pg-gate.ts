@@ -25,7 +25,9 @@
  *   PG_GATE_DIRECT_MAX_PENDING_PER_TEAM  4  sessions signing in on one team's hosts, per pod
  *   PG_GATE_DIRECT_MAX_PENDING       12  sessions signing in, per pod (each holds a PostgreSQL backend)
  *   PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS  2  per client address, only when it came from a trusted PROXY header
- *   PG_GATE_DIRECT_MAX_MOCK          128 sign-ins of pairs that are not the project's, answered by the gate itself
+ *   PG_GATE_DIRECT_MAX_MOCK          1024 sign-ins of pairs that are not the project's, answered by the gate itself
+ *   PG_GATE_DIRECT_MAX_HANDSHAKES    256  unfinished handshakes (before the startup packet), direct and peer port together
+ *   PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS  3000  their deadline (the pooled port keeps its 10 s and no cap)
  *   PG_GATE_DIRECT_AUTH_TIMEOUT_MS   5000  from the startup packet to the first ReadyForQuery (2000 to 15000)
  *   PG_GATE_MOCK_SECRET              the secret the mock sign-in's salts derive from; the same on every replica
  *                                    (from a Secret). Unset: derived from the shared server key (PG_GATE_KEY)
@@ -39,7 +41,9 @@
  *   PG_GATE_POD_NAME                 this pod's name (Downward API metadata.name), so it never picks itself
  *   PG_GATE_POD_NAMESPACE            the namespace of the api pods (default: the service account's namespace)
  *   PG_GATE_PEER_SELECTOR            app=api   label selector of the api pods that run a gate
- *   PG_GATE_DIRECT_MAX_TUNNELS       256  connections this gate passes on at once
+ *   PG_GATE_DIRECT_MAX_TUNNELS       256  connections this gate passes on at once (counted from the client's first byte)
+ *   PG_GATE_DIRECT_TUNNEL_WAIT_MS    2000 how long a new connection may stay silent before it is closed
+ *   PG_GATE_DIRECT_MAX_TUNNEL_WAITING  1024  connections waiting for their first byte
  * The direct port is always open. Off PostgreSQL's node a gate passes each new connection on, unread and still
  * encrypted, to the peer port of a gate on that node, so TLS ends only there; with no such gate it closes the
  * connection. The pooled port is not affected.
@@ -54,6 +58,7 @@ import {
   DIRECT_DEFAULTS,
   DirectLimits,
   DirectSessions,
+  HandshakeLimiter,
 } from './modules/network-restrictions/gate/gate-direct';
 import {
   inClusterPodFetcher,
@@ -186,7 +191,8 @@ const directPort = parseInt(env.PG_GATE_DIRECT_LISTEN_PORT || '', 10);
 let locality: LocalityCheck | null = null;
 let limits: DirectLimits | null = null;
 let peerFinder: { current(): string[]; stop(): void } | null = null;
-const tunnelStats = { tunnels: 0 };
+const tunnelStats = { tunnels: 0, waiting: 0 };
+let handshakes: HandshakeLimiter | null = null;
 let peerPort = 0;
 if (Number.isFinite(directPort) && directPort > 0) {
   const [dHost, dPort] = (env.PG_GATE_DIRECT_UPSTREAM || '').split(':');
@@ -247,12 +253,30 @@ if (Number.isFinite(directPort) && directPort > 0) {
     tunnel = {
       peers: () => (peerFinder?.current() ?? []).map((host) => ({ host, port: peerPort })),
       max: intEnv('PG_GATE_DIRECT_MAX_TUNNELS', 256),
+      clientFirstByteMs: intEnv('PG_GATE_DIRECT_TUNNEL_WAIT_MS', 2_000, 500, 10_000),
+      maxWaiting: intEnv('PG_GATE_DIRECT_MAX_TUNNEL_WAITING', 1_024),
       stats: tunnelStats,
     };
   }
   const learned = { timing: new SignInTiming(), authFailure: new AuthFailureTemplate() };
   const cancelKeys = new CancelKeyRegistry();
-  const directOptions = { limits, cancelKeys, sessions, allowNew: () => locality!.current(), authTimeoutMs, mockSecret, scramIterations, connectionCheckMs, learned };
+  // One limiter for the direct and the peer port together.
+  handshakes = new HandshakeLimiter(
+    intEnv('PG_GATE_DIRECT_MAX_HANDSHAKES', DIRECT_DEFAULTS.handshakes),
+    intEnv('PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS', DIRECT_DEFAULTS.handshakeTimeoutMs, 1_000, 10_000),
+  );
+  const directOptions = {
+    limits,
+    cancelKeys,
+    sessions,
+    allowNew: () => locality!.current(),
+    authTimeoutMs,
+    mockSecret,
+    scramIterations,
+    connectionCheckMs,
+    learned,
+    handshakes,
+  };
   const direct = startGate({
     mode: 'direct',
     listen: false,
@@ -274,7 +298,7 @@ if (Number.isFinite(directPort) && directPort > 0) {
     `pg-gate: direct listener ${directPort} -> ${dHost}:${dPort} (signed in: ${limits.caps.perProject}/project, ` +
       `${limits.caps.perTeam}/team, ${limits.caps.total} total; signing in: ${limits.caps.pendingPerHost}/host, ` +
       `${limits.caps.pendingPerTeam}/team, ${limits.caps.pending} total, ${limits.caps.pendingPerAddress}/address, ` +
-      `${limits.caps.mock} mock; sign-in ${authTimeoutMs} ms)`,
+      `${limits.caps.mock} mock; sign-in ${authTimeoutMs} ms; ${handshakes.max} handshakes, ${handshakes.timeoutMs} ms)`,
   );
   direct.on('listening', () => {
     log(`gate: listening on ${directPort}`);
@@ -322,6 +346,8 @@ function writeStatus() {
           peerPort: peerPort || null,
           peers: peerFinder ? peerFinder.current().length : null,
           tunnels: tunnelStats.tunnels,
+          tunnelsWaiting: tunnelStats.waiting,
+          handshakes: handshakes?.open ?? 0,
           acceptingNew: current?.ok === true,
           reason: current && !current.ok ? current.reason : null,
           nodeCheck: l?.mode,
