@@ -13,7 +13,7 @@ export interface WireMessage {
   afterMs: number;
 }
 
-export type ScramVariant = 'ok' | 'badmech' | 'cb' | 'badnonce' | 'garbage1' | 'garbage2' | 'silent-after-first' | 'notp';
+export type ScramVariant = 'ok' | 'badmech' | 'cb' | 'badnonce' | 'garbage1' | 'garbage2' | 'silent-after-first' | 'notp' | 'terminate';
 
 export interface ScramRun {
   messages: WireMessage[];
@@ -98,6 +98,10 @@ export function scramExchange(
         if (type !== 'R') continue;
         const code = body.readUInt32BE(0);
         if (code === 10) {
+          if (variant === 'terminate') {
+            send(frame('X', Buffer.alloc(0)));
+            continue;
+          }
           if (variant === 'notp') {
             send(frame('Q', Buffer.from('select 1\0')));
             continue;

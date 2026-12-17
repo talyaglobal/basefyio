@@ -656,7 +656,8 @@ export function startGate(opts: GateOptions): Server {
           // Malformed: the gate answers exactly as the mock does, and PostgreSQL never sees the message.
           up.unpipe();
           sc.unpipe();
-          endWith(stream, raw, error);
+          if (error) endWith(stream, raw, error);
+          else session.end();
         },
         () => (forwardedAt = Date.now()),
       );

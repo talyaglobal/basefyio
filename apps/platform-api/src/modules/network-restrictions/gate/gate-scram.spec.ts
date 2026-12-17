@@ -64,7 +64,7 @@ describe('gate SCRAM pieces', () => {
     expect(clipName('a'.repeat(70))).toBe('a'.repeat(63));
     expect(Buffer.byteLength(clipName('ü'.repeat(40)))).toBe(62);
     expect(negotiateProtocol({ user: 'u' })).toBeNull();
-    expect(negotiateProtocol({ user: 'u', '_pq_.x': '1' })).toEqual(frame('v', Buffer.from('\0\0\0\0\0\0\0\x01_pq_.x\0', 'latin1')));
+    expect(negotiateProtocol({ user: 'u', '_pq_.x': '1' })).toEqual(frame('v', Buffer.from('\0\x03\0\0\0\0\0\x01_pq_.x\0', 'latin1')));
   });
 
   it('timing follows what it observes, with a bounded spread', () => {
@@ -77,7 +77,7 @@ describe('gate SCRAM pieces', () => {
   });
 
   it('the guard passes well-formed messages after the request and rejects a malformed one without passing it', async () => {
-    const rejected: Buffer[] = [];
+    const rejected: Array<Buffer | null> = [];
     const g = new ScramGuard((e) => rejected.push(e));
     const out: Buffer[] = [];
     g.pipe(new PassThrough()).on('data', (d) => out.push(d));
@@ -91,7 +91,7 @@ describe('gate SCRAM pieces', () => {
     g.serverSaid({ kind: 'continue', text: `r=abcXYZ,s=${Buffer.alloc(16).toString('base64')},i=4096` });
     g.write(frame('p', Buffer.from('c=biws,r=abcXY,p=' + Buffer.alloc(32).toString('base64'))));
     await new Promise((r) => setImmediate(r));
-    expect(fields(rejected[0])).toContain('DNonce does not match.');
+    expect(fields(rejected[0]!)).toContain('DNonce does not match.');
     expect(Buffer.concat(out)).toEqual(first);
   });
 });

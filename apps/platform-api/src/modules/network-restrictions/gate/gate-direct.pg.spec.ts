@@ -342,6 +342,12 @@ d('direct listener against PostgreSQL 16', () => {
           expect(shape(r, user)).toEqual(shape(wrong, U1));
           expect(r.closed).toBe(true);
         }
+        // Protocol options PostgreSQL does not know: NegotiateProtocolVersion first, on both paths alike.
+        const pq = { '_pq_.foo': '1', '_pq_.bar': '2' };
+        const withPq = async (user: string, password: string) => scramExchange((await tlsTo(g.port, H1, ca1)).t, { user, database: DB1, password, params: pq });
+        const realPq = await withPq(U1, 'wrong');
+        expect(realPq.messages[0].type).toBe('v');
+        expect(shape(await withPq('nobody', 'x'), 'nobody')).toEqual(shape(realPq, U1));
       } finally {
         g.server.close();
       }
@@ -350,11 +356,12 @@ d('direct listener against PostgreSQL 16', () => {
     it('malformed SCRAM messages get the same answer on a valid and an invalid pair', async () => {
       const g = await extraGate();
       try {
-        for (const variant of ['badmech', 'cb', 'badnonce', 'garbage1', 'garbage2', 'notp'] as ScramVariant[]) {
+        for (const variant of ['badmech', 'cb', 'badnonce', 'garbage1', 'garbage2', 'notp', 'terminate'] as ScramVariant[]) {
           const valid = await run(g.port, U1, DB1, PW, variant);
           const invalid = await run(g.port, 'nobody', DB1, PW, variant);
-          expect({ variant, shape: shape(invalid, 'nobody') }).toEqual({ variant, shape: shape(valid, U1) });
-          expect(valid.messages[valid.messages.length - 1].type).toBe('E');
+          expect({ variant, shape: shape(invalid, 'nobody'), closed: invalid.closed }).toEqual({ variant, shape: shape(valid, U1), closed: valid.closed });
+          expect(valid.messages[valid.messages.length - 1].type).toBe(variant === 'terminate' ? 'R' : 'E');
+          expect(valid.closed).toBe(true);
         }
         // The valid pair still signs in afterwards.
         const { t } = await tlsTo(g.port, H1, ca1);

@@ -54,7 +54,8 @@ export function authSaslContinue(text: string): Buffer {
 export function negotiateProtocol(params: Record<string, string>): Buffer | null {
   const names = Object.keys(params).filter((k) => k.startsWith('_pq_.'));
   if (!names.length) return null;
-  return frame('v', Buffer.concat([int32(0), int32(names.length), ...names.map((n) => Buffer.from(`${n}\0`, 'utf8'))]));
+  // The newest version it speaks as a whole protocol number (3.0), as PostgreSQL 16 sends it.
+  return frame('v', Buffer.concat([int32(196608), int32(names.length), ...names.map((n) => Buffer.from(`${n}\0`, 'utf8'))]));
 }
 
 /** A name cut to 63 bytes on a character boundary, as PostgreSQL cuts the startup user name. */
@@ -243,7 +244,8 @@ export class MessageReader {
 
 /**
  * Between the client and PostgreSQL on a valid pair, while it signs in: passes each SCRAM message on only when the
- * shared parser accepts it, and otherwise calls `onReject` with the gate's answer (exactly what the mock gives).
+ * shared parser accepts it, and otherwise calls `onReject` with the gate's answer (exactly what the mock gives), or
+ * with null when the client sent Terminate (the mock then just closes).
  * The server side tells it what PostgreSQL asked (`serverSaid`); once PostgreSQL has accepted, refused, or asked
  * for anything but SCRAM, every byte passes unread.
  */
@@ -258,7 +260,7 @@ export class ScramGuard extends Transform {
   private stopped = false;
 
   constructor(
-    private readonly onReject: (error: Buffer) => void,
+    private readonly onReject: (error: Buffer | null) => void,
     private readonly onForward: (step: TimingStep) => void = () => undefined,
   ) {
     super();
@@ -303,12 +305,9 @@ export class ScramGuard extends Transform {
   private drain(): void {
     while (!this.stopped && this.state !== 'pass' && this.held.length) {
       const m = this.held[0];
-      // A Terminate is passed on as it is: the client is leaving, on either path the connection just closes.
-      if (m.type === 0x58 /* X */) {
-        this.held.shift();
-        this.push(m.raw);
-        continue;
-      }
+      // A Terminate while signing in: the client is leaving. The mock just closes, so this path does too (null),
+      // instead of letting PostgreSQL answer it with a protocol error.
+      if (m.type === 0x58 /* X */) return this.reject(null);
       if (this.state === 'initial') {
         // The client answers only after the request; until then (or if it never comes) nothing is judged.
         if (!this.sawRequest) return;
@@ -336,7 +335,7 @@ export class ScramGuard extends Transform {
     }
   }
 
-  private reject(error: Buffer): void {
+  private reject(error: Buffer | null): void {
     if (this.stopped) return;
     this.stopped = true;
     this.held = [];
