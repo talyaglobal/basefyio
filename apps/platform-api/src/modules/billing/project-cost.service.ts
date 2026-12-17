@@ -144,6 +144,10 @@ export interface PlatformCostReport {
     /** Plan list price of every paying subscription on the platform (same figure as the console Overview). */
     planRevenueUsd: number;
     payingTeams: number;
+    /** Of the paying teams, how many are PAST_DUE: still counted in planRevenueUsd, but not necessarily collected. */
+    pastDueTeams: number;
+    /** List price of the PAST_DUE subscriptions (part of planRevenueUsd). */
+    pastDueRevenueUsd: number;
     marginVsAllocatedUsd: number;
     marginVsBillUsd: number;
     /** tierEstimate / actualBill — above 1 means every project costed at its full tier passes the bill. */
@@ -373,8 +377,10 @@ export class ProjectCostService {
     const tierEstimateRawUsd = sumProjectCosts(teamReports.flatMap((t) => t.projects)).projectedRawUsd;
     const paying = await this.prisma.subscription.findMany({
       where: { status: { in: [...PAYING_STATUSES] }, plan: { priceMonthly: { gt: 0 } } },
-      select: { plan: { select: { priceMonthly: true } } },
+      select: { status: true, plan: { select: { priceMonthly: true } } },
     });
+    const pastDue = paying.filter((p) => p.status === 'PAST_DUE');
+    const pastDueRevenueUsd = round2(pastDue.reduce((sum, p) => sum + p.plan.priceMonthly / 100, 0));
     const planRevenueUsd = round2(paying.reduce((sum, p) => sum + p.plan.priceMonthly / 100, 0));
     const actualMonthlyBillUsd = round2(actualMonthlyBill(cfg));
     // Every project is costed at its full tier, so the sum can pass the real bill: show shares of the bill.
@@ -403,6 +409,8 @@ export class ProjectCostService {
         allocatedPricedUsd: allocated.projectedPricedUsd,
         planRevenueUsd,
         payingTeams: paying.length,
+        pastDueTeams: pastDue.length,
+        pastDueRevenueUsd,
         marginVsAllocatedUsd: round2(planRevenueUsd - allocated.projectedRawUsd),
         marginVsBillUsd: round2(planRevenueUsd - actualMonthlyBillUsd),
         recoveryRatio: actualMonthlyBillUsd > 0 ? round2(tierEstimateRawUsd / actualMonthlyBillUsd) : 0,

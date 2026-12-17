@@ -186,6 +186,7 @@ export class RootConsoleService {
     const planMix = new Map<string, ConsolePlanMix>();
     let payingTeams = 0;
     let pastDueTeams = 0;
+    let pastDueMrrUsd = 0;
     for (const s of subscriptions) {
       const price = s.plan.priceMonthly / 100;
       const entry = planMix.get(s.plan.name) ?? {
@@ -215,7 +216,10 @@ export class RootConsoleService {
       if (isPayingSubscription(s.status, s.plan.priceMonthly)) {
         entry.paying += 1;
         payingTeams += 1;
-        if (s.status === 'PAST_DUE') pastDueTeams += 1;
+        if (s.status === 'PAST_DUE') {
+          pastDueTeams += 1;
+          pastDueMrrUsd += price;
+        }
       }
       planMix.set(s.plan.name, entry);
     }
@@ -271,7 +275,10 @@ export class RootConsoleService {
         },
       },
       money: {
+        /** Contracted MRR: plan list price of every paying subscription (ACTIVE, TRIALING, PAST_DUE). Not what was collected. */
         mrrUsd: report.summary.planRevenueUsd,
+        /** The part of mrrUsd that sits on PAST_DUE subscriptions. */
+        pastDueMrrUsd: Math.round(pastDueMrrUsd * 100) / 100,
         actualMonthlyBillUsd: report.summary.actualMonthlyBillUsd,
         allocatedRawUsd: report.summary.allocatedRawUsd,
         allocatedPricedUsd: report.summary.allocatedPricedUsd,
