@@ -1163,6 +1163,12 @@ export interface ProjectAuthConfig {
   passkeyEnabled?: boolean;
 }
 
+/** A role's verify-full strings; null or absent while that path is not live. */
+export interface VerifiedRoleUris {
+  directUri?: string | null;
+  verifiedPoolerUri?: string | null;
+}
+
 export interface ConnectionStrings {
   uri: string;
   poolerUri: string;
@@ -1201,7 +1207,7 @@ export interface ConnectionStrings {
     verifiedPooler: { available: boolean; port: number | null };
   };
   /** SELECT-only companion role (<user>_readonly); null until the team creates it. */
-  readonly?: { user: string; password: string | null; uri: string; poolerUri: string } | null;
+  readonly?: ({ user: string; password: string | null; uri: string; poolerUri: string } & VerifiedRoleUris) | null;
   /** Extra named login roles created by the project owner. */
   extraRoles?: Array<{
     id: string;
@@ -1212,7 +1218,7 @@ export interface ConnectionStrings {
     uri: string;
     poolerUri: string;
     createdAt: string;
-  }>;
+  } & VerifiedRoleUris>;
   /** Pooler connection cap for this database and where it comes from. */
   pooler?: {
     effective: number | null;
@@ -1232,8 +1238,8 @@ export interface ConnectionSecrets {
   directUri?: string | null;
   verifiedPoolerUri?: string | null;
   serviceKeyRevealable: boolean;
-  readonly: { user: string; password: string | null; uri: string; poolerUri: string } | null;
-  extraRoles: Array<{ id: string; user: string; password: string | null; uri: string; poolerUri: string }>;
+  readonly: ({ user: string; password: string | null; uri: string; poolerUri: string } & VerifiedRoleUris) | null;
+  extraRoles: Array<{ id: string; user: string; password: string | null; uri: string; poolerUri: string } & VerifiedRoleUris>;
 }
 
 export interface StorageBucket {
@@ -2328,7 +2334,8 @@ export interface DatabaseTlsStatus {
   caDownloadUrl: string | null;
   /** The file name the connection strings name in `sslrootcert`. */
   rootCertFile: string;
-  direct: { available: boolean; port: number | null };
+  /** `maxConnections`: the gate's per-project cap on signed-in direct sessions, counted per API replica. */
+  direct: { available: boolean; port: number | null; maxConnections?: number | null };
   verifiedPooler: { available: boolean; port: number | null };
 }
 

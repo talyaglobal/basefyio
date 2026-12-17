@@ -6,7 +6,10 @@
  * - psql/libpq, psycopg, node-postgres and pgx verify the server with `sslmode=verify-full&sslrootcert=<file>`.
  * - postgres.js ignores `sslrootcert`: it needs `ssl: { ca }` with the file's content.
  * - Prisma does not verify the server with that URL: it takes `sslmode=require&sslcert=<file>&sslaccept=strict`.
- * - JDBC has not been tested.
+ * - JDBC (pgjdbc 42.7.15 on Java 21) verifies with `sslmode=verify-full&sslrootcert=<file>`; it rejects another
+ *   project's CA and a wrong host name, and accepts the CA's name constraint. `channelBinding=require` fails.
+ * - Prisma 5.22 reads a relative `sslcert` path relative to the folder of schema.prisma (`prisma migrate` and the
+ *   client at runtime alike), not the working directory.
  */
 
 export type DbTlsMode = 'direct' | 'pooler';
@@ -20,8 +23,6 @@ export interface DbTlsClient {
   code: string;
   /** One sentence on what this client needs that the others do not. */
   note?: string;
-  /** True while this client has not been run against basefyio. */
-  untested?: boolean;
 }
 
 interface Parts {
@@ -84,7 +85,7 @@ const sql = postgres(process.env.DATABASE_URL, {
       id: 'prisma',
       label: 'Prisma',
       language: 'prisma',
-      code: `# .env — keep ${rootCertFile} next to schema.prisma
+      code: `# .env — a relative sslcert path is read from the folder of schema.prisma
 ${pooled ? 'DATABASE_URL' : 'DIRECT_URL'}="${prismaUri(uri, rootCertFile)}"
 
 // prisma/schema.prisma
@@ -92,7 +93,7 @@ datasource db {
   provider  = "postgresql"
 ${pooled ? '  url       = env("DATABASE_URL")' : '  url       = env("DIRECT_URL")'}
 }`,
-      note: 'Prisma does not verify the server with sslmode=verify-full, so this form is different on purpose: sslmode=require with sslcert and sslaccept=strict makes it check the certificate against the CA.',
+      note: 'Prisma does not verify the server with sslmode=verify-full, so this form is different on purpose: sslmode=require with sslcert and sslaccept=strict makes it check the certificate against the CA. A relative sslcert path is read from the folder that holds schema.prisma, not from the working directory; in a deployed app use an absolute path.',
     },
     {
       id: 'psycopg',
@@ -126,8 +127,7 @@ Properties props = new Properties();
 props.setProperty("user", "${p?.user ?? 'USER'}");
 props.setProperty("password", System.getenv("DB_PASSWORD"));
 Connection conn = DriverManager.getConnection(url, props);`,
-      note: 'Do not add channel_binding=require; the default works and that setting does not.',
-      untested: true,
+      note: 'Do not set channelBinding=require (channel_binding=require in libpq); the default works and that setting does not. sslrootcert is read from the working directory unless you give a full path.',
     },
   ];
   return clients;

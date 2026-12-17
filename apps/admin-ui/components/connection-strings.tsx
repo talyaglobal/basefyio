@@ -384,16 +384,23 @@ function CodeExample({
   );
 }
 
-const DB_TLS_MODE_COPY: Record<DbTlsMode, { label: string; use: string }> = {
-  pooler: {
-    label: 'Pooler',
-    use: 'Use it for application traffic. Connections are pooled and run in transaction mode, so one session lasts one transaction.',
-  },
-  direct: {
+/** The words for each choice; `directLimit` is the API's per-project cap on direct sessions, when it gives one. */
+function dbTlsModeCopy(mode: DbTlsMode, directLimit: number | null | undefined): { label: string; use: string } {
+  if (mode === 'pooler') {
+    return {
+      label: 'Pooler',
+      use: 'Use it for application traffic. Connections are pooled and run in transaction mode, so one session lasts one transaction.',
+    };
+  }
+  // The cap is counted on each API replica and a platform-wide cap applies as well, so it is worded as a limit, not as a guarantee.
+  const limit = directLimit
+    ? `The limit is ${directLimit} concurrent sessions per project (counted on each API replica, and a platform-wide cap applies too); a connection over a limit is refused with error 53300. `
+    : 'Concurrent direct sessions are limited per project; a connection over the limit is refused with error 53300. ';
+  return {
     label: 'Direct',
-    use: 'An unpooled session straight to PostgreSQL, with a small cap on concurrent sessions per project. Use it for migrations, LISTEN/NOTIFY and advisory locks; keep application traffic on the pooler.',
-  },
-};
+    use: `An unpooled session straight to PostgreSQL. ${limit}Use it for migrations, LISTEN/NOTIFY and advisory locks; keep application traffic on the pooler.`,
+  };
+}
 
 /**
  * The verified (verify-full) strings on the project's own database host. Rendered only when the API says the
@@ -421,12 +428,13 @@ function VerifiedConnection({
   const masked = (mode === 'direct' ? conn.directUri : conn.verifiedPoolerUri) as string;
   const revealed = mode === 'direct' ? secrets?.directUri : secrets?.verifiedPoolerUri;
   const certFile = status.rootCertFile;
+  const modeCopy = dbTlsModeCopy(mode, status.direct.maxConnections);
   const clients = dbTlsClients({ uri: masked, mode, rootCertFile: certFile });
   const client = clients.find((c) => c.id === clientId) ?? clients[0];
 
   return (
-    <section className="space-y-3" data-testid="verified-connection" aria-labelledby="verified-connection-title">
-      <h2 id="verified-connection-title" className="flex items-center gap-2 text-lg font-semibold">
+    <section id="verified-connection" className="space-y-3 scroll-mt-4" data-testid="verified-connection" aria-labelledby="verified-connection-title">
+      <h2 id="verified-connection-title" tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold focus-visible:outline-none">
         <Shield className="h-5 w-5" aria-hidden="true" />
         Verified connection
       </h2>
@@ -457,7 +465,7 @@ function VerifiedConnection({
                     mode === m ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {DB_TLS_MODE_COPY[m].label}
+                  {dbTlsModeCopy(m, status.direct.maxConnections).label}
                 </span>
               </label>
             ))}
@@ -465,12 +473,12 @@ function VerifiedConnection({
         </fieldset>
       ) : null}
       <p className="text-sm text-muted-foreground" data-testid="verified-mode-use">
-        {options.length === 1 ? <strong className="font-medium text-foreground">{DB_TLS_MODE_COPY[mode].label}. </strong> : null}
-        {DB_TLS_MODE_COPY[mode].use}
+        {options.length === 1 ? <strong className="font-medium text-foreground">{modeCopy.label}. </strong> : null}
+        {modeCopy.use}
       </p>
 
       <SecretCopyBlock
-        label={`${DB_TLS_MODE_COPY[mode].label} URI (verify-full)`}
+        label={`${modeCopy.label} URI (verify-full)`}
         value={revealed}
         masked={maskUri(masked)}
         icon={Link2}
@@ -525,14 +533,52 @@ function VerifiedConnection({
           </Select>
           {client.note ? <p className="text-xs text-muted-foreground" data-testid="client-note">{client.note}</p> : null}
         </div>
-        {client.untested ? (
-          <p className="text-xs text-warning-text" data-testid="client-untested">
-            We have not tested this example against basefyio yet.
-          </p>
-        ) : null}
         <CodeExample label={client.label} language={client.language} code={client.code} />
       </div>
     </section>
+  );
+}
+
+/**
+ * A database role's verify-full strings (pooler and/or direct). Each one is rendered only when the API sent it;
+ * the secret comes from the same reveal as every other credential.
+ */
+function RoleVerifiedUris({
+  prefix,
+  uris,
+  revealed,
+  canReveal,
+  onReveal,
+}: {
+  prefix: string;
+  uris: { pooler?: string | null; direct?: string | null };
+  revealed: { pooler?: string | null; direct?: string | null } | undefined;
+  canReveal: boolean;
+  onReveal: (kind: 'pooler' | 'direct') => Promise<string | null>;
+}) {
+  return (
+    <>
+      {uris.pooler ? (
+        <SecretCopyBlock
+          label={`${prefix}Pooler URI (verify-full)`}
+          value={revealed?.pooler}
+          masked={maskUri(uris.pooler)}
+          icon={Link2}
+          canReveal={canReveal}
+          onReveal={() => onReveal('pooler')}
+        />
+      ) : null}
+      {uris.direct ? (
+        <SecretCopyBlock
+          label={`${prefix}Direct URI (verify-full)`}
+          value={revealed?.direct}
+          masked={maskUri(uris.direct)}
+          icon={Link2}
+          canReveal={canReveal}
+          onReveal={() => onReveal('direct')}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -583,6 +629,19 @@ export function ConnectionStringsView({
     api.databaseTls.get(projectId).then((s) => { if (live) setTlsStatus(s); }).catch(() => { if (live) setTlsStatus(null); });
     return () => { live = false; };
   }, [projectId, verifiedLive]);
+
+  // Verified strings and the CA download appear only while the API says they are available.
+  const verifiedShown = verifiedLive && !!tlsStatus?.available && !!tlsStatus.caDownloadUrl;
+  // The pointer on the Raw Editor tab opens the section: switch tab, then scroll to it and move focus there.
+  const [jumpToVerified, setJumpToVerified] = useState(0);
+  useEffect(() => {
+    if (!jumpToVerified || activeTab !== 'basefyio' || !verifiedShown) return;
+    const heading = document.getElementById('verified-connection-title');
+    if (!heading) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    heading.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    heading.focus({ preventScroll: true });
+  }, [jumpToVerified, activeTab, verifiedShown]);
 
   const canManageRoles = Boolean(conn?.canResetDbPassword);
   useEffect(() => {
@@ -665,8 +724,6 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       : null;
   const restBaseUrl = conn.publicBaseUrl;
   const canReveal = !!conn.canRevealSecrets;
-  // Verified strings and the CA download appear only while the API says they are available.
-  const verifiedShown = verifiedLive && !!tlsStatus?.available && !!tlsStatus.caDownloadUrl;
   const directShown = verifiedShown && !!conn.directUri;
 
   /**
@@ -934,6 +991,34 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
 
       {activeTab === 'raw' && (
         <section className="space-y-4 rounded-md border bg-card p-6">
+          {verifiedShown && (
+            <div
+              className="flex flex-col gap-3 rounded-md border border-info-border bg-info-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              data-testid="raw-verified-pointer"
+            >
+              <div className="flex min-w-0 gap-3">
+                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-info-text" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground">Verified connection strings are available</p>
+                  <p className="text-xs text-muted-foreground">
+                    Check that you are talking to this project&apos;s database with <code className="rounded bg-muted px-1 py-0.5">sslmode=verify-full</code>,
+                    using the project&apos;s CA certificate. Choose Direct or Pooler there.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0 border-info-border bg-background"
+                onClick={() => {
+                  setActiveTab('basefyio');
+                  setJumpToVerified((n) => n + 1);
+                }}
+              >
+                Open verified connection
+              </Button>
+            </div>
+          )}
           <div>
             <h2 className="text-lg font-semibold">Raw Editor</h2>
             <p className="text-sm text-muted-foreground">
@@ -950,12 +1035,6 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               ); when no separate public database port is configured, both URLs match. The project
               database role includes permission to create migration history schemas.
             </p>
-            {verifiedShown && (
-              <p className="text-sm text-muted-foreground mt-2" data-testid="raw-verified-pointer">
-                Connection strings that verify the server (<code className="rounded bg-muted px-1 py-0.5 text-xs">sslmode=verify-full</code>)
-                and the CA certificate are under basefyio Details.
-              </p>
-            )}
           </div>
           {isLocalPublicBase && (
             <div className="rounded-md border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text">
@@ -1260,6 +1339,18 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               canReveal={canReveal}
               onReveal={async () => (await ensureSecrets())?.readonly?.poolerUri ?? null}
             />
+            {verifiedShown && (
+              <RoleVerifiedUris
+                prefix="Read-only "
+                uris={{ pooler: conn.readonly.verifiedPoolerUri, direct: conn.readonly.directUri }}
+                revealed={secrets?.readonly ? { pooler: secrets.readonly.verifiedPoolerUri, direct: secrets.readonly.directUri } : undefined}
+                canReveal={canReveal}
+                onReveal={async (kind) => {
+                  const r = (await ensureSecrets())?.readonly;
+                  return (kind === 'direct' ? r?.directUri : r?.verifiedPoolerUri) ?? null;
+                }}
+              />
+            )}
             <div className="basefyio-grid-row-hover grid gap-3 sm:grid-cols-2">
               <CopyBlock label="Read-only User" value={conn.readonly.user} icon={Database} />
               <SecretCopyBlock
@@ -1367,6 +1458,21 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   (await ensureSecrets())?.extraRoles.find((r) => r.id === role.id)?.poolerUri ?? null
                 }
               />
+              {verifiedShown && (
+                <RoleVerifiedUris
+                  prefix=""
+                  uris={{ pooler: role.verifiedPoolerUri, direct: role.directUri }}
+                  revealed={(() => {
+                    const r = secrets?.extraRoles.find((x) => x.id === role.id);
+                    return r ? { pooler: r.verifiedPoolerUri, direct: r.directUri } : undefined;
+                  })()}
+                  canReveal={canReveal}
+                  onReveal={async (kind) => {
+                    const r = (await ensureSecrets())?.extraRoles.find((x) => x.id === role.id);
+                    return (kind === 'direct' ? r?.directUri : r?.verifiedPoolerUri) ?? null;
+                  }}
+                />
+              )}
               <div className="basefyio-grid-row-hover grid gap-3 sm:grid-cols-2">
                 <CopyBlock label="User" value={role.user} icon={Database} />
                 <SecretCopyBlock

@@ -24,10 +24,18 @@ describe('database TLS client examples', () => {
     expect(list.find((c) => c.id === 'psql')!.code).toContain('sslmode=verify-full&sslrootcert=basefyio-ca.crt');
   });
 
-  it('marks only JDBC as untested and never suggests channel_binding=require', () => {
+  it('never suggests channel binding and uses the form that was tested for JDBC', () => {
     const list = dbTlsClients({ uri: URI, mode: 'direct', rootCertFile: 'basefyio-ca.crt' });
-    expect(list.filter((c) => c.untested).map((c) => c.id)).toEqual(['jdbc']);
-    for (const c of list) expect(c.code).not.toMatch(/channel_binding=require/);
+    for (const c of list) expect(c.code).not.toMatch(/channel_?binding/i);
+    const jdbc = list.find((c) => c.id === 'jdbc')!;
+    expect(jdbc.code).toContain('jdbc:postgresql://p1.db.basefyio.com:5432/appdb');
+    expect(jdbc.code).toContain('?sslmode=verify-full&sslrootcert=basefyio-ca.crt');
+    expect('untested' in jdbc).toBe(false);
+  });
+
+  it('says where Prisma reads a relative sslcert from', () => {
+    const prisma = dbTlsClients({ uri: URI, mode: 'direct', rootCertFile: 'basefyio-ca.crt' }).find((c) => c.id === 'prisma')!;
+    expect(prisma.note).toContain('folder that holds schema.prisma');
   });
 
   it('never carries a credential', () => {
