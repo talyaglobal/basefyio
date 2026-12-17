@@ -5,8 +5,9 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { connect as tlsConnect, createSecureContext, TLSSocket } from 'tls';
 import { generateProjectCa, issueServerCertificate } from '../../db-certificates/db-cert-openssl';
-import { CancelKeyRegistry, DirectLimits } from './gate-direct';
-import { DIRECT_MESSAGES, rebuildStartup, startGate } from './gate-server';
+import { CancelKeyRegistry, DirectLimits, DirectSessions, mockRoleName } from './gate-direct';
+import { DIRECT_MESSAGES, directSessionRefusal, listenWhile, rebuildStartup, startGate } from './gate-server';
+import { parseStartupPacket } from './pg-startup';
 import { GateTlsState } from './gate-tls';
 
 /**
@@ -53,7 +54,13 @@ const msg = (type: string, body: Buffer) => {
   let fakePg: Server;
   let fakePgPort: number;
   const pgSeen: Array<{ kind: 'startup' | 'cancel'; bytes: Buffer }> = [];
+  /** Connections the stand-in PostgreSQL holds open (a leak shows up here). */
+  const pgOpen = new Set<Socket>();
   let nextPid = 1000;
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const waitFor = async (cond: () => boolean, ms = 2000) => {
+    for (let i = 0; i < ms / 10 && !cond(); i++) await sleep(10);
+  };
 
   beforeAll(async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gate-sni-'));
@@ -74,14 +81,26 @@ const msg = (type: string, body: Buffer) => {
     });
 
     // Stand-in PostgreSQL: plaintext; answers a startup with AuthenticationOk, BackendKeyData and ReadyForQuery,
-    // then echoes; records cancel requests.
+    // then echoes; records cancel requests. A role it does not know gets PostgreSQL's wrong-password answer.
+    // application_name `silent` never gets an answer; `slowready` gets it after 200 ms.
     fakePg = createTcpServer((sock) => {
-      sock.once('data', (b) => {
+      pgOpen.add(sock);
+      sock.on('close', () => pgOpen.delete(sock));
+      sock.on('error', () => undefined);
+      sock.once('data', async (b) => {
         if (b.readUInt32BE(4) === 80877102) {
           pgSeen.push({ kind: 'cancel', bytes: Buffer.from(b) });
           return sock.end();
         }
         pgSeen.push({ kind: 'startup', bytes: Buffer.from(b) });
+        const parsed = parseStartupPacket(b);
+        const params = parsed.ok && parsed.packet.kind === 'startup' ? parsed.packet.params : {};
+        if (!['kb_user_one', 'kb_user_one_readonly', 'kb_user_two'].includes(params.user)) {
+          return sock.end(msg('E', Buffer.from(`SFATAL\0VFATAL\0C28P01\0Mpassword authentication failed for user "${params.user}"\0\0`)));
+        }
+        if (params.application_name === 'silent') return;
+        if (params.application_name === 'slowready') await sleep(200);
+        if (sock.destroyed) return;
         const key = Buffer.alloc(8);
         key.writeUInt32BE(nextPid++, 0);
         key.writeUInt32BE(0xabcdef01, 4);
@@ -96,7 +115,17 @@ const msg = (type: string, body: Buffer) => {
 
   const OPEN_RULES = { version: 1 as const, generatedAt: '', tlsRequiredEverywhere: true, databases: {} as any };
 
-  function gate(opts: { mode?: 'pooled' | 'direct'; rules?: any; limits?: DirectLimits; allowNew?: () => any; requireProxy?: boolean; trusted?: string[]; cancelKeys?: CancelKeyRegistry }) {
+  function gate(opts: {
+    mode?: 'pooled' | 'direct';
+    rules?: any;
+    limits?: DirectLimits;
+    allowNew?: () => any;
+    requireProxy?: boolean;
+    trusted?: string[];
+    cancelKeys?: CancelKeyRegistry;
+    sessions?: DirectSessions;
+    authTimeoutMs?: number;
+  }) {
     const server = startGate({
       mode: opts.mode,
       listenPort: 0,
@@ -108,10 +137,16 @@ const msg = (type: string, body: Buffer) => {
       rules: () => (opts.rules === undefined ? OPEN_RULES : opts.rules),
       tls: () => tlsState,
       requireProxyHeader: opts.requireProxy ?? false,
-      proxyTrustedCidrs: opts.trusted,
+      proxyTrustedCidrs: opts.trusted ?? ['127.0.0.1/32'],
       direct:
         opts.mode === 'direct'
-          ? { limits: opts.limits ?? new DirectLimits(5, 40), cancelKeys: opts.cancelKeys ?? new CancelKeyRegistry(), allowNew: opts.allowNew ?? (() => ({ ok: true })) }
+          ? {
+              limits: opts.limits ?? new DirectLimits(5, 40),
+              cancelKeys: opts.cancelKeys ?? new CancelKeyRegistry(),
+              sessions: opts.sessions,
+              allowNew: opts.allowNew ?? (() => ({ ok: true })),
+              authTimeoutMs: opts.authTimeoutMs,
+            }
           : undefined,
     });
     return new Promise<{ server: Server; port: number }>((r) => server.on('listening', () => r({ server, port: (server.address() as any).port })));
@@ -201,10 +236,16 @@ const msg = (type: string, body: Buffer) => {
       noSni.t.write(startup('kb_user_one', 'kb_one'));
       expect(errorText(await firstBytes(noSni.t))).toContain(DIRECT_MESSAGES.unknownHost);
 
-      for (const [user, db] of [['kb_user_one', 'kb_two'], ['kb_user_two', 'kb_two'], ['postgres', 'postgres'], ['postgres', 'kb_one']]) {
+      // Not this project's pair, or a platform one: PostgreSQL itself refuses it under a role that does not exist,
+      // and the client reads exactly what a wrong password for that name gives.
+      for (const [user, db] of [['kb_user_one', 'kb_two'], ['kb_user_two', 'kb_two'], ['postgres', 'postgres'], ['postgres', 'kb_one'], ['streaming_replica', 'kb_one']]) {
+        pgSeen.length = 0;
         const c = await tlsClient(port, { servername: H1, ca: ca1 });
         c.t.write(startup(user, db));
-        expect(errorText(await firstBytes(c.t))).toContain(DIRECT_MESSAGES.mismatch);
+        const answer = await firstBytes(c.t);
+        expect(answer).toEqual(msg('E', Buffer.from(`SFATAL\0VFATAL\0C28P01\0Mpassword authentication failed for user "${user}"\0\0`)));
+        const sent = parseStartupPacket(pgSeen[0].bytes);
+        expect(sent).toMatchObject({ ok: true, packet: { user: mockRoleName(H1, user), database: 'kb_one' } });
       }
       const repl = await tlsClient(port, { servername: H1, ca: ca1 });
       repl.t.write(startup('kb_user_one', 'kb_one', { replication: 'database' }));
@@ -284,6 +325,193 @@ const msg = (type: string, body: Buffer) => {
       const again = await open(H1, ca1, 'kb_user_one', 'kb_one');
       expect(again.first[0]).toBe(0x52);
       again.c.t.destroy();
+    } finally {
+      server.close();
+    }
+  });
+
+  it('direct: a client reset before PostgreSQL is wired leaves nothing open (no leaked backend)', async () => {
+    const limits = new DirectLimits(5, 40);
+    const { server, port } = await gate({ mode: 'direct', limits });
+    try {
+      await waitFor(() => pgOpen.size === 0);
+      const before = pgOpen.size;
+      for (let i = 0; i < 40; i++) {
+        const c = await tlsClient(port, { servername: H1, ca: ca1 });
+        c.t.write(startup('kb_user_one', 'kb_one', { application_name: 'silent' }));
+        // Reset at once: the gate reads the startup and the reset together, as in the reviewer's rst.js.
+        c.raw.resetAndDestroy();
+      }
+      await sleep(300);
+      expect(pgOpen.size).toBe(before);
+      expect(limits.pending).toBe(0);
+      expect(limits.active).toBe(0);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('direct: a session that does not sign in is closed at the deadline and never takes a project slot', async () => {
+    const limits = new DirectLimits(1, 12, 6, 2);
+    const { server, port } = await gate({ mode: 'direct', limits, authTimeoutMs: 400 });
+    try {
+      const silent = await tlsClient(port, { servername: H1, ca: ca1 });
+      silent.t.write(startup('kb_user_one', 'kb_one', { application_name: 'silent' }));
+      const silentClosed = new Promise((r) => silent.raw.once('close', r));
+      await waitFor(() => limits.pending === 1);
+      expect(limits.activeFor(P1)).toBe(0);
+      // The project's one slot is still free for a client that signs in.
+      const ok = await tlsClient(port, { servername: H1, ca: ca1 });
+      ok.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(ok.t))[0]).toBe(0x52);
+      expect(limits.activeFor(P1)).toBe(1);
+      const t0 = Date.now();
+      await silentClosed;
+      expect(Date.now() - t0).toBeLessThan(1000);
+      await waitFor(() => limits.pending === 0);
+      expect(limits.pending).toBe(0);
+      ok.t.destroy();
+    } finally {
+      server.close();
+    }
+  });
+
+  it('direct: caps sessions that are signing in, in total and per trusted client address', async () => {
+    const limits = new DirectLimits(5, 12, 3, 2);
+    const { server, port } = await gate({ mode: 'direct', limits, authTimeoutMs: 2000 });
+    const silent = async (prefix?: Buffer) => {
+      const c = await tlsClient(port, { servername: H1, ca: ca1, prefix });
+      c.t.write(startup('kb_user_one', 'kb_one', { application_name: 'silent' }));
+      return c;
+    };
+    const held: any[] = [];
+    try {
+      held.push(await silent(proxyV2([203, 0, 113, 5])), await silent(proxyV2([203, 0, 113, 5])));
+      await waitFor(() => limits.pending === 2);
+      const third = await silent(proxyV2([203, 0, 113, 5]));
+      expect(errorText(await firstBytes(third.t))).toContain(DIRECT_MESSAGES.busy);
+      // Another address still gets in, then the total is reached.
+      held.push(await silent(proxyV2([198, 51, 100, 7])));
+      await waitFor(() => limits.pending === 3);
+      const over = await silent(proxyV2([192, 0, 2, 1]));
+      expect(errorText(await firstBytes(over.t))).toContain(DIRECT_MESSAGES.busy);
+    } finally {
+      for (const c of held) c.raw.destroy();
+      server.close();
+    }
+  });
+
+  it('direct: without a trusted address no per-address cap applies (clients share the node address)', async () => {
+    const limits = new DirectLimits(5, 12, 4, 1);
+    const { server, port } = await gate({ mode: 'direct', limits, authTimeoutMs: 2000 });
+    const held: any[] = [];
+    try {
+      for (let i = 0; i < 3; i++) {
+        const c = await tlsClient(port, { servername: H1, ca: ca1 });
+        c.t.write(startup('kb_user_one', 'kb_one', { application_name: 'silent' }));
+        held.push(c);
+      }
+      await waitFor(() => limits.pending === 3);
+      expect(limits.pending).toBe(3);
+    } finally {
+      for (const c of held) c.raw.destroy();
+      server.close();
+    }
+  });
+
+  it('direct: when two sessions sign in for the last slot, the second is refused at ReadyForQuery', async () => {
+    const limits = new DirectLimits(1, 12);
+    const { server, port } = await gate({ mode: 'direct', limits });
+    try {
+      const a = await tlsClient(port, { servername: H1, ca: ca1 });
+      const b = await tlsClient(port, { servername: H1, ca: ca1 });
+      a.t.write(startup('kb_user_one', 'kb_one', { application_name: 'slowready' }));
+      b.t.write(startup('kb_user_one', 'kb_one', { application_name: 'slowready' }));
+      const [fa, fb] = await Promise.all([firstBytes(a.t), firstBytes(b.t)]);
+      const texts = [fa, fb].map((x) => x.toString('utf8'));
+      expect(texts.filter((t) => t.includes('C53300')).length).toBe(1);
+      expect(limits.activeFor(P1)).toBe(1);
+      a.t.destroy();
+      b.t.destroy();
+      await waitFor(() => limits.active === 0 && limits.pending === 0);
+      expect(limits.active + limits.pending).toBe(0);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('direct: a reload ends sessions whose host is gone or whose address is no longer allowed', async () => {
+    const sessions = new DirectSessions();
+    const { server, port } = await gate({ mode: 'direct', sessions });
+    try {
+      const c = await tlsClient(port, { servername: H1, ca: ca1, prefix: proxyV2([198, 51, 100, 1]) });
+      c.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(c.t))[0]).toBe(0x52);
+      const closed = new Promise((r) => c.raw.once('close', r));
+      expect(sessions.size).toBe(1);
+      const open = { version: 1, generatedAt: '', tlsRequiredEverywhere: true, databases: {} } as any;
+      expect(sessions.revalidate((s) => directSessionRefusal(s, tlsState, open))).toBe(0);
+      const locked = { ...open, databases: { kb_one: { allowedCidrs: ['203.0.113.0/24'], tlsRequired: true } } };
+      expect(sessions.revalidate((s) => directSessionRefusal(s, tlsState, locked))).toBe(1);
+      await closed;
+      await waitFor(() => sessions.size === 0);
+      expect(sessions.size).toBe(0);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('listenWhile: stops accepting while the node check fails and listens again after', async () => {
+    let want = true;
+    const server = startGate({
+      mode: 'direct',
+      listen: false,
+      listenPort: 0,
+      upstreamHost: '127.0.0.1',
+      upstreamPort: fakePgPort,
+      cert: shared.cert,
+      key: shared.key,
+      rules: () => OPEN_RULES,
+      tls: () => tlsState,
+      requireProxyHeader: false,
+      direct: { limits: new DirectLimits(), cancelKeys: new CancelKeyRegistry(), allowNew: () => ({ ok: true }) },
+    });
+    const probe = await new Promise<number>((r) => {
+      const s = createTcpServer();
+      s.listen(0, '127.0.0.1', () => {
+        const p = (s.address() as any).port;
+        s.close(() => r(p));
+      });
+    });
+    const apply = listenWhile(server, probe, '127.0.0.1', () => want);
+    const canConnect = () =>
+      new Promise<boolean>((r) => {
+        const s = netConnect({ host: '127.0.0.1', port: probe }, () => {
+          s.destroy();
+          r(true);
+        });
+        s.on('error', () => r(false));
+      });
+    try {
+      apply();
+      await waitFor(() => server.listening);
+      expect(await canConnect()).toBe(true);
+      // An open session survives the port closing.
+      const c = await tlsClient(probe, { servername: H1, ca: ca1 });
+      c.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(c.t))[0]).toBe(0x52);
+      want = false;
+      apply();
+      expect(server.listening).toBe(false);
+      expect(await canConnect()).toBe(false);
+      c.t.write(Buffer.from('ping'));
+      await waitFor(() => false, 50);
+      expect(c.t.destroyed).toBe(false);
+      want = true;
+      apply();
+      await waitFor(() => server.listening);
+      expect(await canConnect()).toBe(true);
+      c.t.destroy();
     } finally {
       server.close();
     }

@@ -179,6 +179,9 @@ try {
   let upstream: Server;
   let upstreamPort: number;
   const seen: Buffer[] = [];
+  /** Sockets the stand-in pooler holds open, and a delay before it answers the SSLRequest. */
+  const upstreamOpen = new Set<any>();
+  let answerDelayMs = 0;
 
   beforeAll(async () => {
     const dir = mkdtempSync(join(tmpdir(), 'pg-gate-'));
@@ -188,10 +191,16 @@ try {
     const ctx = createSecureContext({ cert, key });
     // A stand-in pooler: answers S to SSLRequest, then records what arrives over TLS and answers "R".
     upstream = createTcpServer((sock) => {
-      sock.once('data', (b) => {
+      upstreamOpen.add(sock);
+      sock.on('close', () => upstreamOpen.delete(sock));
+      sock.on('error', () => undefined);
+      sock.once('data', async (b) => {
         if (b.length === 8 && b.readUInt32BE(4) === 80877103) {
+          if (answerDelayMs) await new Promise((r) => setTimeout(r, answerDelayMs));
+          if (sock.destroyed) return;
           sock.write('S');
           const t = new TLSSocket(sock, { isServer: true, secureContext: ctx });
+          t.on('error', () => undefined);
           t.on('data', (d) => {
             seen.push(d);
             t.write('R');
@@ -207,8 +216,9 @@ try {
   });
   afterAll(() => upstream.close());
 
-  function gate(rulesJson: any) {
+  function gate(rulesJson: any, proxyTrustedCidrs: string[] = ['127.0.0.1/32']) {
     const server = startGate({
+      proxyTrustedCidrs,
       listenPort: 0,
       listenHost: '127.0.0.1',
       upstreamHost: '127.0.0.1',
@@ -237,6 +247,7 @@ try {
         t.on('error', reject);
       });
       raw.on('error', reject);
+      raw.on('close', () => reject(new Error('closed by the gate')));
     });
   }
 
@@ -256,6 +267,44 @@ try {
     expect(r).toContain('error:');
     expect(r).toContain('198.51.100.1');
     server.close();
+  });
+
+  it('never believes a PROXY header when no trusted peers are configured', async () => {
+    const { server, port } = await gate(RULES, []);
+    await expect(client(port, [203, 0, 113, 5], 'locked')).rejects.toThrow();
+    server.close();
+  });
+
+  it('closes the pooler connection when the client resets before it is wired (no leak)', async () => {
+    const { server, port } = await gate(RULES);
+    answerDelayMs = 300;
+    try {
+      for (let i = 0; i < 5; i++) {
+        await new Promise<void>((resolve, reject) => {
+          const raw = netConnect({ host: '127.0.0.1', port }, () => {
+            raw.write(Buffer.concat([v2({ addr: [203, 0, 113, 5, 10, 0, 0, 1] }), Buffer.from([0, 0, 0, 8, 4, 210, 22, 47])]));
+          });
+          raw.on('error', () => undefined);
+          raw.once('data', () => {
+            const t = tlsConnect({ socket: raw, rejectUnauthorized: false }, () => {
+              t.write(startup({ user: 'u', database: 'locked' }));
+              // The startup is on its way; reset before the gate has the pooler connected.
+              setTimeout(() => {
+                raw.resetAndDestroy();
+                resolve();
+              }, 50);
+            });
+            t.on('error', () => undefined);
+          });
+          setTimeout(() => reject(new Error('no answer')), 2000);
+        });
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+      expect(upstreamOpen.size).toBe(0);
+    } finally {
+      answerDelayMs = 0;
+      server.close();
+    }
   });
 
   it('refuses everything while no rules are loaded', async () => {

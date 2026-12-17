@@ -14,12 +14,13 @@ import { execFile, execFileSync } from 'child_process';
 import { randomBytes } from 'crypto';
 import { mkdtempSync, writeFileSync } from 'fs';
 import { connect as netConnect, Server } from 'net';
+import { connect as tlsConnect } from 'tls';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Client, ClientConfig } from 'pg';
 import { generateProjectCa, issueServerCertificate } from '../../db-certificates/db-cert-openssl';
 import { CancelKeyRegistry, DirectLimits } from './gate-direct';
-import { DIRECT_MESSAGES, startGate } from './gate-server';
+import { DIRECT_MESSAGES, rebuildStartup, startGate } from './gate-server';
 import { GateTlsState } from './gate-tls';
 
 const url = process.env.PG_GATE_TEST_URL;
@@ -107,7 +108,7 @@ d('direct listener against PostgreSQL 16', () => {
       rules: () => ({ version: 1, generatedAt: '', tlsRequiredEverywhere: true, databases: {} }),
       tls: () => tls,
       requireProxyHeader: false,
-      direct: { limits, cancelKeys, allowNew: () => ({ ok: true }) },
+      direct: { limits, cancelKeys, allowNew: () => ({ ok: true }), authTimeoutMs: 1_500 },
     });
     await new Promise<void>((r) => gate.on('listening', () => r()));
     port = (gate.address() as any).port;
@@ -161,17 +162,58 @@ d('direct listener against PostgreSQL 16', () => {
       await expect(pgClient({ ca: ca2 }).connect()).rejects.toThrow(/certificate|self.signed|unable to verify/i);
       await expect(pgClient({ servername: 'other.db.example.test' }).connect()).rejects.toThrow(/certificate|altnames|self.signed|unable to verify/i);
       // The other project's own host with its own CA verifies, but this project's role and database are refused.
-      await expect(pgClient({ servername: H2, ca: ca2 }).connect()).rejects.toThrow(DIRECT_MESSAGES.mismatch);
+      await expect(pgClient({ servername: H2, ca: ca2 }).connect()).rejects.toThrow(`password authentication failed for user "${U1}"`);
     });
 
     it('refuses sslmode=disable', async () => {
       await expect(pgClient({ ca: false }).connect()).rejects.toThrow(DIRECT_MESSAGES.plaintext);
     });
 
-    it("refuses another project's database, the postgres user and a nonexistent role with one message", async () => {
-      for (const over of [{ database: DB2 }, { user: U2, database: DB2 }, { user: 'postgres', database: 'postgres' }, { user: 'postgres', database: DB1 }, { user: 'nobody', database: DB1 }]) {
-        await expect(pgClient(over).connect()).rejects.toThrow(DIRECT_MESSAGES.mismatch);
+    it("refuses another project's database, the postgres user and a nonexistent role exactly like a wrong password", async () => {
+      const failure = async (over: Partial<ClientConfig>) => {
+        const err: any = await pgClient(over).connect().then(
+          () => null,
+          (e) => e,
+        );
+        return { code: err?.code, message: err?.message, severity: err?.severity };
+      };
+      const wrongPassword = await failure({ password: 'wrong' });
+      expect(wrongPassword).toEqual({ code: '28P01', message: `password authentication failed for user "${U1}"`, severity: 'FATAL' });
+      for (const over of [
+        { database: DB2 },
+        { user: U2, database: DB2 },
+        { user: 'postgres', database: 'postgres' },
+        { user: 'postgres', database: DB1 },
+        { user: 'nobody', database: DB1 },
+        { user: 'streaming_replica', database: DB1 },
+      ]) {
+        const user = over.user ?? U1;
+        // The right password for a valid role, or any password for an invalid pair: the same answer as a wrong one.
+        expect(await failure(over)).toEqual({ ...wrongPassword, message: `password authentication failed for user "${user}"` });
+        expect(await failure({ ...over, password: 'wrong' })).toEqual({ ...wrongPassword, message: `password authentication failed for user "${user}"` });
       }
+    });
+
+    it('closes a session that does not finish signing in by the deadline', async () => {
+      const t0 = Date.now();
+      const closed = await new Promise<number>((resolve, reject) => {
+        const raw = netConnect({ host: '127.0.0.1', port }, () => raw.write(Buffer.from([0, 0, 0, 8, 4, 210, 22, 47])));
+        raw.once('data', () => {
+          const t = tlsConnect({ socket: raw, servername: H1, ca: ca1 }, () => {
+            t.write(rebuildStartup({ kind: 'startup', length: 0, database: DB1, user: U1, params: { user: U1, database: DB1 } }));
+          });
+          t.on('data', () => undefined); // the SASL challenge, never answered
+          t.on('error', () => undefined);
+        });
+        raw.on('error', () => undefined);
+        raw.on('close', () => resolve(Date.now() - t0));
+        setTimeout(() => reject(new Error('still open')), 10_000);
+      });
+      expect(closed).toBeGreaterThanOrEqual(1_400);
+      expect(closed).toBeLessThan(5_000);
+      await new Promise((r) => setTimeout(r, 100));
+      expect(limits.pending).toBe(0);
+      expect(limits.active).toBe(0);
     });
 
     it('lets PostgreSQL check the password (wrong password fails as usual)', async () => {
@@ -274,8 +316,8 @@ d('direct listener against PostgreSQL 16', () => {
     });
 
     it("another project's database, postgres, and replication are refused", async () => {
-      expect((await psql(conn({ dbname: DB2 }))).out).toContain(DIRECT_MESSAGES.mismatch);
-      expect((await psql(conn({ user: 'postgres', dbname: 'postgres' }))).out).toContain(DIRECT_MESSAGES.mismatch);
+      expect((await psql(conn({ dbname: DB2 }))).out).toContain(`password authentication failed for user "${U1}"`);
+      expect((await psql(conn({ user: 'postgres', dbname: 'postgres' }))).out).toContain('password authentication failed for user "postgres"');
       expect((await psql(conn({ replication: 'database' }), 'IDENTIFY_SYSTEM')).out).toContain(DIRECT_MESSAGES.replication);
     });
 
