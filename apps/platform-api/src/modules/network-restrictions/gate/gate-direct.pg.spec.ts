@@ -1,0 +1,332 @@
+/**
+ * The database gate's direct listener against a real PostgreSQL 16, with real clients (node-postgres in process,
+ * psql when it is on the PATH). Runs only with PG_GATE_TEST_URL set to a superuser URL of a throwaway server:
+ *
+ *   docker run -d --rm --name pg-gate-test -e POSTGRES_PASSWORD=pw -p 127.0.0.1:55871:5432 postgres:16
+ *   PG_GATE_TEST_URL=postgresql://postgres:pw@127.0.0.1:55871/postgres npx jest gate-direct.pg
+ *
+ * The second part (one CA per project under concurrent issuance) also needs DB_TLS_PG_TEST_URL: a database with
+ * the migrations applied (`DATABASE_URL=… npx prisma migrate deploy`) and DB_CRED_ENC_KEY in the environment.
+ *
+ * The test creates two project databases and roles with a random tag and drops exactly those afterwards.
+ */
+import { execFile, execFileSync } from 'child_process';
+import { randomBytes } from 'crypto';
+import { mkdtempSync, writeFileSync } from 'fs';
+import { connect as netConnect, Server } from 'net';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { Client, ClientConfig } from 'pg';
+import { generateProjectCa, issueServerCertificate } from '../../db-certificates/db-cert-openssl';
+import { CancelKeyRegistry, DirectLimits } from './gate-direct';
+import { DIRECT_MESSAGES, startGate } from './gate-server';
+import { GateTlsState } from './gate-tls';
+
+const url = process.env.PG_GATE_TEST_URL;
+const d = url ? describe : describe.skip;
+jest.setTimeout(60_000);
+
+const SUFFIX = 'db.example.test';
+const tag = randomBytes(3).toString('hex');
+const P1 = `aaaaaaaa-${tag.slice(0, 4)}-4000-8000-000000000001`;
+const P2 = `bbbbbbbb-${tag.slice(0, 4)}-4000-8000-000000000002`;
+const H1 = `${P1}.${SUFFIX}`;
+const H2 = `${P2}.${SUFFIX}`;
+const DB1 = `kb_t1_${tag}`;
+const DB2 = `kb_t2_${tag}`;
+const U1 = `kb_user_t1_${tag}`;
+const U1RO = `kb_user_t1_${tag}_readonly`;
+const U2 = `kb_user_t2_${tag}`;
+const PW = `pw-${randomBytes(8).toString('hex')}`;
+
+function run(cmd: string, args: string[], env: Record<string, string> = {}, timeoutMs = 20_000): Promise<{ code: number; out: string }> {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { env: { ...process.env, ...env }, timeout: timeoutMs }, (err: any, stdout, stderr) =>
+      resolve({ code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, out: `${stdout}${stderr}` }),
+    );
+  });
+}
+
+let havePsql = false;
+try {
+  execFileSync('psql', ['--version'], { stdio: 'ignore' });
+  havePsql = true;
+} catch {
+  havePsql = false;
+}
+
+d('direct listener against PostgreSQL 16', () => {
+  const admin = new Client({ connectionString: url });
+  const upstream = new URL(url!);
+  let gate: Server;
+  let port: number;
+  let ca1: string;
+  let ca2: string;
+  let caFile1: string;
+  let caFile2: string;
+  const limits = new DirectLimits(2, 3);
+  const cancelKeys = new CancelKeyRegistry();
+  const open: Client[] = [];
+
+  beforeAll(async () => {
+    await admin.connect();
+    for (const [u, pw] of [[U1, PW], [U1RO, PW], [U2, PW]]) await admin.query(`CREATE ROLE "${u}" LOGIN PASSWORD '${pw}'`);
+    await admin.query(`CREATE DATABASE "${DB1}" OWNER "${U1}"`);
+    await admin.query(`CREATE DATABASE "${DB2}" OWNER "${U2}"`);
+    await admin.query(`GRANT CONNECT ON DATABASE "${DB1}" TO "${U1RO}"`);
+
+    const c1 = await generateProjectCa(H1, P1);
+    const c2 = await generateProjectCa(H2, P2);
+    ca1 = c1.certPem;
+    ca2 = c2.certPem;
+    const dir = mkdtempSync(join(tmpdir(), 'gate-pg-'));
+    caFile1 = join(dir, 'ca1.crt');
+    caFile2 = join(dir, 'ca2.crt');
+    writeFileSync(caFile1, ca1);
+    writeFileSync(caFile2, ca2);
+    const l1 = await issueServerCertificate(H1, c1);
+    const l2 = await issueServerCertificate(H2, c2);
+    // The shared certificate the gate serves without SNI: any other self-signed one.
+    const sharedCa = await generateProjectCa('db.example.test', 'shared');
+    const shared = await issueServerCertificate('db.example.test', sharedCa);
+    const tls = new GateTlsState({
+      version: 1,
+      hosts: {
+        [H1]: { projectId: P1, database: DB1, roles: [U1, U1RO], cert: l1.certPem, key: l1.keyPem },
+        [H2]: { projectId: P2, database: DB2, roles: [U2], cert: l2.certPem, key: l2.keyPem },
+      },
+    });
+    gate = startGate({
+      mode: 'direct',
+      listenPort: 0,
+      listenHost: '127.0.0.1',
+      upstreamHost: upstream.hostname,
+      upstreamPort: Number(upstream.port || 5432),
+      cert: Buffer.from(shared.certPem),
+      key: Buffer.from(shared.keyPem),
+      rules: () => ({ version: 1, generatedAt: '', tlsRequiredEverywhere: true, databases: {} }),
+      tls: () => tls,
+      requireProxyHeader: false,
+      direct: { limits, cancelKeys, allowNew: () => ({ ok: true }) },
+    });
+    await new Promise<void>((r) => gate.on('listening', () => r()));
+    port = (gate.address() as any).port;
+  });
+
+  afterAll(async () => {
+    for (const c of open) await c.end().catch(() => undefined);
+    await new Promise<void>((r) => gate?.close(() => r()));
+    for (const db of [DB1, DB2]) await admin.query(`DROP DATABASE IF EXISTS "${db}" WITH (FORCE)`).catch(() => undefined);
+    for (const u of [U1, U1RO, U2]) await admin.query(`DROP ROLE IF EXISTS "${u}"`).catch(() => undefined);
+    await admin.end();
+  });
+
+  /** node-postgres with verify-full semantics: the CA, the host name for SNI and the check, 127.0.0.1 to dial. */
+  function pgClient(over: Partial<ClientConfig> & { servername?: string; ca?: string | false } = {}): Client {
+    const { servername = H1, ca = ca1, ...rest } = over;
+    const c = new Client({
+      host: '127.0.0.1',
+      port,
+      user: U1,
+      password: PW,
+      database: DB1,
+      ssl: ca === false ? false : { ca, servername, rejectUnauthorized: true },
+      connectionTimeoutMillis: 5_000,
+      ...rest,
+    });
+    c.on('error', () => undefined);
+    return c;
+  }
+  async function connected(over: Parameters<typeof pgClient>[0] = {}): Promise<Client> {
+    const c = pgClient(over);
+    await c.connect();
+    open.push(c);
+    return c;
+  }
+  async function close(c: Client) {
+    await c.end();
+    open.splice(open.indexOf(c), 1);
+  }
+
+  describe('node-postgres', () => {
+    it('connects with verify-full and the project CA, and reaches the project database', async () => {
+      const c = await connected();
+      const r = await c.query('SELECT current_database() AS db, current_user AS u, ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()');
+      // The gate-to-PostgreSQL hop is plain TCP on the node; the client's TLS ends at the gate.
+      expect(r.rows[0]).toEqual({ db: DB1, u: U1, ssl: false });
+      await close(c);
+    });
+
+    it("fails with another project's CA and with a wrong host name", async () => {
+      await expect(pgClient({ ca: ca2 }).connect()).rejects.toThrow(/certificate|self.signed|unable to verify/i);
+      await expect(pgClient({ servername: 'other.db.example.test' }).connect()).rejects.toThrow(/certificate|altnames|self.signed|unable to verify/i);
+      // The other project's own host with its own CA verifies, but this project's role and database are refused.
+      await expect(pgClient({ servername: H2, ca: ca2 }).connect()).rejects.toThrow(DIRECT_MESSAGES.mismatch);
+    });
+
+    it('refuses sslmode=disable', async () => {
+      await expect(pgClient({ ca: false }).connect()).rejects.toThrow(DIRECT_MESSAGES.plaintext);
+    });
+
+    it("refuses another project's database, the postgres user and a nonexistent role with one message", async () => {
+      for (const over of [{ database: DB2 }, { user: U2, database: DB2 }, { user: 'postgres', database: 'postgres' }, { user: 'postgres', database: DB1 }, { user: 'nobody', database: DB1 }]) {
+        await expect(pgClient(over).connect()).rejects.toThrow(DIRECT_MESSAGES.mismatch);
+      }
+    });
+
+    it('lets PostgreSQL check the password (wrong password fails as usual)', async () => {
+      await expect(pgClient({ password: 'wrong' }).connect()).rejects.toThrow(/password authentication failed/);
+    });
+
+    it('LISTEN/NOTIFY works across direct sessions', async () => {
+      const a = await connected();
+      const b = await connected({ user: U1RO });
+      const got = new Promise<string>((resolve) => a.on('notification', (n) => resolve(String(n.payload))));
+      await a.query('LISTEN gate_test');
+      await b.query("SELECT pg_notify('gate_test', 'hello')");
+      await expect(got).resolves.toBe('hello');
+      await close(a);
+      await close(b);
+    });
+
+    it('session advisory locks hold for the session', async () => {
+      const a = await connected();
+      const b = await connected({ user: U1RO });
+      expect((await a.query('SELECT pg_try_advisory_lock(4242) AS ok')).rows[0].ok).toBe(true);
+      expect((await b.query('SELECT pg_try_advisory_lock(4242) AS ok')).rows[0].ok).toBe(false);
+      await a.query('SELECT pg_advisory_unlock(4242)');
+      expect((await b.query('SELECT pg_try_advisory_lock(4242) AS ok')).rows[0].ok).toBe(true);
+      await close(a);
+      await close(b);
+    });
+
+    it('session prepared statements live for the session (SQL PREPARE and protocol-level named statements)', async () => {
+      const a = await connected();
+      await a.query('PREPARE add_one(int) AS SELECT $1 + 1 AS n');
+      expect((await a.query('EXECUTE add_one(41)')).rows[0].n).toBe(42);
+      expect((await a.query('EXECUTE add_one(1)')).rows[0].n).toBe(2);
+      for (const v of [1, 2, 3]) expect((await a.query({ name: 'named_q', text: 'SELECT $1::int * 2 AS n', values: [v] })).rows[0].n).toBe(v * 2);
+      await a.query('CREATE TEMP TABLE t (x int)');
+      await a.query('INSERT INTO t VALUES (1)');
+      expect((await a.query('SELECT count(*)::int AS n FROM t')).rows[0].n).toBe(1);
+      await close(a);
+    });
+
+    it('the per-project cap holds, the total cap holds, and closing releases', async () => {
+      const a = await connected();
+      const b = await connected();
+      await expect(pgClient().connect()).rejects.toThrow(DIRECT_MESSAGES.projectFull);
+      const other = await connected({ user: U2, database: DB2, servername: H2, ca: ca2 });
+      await expect(pgClient({ user: U2, database: DB2, servername: H2, ca: ca2 }).connect()).rejects.toThrow(DIRECT_MESSAGES.totalFull);
+      expect(limits.active).toBe(3);
+      await close(a);
+      other.end();
+      open.splice(open.indexOf(other), 1);
+      // A client that vanishes without a Terminate message also frees its slot.
+      (b as any).connection.stream.destroy();
+      open.splice(open.indexOf(b), 1);
+      for (let i = 0; i < 100 && limits.active > 0; i++) await new Promise((r) => setTimeout(r, 20));
+      expect(limits.active).toBe(0);
+      const again = await connected();
+      await close(again);
+    });
+
+    it('a CancelRequest through the gate cancels the running statement', async () => {
+      const a = await connected();
+      const running = a.query('SELECT pg_sleep(20)');
+      await new Promise((r) => setTimeout(r, 300));
+      const key = Buffer.alloc(16);
+      key.writeUInt32BE(16, 0);
+      key.writeUInt32BE(80877102, 4);
+      key.writeInt32BE((a as any).processID, 8);
+      key.writeInt32BE((a as any).secretKey, 12);
+      const s = netConnect({ host: '127.0.0.1', port }, () => s.write(key));
+      await expect(running).rejects.toThrow(/canceling statement due to user request/);
+      expect((await a.query('SELECT 1 AS one')).rows[0].one).toBe(1);
+      await close(a);
+    });
+  });
+
+  (havePsql ? describe : describe.skip)('psql (libpq)', () => {
+    const conn = (over: Record<string, string> = {}) => {
+      const p: Record<string, string> = {
+        host: H1,
+        hostaddr: '127.0.0.1',
+        port: String(port),
+        user: U1,
+        dbname: DB1,
+        sslmode: 'verify-full',
+        sslrootcert: caFile1,
+        connect_timeout: '5',
+        ...over,
+      };
+      return Object.entries(p)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(' ');
+    };
+    const psql = (c: string, sql = 'SELECT current_database()') => run('psql', [c, '-Atc', sql], { PGPASSWORD: PW });
+
+    it('verify-full with the project CA works; another CA, a wrong host and sslmode=disable fail', async () => {
+      expect(await psql(conn())).toEqual({ code: 0, out: `${DB1}\n` });
+      expect((await psql(conn({ sslrootcert: caFile2 }))).out).toMatch(/certificate verify failed/);
+      expect((await psql(conn({ host: 'other.db.example.test' }))).out).toMatch(/certificate verify failed|does not match host name/);
+      expect((await psql(conn({ sslmode: 'disable' }))).out).toContain(DIRECT_MESSAGES.plaintext);
+    });
+
+    it("another project's database, postgres, and replication are refused", async () => {
+      expect((await psql(conn({ dbname: DB2 }))).out).toContain(DIRECT_MESSAGES.mismatch);
+      expect((await psql(conn({ user: 'postgres', dbname: 'postgres' }))).out).toContain(DIRECT_MESSAGES.mismatch);
+      expect((await psql(conn({ replication: 'database' }), 'IDENTIFY_SYSTEM')).out).toContain(DIRECT_MESSAGES.replication);
+    });
+
+    it('channel_binding=require fails (two TLS legs), the default works', async () => {
+      expect((await psql(conn({ channel_binding: 'require' }))).code).not.toBe(0);
+      expect((await psql(conn({ channel_binding: 'prefer' }))).out).toBe(`${DB1}\n`);
+    });
+
+    it('Ctrl-C cancels a running statement', async () => {
+      const child = execFile('psql', [conn(), '-Atc', 'SELECT pg_sleep(20)'], { env: { ...process.env, PGPASSWORD: PW } });
+      let out = '';
+      child.stdout?.on('data', (d) => (out += d));
+      child.stderr?.on('data', (d) => (out += d));
+      await new Promise((r) => setTimeout(r, 1_500));
+      child.kill('SIGINT');
+      await new Promise((r) => child.on('exit', r));
+      expect(out).toMatch(/canceling statement due to user request/);
+    });
+  });
+});
+
+const certUrl = process.env.DB_TLS_PG_TEST_URL;
+(certUrl && process.env.DB_CRED_ENC_KEY ? describe : describe.skip)('one CA per project on PostgreSQL', () => {
+  it('two services issuing concurrently for one project leave exactly one CA', async () => {
+    const { PrismaClient } = await import('@prisma/client');
+    const { DbCertificatesService } = await import('../../db-certificates/db-certificates.service');
+    const prisma = new PrismaClient({ datasources: { db: { url: certUrl } } });
+    const id = `cccccccc-${tag.slice(0, 4)}-4000-8000-00000000000${Math.floor(Math.random() * 10)}`;
+    const teamId = `team-${tag}`;
+    try {
+      await prisma.$executeRawUnsafe(`INSERT INTO teams (id, name, slug) VALUES ($1, $1, $1)`, teamId);
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO projects (id, name, slug, db_name, db_user, db_password, keycloak_realm, anon_key, service_key, team_id, updated_at, status)
+         VALUES ($1, $1, $1, 'kb_x', 'kb_user_x', 'x', 'r', 'a', 's', $2, now(), 'ACTIVE')`,
+        id,
+        teamId,
+      );
+      const cfg = { get: (k: string) => ({ 'dbTls.hostSuffix': SUFFIX } as any)[k] } as any;
+      const pooler = { regenerateConfig: async () => undefined } as any;
+      const services = Array.from({ length: 4 }, () => new DbCertificatesService(prisma as any, cfg, pooler));
+      const rows = await Promise.all(services.map((s) => s.ensure(id)));
+      const stored = await prisma.projectDbCertificate.findMany({ where: { projectId: id } });
+      expect(stored).toHaveLength(1);
+      expect(new Set(rows.map((r) => r!.caFingerprint))).toEqual(new Set([stored[0].caFingerprint]));
+      // Deleting the project removes its certificate row (cascade).
+      await prisma.$executeRawUnsafe(`DELETE FROM projects WHERE id = $1`, id);
+      expect(await prisma.projectDbCertificate.count({ where: { projectId: id } })).toBe(0);
+    } finally {
+      await prisma.$executeRawUnsafe(`DELETE FROM projects WHERE id = $1`, id).catch(() => undefined);
+      await prisma.$executeRawUnsafe(`DELETE FROM teams WHERE id = $1`, teamId).catch(() => undefined);
+      await prisma.$disconnect();
+    }
+  });
+});

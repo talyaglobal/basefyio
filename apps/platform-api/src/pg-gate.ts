@@ -4,18 +4,48 @@
  *
  *   PG_GATE_LISTEN_PORT     6433
  *   PG_GATE_UPSTREAM        127.0.0.1:6432   (the pooler in the same pod)
- *   PG_GATE_CERT / _KEY     /etc/pgbouncer/server.crt, /etc/pgbouncer/server.key
+ *   PG_GATE_CERT / _KEY     /etc/pgbouncer/server.crt, /etc/pgbouncer/server.key (the shared certificate)
  *   PG_GATE_RULES_FILE      /etc/pgbouncer/gate-rules.json (written by the API when PGBOUNCER_GATE_RULES=true)
- *   PG_GATE_REQUIRE_PROXY   true (refuse a connection that does not start with a PROXY header)
+ *   PG_GATE_TLS_FILE        /etc/pgbouncer/gate-tls.json   (per-project certificates, with DB_TLS_HOST_SUFFIX)
+ *   PG_GATE_STATUS_FILE     /etc/pgbouncer/gate-status.json (written by the gate, read by the API for alerts)
+ *   PG_GATE_REQUIRE_PROXY   true (refuse a connection that does not start with a PROXY header); false accepts both
+ *   PG_GATE_PROXY_TRUSTED_CIDRS  unset (any peer); else a PROXY header is believed only from these peers
+ *
+ * Direct listener (unpooled, to PostgreSQL), off unless PG_GATE_DIRECT_LISTEN_PORT is set:
+ *   PG_GATE_DIRECT_LISTEN_PORT       e.g. 6434
+ *   PG_GATE_DIRECT_UPSTREAM          PostgreSQL's read-write service, host:port (plain TCP, same node only)
+ *   PG_GATE_DIRECT_MAX_PER_PROJECT   5
+ *   PG_GATE_DIRECT_MAX_TOTAL         40
+ *   PG_GATE_DIRECT_NODE_CHECK        kubernetes (default) | off
+ *   PG_GATE_NODE_NAME                this pod's node (Downward API spec.nodeName)
+ *   PG_GATE_PG_NAMESPACE             PostgreSQL's namespace
+ *   PG_GATE_PG_SELECTOR              label selector of PostgreSQL's primary pod
  */
-import { readFileSync, statSync } from 'fs';
+import { readFileSync, renameSync, statSync, writeFileSync } from 'fs';
+import { dirname, join } from 'path';
+import { parseCidr } from './modules/network-restrictions/cidr';
+import { CancelKeyRegistry, DirectLimits } from './modules/network-restrictions/gate/gate-direct';
+import {
+  inClusterPodFetcher,
+  kubernetesLocalityCheck,
+  LocalityCheck,
+  noLocalityCheck,
+  refusingLocalityCheck,
+} from './modules/network-restrictions/gate/gate-locality';
 import { GateRulesFile, parseGateRules } from './modules/network-restrictions/gate/gate-rules';
 import { startGate } from './modules/network-restrictions/gate/gate-server';
+import { GateTlsState, parseGateTls } from './modules/network-restrictions/gate/gate-tls';
 
 const env = process.env;
 const rulesPath = env.PG_GATE_RULES_FILE || '/etc/pgbouncer/gate-rules.json';
+const tlsPath = env.PG_GATE_TLS_FILE || join(dirname(rulesPath), 'gate-tls.json');
+const statusPath = env.PG_GATE_STATUS_FILE || join(dirname(rulesPath), 'gate-status.json');
 const [upHost, upPort] = (env.PG_GATE_UPSTREAM || '127.0.0.1:6432').split(':');
 const log = (line: string) => process.stdout.write(`${new Date().toISOString()} ${line}\n`);
+const intEnv = (name: string, fallback: number) => {
+  const n = parseInt(env[name] || '', 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
 
 let rules: GateRulesFile | null = null;
 let rulesMtime = 0;
@@ -32,18 +62,145 @@ function reloadRules() {
     if (!rules) log(`pg-gate: no rules yet (${err?.code ?? err?.message}); refusing connections until they exist`);
   }
 }
-reloadRules();
-setInterval(reloadRules, 5000).unref();
 
-const server = startGate({
-  listenPort: parseInt(env.PG_GATE_LISTEN_PORT || '6433', 10),
-  upstreamHost: upHost,
-  upstreamPort: parseInt(upPort || '6432', 10),
-  cert: readFileSync(env.PG_GATE_CERT || '/etc/pgbouncer/server.crt'),
-  key: readFileSync(env.PG_GATE_KEY || '/etc/pgbouncer/server.key'),
-  rules: () => rules,
-  requireProxyHeader: env.PG_GATE_REQUIRE_PROXY !== 'false',
-  log,
+// Per-project certificates. Missing file: only the shared certificate (and the direct listener refuses all).
+// A damaged file, or one with a certificate that does not load, keeps the previous state.
+let tlsState: GateTlsState | null = null;
+let tlsMtime = 0;
+let tlsMissingLogged = false;
+function reloadTls() {
+  try {
+    const st = statSync(tlsPath);
+    if (st.mtimeMs === tlsMtime) return;
+    tlsMtime = st.mtimeMs;
+    const parsed = parseGateTls(readFileSync(tlsPath, 'utf8'));
+    if (!parsed) return log(`pg-gate: ${tlsPath} is not a valid certificate file; keeping the previous certificates`);
+    tlsState = new GateTlsState(parsed);
+    tlsMissingLogged = false;
+    log(`pg-gate: certificates loaded (${tlsState.size} project host(s))`);
+  } catch (err: any) {
+    if (err?.code === 'ENOENT') {
+      if (!tlsMissingLogged) log(`pg-gate: no ${tlsPath}; serving the shared certificate only`);
+      tlsMissingLogged = true;
+      return;
+    }
+    // A certificate or key that does not load: never the key itself in the log.
+    log(`pg-gate: ${tlsPath} could not be loaded (${err?.code ?? 'invalid certificate or key'}); keeping the previous certificates`);
+  }
+}
+
+reloadRules();
+reloadTls();
+setInterval(() => {
+  reloadRules();
+  reloadTls();
+}, 5000).unref();
+
+const requireProxyHeader = env.PG_GATE_REQUIRE_PROXY !== 'false';
+const proxyTrustedCidrs = (env.PG_GATE_PROXY_TRUSTED_CIDRS || '')
+  .split(',')
+  .map((c) => c.trim())
+  .filter(Boolean)
+  .map((c) => {
+    const r = parseCidr(c);
+    if (!r.ok) throw new Error(`PG_GATE_PROXY_TRUSTED_CIDRS: ${c} is not a range`);
+    return r.cidr!;
+  });
+const cert = readFileSync(env.PG_GATE_CERT || '/etc/pgbouncer/server.crt');
+const key = readFileSync(env.PG_GATE_KEY || '/etc/pgbouncer/server.key');
+
+const servers = [
+  startGate({
+    listenPort: parseInt(env.PG_GATE_LISTEN_PORT || '6433', 10),
+    upstreamHost: upHost,
+    upstreamPort: parseInt(upPort || '6432', 10),
+    cert,
+    key,
+    rules: () => rules,
+    tls: () => tlsState,
+    requireProxyHeader,
+    proxyTrustedCidrs,
+    log,
+  }),
+];
+servers[0].on('listening', () => log(`pg-gate: listening on ${env.PG_GATE_LISTEN_PORT || '6433'}`));
+
+// The direct listener.
+const directPort = parseInt(env.PG_GATE_DIRECT_LISTEN_PORT || '', 10);
+let locality: LocalityCheck | null = null;
+let limits: DirectLimits | null = null;
+if (Number.isFinite(directPort) && directPort > 0) {
+  const [dHost, dPort] = (env.PG_GATE_DIRECT_UPSTREAM || '').split(':');
+  if (!dHost || !dPort) throw new Error('PG_GATE_DIRECT_UPSTREAM (host:port of PostgreSQL) is required with PG_GATE_DIRECT_LISTEN_PORT');
+  const nodeCheck = (env.PG_GATE_DIRECT_NODE_CHECK || 'kubernetes').toLowerCase();
+  if (nodeCheck === 'off') {
+    locality = noLocalityCheck();
+    log('pg-gate: direct node check is OFF (PG_GATE_DIRECT_NODE_CHECK=off); only for a single host');
+  } else if (env.PG_GATE_NODE_NAME && env.PG_GATE_PG_NAMESPACE && env.PG_GATE_PG_SELECTOR) {
+    locality = kubernetesLocalityCheck({
+      nodeName: env.PG_GATE_NODE_NAME,
+      fetchPods: inClusterPodFetcher(env.PG_GATE_PG_NAMESPACE, env.PG_GATE_PG_SELECTOR),
+      log,
+    });
+  } else {
+    locality = refusingLocalityCheck('the node check is not configured (PG_GATE_NODE_NAME, PG_GATE_PG_NAMESPACE, PG_GATE_PG_SELECTOR)');
+    log('pg-gate: direct listener refuses new sessions: the node check is not configured');
+  }
+  limits = new DirectLimits(intEnv('PG_GATE_DIRECT_MAX_PER_PROJECT', 5), intEnv('PG_GATE_DIRECT_MAX_TOTAL', 40));
+  const direct = startGate({
+    mode: 'direct',
+    listenPort: directPort,
+    upstreamHost: dHost,
+    upstreamPort: parseInt(dPort, 10),
+    cert,
+    key,
+    rules: () => rules,
+    tls: () => tlsState,
+    requireProxyHeader,
+    proxyTrustedCidrs,
+    direct: { limits, cancelKeys: new CancelKeyRegistry(), allowNew: () => locality!.current() },
+    log,
+  });
+  direct.on('listening', () => log(`pg-gate: direct listener on ${directPort} -> ${dHost}:${dPort} (caps ${limits!.perProject}/project, ${limits!.total} total)`));
+  servers.push(direct);
+}
+
+// gate-status.json: what the API reads to raise an alert when direct sessions are refused.
+let statusFailLogged = false;
+function writeStatus() {
+  const l = locality?.describe();
+  const current = locality?.current();
+  const status = {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    certificates: tlsState?.size ?? 0,
+    direct: locality
+      ? {
+          listening: true,
+          acceptingNew: current?.ok === true,
+          reason: current && !current.ok ? current.reason : null,
+          nodeCheck: l?.mode,
+          sameNode: l?.sameNode ?? null,
+          active: limits?.active ?? 0,
+          maxPerProject: limits?.perProject,
+          maxTotal: limits?.total,
+        }
+      : { listening: false },
+  };
+  try {
+    const tmp = `${statusPath}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(status) + '\n');
+    renameSync(tmp, statusPath);
+  } catch (err: any) {
+    if (!statusFailLogged) log(`pg-gate: cannot write ${statusPath} (${err?.code ?? err?.message}); the API will not see the gate's state`);
+    statusFailLogged = true;
+  }
+}
+writeStatus();
+setInterval(writeStatus, 30_000).unref();
+
+process.on('SIGTERM', () => {
+  locality?.stop();
+  let open = servers.length;
+  for (const s of servers) s.close(() => --open === 0 && process.exit(0));
 });
-server.on('listening', () => log(`pg-gate: listening on ${env.PG_GATE_LISTEN_PORT || '6433'}`));
-process.on('SIGTERM', () => server.close(() => process.exit(0)));
