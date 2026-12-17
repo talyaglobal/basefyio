@@ -8,7 +8,7 @@ const PARTNERS = [
   { name: "payfyio", host: "payfyio.com", blurb: "One typed Node.js API for 23 payment providers." },
   { name: "authfyio", host: "authfyio.com", blurb: "Developer-first auth: sessions, OAuth, magic links, passkeys and MFA." },
   { name: "envfyio", host: "envfyio.com", blurb: "Self-hosted secrets and environments, with no plaintext secrets." },
-  { name: "gitfyio", host: "gitfyio.com", blurb: "Git hosting for your team's code." },
+  { name: "gitfyio", host: "gitfyio.com" },
   { name: "codefyio", host: "codefyio.com", blurb: "An AI-native code editor that turns chat into code, with any model." },
   { name: "sharefyio", host: "sharefyio.com", blurb: "Turns any database into a studio, APIs, automations and MCP tools." },
   { name: "excelfyio", host: "excelfyio.com", blurb: "Turns Excel workbooks into insights, dashboards and web apps." },
@@ -29,7 +29,7 @@ function Group({ hidden }: { hidden?: boolean }) {
             className="flex w-72 flex-col items-start gap-0.5 px-8 py-1 text-muted-foreground transition-colors duration-fast ease-site hover:text-foreground md:px-10"
           >
             <span className="text-title-sm font-semibold">{p.name}</span>
-            <span className="text-body-sm">{p.blurb}</span>
+            <span className="text-body-sm">{"blurb" in p ? p.blurb : p.host}</span>
           </a>
         </li>
       ))}
