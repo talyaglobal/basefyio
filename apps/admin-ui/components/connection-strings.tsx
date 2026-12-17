@@ -127,12 +127,19 @@ function frameworkPresetLabel(preset: FrameworkPreset): string {
   }
 }
 
+/** True when both connection strings lead to the same host and port, so "direct" is the pooler too. */
+function sameDbEndpoint(a: string, b: string): boolean {
+  const endpoint = (uri: string) => uri.slice(uri.lastIndexOf('@') + 1).split(/[/?]/)[0];
+  return endpoint(a) === endpoint(b);
+}
+
 /**
  * Short, actionable prompt for AI assistants: same env as Raw Editor + migration + REST rules.
  */
 function buildAiQuickConnectPrompt(
   envBlockOneLinePerVar: string,
   frameworkPreset: FrameworkPreset,
+  directIsPooler: boolean,
 ): string {
   const stack = frameworkPresetLabel(frameworkPreset);
   return `You are helping in the user's repo. This project uses **basefyio** as its database and backend. All data lives on basefyio — there is NO local database.
@@ -158,7 +165,7 @@ ${stack} (use the env names above; do not rename keys unless the framework stric
 
 ## 3) Prisma / Drizzle / ORM — migrations and schema
 - \`DATABASE_URL\` is the connection-pooled endpoint (for queries at runtime).
-- \`DIRECT_URL\` is the direct connection (for \`prisma migrate\`, \`prisma db push\`, \`drizzle-kit push\`).
+- \`DIRECT_URL\` is the connection for migrations (\`prisma migrate\`, \`prisma db push\`, \`drizzle-kit push\`).${directIsPooler ? ' In this project it is the same pooled endpoint as `DATABASE_URL`.' : ' It bypasses the connection pooler.'}
 - Both point to the **remote basefyio database** — never replace them with local URLs.
 - Run migrations against the remote database: \`npx prisma migrate dev\`, \`npx prisma db push\`, or \`npx drizzle-kit push\`.
 - The basefyio database already has the \`public\` schema ready. Your ORM creates tables there.
@@ -810,7 +817,11 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
     .join('\n')
     .split(DB_PASSWORD_PLACEHOLDER)
     .join('<db-password>');
-  const aiQuickConnectPrompt = buildAiQuickConnectPrompt(promptEnvContent, framework);
+  const aiQuickConnectPrompt = buildAiQuickConnectPrompt(
+    promptEnvContent,
+    framework,
+    sameDbEndpoint(conn.uri, conn.poolerUri),
+  );
 
   const passwordValidation =
     nextPassword.length === 0
@@ -1030,10 +1041,12 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
             <p className="text-sm text-muted-foreground mt-2">
               <code className="rounded bg-muted px-1 py-0.5 text-xs">DATABASE_URL</code> uses the
               connection pooler. <code className="rounded bg-muted px-1 py-0.5 text-xs">DIRECT_URL</code>{' '}
-              targets the SQL database directly for Prisma migrate and hosted vendor CLI (
+              is the one for migrations and schema pushes (
               <code className="rounded bg-muted px-1 py-0.5 text-xs">db push</code>
-              ); when no separate public database port is configured, both URLs match. The project
-              database role includes permission to create migration history schemas.
+              ){sameDbEndpoint(conn.uri, conn.poolerUri)
+                ? '; here it is the same pooler address.'
+                : ' and bypasses the pooler.'}{' '}
+              The project database role includes permission to create migration history schemas.
             </p>
           </div>
           {isLocalPublicBase && (
