@@ -88,15 +88,24 @@ export function humanizeCode(code: string | null | undefined): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** Alert text as stored holds codes and ids ("AUTH_USER_DEACTIVATED … (uuid) on team:uuid"); show words only. */
+const UUID_SRC = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+// Built with String.raw so `\s`, `\(`, `\)` and `\b` reach the RegExp intact (in a plain template literal
+// they lose their backslash and the pattern turns into "any uuid").
+/** A bare "(uuid)", with the space before it. */
+const PAREN_UUID = new RegExp(String.raw`\s*\(${UUID_SRC}\)`, 'gi');
+/** "team:uuid" / "user: uuid" -> the word before it. */
+const LABEL_UUID = new RegExp(String.raw`\b(\w+):\s*${UUID_SRC}`, 'gi');
+
+/**
+ * Alert text as stored holds codes and ids ("AUTH_USER_DEACTIVATED … (uuid) on team:uuid"); show words only.
+ * Only an id in bare parentheses and an id right after "word:" are hidden. Any other id stays, so alerts that
+ * name their project ("Project "Shop" (id <uuid>): …", "(verification <uuid>)") keep what the reader needs.
+ */
 export function humanizeMessage(text: string | null | undefined): string {
   if (!text) return '';
-  const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   return text
-    // String.raw: in a plain template literal `\s`, `\(` and `\b` lose their backslash, and the
-    // pattern removed only the id inside "( )" and ate a preceding "s".
-    .replace(new RegExp(String.raw`\s*\(${uuid}\)`, 'gi'), '')
-    .replace(new RegExp(String.raw`\b(\w+):\s*${uuid}`, 'gi'), '$1')
+    .replace(PAREN_UUID, '')
+    .replace(LABEL_UUID, '$1')
     .replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, (m) => humanizeCode(m).toLowerCase());
 }
 
