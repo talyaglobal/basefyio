@@ -827,8 +827,8 @@ Who may open a direct database connection (through the pooler) to a project, and
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET | `/api/projects/:id/network-restrictions` | session | The project's rules: `enabled`, `allowedCidrs`, `tlsRequired`, plus `enforced` (whether the pooler applies rules at all) and `clientAddressesVerified` (whether the pooler is known to see real client addresses). Any team member may read it |
-| PUT | `/api/projects/:id/network-restrictions` | session | Body `{ "enabled": true, "allowedCidrs": ["203.0.113.0/24"], "tlsRequired": true, "confirmLockout": false }`. Needs the credentials permission. At most 50 IPv4 or IPv6 ranges; a bare address means a single host. A list that does not contain the caller's own address is refused with `error: "would_lock_out"` unless `confirmLockout` is `true` |
+| GET | `/api/projects/:id/network-restrictions` | session | The project's rules: `enabled`, `allowedCidrs`, `tlsRequired`, plus `tlsEnforcedByPlatform` (the pooler refuses unencrypted connections for every project, so the per-project TLS setting has no effect; the dashboard shows it as enforced), `enforced` (whether the pooler applies rules at all) and `clientAddressesVerified` (whether the pooler is known to see real client addresses). Any team member may read it |
+| PUT | `/api/projects/:id/network-restrictions` | session | Body `{ "enabled": true, "allowedCidrs": ["203.0.113.0/24"], "tlsRequired": true, "confirmLockout": false }`. `enabled` switches the address list only; `tlsRequired` is independent of it and, when omitted, keeps the stored value. Needs the credentials permission. At most 50 IPv4 or IPv6 ranges; a bare address means a single host. A list that does not contain the caller's own address is refused with `error: "would_lock_out"` unless `confirmLockout` is `true` |
 
 The platform's own access (the API's pooler sidecar) is never subject to these rules. Rules take effect on the
 pooler only when the operator turns on `PGBOUNCER_NETWORK_RESTRICTIONS`, or in the database gate in front of the

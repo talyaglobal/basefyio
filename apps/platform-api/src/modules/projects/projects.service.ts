@@ -696,6 +696,9 @@ export class ProjectsService implements OnApplicationBootstrap {
       dataApiEnabled: dataAccess.dataApi,
       autoGrantNewTables: dataAccess.autoGrantNewTables,
       rlsOnNewTables: dataAccess.rlsOnNewTables,
+      // New projects start with TLS required; the address list stays off. Existing projects (and the column
+      // default) are untouched, so an upgrade never cuts off a self-hosted plaintext client.
+      networkRestriction: { create: { enabled: false, tlsRequired: true } },
       ...(plan.functionsOn ? { modules: { edge_functions: true } } : {}),
       ...(branch
         ? {

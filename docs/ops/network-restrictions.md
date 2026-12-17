@@ -4,14 +4,16 @@ Each project can limit which addresses may open a direct database connection and
 
 ## What a project owner sets
 
-In the project settings, **Network access**: a list of IPv4 or IPv6 ranges (up to 50) and a **Require TLS** switch. The list is stored per project (`project_network_restrictions`). Saving a list that does not contain your own current address asks for confirmation first.
+In the project settings, **Network access**: a list of IPv4 or IPv6 ranges (up to 50) with its own switch, and, separately, TLS. The two are independent: `enabled` governs the address list only, `tlsRequired` governs TLS only. The rule is stored per project (`project_network_restrictions`). Saving a list that does not contain your own current address asks for confirmation first.
+
+Where the platform-wide mode is `PGBOUNCER_CLIENT_TLS_MODE=require` (the hosted service) the card shows a locked **TLS: Enforced** status instead of the **Require TLS** switch, because plaintext is refused for every project anyway; the API view carries `tlsEnforcedByPlatform` for this. In mode `allow` (the default, for example self-hosted installs) the switch stays. A new project is created with `tlsRequired = true` and the address list off; existing projects and the column default are not changed, so an upgrade never cuts off a plaintext client.
 
 ## What the pooler does
 
 With `PGBOUNCER_NETWORK_RESTRICTIONS=true` the pooler switches from `auth_type = plain` to `auth_type = hba` and reads a generated `pgbouncer-hba.conf` (first match wins):
 
 1. the platform's own sources (`PGBOUNCER_PLATFORM_CIDRS`, by default the loopback of the API's pooler sidecar) reach every database;
-2. for each project with rules switched on: plaintext is refused when TLS is required, then only the listed ranges may connect and everyone else is rejected;
+2. for each project with a rule: plaintext is refused when TLS is required (whether or not the address list is switched on), then, only while the address list is on, just the listed ranges may connect and everyone else is rejected;
 3. everyone else is unchanged.
 
 Every rule that lets someone in uses the `password` method, which checks the cleartext password against `userlist.txt` as before. With the switch off no rule file is written and `pgbouncer.ini` is byte-identical to the previous release.
@@ -52,7 +54,7 @@ addresses. It gives up the balancer's health checks and failover, so it is not u
 
 ## TLS
 
-Production already refuses plaintext on the public pooler endpoint (`PGBOUNCER_CLIENT_TLS_MODE=require`, certificate from the `pgbouncer-tls` Secret). The per-project TLS switch matters where the platform-wide mode is `allow`, for example self-hosted installs.
+Production already refuses plaintext on the public pooler endpoint (`PGBOUNCER_CLIENT_TLS_MODE=require`, certificate from the `pgbouncer-tls` Secret), and the dashboard says so (**TLS: Enforced**, not switchable). The per-project TLS switch matters where the platform-wide mode is `allow`, for example self-hosted installs. Its rule applies whether or not the address list is on, but only while `PGBOUNCER_NETWORK_RESTRICTIONS` or `PGBOUNCER_GATE_RULES` is on.
 
 ## Rolling it out
 
