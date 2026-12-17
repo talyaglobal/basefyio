@@ -1013,7 +1013,12 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   <p className="text-sm font-medium text-foreground">Verified connection strings are available</p>
                   <p className="text-xs text-muted-foreground">
                     Check that you are talking to this project&apos;s database with <code className="rounded bg-muted px-1 py-0.5">sslmode=verify-full</code>,
-                    using the project&apos;s CA certificate. Choose Direct or Pooler there.
+                    using the project&apos;s CA certificate.{' '}
+                    {conn.directUri && conn.verifiedPoolerUri
+                      ? 'Choose Direct or Pooler there.'
+                      : conn.directUri
+                        ? 'It is a Direct connection, for migrations and session features.'
+                        : 'It goes through the pooler.'}
                   </p>
                 </div>
               </div>

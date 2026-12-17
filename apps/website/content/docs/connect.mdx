@@ -93,15 +93,18 @@ The Connection page shows a **Verified connection** section (the **Raw Editor** 
    openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256
    ```
 
-3. Choose **Direct** or **Pooler**, copy the string and connect with `sslmode=verify-full` and `sslrootcert=basefyio-ca.crt`.
+3. Copy the string from the **Verified connection** section and connect with `sslmode=verify-full` and `sslrootcert=basefyio-ca.crt`.
 
 The CA is only valid for your project's own address, `YOUR_PROJECT_ID.db.basefyio.com`, so it cannot vouch for any other host. The server certificate is renewed automatically every year under the same CA; you do not download anything again. The strings on the page use the project's own address, not `db.basefyio.com`; the older strings keep working.
 
-### Direct or pooler
+### Which connections can be verified
+
+On the hosted service the verified string is a **Direct** connection, on port `5432`. The pooler on port `6432` is encrypted as well, but it still presents one certificate shared by all projects, so it cannot be checked against your project's CA: keep `sslmode=require` there. If the Connection page also offers a **Pooler** choice under **Verified connection**, that string can be verified too.
 
 | | Pooler | Direct |
 | --- | --- | --- |
 | Port | `6432` | `5432` |
+| Verified with the project's CA | Only where the page offers it | Yes |
 | Connections | Pooled, transaction mode | One session straight to PostgreSQL |
 | Use it for | Application traffic | Migrations, `LISTEN`/`NOTIFY`, advisory locks, session-level prepared statements |
 | Limit | Your plan's pooler limit | A cap on concurrent sessions per project, shown on the page |
@@ -110,17 +113,18 @@ Keep application traffic on the pooler: direct sessions are limited so one proje
 
 ### Client examples
 
-The examples read the string from `DATABASE_URL` and expect `basefyio-ca.crt` in the folder you start from. Replace `[YOUR-PASSWORD]` with the password from the Connection page.
+The examples use the Direct connection. They read the string from `DIRECT_URL` and expect `basefyio-ca.crt` in the folder you start from. Replace `[YOUR-PASSWORD]` with the password from the Connection page.
 
 ```bash
 # psql
-psql "postgresql://USER:[YOUR-PASSWORD]@YOUR_PROJECT_ID.db.basefyio.com:6432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+psql "postgresql://USER:[YOUR-PASSWORD]@YOUR_PROJECT_ID.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
 ```
 
 ```js
 // Node.js, node-postgres: reads sslrootcert from the string
 import pg from 'pg';
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL });
+await client.connect();
 ```
 
 ```js
@@ -128,7 +132,8 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
 
-const sql = postgres(process.env.DATABASE_URL, {
+const sql = postgres(process.env.DIRECT_URL, {
+  max: 1, // direct sessions are limited per project
   ssl: { ca: readFileSync('basefyio-ca.crt', 'utf8') },
 });
 ```
@@ -136,20 +141,20 @@ const sql = postgres(process.env.DATABASE_URL, {
 ```python
 # Python, psycopg
 import os, psycopg
-with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+with psycopg.connect(os.environ["DIRECT_URL"]) as conn:
     print(conn.execute("select now()").fetchone())
 ```
 
 ```go
 // Go, pgx
-conn, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
+conn, err := pgx.Connect(ctx, os.Getenv("DIRECT_URL"))
 ```
 
 For **Prisma**, use a different form of the string. Prisma does not verify the server when it is given `sslmode=verify-full`; it verifies when it is given `sslmode=require` together with `sslcert` and `sslaccept=strict`:
 
 ```text
 # .env (a relative sslcert path is read from the folder that holds schema.prisma)
-DATABASE_URL="postgresql://USER:[YOUR-PASSWORD]@YOUR_PROJECT_ID.db.basefyio.com:6432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
+DIRECT_URL="postgresql://USER:[YOUR-PASSWORD]@YOUR_PROJECT_ID.db.basefyio.com:5432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
 ```
 
 A relative `sslcert` path is read from the folder that holds `schema.prisma`, not from the working directory. This holds for `prisma migrate` and for the client at runtime (checked with Prisma 5.22). A deployed app, where the schema file may not travel with the code, should use an absolute path.
@@ -157,7 +162,7 @@ A relative `sslcert` path is read from the folder that holds `schema.prisma`, no
 For **JDBC**, the pgjdbc driver takes the same two parameters in its URL (checked with pgjdbc 42.7 on Java 21):
 
 ```text
-jdbc:postgresql://YOUR_PROJECT_ID.db.basefyio.com:6432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
+jdbc:postgresql://YOUR_PROJECT_ID.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
 ```
 
 Pass the user and password as driver properties. `sslrootcert` is read from the working directory unless you give a full path. A different project's CA and a wrong host name are both refused.
