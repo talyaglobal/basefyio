@@ -2300,6 +2300,8 @@ export interface PlatformCostReport {
     allocatedPricedUsd: number;
     planRevenueUsd: number;
     payingTeams: number;
+    pastDueTeams?: number;
+    pastDueRevenueUsd?: number;
     marginVsAllocatedUsd: number;
     marginVsBillUsd: number;
     recoveryRatio: number;

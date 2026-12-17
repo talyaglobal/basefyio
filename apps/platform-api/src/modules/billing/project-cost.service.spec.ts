@@ -74,3 +74,26 @@ describe('ProjectCostService.getPublicRates', () => {
     expect(rates).toEqual((await svc.getTeamReport('t1')).rates);
   });
 });
+
+describe('ProjectCostService.getPlatformReport past-due split', () => {
+  it('keeps past-due teams inside the contracted MRR and reports them separately', async () => {
+    const prisma: any = {
+      systemSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+      team: { findMany: jest.fn().mockResolvedValue([]) },
+      project: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
+      subscription: {
+        findMany: jest.fn().mockResolvedValue([
+          { status: 'ACTIVE', plan: { priceMonthly: 4000 } },
+          { status: 'TRIALING', plan: { priceMonthly: 2500 } },
+          { status: 'PAST_DUE', plan: { priceMonthly: 4000 } },
+        ]),
+      },
+    };
+    const usage: any = { getLiveProjectCounters: jest.fn().mockResolvedValue(new Map()) };
+    const report = await new ProjectCostService(prisma, usage).getPlatformReport();
+    expect(report.summary.planRevenueUsd).toBe(105);
+    expect(report.summary.payingTeams).toBe(3);
+    expect(report.summary.pastDueTeams).toBe(1);
+    expect(report.summary.pastDueRevenueUsd).toBe(40);
+  });
+});

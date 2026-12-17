@@ -66,7 +66,10 @@ export interface ConsoleOverview {
     projects: { active: number; paused: number; deactivated: number; deleted: number; permanentlyDeleted?: number };
   };
   money: {
+    /** Contracted MRR: plan list price of every paying subscription, not what was collected. */
     mrrUsd: number;
+    /** The part of mrrUsd on PAST_DUE subscriptions. */
+    pastDueMrrUsd?: number;
     actualMonthlyBillUsd: number;
     allocatedRawUsd: number;
     allocatedPricedUsd: number;
