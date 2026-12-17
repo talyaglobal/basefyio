@@ -46,12 +46,12 @@ export const tests = [
   } },
   { id: 'T2', area: 'templates', name: 'payment-webhook (public): signed event accepted with no key; altered, stale, unsigned and GET refused', run: async (c) => {
     need(); const fn = 'acc-tpl-payment-webhook'; const body = JSON.stringify({ id: 'evt_acc', type: 'payment.succeeded' });
-    const good = await c.call(fn, { method: 'POST', body, auth: 'none', headers: { 'content-type': 'application/json', 'x-signature': sign(body) } }); eq(good.status, 200, good.text.slice(0, 160)); eq(good.json.received, true); eq(good.json.id, 'evt_acc');
-    const rotated = await c.call(fn, { method: 'POST', body, auth: 'none', headers: { 'x-signature': `${sign(body)},v1=${'0'.repeat(64)}` } }); eq(rotated.status, 200, 'several v1 values (secret rotation)');
-    const altered = await c.call(fn, { method: 'POST', body: body.replace('evt_acc', 'evt_acd'), auth: 'none', headers: { 'x-signature': sign(body) } }); eq(altered.json?.error, 'signature_mismatch');
-    eq((await c.call(fn, { method: 'POST', body, auth: 'none', headers: { 'x-signature': sign(body, 1600000000) } })).json?.error, 'stale');
-    eq((await c.call(fn, { method: 'POST', body, auth: 'none' })).json?.error, 'missing_signature');
-    eq((await c.call(fn, { auth: 'none' })).status, 405);
+    const good = await c.call(fn, { method: 'POST', body, auth: 'none', scoped: true, headers: { 'content-type': 'application/json', 'x-signature': sign(body) } }); eq(good.status, 200, good.text.slice(0, 160)); eq(good.json.received, true); eq(good.json.id, 'evt_acc');
+    const rotated = await c.call(fn, { method: 'POST', body, auth: 'none', scoped: true, headers: { 'x-signature': `${sign(body)},v1=${'0'.repeat(64)}` } }); eq(rotated.status, 200, 'several v1 values (secret rotation)');
+    const altered = await c.call(fn, { method: 'POST', body: body.replace('evt_acc', 'evt_acd'), auth: 'none', scoped: true, headers: { 'x-signature': sign(body) } }); eq(altered.json?.error, 'signature_mismatch');
+    eq((await c.call(fn, { method: 'POST', body, auth: 'none', scoped: true, headers: { 'x-signature': sign(body, 1600000000) } })).json?.error, 'stale');
+    eq((await c.call(fn, { method: 'POST', body, auth: 'none', scoped: true })).json?.error, 'missing_signature');
+    eq((await c.call(fn, { auth: 'none', scoped: true })).status, 405);
   } },
   { id: 'T3', area: 'templates', name: 'push-fcm: RS256 assertion signed in the function and sent to the token endpoint; bad input refused', run: async (c) => {
     need(); const fn = 'acc-tpl-push-fcm';
