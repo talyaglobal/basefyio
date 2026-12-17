@@ -80,7 +80,7 @@ Replace the URI with the actual **Pooler Connection URI** from your Connection p
 Use the connection strings from the **Raw Editor** tab on the Connection page. Two environment variables are provided:
 
 - `DATABASE_URL` — Connection pooler (for queries at runtime)
-- `DIRECT_URL` — Direct connection (for migrations and schema pushes)
+- `DIRECT_URL` — The connection for migrations and schema pushes. On the hosted service it is the same pooler address as `DATABASE_URL`, because no separate direct endpoint is published
 
 ```text
 # .env
@@ -106,7 +106,7 @@ All external connections go through a connection pooler running in **transaction
 - Each transaction gets a dedicated database connection for its duration
 - Idle connections are returned to the pool automatically
 
-For most use cases (queries, ORMs, GUI tools), the pooler works transparently. If you need session-level features (e.g. `SET` statements, prepared statements across transactions), use the **Direct Connection URI** instead.
+For most use cases (queries, ORMs, GUI tools), the pooler works transparently. Session-level features (for example `LISTEN`/`NOTIFY`, advisory locks, `SET` that must outlive a transaction, prepared statements across transactions) are not available on the hosted service: a separate, unpooled endpoint is not published today. Use [Realtime](/docs/realtime) for change notifications and the SQL editor for schema changes. On an installation where the operator has configured a direct endpoint, the Connection page shows it as **Direct connection (no pooler)**.
 
 **Session limits.** On projects created from release 5.4.6 on, the project's database users have `statement_timeout = 60s` and `idle_in_transaction_session_timeout = 5min`: a longer statement is cancelled, and a session left idle inside an open transaction is closed. A session can raise its own limit with `SET statement_timeout = '5min'` (or `0` for none), for example for a long migration. Older projects have no such limit.
 

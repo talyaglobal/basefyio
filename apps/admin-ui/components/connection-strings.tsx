@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
+import { useProject } from '@/contexts/project-context';
 import type { ConnectionSecrets, ConnectionStrings } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -383,6 +384,7 @@ function CodeExample({
 export function ConnectionStringsView({
   projectId,
 }: ConnectionStringsViewProps) {
+  const { project } = useProject();
   const [conn, setConn] = useState<ConnectionStrings | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'raw' | 'basefyio'>('raw');
@@ -726,6 +728,12 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
   return (
     <div className="space-y-8">
       <PageHeader title="Connection" />
+      {project?.databaseType === 'NOSQL' && (
+        <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground" data-testid="nosql-connection-note">
+          Documents are reached over the HTTPS API. A native MongoDB endpoint is not published; the connection
+          strings below are for this project&apos;s PostgreSQL database, where collections are JSONB tables.
+        </p>
+      )}
       <div className="inline-flex rounded-lg border bg-muted/40 p-1" data-tour="project-connect-tabs">
         <button
           type="button"

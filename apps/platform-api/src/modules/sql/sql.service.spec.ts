@@ -487,3 +487,38 @@ describe('SqlService.execute — the log keeps no quoted values (#27)', () => {
     expect(detail).not.toContain('secret text');
   });
 });
+
+describe('SqlService.execute — public-key containment switch', () => {
+  const build = () => {
+    const client = { query: jest.fn(async () => ({ rows: [], fields: [], rowCount: 0 })), release: jest.fn(), on: jest.fn(), removeListener: jest.fn() };
+    const prisma: any = {
+      project: { findFirst: jest.fn().mockResolvedValue({ id: 'p1', teamId: 't1', dbHost: 'h', dbPort: 5432, dbUser: 'u', dbPassword: 's', dbName: 'db' }) },
+      teamMember: { findUnique: jest.fn() },
+      sqlAuditLog: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
+    };
+    const svc = new SqlService(prisma, {} as any, { append: jest.fn().mockResolvedValue(undefined) } as any, { enqueueJob: jest.fn() } as any, { ensureRlsBootstrap: jest.fn() } as any);
+    (svc as any).getPool = () => ({ connect: async () => client });
+    return { svc, prisma, client };
+  };
+  afterEach(() => { delete process.env.SQL_PUBLIC_KEYS_BLOCKED; });
+
+  it.each(['anon', 'authenticated'] as const)('refuses %s before touching the database when on', async (role) => {
+    process.env.SQL_PUBLIC_KEYS_BLOCKED = 'on';
+    const { svc, prisma, client } = build();
+    await expect(svc.execute('p1', 'SELECT 1', undefined, { rls: { role } })).rejects.toThrow(/Public API keys cannot run raw SQL/);
+    expect(prisma.project.findFirst).not.toHaveBeenCalled();
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+  it('still allows service_role when on', async () => {
+    process.env.SQL_PUBLIC_KEYS_BLOCKED = 'on';
+    const { svc } = build();
+    await expect(svc.execute('p1', 'SELECT 1', undefined, { rls: { role: 'service_role' } })).resolves.toBeDefined();
+  });
+
+  it('allows anon when off (default) and records the role in the audit user', async () => {
+    const { svc, prisma } = build();
+    await svc.execute('p1', 'SELECT 1', undefined, { rls: { role: 'anon' } });
+    expect(prisma.sqlAuditLog.create.mock.calls[0][0].data.userId).toBe('sdk:anon');
+  });
+});

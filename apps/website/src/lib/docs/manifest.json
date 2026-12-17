@@ -186,7 +186,7 @@
         "direct"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-17"
     },
     "branches": {
       "title": "Branches",
@@ -817,7 +817,7 @@
         "api keys"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-17"
     },
     "errors": {
       "title": "Errors and status codes",

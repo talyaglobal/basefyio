@@ -254,8 +254,9 @@ ${this.serverResetLines()}${tlsLines}`;
    * so a client that passes the network checks authenticates the way it always has.
    *
    *  1. the platform's own sources (the API's pooler sidecar) reach every database, TLS or not;
-   *  2. for each project with restrictions on: plaintext is refused when TLS is required, then only the
-   *     listed ranges may connect and everyone else is rejected;
+   *  2. for each project with a rule: plaintext is refused when TLS is required (whether or not the address
+   *     list is switched on), then, only while the address list is on, just the listed ranges may connect
+   *     and everyone else is rejected;
    *  3. everyone else is unchanged.
    */
   buildHba(projects: PoolerProject[]): string {
@@ -266,9 +267,10 @@ ${this.serverResetLines()}${tlsLines}`;
     for (const p of projects) {
       const r = p.networkRestriction;
       // Only a database name made of safe characters can be written into the file.
-      if (!r || !r.enabled || !/^[A-Za-z0-9_]+$/.test(p.dbName)) continue;
+      if (!r || !/^[A-Za-z0-9_]+$/.test(p.dbName)) continue;
+      // `enabled` governs the address list only; the TLS requirement stands on its own.
       if (r.tlsRequired) lines.push(`hostnossl ${p.dbName} all all reject`);
-      if (r.allowedCidrs.length > 0) {
+      if (r.enabled && r.allowedCidrs.length > 0) {
         for (const c of r.allowedCidrs) {
           if (/^[0-9a-fA-F:.]+\/\d{1,3}$/.test(c)) lines.push(`host ${p.dbName} all ${c} password`);
         }
