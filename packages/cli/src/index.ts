@@ -524,6 +524,10 @@ fns
   .command('new <name>')
   .description('Scaffold basefyio/functions/<name>/index.ts')
   .option('--dir <path>', 'Directory to create instead of basefyio/functions/<name>')
+  .option(
+    '--template <id>',
+    'Start from a template: hello, payment-webhook, push-fcm, push-apns, ai-stream, oauth-exchange, image-thumbnail, scheduled-cleanup, account-deletion, receipt-validation, send-mail',
+  )
   .action(async (name, options) => {
     const { functionsNew } = await import('./commands/functions.js');
     await functionsNew(name, options);
@@ -597,8 +601,12 @@ fns
 
 fns
   .command('logs <name>')
-  .description("Show a function's log lines")
-  .option('--tail', 'Keep polling every 2 seconds')
+  .description("Show a function's log lines (the last hour unless --since)")
+  .option('-f, --follow', 'Keep following new lines (checks every 2 seconds)')
+  .option('--tail', 'Same as --follow')
+  .option('--level <levels>', 'Only these levels, e.g. warn,error (debug, info, log, warn, error)')
+  .option('--search <text>', 'Only lines that contain this text (case-insensitive)')
+  .option('--since <time>', 'Start from an ISO time or a duration back from now: 30s, 15m, 2h, 1d')
   .option('--invocation <id>', 'Only the lines of one invocation')
   .option('--limit <n>', 'Lines per request (default 200)')
   .option('--project <id>', 'Project id (default: the linked project)')
@@ -606,6 +614,17 @@ fns
   .action(async (name, options) => {
     const { functionsLogs } = await import('./commands/functions.js');
     await functionsLogs(name, options);
+  });
+
+fns
+  .command('stats <name>')
+  .description("A function's calls, errors, p50/p95 duration, cold starts and CPU over a period")
+  .option('--range <range>', '1h, 24h, 7d or 14d (default 24h)')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print the totals and the series as JSON')
+  .action(async (name, options) => {
+    const { functionsStats } = await import('./commands/functions.js');
+    await functionsStats(name, options);
   });
 
 fns
@@ -639,7 +658,7 @@ fns
 const fnSchedule = fns
   .command('schedule')
   .alias('schedules')
-  .description('Cron schedules that call a function (five-field cron, UTC)');
+  .description('Cron schedules that call a function (five-field cron, in UTC or the schedule\'s --timezone)');
 
 fnSchedule
   .command('list <name>')
@@ -655,6 +674,8 @@ fnSchedule
   .command('add <name> <cron>')
   .description('Add a schedule, e.g.  basefyio functions schedule add cleanup "0 3 * * *"')
   .option('--payload <json>', 'JSON body sent with each run')
+  .option('--timezone <iana>', 'Time zone the cron expression is read in, e.g. Europe/Istanbul (default UTC)')
+  .option('--retries <n>', 'Retries after a failed run (5xx, timeout, crash): 0-3, 1, 2 and 4 minutes apart (default 0)')
   .option('--disabled', 'Create it switched off')
   .option('--project <id>', 'Project id (default: the linked project)')
   .option('--json', 'Print as JSON')
@@ -667,6 +688,8 @@ fnSchedule
   .command('update <name> <id>')
   .description('Change a schedule')
   .option('--cron <expr>', 'New cron expression')
+  .option('--timezone <iana>', 'New time zone')
+  .option('--retries <n>', 'New retry count (0-3)')
   .option('--payload <json>', 'New JSON body')
   .option('--enable', 'Switch it on')
   .option('--disable', 'Switch it off')
@@ -675,6 +698,16 @@ fnSchedule
   .action(async (name, id, options) => {
     const { functionsScheduleUpdate } = await import('./commands/functions.js');
     await functionsScheduleUpdate(name, id, options);
+  });
+
+fnSchedule
+  .command('run <name> <id>')
+  .description('Run a schedule now with its payload (in the background; see logs --follow)')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, id, options) => {
+    const { functionsScheduleRun } = await import('./commands/functions.js');
+    await functionsScheduleRun(name, id, options);
   });
 
 fnSchedule
