@@ -242,6 +242,11 @@ jobs:
       - name: Docs content
         working-directory: apps/website
         run: npm run docs:check
+      # The loader behind every live figure (status, changelog, plans) never holds a render past its
+      # budget, keeps out of Next.js' fetch cache and makes no request during `next build`.
+      - name: Upstream loader
+        working-directory: apps/website
+        run: npm run upstream:check
 
   test-cli:
     name: CLI — build + test
