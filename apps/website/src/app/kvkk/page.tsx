@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { SiteShell } from "@/components/site-shell";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { CompanyBlock } from "@/components/page/company-block";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { Container } from "@/ui/container";
 import { Prose } from "@/ui/prose";
@@ -9,7 +10,7 @@ import { Prose } from "@/ui/prose";
 const TITLE = "KVKK Aydınlatma Metni";
 const DESCRIPTION =
   "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında basefyio tarafından işlenen kişisel verilere ilişkin aydınlatma metni.";
-const UPDATED = "10 Aralık 2026";
+const UPDATED = "17 Aralık 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/kvkk", title: TITLE, description: DESCRIPTION });
@@ -34,6 +35,7 @@ export default function KvkkPage() {
             Kişisel verileriniz, veri sorumlusu olarak Talya Smart tarafından aşağıda
             açıklanan kapsamda işlenmektedir. İletişim: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
           </p>
+          <CompanyBlock />
 
           <h2>2. İşlenen Kişisel Veriler</h2>
           <ul>
@@ -62,16 +64,21 @@ export default function KvkkPage() {
           <h2>5. Aktarım</h2>
           <p>
             Verileriniz, hizmetin sağlanması amacıyla sınırlı olarak altyapı ve hizmet
-            sağlayıcılarımızla (ödeme kuruluşu, kimlik sağlayıcı, barındırma sağlayıcısı, web
-            sitesi analitiği için Google Analytics ve DataFast, yapay zekâ özelliklerini
-            kullandığınızda Anthropic veya OpenAI gibi model sağlayıcıları)
-            ve yasal olarak yetkili kamu kurum/kuruluşlarıyla, KVKK m.8 ve m.9&apos;a uygun
-            şekilde paylaşılabilir.
+            sağlayıcılarımızla (ödeme kuruluşları: Stripe, PayPal ve payfyio; kayıt formunda
+            insan doğrulaması için Cloudflare Turnstile; Google veya GitHub ile oturum açmayı
+            seçtiğinizde Google ve GitHub; e-posta sağlayıcımız tsmartSend; barındırma
+            sağlayıcısı Hetzner; web sitesi analitiği için Google Analytics ve DataFast; yapay
+            zekâ özelliklerini kullandığınızda Anthropic, OpenAI veya Google Gemini gibi model
+            sağlayıcıları) ve yasal olarak yetkili kamu kurum/kuruluşlarıyla, KVKK m.8 ve
+            m.9&apos;a uygun şekilde paylaşılabilir. Güncel liste: <a href="/subprocessors">alt
+            işleyiciler sayfası</a>.
           </p>
 
           <p>
             Web sitemizdeki analitik çerezler (Google Analytics ve DataFast) yalnızca onay
-            verirseniz yüklenir. Tercihinizi dilediğiniz zaman değiştirebilirsiniz:{" "}
+            verirseniz yüklenir. Çerezlerin ve tarayıcı depolamasının tam listesi{" "}
+            <a href="/privacy">Privacy Policy</a> sayfasındaki &quot;Cookies and storage&quot;
+            tablosundadır. Tercihinizi dilediğiniz zaman değiştirebilirsiniz:{" "}
             <CookieSettingsButton className="text-primary underline" />
           </p>
 
@@ -103,7 +110,7 @@ export default function KvkkPage() {
           </p>
           <ul>
             <li><strong>Purpose:</strong> sending promotional communications about basefyio and about related products and services operated by the same company, using your name and email address.</li>
-            <li><strong>Legal basis (KVKK Art. 5):</strong> your explicit consent, given when you create your account, and, where the law permits, our legitimate interest in informing our customers. Opting out does not affect service, security, or account notices.</li>
+            <li><strong>Legal basis (KVKK Art. 5):</strong> your explicit consent, given only by ticking the separate, optional marketing box when you create your account. Creating an account is not consent to marketing, and the box is not ticked by default. We record when and where you consented and the version of the notice in force. Withdrawing consent does not affect service, security, billing, or account notices.</li>
             <li><strong>Recipients:</strong> your data is not sold. It is shared only with the service providers that deliver our email (processing on our behalf) and with authorised public bodies where the law requires it (KVKK Art. 8 and 9).</li>
             <li><strong>Your rights under KVKK Art. 11:</strong> you may learn whether your data is processed, request information, learn the purpose, request correction or deletion, object to the processing, and claim compensation for damage. You can withdraw your consent and opt out of promotional messages at any time through the unsubscribe option in a message or by writing to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.</li>
           </ul>

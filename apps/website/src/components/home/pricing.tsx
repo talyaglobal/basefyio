@@ -7,7 +7,7 @@ import {
   type PlansReading,
   type PublicPlan,
 } from "@/lib/platform-data";
-import { getPublicApiUrl } from "@/lib/site-url";
+import { getPublicApiUrl, signupUrl } from "@/lib/site-url";
 import { Button } from "@/ui/button";
 import { Container } from "@/ui/container";
 import { cx } from "@/ui/cx";
@@ -35,7 +35,7 @@ function keyLimits(plan: PublicPlan): Array<{ label: string; value: string }> {
  * comparison, and the notes on scope, Enterprise and the education discount. With no answer from
  * the plans endpoint the block is one sentence.
  */
-export function HomePricing({ reading, signupUrl }: { reading: PlansReading | null; signupUrl: string }) {
+export function HomePricing({ reading }: { reading: PlansReading | null }) {
   return (
     <Section id="pricing" spacing="spacious" className="bg-subtle" aria-labelledby="pricing-title" data-home-section="pricing">
       <Container className="flex flex-col gap-12">
@@ -78,8 +78,8 @@ export function HomePricing({ reading, signupUrl }: { reading: PlansReading | nu
                         </div>
                       ))}
                     </dl>
-                    <Button href={signupUrl} variant="secondary" size="lg" className="mt-6 w-full">
-                      Start a project
+                    <Button href={signupUrl(plan.name)} variant="secondary" size="lg" className="mt-6 w-full">
+                      {plan.priceMonthly === 0 ? "Start free" : `Choose ${plan.displayName}`}
                     </Button>
                   </li>
                 );
@@ -100,9 +100,14 @@ export function HomePricing({ reading, signupUrl }: { reading: PlansReading | nu
             </div>
           </div>
         ) : (
-          <p className="text-prose text-foreground">
-            Plans are not available right now. See <Link href="/pricing">/pricing</Link>.
-          </p>
+          <div className="flex flex-col items-start gap-4">
+            <p className="text-prose text-foreground">
+              Plans are not available right now. See <Link href="/pricing">/pricing</Link>.
+            </p>
+            <Button href={signupUrl("free")} variant="primary" size="lg">
+              Start free
+            </Button>
+          </div>
         )}
       </Container>
     </Section>

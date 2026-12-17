@@ -21,7 +21,9 @@ const US_ZONES = new Set([
 
 /**
  * Which regional privacy notice to open first, from the browser's time zone. The platform does not
- * see visitor IP addresses, and every notice stays readable whatever this returns.
+ * see visitor IP addresses, and every notice stays readable whatever this returns. `"us"` is the
+ * only region where analytics may load before a choice (see `needsOptIn` in consent.ts): a zone
+ * that is not recognised returns null and is treated as opt-in.
  */
 export function regionForTimeZone(zone: string | undefined): PrivacyRegion | null {
   if (!zone) return null;

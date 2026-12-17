@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { integrationErrorMessage } from '@/lib/oauth-errors';
@@ -9,7 +10,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { getDisplayName } from '@/lib/display-name';
 import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, TeamBuildfyioStatus, ProjectListItem } from '@/lib/types';
-import { useActiveTeam, useOrgNoun, orgPath } from '../layout';
+import { useActiveTeam, useOrgNoun, orgPath, billingPlansPath } from '../layout';
 import { OrganizationChooser, OrganizationChoiceWait, useOrganizationChoice } from '@/components/organization-chooser';
 import { ActiveTeamNote } from '@/components/active-team-note';
 import { parseJwt, getAccessToken } from '@/lib/auth';
@@ -825,7 +826,7 @@ function TeamSettingsContent() {
                   {memberQuota.count >= memberQuota.max && (
                     <>
                       {' '}
-                      <a href="/dashboard/billing" className="underline">Upgrade</a>
+                      <Link href={billingPlansPath(allTeams.find((t) => t.id === activeTeamId))} className="underline">Upgrade</Link>
                     </>
                   )}
                 </span>

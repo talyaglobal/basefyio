@@ -127,6 +127,8 @@ export function siteNav(onApex = true): SiteNav {
         items: [
           { label: "Privacy", href: apex("/privacy") },
           { label: "Terms", href: apex("/terms") },
+          { label: "KVKK notice", href: apex("/kvkk") },
+          { label: "Sub-processors", href: apex("/subprocessors") },
         ],
       },
     ],

@@ -15,7 +15,7 @@ import { FunctionsUsageCard } from '@/components/functions/functions-usage-card'
 import { useDashboard, orgPath } from '../layout';
 import { CARDS_CHANGED_EVENT } from '@/lib/card-gate';
 import { OrganizationChooser } from '@/components/organization-chooser';
-import { billingEntry, formatMoney, invoiceStatusLabel, isBillingActionQuery } from '@/lib/billing-summary';
+import { billingEntry, formatMoney, invoiceStatusLabel, isBillingActionQuery, PLAN_CURRENCY } from '@/lib/billing-summary';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import {
   Dialog,
@@ -810,7 +810,7 @@ function OrganizationBillingPage() {
     setChangingPlan(planName);
     try {
       await api.billing.changePlan(activeTeamId, planName);
-      toast.success(`Plan changed to ${planName}`);
+      toast.success(`Plan changed to ${plans.find((pl) => pl.name === planName)?.displayName ?? planName}`);
       setShowUpgradeDialog(false);
       setUpgradeTargetPlan(null);
       setUpgradePreview(null);
@@ -1022,12 +1022,24 @@ function OrganizationBillingPage() {
               )}
             </div>
           </div>
-          <Button
-            onClick={() => setShowCardDialog(true)}
-            className="bg-danger hover:bg-danger/90"
-          >
-            Update Payment Method & Retry
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {paymentMethod && (
+              <Button
+                onClick={payInvoiceNow}
+                disabled={payingInvoice || !canManage}
+                className="bg-danger text-white hover:bg-danger/90"
+              >
+                {payingInvoice ? 'Retrying…' : 'Retry with saved card'}
+              </Button>
+            )}
+            <Button
+              variant={paymentMethod ? 'outline' : 'default'}
+              onClick={() => setShowCardDialog(true)}
+              className={paymentMethod ? undefined : 'bg-danger hover:bg-danger/90'}
+            >
+              Update Payment Method & Retry
+            </Button>
+          </div>
         </div>
       )}
 
@@ -1096,7 +1108,7 @@ function OrganizationBillingPage() {
               )}
               {isPaid && (
                 <span className="px-2 py-0.5 text-xs bg-selected text-primary rounded-xs border border-primary/20">
-                  ${((currentPlan?.priceMonthly || 0) / 100).toFixed(0)}/mo
+                  {formatMoney(currentPlan?.priceMonthly || 0, PLAN_CURRENCY)}/mo
                 </span>
               )}
             </div>
@@ -1127,16 +1139,6 @@ function OrganizationBillingPage() {
 
         {currentPlan && (
           <div className="mt-4 flex flex-wrap gap-2">
-            {currentPlan.dedicatedDb && (
-              <span className="px-3 py-1 text-xs bg-success-subtle text-success-text rounded-xs border border-success-border">
-                Dedicated Database
-              </span>
-            )}
-            {currentPlan.dedicatedStorage && (
-              <span className="px-3 py-1 text-xs bg-success-subtle text-success-text rounded-xs border border-success-border">
-                Dedicated Storage
-              </span>
-            )}
             {currentPlan.features && typeof currentPlan.features === 'object' && (
               <>
                 {(currentPlan.features as Record<string, boolean>).dailyBackups && (
@@ -1459,7 +1461,7 @@ function OrganizationBillingPage() {
                     )}
                   </div>
                   <div className="mt-2">
-                    <span className="text-3xl font-semibold text-foreground">${(plan.priceMonthly / 100).toFixed(0)}</span>
+                    <span className="text-3xl font-semibold text-foreground">{formatMoney(plan.priceMonthly, PLAN_CURRENCY)}</span>
                     <span className="text-muted-foreground">/mo</span>
                   </div>
                   <ul className="mt-4 space-y-2 text-sm text-muted-foreground">

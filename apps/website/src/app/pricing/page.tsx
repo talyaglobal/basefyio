@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { GraduationCap, Mail } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { PlanNotes } from "@/components/pricing/plan-notes";
 import { PlanCards } from "@/components/pricing/plan-cards";
+import { Button } from "@/ui/button";
 import { PlanTable } from "@/components/pricing/plan-table";
 import { TableFrame } from "@/components/pricing/table-frame";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -19,9 +20,9 @@ import {
 } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import {
-  getAppSignupUrl,
   getPublicApiUrl,
   getSiteUrlFromRequest,
+  signupUrl,
 } from "@/lib/site-url";
 import { Container } from "@/ui/container";
 import { Heading } from "@/ui/heading";
@@ -96,7 +97,7 @@ function pricingFaqs(
     );
     faqs.push({
       question: "How much does basefyio cost?",
-      answer: `basefyio has ${reading.plans.length} plans: ${parts.join("; ")}. Prices are in US dollars, charged monthly, and limits apply to the whole organization.`,
+      answer: `basefyio has ${reading.plans.length} plans: ${parts.join("; ")}. Prices are in US dollars, exclude applicable taxes, are charged monthly, and limits apply to the whole organization.`,
     });
   }
   faqs.push(
@@ -205,37 +206,36 @@ export default async function PricingPage() {
             </Heading>
             <Lead className="max-w-[44rem]">
               Each plan has a flat monthly price in US dollars and a set of
-              limits for the whole organization. Usage beyond a limit is never
-              added to the bill.
+              limits for the whole organization. Prices exclude applicable
+              taxes. Usage beyond a limit is never added to the bill.
             </Lead>
           </div>
           {plans ? (
-            <PlanCards plans={plans.plans} signupUrl={getAppSignupUrl()} />
+            <PlanCards plans={plans.plans} />
           ) : (
-            <p className="text-prose text-foreground">
-              Plans are not available right now. Try again in a minute, or read
-              the limits in the{" "}
-              <Link href={docsUrl("/docs/pricing-and-limits")}>docs</Link>.
-            </p>
+            <div className="flex flex-col items-start gap-4">
+              <p className="text-prose text-foreground">
+                Plans are not available right now. Try again in a minute, or
+                read the limits in the{" "}
+                <Link href={docsUrl("/docs/pricing-and-limits")}>docs</Link>.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button href={signupUrl("free")} variant="primary" size="lg">
+                  Start free
+                </Button>
+                <Button
+                  href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}
+                  variant="secondary"
+                  size="lg"
+                >
+                  Contact sales
+                </Button>
+              </div>
+            </div>
           )}
           <div className="max-w-[44rem]">
             <PlanNotes
               items={[
-                {
-                  icon: Mail,
-                  text: (
-                    <>
-                      Enterprise: limits arranged with us for a contract. Write
-                      to{" "}
-                      <Link
-                        href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}
-                      >
-                        {CONTACT_EMAIL}
-                      </Link>
-                      .
-                    </>
-                  ),
-                },
                 { icon: GraduationCap, text: EDUCATION_LINE },
               ]}
             />
@@ -427,9 +427,9 @@ export default async function PricingPage() {
           <SectionHeading title="Billing" />
           <ul className="max-w-3xl border-t border-border text-prose text-foreground">
             {[
-              "Plans are charged at their flat monthly price, in US dollars, in advance.",
-              "Moving to a higher plan is charged at once, with credit for the unused part of the current period.",
-              "A move to a cheaper plan or to Free takes effect when the paid period ends. Moving to Free also needs any open balance paid first.",
+              "Plans are charged at their flat monthly price, in US dollars, in advance. Prices exclude applicable taxes.",
+              "Moving to a higher plan is charged at once, with credit for the unused part of the current period (pro rata).",
+              "Cancel any time in Dashboard > Billing. A cancellation, or a move to a cheaper plan or to Free, takes effect at the end of the paid period. Moving to Free also needs any open balance paid first.",
               "A paid plan keeps a card on file. The Free plan needs no card.",
               "There is no free trial: the Free plan is the plan without a cost.",
               "If a renewal payment fails and is still unpaid after 3 days, the organization\u2019s account is frozen until the payment goes through.",

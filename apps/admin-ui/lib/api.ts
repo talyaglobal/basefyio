@@ -1,4 +1,5 @@
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
+import { toast } from 'sonner';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
 import { createSseParser } from './sse-parser';
 import { isUnknownRunIdError } from './sql-workbench';
@@ -370,10 +371,23 @@ async function requestOnce<T>(
     err.details = body.details;
     err.code = body.code || body.message;
     err.status = res.status;
+    if (res.status === 402) notifyPlanLimit(path, err.message);
     throw err;
   }
 
   return parseOkJsonBody<T>(res);
+}
+
+/** Plan limit reached (HTTP 402): one toast with a way to the plans, whichever screen made the call. */
+function notifyPlanLimit(path: string, message: string): void {
+  if (typeof window === 'undefined') return;
+  // Billing calls answer 402 for a payment problem on a page that already shows it.
+  if (path.startsWith('/billing')) return;
+  toast.error(message || 'Your plan limit is reached.', {
+    // The same message shows once, however many requests are refused at the same time.
+    id: `plan-limit:${message}`,
+    action: { label: 'Upgrade', onClick: () => window.location.assign('/dashboard/billing#plans') },
+  });
 }
 
 /** What the assistant is told about where the person is (POST /ai/chat and /ai/chat/stream). */
@@ -761,7 +775,7 @@ export const api = {
     publicConfig() {
       return request<{ turnstileSiteKey: string | null }>('/auth/config');
     },
-    signup(data: { email: string; password: string; firstName?: string; lastName?: string; planName?: string; acceptedTerms: true; turnstileToken?: string }) {
+    signup(data: { email: string; password: string; firstName?: string; lastName?: string; planName?: string; acceptedTerms: true; marketingConsent?: boolean; turnstileToken?: string }) {
       return request<{ message: string }>('/auth/signup', {
         method: 'POST',
         body: JSON.stringify(data),

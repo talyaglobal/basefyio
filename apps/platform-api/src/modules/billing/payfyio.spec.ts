@@ -139,7 +139,8 @@ function world(o: WorldOpts = {}) {
   let state = {
     sub: {
       id: 'sub-1', teamId: 't1', planId: 'pl-pro', status: 'ACTIVE', stripeCustomerId: 'cus_1', stripeSubscriptionId: null,
-      cancelAtPeriodEnd: false, currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 86400000),
+      // The paid period began a month ago, so the renewal due today has not been charged yet.
+      cancelAtPeriodEnd: false, currentPeriodStart: new Date(Date.now() - 30 * 86400000), currentPeriodEnd: new Date(Date.now() + 86400000),
       nextBillingDate: null, billingDayOfMonth: new Date().getDate(), retryCount: 0, lastRetryDate: null, firstFailureAt: null,
       pendingPlanId: null, pendingAmountDue: null, studentDiscountPercent: 0,
       ...o.sub,

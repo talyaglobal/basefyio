@@ -98,6 +98,11 @@ export function orgPath(team: Pick<Team, 'id' | 'publicId'> | null | undefined, 
   return id ? `/dashboard/org/${id}${sub}` : '/dashboard/projects';
 }
 
+/** The plans block of a team's billing page; the plain billing route when the team is not known yet. */
+export function billingPlansPath(team: Pick<Team, 'id' | 'publicId'> | null | undefined): string {
+  return `${team?.publicId || team?.id ? orgPath(team, '/billing') : '/dashboard/billing'}#plans`;
+}
+
 export function useDashboard() {
   return useContext(DashboardContext);
 }

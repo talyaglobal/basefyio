@@ -51,6 +51,7 @@ const STATIC_ROUTES = [
   "/privacy",
   "/terms",
   "/kvkk",
+  "/subprocessors",
   "/cli-connect",
   "/status",
   "/pricing",

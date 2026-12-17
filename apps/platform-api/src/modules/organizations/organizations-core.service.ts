@@ -11,7 +11,10 @@ export interface PersonalOrganizationInput {
   email: string;
   firstName?: string | null;
   lastName?: string | null;
-  /** A paid plan chosen at sign-up; the free plan is attached otherwise. */
+  /**
+   * A plan chosen at sign-up. Only a hint: the organization always starts on
+   * Free, and a paid plan is bought through Billing (card + charge) afterwards.
+   */
   planName?: string | null;
 }
 
@@ -66,12 +69,15 @@ export class OrganizationsCoreService implements OnApplicationBootstrap {
     await this.prisma.user.update({ where: { id: input.userId }, data: { activeTeamId: team.id } });
     await ensureDefaultRolePermissions(this.prisma, team.id);
 
+    // Always Free. A paid plan chosen at sign-up is only a hint: the client
+    // sends the user to Billing to buy it, and the plan is applied once the
+    // payment succeeds (as OrganizationsService.create does). Attaching it here
+    // gave an ACTIVE paid subscription that nothing ever charged.
+    if (input.planName && input.planName !== 'free') {
+      this.logger.log(`Organization ${team.id} starts on Free; plan "${input.planName}" chosen at sign-up waits for payment`);
+    }
     try {
-      if (input.planName && input.planName !== 'free') {
-        await this.billing.createSubscriptionWithPlan(team.id, input.planName, input.email, name);
-      } else {
-        await this.billing.createFreeSubscription(team.id, input.email, name);
-      }
+      await this.billing.createFreeSubscription(team.id, input.email, name);
     } catch (err) {
       this.logger.error(`Failed to create the subscription for organization ${team.id}: ${err}`);
     }

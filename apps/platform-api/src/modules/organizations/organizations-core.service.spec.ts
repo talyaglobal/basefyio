@@ -22,6 +22,7 @@ function makePrisma() {
 function makeBilling() {
   return {
     createFreeSubscription: jest.fn().mockResolvedValue({}),
+    // Removed from BillingService; kept here so a regression that calls it is caught.
     createSubscriptionWithPlan: jest.fn().mockResolvedValue({}),
   };
 }
@@ -67,15 +68,15 @@ describe('OrganizationsCoreService.ensurePersonalOrganization', () => {
     expect(team.id).toBe('team-1');
   });
 
-  it('attaches the chosen paid plan instead of the free one', async () => {
+  it('starts on Free even when a paid plan was chosen at sign-up (no paid plan without a payment)', async () => {
     const prisma = makePrisma();
     const billing = makeBilling();
     const service = new OrganizationsCoreService(prisma as any, billing as any);
 
     await service.ensurePersonalOrganization({ ...input, planName: 'pro' });
 
-    expect(billing.createSubscriptionWithPlan).toHaveBeenCalledWith('team-1', 'pro', input.email, "Ada Lovelace's Organization");
-    expect(billing.createFreeSubscription).not.toHaveBeenCalled();
+    expect(billing.createFreeSubscription).toHaveBeenCalledWith('team-1', input.email, "Ada Lovelace's Organization");
+    expect(billing.createSubscriptionWithPlan).not.toHaveBeenCalled();
   });
 
   it('is idempotent: an existing personal organization is completed, not duplicated', async () => {
