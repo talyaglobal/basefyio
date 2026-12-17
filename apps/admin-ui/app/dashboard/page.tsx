@@ -587,6 +587,7 @@ export default function DashboardPage() {
                 <Bar
                   dataKey="value"
                   maxBarSize={56}
+                  minPointSize={4}
                   name="Projects"
                   radius={[4, 4, 0, 0]}
                 >

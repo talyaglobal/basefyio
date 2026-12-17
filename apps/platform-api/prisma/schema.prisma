@@ -319,6 +319,9 @@ model Project {
   /// moment the project is used again, so a project that goes quiet a second
   /// time is warned a second time.
   idleWarningSentAt    DateTime?           @map("idle_warning_sent_at")
+  /// Idle sweep switch for projects of grandfathered/legacy organizations only.
+  /// Free projects always sleep, paid projects never do; neither reads this column.
+  autoSleep            Boolean             @default(true) @map("auto_sleep")
   /// When RLS roles (anon / authenticated / service_role) and auth.* helpers
   /// were installed into the project DB. Null = not yet bootstrapped.
   rlsBootstrappedAt    DateTime?           @map("rls_bootstrapped_at")

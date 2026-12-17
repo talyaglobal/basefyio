@@ -337,6 +337,13 @@ export function ProjectSettingsView() {
         onMoved={() => { void refreshProject?.(); }}
       />
 
+      <InactivityPauseCard
+        projectId={project.id}
+        teamId={project.teamId}
+        current={project.autoSleep ?? true}
+        onSaved={() => { void refreshProject?.(); }}
+      />
+
       <DangerZone
         projectId={project.id}
         projectName={project.name}
@@ -1158,5 +1165,79 @@ function AiProviderCard({ projectId }: { projectId: string }) {
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * Deliberately low-key, and shown only to grandfathered/legacy organizations:
+ * a collapsed line at the bottom of Settings. Free projects always pause and
+ * paid projects never do, so nobody else has a switch to look at.
+ */
+function InactivityPauseCard({
+  projectId,
+  teamId,
+  current,
+  onSaved,
+}: {
+  projectId: string;
+  teamId: string;
+  current: boolean;
+  onSaved: () => void;
+}) {
+  const [eligible, setEligible] = useState(false);
+  const [value, setValue] = useState(current);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setValue(current), [current]);
+  useEffect(() => {
+    let alive = true;
+    api.billing
+      .subscription(teamId)
+      .then((s: any) => {
+        const plan = s?.plan;
+        if (alive) setEligible(plan?.name === 'legacy' || plan?.features?.grandfathered === true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [teamId]);
+
+  if (!eligible) return null;
+
+  async function toggle(next: boolean) {
+    const previous = value;
+    setValue(next);
+    setSaving(true);
+    try {
+      await api.projects.setAutoSleep(projectId, next);
+      toast.success('Saved');
+      onSaved();
+    } catch (err: any) {
+      setValue(previous);
+      toast.error(err.message || 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <details className="rounded-lg border bg-card px-6 py-3 text-sm">
+      <summary className="cursor-pointer text-muted-foreground">Inactivity</summary>
+      <label className="mt-3 flex items-center justify-between gap-4">
+        <span className="min-w-0">
+          <span className="block font-medium">Pause when idle</span>
+          <span className="block text-xs text-muted-foreground">
+            A project with no requests for a while is paused; data is kept and one click wakes it.
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          checked={value}
+          disabled={saving}
+          onChange={(e) => void toggle(e.target.checked)}
+          className="h-4 w-4 shrink-0"
+        />
+      </label>
+    </details>
   );
 }
