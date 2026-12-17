@@ -31,7 +31,7 @@ export interface PoolerProject {
   dbReadonlyUser?: string | null;
   dbReadonlyPassword?: string | null;
   /** Extra LOGIN roles of the project: they connect through the pooler as well. */
-  extraRoles?: Array<{ roleName: string; password: string }>;
+  extraRoles?: Array<{ roleName: string; password: string; kind?: string }>;
   maxDbConnections?: number | null;
   /** The project's network allowlist and TLS requirement; read only when PGBOUNCER_NETWORK_RESTRICTIONS is on. */
   networkRestriction?: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean } | null;
@@ -167,7 +167,7 @@ export class PgBouncerService implements OnModuleInit {
         dbReadonlyUser: true,
         dbReadonlyPassword: true,
         // Login roles and the platform-managed functions database role (Stage 17); group roles never log in.
-        extraRoles: { where: { kind: { in: ['login', 'function'] } }, select: { roleName: true, password: true } },
+        extraRoles: { where: { kind: { in: ['login', 'function'] } }, select: { roleName: true, password: true, kind: true } },
         maxDbConnections: true,
         team: {
           select: {

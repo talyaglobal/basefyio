@@ -33,7 +33,7 @@ export interface GateTlsProject {
   dbName: string;
   dbUser: string;
   dbReadonlyUser?: string | null;
-  extraRoles?: Array<{ roleName: string }>;
+  extraRoles?: Array<{ roleName: string; kind?: string }>;
   dbCertificate?: { host: string; leafCertPem: string; leafKeyEnc: string } | null;
   /** A dedicated database (its own PostgreSQL): never listed, the gate's upstream is the shared one. */
   infrastructure?: { id: string } | null;
@@ -76,7 +76,9 @@ export function buildGateTls(
       opts.onError?.(p.id, err);
       continue;
     }
-    const roles = [p.dbUser, p.dbReadonlyUser, ...(p.extraRoles ?? []).map((r) => r.roleName)].filter(ROLE_OK).filter((r) => !deny.role(r));
+    // The functions role (kind `function`) belongs to the platform and stays inside the cluster.
+    const extra = (p.extraRoles ?? []).filter((r) => r.kind !== 'function').map((r) => r.roleName);
+    const roles = [p.dbUser, p.dbReadonlyUser, ...extra].filter(ROLE_OK).filter((r) => !deny.role(r));
     hosts[host] = { projectId: p.id, ...(p.teamId ? { teamId: p.teamId } : {}), database: p.dbName, roles: [...new Set(roles)], cert: c.leafCertPem, key };
   }
   return { version: 1, hosts };

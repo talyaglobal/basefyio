@@ -31,7 +31,7 @@ function project() {
     dbPassword: 'pw',
     dbReadonlyUser: 'kb_user_one_readonly',
     dbReadonlyPassword: 'rpw',
-    extraRoles: [{ roleName: 'kb_xr_a', password: 'x' }],
+    extraRoles: [{ roleName: 'kb_xr_a', password: 'x', kind: 'login' }, { roleName: 'kb_fn_a', password: 'y', kind: 'function' }],
     dbCertificate: { host: `${P1}.${SUFFIX}`, leafCertPem: LEAF, leafKeyEnc: encryptRequired(LEAF_KEY) },
   };
 }
@@ -54,6 +54,14 @@ describe('gate-tls.json (DB_TLS_HOST_SUFFIX with PGBOUNCER_GATE_RULES)', () => {
       expect(readdirSync(dir)).not.toContain('gate-tls.json');
       expect(select.dbCertificate).toBeUndefined();
     }
+  });
+
+  it('leaves out the platform-managed functions role, which the pooler still knows', async () => {
+    const { dir, select } = await run({ 'dbTls.hostSuffix': SUFFIX, 'pgbouncer.gateRules': true });
+    expect(select.extraRoles.select.kind).toBe(true);
+    const roles = JSON.parse(readFileSync(join(dir, 'gate-tls.json'), 'utf8')).hosts[`${P1}.${SUFFIX}`].roles;
+    expect(roles).toEqual(['kb_user_one', 'kb_user_one_readonly', 'kb_xr_a']);
+    expect(readFileSync(join(dir, 'userlist.txt'), 'utf8')).toContain('kb_fn_a');
   });
 
   it('holds each project server certificate and decrypted key, mode 0600, and never a CA key', async () => {
