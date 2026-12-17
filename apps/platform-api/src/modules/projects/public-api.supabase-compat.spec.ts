@@ -281,13 +281,13 @@ describe('postgrest-js — reads', () => {
     expect(res.error).toMatchObject({ code: 'PGRST100', message: expect.stringMatching(/Unknown operator "nope"/) });
   });
 
-  it('reports an unknown relation as 404 PGRST205 and an unknown column as 400 PGRST204', async () => {
+  it('reports an unknown relation as 404 PGRST205 and an unknown column as 400 42703', async () => {
     const rel = await postgrest().from('nope').select('id');
     expect(rel.status).toBe(404);
     expect(rel.error?.code).toBe('PGRST205');
     const col = await postgrest().from('posts').select('nope');
     expect(col.status).toBe(400);
-    expect(col.error?.code).toBe('PGRST204');
+    expect(col.error?.code).toBe('42703');
   });
 });
 

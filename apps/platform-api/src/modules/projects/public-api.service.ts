@@ -361,7 +361,7 @@ export class PublicApiService {
     } catch (err) {
       if (
         err instanceof PostgrestParseError &&
-        (err.code === 'PGRST200' || err.code === 'PGRST204' || err.code === 'PGRST205')
+        (err.code === 'PGRST200' || err.code === 'PGRST204' || err.code === 'PGRST205' || err.code === '42703')
       ) {
         this.schemaCache.invalidate(projectId);
         try {

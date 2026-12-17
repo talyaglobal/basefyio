@@ -159,9 +159,9 @@ export class SelectBuilder {
   private assertColumn(info: TableInfo, column: string): void {
     if (!info.columns.has(column)) {
       throw new PostgrestParseError(
-        `Column "${column}" does not exist on "${info.name}"`,
+        `column ${info.name}.${column} does not exist`,
         undefined,
-        'PGRST204',
+        '42703',
       );
     }
   }
