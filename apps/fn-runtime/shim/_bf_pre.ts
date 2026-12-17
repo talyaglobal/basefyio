@@ -1,6 +1,8 @@
 // Generated beside the function's code at build time; runs before the function's own module (ES import order).
 // - console output is tagged with the invocation id (a debugging aid only: user code can forge it);
-// - a `Deno.serve(handler)` call is captured instead of opening a port, so both contract shapes work.
+// - a `Deno.serve(handler)` call is captured instead of opening a port, so both contract shapes work;
+// - TCP, TLS and HTTP/2 clients are routed through the egress proxy (_bf_net.ts, Stage 17).
+import "./_bf_net.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { format } from "node:util";
 

@@ -97,7 +97,11 @@ function build(opts: {
     projectExtraRole: {
       findMany: jest.fn(async ({ where, select }: any) =>
         roles
-          .filter((r) => (!where?.projectId || r.projectId === where.projectId) && (!where?.kind || r.kind === where.kind))
+          .filter(
+            (r) =>
+              (!where?.projectId || r.projectId === where.projectId) &&
+              (!where?.kind || (typeof where.kind === 'object' ? r.kind !== where.kind.not : r.kind === where.kind)),
+          )
           .map((r) => (select ? Object.fromEntries(Object.keys(select).map((k) => [k, (r as any)[k]])) : r)),
       ),
       findFirst: jest.fn(async ({ where }: any) =>

@@ -11,7 +11,10 @@ export type FunctionsAuditAction =
   | 'functions.switch_off'
   | 'functions.suspend'
   | 'functions.unsuspend'
-  | 'functions.default_on_for_new_projects';
+  | 'functions.default_on_for_new_projects'
+  | 'functions.egress_change'
+  | 'functions.db_path_on'
+  | 'functions.db_path_off';
 
 /**
  * One `audit_logs` row for a Functions action. Never throws and never blocks the action it records: a failed

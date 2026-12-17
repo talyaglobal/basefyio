@@ -264,6 +264,23 @@ export class ProjectExtraRoleService {
     this.logger.log(`Group role "${p.roleName}" ready, owner "${p.ownerRole}" may SET ROLE to it`);
   }
 
+  /**
+   * The functions database role (Stage 17): the built-in role each session starts as (`ALTER ROLE … SET role`, so a
+   * plain driver connection acts as anon or service_role without a SET ROLE of its own) and the role's own
+   * connection cap. Run after provision(), which resets every setting. The role must already be a member of
+   * `defaultRole` (Postgres refuses the login otherwise).
+   */
+  async setLoginDefaults(p: AdminTarget & { roleName: string; defaultRole: ExtraRoleMember; connectionLimit: number }): Promise<void> {
+    assertIdent(p.roleName, 'role');
+    if (!isBuiltInMember(p.defaultRole)) throw new BadRequestException('Invalid default role');
+    const limit = Math.trunc(p.connectionLimit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('connectionLimit must be 1 to 100');
+    await this.withClient(p, async (c) => {
+      await c.query(`ALTER ROLE "${p.roleName}" SET role = ${sqlLiteral(p.defaultRole)}`);
+      await c.query(`ALTER ROLE "${p.roleName}" CONNECTION LIMIT ${limit}`);
+    });
+  }
+
   /** `BEGIN … COMMIT` around `fn` when `tx`; role DDL is transactional, so a failure undoes it all. */
   private async inTransaction<T>(c: PoolClient, tx: boolean, fn: () => Promise<T>): Promise<T> {
     if (!tx) return fn();

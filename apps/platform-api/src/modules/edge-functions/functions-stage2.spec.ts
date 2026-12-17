@@ -353,7 +353,7 @@ describe('FunctionsInsightsService', () => {
     await expect(svc.setEgress('proj-a', { hosts: ['api.example.com'] }, 'member-a')).rejects.toThrow(ForbiddenException);
     expect(await svc.setEgress('proj-a', { hosts: ['api.example.com'] }, 'owner-a')).toEqual({ hosts: ['api.example.com'] });
     expect(prisma.project.rows[0].modules).toMatchObject({ edge_functions: true, [EGRESS_MODULE_KEY]: ['api.example.com'] });
-    expect(await svc.egress('proj-a', 'member-a')).toEqual({ hosts: ['api.example.com'] });
+    expect(await svc.egress('proj-a', 'member-a')).toEqual({ hosts: ['api.example.com'], tcp: { available: false, ports: [] } });
     // F12: a single statement that touches one key; the values travel as parameters.
     const call = prisma.$executeRawUnsafe.mock.calls.at(-1);
     expect(call.slice(1)).toEqual([EGRESS_MODULE_KEY, JSON.stringify(['api.example.com']), 'proj-a']);

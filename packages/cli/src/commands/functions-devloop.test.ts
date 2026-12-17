@@ -24,7 +24,7 @@ import {
   tarFiles,
   untarGz,
 } from '../lib/functions';
-import { SHIM_ENTRY, SHIM_PRE } from '../lib/fn-shim';
+import { SHIM_ENTRY, SHIM_NET, SHIM_PRE } from '../lib/fn-shim';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../../..');
@@ -51,6 +51,7 @@ describe('the embedded shim', () => {
   it('is the runtime shim, byte for byte', () => {
     expect(SHIM_PRE).toBe(fs.readFileSync(path.join(repo, 'apps/fn-runtime/shim/_bf_pre.ts'), 'utf8'));
     expect(SHIM_ENTRY).toBe(fs.readFileSync(path.join(repo, 'apps/fn-runtime/shim/_bf_entry.ts'), 'utf8'));
+    expect(SHIM_NET).toBe(fs.readFileSync(path.join(repo, 'apps/fn-runtime/shim/_bf_net.ts'), 'utf8'));
     expect(SHIM_ENTRY).toContain('"./__BF_ENTRYPOINT__"');
   });
 });

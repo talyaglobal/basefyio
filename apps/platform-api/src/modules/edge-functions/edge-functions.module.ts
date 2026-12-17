@@ -31,6 +31,9 @@ import { FunctionQuotaAlertsService } from './function-quota-alerts.service';
 import { FunctionsRootService } from './functions-root.service';
 import { FunctionsRootController } from './functions-root.controller';
 import { FunctionEnvStampService } from './function-env-stamp.service';
+import { FunctionDbService } from './function-db.service';
+import { ProjectExtraRoleService } from '../projects/project-extra-role.service';
+import { ProjectProvisioningService } from '../projects/project-provisioning.service';
 
 /** The `router` driver when EDGE_RUNTIME_URL and EDGE_ROUTER_KEY are set; otherwise nothing runs. */
 export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
@@ -67,6 +70,11 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
   ],
   providers: [
     FunctionEnvStampService,
+    // Stage 17: the functions database path. The two project services are stateless SQL helpers, provided here
+    // rather than imported (ProjectsModule imports this module).
+    FunctionDbService,
+    ProjectExtraRoleService,
+    ProjectProvisioningService,
     EdgeFunctionsGatesService,
     EdgeFunctionsService,
     EdgeFunctionsCleanupService,

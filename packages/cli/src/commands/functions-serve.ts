@@ -8,7 +8,7 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import { parse as parseDotenv } from 'dotenv';
 import { getLocalEnv, getProjectConfig } from '../lib/config.js';
-import { SHIM_ENTRY, SHIM_PRE } from '../lib/fn-shim.js';
+import { SHIM_ENTRY, SHIM_NET, SHIM_PRE } from '../lib/fn-shim.js';
 import {
   ENTRYPOINTS,
   PackError,
@@ -153,6 +153,7 @@ export async function functionsServe(nameArg: string | undefined, options: Serve
     fs.mkdirSync(path.join(fnWork, 'scratch'), { recursive: true, mode: 0o700 });
     const entrypoint = ENTRYPOINTS.find((e) => fs.existsSync(path.join(t.dir, e)))!;
     fs.writeFileSync(path.join(fnWork, '_bf_pre.ts'), SHIM_PRE);
+    fs.writeFileSync(path.join(fnWork, '_bf_net.ts'), SHIM_NET);
     fs.writeFileSync(
       path.join(fnWork, '_bf_entry.ts'),
       SHIM_ENTRY.replaceAll('"./__BF_ENTRYPOINT__"', JSON.stringify(pathToFileURL(path.join(fs.realpathSync(t.dir), entrypoint)).href)),
