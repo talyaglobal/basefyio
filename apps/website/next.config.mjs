@@ -12,6 +12,8 @@ const BUILD_ID = process.env.BUILD_SHA.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 6
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Static pages are built on shared CI runners that can take over the default 60 s for one page (docs, design).
+  staticPageGenerationTimeout: 180,
   output: 'standalone',
   generateBuildId: async () => BUILD_ID,
   env: {
