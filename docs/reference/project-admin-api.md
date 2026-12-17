@@ -318,7 +318,7 @@ and neither does what is pushed to Vercel or Buildfyio. A verified URI ends in
 `GET /api/public/projects/:id/database-ca.crt`). Each is `null` until its path is live:
 `directUri` (unpooled, port 5432) once the operator sets `DB_TLS_DIRECT_LIVE`, `verifiedPoolerUri`
 (pooled) once `DB_TLS_POOLER_SNI_LIVE` is set, and both only after the project's certificate exists
-(`certificateReady`). With `DB_TLS_HOST_SUFFIX` unset, `databaseTls.enabled` is `false` and
+(`certificateReady`). A project on a dedicated database never gets either. With `DB_TLS_HOST_SUFFIX` unset, `databaseTls.enabled` is `false` and
 `host` is `null`. A direct connection that uses `channel_binding=require` fails; see
 [Database TLS](#database-tls).
 
@@ -867,7 +867,7 @@ before it ends), so a downloaded CA keeps working. Nothing here exists while the
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | GET | `/api/public/projects/:id/database-ca.crt` | none | The project's CA certificate (PEM), as `basefyio-ca.crt` with `Content-Type: application/x-pem-file`. A CA certificate is public, so CI jobs and servers can fetch it with `curl`. Rate limited per address (30 a minute); 404 for an unknown project, before the certificate exists, or while the feature is off |
-| GET | `/api/projects/:id/database-tls` | session | Any team member. `{ enabled, available, host, caFingerprintSha256, caExpiresAt, serverCertificateExpiresAt, caDownloadUrl, rootCertFile, direct: { available, port }, verifiedPooler: { available, port } }`. Never a key |
+| GET | `/api/projects/:id/database-tls` | session | Any team member. `{ enabled, available, host, caFingerprintSha256, caExpiresAt, serverCertificateExpiresAt, caDownloadUrl, rootCertFile, direct: { available, port, maxConnections }, verifiedPooler: { available, port } }`. `direct.maxConnections` is how many direct sessions the project may hold at once (null while off). Never a key |
 
 ```bash
 curl -fsSo basefyio-ca.crt https://api.basefyio.com/api/public/projects/<project id>/database-ca.crt
@@ -880,10 +880,11 @@ before trusting a downloaded file.
 The direct (unpooled) path goes through the platform's database gate straight to PostgreSQL. It only
 accepts TLS, the project's own host name (the client must send it, which every libpq-based client,
 node-postgres, pgx and JDBC do), the project's own database and its own login roles (owner,
-read-only role, extra login roles). `replication` connections are refused. Each project may hold at
-most a few direct sessions at a time on each API instance (5 by default), and the endpoint as a whole a
-fixed number (40 by default); beyond that the connection is refused with `53300` and the pooled
-connection string is the way to go. `LISTEN`/`NOTIFY`, advisory locks, session-level prepared
+read-only role, extra login roles). Any other user or database is answered exactly like a wrong
+password (`28P01`). `replication` connections are refused. Each project may hold at most
+`direct.maxConnections` direct sessions at a time (3 by default), and the endpoint as a whole a fixed
+number; beyond that the connection is refused with `53300` and the pooled connection string is the way
+to go. A client must finish signing in within 15 seconds. `LISTEN`/`NOTIFY`, advisory locks, session-level prepared
 statements and `prisma migrate` work on a direct session. Because the gate terminates TLS, PostgreSQL
 offers `SCRAM-SHA-256` without channel binding: `channel_binding=require` fails, the default
 `prefer` works.

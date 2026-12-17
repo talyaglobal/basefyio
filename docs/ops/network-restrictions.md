@@ -32,7 +32,11 @@ client --TLS--> load balancer (PROXY protocol v2) --> pg-gate :6433 --loopback T
 
 `pg-gate` (`node dist/pg-gate`, the API image as a second sidecar) does the following:
 
-1. reads the client's address from the PROXY header, and refuses a connection that has none;
+1. reads the client's address from the PROXY header, and refuses a connection that has none. A header is believed
+   only from a peer in `PG_GATE_PROXY_TRUSTED_CIDRS` (the balancer's and the nodes' addresses). Unset, no peer is
+   trusted: a connection that starts with a PROXY header is refused, and `PG_GATE_REQUIRE_PROXY=true` refuses to
+   start. **The NodePorts must be reachable only from the balancer**: anyone who reaches a NodePort from inside a
+   trusted range can name any client address;
 2. answers the client's SSLRequest and terminates TLS with the pooler's own certificate (`pgbouncer-tls`).
    `sslnegotiation=direct` (PostgreSQL 17, opt-in) is refused. GSSAPI encryption is declined with `N`, as the pooler does;
 3. reads the StartupMessage to learn the database, and applies the project's rules from `gate-rules.json`:
@@ -44,6 +48,11 @@ client --TLS--> load balancer (PROXY protocol v2) --> pg-gate :6433 --loopback T
 A refused client gets a normal PostgreSQL error (`28000`) that says which address was refused. CancelRequests
 are passed on unchanged. With no rules file loaded yet, the gate refuses connections (fail closed) instead
 of letting everyone in.
+
+Each client connection owns every socket opened for it. Whichever one closes or fails first, and in whatever order
+(a client reset while the gate is still connecting upstream included), all of them are closed and every slot is
+released; an upstream connection that completes after the client has gone is closed at once and never joined.
+Names a client sends (user, database) appear in log lines quoted and cut to 80 characters.
 
 The API writes `gate-rules.json` next to `pgbouncer.ini` when `PGBOUNCER_GATE_RULES=true`. The gate re-reads
 it every 5 seconds and keeps the previous rules if a file is damaged. With the switch off nothing is
@@ -75,7 +84,24 @@ client names a database, so the gate terminates TLS and picks the certificate by
 With `PGBOUNCER_GATE_RULES=true` as well, the API writes `gate-tls.json` next to `gate-rules.json`: per host the server
 certificate and its decrypted key, the project's database and its login roles. Never a CA key. Mode 0600 from the
 first byte, so the gate container must run as the same user as the API container. The gate re-reads it every 5
-seconds and keeps the previous certificates when a new file is damaged.
+seconds. A file that is not JSON keeps the previous certificates; one bad host entry (or a key that does not load)
+is skipped and logged by host name, and the others load. A host whose certificate and key did not change keeps its
+TLS context.
+
+- **Platform roles and databases are never listed**, whatever a project row says: `postgres`, `streaming_replica`,
+  `keycloak`, `basefyio`, `kolaybase`, `pgbouncer`, `pgbouncer_admin`, `app`, every `pg_*` and `cnpg_*` role, the
+  databases `postgres`, `template0`, `template1`, `keycloak`, `basefyio`, `kolaybase`, `app`, and the platform's own
+  role and database from `POSTGRES_USER` / `POSTGRES_DB`. The gate applies the same list again when it loads the file
+  (`PG_GATE_DENY_ROLES` / `PG_GATE_DENY_DATABASES` add more).
+- A project on a dedicated database gets no host in the file and no verified or direct URI: the gate's upstream is
+  the shared PostgreSQL.
+- **Every replica converges.** Each API replica writes its own pod's file. Passes run one after another in a process,
+  so an older read of the database is never written last, and a pass whose write failed is written again on the
+  next one. While this file is written the reconcile pass always runs, at least every 60 seconds, even with
+  `PGBOUNCER_RECONCILE_SECONDS=0` (larger values are lowered to 60): a certificate issued or a role added through one
+  replica reaches every pod within a minute.
+- Renewal and the expiry alert only look at certificates for the current suffix, so rows left from an earlier suffix
+  cannot fill the renewal batch.
 
 Clients with no SNI, or with `db.basefyio.com`, keep getting the shared certificate exactly as before. On a project
 host the pooled listener only accepts that project's database.
@@ -93,25 +119,61 @@ restricts who may try:
 
 1. TLS only (`sslmode=disable` gets `28000`); `sslnegotiation=direct` is refused, GSSAPI declined;
 2. the SNI must be a known project host;
-3. the startup database must be that project's, the user one of its login roles (owner, read-only, extra login
-   roles). `postgres`, `basefyio`, `keycloak` and every other platform role can never be tried from outside;
-4. `replication` is refused;
-5. the project's network rules from `gate-rules.json`, exactly as on the pooled listener;
-6. per-project and total concurrent sessions per gate (`PG_GATE_DIRECT_MAX_PER_PROJECT` 5, `PG_GATE_DIRECT_MAX_TOTAL`
-   40; `53300` beyond), released on every way a session ends. PostgreSQL has `max_connections` 300.
+3. `replication` is refused;
+4. the project's network rules from `gate-rules.json`, exactly as on the pooled listener;
+5. the caps below;
+6. the startup database must be that project's, the user one of its login roles (owner, read-only, extra login
+   roles), and neither may be on the platform list above. A pair that fails this is still sent to PostgreSQL, but
+   under a role name that does not exist (`bf_gate_nologin_<hash>`) and the project's database, and the gate puts the
+   client's own user name back into the answer. So the client gets PostgreSQL's own `28P01 password authentication
+   failed for user "<name>"`, the same answer, through the same SCRAM exchange, as a wrong password for a real role.
+   `postgres`, `keycloak` and every other platform role can never be signed in as from outside, and a client cannot
+   tell valid user/database pairs from invalid ones. What a client can learn is only what depends on the host:
+   whether it is a project host, its network rules and its caps. (On the pooled listener PgBouncer answers as it
+   always has.)
 
-Every refusal is a normal PostgreSQL error and never says whether another project, database or role exists. The
-password is checked by PostgreSQL. A CancelRequest (plain, or inside TLS as PostgreSQL 17+ libpq sends it) goes to the
+**Caps.** A session counts as *signing in* from its startup packet until PostgreSQL's first ReadyForQuery, and as
+*signed in* after it. Per gate process (one per API pod):
+
+| Variable | Default | What it bounds |
+|---|---|---|
+| `PG_GATE_DIRECT_MAX_PER_PROJECT` | 3 | signed-in sessions of one project |
+| `PG_GATE_DIRECT_MAX_TOTAL` | 12 | signed-in sessions of all projects |
+| `PG_GATE_DIRECT_MAX_PENDING` | 6 | sessions signing in, all clients |
+| `PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS` | 2 | sessions signing in from one client address, only when the address came from a trusted PROXY header |
+| `PG_GATE_DIRECT_AUTH_TIMEOUT_MS` | 15000 | time to sign in (10000 to 15000); then the session is closed |
+
+A session that is signing in never uses a project's slots, so silent connections cannot lock a project out; they
+only hold one of the 6 pending slots, for at most 15 seconds. Beyond a cap the client gets `53300`. Two sessions that
+sign in at once for a project's last slot: the second gets `53300` instead of its ReadyForQuery. Without a trusted
+PROXY header every client arrives from the balancer's or a node's address, so no per-address cap applies then (it
+would refuse everyone together); until PROXY is on, the pending total is the bound. Set `DB_TLS_DIRECT_MAX_PER_PROJECT`
+on the API to the same value as `PG_GATE_DIRECT_MAX_PER_PROJECT`: the dashboard shows it as the project's limit.
+
+The arithmetic: PostgreSQL has `max_connections` 300, 3 of them reserved for superusers, so 297 for everyone else.
+Measured live (2026-12-17): 109, later 151 in use. One gate holds at most 12 + 6 = 18 backends. Only the pod on
+PostgreSQL's node listens on the direct port (below), so normally 18 in all; even if every pod accepted direct
+sessions at the HPA maximum of 4 API replicas, 4 × 18 = 72, and 151 + 72 = 223 leaves 74 free. The old defaults
+(5 and 40, nothing for signing in) allowed 4 × 40 = 160 signed-in sessions plus an unbounded number signing in.
+
+**Reloads.** After the rules or the certificate file change, the gate ends every open direct session whose host is
+gone, whose role or database is no longer the project's, or whose address the project's rules no longer allow.
+
+The password is checked by PostgreSQL. A CancelRequest (plain, or inside TLS as PostgreSQL 17+ libpq sends it) goes to the
 PostgreSQL of the session whose key this gate saw; an unknown key is dropped. With more than one API replica a
 cancel that the balancer sends to the other pod is therefore lost, as it already is on the pooled path.
 
 **Same node, fail closed.** New direct sessions are refused (`57P03`) unless PostgreSQL's primary runs on the gate's
-node. Nothing on the pod's network says which node a ClusterIP leads to, so the gate asks the Kubernetes API every 30
+node, and while that is not so the gate also stops listening on the direct port (checked every 5 seconds; open
+sessions are not cut). The balancer's TCP health check on that port then takes the pod out, and new clients go to the
+pod on PostgreSQL's node. The pooled listener (6433) and the pooler (6432) are separate listeners and stay up. Nothing on the pod's network says which node a ClusterIP leads to, so the gate asks the Kubernetes API every 30
 seconds: its own node (`PG_GATE_NODE_NAME`, from the Downward API `spec.nodeName`) against the `spec.nodeName` of the
 single running pod matching `PG_GATE_PG_SELECTOR` in `PG_GATE_PG_NAMESPACE`. No answer, a failed or a stale (90 s)
 answer also refuses. `PG_GATE_DIRECT_NODE_CHECK=off` skips it, for a single host only. Sessions already open are not
 cut. After a failover the check follows within 30 seconds. The gate writes `gate-status.json` every 30 seconds; the
-API raises `db_direct_unavailable` from it.
+API raises `db_direct_unavailable` from it when the check cannot answer (not configured, failing, stale), not when the
+pod is simply on another node. One pod cannot see that no pod at all runs on PostgreSQL's node (then nobody listens on
+the direct port): an external probe of the direct endpoint covers that.
 
 Clients verified against PostgreSQL 16 through the gate with the project CA (name constraints included): psql with
 libpq 14 and 16, psycopg 3 with libpq 18, node-postgres 8, postgres.js 3 (with `ssl: { ca }`; it does not read
@@ -129,8 +191,12 @@ with it: Prisma users write `?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=
 - The pod's service account: a Role in PostgreSQL's namespace with `get`, `list` on `pods`, bound to it, and the token
   mounted (`automountServiceAccountToken` not false).
 - API env: `DB_TLS_HOST_SUFFIX`, `PGBOUNCER_GATE_RULES=true`; `DB_TLS_DIRECT_LIVE=true` only once the path below works.
-- `pgbouncer-public` Service: port 5432 to target port 6434 (PROXY protocol per the balancer's setting; with
-  `PG_GATE_REQUIRE_PROXY=false` the gate accepts both, and `PG_GATE_PROXY_TRUSTED_CIDRS` limits whose header counts).
+- `pgbouncer-public` Service: port 5432 to target port 6434, with the balancer's health check on that port (TCP), so a
+  pod whose gate stops listening leaves the pool. PROXY protocol per the balancer's setting: the gate believes a
+  header only from `PG_GATE_PROXY_TRUSTED_CIDRS` (set it to the balancer's private address and the nodes' range before
+  turning PROXY on); with `PG_GATE_REQUIRE_PROXY=false` it also accepts connections without one.
+- The NodePorts of both gate ports reachable only from the balancer (Hetzner Cloud firewall on the nodes: the NodePort
+  range from the balancer's private network only).
 - NetworkPolicy: ingress to the api pod on 6434 (and 6433) from the balancer; egress from the api pod to PostgreSQL on
   5432 (already there for the API) and to the Kubernetes API on 443/6443.
 - DNS: `*.db.basefyio.com` CNAME `db.basefyio.com`, DNS only.

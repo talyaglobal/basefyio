@@ -317,14 +317,23 @@ Each project's own CA and host `<projectId>.<DB_TLS_HOST_SUFFIX>`, and the gate'
 | `DB_TLS_DIRECT_PORT` | `5432` | no / no | Public port of the direct path. |
 | `DB_TLS_POOLER_SNI_LIVE` | `false` | no / no | Advertise `verifiedPoolerUri` (the pooled port on the project host). Set only once the pooled port goes through the gate. |
 | `DB_TLS_BACKFILL_BATCH` | `20` | no / no | Projects given a certificate per backfill pass (every 10 minutes, 1–200). |
+| `DB_TLS_DIRECT_MAX_PER_PROJECT` | `3` | no / no | The project's direct connection limit as the dashboard shows it (`database-tls` → `direct.maxConnections`). Keep it equal to the gate's `PG_GATE_DIRECT_MAX_PER_PROJECT`. |
+
+With `DB_TLS_HOST_SUFFIX` and `PGBOUNCER_GATE_RULES` both on, the pooler's reconcile pass always runs, at least every
+60 seconds, whatever `PGBOUNCER_RECONCILE_SECONDS` says (0 included), so `gate-tls.json` converges on every replica.
 
 The gate sidecar (`node dist/pg-gate`) reads its own variables: `PG_GATE_LISTEN_PORT` (6433), `PG_GATE_UPSTREAM`,
 `PG_GATE_CERT`/`PG_GATE_KEY`, `PG_GATE_RULES_FILE`, `PG_GATE_TLS_FILE` (`gate-tls.json` beside the rules),
 `PG_GATE_STATUS_FILE` (`gate-status.json` beside the rules), `PG_GATE_REQUIRE_PROXY` (`true`; `false` accepts
-connections with and without a PROXY header), `PG_GATE_PROXY_TRUSTED_CIDRS` (unset: any peer), and for the direct
-listener `PG_GATE_DIRECT_LISTEN_PORT` (unset: off), `PG_GATE_DIRECT_UPSTREAM` (PostgreSQL `host:port`),
-`PG_GATE_DIRECT_MAX_PER_PROJECT` (5), `PG_GATE_DIRECT_MAX_TOTAL` (40), `PG_GATE_DIRECT_NODE_CHECK` (`kubernetes`,
-or `off` for a single host), `PG_GATE_NODE_NAME`, `PG_GATE_PG_NAMESPACE`, `PG_GATE_PG_SELECTOR`.
+connections with and without a PROXY header), `PG_GATE_PROXY_TRUSTED_CIDRS` (the peers whose PROXY header is
+believed; unset: none, so a PROXY header is refused and `PG_GATE_REQUIRE_PROXY=true` will not start),
+`PG_GATE_DENY_ROLES` / `PG_GATE_DENY_DATABASES` (more platform names no project host may reach, besides the built-in
+list and `POSTGRES_USER` / `POSTGRES_DB`), and for the direct listener `PG_GATE_DIRECT_LISTEN_PORT` (unset: off),
+`PG_GATE_DIRECT_UPSTREAM` (PostgreSQL `host:port`), `PG_GATE_DIRECT_MAX_PER_PROJECT` (3),
+`PG_GATE_DIRECT_MAX_TOTAL` (12), `PG_GATE_DIRECT_MAX_PENDING` (6), `PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS` (2),
+`PG_GATE_DIRECT_AUTH_TIMEOUT_MS` (15000, 10000–15000), `PG_GATE_DIRECT_NODE_CHECK` (`kubernetes`, or `off` for a
+single host), `PG_GATE_NODE_NAME`, `PG_GATE_PG_NAMESPACE`, `PG_GATE_PG_SELECTOR`. Why these caps:
+[network restrictions](../ops/network-restrictions.md#direct-unpooled-connections).
 
 With none of the per-database values set, the generated `pgbouncer.ini` is byte-identical to the
 one earlier versions wrote. The ini is regenerated and reloaded when the API starts, so a changed
