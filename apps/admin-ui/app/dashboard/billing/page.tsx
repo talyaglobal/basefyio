@@ -1027,7 +1027,7 @@ function OrganizationBillingPage() {
               <Button
                 onClick={payInvoiceNow}
                 disabled={payingInvoice || !canManage}
-                className="bg-danger hover:bg-danger/90"
+                className="bg-danger text-white hover:bg-danger/90"
               >
                 {payingInvoice ? 'Retrying…' : 'Retry with saved card'}
               </Button>
