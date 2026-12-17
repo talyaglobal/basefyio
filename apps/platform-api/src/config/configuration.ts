@@ -218,6 +218,8 @@ export default () => {
     poolerSniLive: process.env.DB_TLS_POOLER_SNI_LIVE === 'true',
     /** Projects given a certificate per backfill pass (every 10 minutes). */
     backfillBatch: Math.max(1, Math.min(200, parseInt(process.env.DB_TLS_BACKFILL_BATCH || '20', 10) || 20)),
+    /** Shown to users as the project's direct connection limit; set it to the gate's PG_GATE_DIRECT_MAX_PER_PROJECT. */
+    directMaxPerProject: Math.max(1, parseInt(process.env.DB_TLS_DIRECT_MAX_PER_PROJECT || '3', 10) || 3),
   },
 
   publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:4000',

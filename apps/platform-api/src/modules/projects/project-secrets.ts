@@ -78,6 +78,11 @@ export interface ConnectionProjectFields {
   }>;
   /** The host the project's database certificate was issued for, when it has one. */
   dbCertificate?: { host: string } | null;
+  /**
+   * The dedicated-database record: null on the shared PostgreSQL. A project on a dedicated database is not behind
+   * the gate, so no verified or direct URI is offered for it; unread (undefined) counts as dedicated.
+   */
+  infrastructure?: { id: string } | null;
 }
 
 /** `?sslmode=verify-full&sslrootcert=basefyio-ca.crt`: what a verified connection string ends with. */
@@ -91,13 +96,14 @@ export function databaseTlsEndpoints(project: ConnectionProjectFields, config: C
   const s = readDbTlsSettings(config);
   const host = s && project.id ? projectDbHost(project.id, s.suffix) : null;
   const certificateReady = !!host && project.dbCertificate?.host === host;
+  const behindGate = certificateReady && project.infrastructure === null;
   return {
     enabled: !!s,
     host,
     certificateReady,
     rootCertFile: DB_TLS_ROOT_CERT_FILE,
-    direct: { available: certificateReady && !!s?.directLive, port: s ? s.directPort : null },
-    verifiedPooler: { available: certificateReady && !!s?.poolerSniLive, port: s ? s.poolerPort : null },
+    direct: { available: behindGate && !!s?.directLive, port: s ? s.directPort : null },
+    verifiedPooler: { available: behindGate && !!s?.poolerSniLive, port: s ? s.poolerPort : null },
   };
 }
 

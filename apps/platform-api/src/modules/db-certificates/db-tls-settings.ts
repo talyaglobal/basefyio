@@ -20,6 +20,8 @@ export interface DbTlsSettings {
   poolerSniLive: boolean;
   poolerPort: number;
   backfillBatch: number;
+  /** The gate's per-project cap on signed-in direct sessions (PG_GATE_DIRECT_MAX_PER_PROJECT; keep them equal). */
+  directMaxPerProject: number;
 }
 
 /** A host suffix as configured, or null when it is unset or not a valid DNS name (the feature is then off). */
@@ -40,6 +42,7 @@ export function readDbTlsSettings(config: ConfigService): DbTlsSettings | null {
     poolerSniLive: config.get<boolean>('dbTls.poolerSniLive') === true,
     poolerPort: Number(config.get<number>('pgbouncer.externalPort')) || 6432,
     backfillBatch: Number(config.get<number>('dbTls.backfillBatch')) || 20,
+    directMaxPerProject: Number(config.get<number>('dbTls.directMaxPerProject')) || 3,
   };
 }
 

@@ -29,6 +29,8 @@ const CONNECTION_SELECT = {
   },
   // The host only: whether the project's own verified host can be offered. No certificate or key.
   dbCertificate: { select: { host: true } },
+  // Whether the project runs on a dedicated database (then no verified or direct URI): the id only.
+  infrastructure: { select: { id: true } },
 } as const;
 
 export type ConnectionDetails = ReturnType<typeof buildConnectionDetails>;

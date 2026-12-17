@@ -17,6 +17,7 @@ const row = (over: any = {}) => ({
   dbReadonlyPassword: 'ro-secret',
   extraRoles: [{ id: 'x1', label: 'w', roleName: 'kb_xr_w', password: 'xr-secret', memberOf: 'none', createdAt: new Date(0) }],
   dbCertificate: { host: HOST },
+  infrastructure: null,
   ...over,
 });
 const config = (extra: Record<string, unknown> = {}) =>
@@ -65,6 +66,16 @@ describe('connection details: the project database host', () => {
     expect(buildConnectionDetails(row({ dbCertificate: null }), cfg).directUri).toBeNull();
     expect(buildConnectionDetails(row({ dbCertificate: { host: `${P1}.old.example.test` } }), cfg).directUri).toBeNull();
     expect(buildConnectionDetails(row({ id: undefined }), cfg).databaseTls.host).toBeNull();
+  });
+
+  it('offers no verified or direct URI for a project on a dedicated database (or when that is unknown)', () => {
+    const cfg = config({ ...ON, 'dbTls.directLive': true, 'dbTls.poolerSniLive': true });
+    for (const infrastructure of [{ id: 'i1' }, undefined]) {
+      const out = buildConnectionDetails(row({ infrastructure }), cfg, { reveal: true });
+      expect(out.directUri).toBeNull();
+      expect(out.verifiedPoolerUri).toBeNull();
+      expect(out.databaseTls).toMatchObject({ direct: { available: false }, verifiedPooler: { available: false } });
+    }
   });
 
   it('a general project read drops the certificate relation', () => {

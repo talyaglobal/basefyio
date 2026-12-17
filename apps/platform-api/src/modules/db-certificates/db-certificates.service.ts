@@ -33,7 +33,11 @@ export interface DatabaseTlsStatus {
   serverCertificateExpiresAt: string | null;
   caDownloadUrl: string | null;
   rootCertFile: string;
-  direct: { available: boolean; port: number | null };
+  /**
+   * `maxConnections`: signed-in direct sessions this project may hold at once (the gate's per-project cap; only
+   * the pod on PostgreSQL's node accepts direct sessions, so it is the project's limit). Null while off.
+   */
+  direct: { available: boolean; port: number | null; maxConnections: number | null };
   verifiedPooler: { available: boolean; port: number | null };
 }
 
@@ -245,7 +249,12 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
     const s = this.settings();
     if (!s) return { renewed: 0, failed: [], expiring: 0 };
     const due: CertRow[] = await this.prisma.projectDbCertificate.findMany({
-      where: { leafExpiresAt: { lt: new Date(now.getTime() + RENEW_BEFORE_DAYS * DAY_MS) }, project: { status: { not: 'DELETED' } } },
+      // Only rows for the current suffix: rows left from another suffix are never renewed, and must not fill the batch.
+      where: {
+        host: { endsWith: `.${s.suffix}` },
+        leafExpiresAt: { lt: new Date(now.getTime() + RENEW_BEFORE_DAYS * DAY_MS) },
+        project: { status: { not: 'DELETED' } },
+      },
       orderBy: { leafExpiresAt: 'asc' },
       take: RENEW_BATCH,
     });
@@ -277,7 +286,11 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
     }
 
     const expiring = await this.prisma.projectDbCertificate.count({
-      where: { leafExpiresAt: { lt: new Date(now.getTime() + ALERT_BEFORE_DAYS * DAY_MS) }, project: { status: { not: 'DELETED' } } },
+      where: {
+        host: { endsWith: `.${s.suffix}` },
+        leafExpiresAt: { lt: new Date(now.getTime() + ALERT_BEFORE_DAYS * DAY_MS) },
+        project: { status: { not: 'DELETED' } },
+      },
     });
     if (failed.length > 0) {
       await this.alerts?.raise({
@@ -317,13 +330,17 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
       return; // No gate in this pod (or not yet): nothing to say.
     }
     const d = status?.direct;
-    if (!d || d.listening !== true) return;
+    // `configured`: the direct listener exists in this pod (older gates wrote only `listening`).
+    if (!d || (d.configured ?? d.listening) !== true) return;
     const age = now - Date.parse(String(status.updatedAt ?? ''));
     const stale = !(age >= 0 && age < 5 * 60_000);
     if (d.acceptingNew === true && !stale) {
       await this.alerts?.resolve(ALERT_DIRECT_UNAVAILABLE);
       return;
     }
+    // A pod off PostgreSQL's node closes its direct port by design; the pod on that node serves. Only a check that
+    // cannot answer (not configured, failing, stale) is worth an alert from here.
+    if (!stale && d.sameNode === false) return;
     await this.alerts?.raise({
       kind: ALERT_DIRECT_UNAVAILABLE,
       severity: 'warning',
@@ -348,7 +365,10 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
 
   /** The Database TLS card: any member of the project's team. */
   async status(projectId: string, userId: string): Promise<DatabaseTlsStatus> {
-    const project = await this.prisma.project.findFirst({ where: { id: projectId, status: { not: 'DELETED' } }, select: { teamId: true } });
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { teamId: true, infrastructure: { select: { id: true } } },
+    });
     if (!project) throw new NotFoundException('Project not found');
     const member = project.teamId
       ? await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } }, select: { role: true } })
@@ -365,7 +385,7 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
       serverCertificateExpiresAt: null,
       caDownloadUrl: null,
       rootCertFile: DB_TLS_ROOT_CERT_FILE,
-      direct: { available: false, port: null },
+      direct: { available: false, port: null, maxConnections: null },
       verifiedPooler: { available: false, port: null },
     };
     if (!s) return off;
@@ -375,6 +395,7 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
       select: { host: true, caFingerprint: true, caExpiresAt: true, leafExpiresAt: true },
     });
     const ready = !!row && !!host && row.host === host;
+    const dedicated = !!(project as { infrastructure?: unknown }).infrastructure;
     const base = (this.config.get<string>('publicApiUrl') || 'http://localhost:4000').replace(/\/+$/, '');
     return {
       enabled: true,
@@ -385,8 +406,9 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
       serverCertificateExpiresAt: ready ? row!.leafExpiresAt.toISOString() : null,
       caDownloadUrl: ready ? `${base}/api/public/projects/${encodeURIComponent(projectId)}/database-ca.crt` : null,
       rootCertFile: DB_TLS_ROOT_CERT_FILE,
-      direct: { available: ready && s.directLive, port: s.directPort },
-      verifiedPooler: { available: ready && s.poolerSniLive, port: s.poolerPort },
+      // A project on a dedicated database is not behind the gate: no verified endpoint is advertised for it.
+      direct: { available: ready && !dedicated && s.directLive, port: s.directPort, maxConnections: s.directMaxPerProject },
+      verifiedPooler: { available: ready && !dedicated && s.poolerSniLive, port: s.poolerPort },
     };
   }
 }

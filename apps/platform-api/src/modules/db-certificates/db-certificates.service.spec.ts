@@ -24,17 +24,18 @@ try {
 }
 
 /** An in-memory stand-in for the two tables, with the primary key's uniqueness. */
-function fakePrisma(projects: Array<{ id: string; status?: string; teamId?: string; createdAt?: Date }>) {
+function fakePrisma(projects: Array<{ id: string; status?: string; teamId?: string; createdAt?: Date; infrastructure?: { id: string } }>) {
   const certs = new Map<string, any>();
   const proj = (id: string) => projects.find((p) => p.id === id);
   const live = (id: string) => (proj(id)?.status ?? 'ACTIVE') !== 'DELETED';
+  const suffixOk = (r: any, where: any) => !where.host?.endsWith || r.host.endsWith(where.host.endsWith);
   const prisma: any = {
     certs,
     creates: 0,
     project: {
       findFirst: jest.fn(async ({ where }: any) => {
-        const p = proj(where.id);
-        return p && live(p.id) ? { id: p.id, teamId: p.teamId ?? 't1' } : null;
+        const p: any = proj(where.id);
+        return p && live(p.id) ? { id: p.id, teamId: p.teamId ?? 't1', infrastructure: p.infrastructure ?? null } : null;
       }),
       findMany: jest.fn(async ({ take }: any) =>
         projects.filter((p) => (p.status ?? 'ACTIVE') === 'ACTIVE' && !certs.has(p.id)).slice(0, take).map((p) => ({ id: p.id })),
@@ -60,7 +61,11 @@ function fakePrisma(projects: Array<{ id: string; status?: string; teamId?: stri
         return { ...data };
       }),
       findMany: jest.fn(async ({ where, take }: any) =>
-        [...certs.values()].filter((r) => r.leafExpiresAt < where.leafExpiresAt.lt && live(r.projectId)).slice(0, take).map((r) => ({ ...r })),
+        [...certs.values()]
+          .filter((r) => r.leafExpiresAt < where.leafExpiresAt.lt && live(r.projectId) && suffixOk(r, where))
+          .sort((a, b) => a.leafExpiresAt.getTime() - b.leafExpiresAt.getTime())
+          .slice(0, take)
+          .map((r) => ({ ...r })),
       ),
       updateMany: jest.fn(async ({ where, data }: any) => {
         const row = certs.get(where.projectId);
@@ -68,7 +73,7 @@ function fakePrisma(projects: Array<{ id: string; status?: string; teamId?: stri
         Object.assign(row, data);
         return { count: 1 };
       }),
-      count: jest.fn(async ({ where }: any) => [...certs.values()].filter((r) => r.leafExpiresAt < where.leafExpiresAt.lt && live(r.projectId)).length),
+      count: jest.fn(async ({ where }: any) => [...certs.values()].filter((r) => r.leafExpiresAt < where.leafExpiresAt.lt && live(r.projectId) && suffixOk(r, where)).length),
     },
   };
   return prisma;
@@ -221,6 +226,28 @@ describe('DbCertificatesService while the feature is off', () => {
     expect((await svc.renewAndCheck()).renewed).toBe(0);
   });
 
+  it('rows left from another suffix never crowd out the renewal batch or the expiry alert', async () => {
+    const { svc, prisma, alerts } = make();
+    await svc.ensure(P1);
+    const p1 = prisma.certs.get(P1);
+    p1.leafExpiresAt = new Date(Date.now() + 20 * DAY);
+    // 200 rows (one whole batch) for the old suffix, all due sooner than P1.
+    for (let i = 0; i < 200; i++) {
+      const id = `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
+      prisma.certs.set(id, { ...p1, projectId: id, host: `${id}.old.example.test`, leafExpiresAt: new Date(Date.now() + 5 * DAY) });
+    }
+    const out = await svc.renewAndCheck();
+    expect(out.renewed).toBe(1);
+    expect(out.expiring).toBe(0);
+    expect(alerts.raise).not.toHaveBeenCalled();
+  });
+
+  it('advertises no verified endpoint for a project on a dedicated database', async () => {
+    const { svc } = make({ cfg: { 'dbTls.directLive': true, 'dbTls.poolerSniLive': true }, projects: [{ id: P1, infrastructure: { id: 'i1' } }] });
+    await svc.ensure(P1);
+    expect(await svc.status(P1, 'u1')).toMatchObject({ direct: { available: false }, verifiedPooler: { available: false } });
+  });
+
   it('serves the CA certificate publicly and nothing else; 404 otherwise', async () => {
     const { svc } = make({ projects: [{ id: P1 }, { id: P2, status: 'DELETED' }] });
     await svc.ensure(P1);
@@ -244,7 +271,7 @@ describe('DbCertificatesService while the feature is off', () => {
       caFingerprintSha256: prisma.certs.get(P1).caFingerprint,
       caDownloadUrl: `https://api.example.test/api/public/projects/${P1}/database-ca.crt`,
       rootCertFile: 'basefyio-ca.crt',
-      direct: { available: true, port: 5432 },
+      direct: { available: true, port: 5432, maxConnections: 3 },
       verifiedPooler: { available: false, port: 6432 },
     });
     expect(JSON.stringify(s)).not.toMatch(/PRIVATE|enc:v1|BEGIN/);
@@ -279,5 +306,15 @@ describe('DbCertificatesService gate status', () => {
     await good.svc.checkGateStatus(now);
     expect(good.alerts.raise).not.toHaveBeenCalled();
     expect(good.alerts.resolve).toHaveBeenCalledWith(ALERT_DIRECT_UNAVAILABLE);
+  });
+
+  it('a pod off PostgreSQL\'s node (port closed by design) neither raises nor resolves', async () => {
+    const off = withStatus({ updatedAt: new Date(now).toISOString(), direct: { configured: true, listening: false, acceptingNew: false, sameNode: false, reason: 'other node' } });
+    await off.svc.checkGateStatus(now);
+    expect(off.alerts.raise).not.toHaveBeenCalled();
+    expect(off.alerts.resolve).not.toHaveBeenCalled();
+    const broken = withStatus({ updatedAt: new Date(now).toISOString(), direct: { configured: true, listening: false, acceptingNew: false, sameNode: null, reason: 'the node check failed' } });
+    await broken.svc.checkGateStatus(now);
+    expect(broken.alerts.raise).toHaveBeenCalled();
   });
 });
