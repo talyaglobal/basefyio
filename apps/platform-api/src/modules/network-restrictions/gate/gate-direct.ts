@@ -1,4 +1,3 @@
-import { createHash } from 'crypto';
 import { Transform, TransformCallback } from 'stream';
 
 /**
@@ -7,17 +6,44 @@ import { Transform, TransformCallback } from 'stream';
  * server's first messages.
  */
 
-export type Refusal = 'project' | 'total' | 'pending' | 'pending-address';
+export type Refusal = 'project' | 'team' | 'total' | 'pending' | 'pending-host' | 'pending-team' | 'pending-address';
 export type Acquired = { ok: true; release: () => void } | { ok: false; scope: Refusal };
 
-/** Defaults sized for 2 to 4 API replicas on a 300-connection PostgreSQL (arithmetic in docs/ops/network-restrictions.md). */
+/**
+ * Defaults per gate process (one per API pod), sized for up to 4 API replicas on a 300-connection PostgreSQL with
+ * about 150 in use (arithmetic in docs/ops/network-restrictions.md). A signed-in slot and a real sign-in slot each
+ * stand for one PostgreSQL backend; a mock sign-in has none.
+ */
 export const DIRECT_DEFAULTS = {
   perProject: 3,
+  perTeam: 6,
   total: 12,
-  pending: 6,
+  pendingPerHost: 2,
+  pendingPerTeam: 4,
+  pending: 12,
   pendingPerAddress: 2,
-  authTimeoutMs: 15_000,
+  mock: 128,
+  authTimeoutMs: 5_000,
 } as const;
+
+export interface DirectCaps {
+  /** Signed-in sessions of one project. */
+  perProject: number;
+  /** Signed-in sessions of all projects of one team. */
+  perTeam: number;
+  /** Signed-in sessions in all. */
+  total: number;
+  /** Sessions signing in on one project host. */
+  pendingPerHost: number;
+  /** Sessions signing in on all hosts of one team. */
+  pendingPerTeam: number;
+  /** Sessions signing in, in all (each holds a PostgreSQL backend). */
+  pending: number;
+  /** Sessions signing in from one client address, only when it came from a trusted PROXY header. */
+  pendingPerAddress: number;
+  /** Mock sign-ins (pairs that are not the project's) held without a sign-in slot. */
+  mock: number;
+}
 
 function slot(onRelease: () => void): { ok: true; release: () => void } {
   let released = false;
@@ -31,76 +57,160 @@ function slot(onRelease: () => void): { ok: true; release: () => void } {
   };
 }
 
+class Counter {
+  private readonly m = new Map<string, number>();
+  get(k: string): number {
+    return this.m.get(k) ?? 0;
+  }
+  add(k: string): void {
+    this.m.set(k, this.get(k) + 1);
+  }
+  sub(k: string): void {
+    const left = this.get(k) - 1;
+    if (left > 0) this.m.set(k, left);
+    else this.m.delete(k);
+  }
+}
+
+/** A project without a team in gate-tls.json (a file from an older API) is its own team. */
+export function teamKey(projectId: string, teamId?: string | null): string {
+  return teamId ? `team:${teamId}` : `project:${projectId}`;
+}
+
 /**
  * Concurrent direct sessions for this gate process (one per API pod).
  *
- * - Authenticated sessions count against the project (`perProject`) and the pod (`total`). The slot is taken
- *   when PostgreSQL first says ReadyForQuery, so a client that never authenticates never uses a project's slots.
- * - Sessions still authenticating count against `pendingTotal` and, where the client address came from a trusted
- *   PROXY header, `pendingPerAddress`. Without a trustworthy address every client shares the balancer's or the
- *   node's address, so no per-address cap is applied then (it would lock everyone out together).
+ * - Signed-in sessions count against the project, its team and the pod. The slot is taken at PostgreSQL's first
+ *   ReadyForQuery and given back only when PostgreSQL has closed the backend (not when the client leaves).
+ * - Sessions still signing in count against their project host, their team and the pod (and a trusted client
+ *   address). A session that is signing in never uses a project's signed-in slots.
+ * - A pair that is not the project's is admitted exactly when a valid one would be (same checks, same answer) and
+ *   is then held in the mock pool, which costs no PostgreSQL backend. Only when the mock pool is full does it take
+ *   the real sign-in slot a valid pair would have taken. So filling the mock pool changes no answer (it only makes
+ *   further invalid attempts cost what valid ones cost), and filling the real sign-in slots refuses valid and
+ *   invalid pairs alike: neither tells a client which pairs are valid.
  *
  * Every slot is released exactly once, whichever way the session ends.
  */
 export class DirectLimits {
-  private readonly byProject = new Map<string, number>();
-  private readonly pendingByAddress = new Map<string, number>();
+  readonly caps: DirectCaps;
+  private readonly byProject = new Counter();
+  private readonly byTeam = new Counter();
+  private readonly pendingByHost = new Counter();
+  private readonly pendingByTeam = new Counter();
+  private readonly pendingByAddress = new Counter();
   private all = 0;
   private pendingAll = 0;
+  private mockAll = 0;
 
-  constructor(
-    readonly perProject: number = DIRECT_DEFAULTS.perProject,
-    readonly total: number = DIRECT_DEFAULTS.total,
-    readonly pendingTotal: number = DIRECT_DEFAULTS.pending,
-    readonly pendingPerAddress: number = DIRECT_DEFAULTS.pendingPerAddress,
-  ) {}
+  /** Caps by name; or the older positional form (per project, total, signing in, per address). */
+  constructor(caps?: Partial<DirectCaps> | number, total?: number, pending?: number, pendingPerAddress?: number) {
+    if (typeof caps === 'number' || caps === undefined) {
+      const t = total ?? DIRECT_DEFAULTS.total;
+      const p = pending ?? DIRECT_DEFAULTS.pending;
+      this.caps = {
+        perProject: caps ?? DIRECT_DEFAULTS.perProject,
+        perTeam: caps === undefined ? DIRECT_DEFAULTS.perTeam : t,
+        total: t,
+        pendingPerHost: caps === undefined ? DIRECT_DEFAULTS.pendingPerHost : p,
+        pendingPerTeam: caps === undefined ? DIRECT_DEFAULTS.pendingPerTeam : p,
+        pending: p,
+        pendingPerAddress: pendingPerAddress ?? DIRECT_DEFAULTS.pendingPerAddress,
+        mock: DIRECT_DEFAULTS.mock,
+      };
+    } else {
+      this.caps = { ...DIRECT_DEFAULTS, ...caps };
+    }
+  }
+
+  get perProject(): number {
+    return this.caps.perProject;
+  }
+  get total(): number {
+    return this.caps.total;
+  }
+  get pendingTotal(): number {
+    return this.caps.pending;
+  }
+  get pendingPerAddress(): number {
+    return this.caps.pendingPerAddress;
+  }
 
   get active(): number {
     return this.all;
   }
 
+  /** Real sign-in slots in use (each a PostgreSQL backend, or an invalid pair beyond the mock pool). */
   get pending(): number {
     return this.pendingAll;
   }
 
-  activeFor(projectId: string): number {
-    return this.byProject.get(projectId) ?? 0;
+  get mocks(): number {
+    return this.mockAll;
   }
 
-  /** Whether an authenticated slot is free now; checked before connecting, nothing is reserved. */
-  hasRoom(projectId: string): { ok: true } | { ok: false; scope: 'project' | 'total' } {
-    if (this.all >= this.total) return { ok: false, scope: 'total' };
-    if (this.activeFor(projectId) >= this.perProject) return { ok: false, scope: 'project' };
+  activeFor(projectId: string): number {
+    return this.byProject.get(projectId);
+  }
+
+  activeForTeam(team: string): number {
+    return this.byTeam.get(team);
+  }
+
+  /** Whether a signed-in slot is free now; checked before connecting, nothing is reserved. */
+  hasRoom(projectId: string, team: string = teamKey(projectId)): { ok: true } | { ok: false; scope: 'project' | 'team' | 'total' } {
+    if (this.all >= this.caps.total) return { ok: false, scope: 'total' };
+    if (this.activeFor(projectId) >= this.caps.perProject) return { ok: false, scope: 'project' };
+    if (this.byTeam.get(team) >= this.caps.perTeam) return { ok: false, scope: 'team' };
     return { ok: true };
   }
 
-  /** An authenticated slot. */
-  acquire(projectId: string): Acquired {
-    const room = this.hasRoom(projectId);
+  /** A signed-in slot. */
+  acquire(projectId: string, team: string = teamKey(projectId)): Acquired {
+    const room = this.hasRoom(projectId, team);
     if (!room.ok) return room;
-    this.byProject.set(projectId, this.activeFor(projectId) + 1);
+    this.byProject.add(projectId);
+    this.byTeam.add(team);
     this.all++;
     return slot(() => {
       this.all--;
-      const left = this.activeFor(projectId) - 1;
-      if (left > 0) this.byProject.set(projectId, left);
-      else this.byProject.delete(projectId);
+      this.byProject.sub(projectId);
+      this.byTeam.sub(team);
     });
   }
 
-  /** A slot while the session authenticates. `address` only when it is trustworthy (a trusted PROXY header). */
-  acquirePending(address: string | null): Acquired {
-    if (this.pendingAll >= this.pendingTotal) return { ok: false, scope: 'pending' };
-    if (address && (this.pendingByAddress.get(address) ?? 0) >= this.pendingPerAddress) return { ok: false, scope: 'pending-address' };
+  /**
+   * A slot while the session signs in. `mock`: the pair is not the project's (held in the mock pool while it has
+   * room). The answer never depends on `mock`. `address` only when it is trustworthy (a trusted PROXY header).
+   */
+  admitSignIn(s: { projectId: string; team?: string; address: string | null; mock: boolean }): Acquired & { pool?: 'mock' | 'pending' } {
+    const team = s.team ?? teamKey(s.projectId);
+    if (this.pendingAll >= this.caps.pending) return { ok: false, scope: 'pending' };
+    if (this.pendingByHost.get(s.projectId) >= this.caps.pendingPerHost) return { ok: false, scope: 'pending-host' };
+    if (this.pendingByTeam.get(team) >= this.caps.pendingPerTeam) return { ok: false, scope: 'pending-team' };
+    if (s.address && this.pendingByAddress.get(s.address) >= this.caps.pendingPerAddress) return { ok: false, scope: 'pending-address' };
+    if (s.mock && this.mockAll < this.caps.mock) {
+      this.mockAll++;
+      return { ...slot(() => this.mockAll--), pool: 'mock' };
+    }
     this.pendingAll++;
-    if (address) this.pendingByAddress.set(address, (this.pendingByAddress.get(address) ?? 0) + 1);
-    return slot(() => {
-      this.pendingAll--;
-      if (!address) return;
-      const left = (this.pendingByAddress.get(address) ?? 1) - 1;
-      if (left > 0) this.pendingByAddress.set(address, left);
-      else this.pendingByAddress.delete(address);
-    });
+    this.pendingByHost.add(s.projectId);
+    this.pendingByTeam.add(team);
+    if (s.address) this.pendingByAddress.add(s.address);
+    return {
+      ...slot(() => {
+        this.pendingAll--;
+        this.pendingByHost.sub(s.projectId);
+        this.pendingByTeam.sub(team);
+        if (s.address) this.pendingByAddress.sub(s.address);
+      }),
+      pool: 'pending',
+    };
+  }
+
+  /** The older form: a real sign-in slot that counts against the pod and the address only. */
+  acquirePending(address: string | null, projectId = '', team?: string): Acquired {
+    return this.admitSignIn({ projectId, team: team ?? `address:${projectId}`, address, mock: false });
   }
 }
 
@@ -209,16 +319,6 @@ export class DenyList {
   }
 }
 
-/**
- * The role name a refused (user, database) pair is replaced with before its startup goes to PostgreSQL. It never
- * exists, so PostgreSQL runs its own mock SCRAM exchange and answers "password authentication failed": a client
- * sees exactly what a wrong password for a real role looks like and cannot tell which pairs are valid.
- * Deterministic, so PostgreSQL's mock salt is the same on every attempt and every pod.
- */
-export function mockRoleName(host: string, user: string): string {
-  return `bf_gate_nologin_${createHash('sha256').update(`${host}\0${user}`).digest('hex').slice(0, 24)}`;
-}
-
 /** A name from a client, safe for one log line (quoted, control characters escaped, bounded). */
 export function logName(value: unknown): string {
   return JSON.stringify(String(value ?? '').slice(0, 80));
@@ -228,6 +328,10 @@ interface ScanHandler {
   /** Bytes to send instead of the first ReadyForQuery and everything after it (a refusal), or null to pass. */
   onReady?: () => Buffer | null;
   onKey?: (key: Buffer) => void;
+  /** Each authentication request ('R') before the first ReadyForQuery: its code and the rest of its body. */
+  onAuth?: (code: number, rest: Buffer) => void;
+  /** The ErrorResponse that ends the scan (its body), e.g. PostgreSQL's 28P01. */
+  onError?: (body: Buffer) => void;
 }
 
 /**
@@ -254,8 +358,15 @@ export class BackendKeyScanner extends Transform {
     while (buf.length - at >= 5) {
       const type = buf[at];
       const len = buf.readUInt32BE(at + 1);
-      if (len < 4 || type === 0x45 /* E */) {
+      if (len < 4) {
         this.done = true;
+        break;
+      }
+      if (type === 0x45 /* E */) {
+        // Read whole (it is small), so the error can be learned from; then nothing more is parsed.
+        if (buf.length - at < 1 + len && len <= 64 * 1024) break;
+        this.done = true;
+        if (buf.length - at >= 1 + len) this.h.onError?.(Buffer.from(buf.subarray(at + 5, at + 1 + len)));
         break;
       }
       if (type === 0x5a /* Z */) {
@@ -272,6 +383,7 @@ export class BackendKeyScanner extends Transform {
       }
       if (buf.length - at < 1 + len) break;
       if (type === 0x4b /* K */ && len === 12) this.h.onKey?.(Buffer.from(buf.subarray(at + 5, at + 13)));
+      if (type === 0x52 /* R */ && len >= 8) this.h.onAuth?.(buf.readUInt32BE(at + 5), Buffer.from(buf.subarray(at + 9, at + 1 + len)));
       at += 1 + len;
     }
     // The startup exchange is small; anything this large is not one, so stop looking.
@@ -282,52 +394,5 @@ export class BackendKeyScanner extends Transform {
     }
     this.pending = Buffer.from(buf.subarray(at));
     cb(null, at > 0 ? buf.subarray(0, at) : undefined);
-  }
-}
-
-/**
- * For a refused pair sent to PostgreSQL under its mock role name: puts the client's own user name back into the
- * messages, so the answer reads exactly as PostgreSQL's answer for that name. A ReadyForQuery or BackendKeyData
- * (impossible for a role that does not exist) ends the session instead of passing.
- */
-export class MockRoleRewriter extends Transform {
-  private pending: Buffer = Buffer.alloc(0);
-
-  constructor(
-    private readonly mockName: string,
-    private readonly realName: string,
-    private readonly onUnexpected: () => void,
-  ) {
-    super();
-  }
-
-  _transform(chunk: Buffer, _enc: BufferEncoding, cb: TransformCallback): void {
-    let buf = this.pending.length ? Buffer.concat([this.pending, chunk]) : chunk;
-    const out: Buffer[] = [];
-    while (buf.length >= 5) {
-      const len = buf.readUInt32BE(1);
-      if (len < 4 || len > 64 * 1024) {
-        this.onUnexpected();
-        return cb();
-      }
-      if (buf.length < 1 + len) break;
-      const type = buf[0];
-      let frame = buf.subarray(0, 1 + len);
-      buf = buf.subarray(1 + len);
-      if (type === 0x5a /* Z */ || type === 0x4b /* K */) {
-        this.onUnexpected();
-        return cb(null, out.length ? Buffer.concat(out) : undefined);
-      }
-      if (type === 0x45 /* E */ || type === 0x4e /* N */) {
-        const body = Buffer.from(frame.subarray(5).toString('utf8').split(this.mockName).join(this.realName), 'utf8');
-        const head = Buffer.alloc(5);
-        head[0] = type;
-        head.writeUInt32BE(body.length + 4, 1);
-        frame = Buffer.concat([head, body]);
-      }
-      out.push(frame);
-    }
-    this.pending = Buffer.from(buf);
-    cb(null, out.length ? Buffer.concat(out) : undefined);
   }
 }

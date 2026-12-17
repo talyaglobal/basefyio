@@ -5,7 +5,8 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { connect as tlsConnect, createSecureContext, TLSSocket } from 'tls';
 import { generateProjectCa, issueServerCertificate } from '../../db-certificates/db-cert-openssl';
-import { CancelKeyRegistry, DirectLimits, DirectSessions, mockRoleName } from './gate-direct';
+import { CancelKeyRegistry, DirectLimits, DirectSessions } from './gate-direct';
+import { errorFields, scramExchange, serverFirst } from '../../../../test/gate-scram-client';
 import { DIRECT_MESSAGES, directSessionRefusal, listenWhile, rebuildStartup, startGate } from './gate-server';
 import { parseStartupPacket } from './pg-startup';
 import { GateTlsState } from './gate-tls';
@@ -27,6 +28,8 @@ const P1 = '11111111-1111-4111-8111-111111111111';
 const P2 = '22222222-2222-4222-8222-222222222222';
 const H1 = `${P1}.${SUFFIX}`;
 const H2 = `${P2}.${SUFFIX}`;
+const P3 = '33333333-3333-4333-8333-333333333333';
+const H3 = `${P3}.${SUFFIX}`;
 const SSL_REQUEST = Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]);
 const SIG = Buffer.from([0x0d, 0x0a, 0x0d, 0x0a, 0x00, 0x0d, 0x0a, 0x51, 0x55, 0x49, 0x54, 0x0a]);
 
@@ -38,6 +41,17 @@ function proxyV2(ip: number[]): Buffer {
 
 const startup = (user: string, database: string, extra: Record<string, string> = {}) =>
   rebuildStartup({ kind: 'startup', length: 0, params: { user, database, ...extra }, database, user });
+
+/** PostgreSQL 16's answer to a failed SCRAM sign-in, field by field. */
+const pg16AuthFailed = (user: string) => [
+  'S=FATAL',
+  'V=FATAL',
+  'C=28P01',
+  `M=password authentication failed for user "${user}"`,
+  'F=auth.c',
+  'L=331',
+  'R=auth_failed',
+];
 
 const msg = (type: string, body: Buffer) => {
   const head = Buffer.alloc(5);
@@ -51,6 +65,9 @@ const msg = (type: string, body: Buffer) => {
   let ca1: string;
   let ca2: string;
   let tlsState: GateTlsState;
+  /** H1 and H2 belong to one team, H3 to another. */
+  let teamTls: GateTlsState;
+  let ca3: string;
   let fakePg: Server;
   let fakePgPort: number;
   const pgSeen: Array<{ kind: 'startup' | 'cancel'; bytes: Buffer }> = [];
@@ -72,6 +89,17 @@ const msg = (type: string, body: Buffer) => {
     ca2 = c2.certPem;
     const l1 = await issueServerCertificate(H1, c1);
     const l2 = await issueServerCertificate(H2, c2);
+    const c3 = await generateProjectCa(H3, P3);
+    ca3 = c3.certPem;
+    const l3 = await issueServerCertificate(H3, c3);
+    teamTls = new GateTlsState({
+      version: 1,
+      hosts: {
+        [H1]: { projectId: P1, teamId: 'team-a', database: 'kb_one', roles: ['kb_user_one', 'kb_user_one_readonly'], cert: l1.certPem, key: l1.keyPem },
+        [H2]: { projectId: P2, teamId: 'team-a', database: 'kb_two', roles: ['kb_user_two'], cert: l2.certPem, key: l2.keyPem },
+        [H3]: { projectId: P3, teamId: 'team-b', database: 'kb_three', roles: ['kb_user_three'], cert: l3.certPem, key: l3.keyPem },
+      },
+    } as any);
     tlsState = new GateTlsState({
       version: 1,
       hosts: {
@@ -95,7 +123,7 @@ const msg = (type: string, body: Buffer) => {
         pgSeen.push({ kind: 'startup', bytes: Buffer.from(b) });
         const parsed = parseStartupPacket(b);
         const params = parsed.ok && parsed.packet.kind === 'startup' ? parsed.packet.params : {};
-        if (!['kb_user_one', 'kb_user_one_readonly', 'kb_user_two'].includes(params.user)) {
+        if (!['kb_user_one', 'kb_user_one_readonly', 'kb_user_two', 'kb_user_three'].includes(params.user)) {
           return sock.end(msg('E', Buffer.from(`SFATAL\0VFATAL\0C28P01\0Mpassword authentication failed for user "${params.user}"\0\0`)));
         }
         if (params.application_name === 'silent') return;
@@ -125,6 +153,8 @@ const msg = (type: string, body: Buffer) => {
     cancelKeys?: CancelKeyRegistry;
     sessions?: DirectSessions;
     authTimeoutMs?: number;
+    tls?: GateTlsState;
+    mockSecret?: Buffer;
   }) {
     const server = startGate({
       mode: opts.mode,
@@ -135,7 +165,7 @@ const msg = (type: string, body: Buffer) => {
       cert: shared.cert,
       key: shared.key,
       rules: () => (opts.rules === undefined ? OPEN_RULES : opts.rules),
-      tls: () => tlsState,
+      tls: () => opts.tls ?? tlsState,
       requireProxyHeader: opts.requireProxy ?? false,
       proxyTrustedCidrs: opts.trusted ?? ['127.0.0.1/32'],
       direct:
@@ -146,6 +176,7 @@ const msg = (type: string, body: Buffer) => {
               sessions: opts.sessions,
               allowNew: opts.allowNew ?? (() => ({ ok: true })),
               authTimeoutMs: opts.authTimeoutMs,
+              mockSecret: opts.mockSecret,
             }
           : undefined,
     });
@@ -236,16 +267,16 @@ const msg = (type: string, body: Buffer) => {
       noSni.t.write(startup('kb_user_one', 'kb_one'));
       expect(errorText(await firstBytes(noSni.t))).toContain(DIRECT_MESSAGES.unknownHost);
 
-      // Not this project's pair, or a platform one: PostgreSQL itself refuses it under a role that does not exist,
-      // and the client reads exactly what a wrong password for that name gives.
+      // Not this project's pair, or a platform one: the gate runs PostgreSQL's mock SCRAM exchange itself and
+      // answers exactly what a wrong password for that name gives; PostgreSQL never sees the attempt.
       for (const [user, db] of [['kb_user_one', 'kb_two'], ['kb_user_two', 'kb_two'], ['postgres', 'postgres'], ['postgres', 'kb_one'], ['streaming_replica', 'kb_one']]) {
         pgSeen.length = 0;
         const c = await tlsClient(port, { servername: H1, ca: ca1 });
-        c.t.write(startup(user, db));
-        const answer = await firstBytes(c.t);
-        expect(answer).toEqual(msg('E', Buffer.from(`SFATAL\0VFATAL\0C28P01\0Mpassword authentication failed for user "${user}"\0\0`)));
-        const sent = parseStartupPacket(pgSeen[0].bytes);
-        expect(sent).toMatchObject({ ok: true, packet: { user: mockRoleName(H1, user), database: 'kb_one' } });
+        const run = await scramExchange(c.t, { user, database: db, password: 'anything' });
+        expect(run.messages.map((m) => m.type)).toEqual(['R', 'R', 'E']);
+        expect(run.messages[0].body).toEqual(Buffer.from('\0\0\0\x0aSCRAM-SHA-256\0\0', 'latin1'));
+        expect(errorFields(run.messages[2].body)).toEqual(pg16AuthFailed(user));
+        expect(pgSeen).toEqual([]);
       }
       const repl = await tlsClient(port, { servername: H1, ca: ca1 });
       repl.t.write(startup('kb_user_one', 'kb_one', { replication: 'database' }));
@@ -460,6 +491,192 @@ const msg = (type: string, body: Buffer) => {
       server.close();
     }
   });
+
+  /** A sign-in that stops after the server's first message and holds the connection. */
+  async function holdSignIn(port: number, host: string, ca: string, user: string, db: string, extra: Record<string, string> = {}) {
+    const c = await tlsClient(port, { servername: host, ca });
+    c.t.write(startup(user, db, { application_name: 'silent', ...extra }));
+    return c;
+  }
+  const firstMessage = (t: TLSSocket) =>
+    new Promise<Buffer>((resolve) => {
+      let b = Buffer.alloc(0);
+      const on = (d: Buffer) => {
+        b = Buffer.concat([b, d]);
+        if (b.length >= 5 && b.length >= 1 + b.readUInt32BE(1)) {
+          t.off('data', on);
+          resolve(b.subarray(0, 1 + b.readUInt32BE(1)));
+        }
+      };
+      t.on('data', on);
+      t.once('close', () => resolve(b));
+    });
+  const SASL = msg('R', Buffer.from('\0\0\0\x0aSCRAM-SHA-256\0\0', 'latin1'));
+
+  it('direct (A): an invalid pair holds no PostgreSQL connection and no sign-in slot a valid one needs', async () => {
+    const limits = new DirectLimits({ perProject: 5, total: 12, pendingPerHost: 2, pendingPerTeam: 4, pending: 12, mock: 64 });
+    const { server, port } = await gate({ mode: 'direct', limits, authTimeoutMs: 3000 });
+    const held: any[] = [];
+    try {
+      await waitFor(() => pgOpen.size === 0);
+      pgSeen.length = 0;
+      for (let i = 0; i < 20; i++) {
+        const c = await holdSignIn(port, H1, ca1, `nobody${i}`, 'kb_one');
+        expect(await firstMessage(c.t)).toEqual(SASL);
+        held.push(c);
+      }
+      expect(pgSeen).toEqual([]);
+      expect(pgOpen.size).toBe(0);
+      expect(limits.pending).toBe(0);
+      expect(limits.mocks).toBe(20);
+      // Twenty credential-less sign-ins on the host: a valid one still gets in.
+      const ok = await tlsClient(port, { servername: H1, ca: ca1 });
+      ok.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(ok.t))[0]).toBe(0x52);
+      ok.t.destroy();
+    } finally {
+      for (const c of held) c.raw.destroy();
+      server.close();
+    }
+  });
+
+  it('direct (A): the mock SCRAM exchange: mechanism list, nonce, a 16-byte salt stable per host and user, 4096 iterations, 28P01', async () => {
+    const secret = Buffer.from('mock-secret-one');
+    const one = await gate({ mode: 'direct', mockSecret: secret });
+    const two = await gate({ mode: 'direct', mockSecret: secret });
+    const other = await gate({ mode: 'direct', mockSecret: Buffer.from('another-secret') });
+    const salt = async (port: number, host: string, ca: string, user: string) => {
+      const c = await tlsClient(port, { servername: host, ca });
+      const run = await scramExchange(c.t, { user, database: 'kb_one', password: 'x' });
+      expect(run.messages.map((m) => m.type)).toEqual(['R', 'R', 'E']);
+      expect(run.messages[0].body.readUInt32BE(0)).toBe(10);
+      expect(run.messages[1].body.readUInt32BE(0)).toBe(11);
+      const sf = serverFirst(run.messages[1]);
+      expect(Buffer.from(sf.s, 'base64')).toHaveLength(16);
+      expect(sf.i).toBe('4096');
+      // The client's 24-character nonce plus 18 random bytes (24 base64 characters), as PostgreSQL makes it.
+      expect(sf.r).toHaveLength(48);
+      expect(errorFields(run.messages[2].body)).toEqual(pg16AuthFailed(user));
+      expect(run.closed).toBe(true);
+      return sf.s;
+    };
+    try {
+      const s1 = await salt(one.port, H1, ca1, 'nobody');
+      expect(await salt(one.port, H1, ca1, 'nobody')).toBe(s1);
+      expect(await salt(two.port, H1, ca1, 'nobody')).toBe(s1);
+      expect(await salt(one.port, H1, ca1, 'somebody')).not.toBe(s1);
+      expect(await salt(one.port, H2, ca2, 'nobody')).not.toBe(s1);
+      expect(await salt(other.port, H1, ca1, 'nobody')).not.toBe(s1);
+    } finally {
+      one.server.close();
+      two.server.close();
+      other.server.close();
+    }
+  });
+
+  it('direct (A): sign-in caps per project host, per team and in total; other hosts and teams still sign in', async () => {
+    const limits = new DirectLimits({ perProject: 5, perTeam: 10, total: 12, pendingPerHost: 2, pendingPerTeam: 3, pending: 12, mock: 64 });
+    const { server, port } = await gate({ mode: 'direct', limits, tls: teamTls, authTimeoutMs: 3000 });
+    const held: any[] = [];
+    try {
+      held.push(await holdSignIn(port, H1, ca1, 'kb_user_one', 'kb_one'), await holdSignIn(port, H1, ca1, 'kb_user_one', 'kb_one'));
+      await waitFor(() => limits.pending === 2);
+      const third = await holdSignIn(port, H1, ca1, 'kb_user_one', 'kb_one');
+      expect(errorText(await firstBytes(third.t))).toContain(DIRECT_MESSAGES.busy);
+      // The same team's other host has room for one more (team cap 3), then not.
+      held.push(await holdSignIn(port, H2, ca2, 'kb_user_two', 'kb_two'));
+      await waitFor(() => limits.pending === 3);
+      const team = await holdSignIn(port, H2, ca2, 'kb_user_two', 'kb_two');
+      expect(errorText(await firstBytes(team.t))).toContain(DIRECT_MESSAGES.busy);
+      // Another team is not affected.
+      const b = await tlsClient(port, { servername: H3, ca: ca3 });
+      b.t.write(startup('kb_user_three', 'kb_three'));
+      expect((await firstBytes(b.t))[0]).toBe(0x52);
+      b.t.destroy();
+    } finally {
+      for (const c of held) c.raw.destroy();
+      server.close();
+    }
+  });
+
+  it('direct (A): signed-in caps per team, so one team with several projects cannot take every slot', async () => {
+    const limits = new DirectLimits({ perProject: 3, perTeam: 2, total: 12, pendingPerHost: 2, pendingPerTeam: 4, pending: 12, mock: 64 });
+    const { server, port } = await gate({ mode: 'direct', limits, tls: teamTls });
+    const open = async (host: string, ca: string, user: string, db: string) => {
+      const c = await tlsClient(port, { servername: host, ca });
+      c.t.write(startup(user, db));
+      return { c, first: await firstBytes(c.t) };
+    };
+    const conns: any[] = [];
+    try {
+      conns.push(await open(H1, ca1, 'kb_user_one', 'kb_one'), await open(H2, ca2, 'kb_user_two', 'kb_two'));
+      expect(conns.map((x) => x.first[0])).toEqual([0x52, 0x52]);
+      const over = await open(H2, ca2, 'kb_user_two', 'kb_two');
+      expect(errorText(over.first)).toContain('C53300');
+      expect(errorText(over.first)).toContain(DIRECT_MESSAGES.teamFull);
+      const otherTeam = await open(H3, ca3, 'kb_user_three', 'kb_three');
+      expect(otherTeam.first[0]).toBe(0x52);
+      conns.push(otherTeam);
+    } finally {
+      for (const x of conns) x.c.raw.destroy();
+      server.close();
+    }
+  });
+
+  it('direct (A): filling the mock pool changes no answer: invalid pairs then take the slot a valid one would', async () => {
+    const limits = new DirectLimits({ perProject: 5, total: 12, pendingPerHost: 2, pending: 12, mock: 2 });
+    const { server, port } = await gate({ mode: 'direct', limits, authTimeoutMs: 3000 });
+    const held: any[] = [];
+    try {
+      for (let i = 0; i < 4; i++) {
+        const c = await holdSignIn(port, H1, ca1, 'nobody', 'kb_one');
+        expect(await firstMessage(c.t)).toEqual(SASL);
+        held.push(c);
+      }
+      expect(limits.mocks).toBe(2);
+      expect(limits.pending).toBe(2);
+      // Now the host's sign-in cap is reached: a valid and an invalid pair get the same answer.
+      const invalid = await holdSignIn(port, H1, ca1, 'nobody', 'kb_one');
+      const valid = await holdSignIn(port, H1, ca1, 'kb_user_one', 'kb_one');
+      const [a, b] = [await firstBytes(invalid.t), await firstBytes(valid.t)];
+      expect(errorText(a)).toContain(DIRECT_MESSAGES.busy);
+      expect(a).toEqual(b);
+    } finally {
+      for (const c of held) c.raw.destroy();
+      server.close();
+    }
+  });
+
+  it('direct (A): a sign-in that never finishes is closed at the default deadline of about 5 s', async () => {
+    const limits = new DirectLimits({ perProject: 5, total: 12, pendingPerHost: 2, pending: 12, mock: 8 });
+    const server = startGate({
+      mode: 'direct',
+      listenPort: 0,
+      listenHost: '127.0.0.1',
+      upstreamHost: '127.0.0.1',
+      upstreamPort: fakePgPort,
+      cert: shared.cert,
+      key: shared.key,
+      rules: () => OPEN_RULES,
+      tls: () => tlsState,
+      requireProxyHeader: false,
+      direct: { limits, cancelKeys: new CancelKeyRegistry(), allowNew: () => ({ ok: true }) },
+    });
+    await new Promise<void>((r) => server.on('listening', () => r()));
+    const port = (server.address() as any).port;
+    try {
+      const t0 = Date.now();
+      const c = await holdSignIn(port, H1, ca1, 'nobody', 'kb_one');
+      c.t.resume();
+      await new Promise((r) => c.raw.once('close', r));
+      const took = Date.now() - t0;
+      expect(took).toBeGreaterThanOrEqual(4_500);
+      expect(took).toBeLessThan(6_500);
+      expect(limits.mocks).toBe(0);
+    } finally {
+      server.close();
+    }
+  }, 15_000);
 
   it('listenWhile: stops accepting while the node check fails and listens again after', async () => {
     let want = true;

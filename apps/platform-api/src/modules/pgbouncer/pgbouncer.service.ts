@@ -23,6 +23,8 @@ const execFileAsync = promisify(execFile);
 export interface PoolerProject {
   /** Read only while gate-tls.json is written (per-project database TLS). */
   id?: string;
+  /** Read with `id`: the gate's direct listener caps sessions per team as well. */
+  teamId?: string | null;
   dbName: string;
   dbUser: string;
   dbPassword: string;
@@ -149,7 +151,12 @@ export class PgBouncerService implements OnModuleInit {
       where: { status: 'ACTIVE' },
       select: {
         ...(gateTls
-          ? { id: true, dbCertificate: { select: { host: true, leafCertPem: true, leafKeyEnc: true } }, infrastructure: { select: { id: true } } }
+          ? {
+              id: true,
+              teamId: true,
+              dbCertificate: { select: { host: true, leafCertPem: true, leafKeyEnc: true } },
+              infrastructure: { select: { id: true } },
+            }
           : {}),
         ...(restrictions || gateRules
           ? { networkRestriction: { select: { enabled: true, allowedCidrs: true, tlsRequired: true } } }

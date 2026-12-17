@@ -41,6 +41,22 @@ describe('gate-tls.json', () => {
     });
   });
 
+  it('carries the team for the per-team caps; a file without one (older API) still loads, each project its own team', () => {
+    const file = buildGateTls([project({ teamId: 'team-1' })], { suffix: SUFFIX, decryptKey: () => KEY });
+    const h = `${P1}.${SUFFIX}`;
+    expect(file.hosts[h].teamId).toBe('team-1');
+    expect(parseGateTls(JSON.stringify(file))!.hosts[h].teamId).toBe('team-1');
+    const old = JSON.parse(JSON.stringify(file));
+    delete old.hosts[h].teamId;
+    const parsed = parseGateTls(JSON.stringify(old))!;
+    expect(parsed.hosts[h]).toBeDefined();
+    expect(parsed.hosts[h].teamId).toBeUndefined();
+    if (pair) {
+      expect(new GateTlsState(file).lookup(h)!.team).toBe('team:team-1');
+      expect(new GateTlsState(parsed).lookup(h)!.team).toBe(`project:${P1}`);
+    }
+  });
+
   it('leaves out a certificate for another host and a key that cannot be decrypted', () => {
     const errors: string[] = [];
     const file = buildGateTls(

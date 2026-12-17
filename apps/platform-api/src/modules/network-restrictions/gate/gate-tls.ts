@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { createSecureContext, SecureContext } from 'tls';
-import { DenyList } from './gate-direct';
+import { DenyList, teamKey } from './gate-direct';
 
 /**
  * Per-project server certificates for the database gate (gate-tls.json), written by the API next to
@@ -12,6 +12,8 @@ import { DenyList } from './gate-direct';
  */
 export interface GateTlsHost {
   projectId: string;
+  /** The project's team, for the direct listener's per-team caps. Absent in files from older APIs. */
+  teamId?: string;
   database: string;
   /** The project's login roles: owner, read-only companion, extra login roles. */
   roles: string[];
@@ -27,6 +29,7 @@ export interface GateTlsFile {
 /** What the gate needs to know about one project; matches the pooler's own project query. */
 export interface GateTlsProject {
   id?: string;
+  teamId?: string | null;
   dbName: string;
   dbUser: string;
   dbReadonlyUser?: string | null;
@@ -74,7 +77,7 @@ export function buildGateTls(
       continue;
     }
     const roles = [p.dbUser, p.dbReadonlyUser, ...(p.extraRoles ?? []).map((r) => r.roleName)].filter(ROLE_OK).filter((r) => !deny.role(r));
-    hosts[host] = { projectId: p.id, database: p.dbName, roles: [...new Set(roles)], cert: c.leafCertPem, key };
+    hosts[host] = { projectId: p.id, ...(p.teamId ? { teamId: p.teamId } : {}), database: p.dbName, roles: [...new Set(roles)], cert: c.leafCertPem, key };
   }
   return { version: 1, hosts };
 }
@@ -111,7 +114,9 @@ export function parseGateTls(text: string, onSkip?: (host: string, reason: strin
       skip('no certificate or key');
       continue;
     }
-    hosts[host] = { projectId: h.projectId, database: h.database, roles: [...h.roles], cert: h.cert, key: h.key };
+    // teamId is optional: a file written by an older API has none, and each of its projects is its own team.
+    const teamId = typeof h.teamId === 'string' && h.teamId ? h.teamId : undefined;
+    hosts[host] = { projectId: h.projectId, ...(teamId ? { teamId } : {}), database: h.database, roles: [...h.roles], cert: h.cert, key: h.key };
   }
   return { version: 1, hosts };
 }
@@ -119,6 +124,8 @@ export function parseGateTls(text: string, onSkip?: (host: string, reason: strin
 export interface LoadedTlsHost {
   host: string;
   projectId: string;
+  /** The key the per-team caps count under (the team, or the project itself when the file names no team). */
+  team: string;
   database: string;
   roles: ReadonlySet<string>;
   context: SecureContext;
@@ -163,7 +170,7 @@ export class GateTlsState {
         }
       }
       const roles = new Set(h.roles.filter((r) => !deny.role(r)));
-      this.byHost.set(host, { host, projectId: h.projectId, database: h.database, roles, context });
+      this.byHost.set(host, { host, projectId: h.projectId, team: teamKey(h.projectId, h.teamId), database: h.database, roles, context });
       this.materials.set(host, m);
     }
     this.built = built;

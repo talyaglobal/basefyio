@@ -1,0 +1,97 @@
+import { PassThrough } from 'stream';
+import {
+  AuthFailureTemplate,
+  authSasl,
+  clipName,
+  frame,
+  negotiateProtocol,
+  parseSaslFinal,
+  parseSaslInitial,
+  ScramGuard,
+  ScramMock,
+  SignInTiming,
+} from './gate-scram';
+
+const initial = (mech: string, data: string) => {
+  const l = Buffer.alloc(4);
+  l.writeInt32BE(Buffer.byteLength(data));
+  return Buffer.concat([Buffer.from(`${mech}\0`), l, Buffer.from(data)]);
+};
+const fields = (b: Buffer) => b.subarray(5).toString().split('\0').filter(Boolean);
+
+describe('gate SCRAM pieces', () => {
+  it('AuthenticationSASL is byte for byte what PostgreSQL sends over plain TCP', () => {
+    expect(authSasl()).toEqual(Buffer.from('R\0\0\0\x17\0\0\0\x0aSCRAM-SHA-256\0\0', 'latin1'));
+  });
+
+  it('accepts what clients send and refuses the rest with PostgreSQL 16 wording', () => {
+    expect(parseSaslInitial(0x70, initial('SCRAM-SHA-256', 'n,,n=,r=abc'))).toEqual({ ok: true, gs2: 'n,,', clientNonce: 'abc', clientFirstBare: 'n=,r=abc' });
+    expect(parseSaslInitial(0x70, initial('SCRAM-SHA-256', 'y,,n=x,r=abc')).ok).toBe(true);
+    const err = (r: any) => fields(r.error);
+    expect(err(parseSaslInitial(0x70, initial('SCRAM-SHA-256-PLUS', 'p=tls-server-end-point,,n=,r=a')))).toContain('Mclient selected an invalid SASL authentication mechanism');
+    expect(err(parseSaslInitial(0x70, initial('SCRAM-SHA-256', 'xyz')))).toContain(`DUnexpected channel-binding flag "'x'".`);
+    expect(err(parseSaslInitial(0x51, Buffer.from('select 1\0')))).toContain('Mexpected SASL response, got message type 81');
+    expect(err(parseSaslInitial(0x70, initial('SCRAM-SHA-256', 'n,,n=,r=a,b=c')))).toContain('Mmalformed SCRAM message');
+    const proof = Buffer.alloc(32, 7).toString('base64');
+    const exp = { gs2: 'n,,', nonce: 'abcdef' };
+    expect(parseSaslFinal(0x70, Buffer.from(`c=biws,r=abcdef,p=${proof}`), exp)).toEqual({ ok: true });
+    expect(err(parseSaslFinal(0x70, Buffer.from(`c=biws,r=abcdeX,p=${proof}`), exp))).toContain('DNonce does not match.');
+    expect(err(parseSaslFinal(0x70, Buffer.from(`c=eSws,r=abcdef,p=${proof}`), exp))).toContain('MSCRAM channel binding check failed');
+    expect(err(parseSaslFinal(0x70, Buffer.from('c=biws,r=abcdef,p=AAAA'), exp))).toContain('DMalformed proof in client-final-message.');
+  });
+
+  it('a mock salt is 16 bytes, stable per secret, host and user', () => {
+    const m = new ScramMock(Buffer.from('s1'));
+    expect(Buffer.from(m.salt('h', 'u'), 'base64')).toHaveLength(16);
+    expect(m.salt('h', 'u')).toBe(new ScramMock(Buffer.from('s1')).salt('h', 'u'));
+    expect(m.salt('h', 'u')).not.toBe(m.salt('h2', 'u'));
+    expect(m.salt('h', 'u')).not.toBe(m.salt('h', 'u2'));
+    expect(m.salt('h', 'u')).not.toBe(new ScramMock(Buffer.from('s2')).salt('h', 'u'));
+    const sf = m.serverFirst('c'.repeat(24), 'h', 'u');
+    expect(sf.text).toMatch(/^r=c{24}[A-Za-z0-9+/]{24},s=[A-Za-z0-9+/]{22}==,i=4096$/);
+    expect(() => new ScramMock(Buffer.alloc(0))).toThrow();
+  });
+
+  it('the failure template starts as PostgreSQL 16 and learns the server in use', () => {
+    const t = new AuthFailureTemplate();
+    expect(fields(t.render('bob'))).toEqual(['SFATAL', 'VFATAL', 'C28P01', 'Mpassword authentication failed for user "bob"', 'Fauth.c', 'L331', 'Rauth_failed']);
+    expect(t.learn(Buffer.from('SFATAL\0C08P01\0Mother\0\0'), 'x')).toBe(false);
+    expect(t.learn(Buffer.from('SFATAL\0VFATAL\0C28P01\0MPasswort-Authentifizierung für Benutzer »kb« fehlgeschlagen "kb"\0Fauth.c\0L335\0Rauth_failed\0\0'), 'kb')).toBe(true);
+    expect(fields(t.render('eve'))).toEqual(['SFATAL', 'VFATAL', 'C28P01', 'MPasswort-Authentifizierung für Benutzer »kb« fehlgeschlagen "eve"', 'Fauth.c', 'L335', 'Rauth_failed']);
+  });
+
+  it('names are cut to 63 bytes on a character boundary; unknown protocol options are negotiated', () => {
+    expect(clipName('a'.repeat(70))).toBe('a'.repeat(63));
+    expect(Buffer.byteLength(clipName('ü'.repeat(40)))).toBe(62);
+    expect(negotiateProtocol({ user: 'u' })).toBeNull();
+    expect(negotiateProtocol({ user: 'u', '_pq_.x': '1' })).toEqual(frame('v', Buffer.from('\0\0\0\0\0\0\0\x01_pq_.x\0', 'latin1')));
+  });
+
+  it('timing follows what it observes, with a bounded spread', () => {
+    const t = new SignInTiming({ first: 5 }, () => 0.5);
+    for (let i = 0; i < 50; i++) t.observe('first', 20);
+    expect(Math.round(t.mean('first'))).toBe(20);
+    expect(t.delay('first')).toBeCloseTo(t.mean('first'));
+    t.observe('first', 1e9);
+    expect(Math.round(t.mean('first'))).toBe(20);
+  });
+
+  it('the guard passes well-formed messages after the request and rejects a malformed one without passing it', async () => {
+    const rejected: Buffer[] = [];
+    const g = new ScramGuard((e) => rejected.push(e));
+    const out: Buffer[] = [];
+    g.pipe(new PassThrough()).on('data', (d) => out.push(d));
+    const first = frame('p', initial('SCRAM-SHA-256', 'n,,n=,r=abc'));
+    g.write(first);
+    await new Promise((r) => setImmediate(r));
+    expect(out).toEqual([]); // held until PostgreSQL has asked
+    g.serverSaid({ kind: 'sasl' });
+    await new Promise((r) => setImmediate(r));
+    expect(Buffer.concat(out)).toEqual(first);
+    g.serverSaid({ kind: 'continue', text: `r=abcXYZ,s=${Buffer.alloc(16).toString('base64')},i=4096` });
+    g.write(frame('p', Buffer.from('c=biws,r=abcXY,p=' + Buffer.alloc(32).toString('base64'))));
+    await new Promise((r) => setImmediate(r));
+    expect(fields(rejected[0])).toContain('DNonce does not match.');
+    expect(Buffer.concat(out)).toEqual(first);
+  });
+});

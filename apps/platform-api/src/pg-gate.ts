@@ -19,10 +19,17 @@
  *   PG_GATE_DIRECT_LISTEN_PORT       e.g. 6434
  *   PG_GATE_DIRECT_UPSTREAM          PostgreSQL's read-write service, host:port (plain TCP, same node only)
  *   PG_GATE_DIRECT_MAX_PER_PROJECT   3   signed-in sessions per project, per pod
+ *   PG_GATE_DIRECT_MAX_PER_TEAM      6   signed-in sessions of all projects of one team, per pod
  *   PG_GATE_DIRECT_MAX_TOTAL         12  signed-in sessions per pod
- *   PG_GATE_DIRECT_MAX_PENDING       6   sessions still signing in, per pod
+ *   PG_GATE_DIRECT_MAX_PENDING_PER_HOST  2  sessions signing in on one project host, per pod
+ *   PG_GATE_DIRECT_MAX_PENDING_PER_TEAM  4  sessions signing in on one team's hosts, per pod
+ *   PG_GATE_DIRECT_MAX_PENDING       12  sessions signing in, per pod (each holds a PostgreSQL backend)
  *   PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS  2  per client address, only when it came from a trusted PROXY header
- *   PG_GATE_DIRECT_AUTH_TIMEOUT_MS   15000  from the startup packet to the first ReadyForQuery (10000 to 15000)
+ *   PG_GATE_DIRECT_MAX_MOCK          128 sign-ins of pairs that are not the project's, answered by the gate itself
+ *   PG_GATE_DIRECT_AUTH_TIMEOUT_MS   5000  from the startup packet to the first ReadyForQuery (2000 to 15000)
+ *   PG_GATE_MOCK_SECRET              the secret the mock sign-in's salts derive from; the same on every replica
+ *                                    (from a Secret). Unset: derived from the shared server key (PG_GATE_KEY)
+ *   PG_GATE_SCRAM_ITERATIONS         4096  the mock's iteration count (PostgreSQL's scram_iterations)
  *   PG_GATE_DIRECT_NODE_CHECK        kubernetes (default) | off
  *   PG_GATE_NODE_NAME                this pod's node (Downward API spec.nodeName)
  *   PG_GATE_PG_NAMESPACE             PostgreSQL's namespace
@@ -30,6 +37,7 @@
  * While the node check fails the direct port is closed (open sessions stay), so the balancer's health check
  * sends new clients to the pod on PostgreSQL's node. The pooled port is not affected.
  */
+import { createHash } from 'crypto';
 import { readFileSync, renameSync, statSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { parseCidr } from './modules/network-restrictions/cidr';
@@ -185,13 +193,25 @@ if (Number.isFinite(directPort) && directPort > 0) {
     locality = refusingLocalityCheck('the node check is not configured (PG_GATE_NODE_NAME, PG_GATE_PG_NAMESPACE, PG_GATE_PG_SELECTOR)');
     log('pg-gate: direct listener refuses new sessions: the node check is not configured');
   }
-  limits = new DirectLimits(
-    intEnv('PG_GATE_DIRECT_MAX_PER_PROJECT', DIRECT_DEFAULTS.perProject),
-    intEnv('PG_GATE_DIRECT_MAX_TOTAL', DIRECT_DEFAULTS.total),
-    intEnv('PG_GATE_DIRECT_MAX_PENDING', DIRECT_DEFAULTS.pending),
-    intEnv('PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS', DIRECT_DEFAULTS.pendingPerAddress),
-  );
-  const authTimeoutMs = intEnv('PG_GATE_DIRECT_AUTH_TIMEOUT_MS', DIRECT_DEFAULTS.authTimeoutMs, 10_000, 15_000);
+  limits = new DirectLimits({
+    perProject: intEnv('PG_GATE_DIRECT_MAX_PER_PROJECT', DIRECT_DEFAULTS.perProject),
+    perTeam: intEnv('PG_GATE_DIRECT_MAX_PER_TEAM', DIRECT_DEFAULTS.perTeam),
+    total: intEnv('PG_GATE_DIRECT_MAX_TOTAL', DIRECT_DEFAULTS.total),
+    pendingPerHost: intEnv('PG_GATE_DIRECT_MAX_PENDING_PER_HOST', DIRECT_DEFAULTS.pendingPerHost),
+    pendingPerTeam: intEnv('PG_GATE_DIRECT_MAX_PENDING_PER_TEAM', DIRECT_DEFAULTS.pendingPerTeam),
+    pending: intEnv('PG_GATE_DIRECT_MAX_PENDING', DIRECT_DEFAULTS.pending),
+    pendingPerAddress: intEnv('PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS', DIRECT_DEFAULTS.pendingPerAddress),
+    mock: intEnv('PG_GATE_DIRECT_MAX_MOCK', DIRECT_DEFAULTS.mock),
+  });
+  const authTimeoutMs = intEnv('PG_GATE_DIRECT_AUTH_TIMEOUT_MS', DIRECT_DEFAULTS.authTimeoutMs, 2_000, 15_000);
+  // The mock sign-in's salts must be the same on every replica and after a restart, as a real role's salt is.
+  let mockSecret: Buffer;
+  if (env.PG_GATE_MOCK_SECRET) mockSecret = Buffer.from(env.PG_GATE_MOCK_SECRET, 'utf8');
+  else {
+    mockSecret = createHash('sha256').update('pg-gate mock salt\0').update(key).digest();
+    log('pg-gate: no PG_GATE_MOCK_SECRET; mock salts derive from the shared server key and change when it is rotated');
+  }
+  const scramIterations = intEnv('PG_GATE_SCRAM_ITERATIONS', 4096, 1, 1_000_000);
   const direct = startGate({
     mode: 'direct',
     listen: false,
@@ -205,12 +225,14 @@ if (Number.isFinite(directPort) && directPort > 0) {
     requireProxyHeader,
     proxyTrustedCidrs,
     deny,
-    direct: { limits, cancelKeys: new CancelKeyRegistry(), sessions, allowNew: () => locality!.current(), authTimeoutMs },
+    direct: { limits, cancelKeys: new CancelKeyRegistry(), sessions, allowNew: () => locality!.current(), authTimeoutMs, mockSecret, scramIterations },
     log,
   });
   log(
-    `pg-gate: direct listener ${directPort} -> ${dHost}:${dPort} (caps ${limits.perProject}/project, ${limits.total} total, ` +
-      `${limits.pendingTotal} signing in, ${limits.pendingPerAddress} per address, sign-in ${authTimeoutMs} ms)`,
+    `pg-gate: direct listener ${directPort} -> ${dHost}:${dPort} (signed in: ${limits.caps.perProject}/project, ` +
+      `${limits.caps.perTeam}/team, ${limits.caps.total} total; signing in: ${limits.caps.pendingPerHost}/host, ` +
+      `${limits.caps.pendingPerTeam}/team, ${limits.caps.pending} total, ${limits.caps.pendingPerAddress}/address, ` +
+      `${limits.caps.mock} mock; sign-in ${authTimeoutMs} ms)`,
   );
   // The port is open only while PostgreSQL's primary runs on this node.
   applyDirectListening = listenWhile(direct, directPort, '0.0.0.0', () => locality!.current().ok, log);
@@ -239,6 +261,7 @@ function writeStatus() {
           sameNode: l?.sameNode ?? null,
           active: limits?.active ?? 0,
           signingIn: limits?.pending ?? 0,
+          mockSigningIn: limits?.mocks ?? 0,
           maxPerProject: limits?.perProject,
           maxTotal: limits?.total,
         }

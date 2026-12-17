@@ -1,6 +1,7 @@
 import { createServer, connect as netConnect, Server, Socket } from 'net';
 import { connect as tlsConnect, createSecureContext, SecureContext, TLSSocket } from 'tls';
 import { Duplex } from 'stream';
+import { randomBytes } from 'crypto';
 import { ipInAny } from '../cidr';
 import { decide, GateRulesFile } from './gate-rules';
 import {
@@ -12,9 +13,21 @@ import {
   DirectSessionInfo,
   DirectSessions,
   logName,
-  mockRoleName,
-  MockRoleRewriter,
 } from './gate-direct';
+import {
+  AuthFailureTemplate,
+  authSasl,
+  authSaslContinue,
+  clipName,
+  MessageReader,
+  negotiateProtocol,
+  parseSaslFinal,
+  parseSaslInitial,
+  ScramGuard,
+  ScramMock,
+  SignInTiming,
+  TimingStep,
+} from './gate-scram';
 import { GateTlsState, LoadedTlsHost } from './gate-tls';
 import { errorResponse, parseStartupPacket, StartupPacket } from './pg-startup';
 import { parseProxyHeader } from './proxy-protocol';
@@ -43,9 +56,10 @@ import { parseProxyHeader } from './proxy-protocol';
  * The second hop cannot be TLS: PostgreSQL would offer SCRAM-SHA-256-PLUS and channel binding fails across two
  * TLS legs. So new direct sessions are only opened while `allowNew()` says PostgreSQL runs on this node.
  * TLS and a known project host are required, replication is refused, the project's network rules and the caps
- * apply. A user or database that is not the project's (or is a platform one) is sent to PostgreSQL under a role
- * name that does not exist, so the answer is PostgreSQL's own "password authentication failed" and a client cannot
- * tell valid pairs from invalid ones.
+ * apply. A user or database that is not the project's (or is a platform one) never reaches PostgreSQL: the gate runs
+ * PostgreSQL's mock SCRAM exchange itself (gate-scram.ts) and answers its "password authentication failed", so a
+ * client cannot tell valid pairs from invalid ones, and such attempts hold no PostgreSQL backend and no sign-in slot
+ * a valid pair needs (see DirectLimits for why separate pools reveal nothing).
  *
  * Every connection is a `Session` that owns all of its sockets: whichever one closes or fails, and in whatever
  * order, all of them are destroyed and every slot is released. A socket that connects after the session ended is
@@ -96,6 +110,15 @@ export interface DirectOptions {
   connectTimeoutMs?: number;
   /** From the startup packet to PostgreSQL's first ReadyForQuery; the session is closed when it runs out. */
   authTimeoutMs?: number;
+  /**
+   * The secret the mock sign-in's salts are derived from (HMAC of host and user). It must be the same on every
+   * replica and survive restarts, as PostgreSQL's salts do. Unset: random per process (tests only).
+   */
+  mockSecret?: Buffer;
+  /** The mock sign-in's iteration count: PostgreSQL's scram_iterations when the roles' passwords were set (4096). */
+  scramIterations?: number;
+  /** Shared by the listeners of one process (public and peer port): what the mock learns from real sign-ins. */
+  learned?: { timing: SignInTiming; authFailure: AuthFailureTemplate };
 }
 
 const MAX_PREAMBLE = 16 * 1024;
@@ -109,10 +132,38 @@ export const DIRECT_MESSAGES = {
   replication: 'Replication connections are not available on this endpoint.',
   paused: 'Direct connections are paused on this endpoint. Use the pooled connection string, or try again later.',
   projectFull: 'Too many direct connections for this project on this endpoint. Close idle sessions or use the pooled connection string.',
+  teamFull: "Too many direct connections for this team's projects on this endpoint. Close idle sessions or use the pooled connection string.",
   totalFull: 'The direct endpoint is at capacity. Try again shortly or use the pooled connection string.',
   busy: 'Too many connections are signing in on the direct endpoint. Try again shortly or use the pooled connection string.',
   unreachable: 'The database is not reachable right now. Try again shortly.',
 } as const;
+
+const ROOM_MESSAGES: Record<'project' | 'team' | 'total', string> = {
+  project: DIRECT_MESSAGES.projectFull,
+  team: DIRECT_MESSAGES.teamFull,
+  total: DIRECT_MESSAGES.totalFull,
+};
+
+/**
+ * A log function that writes at most `perWindow` lines per kind in each window and then one line saying how many it
+ * left out, so a flood of failed connections cannot flood the log.
+ */
+export function rateLimitedLog(log: (line: string) => void, perWindow = 20, windowMs = 10_000, now: () => number = Date.now) {
+  const kinds = new Map<string, { start: number; n: number; dropped: number }>();
+  return (kind: string, line: string): void => {
+    const t = now();
+    let k = kinds.get(kind);
+    if (!k || t - k.start >= windowMs) {
+      if (k?.dropped) log(`gate: ${k.dropped} more "${kind}" line(s) left out in the last ${Math.round((t - k.start) / 1000)} s`);
+      k = { start: t, n: 0, dropped: 0 };
+      kinds.set(kind, k);
+    }
+    if (k.n < perWindow) {
+      k.n++;
+      log(line);
+    } else k.dropped++;
+  };
+}
 
 /** A `replication` startup parameter that asks for a replication connection (anything but a false value). */
 export function wantsReplication(params: Record<string, string>): boolean {
@@ -261,6 +312,11 @@ export function startGate(opts: GateOptions): Server {
   const mode = opts.mode ?? 'pooled';
   const deny = opts.deny ?? new DenyList();
   if (mode === 'direct' && !opts.direct) throw new Error('the direct listener needs its limits, cancel keys and node check');
+  const limited = rateLimitedLog(log);
+  const learned = opts.direct?.learned ?? { timing: new SignInTiming(), authFailure: new AuthFailureTemplate() };
+  const signInTiming = learned.timing;
+  const authFailure = learned.authFailure;
+  const scramMock = new ScramMock(opts.direct?.mockSecret ?? randomBytes(32), opts.direct?.scramIterations ?? 4096);
 
   const server = createServer({ pauseOnConnect: true }, (raw: Socket) => {
     // Never an unhandled error, whatever happens to the socket later.
@@ -269,7 +325,7 @@ export function startGate(opts: GateOptions): Server {
     handle(raw)
       .catch((err) => {
         // The balancer's TCP health check connects and closes without a byte: not worth a log line.
-        if (raw.bytesRead > 0) log(`gate: closed ${raw.remoteAddress}: ${logName(err?.message ?? err)}`);
+        if (raw.bytesRead > 0) limited('handshake', `gate: closed ${raw.remoteAddress}: ${logName(err?.message ?? err)}`);
         raw.destroy();
       })
       .finally(() => clearTimeout(timer));
@@ -402,8 +458,9 @@ export function startGate(opts: GateOptions): Server {
   }
 
   /**
-   * The direct listener: checks, a pending slot while the client signs in (bounded by `authTimeoutMs`), an
-   * authenticated slot from the first ReadyForQuery, plain TCP to PostgreSQL on this node.
+   * The direct listener: checks, a sign-in slot (bounded by `authTimeoutMs`), a signed-in slot from the first
+   * ReadyForQuery, plain TCP to PostgreSQL on this node. A pair that is not the project's gets the gate's own mock
+   * SCRAM exchange and never reaches PostgreSQL.
    */
   function handleDirect(
     stream: Duplex,
@@ -415,7 +472,7 @@ export function startGate(opts: GateOptions): Server {
     const d = opts.direct!;
     const who = `${ctx.clientIp ?? 'unknown'} -> ${logName(packet.user)}@${logName(packet.database)}`;
     const refuse = (code: string, message: string, why: string) => {
-      log(`gate: direct refused ${who} (${why})`);
+      limited('refused', `gate: direct refused ${who} (${why})`);
       endWith(stream, raw, errorResponse(code, message));
     };
     if (!ctx.tls) return refuse('28000', DIRECT_MESSAGES.plaintext, 'plaintext');
@@ -423,7 +480,7 @@ export function startGate(opts: GateOptions): Server {
     if (refusal && !refusal.mismatch) return refuse(refusal.code, refusal.message, ctx.project ? 'replication' : 'no project host');
     const project = ctx.project!;
     const valid = !refusal;
-    // From here on a valid and an invalid pair take the same path, so a client cannot tell them apart.
+    // From here on a valid and an invalid pair get the same answers, so a client cannot tell them apart.
     const rules = opts.rules();
     if (!rules) return refuse('57P03', 'The database gate is starting. Try again in a few seconds.', 'no rules yet');
     // The project's network rules apply here exactly as on the pooled listener (the host names the project).
@@ -431,22 +488,28 @@ export function startGate(opts: GateOptions): Server {
     if (!decision.allow) return refuse(decision.code, decision.message, 'network rules');
     const local = d.allowNew();
     if (!local.ok) return refuse('57P03', DIRECT_MESSAGES.paused, local.reason);
-    const room = d.limits.hasRoom(project.projectId);
-    if (!room.ok) return refuse('53300', room.scope === 'project' ? DIRECT_MESSAGES.projectFull : DIRECT_MESSAGES.totalFull, `${room.scope} cap`);
+    const room = d.limits.hasRoom(project.projectId, project.team);
+    if (!room.ok) return refuse('53300', ROOM_MESSAGES[room.scope], `${room.scope} cap`);
     // Only an address from a trusted PROXY header is a client's own; without one every client shares the node's.
-    const pending = d.limits.acquirePending(ctx.clientIp);
-    if (!pending.ok) return refuse('53300', DIRECT_MESSAGES.busy, `${pending.scope} cap`);
+    const signIn = d.limits.admitSignIn({ projectId: project.projectId, team: project.team, address: ctx.clientIp, mock: !valid });
+    if (!signIn.ok) return refuse('53300', DIRECT_MESSAGES.busy, `${signIn.scope} cap`);
 
     const session = new Session();
-    session.finally(pending.release);
+    session.finally(signIn.release);
+    const authMs = d.authTimeoutMs ?? DIRECT_DEFAULTS.authTimeoutMs;
     const authDeadline = setTimeout(() => {
-      log(`gate: direct ${who} on ${project.host} did not sign in within ${d.authTimeoutMs ?? DIRECT_DEFAULTS.authTimeoutMs} ms; closed`);
+      limited('deadline', `gate: direct ${who} on ${project.host} did not sign in within ${authMs} ms; closed`);
       session.end();
-    }, d.authTimeoutMs ?? DIRECT_DEFAULTS.authTimeoutMs);
+    }, authMs);
     session.finally(() => clearTimeout(authDeadline));
     if (!session.own(raw) || !session.own(stream)) return;
 
-    if (valid && d.sessions) {
+    if (!valid) {
+      limited('mock', `gate: direct ${who} on ${project.host} (not this project's; refused by the gate's mock sign-in)`);
+      return runMock(session, stream, raw, leftover, packet, project.host);
+    }
+
+    if (d.sessions) {
       const info: DirectSessionInfo = {
         host: project.host,
         projectId: project.projectId,
@@ -462,6 +525,7 @@ export function startGate(opts: GateOptions): Server {
     }
 
     const target = { host: opts.upstreamHost, port: opts.upstreamPort };
+    const connectStart = Date.now();
     const up = netConnect(target);
     session.finally(() => up.destroy());
     up.setNoDelay(true);
@@ -480,44 +544,138 @@ export function startGate(opts: GateOptions): Server {
       connected = true;
       clearTimeout(connectDeadline);
       if (!session.own(up)) return;
-      if (!valid) {
-        // PostgreSQL refuses the pair itself, under a role that does not exist (see the header).
-        const mock = mockRoleName(project.host, packet.user);
-        up.write(rebuildStartup({ ...packet, params: { ...packet.params, user: mock, database: project.database } }));
-        if (leftover.length) up.write(leftover);
-        const rewrite = new MockRoleRewriter(mock, packet.user, () => session.end());
-        session.finally(() => rewrite.destroy());
-        wire(session, stream, up, rewrite);
-        log(`gate: direct ${who} on ${project.host} (not this project's; left to PostgreSQL to refuse)`);
-        return;
-      }
       // Plain TCP on purpose (see the header): PostgreSQL then offers SCRAM-SHA-256 without channel binding.
       up.write(rebuildStartup(packet));
-      if (leftover.length) up.write(leftover);
       let unregister: (() => void) | null = null;
       session.finally(() => unregister?.());
+      // Each SCRAM message the client sends is checked by the same parser as on the mock path.
+      let forwardedAt = 0;
+      let firstSeen = false;
+      const guard = new ScramGuard(
+        (error) => {
+          // Malformed: the gate answers exactly as the mock does, and PostgreSQL never sees the message.
+          up.unpipe();
+          scanner.unpipe();
+          endWith(stream, raw, error);
+        },
+        () => (forwardedAt = Date.now()),
+      );
+      const user = clipName(packet.user);
       const scanner = new BackendKeyScanner({
         onKey: (key) => {
           unregister?.();
           unregister = d.cancelKeys.register(key, target);
         },
+        onAuth: (code, rest) => {
+          if (!firstSeen) {
+            firstSeen = true;
+            signInTiming.observe('first', Date.now() - connectStart);
+          }
+          if (code === 10) guard.serverSaid({ kind: 'sasl' });
+          else if (code === 11) {
+            signInTiming.observe('continue', Date.now() - forwardedAt);
+            guard.serverSaid({ kind: 'continue', text: rest.toString('utf8') });
+          } else {
+            if (code === 12) signInTiming.observe('final', Date.now() - forwardedAt);
+            guard.serverSaid({ kind: 'done' });
+          }
+        },
+        onError: (body) => {
+          if (authFailure.learn(body, user)) signInTiming.observe('final', Date.now() - forwardedAt);
+          guard.serverSaid({ kind: 'done' });
+        },
         onReady: () => {
-          const slot = d.limits.acquire(project.projectId);
+          const slot = d.limits.acquire(project.projectId, project.team);
           if (!slot.ok) {
             log(`gate: direct refused ${who} on ${project.host} after sign-in (${slot.scope} cap)`);
             // The sign-in deadline still closes it if the client does not.
-            return errorResponse('53300', slot.scope === 'project' ? DIRECT_MESSAGES.projectFull : DIRECT_MESSAGES.totalFull);
+            return errorResponse('53300', ROOM_MESSAGES[slot.scope as 'project' | 'team' | 'total']);
           }
           session.finally(slot.release);
-          pending.release();
+          signIn.release();
           clearTimeout(authDeadline);
           log(`gate: direct ${who} on ${project.host}`);
           return null;
         },
       });
       session.finally(() => scanner.destroy());
-      wire(session, stream, up, scanner);
+      session.finally(() => guard.destroy());
+      guard.on('error', () => session.end());
+      scanner.on('error', () => session.end());
+      if (session.ended) return;
+      stream.pipe(guard).pipe(up);
+      up.pipe(scanner).pipe(stream);
+      if (leftover.length) guard.write(leftover);
+      stream.resume();
     });
+  }
+
+  /**
+   * PostgreSQL's mock SCRAM exchange for a pair that is not the project's: the same messages, a salt stable per host
+   * and user, answers after the time PostgreSQL takes, and in the end its own 28P01 for the name the client sent.
+   * Malformed messages get the very answer the valid path's ScramGuard gives.
+   */
+  function runMock(session: Session, stream: Duplex, raw: Socket, leftover: Buffer, packet: Extract<StartupPacket, { kind: 'startup' }>, host: string): void {
+    const user = clipName(packet.user);
+    const reader = new MessageReader();
+    let state: 'wait' | 'initial' | 'final' | 'done' = 'wait';
+    let gs2 = '';
+    let nonce = '';
+    let timer: NodeJS.Timeout | null = null;
+    const held: Array<{ type: number; body: Buffer }> = [];
+    session.finally(() => timer && clearTimeout(timer));
+    const later = (step: TimingStep, fn: () => void) => {
+      timer = setTimeout(() => {
+        timer = null;
+        if (!session.ended) fn();
+      }, signInTiming.delay(step));
+    };
+    const finish = (bytes: Buffer) => {
+      state = 'done';
+      stream.off('data', onData);
+      endWith(stream, raw, bytes);
+    };
+    const handle = (m: { type: number; body: Buffer }) => {
+      if (state === 'done') return;
+      if (m.type === 0x58 /* X */) return session.end();
+      if (state === 'wait' || timer) {
+        held.push(m);
+        return;
+      }
+      if (state === 'initial') {
+        const r = parseSaslInitial(m.type, m.body);
+        if (!r.ok) return finish(r.error);
+        gs2 = r.gs2;
+        const sf = scramMock.serverFirst(r.clientNonce, host, user);
+        nonce = sf.nonce;
+        state = 'final';
+        return later('continue', () => {
+          stream.write(authSaslContinue(sf.text));
+          drain();
+        });
+      }
+      const r = parseSaslFinal(m.type, m.body, { gs2, nonce });
+      if (!r.ok) return finish(r.error);
+      state = 'done';
+      later('final', () => finish(authFailure.render(user)));
+    };
+    const drain = () => {
+      while (held.length && !timer && state !== 'done') handle(held.shift()!);
+    };
+    const onData = (chunk: Buffer) => {
+      const msgs = reader.push(chunk);
+      if (!msgs) return finish(errorResponse('08P01', 'invalid message length'));
+      for (const m of msgs) handle(m);
+    };
+    later('first', () => {
+      const v = negotiateProtocol(packet.params);
+      stream.write(v ? Buffer.concat([v, authSasl()]) : authSasl());
+      state = 'initial';
+      drain();
+    });
+    stream.on('data', onData);
+    if (leftover.length) onData(leftover);
+    stream.resume();
   }
 
   /** Connect to the pooler over loopback TLS, replay the startup, then copy both ways. */

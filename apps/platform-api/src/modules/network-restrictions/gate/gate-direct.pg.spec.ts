@@ -13,14 +13,15 @@
 import { execFile, execFileSync } from 'child_process';
 import { randomBytes } from 'crypto';
 import { mkdtempSync, writeFileSync } from 'fs';
-import { connect as netConnect, Server } from 'net';
+import { createServer as createTcpServer, connect as netConnect, Server, Socket } from 'net';
 import { connect as tlsConnect } from 'tls';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Client, ClientConfig } from 'pg';
 import { generateProjectCa, issueServerCertificate } from '../../db-certificates/db-cert-openssl';
 import { CancelKeyRegistry, DirectLimits } from './gate-direct';
-import { DIRECT_MESSAGES, rebuildStartup, startGate } from './gate-server';
+import { DIRECT_MESSAGES, DirectOptions, rebuildStartup, startGate } from './gate-server';
+import { errorFields, scramExchange, ScramRun, ScramVariant, serverFirst, tlsTo } from '../../../../test/gate-scram-client';
 import { GateTlsState } from './gate-tls';
 
 const url = process.env.PG_GATE_TEST_URL;
@@ -68,6 +69,28 @@ d('direct listener against PostgreSQL 16', () => {
   const limits = new DirectLimits(2, 3);
   const cancelKeys = new CancelKeyRegistry();
   const open: Client[] = [];
+  let tls: GateTlsState;
+  let shared: { certPem: string; keyPem: string };
+
+  /** Another gate on the same certificates, with its own caps (default ones unless given). */
+  async function extraGate(direct: Partial<DirectOptions> = {}): Promise<{ server: Server; port: number; limits: DirectLimits }> {
+    const l = direct.limits ?? new DirectLimits({});
+    const server = startGate({
+      mode: 'direct',
+      listenPort: 0,
+      listenHost: '127.0.0.1',
+      upstreamHost: upstream.hostname,
+      upstreamPort: Number(upstream.port || 5432),
+      cert: Buffer.from(shared.certPem),
+      key: Buffer.from(shared.keyPem),
+      rules: () => ({ version: 1, generatedAt: '', tlsRequiredEverywhere: true, databases: {} }),
+      tls: () => tls,
+      requireProxyHeader: false,
+      direct: { cancelKeys: new CancelKeyRegistry(), allowNew: () => ({ ok: true }), ...direct, limits: l },
+    });
+    await new Promise<void>((r) => server.on('listening', () => r()));
+    return { server, port: (server.address() as any).port, limits: l };
+  }
 
   beforeAll(async () => {
     await admin.connect();
@@ -89,8 +112,8 @@ d('direct listener against PostgreSQL 16', () => {
     const l2 = await issueServerCertificate(H2, c2);
     // The shared certificate the gate serves without SNI: any other self-signed one.
     const sharedCa = await generateProjectCa('db.example.test', 'shared');
-    const shared = await issueServerCertificate('db.example.test', sharedCa);
-    const tls = new GateTlsState({
+    shared = await issueServerCertificate('db.example.test', sharedCa);
+    tls = new GateTlsState({
       version: 1,
       hosts: {
         [H1]: { projectId: P1, database: DB1, roles: [U1, U1RO], cert: l1.certPem, key: l1.keyPem },
@@ -286,6 +309,153 @@ d('direct listener against PostgreSQL 16', () => {
       await expect(running).rejects.toThrow(/canceling statement due to user request/);
       expect((await a.query('SELECT 1 AS one')).rows[0].one).toBe(1);
       await close(a);
+    });
+  });
+
+  describe('sign-in of pairs that are not the project\'s (blocker A)', () => {
+    const run = async (port: number, user: string, database: string, password: string, variant: ScramVariant = 'ok'): Promise<ScramRun> => {
+      const { t } = await tlsTo(port, H1, ca1);
+      return scramExchange(t, { user, database, password, variant });
+    };
+    /** A run with what may differ between two attempts (nonce, salt) taken out. */
+    const shape = (r: ScramRun, user: string) =>
+      r.messages.map((m) => {
+        if (m.type === 'E') return `E ${errorFields(m.body).join('|').split(`"${user}"`).join('"<user>"')}`;
+        if (m.type === 'R' && m.body.readUInt32BE(0) === 11) {
+          const sf = serverFirst(m);
+          return `R11 r:${sf.r.length} s:${Buffer.from(sf.s, 'base64').length} i:${sf.i}`;
+        }
+        return `${m.type} ${m.body.toString('hex')}`;
+      });
+
+    it('an invalid pair and a wrong password give the same messages, mechanism list, salt length, iterations and error fields', async () => {
+      const g = await extraGate();
+      try {
+        const wrong = await run(g.port, U1, DB1, 'wrong');
+        expect(shape(wrong, U1)).toEqual([
+          `R ${Buffer.from('\0\0\0\x0aSCRAM-SHA-256\0\0', 'latin1').toString('hex')}`,
+          'R11 r:48 s:16 i:4096',
+          'E S=FATAL|V=FATAL|C=28P01|M=password authentication failed for user "<user>"|F=auth.c|L=331|R=auth_failed',
+        ]);
+        for (const [user, db] of [['nobody', DB1], [U1, DB2], [U2, DB2], ['postgres', 'postgres'], [U1, 'postgres']]) {
+          const r = await run(g.port, user, db, 'anything');
+          expect(shape(r, user)).toEqual(shape(wrong, U1));
+          expect(r.closed).toBe(true);
+        }
+      } finally {
+        g.server.close();
+      }
+    });
+
+    it('malformed SCRAM messages get the same answer on a valid and an invalid pair', async () => {
+      const g = await extraGate();
+      try {
+        for (const variant of ['badmech', 'cb', 'badnonce', 'garbage1', 'garbage2', 'notp'] as ScramVariant[]) {
+          const valid = await run(g.port, U1, DB1, PW, variant);
+          const invalid = await run(g.port, 'nobody', DB1, PW, variant);
+          expect({ variant, shape: shape(invalid, 'nobody') }).toEqual({ variant, shape: shape(valid, U1) });
+          expect(valid.messages[valid.messages.length - 1].type).toBe('E');
+        }
+        // The valid pair still signs in afterwards.
+        const { t } = await tlsTo(g.port, H1, ca1);
+        const ok = await scramExchange(t, { user: U1, database: DB1, password: PW, timeoutMs: 1_000 });
+        expect(ok.messages.some((m) => m.type === 'Z')).toBe(true);
+      } finally {
+        g.server.close();
+      }
+    });
+
+    it('the salt is stable per host and user across attempts and gates sharing the secret, as PostgreSQL keeps a role\'s', async () => {
+      const secret = Buffer.from('a-shared-mock-secret');
+      const a = await extraGate({ mockSecret: secret });
+      const b = await extraGate({ mockSecret: secret });
+      try {
+        const salt = async (port: number, user: string) => serverFirst((await run(port, user, DB1, 'x')).messages[1]).s;
+        const real = await salt(a.port, U1);
+        expect(await salt(a.port, U1)).toBe(real);
+        const mock = await salt(a.port, 'nobody');
+        expect(await salt(a.port, 'nobody')).toBe(mock);
+        expect(await salt(b.port, 'nobody')).toBe(mock);
+        expect(await salt(a.port, 'nobody2')).not.toBe(mock);
+      } finally {
+        a.server.close();
+        b.server.close();
+      }
+    });
+
+    it('timing: the mock answers within the spread of PostgreSQL\'s own answers', async () => {
+      const g = await extraGate();
+      const median = (xs: number[]) => [...xs].sort((x, y) => x - y)[Math.floor(xs.length / 2)];
+      try {
+        const real: ScramRun[] = [];
+        const mock: ScramRun[] = [];
+        for (let i = 0; i < 15; i++) {
+          real.push(await run(g.port, U1, DB1, 'wrong'));
+          mock.push(await run(g.port, 'nobody', DB1, 'wrong'));
+        }
+        for (const step of [0, 1, 2]) {
+          const r = median(real.map((x) => x.messages[step].afterMs));
+          const m = median(mock.map((x) => x.messages[step].afterMs));
+          // Same order of magnitude; the network between a client and the gate is far noisier than this.
+          expect({ step, close: Math.abs(r - m) <= Math.max(3, r) }).toEqual({ step, close: true });
+        }
+      } finally {
+        g.server.close();
+      }
+    });
+
+    it('invalid sign-ins hold no PostgreSQL backend and no sign-in slot; a valid one gets in meanwhile', async () => {
+      const g = await extraGate();
+      const backends = async () =>
+        Number((await admin.query("SELECT count(*)::int AS n FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()")).rows[0].n);
+      const before = await backends();
+      const held: Promise<ScramRun>[] = [];
+      try {
+        for (let i = 0; i < 30; i++) {
+          const { t } = await tlsTo(g.port, H1, ca1);
+          held.push(scramExchange(t, { user: `nobody${i}`, database: DB1, password: 'x', variant: 'silent-after-first', timeoutMs: 1_500 }));
+        }
+        await new Promise((r) => setTimeout(r, 200));
+        expect(g.limits.mocks).toBe(30);
+        expect(g.limits.pending).toBe(0);
+        expect(await backends()).toBe(before);
+        const c = new Client({ host: '127.0.0.1', port: g.port, user: U1, password: PW, database: DB1, ssl: { ca: ca1, servername: H1, rejectUnauthorized: true } });
+        await c.connect();
+        expect((await c.query('SELECT 1 AS one')).rows[0].one).toBe(1);
+        await c.end();
+      } finally {
+        await Promise.all(held);
+        g.server.close();
+      }
+    });
+
+    it('a slow but honest client (300 ms round trip) signs in within the default 5 s deadline', async () => {
+      const g = await extraGate();
+      // A relay that holds every chunk 150 ms in each direction.
+      const relay = createTcpServer((c) => {
+        const u = netConnect({ host: '127.0.0.1', port: g.port });
+        const delay = (from: Socket, to: Socket) => from.on('data', (d) => setTimeout(() => to.writable && to.write(d), 150));
+        delay(c, u);
+        delay(u, c);
+        for (const [a, b] of [[c, u], [u, c]]) {
+          a.on('close', () => setTimeout(() => b.destroy(), 200));
+          a.on('error', () => undefined);
+        }
+      });
+      await new Promise<void>((r) => relay.listen(0, '127.0.0.1', () => r()));
+      try {
+        const t0 = Date.now();
+        const c = new Client({ host: '127.0.0.1', port: (relay.address() as any).port, user: U1, password: PW, database: DB1, ssl: { ca: ca1, servername: H1, rejectUnauthorized: true } });
+        await c.connect();
+        const took = Date.now() - t0;
+        expect((await c.query('SELECT current_database() AS db')).rows[0].db).toBe(DB1);
+        await c.end();
+        expect(took).toBeGreaterThan(1_200);
+        expect(took).toBeLessThan(5_000);
+      } finally {
+        relay.close();
+        g.server.close();
+      }
     });
   });
 

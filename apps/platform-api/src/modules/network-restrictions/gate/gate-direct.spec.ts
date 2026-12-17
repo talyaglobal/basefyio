@@ -7,8 +7,6 @@ import {
   DirectLimits,
   DirectSessions,
   logName,
-  mockRoleName,
-  MockRoleRewriter,
 } from './gate-direct';
 import { DIRECT_MESSAGES, directSessionRefusal, directStartupRefusal, wantsReplication } from './gate-server';
 
@@ -62,11 +60,72 @@ describe('DirectLimits: sessions that have not signed in', () => {
     expect(l.acquirePending('203.0.113.5').ok).toBe(true);
   });
 
-  it('defaults fit 4 API replicas on a 300-connection PostgreSQL', () => {
-    expect(DIRECT_DEFAULTS.perProject).toBeLessThanOrEqual(DIRECT_DEFAULTS.total);
-    expect(4 * (DIRECT_DEFAULTS.total + DIRECT_DEFAULTS.pending)).toBeLessThanOrEqual(72);
-    expect(DIRECT_DEFAULTS.authTimeoutMs).toBeGreaterThanOrEqual(10_000);
-    expect(DIRECT_DEFAULTS.authTimeoutMs).toBeLessThanOrEqual(15_000);
+  it('defaults fit 4 API replicas on a 300-connection PostgreSQL with about 150 in use', () => {
+    expect(DIRECT_DEFAULTS.perProject).toBeLessThanOrEqual(DIRECT_DEFAULTS.perTeam);
+    expect(DIRECT_DEFAULTS.perTeam).toBeLessThan(DIRECT_DEFAULTS.total);
+    expect(DIRECT_DEFAULTS.pendingPerHost).toBe(2);
+    expect(DIRECT_DEFAULTS.pendingPerTeam).toBeLessThan(DIRECT_DEFAULTS.pending);
+    // A backend per signed-in slot (kept until PostgreSQL closes it) and per real sign-in slot; mock sign-ins have none.
+    const perGate = DIRECT_DEFAULTS.total + DIRECT_DEFAULTS.pending;
+    expect(perGate).toBe(24);
+    expect(150 + 4 * perGate).toBeLessThanOrEqual(297 - 50);
+    expect(DIRECT_DEFAULTS.authTimeoutMs).toBe(5_000);
+  });
+});
+
+describe('DirectLimits: sign-in caps per host and team, and the mock pool', () => {
+  const caps = (over: Record<string, number>) => new DirectLimits({ perProject: 3, perTeam: 6, total: 12, pendingPerHost: 2, pendingPerTeam: 3, pending: 4, pendingPerAddress: 2, mock: 0, ...over });
+
+  it('caps signing in per project host, per team and in total', () => {
+    const l = caps({});
+    const a = (p: string, t: string) => l.admitSignIn({ projectId: p, team: t, address: null, mock: false });
+    expect(a('p1', 't1').ok).toBe(true);
+    expect(a('p1', 't1').ok).toBe(true);
+    expect(a('p1', 't1')).toEqual({ ok: false, scope: 'pending-host' });
+    expect(a('p2', 't1').ok).toBe(true);
+    expect(a('p2', 't1')).toEqual({ ok: false, scope: 'pending-team' });
+    expect(a('p3', 't2').ok).toBe(true);
+    expect(a('p4', 't3')).toEqual({ ok: false, scope: 'pending' });
+    expect(l.pending).toBe(4);
+  });
+
+  it('admits an invalid pair exactly when a valid one would be, holding it in the mock pool first', () => {
+    const l = caps({ pending: 12, mock: 2 });
+    const inv = () => l.admitSignIn({ projectId: 'p1', team: 't', address: null, mock: true });
+    const val = () => l.admitSignIn({ projectId: 'p1', team: 't', address: null, mock: false });
+    const m1 = inv();
+    inv();
+    expect([l.mocks, l.pending]).toEqual([2, 0]);
+    // The mock pool does not touch a valid sign-in's slots.
+    const v = val();
+    expect(v.ok).toBe(true);
+    if (v.ok) v.release();
+    expect(inv().ok).toBe(true);
+    expect(inv().ok).toBe(true);
+    expect([l.mocks, l.pending]).toEqual([2, 2]);
+    expect(inv()).toEqual({ ok: false, scope: 'pending-host' });
+    expect(val()).toEqual({ ok: false, scope: 'pending-host' });
+    if (m1.ok) {
+      m1.release();
+      m1.release();
+    }
+    expect(l.mocks).toBe(1);
+    // The host is still full for a valid pair, so an invalid one is refused the same way.
+    expect(val()).toEqual({ ok: false, scope: 'pending-host' });
+    expect(inv()).toEqual({ ok: false, scope: 'pending-host' });
+  });
+
+  it('caps signed-in sessions per project, per team and in total', () => {
+    const l = caps({ perProject: 2, perTeam: 3, total: 4 });
+    const a = (p: string, t: string) => l.acquire(p, t);
+    expect(a('p1', 't1').ok && a('p1', 't1').ok).toBe(true);
+    expect(a('p1', 't1')).toEqual({ ok: false, scope: 'project' });
+    expect(a('p2', 't1').ok).toBe(true);
+    expect(a('p2', 't1')).toEqual({ ok: false, scope: 'team' });
+    expect(l.hasRoom('p3', 't1')).toEqual({ ok: false, scope: 'team' });
+    expect(a('p3', 't2').ok).toBe(true);
+    expect(a('p4', 't3')).toEqual({ ok: false, scope: 'total' });
+    expect(l.activeForTeam('t1')).toBe(3);
   });
 });
 
@@ -96,37 +155,11 @@ describe('DirectSessions', () => {
   });
 });
 
-describe('names in log lines and mock roles', () => {
+describe('names in log lines', () => {
   it('quotes and bounds client-controlled names', () => {
     expect(logName('a\nb')).not.toContain('\n');
     expect(logName('line\n2026 forged')).toBe(JSON.stringify('line\n2026 forged'));
     expect(logName('z'.repeat(500)).length).toBeLessThan(100);
-  });
-
-  it('a mock role name is stable, never a real role name, and per host and user', () => {
-    const m = mockRoleName('h1', 'postgres');
-    expect(m).toBe(mockRoleName('h1', 'postgres'));
-    expect(m).not.toBe(mockRoleName('h2', 'postgres'));
-    expect(m).toMatch(/^bf_gate_nologin_[0-9a-f]{24}$/);
-    expect(m.length).toBeLessThanOrEqual(63);
-  });
-
-  it("puts the client's own user name back into PostgreSQL's answer, and ends on anything but a refusal", async () => {
-    const mock = mockRoleName('h', 'postgres');
-    let unexpected = 0;
-    const rw = new MockRoleRewriter(mock, 'postgres', () => unexpected++);
-    const out: Buffer[] = [];
-    rw.on('data', (d) => out.push(d));
-    const sasl = msg('R', Buffer.concat([Buffer.from([0, 0, 0, 10]), Buffer.from('SCRAM-SHA-256\0\0')]));
-    const err = msg('E', Buffer.from(`SFATAL\0C28P01\0Mpassword authentication failed for user "${mock}"\0\0`));
-    const whole = Buffer.concat([sasl, err]);
-    for (let i = 0; i < whole.length; i += 7) rw.write(whole.subarray(i, i + 7));
-    await new Promise((r) => setImmediate(r));
-    const got = Buffer.concat(out);
-    expect(got).toEqual(Buffer.concat([sasl, msg('E', Buffer.from('SFATAL\0C28P01\0Mpassword authentication failed for user "postgres"\0\0'))]));
-    expect(got.toString()).not.toContain('bf_gate');
-    rw.write(msg('Z', Buffer.from('I')));
-    expect(unexpected).toBe(1);
   });
 });
 
