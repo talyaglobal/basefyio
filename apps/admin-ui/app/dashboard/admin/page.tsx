@@ -51,6 +51,7 @@ import type {
   RolePermissionMatrix,
 } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { Skeleton, TableSkeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
@@ -136,6 +137,9 @@ function planToDraft(p: ManagementPlan): PlanDraft {
     isPublic: p.isPublic,
   };
 }
+
+// Granting these hands a role control over customer accounts, plans or billing, so it is confirmed.
+const SENSITIVE_PERMISSIONS = new Set<string>(['canManageUsers', 'canManagePlans', 'canManageUserPackages']);
 
 const ROLE_PERMISSION_COLUMNS = [
   ['canAccessManagement', 'Admin Access'],
@@ -239,6 +243,10 @@ export default function ManagementPage() {
     typeof window === 'undefined' ? 'users' : tabFromSearch(window.location.search),
   );
   const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set());
+  const [tabLoadError, setTabLoadError] = useState<string | null>(null);
+  // Result of the last permission-matrix tick, shown beside the role for a few seconds.
+  const [roleMatrixStatus, setRoleMatrixStatus] = useState<{ role: string; ok: boolean; message: string } | null>(null);
+  const roleMatrixTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [usersPage, setUsersPage] = useState(1);
 
   const isRoot = profile?.role === 'ROOT';
@@ -381,6 +389,7 @@ export default function ManagementPage() {
     if (!managementPermissions && !isRoot) return;
     if (!force && loadedTabs.has(tab)) return;
     setTabLoading(true);
+    setTabLoadError(null);
     try {
       if (tab === 'plans' && (managementPermissions?.canManagePlans || isRoot)) {
         const plansData = await api.billing.managementPlans();
@@ -442,6 +451,7 @@ export default function ManagementPage() {
       }
       setLoadedTabs((prev) => new Set(prev).add(tab));
     } catch (err: any) {
+      setTabLoadError(err.message || 'Failed to load management data');
       toast.error(err.message || 'Failed to load management data');
     } finally {
       setTabLoading(false);
@@ -453,6 +463,7 @@ export default function ManagementPage() {
       if (!managementPermissions?.canManageUsers && !isRoot) return;
       if (force) plansHydratedRef.current = false;
       setTabLoading(true);
+      setTabLoadError(null);
       try {
         const res = await api.auth.managementUsers({
           page: usersPage,
@@ -499,6 +510,7 @@ export default function ManagementPage() {
 
         setLoadedTabs((prev) => new Set(prev).add('users'));
       } catch (err: any) {
+        setTabLoadError(err.message || 'Failed to load management data');
         toast.error(err.message || 'Failed to load management data');
       } finally {
         setTabLoading(false);
@@ -652,15 +664,52 @@ export default function ManagementPage() {
     }
   }
 
+  // A global flag changes the dashboard for ALL users, so it is confirmed first (on and off alike).
+  async function changeGlobalFlag(
+    key: 'organizations_ui' | 'nav_v2' | 'guided_tours',
+    label: string,
+    next: boolean,
+    doneMessage: string,
+  ) {
+    const ok = await confirmDialog({
+      title: `${next ? 'Switch on' : 'Switch off'} ${label}?`,
+      description: `This applies to ALL users of the dashboard within about 30 seconds, not just your account. You can switch it ${next ? 'off' : 'on'} again at any time.`,
+      confirmText: next ? 'Switch on for everyone' : 'Switch off for everyone',
+      destructive: !next,
+    });
+    if (!ok) return;
+    setSavingFlag(true);
+    try {
+      const flags = await api.features.set(key, next);
+      setFeatureFlags(flags);
+      toast.success(doneMessage);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not change the flag');
+    } finally {
+      setSavingFlag(false);
+    }
+  }
+
+  // First load of the active tab: show a skeleton instead of empty tables that read as "no data".
+  const showTabSkeleton = tabLoading && !loadedTabs.has(activeTab);
+
+  async function handleRefresh() {
+    await loadPermissions();
+    setLoadedTabs(new Set());
+    plansHydratedRef.current = false;
+    if (activeTab === 'users' && (managementPermissions?.canManageUsers || isRoot)) {
+      await loadUsersTab(true);
+    } else if (activeTab !== 'users') {
+      await loadTabData(activeTab, true);
+    }
+  }
+
   if (profile === null || loading) {
+    // In-panel placeholder: the sidebar and top bar stay clickable while the page loads.
     return (
-      <div className="relative mx-auto max-w-6xl" style={{ minHeight: '60vh' }}>
-        <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-background/80 backdrop-blur-md">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm font-medium text-muted-foreground">Loading...</p>
-          </div>
-        </div>
+      <div className="mx-auto max-w-6xl space-y-4" style={{ minHeight: '50vh' }}>
+        <Skeleton className="h-7 w-48" />
+        <TableSkeleton rows={6} columns={5} label="Loading…" />
       </div>
     );
   }
@@ -671,16 +720,8 @@ export default function ManagementPage() {
 
   return (
     <div className="relative mx-auto max-w-6xl space-y-6" style={{ minHeight: '50vh' }}>
-      {tabLoading && !loadedTabs.has(activeTab) && (
-        <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-background/80 backdrop-blur-md">
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm font-medium text-muted-foreground">Loading...</p>
-          </div>
-        </div>
-      )}
       {tabLoading && loadedTabs.has(activeTab) && (
-        <div className="fixed right-6 top-20 z-30 flex items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
+        <div className="pointer-events-none fixed right-6 top-20 z-30 flex items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Refreshing…
         </div>
       )}
@@ -701,16 +742,7 @@ export default function ManagementPage() {
         </div>
         <Button
           variant="outline"
-          onClick={async () => {
-            await loadPermissions();
-            setLoadedTabs(new Set());
-            plansHydratedRef.current = false;
-            if (activeTab === 'users' && (managementPermissions?.canManageUsers || isRoot)) {
-              await loadUsersTab(true);
-            } else if (activeTab !== 'users') {
-              await loadTabData(activeTab, true);
-            }
-          }}
+          onClick={() => void handleRefresh()}
         >
           Refresh
         </Button>
@@ -914,6 +946,15 @@ export default function ManagementPage() {
         )}
       </div>
 
+      {/* The tab's own skeleton: it sits in the content area, so the sidebar stays clickable. */}
+      {showTabSkeleton && <TableSkeleton rows={6} columns={5} label="Loading…" />}
+      {tabLoadError && !tabLoading && !loadedTabs.has(activeTab) && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-red-800/40 bg-red-950/20 p-4 text-sm text-red-700 dark:text-red-200">
+          <span>This section could not be loaded: {tabLoadError}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void handleRefresh()}>Retry</Button>
+        </div>
+      )}
+      <div className={showTabSkeleton ? 'hidden' : 'space-y-6'}>
       {activeTab === 'searchConsole' && canAccessManagement && (
         <section className="space-y-4 rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2">
@@ -1906,6 +1947,20 @@ export default function ManagementPage() {
                   nextValue: boolean,
                 ) => {
                   if (isRootRow) return;
+                  const label = ROLE_PERMISSION_COLUMNS.find(([k]) => k === key)?.[1] ?? key;
+                  if (nextValue && SENSITIVE_PERMISSIONS.has(key)) {
+                    const ok = await confirmDialog({
+                      title: `Grant "${label}" to ${row.role}?`,
+                      description: `Every ${row.role} account will be able to use "${label}" straight away. This affects customer accounts, plans and billing.`,
+                      confirmText: 'Grant permission',
+                    });
+                    if (!ok) return;
+                  }
+                  const showStatus = (ok: boolean, message: string) => {
+                    if (roleMatrixTimerRef.current) clearTimeout(roleMatrixTimerRef.current);
+                    setRoleMatrixStatus({ role: row.role, ok, message });
+                    roleMatrixTimerRef.current = setTimeout(() => setRoleMatrixStatus(null), 4000);
+                  };
                   setSavingRoleMatrixRole(row.role);
                   try {
                     const updated = await api.auth.updateManagementRolePermissions(row.role, {
@@ -1914,8 +1969,10 @@ export default function ManagementPage() {
                     setRolePermissions((prev) =>
                       prev.map((x) => (x.role === row.role ? updated : x)),
                     );
+                    showStatus(true, 'Saved');
                     toast.success(`${row.role} permissions updated`);
                   } catch (err: any) {
+                    showStatus(false, err.message || 'Failed to update role permissions');
                     toast.error(err.message || 'Failed to update role permissions');
                   } finally {
                     setSavingRoleMatrixRole(null);
@@ -1924,7 +1981,18 @@ export default function ManagementPage() {
 
                 return (
                   <tr key={row.role} className="border-b last:border-0">
-                    <td className="px-2 py-2 font-semibold">{row.role}</td>
+                    <td className="px-2 py-2 font-semibold">
+                      {row.role}
+                      <span role="status" aria-live="polite" className="ml-2 text-xs font-normal">
+                        {isSaving ? (
+                          <span className="text-muted-foreground">Saving…</span>
+                        ) : roleMatrixStatus?.role === row.role ? (
+                          <span className={roleMatrixStatus.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                            {roleMatrixStatus.message}
+                          </span>
+                        ) : null}
+                      </span>
+                    </td>
                     {ROLE_PERMISSION_COLUMNS.map(([permissionKey, label]) => (
                       <td key={permissionKey} className="px-2 py-2">
                         <input
@@ -1971,7 +2039,11 @@ export default function ManagementPage() {
               </tr>
             </thead>
             <tbody>
-              {projectDeletionReasons.length === 0 ? (
+              {projectDeletionReasons.length === 0 && !loadedTabs.has('deletionReasons') ? (
+                <tr>
+                  <td className="px-2 py-5 text-center text-muted-foreground" colSpan={8}>Loading…</td>
+                </tr>
+              ) : projectDeletionReasons.length === 0 ? (
                 <tr>
                   <td className="px-2 py-5 text-center text-muted-foreground" colSpan={8}>
                     No project deletion reason records yet.
@@ -2098,7 +2170,7 @@ export default function ManagementPage() {
               </tr>
             </thead>
             <tbody>
-              {users.length === 0 && !tabLoading && (
+              {users.length === 0 && !tabLoading && loadedTabs.has('users') && (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={9}>
                     {usersSearchQ ? `No users match “${usersSearchQ}”.` : 'No users.'}
@@ -2628,18 +2700,7 @@ export default function ManagementPage() {
                 <Switch aria-label="Organizations UI"
                   checked={!!featureFlags?.organizations_ui}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={async (next) => {
-                    setSavingFlag(true);
-                    try {
-                      const flags = await api.features.set('organizations_ui', next);
-                      setFeatureFlags(flags);
-                      toast.success(next ? 'Organization pages switched on' : 'Organization pages switched off');
-                    } catch (err: any) {
-                      toast.error(err?.message || 'Could not change the flag');
-                    } finally {
-                      setSavingFlag(false);
-                    }
-                  }}
+                  onCheckedChange={(next) => void changeGlobalFlag('organizations_ui', 'Organization pages', next, next ? 'Organization pages switched on' : 'Organization pages switched off')}
                 />
                 Organization pages in the dashboard
               </label>
@@ -2652,18 +2713,7 @@ export default function ManagementPage() {
                 <Switch aria-label="New navigation"
                   checked={!!featureFlags?.nav_v2}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={async (next) => {
-                    setSavingFlag(true);
-                    try {
-                      const flags = await api.features.set('nav_v2', next);
-                      setFeatureFlags(flags);
-                      toast.success(next ? 'New navigation switched on for everyone' : 'New navigation switched off');
-                    } catch (err: any) {
-                      toast.error(err?.message || 'Could not change the flag');
-                    } finally {
-                      setSavingFlag(false);
-                    }
-                  }}
+                  onCheckedChange={(next) => void changeGlobalFlag('nav_v2', 'New navigation', next, next ? 'New navigation switched on for everyone' : 'New navigation switched off')}
                 />
                 New navigation (nav_v2) for everyone
               </label>
@@ -2702,18 +2752,7 @@ export default function ManagementPage() {
                 <Switch aria-label="Guided tours"
                   checked={!!featureFlags?.guided_tours}
                   disabled={featureFlags === null || savingFlag}
-                  onCheckedChange={async (next) => {
-                    setSavingFlag(true);
-                    try {
-                      const flags = await api.features.set('guided_tours', next);
-                      setFeatureFlags(flags);
-                      toast.success(next ? 'Guided tours switched on for everyone' : 'Guided tours switched off');
-                    } catch (err: any) {
-                      toast.error(err?.message || 'Could not change the flag');
-                    } finally {
-                      setSavingFlag(false);
-                    }
-                  }}
+                  onCheckedChange={(next) => void changeGlobalFlag('guided_tours', 'Guided tours', next, next ? 'Guided tours switched on for everyone' : 'Guided tours switched off')}
                 />
                 Guided tours for everyone
               </label>
@@ -2790,7 +2829,7 @@ export default function ManagementPage() {
               </tr>
             </thead>
             <tbody>
-              {visibleTeams.length === 0 && (
+              {visibleTeams.length === 0 && loadedTabs.has('teams') && (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={9}>
                     No organizations match.
@@ -2995,7 +3034,7 @@ export default function ManagementPage() {
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={7}>
                     {auditRangeInvalid
                       ? 'The "From" date is after the "To" date.'
-                      : auditLoading
+                      : auditLoading || auditShownKey === null
                         ? 'Loading…'
                         : 'No matching audit records.'}
                   </td>
@@ -3109,6 +3148,8 @@ export default function ManagementPage() {
         )}
       </section>
       )}
+
+      </div>
 
       <Dialog
         open={!!auditActionPreview}
