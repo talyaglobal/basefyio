@@ -6,7 +6,9 @@ import { z } from 'zod';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
 import { useProject } from '@/contexts/project-context';
-import type { ConnectionSecrets, ConnectionStrings } from '@/lib/types';
+import type { ConnectionSecrets, ConnectionStrings, DatabaseTlsStatus } from '@/lib/types';
+import { dbTlsClients, type DbTlsClientId, type DbTlsMode } from '@/lib/db-tls-examples';
+import { formatDateTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -25,6 +27,7 @@ import {
   ChevronRight,
   Copy,
   Database,
+  Download,
   Eye,
   EyeOff,
   Key,
@@ -381,6 +384,158 @@ function CodeExample({
   );
 }
 
+const DB_TLS_MODE_COPY: Record<DbTlsMode, { label: string; use: string }> = {
+  pooler: {
+    label: 'Pooler',
+    use: 'Use it for application traffic. Connections are pooled and run in transaction mode, so one session lasts one transaction.',
+  },
+  direct: {
+    label: 'Direct',
+    use: 'An unpooled session straight to PostgreSQL, with a small cap on concurrent sessions per project. Use it for migrations, LISTEN/NOTIFY and advisory locks; keep application traffic on the pooler.',
+  },
+};
+
+/**
+ * The verified (verify-full) strings on the project's own database host. Rendered only when the API says the
+ * path is live; with the feature off nothing of this exists on the page.
+ */
+function VerifiedConnection({
+  conn,
+  status,
+  secrets,
+  canReveal,
+  ensureSecrets,
+}: {
+  conn: ConnectionStrings;
+  status: DatabaseTlsStatus;
+  secrets: ConnectionSecrets | null;
+  canReveal: boolean;
+  ensureSecrets: () => Promise<ConnectionSecrets | null>;
+}) {
+  const options = (['pooler', 'direct'] as DbTlsMode[]).filter((m) => (m === 'direct' ? conn.directUri : conn.verifiedPoolerUri));
+  const [picked, setPicked] = useState<DbTlsMode | null>(null);
+  const [clientId, setClientId] = useState<DbTlsClientId>('psql');
+  const mode: DbTlsMode = picked && options.includes(picked) ? picked : options[0];
+  if (!mode || !status.caDownloadUrl) return null;
+
+  const masked = (mode === 'direct' ? conn.directUri : conn.verifiedPoolerUri) as string;
+  const revealed = mode === 'direct' ? secrets?.directUri : secrets?.verifiedPoolerUri;
+  const certFile = status.rootCertFile;
+  const clients = dbTlsClients({ uri: masked, mode, rootCertFile: certFile });
+  const client = clients.find((c) => c.id === clientId) ?? clients[0];
+
+  return (
+    <section className="space-y-3" data-testid="verified-connection" aria-labelledby="verified-connection-title">
+      <h2 id="verified-connection-title" className="flex items-center gap-2 text-lg font-semibold">
+        <Shield className="h-5 w-5" aria-hidden="true" />
+        Verified connection
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Your client checks that it is talking to this project&apos;s database and not to someone in between. Download the
+        CA certificate, keep it next to your app, and connect with{' '}
+        <code className="rounded bg-muted px-1 py-0.5 text-xs">sslmode=verify-full</code>.
+      </p>
+
+      {options.length > 1 ? (
+        <fieldset className="min-w-0">
+          <legend className="sr-only">Endpoint</legend>
+          <div className="inline-flex rounded-lg border bg-muted/40 p-1" data-testid="verified-mode">
+            {options.map((m) => (
+              <label key={m} className="relative">
+                <input
+                  type="radio"
+                  name="verified-mode"
+                  value={m}
+                  checked={mode === m}
+                  onChange={() => setPicked(m)}
+                  className="peer sr-only"
+                />
+                <span
+                  className={cn(
+                    'block cursor-pointer rounded-md px-4 py-1.5 text-sm transition-colors',
+                    'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1',
+                    mode === m ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {DB_TLS_MODE_COPY[m].label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <p className="text-sm text-muted-foreground" data-testid="verified-mode-use">
+        {options.length === 1 ? <strong className="font-medium text-foreground">{DB_TLS_MODE_COPY[mode].label}. </strong> : null}
+        {DB_TLS_MODE_COPY[mode].use}
+      </p>
+
+      <SecretCopyBlock
+        label={`${DB_TLS_MODE_COPY[mode].label} URI (verify-full)`}
+        value={revealed}
+        masked={maskUri(masked)}
+        icon={Link2}
+        canReveal={canReveal}
+        onReveal={async () => {
+          const v = await ensureSecrets();
+          return (mode === 'direct' ? v?.directUri : v?.verifiedPoolerUri) ?? null;
+        }}
+      />
+
+      <div className="space-y-3 rounded-md border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">CA certificate</p>
+            <p className="text-xs text-muted-foreground">
+              Saved as <code className="rounded bg-muted px-1 py-0.5">{certFile}</code>. It is public and made for this project only.
+            </p>
+          </div>
+          <Button asChild variant="outline" size="sm" className="gap-2">
+            <a href={status.caDownloadUrl} download={certFile}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Download CA certificate
+            </a>
+          </Button>
+        </div>
+        {status.caFingerprintSha256 ? (
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">SHA-256 fingerprint</p>
+            <code className="block break-all text-xs" data-testid="ca-fingerprint">{status.caFingerprintSha256}</code>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Check your copy with <code className="break-all rounded bg-muted px-1 py-0.5">openssl x509 -in {certFile} -noout -fingerprint -sha256</code>.
+              {status.caExpiresAt ? <> The CA is valid until {formatDateTime(status.caExpiresAt)}.</> : null}
+            </p>
+          </div>
+        ) : null}
+        <p className="text-xs text-muted-foreground">
+          In CI: <code className="break-all rounded bg-muted px-1 py-0.5">curl -fsSLo {certFile} {status.caDownloadUrl}</code>
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <div className="grid gap-3 sm:grid-cols-[260px_1fr] sm:items-center">
+          <Select value={client.id} onValueChange={(v) => setClientId(v as DbTlsClientId)}>
+            <SelectTrigger aria-label="Client example">
+              <SelectValue placeholder="Select a client" />
+            </SelectTrigger>
+            <SelectContent>
+              {clients.map((c) => (
+                <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {client.note ? <p className="text-xs text-muted-foreground" data-testid="client-note">{client.note}</p> : null}
+        </div>
+        {client.untested ? (
+          <p className="text-xs text-warning-text" data-testid="client-untested">
+            We have not tested this example against basefyio yet.
+          </p>
+        ) : null}
+        <CodeExample label={client.label} language={client.language} code={client.code} />
+      </div>
+    </section>
+  );
+}
+
 export function ConnectionStringsView({
   projectId,
 }: ConnectionStringsViewProps) {
@@ -407,6 +562,8 @@ export function ConnectionStringsView({
   const [creatingExtraRole, setCreatingExtraRole] = useState(false);
   // The credentials in clear, fetched on demand (#14) and kept in memory for this page only.
   const [secrets, setSecrets] = useState<ConnectionSecrets | null>(null);
+  // The CA and its fingerprint; asked for only when the connection details say a verified path is live.
+  const [tlsStatus, setTlsStatus] = useState<DatabaseTlsStatus | null>(null);
 
   useEffect(() => {
     api.projects
@@ -415,6 +572,17 @@ export function ConnectionStringsView({
       .catch((err) => toast.error(err.message))
       .finally(() => setLoading(false));
   }, [projectId]);
+
+  const verifiedLive = Boolean(conn?.databaseTls?.certificateReady && (conn.directUri || conn.verifiedPoolerUri));
+  useEffect(() => {
+    if (!verifiedLive) {
+      setTlsStatus(null);
+      return;
+    }
+    let live = true;
+    api.databaseTls.get(projectId).then((s) => { if (live) setTlsStatus(s); }).catch(() => { if (live) setTlsStatus(null); });
+    return () => { live = false; };
+  }, [projectId, verifiedLive]);
 
   const canManageRoles = Boolean(conn?.canResetDbPassword);
   useEffect(() => {
@@ -497,6 +665,9 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       : null;
   const restBaseUrl = conn.publicBaseUrl;
   const canReveal = !!conn.canRevealSecrets;
+  // Verified strings and the CA download appear only while the API says they are available.
+  const verifiedShown = verifiedLive && !!tlsStatus?.available && !!tlsStatus.caDownloadUrl;
+  const directShown = verifiedShown && !!conn.directUri;
 
   /**
    * The credentials, fetched once per page view on demand. Each fetch is recorded in the
@@ -779,6 +950,12 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               ); when no separate public database port is configured, both URLs match. The project
               database role includes permission to create migration history schemas.
             </p>
+            {verifiedShown && (
+              <p className="text-sm text-muted-foreground mt-2" data-testid="raw-verified-pointer">
+                Connection strings that verify the server (<code className="rounded bg-muted px-1 py-0.5 text-xs">sslmode=verify-full</code>)
+                and the CA certificate are under basefyio Details.
+              </p>
+            )}
           </div>
           {isLocalPublicBase && (
             <div className="rounded-md border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text">
@@ -920,6 +1097,16 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
           </ul>
         </div>
       </section>
+
+      {verifiedShown && tlsStatus ? (
+        <VerifiedConnection
+          conn={conn}
+          status={tlsStatus}
+          secrets={secrets}
+          canReveal={canReveal}
+          ensureSecrets={ensureSecrets}
+        />
+      ) : null}
 
       {/* Connection Details */}
       <section className="space-y-3">
@@ -1496,12 +1683,20 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
             <CopyBlock label="Direct URI" value={conn.uri} icon={Link2} />
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Every connection to this database goes through the pooler, which runs in transaction mode.
-            A direct, unpooled endpoint is not published, so features that need one session across
-            statements (LISTEN/NOTIFY, session-level prepared statements, advisory locks) are not
-            available. Use Realtime for change notifications and the SQL editor for schema changes.
-          </p>
+          directShown ? (
+            <p className="text-sm text-muted-foreground" data-testid="session-features-direct">
+              The pooler runs in transaction mode, so features that need one session across statements
+              (LISTEN/NOTIFY, session-level prepared statements, advisory locks) do not work through it. Use the
+              Direct connection under Verified connection above for those and for migrations.
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Every connection to this database goes through the pooler, which runs in transaction mode.
+              A direct, unpooled endpoint is not published, so features that need one session across
+              statements (LISTEN/NOTIFY, session-level prepared statements, advisory locks) are not
+              available. Use Realtime for change notifications and the SQL editor for schema changes.
+            </p>
+          )
         )}
       </section>
       </>

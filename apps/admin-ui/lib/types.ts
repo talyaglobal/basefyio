@@ -1186,6 +1186,20 @@ export interface ConnectionStrings {
   canRevealSecrets?: boolean;
   /** True: the URIs carry `[YOUR-PASSWORD]` and every password is null. */
   secretsMasked?: boolean;
+  /**
+   * Verified (verify-full) strings on the project's own database host. Null, or absent, until the platform
+   * says that path is live for this project: only then are they shown.
+   */
+  directUri?: string | null;
+  verifiedPoolerUri?: string | null;
+  databaseTls?: {
+    enabled: boolean;
+    host: string | null;
+    certificateReady: boolean;
+    rootCertFile: string;
+    direct: { available: boolean; port: number | null };
+    verifiedPooler: { available: boolean; port: number | null };
+  };
   /** SELECT-only companion role (<user>_readonly); null until the team creates it. */
   readonly?: { user: string; password: string | null; uri: string; poolerUri: string } | null;
   /** Extra named login roles created by the project owner. */
@@ -1214,6 +1228,9 @@ export interface ConnectionSecrets {
   poolerUri: string;
   /** Null once an application has used the service key: rotate it or create a secret key. */
   serviceKey: string | null;
+  /** The verified strings in clear; null or absent when that path is not live. */
+  directUri?: string | null;
+  verifiedPoolerUri?: string | null;
   serviceKeyRevealable: boolean;
   readonly: { user: string; password: string | null; uri: string; poolerUri: string } | null;
   extraRoles: Array<{ id: string; user: string; password: string | null; uri: string; poolerUri: string }>;
@@ -2298,6 +2315,23 @@ export interface AiUsageSummary {
 }
 
 /** Who may open a direct database connection to a project, and whether TLS is required. */
+/** `GET /projects/:id/database-tls`: the project's database CA and which verified paths are live. */
+export interface DatabaseTlsStatus {
+  enabled: boolean;
+  /** The project has its certificate and the CA can be downloaded. */
+  available: boolean;
+  host: string | null;
+  /** SHA-256 of the CA certificate, `AA:BB:…`. */
+  caFingerprintSha256: string | null;
+  caExpiresAt: string | null;
+  serverCertificateExpiresAt: string | null;
+  caDownloadUrl: string | null;
+  /** The file name the connection strings name in `sslrootcert`. */
+  rootCertFile: string;
+  direct: { available: boolean; port: number | null };
+  verifiedPooler: { available: boolean; port: number | null };
+}
+
 export interface NetworkRestriction {
   enabled: boolean;
   allowedCidrs: string[];
