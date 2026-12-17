@@ -56,6 +56,11 @@ export class Ctx {
     }
     const keys = await this.cp('GET', `/projects/${this.projectId}/api-keys`);
     this.anonKey = keys.json?.anonKey || '';
+    if (!this.serviceKey) {
+      // A secret key of its own: the project's service key is shown once and masked after, and rotating it would break the fixture.
+      const sk = await this.cp('POST', `/projects/${this.projectId}/api-keys/secret`, { name: 'acc-suite' });
+      if (sk.json?.key && sk.json?.id) { this.serviceKey = sk.json.key; this.secretKeyId = sk.json.id; }
+    }
     if (!this.anonKey) throw new Error(`could not read the anon key (${keys.status})`);
     // The plan allows a fixed number of functions per project (pilot plan: 3) and the project may already hold
     // others (the canary). Keep at most (limit - foreign) acc-* functions alive and evict the least recently used.
@@ -120,7 +125,10 @@ export class Ctx {
   }
 
   async remove(slug) { const r = await this.cp('DELETE', this.fp(`/acc-${slug}`)); this.deployed.delete(slug); return r; }
-  async cleanup() { for (const s of [...this.deployed.keys()]) await this.remove(s).catch(() => {}); }
+  async cleanup() {
+    for (const s of [...this.deployed.keys()]) await this.remove(s).catch(() => {});
+    if (this.secretKeyId) await this.cp('DELETE', `/projects/${this.projectId}/api-keys/secret/${this.secretKeyId}`).catch(() => {});
+  }
 
   /**
    * Call /functions/v1/<name>. auth: 'anon' | 'none' | 'service' | {bearer} | {apikey}. scoped: the project-scoped URL
