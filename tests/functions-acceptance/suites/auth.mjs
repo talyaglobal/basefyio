@@ -1,7 +1,9 @@
 import { eq, ok, relay, skip } from '../lib/t.mjs';
 
 export const fns = { 'echo': 'key', 'auth-user': { dir: 'echo', authMode: 'user' }, 'auth-public': { dir: 'echo', authMode: 'public' } };
-// 3 modes x 8 credentials = 24 cases with the exact relay code (the table of roadmap 6.1).
+// 3 modes x 8 credentials = 24 cases with the exact relay code (the table of roadmap 6.1). A call without a key names its
+// project in the URL (/p/<projectId>/functions/v1/<name>, the documented form): on the shared host the bare path
+// /functions/v1/<name> carries no project, so there it is 401 in every mode (A-*-none-bare).
 const expected = {
   key:    { none: [401, 'unauthorized'], anon: [200], service: [200], user: [200], expired: [401, 'unauthorized'], other: [403, 'forbidden'], platform: [401, 'unauthorized'], dashboard: [401, 'unauthorized'] },
   user:   { none: [401, 'unauthorized'], anon: [401, 'unauthorized'], service: [200], user: [200], expired: [401, 'unauthorized'], other: [403, 'forbidden'], platform: [401, 'unauthorized'], dashboard: [401, 'unauthorized'] },
@@ -28,11 +30,14 @@ export const tests = Object.entries(expected).flatMap(([mode, rows]) => Object.e
   id: `A-${mode}-${kind}`, area: 'auth', name: `${mode} mode, ${kind} credential -> ${status}${code ? ' ' + code : ''}`,
   run: async (c) => {
     const { auth, tampered } = await creds(c, kind);
-    const r = await c.call(slug[mode], { auth });
+    const r = await c.call(slug[mode], { auth, scoped: kind === 'none' });
     if (tampered && kind === 'other') { // no second project available: a tampered key must at least be refused as unauthorized
       relay(r, 401, 'unauthorized'); c.note = 'tampered key only; set ACC_OTHER_ANON_KEY (another project) for the real 403'; return;
     }
     if (note) { ok([200, status, 401, 403].includes(r.status), `status ${r.status}`); return; }
     if (code) relay(r, status, code); else eq(r.status, status, 'status');
   },
-})));
+})).concat(Object.keys(expected).map((mode) => ({
+  id: `A-${mode}-none-bare`, area: 'auth', name: `${mode} mode, no credential, bare path without a project -> 401 unauthorized`,
+  run: async (c) => { relay(await c.call(slug[mode], { auth: 'none' }), 401, 'unauthorized'); },
+}))));

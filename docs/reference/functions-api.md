@@ -38,7 +38,30 @@ Deno.serve((req) => new Response('ok'));
 ```
 
 `env` is a frozen snapshot of the function's environment; `Deno.env.get(...)` reads the same
-values. A function that exports no handler answers 500 `no_handler`; one that throws answers
+values.
+
+**Work after the response.** `ctx.waitUntil(promise)` (also available as
+`EdgeRuntime.waitUntil(promise)`) keeps the function's process running after the response is
+sent, for at most the plan's wall-clock time per call. Past that budget, and whenever the
+platform stops an idle or replaced process, the function receives a `beforeunload` event
+(`event.detail.reason` is `"shutdown"`) and has 5 seconds to finish before the process is
+stopped:
+
+```ts
+addEventListener('beforeunload', () => { /* flush buffered work */ });
+export default {
+  fetch(req: Request) {
+    EdgeRuntime.waitUntil(fetch('https://hooks.example.com/audit', { method: 'POST', body: req.url }));
+    return new Response('accepted', { status: 202 });
+  },
+};
+```
+
+**Calling the project's own API.** `BASEFYIO_URL` (and `SUPABASE_URL` where set) is the
+project's public API address. A `fetch` from a function to that address is carried inside the
+platform rather than out to the internet and back, so it works whatever the egress list says;
+the client libraries use `fetch` and need nothing extra. Other HTTP clients go out through the
+egress proxy like any other call. A function that exports no handler answers 500 `no_handler`; one that throws answers
 500 `function_error` and the error goes to its logs. `console.log`, `info`, `warn`, `error` and
 `debug` are collected as the function's logs.
 
@@ -120,10 +143,10 @@ characters: lower-case letters, digits, `-` and `_`, starting with a letter or d
 | GET | `/api/projects/:projectId/functions` | list, ordered by slug |
 | POST | `/api/projects/:projectId/functions` | create — `{ slug, name?, authMode? }` (`authMode` default `key`); 409 if the slug exists |
 | GET | `/api/projects/:projectId/functions/:slug` | one function |
-| PATCH | `/api/projects/:projectId/functions/:slug` | `{ name?, authMode?, enabled? }`; `enabled: false` makes the function answer 404 until it is switched on |
+| PATCH | `/api/projects/:projectId/functions/:slug` | `{ name?, authMode?, enabled?, cors?, rateLimit? }`; `enabled: false` makes the function answer 404 until it is switched on; see [Invoke options](#invoke-options) |
 | DELETE | `/api/projects/:projectId/functions/:slug` | stops it at once and removes its versions → `{ deleted: true, versionsRemoved }` |
 
-A function is `{ id, slug, name, authMode, enabled, activeVersion, path, createdAt, updatedAt }`;
+A function is `{ id, slug, name, authMode, enabled, activeVersion, path, cors, rateLimit, createdAt, updatedAt }`;
 `path` is `/functions/v1/<slug>` and `activeVersion` is a version number or `null`. A project
 can hold at most 100 functions; the per-plan function count in [Limits](#limits) is reported
 by the usage route but the create route enforces only the cap of 100.
@@ -138,6 +161,43 @@ by the usage route but the create route enforces only the cap of 100.
 
 A dashboard session token or an API token (`bf_pat_…`) is never accepted on the invocation path
 and never forwarded to function code.
+
+A call without a key must name its project in the URL: call a `public` function at
+`/api/p/<projectId>/functions/v1/<name>` or on the project's custom domain. On the shared host,
+`/api/functions/v1/<name>` without an `apikey` has no project to resolve and answers 401
+`unauthorized`.
+
+### Invoke options
+
+Two optional settings per function, set with `PATCH`. Leave a key out to keep its value; send
+`null` to remove it. Without them the platform's defaults apply.
+
+**`cors`** — how browsers may call the function.
+
+```json
+{ "cors": { "origins": ["https://app.example.com", "https://*.example.com", "capacitor://localhost"],
+            "headers": ["x-custom"], "methods": ["GET", "POST"], "exposeHeaders": ["x-request-id"], "maxAge": 600 } }
+```
+
+- Default (no `cors`): the platform answers the browser's preflight for any origin and allows the
+  headers the browser asks for; no request carries cookies.
+- `mode: "custom"` (the default mode): the platform answers the preflight from your list. An
+  origin not on `origins` (default `["*"]`) gets no allow headers. `headers` adds to the client
+  library headers (`authorization`, `apikey`, `content-type`, `x-client-info`, `x-region`, trace
+  headers); `["*"]` allows whatever the browser asks for. `methods` defaults to all; `maxAge` is
+  0 to 86400 seconds. On the actual response, `Access-Control-*` headers your code sets are
+  replaced by the list's verdict. At most 50 entries per list.
+- `mode: "function"`: the preflight (`OPTIONS` with `Origin` and
+  `Access-Control-Request-Method`) is passed to your code, without a key check, and your
+  response is returned as it is. Use it only when the function answers `OPTIONS` itself.
+
+A preflight carries no key, so the platform knows the function only on the project-scoped URL
+(`/api/p/<projectId>/functions/v1/<name>`) or a custom domain; on the bare path the default
+answer applies.
+
+**`rateLimit`** — `{ "perMinute": 1…100000 }`, only for `public` functions (a key already
+identifies the caller). Calls past the limit from one address in a minute answer 429
+`rate_limited` with `Retry-After`, and do not count toward the month's quota.
 
 ## Versions and deploys
 
@@ -216,8 +276,10 @@ The base URL `/api/p/<projectId>` and a project's custom domain work as well. `?
 removed before the request reaches the function, and `?forceFunctionRegion=` is accepted and
 ignored (there is one region). The function receives the request headers except hop-by-hop
 ones and platform headers (`x-bf-*`, `x-forwarded-*`, `forwarded`, `x-real-ip`); it can read
-`x-bf-invocation-id`, `x-bf-version-id` and the original host as `x-bf-forwarded-host` and
-`x-bf-forwarded-proto`. A request body is read in full up to the plan's body cap; the response
+`x-bf-invocation-id`, `x-bf-version-id`, the original host as `x-bf-forwarded-host` and
+`x-bf-forwarded-proto`, and the caller's address as the platform saw it as `x-bf-client-ip`. A
+caller cannot set any `x-bf-*` header, so these are safe to trust; `x-forwarded-for` from a
+client never reaches the function. A request body is read in full up to the plan's body cap; the response
 streams, so Server-Sent Events and chunked bodies work.
 
 ### What the response looks like
@@ -233,7 +295,10 @@ own origin:
 - Every response carries `Content-Security-Policy: sandbox; default-src 'none'`.
 - Headers that act on the whole origin are dropped: `Strict-Transport-Security`, `Alt-Svc`,
   `Clear-Site-Data`, `Refresh`, `Link`, `Report-To`, `NEL` and the like. A `Location` header is
-  kept only when it is a path on the same origin (`/functions/v1/next`), never another site.
+  kept only when it is a path on the same origin (`/functions/v1/next`), never another site. On a
+  redirect (3xx), an app link with a custom scheme (`myapp://auth/callback?code=…`,
+  `com.example.app:/oauth2redirect`) is kept too, so an OAuth callback can hand over to a mobile
+  app; web, script and local schemes (`http`, `https`, `javascript`, `data`, `file`, …) are not.
 
 A response body is capped at the plan's body size (10 MB): a larger declared size answers 502
 `response_too_large`, and a stream past it is cut. Every response carries
@@ -255,7 +320,7 @@ function cannot set these headers; any it sends are dropped.
 | 403 | `functions_disabled` | Functions is not enabled for the project or not in the team's plan |
 | 404 | `function_not_found` | no such function, it is disabled, or it has no active version |
 | 413 | `payload_too_large` | the request body is over the plan's cap |
-| 429 | `rate_limited` | too many calls in flight for the project, or the gateway is saturated |
+| 429 | `rate_limited` | too many calls in flight for the project, the gateway is saturated, or a `public` function's per-address limit was passed (with `Retry-After`) |
 | 429 | `quota_exceeded` | the month's call quota is used |
 | 429 | `team_capacity` | the team's projects already use their share of function sandboxes or build slots; retry shortly |
 | 502 | `function_crashed` | the function failed to start, died, or ran past its memory or CPU limit |
@@ -299,7 +364,8 @@ a secret, a key or the egress list reaches the function on its next call.
 characters of `A-Z`, `0-9` and `_`, not starting with a digit; a value is at most 32 KB; a
 project holds at most 100. Values are stored encrypted; if the server has no encryption key the
 write is refused with 503 `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` rather than stored in clear.
-Setting and removing secrets is audited (names only).
+Setting and removing secrets is audited (names only). A change is seen by the next call of every
+function of the project.
 
 ## Egress
 

@@ -55,7 +55,8 @@ load.mjs           6.4 load / burst / soak (small form on production, heavy on s
 drill.mjs          6.4 failure drills
 packages.mjs       package compatibility list
 lib/               tar writer, API client, assertions
-suites/            conformance, auth (24 cases), deploy + archive attacks, secrets, limits, streaming, egress, schedules, M1-M11
+suites/            conformance, auth (24 cases + 3 bare-path rows), deploy + archive attacks, secrets, limits, streaming, egress,
+                   schedules, M1-M11, stage15 (per-function CORS, per-address limit, work after the response)
 scenarios/         the functions: echo, webhook-signature, push-fcm, push-apns, stream, oauth-callback, image-thumbnail,
                    receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve
 ```

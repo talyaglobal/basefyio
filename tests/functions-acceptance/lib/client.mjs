@@ -122,8 +122,11 @@ export class Ctx {
   async remove(slug) { const r = await this.cp('DELETE', this.fp(`/acc-${slug}`)); this.deployed.delete(slug); return r; }
   async cleanup() { for (const s of [...this.deployed.keys()]) await this.remove(s).catch(() => {}); }
 
-  /** Call /functions/v1/<name>. auth: 'anon' | 'none' | 'service' | {bearer} | {apikey}. */
-  async call(name, { method = 'GET', path = '', query = '', body, headers = {}, auth = 'anon', raw = false, manual = false, timeoutMs = 60_000 } = {}) {
+  /**
+   * Call /functions/v1/<name>. auth: 'anon' | 'none' | 'service' | {bearer} | {apikey}. scoped: the project-scoped URL
+   * /p/<projectId>/functions/v1/<name> (the documented form for a public function called without a key).
+   */
+  async call(name, { method = 'GET', path = '', query = '', body, headers = {}, auth = 'anon', raw = false, manual = false, timeoutMs = 60_000, scoped = false } = {}) {
     callCount++;
     if (name.startsWith('acc-')) await this.ensure(name.slice(4));
     const h = { ...headers };
@@ -132,7 +135,7 @@ export class Ctx {
     else if (auth && typeof auth === 'object') { if (auth.apikey) h.apikey = auth.apikey; if (auth.bearer) h.authorization = `Bearer ${auth.bearer}`; }
     if (body !== undefined && typeof body === 'object' && !Buffer.isBuffer(body) && !(body instanceof Uint8Array)) { body = JSON.stringify(body); h['content-type'] ??= 'application/json'; }
     const t0 = performance.now();
-    const r = await fetch(`${API}/functions/v1/${name}${path}${query ? '?' + query : ''}`, { method, headers: h, body, redirect: manual || raw ? 'manual' : 'follow', signal: AbortSignal.timeout(timeoutMs) });
+    const r = await fetch(`${API}${scoped ? `/p/${this.projectId}` : ''}/functions/v1/${name}${path}${query ? '?' + query : ''}`, { method, headers: h, body, redirect: manual || raw ? 'manual' : 'follow', signal: AbortSignal.timeout(timeoutMs) });
     const ttfb = performance.now() - t0;
     if (raw) return { status: r.status, headers: r.headers, res: r, ttfb, t0 };
     const buf = Buffer.from(await r.arrayBuffer());
