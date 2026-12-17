@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applicationsEmptyHint,
   applicationStatusLabel,
   applicationStatusTone,
   buildApplicationsQuery,
@@ -130,5 +131,22 @@ describe('publish hint', () => {
     expect(publishHint([])).toBe('');
     expect(publishHint(['location'])).toBe('Add a location before publishing.');
     expect(publishHint(['location', 'about', 'requirements'])).toBe('Add a location, an about text and the requirements before publishing.');
+  });
+});
+
+describe('applicationsEmptyHint', () => {
+  it('says to publish a posting when none is published, whatever the switch', () => {
+    expect(applicationsEmptyHint({ accepting: true, publishedPostings: 0 })).toMatch(/No posting is published/);
+    expect(applicationsEmptyHint({ accepting: false, publishedPostings: 0 })).toMatch(/Publish a posting, then turn on/);
+  });
+
+  it('only asks to turn the switch on when a posting is already published', () => {
+    const hint = applicationsEmptyHint({ accepting: false, publishedPostings: 2 });
+    expect(hint).toMatch(/switched off/);
+    expect(hint).not.toMatch(/Publish a posting/);
+  });
+
+  it('is the plain waiting message when applying is possible', () => {
+    expect(applicationsEmptyHint({ accepting: true, publishedPostings: 1 })).toMatch(/appear here as soon as someone applies/);
   });
 });

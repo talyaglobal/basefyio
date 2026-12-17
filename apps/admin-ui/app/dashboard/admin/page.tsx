@@ -56,6 +56,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
 import { InfraCostsTab } from '@/components/infra-costs-tab';
+import { tabFromSearch, type AdminTab } from '@/lib/admin-tabs';
 import { formatDate, formatDateTime, humanizeCode } from '@/lib/format';
 
 const ROLE_OPTIONS = ['USER', 'ADMIN', 'ROOT'] as const;
@@ -136,32 +137,10 @@ function planToDraft(p: ManagementPlan): PlanDraft {
   };
 }
 
-const ADMIN_TABS = [
-  'users',
-  'plans',
-  'teams',
-  'rootAlerts',
-  'audit',
-  'permissions',
-  'deletionReasons',
-  'searchConsole',
-  'analytics',
-  'stripe',
-  'quickbooks',
-  'emailReports',
-  'infraCosts',
-] as const;
-type AdminTab = (typeof ADMIN_TABS)[number];
-
-function tabFromSearch(search: string): AdminTab {
-  const t = new URLSearchParams(search).get('tab');
-  return ADMIN_TABS.find((x) => x === t) ?? 'users';
-}
-
 const ROLE_PERMISSION_COLUMNS = [
   ['canAccessManagement', 'Admin Access'],
   ['canManageUsers', 'Manage Users'],
-  ['canManageTeams', 'Manage Teams'],
+  ['canManageTeams', 'Manage Organizations'],
   ['canManagePlans', 'Manage Plans'],
   ['canManageUserPackages', 'Manage User Packages'],
   ['canModerateFeedback', 'Moderate Feedback'],
@@ -412,7 +391,7 @@ export default function ManagementPage() {
             return acc;
           }, {}),
         );
-      } else if (tab === 'teams' && (managementPermissions?.canManageTeams || isRoot)) {
+      } else if (tab === 'organizations' && (managementPermissions?.canManageTeams || isRoot)) {
         const teamsData = await api.auth.managementTeams();
         setTeams(teamsData);
         api.features.all().then(setFeatureFlags).catch(() => setFeatureFlags(null));
@@ -787,13 +766,13 @@ export default function ManagementPage() {
         <button
           type="button"
           role="tab"
-          aria-selected={activeTab === 'teams'}
+          aria-selected={activeTab === 'organizations'}
           className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-            activeTab === 'teams'
+            activeTab === 'organizations'
               ? 'bg-background text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'
           }`}
-          onClick={() => setActiveTab('teams')}
+          onClick={() => setActiveTab('organizations')}
         >
           Organizations
         </button>
@@ -1567,8 +1546,8 @@ export default function ManagementPage() {
               <div>
                 <h2 className="text-base font-semibold">Stripe Overview</h2>
                 <p className="text-sm text-muted-foreground">
-                  Billed revenue, subscriptions, charges, and invoices for basefyio teams only. MRR here is what Stripe bills; the Overview shows the plans' list price.
-                  {stripeData?.summary?.otherProductSubscriptions > 0 && ` ${stripeData.summary.otherProductSubscriptions} subscriptions in this Stripe account belong to no basefyio team and are left out.`}
+                  Billed revenue, subscriptions, charges, and invoices for basefyio organizations only. MRR here is what Stripe bills; the Overview shows the plans' list price.
+                  {stripeData?.summary?.otherProductSubscriptions > 0 && ` ${stripeData.summary.otherProductSubscriptions} subscriptions in this Stripe account belong to no basefyio organization and are left out.`}
                 </p>
               </div>
             </div>
@@ -1634,7 +1613,7 @@ export default function ManagementPage() {
                     <table className="w-full text-left text-sm">
                       <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                         <tr>
-                          <th className="px-3 py-2">Team</th>
+                          <th className="px-3 py-2">Organization</th>
                           <th className="px-3 py-2">Customer</th>
                           <th className="px-3 py-2">Plan</th>
                           <th className="px-3 py-2 text-right">Amount</th>
@@ -1823,8 +1802,8 @@ export default function ManagementPage() {
               { key: 'newUsers', label: 'New Users', desc: 'User signups in the period' },
               { key: 'newProjects', label: 'New Projects', desc: 'Projects created in the period' },
               { key: 'deletedProjects', label: 'Deleted Projects', desc: 'Projects deleted in the period' },
-              { key: 'newTeams', label: 'New Teams', desc: 'Teams created in the period' },
-              { key: 'deletedTeams', label: 'Deleted Teams', desc: 'Teams deleted in the period' },
+              { key: 'newTeams', label: 'New Organizations', desc: 'Organizations created in the period' },
+              { key: 'deletedTeams', label: 'Deleted Organizations', desc: 'Organizations deleted in the period' },
               { key: 'searchConsole', label: 'Search Console', desc: 'Google Search Console summary' },
               { key: 'analytics', label: 'Analytics', desc: 'Google Analytics (GA4) summary' },
               { key: 'stripe', label: 'Stripe', desc: 'Revenue, subscriptions, charges overview' },
@@ -1982,7 +1961,7 @@ export default function ManagementPage() {
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
                 <th className="px-2 py-2">By</th>
-                <th className="px-2 py-2">Team</th>
+                <th className="px-2 py-2">Organization</th>
                 <th className="px-2 py-2">Project</th>
                 <th className="px-2 py-2">Event</th>
                 <th className="px-2 py-2">Reason</th>
@@ -2110,7 +2089,7 @@ export default function ManagementPage() {
                 <th className="px-2 py-2">Name</th>
                 <th className="px-2 py-2">Email</th>
                 <th className="px-2 py-2">Sign In</th>
-                <th className="px-2 py-2">Teams</th>
+                <th className="px-2 py-2">Organizations</th>
                 <th className="px-2 py-2">Package</th>
                 <th className="px-2 py-2">Created</th>
                 <th className="px-2 py-2">Role</th>
@@ -2394,7 +2373,7 @@ export default function ManagementPage() {
                 <th className="px-2 py-2">Projects</th>
                 <th className="px-2 py-2">Storage (MB/GB)</th>
                 <th className="px-2 py-2">DB Size (MB/GB)</th>
-                <th className="px-2 py-2">Team Members</th>
+                <th className="px-2 py-2">Organization Members</th>
                 <th className="px-2 py-2">API Req / Mo</th>
                 <th className="px-2 py-2">Bandwidth (MB/GB)</th>
                 <th className="px-2 py-2">Public</th>
@@ -2496,7 +2475,7 @@ export default function ManagementPage() {
                     <Input
                       type="number"
                       value={d.maxTeamMembers}
-                      aria-label={`${p.displayName}: Team members`}
+                      aria-label={`${p.displayName}: Organization members`}
                       placeholder="Unlimited"
                       className="h-8 w-28"
                       onChange={(e) =>
@@ -2564,7 +2543,7 @@ export default function ManagementPage() {
                       disabled={p.name === 'free' || (p.subscriptionCount ?? 0) > 0}
                       title={
                         (p.subscriptionCount ?? 0) > 0
-                          ? `${p.subscriptionCount} team(s) are on this plan; move them to another plan first.`
+                          ? `${p.subscriptionCount} organization(s) are on this plan; move them to another plan first.`
                           : undefined
                       }
                       onClick={async () => {
@@ -2599,7 +2578,7 @@ export default function ManagementPage() {
       </section>
       )}
 
-      {activeTab === 'teams' && (managementPermissions?.canManageTeams || isRoot) && (
+      {activeTab === 'organizations' && (managementPermissions?.canManageTeams || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Organizations</h2>
@@ -3190,7 +3169,7 @@ export default function ManagementPage() {
                           : log.actorUserId)}
                     </p>
                     <p><span className="font-medium">When:</span> {formatDateTime(log.createdAt)}</p>
-                    <p><span className="font-medium">Team:</span> {teamName || '-'} {teamId ? `(${teamId})` : ''}</p>
+                    <p><span className="font-medium">Organization:</span> {teamName || '-'} {teamId ? `(${teamId})` : ''}</p>
                     <p><span className="font-medium">Project:</span> {projectName || '-'} {projectId ? `(${projectId})` : ''}</p>
                     <p>
                       <span className="font-medium">Resource:</span>{' '}
