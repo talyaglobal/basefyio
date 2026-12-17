@@ -391,6 +391,8 @@ export interface InvokeOptions {
   header?: string[];
   key?: string;
   json?: boolean;
+  /** Ask for an asynchronous run: 202 with an invocation id (see  basefyio functions invocation <id>). */
+  async?: boolean;
 }
 
 export async function functionsInvoke(name: string, options: InvokeOptions) {
@@ -430,6 +432,10 @@ export async function functionsInvoke(name: string, options: InvokeOptions) {
   if (contentType && !Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) headers['Content-Type'] = contentType;
   for (const k of Object.keys(headers)) if (k.toLowerCase() === 'apikey') delete headers[k];
   headers.apikey = key;
+  if (options.async) {
+    for (const k of Object.keys(headers)) if (k.toLowerCase() === 'prefer') delete headers[k];
+    headers.Prefer = 'respond-async';
+  }
 
   const url = `${apiBase}/api/functions/v1/${segments.map(encodeURIComponent).join('/')}`;
   let res: Response;
@@ -466,6 +472,18 @@ export async function functionsInvoke(name: string, options: InvokeOptions) {
   }
   console.log(chalk.gray(`HTTP ${out.status}`));
   if (pretty) console.log(pretty);
+  if (options.async && out.status !== 202) {
+    warning('The call ran synchronously: asynchronous calls are not switched on for this server.');
+  } else if (options.async) {
+    const id = (() => {
+      try {
+        return String(JSON.parse(text).id ?? '');
+      } catch {
+        return '';
+      }
+    })();
+    if (id) info(`Queued. Follow it with:  basefyio functions invocation ${id}${which === 'service' ? ' --key service' : ''}`);
+  }
 }
 
 // ── logs ──────────────────────────────────────────────────────────────────

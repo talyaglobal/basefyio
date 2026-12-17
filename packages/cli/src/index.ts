@@ -589,6 +589,7 @@ fns
   .option('--method <method>', 'GET, POST, PUT, PATCH or DELETE (default POST)')
   .option('--header <k:v>', 'Extra header; repeatable', (v: string, all: string[] = []) => [...all, v])
   .option('--key <anon|service>', 'Which project key to call with (default anon)')
+  .option('--async', 'Queue the call and return at once with an invocation id (202), when the server allows it')
   .option('--json', 'Print status, headers and body as JSON')
   .action(async (name, options) => {
     const { functionsInvoke } = await import('./commands/functions.js');
@@ -727,6 +728,94 @@ fnSecrets
   .action(async (options) => {
     const { functionsSecretsImport } = await import('./commands/functions.js');
     await functionsSecretsImport(options);
+  });
+
+fns
+  .command('invocation <id>')
+  .description('Show the state of an asynchronous call (functions invoke --async)')
+  .option('--key <anon|service>', 'Which project key to read it with (default anon)')
+  .option('--json', 'Print as JSON')
+  .action(async (id, options) => {
+    const { functionsInvocation } = await import('./commands/functions-triggers.js');
+    await functionsInvocation(id, options);
+  });
+
+const fnTriggers = fns
+  .command('triggers')
+  .alias('trigger')
+  .description('Run a function on events: table rows (insert, update, delete), storage objects, auth users');
+
+fnTriggers
+  .command('list <name>')
+  .description("List a function's triggers")
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, options) => {
+    const { triggersList } = await import('./commands/functions-triggers.js');
+    await triggersList(name, options);
+  });
+
+fnTriggers
+  .command('add <name> <source> [target]')
+  .description('Add a trigger. source: database <table|schema.table>, storage [bucket], auth')
+  .option('--events <list>', 'Comma-separated events (default: all of the source), e.g. insert,update or created or signed_in')
+  .option('--max-attempts <n>', 'Deliveries before an event is dead, 1-10 (default 5)')
+  .option('--disabled', 'Create it switched off')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, source, target, options) => {
+    const { triggersAdd } = await import('./commands/functions-triggers.js');
+    await triggersAdd(name, source, target, options);
+  });
+
+fnTriggers
+  .command('update <name> <id>')
+  .description('Change a trigger')
+  .option('--events <list>', 'New comma-separated events')
+  .option('--max-attempts <n>', 'Deliveries before an event is dead, 1-10')
+  .option('--enable', 'Switch it on')
+  .option('--disable', 'Switch it off (rows written meanwhile are not captured)')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, id, options) => {
+    const { triggersUpdate } = await import('./commands/functions-triggers.js');
+    await triggersUpdate(name, id, options);
+  });
+
+fnTriggers
+  .command('remove <name> <id>')
+  .alias('delete')
+  .description('Remove a trigger (and its database hook)')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .action(async (name, id, options) => {
+    const { triggersRemove } = await import('./commands/functions-triggers.js');
+    await triggersRemove(name, id, options);
+  });
+
+fnTriggers
+  .command('events <name> [eventId]')
+  .description("List a function's events (newest first), or show one")
+  .option('--status <status>', 'pending, running, delivered or dead (failed = dead)')
+  .option('--trigger <id>', 'Only the events of one trigger')
+  .option('--limit <n>', 'At most this many, 1-200 (default 50)')
+  .option('--before <iso>', 'Only events created before this time')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, eventId, options) => {
+    const { triggersEvent, triggersEvents } = await import('./commands/functions-triggers.js');
+    if (eventId) await triggersEvent(name, eventId, options);
+    else await triggersEvents(name, options);
+  });
+
+fnTriggers
+  .command('retry <name> [eventId]')
+  .description('Run a finished event again, or every dead event with --dead')
+  .option('--dead', 'Run every dead event of this function again')
+  .option('--project <id>', 'Project id (default: the linked project)')
+  .option('--json', 'Print as JSON')
+  .action(async (name, eventId, options) => {
+    const { triggersRetry } = await import('./commands/functions-triggers.js');
+    await triggersRetry(name, eventId, options);
   });
 
 // ── Secrets / env ───────────────────────────────────────────

@@ -106,6 +106,42 @@ export interface FunctionSchedule {
   createdAt?: string;
 }
 
+export interface FunctionTrigger {
+  id: string;
+  source: 'database' | 'storage' | 'auth';
+  events: string[];
+  schema: string | null;
+  table: string | null;
+  bucket: string | null;
+  keyColumns: string[];
+  enabled: boolean;
+  state: string;
+  stateReason: string | null;
+  maxAttempts: number;
+  installedAt: string | null;
+  lastEventAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  circuit: { open: boolean; until: string | null };
+}
+
+export interface FunctionEvent {
+  id: string;
+  type: string;
+  status: string;
+  triggerId: string | null;
+  attempts: number;
+  maxAttempts: number;
+  createdAt: string;
+  updatedAt: string;
+  nextAttemptAt: string | null;
+  deliveredAt: string | null;
+  lastHttpStatus: number | null;
+  lastError: string | null;
+  lastInvocationId: string | null;
+  data: unknown;
+}
+
 export interface FunctionSecretSummary {
   name: string;
   digest?: string;
@@ -587,6 +623,52 @@ export class ApiClient {
   async deleteFunctionSchedule(projectId: string, slug: string, id: string) {
     const { data } = await this.client.delete(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`);
     return data as unknown;
+  }
+
+  // ── Function event triggers (Stage 16) ──────────────────
+
+  private triggersPath(projectId: string, slug: string, rest = '') {
+    return `/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/${rest}`;
+  }
+
+  async listFunctionTriggers(projectId: string, slug: string) {
+    const { data } = await this.client.get(this.triggersPath(projectId, slug, 'triggers'));
+    return data as FunctionTrigger[];
+  }
+
+  async createFunctionTrigger(projectId: string, slug: string, body: Record<string, unknown>) {
+    const { data } = await this.client.post(this.triggersPath(projectId, slug, 'triggers'), body);
+    return data as FunctionTrigger;
+  }
+
+  async updateFunctionTrigger(projectId: string, slug: string, id: string, body: { events?: string[]; enabled?: boolean; maxAttempts?: number }) {
+    const { data } = await this.client.patch(this.triggersPath(projectId, slug, `triggers/${encodeURIComponent(id)}`), body);
+    return data as FunctionTrigger;
+  }
+
+  async deleteFunctionTrigger(projectId: string, slug: string, id: string) {
+    const { data } = await this.client.delete(this.triggersPath(projectId, slug, `triggers/${encodeURIComponent(id)}`));
+    return data as unknown;
+  }
+
+  async listFunctionEvents(projectId: string, slug: string, q: { status?: string; trigger?: string; limit?: number; before?: string }) {
+    const { data } = await this.client.get(this.triggersPath(projectId, slug, 'events'), { params: q });
+    return data as FunctionEvent[];
+  }
+
+  async getFunctionEvent(projectId: string, slug: string, id: string) {
+    const { data } = await this.client.get(this.triggersPath(projectId, slug, `events/${encodeURIComponent(id)}`));
+    return data as FunctionEvent;
+  }
+
+  async retryFunctionEvent(projectId: string, slug: string, id: string) {
+    const { data } = await this.client.post(this.triggersPath(projectId, slug, `events/${encodeURIComponent(id)}/retry`));
+    return data as { retried: number };
+  }
+
+  async retryDeadFunctionEvents(projectId: string, slug: string) {
+    const { data } = await this.client.post(this.triggersPath(projectId, slug, 'events/retry-dead'));
+    return data as { retried: number };
   }
 
   async unsetFunctionSecret(projectId: string, name: string) {
