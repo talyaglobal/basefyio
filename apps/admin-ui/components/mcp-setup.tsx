@@ -19,6 +19,8 @@ export const MCP_TOOL_SCOPES = [
   'sql:run',
   'storage:read',
   'auth:read',
+  'functions:read',
+  'functions:write',
 ];
 
 /** The read-only preset: the MCP read tools except the secrets:read ones, and nothing that can change data. */
@@ -30,6 +32,7 @@ export const MCP_READ_ONLY_SCOPES = [
   'sql:read',
   'storage:read',
   'auth:read',
+  'functions:read',
 ];
 
 export const MCP_TOKEN_ENV = 'BASEFYIO_MCP_TOKEN';
