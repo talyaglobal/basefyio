@@ -3,6 +3,9 @@ jest.mock('../pgbouncer/pgbouncer.service', () => ({ PgBouncerService: class {} 
 jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { NetworkRestrictionsService } from './network-restrictions.service';
 import { roleAllows } from '../teams/role-permissions';
 
@@ -108,5 +111,43 @@ describe('NetworkRestrictionsService', () => {
     const { svc, upsert } = make({ regenerate: jest.fn().mockRejectedValue(new Error('no pooler')) });
     await expect(svc.set('p1', 'u1', { enabled: true, allowedCidrs: [] }, null)).resolves.toMatchObject({ enabled: true });
     expect(upsert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('clientAddressesVerified', () => {
+  const status = (over: any = {}) => ({
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    proxy: { required: true, trustedRanges: 1 },
+    pooled: { listening: true, addressRules: 'enforce', upstream: 'socket' },
+    ...over,
+  });
+  const withStatus = (s: unknown, cfg: Record<string, unknown> = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), 'nr-status-'));
+    if (s !== undefined) writeFileSync(join(dir, 'gate-status.json'), typeof s === 'string' ? s : JSON.stringify(s));
+    return make({ cfg: { 'pgbouncer.gateRules': true, 'pgbouncer.clientAddressesVerified': true, 'pgbouncer.configDir': dir, ...cfg } }).svc;
+  };
+
+  it("needs the operator's word: without PGBOUNCER_CLIENT_ADDRESSES_VERIFIED nothing is claimed", async () => {
+    expect((await withStatus(status(), { 'pgbouncer.clientAddressesVerified': false }).get('p1', 'u1')).clientAddressesVerified).toBe(false);
+  });
+
+  it("with a gate in the pod, also the gate's own report: header required, a trusted balancer, address lists enforced", async () => {
+    expect((await withStatus(status()).get('p1', 'u1')).clientAddressesVerified).toBe(true);
+    for (const s of [
+      undefined,
+      '{',
+      status({ proxy: { required: false, trustedRanges: 1 } }),
+      status({ proxy: { required: true, trustedRanges: 0 } }),
+      status({ pooled: { addressRules: 'report' } }),
+      status({ updatedAt: new Date(Date.now() - 10 * 60_000).toISOString() }),
+      { version: 1, updatedAt: new Date().toISOString() },
+    ]) {
+      expect((await withStatus(s).get('p1', 'u1')).clientAddressesVerified).toBe(false);
+    }
+  });
+
+  it('without a gate (the pooler sees addresses itself) the setting alone decides', async () => {
+    expect((await withStatus(undefined, { 'pgbouncer.gateRules': false }).get('p1', 'u1')).clientAddressesVerified).toBe(true);
   });
 });

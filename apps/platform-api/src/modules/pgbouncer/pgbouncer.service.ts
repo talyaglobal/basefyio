@@ -256,7 +256,7 @@ ${dbEntries}
 [pgbouncer]
 listen_addr = 0.0.0.0
 listen_port = 6432
-${this.authLines()}auth_file = /etc/pgbouncer/userlist.txt
+${this.unixSocketLines()}${this.authLines()}auth_file = /etc/pgbouncer/userlist.txt
 pool_mode = transaction
 max_client_conn = ${this.intSetting('pgbouncer.maxClientConn', 1000)}
 default_pool_size = ${this.intSetting('pgbouncer.defaultPoolSize', 20)}
@@ -315,6 +315,23 @@ ${this.serverResetLines()}${tlsLines}`;
     const tlsRequiredEverywhere = this.config.get<string>('pgbouncer.clientTlsMode') === 'require';
     const file = buildGateRules(projects, { tlsRequiredEverywhere, now: new Date(0) });
     return JSON.stringify(file, null, 2) + '\n';
+  }
+
+  /**
+   * PGBOUNCER_UNIX_SOCKET_DIR: the socket directory the database gate shares with the pooler. Unset: no line, as before.
+   * Only an absolute path of plain characters is written.
+   */
+  private unixSocketWarned = false;
+  private unixSocketLines(): string {
+    const dir = String(this.config.get<string>('pgbouncer.unixSocketDir') ?? '').trim();
+    if (!dir) return '';
+    if (!/^\/[A-Za-z0-9_./-]*$/.test(dir) || dir.includes('..')) {
+      if (this.unixSocketWarned) return '';
+      this.unixSocketWarned = true;
+      this.logger.warn(`PGBOUNCER_UNIX_SOCKET_DIR ${JSON.stringify(dir.slice(0, 80))} is not a plain absolute path; ignored`);
+      return '';
+    }
+    return `unix_socket_dir = ${dir}\n`;
   }
 
   /** `auth_type = plain` as it has always been; with network restrictions on, hba rules choose the method. */

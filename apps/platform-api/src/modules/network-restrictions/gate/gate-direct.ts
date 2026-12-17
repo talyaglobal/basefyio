@@ -269,7 +269,7 @@ export class CancelKeyRegistry {
     return this.keys.size;
   }
 
-  /** Register the 8 bytes (pid, secret) of a session; returns the function that forgets them. */
+  /** Register the key (pid and secret: 8 bytes, or up to 260 with protocol 3.2) of a session; returns the function that forgets it. */
   register(key: Buffer, target: CancelTarget): () => void {
     const k = key.toString('hex');
     this.keys.set(k, target);
@@ -278,10 +278,12 @@ export class CancelKeyRegistry {
     };
   }
 
-  /** `packet` is the whole 16-byte CancelRequest. */
+  /** `packet` is the whole CancelRequest (16 bytes, or longer with a protocol 3.2 key). */
   lookup(packet: Buffer): CancelTarget | null {
     if (packet.length < 16) return null;
-    return this.keys.get(packet.subarray(8, 16).toString('hex')) ?? null;
+    const length = packet.readUInt32BE(0);
+    if (length < 16 || packet.length < length) return null;
+    return this.keys.get(packet.subarray(8, length).toString('hex')) ?? null;
   }
 }
 
@@ -368,6 +370,8 @@ interface ScanHandler {
   onKey?: (key: Buffer) => void;
   /** Each authentication request ('R') before the first ReadyForQuery: its code and the rest of its body. */
   onAuth?: (code: number, rest: Buffer) => void;
+  /** NegotiateProtocolVersion: the newest protocol version the server speaks. */
+  onNegotiate?: (version: number) => void;
   /** The ErrorResponse that ends the scan (its body), e.g. PostgreSQL's 28P01. */
   onError?: (body: Buffer) => void;
 }
@@ -420,7 +424,9 @@ export class BackendKeyScanner extends Transform {
         break;
       }
       if (buf.length - at < 1 + len) break;
-      if (type === 0x4b /* K */ && len === 12) this.h.onKey?.(Buffer.from(buf.subarray(at + 5, at + 13)));
+      // BackendKeyData: process id and a key of 4 bytes (protocol 3.0) or up to 256 (3.2).
+      if (type === 0x4b /* K */ && len >= 12 && len <= 8 + 256) this.h.onKey?.(Buffer.from(buf.subarray(at + 5, at + 1 + len)));
+      if (type === 0x76 /* v */ && len >= 12) this.h.onNegotiate?.(buf.readUInt32BE(at + 5));
       if (type === 0x52 /* R */ && len >= 8) this.h.onAuth?.(buf.readUInt32BE(at + 5), Buffer.from(buf.subarray(at + 9, at + 1 + len)));
       at += 1 + len;
     }
