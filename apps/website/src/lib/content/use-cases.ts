@@ -45,7 +45,7 @@ export const USE_CASES: UseCase[] = [
     benefits: [
       {
         title: "Tenant isolation with RLS",
-        body: "Use row-level security to guarantee each tenant only ever reads its own rows, enforced by the database on every query.",
+        body: "Use row-level security, which is designed to keep each tenant to its own rows, enforced by the database on every query.",
       },
       {
         title: "Auth that's ready on day one",

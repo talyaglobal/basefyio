@@ -216,6 +216,13 @@ export default async function ComparisonPage(props: Params) {
           />
         </Block>
 
+        <Measure>
+          <p className="text-body-sm text-muted-foreground">
+            {c.competitor} and its logo are trademarks of their respective owners. basefyio is not
+            affiliated with or endorsed by {c.competitor}.
+          </p>
+        </Measure>
+
         <NextStep
           title="Try basefyio for your next project"
           text="Database, auth, storage and a REST API, in one project."

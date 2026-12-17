@@ -60,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/terms`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/kvkk`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${base}/subprocessors`, changeFrequency: "yearly", priority: 0.2 },
     { url: statusUrl(), changeFrequency: "hourly", priority: 0.5 },
   ];
 

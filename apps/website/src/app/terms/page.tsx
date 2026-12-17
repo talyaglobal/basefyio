@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { CompanyBlock } from "@/components/page/company-block";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { Container } from "@/ui/container";
 import { Prose } from "@/ui/prose";
@@ -8,7 +9,7 @@ import { Prose } from "@/ui/prose";
 const TITLE = "Terms of Service";
 const DESCRIPTION =
   "The terms that govern your use of basefyio — accounts, acceptable use, billing, liability, and termination.";
-const UPDATED = "November 9, 2026";
+const UPDATED = "December 17, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/terms", title: TITLE, description: DESCRIPTION });
@@ -27,6 +28,7 @@ export default function TermsPage() {
             (the &quot;Service&quot;), operated by Talya Smart. By creating an account or using the
             Service, you agree to these Terms.
           </p>
+          <CompanyBlock />
 
           <h2>1. Accounts</h2>
           <p>
@@ -45,9 +47,11 @@ export default function TermsPage() {
 
           <h2>3. Plans &amp; billing</h2>
           <ul>
-            <li>Paid plans are billed in advance on a recurring basis until cancelled.</li>
-            <li>Fees are charged to your payment method on file via our payment processor.</li>
-            <li>Failed payments may lead to suspension after a grace period.</li>
+            <li>Paid plans are billed in advance, at a flat monthly price in US dollars, on a recurring basis until cancelled. Prices exclude applicable taxes.</li>
+            <li>Fees are charged to your payment method on file via our payment processors.</li>
+            <li>Moving to a higher plan is charged at once, with credit for the unused part of the current period (pro rata).</li>
+            <li>You can cancel any time in Dashboard &gt; Billing. A cancellation, or a move to a cheaper plan, takes effect at the end of the current paid period.</li>
+            <li>If a renewal payment fails and is still unpaid after 3 days, the organization&apos;s account is frozen until the payment goes through.</li>
             <li>Except where required by law, fees are non-refundable.</li>
           </ul>
 
@@ -93,13 +97,14 @@ export default function TermsPage() {
 
           <h2>Marketing communications</h2>
           <p>
-            By creating an account you agree that Talya Smart may use your account data
-            (name and email address) to send you promotional communications about basefyio
-            and about related products and services operated by the same company. You can
-            opt out at any time by using the unsubscribe option in a message or by writing
-            to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>. Opting out
-            does not affect service, security, billing, or account notices, which we continue
-            to send.
+            Creating an account does not by itself mean you agree to receive promotional
+            communications. We send promotional messages about basefyio, and about related
+            products and services operated by the same company, only if you ticked the
+            separate, optional marketing box when you signed up. You can withdraw that
+            consent at any time by using the unsubscribe option in a message or by writing
+            to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>. Service,
+            security, billing, and account notices are not marketing and we continue to send
+            them.
           </p>
 
           <p className="text-body-sm text-muted-foreground">

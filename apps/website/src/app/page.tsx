@@ -68,7 +68,7 @@ export default async function Home() {
       <WorksWith />
       {heroShotsReady() ? null : <Showcase />}
       <Hosting status={status} npm={{ js: jsVersion, cli: cliVersion }} />
-      <HomePricing reading={plans} signupUrl={signupUrl} />
+      <HomePricing reading={plans} />
       <Shipped changelog={changelog} changelogUrl={nav.changelog} />
       <HomeFaq />
     </SiteShell>

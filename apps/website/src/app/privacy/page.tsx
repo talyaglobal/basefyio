@@ -7,11 +7,13 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { Container } from "@/ui/container";
 import { linkClass } from "@/ui/link";
 import { Prose } from "@/ui/prose";
+import { Table, TBody, THead, Td, Th, Tr } from "@/ui/table";
+import { CompanyBlock } from "@/components/page/company-block";
 
 const TITLE = "Privacy Policy";
 const DESCRIPTION =
   "How basefyio collects, uses, stores, and protects personal data, and the rights you have over your information.";
-const UPDATED = "December 10, 2026";
+const UPDATED = "December 17, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/privacy", title: TITLE, description: DESCRIPTION });
@@ -32,11 +34,12 @@ export default function PrivacyPage() {
             <strong> data controller</strong> for your account data and as a
             <strong> data processor</strong> for the end-user data you store in your projects.
           </p>
+          <CompanyBlock />
 
           <h2>1. Data we collect</h2>
           <ul>
-            <li><strong>Account data:</strong> name, email, password (stored hashed via our identity provider), and team membership.</li>
-            <li><strong>Billing data:</strong> plan, subscription status, and invoices. Card details are handled directly by our payment processor (Stripe) and are never stored on our servers.</li>
+            <li><strong>Account data:</strong> name, email, password (stored hashed via our identity provider), and team membership. If you sign in with Google or GitHub, we receive the name and email address that provider shares with us.</li>
+            <li><strong>Billing data:</strong> plan, subscription status, and invoices. Card details are handled directly by our payment processors (Stripe, PayPal and payfyio, depending on how you pay) and are never stored on our servers.</li>
             <li><strong>Project data:</strong> the databases, files, authentication users, and other content you create in your projects.</li>
             <li><strong>Usage &amp; technical data:</strong> log records, IP address, device/browser information, and audit events needed to operate and secure the Service.</li>
           </ul>
@@ -59,20 +62,112 @@ export default function PrivacyPage() {
 
           <h2>4. Sub-processors</h2>
           <p>
-            We rely on a limited set of infrastructure and service providers, including a
-            payment processor (Stripe) and our hosting provider. They process data only as
-            needed to deliver the Service.
+            We rely on a limited set of infrastructure and service providers. They process data
+            only as needed to deliver the Service:
+          </p>
+          <ul>
+            <li><strong>Payments:</strong> Stripe, PayPal and payfyio.</li>
+            <li><strong>Human verification at sign-up:</strong> Cloudflare Turnstile.</li>
+            <li><strong>Sign-in with a social account:</strong> Google and GitHub, only if you choose them.</li>
+            <li><strong>Transactional e-mail:</strong> our mail provider, tsmartSend.</li>
+            <li><strong>Hosting:</strong> Hetzner.</li>
+            <li><strong>AI features:</strong> Anthropic, OpenAI and Google (Gemini), only if you use an AI feature that runs on them.</li>
+            <li><strong>Website analytics:</strong> Google Analytics and DataFast.</li>
+          </ul>
+          <p>
+            The current list, with the purpose and the data of each, is on the{" "}
+            <a href="/subprocessors">sub-processors page</a>.
           </p>
 
           <h2>Analytics and AI providers</h2>
           <p>
             Our website uses Google Analytics and DataFast to measure visits; these tools set
-            cookies or similar identifiers in your browser. In the European Economic Area, the United
-            Kingdom and Türkiye they load only if you accept; elsewhere you can turn them off, and we
-            honor Global Privacy Control. You can change your choice at any time:{" "}
-            <CookieSettingsButton className={linkClass} />. When you use an AI feature, the content
-            you send to it is processed by an AI model provider such as Anthropic or OpenAI.
+            cookies or similar identifiers in your browser. They load only if you accept, except
+            for visitors whose browser time zone is in the United States, where they load until
+            you turn them off. A browser with an unrecognised time zone is asked like everyone
+            else. We honor Global Privacy Control everywhere. You can change your choice at any
+            time: <CookieSettingsButton className={linkClass} />. When you use an AI feature, the
+            content you send to it is processed by an AI model provider (Anthropic, OpenAI or
+            Google Gemini, depending on the feature).
           </p>
+
+          <h2>Cookies and storage</h2>
+          <p>
+            What the website and the dashboard keep in your browser. Only the analytics rows are
+            optional; the others are needed to sign you in, remember a choice or run the page.
+          </p>
+          <Table caption="Cookies and browser storage" density="prose">
+            <THead>
+              <Tr>
+                <Th>Name</Th>
+                <Th>Kind</Th>
+                <Th>Purpose</Th>
+                <Th>Needs consent</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              <Tr>
+                <Th scope="row"><code>bf_analytics_consent</code></Th>
+                <Td>Local storage, website</Td>
+                <Td>Your analytics choice (granted or denied). Kept until you clear it.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>theme</code></Th>
+                <Td>Local storage, website</Td>
+                <Td>Your colour theme (system, light or dark).</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf-tabs:*</code></Th>
+                <Td>Local storage, website</Td>
+                <Td>The tab you picked in code samples, so the same tab opens elsewhere.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>basefyio-careers-draft:*</code></Th>
+                <Td>Local storage, website</Td>
+                <Td>A draft of a job application you have started, so it is not lost.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>basefyio_access_token</code></Th>
+                <Td>Local storage, dashboard</Td>
+                <Td>Keeps you signed in (short-lived access token).</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>basefyio_rt</code></Th>
+                <Td>HttpOnly cookie, dashboard</Td>
+                <Td>The refresh token that renews your session, for up to 30 days. Sent only to the sign-in endpoints.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>basefyio_rt_set</code>, <code>basefyio_logged_in</code>, <code>basefyio_root</code></Th>
+                <Td>Cookies, dashboard</Td>
+                <Td>Markers that a session exists, so the dashboard and the website can show the right links.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row">Cloudflare Turnstile</Th>
+                <Td>Set by Cloudflare, sign-up form</Td>
+                <Td>Tells people from bots on the sign-up form. Cloudflare may store its own identifiers for this.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>_ga</code>, <code>_ga_*</code></Th>
+                <Td>Cookies, Google Analytics</Td>
+                <Td>Counts visits and pages on the website.</Td>
+                <Td>Yes, except where the time zone is in the United States</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>datafast_*</code></Th>
+                <Td>Cookies, DataFast</Td>
+                <Td>Counts visits and pages on the website.</Td>
+                <Td>Yes, except where the time zone is in the United States</Td>
+              </Tr>
+            </TBody>
+          </Table>
 
           <h2>5. Data retention</h2>
           <p>
@@ -119,15 +214,17 @@ export default function PrivacyPage() {
 
           <h2>Marketing communications</h2>
           <p>
-            We may use your account data (name and email address) to send you promotional
-            communications about basefyio and about related products and services operated by
-            the same company, Talya Smart. We do this on the basis of the consent you give when
-            you create your account and, where the law permits, our legitimate interest in
-            informing our customers about our services. We do not sell your data for this
-            purpose. You can opt out at any time by using the unsubscribe option in a message or
-            by writing to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>;
+            Creating an account is not consent to marketing. The sign-up form has a separate,
+            optional box that is not ticked by default. Only if you tick it do we use your
+            account data (name and email address) to send you promotional communications about
+            basefyio and about related products and services operated by the same company,
+            Talya Smart. We record when you gave that consent, where you gave it and the
+            version of this policy in force. We do not sell your data for this purpose. You can
+            withdraw consent at any time by using the unsubscribe option in a message or by
+            writing to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>;
             withdrawing consent does not affect the lawfulness of earlier processing, and we
-            will keep sending service, security, and account notices.
+            will keep sending service, security, billing, and account notices, which are not
+            marketing.
           </p>
 
           <RegionalPrivacy />

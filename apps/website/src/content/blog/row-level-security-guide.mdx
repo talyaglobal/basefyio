@@ -51,8 +51,8 @@ create policy "members read their org's rows"
   using (org_id = auth.org_id());
 ```
 
-This single policy guarantees tenants can never read across organizations —
-enforced by the database, not hope. See the
+This single policy is designed to prevent tenants from reading across
+organizations — enforced by the database, not hope. See the
 [backend for SaaS applications](/use-cases/saas-applications) use case for the
 full pattern.
 
