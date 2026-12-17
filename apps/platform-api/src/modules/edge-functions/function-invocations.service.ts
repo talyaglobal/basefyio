@@ -16,7 +16,7 @@ export interface InvocationRecord {
   status: InvocationStatus;
   httpStatus: number;
   durationMs: number;
-  trigger: 'http' | 'cron';
+  trigger: 'http' | 'cron' | 'event' | 'async';
   startedAt: Date;
   error: string | null;
   /** The runtime loaded the function for this call (x-bf-cold-start). Unknown counts as warm. */

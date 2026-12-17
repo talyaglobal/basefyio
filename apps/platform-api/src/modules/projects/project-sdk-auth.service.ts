@@ -28,6 +28,7 @@ import { ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { decodeJwtPayload } from './gotrue-shapes';
 import { MauTracker } from '../billing/mau-tracker.service';
+import { emitAuthUserEvent, subjectOf } from '../../common/events/function-event-hooks';
 import { classifyKeycloakUserError, validateSignupInput } from './project-signup-validation';
 import {
   DEFAULT_PROVIDER_PROMPT,
@@ -232,6 +233,12 @@ export class ProjectSdkAuthService {
    * response this always produced, plus `mfaEnrollmentRequired` when an
    * administrator asked them to enroll.
    */
+  /** A sign-in token was just issued: tell Functions auth triggers (never blocks or fails the sign-in). */
+  private signedIn(realm: string | null | undefined, accessToken: string | null | undefined): void {
+    const sub = subjectOf(accessToken);
+    if (realm && sub) emitAuthUserEvent({ realm, userId: sub, event: 'user.signed_in' });
+  }
+
   async signin(
     projectId: string,
     email: string,
@@ -1014,6 +1021,7 @@ export class ProjectSdkAuthService {
     }
 
     this.mau?.recordFromAccessToken(project.keycloakRealm, tokens.accessToken);
+    this.signedIn(project.keycloakRealm, tokens.accessToken);
     // A first social sign-in creates the user inside Keycloak, out of the platform's sight:
     // the auth.users copy (#328, when the project turned it on) hears about it here.
     if (typeof claims.sub === 'string') this.keycloak.realmUserChanged?.(project.keycloakRealm, claims.sub, 'upsert');
@@ -1273,6 +1281,7 @@ export class ProjectSdkAuthService {
         }),
       );
       this.mau?.recordFromAccessToken(realmName, data?.access_token);
+      this.signedIn(realmName, data?.access_token);
       return {
         accessToken: data.access_token,
         refreshToken: data.refresh_token,
@@ -1370,6 +1379,7 @@ export class ProjectSdkAuthService {
               );
               const d = retry.data;
               this.mau?.recordFromAccessToken(realmName, d?.access_token);
+              this.signedIn(realmName, d?.access_token);
               return {
                 accessToken: d.access_token,
                 refreshToken: d.refresh_token,

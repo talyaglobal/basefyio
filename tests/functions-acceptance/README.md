@@ -57,9 +57,11 @@ drill.mjs          6.4 failure drills
 packages.mjs       package compatibility list
 lib/               tar writer, API client, assertions
 suites/            conformance, auth (24 cases + 3 bare-path rows), deploy + archive attacks, secrets, limits, streaming, egress,
-                   schedules, M1-M11, stage15 (per-function CORS, per-address limit, work after the response)
+                   schedules, M1-M11, stage15 (per-function CORS, per-address limit, work after the response),
+                   events (Stage 16: row triggers, M12, retries, dead events and run again, async calls; skipped while
+                   EDGE_FUNCTION_TRIGGERS_ENABLED is off; creates and drops public.acc_events)
 scenarios/         the functions: echo, webhook-signature, push-fcm, push-apns, stream, oauth-callback, image-thumbnail,
-                   receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve
+                   receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve, events
 templates/         the customer templates (<id>/index.ts + templates.json); suites/templates.mjs runs them
 templates.mjs      --write regenerates the dashboard, website and CLI copies; --check fails when they differ
 ```

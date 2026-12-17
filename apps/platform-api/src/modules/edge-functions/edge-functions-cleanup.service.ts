@@ -75,6 +75,11 @@ export class EdgeFunctionsCleanupService {
       this.prisma.edgeFunction.deleteMany(where),
     ]);
 
+    // Event triggers and their queue (Stage 16). The project database, which holds the outbox, goes with the project.
+    const p = this.prisma as any;
+    await p.edgeFunctionTrigger?.deleteMany(where).catch((err: any) => this.logger.warn(`Function triggers of project ${projectId} not removed: ${err?.message ?? err}`));
+    await p.edgeFunctionEvent?.deleteMany(where).catch((err: any) => this.logger.warn(`Function events of project ${projectId} not removed: ${err?.message ?? err}`));
+
     // Invocation and log rows (retention-bounded, UNLOGGED): best effort, they expire with their partitions anyway.
     if (functionRows && this.invocations) {
       await this.invocations.removeProject(projectId).catch((err) => this.logger.warn(`Function call history of project ${projectId} not removed: ${err?.message ?? err}`));

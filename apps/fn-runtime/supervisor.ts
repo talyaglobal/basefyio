@@ -744,6 +744,8 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
 // ── invoke ────────────────────────────────────────────────────────────────────
 
 const HOP = new Set(["connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade", "te", "trailer", "proxy-authorization", "proxy-authenticate", "host", "content-length"]);
+/** Event headers the API sets on a trigger delivery or an asynchronous call (Stage 16); the gateway drops them from callers. */
+const EVENT_HEADERS = ["x-bf-event-id", "x-bf-event-type", "x-bf-event-attempt", "x-bf-event-project", "x-bf-event-table", "x-bf-event-signature"];
 
 async function invoke(req: Request, project: string, slug: string, rest: string, search: string): Promise<Response> {
   const fn = fns.get(fnKey(project, slug));
@@ -816,7 +818,14 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
   headers.set("x-bf-invocation-id", id);
   // Set only by the API (the gateway drops every inbound x-bf-* header): "cron" for a scheduled run.
   const trigger = req.headers.get("x-bf-trigger");
-  if (trigger === "cron") headers.set("x-bf-trigger", "cron");
+  if (trigger === "cron" || trigger === "event" || trigger === "async") headers.set("x-bf-trigger", trigger);
+  // Stage 16: an event delivery or an asynchronous call names its event (also set only by the API).
+  if (trigger === "event" || trigger === "async") {
+    for (const name of EVENT_HEADERS) {
+      const v = req.headers.get(name);
+      if (v && v.length <= 512 && /^[\x20-\x7e]*$/.test(v)) headers.set(name, v);
+    }
+  }
   // The caller's address as the API saw it (H8): the documented replacement for x-forwarded-for, set only by the API.
   const clientIp = req.headers.get("x-bf-client-ip");
   if (clientIp && /^[0-9A-Fa-f:.]{2,45}$/.test(clientIp)) headers.set("x-bf-client-ip", clientIp);

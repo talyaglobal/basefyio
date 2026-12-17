@@ -4593,3 +4593,57 @@ export const api = {
     },
   },
 };
+
+/** Event triggers of a function and their delivery log (Stage 16). Routes answer 404 while the server switch is off. */
+export const functionTriggersApi = {
+  path(projectId: string, slug: string, rest: string) {
+    return `/projects/${projectId}/functions/${encodeURIComponent(slug)}/${rest}`;
+  },
+  list(projectId: string, slug: string) {
+    return request<FunctionTrigger[]>(functionTriggersApi.path(projectId, slug, 'triggers'));
+  },
+  create(projectId: string, slug: string, body: { source: string; table?: string; schema?: string; bucket?: string; events?: string[] }) {
+    return request<FunctionTrigger>(functionTriggersApi.path(projectId, slug, 'triggers'), { method: 'POST', body: JSON.stringify(body) });
+  },
+  update(projectId: string, slug: string, id: string, body: { enabled?: boolean; events?: string[] }) {
+    return request<FunctionTrigger>(functionTriggersApi.path(projectId, slug, `triggers/${encodeURIComponent(id)}`), { method: 'PATCH', body: JSON.stringify(body) });
+  },
+  remove(projectId: string, slug: string, id: string) {
+    return request<unknown>(functionTriggersApi.path(projectId, slug, `triggers/${encodeURIComponent(id)}`), { method: 'DELETE' });
+  },
+  events(projectId: string, slug: string, status?: string) {
+    return request<FunctionEventItem[]>(functionTriggersApi.path(projectId, slug, `events?limit=50${status ? `&status=${encodeURIComponent(status)}` : ''}`));
+  },
+  retry(projectId: string, slug: string, id: string) {
+    return request<{ retried: number }>(functionTriggersApi.path(projectId, slug, `events/${encodeURIComponent(id)}/retry`), { method: 'POST' });
+  },
+  retryDead(projectId: string, slug: string) {
+    return request<{ retried: number }>(functionTriggersApi.path(projectId, slug, 'events/retry-dead'), { method: 'POST' });
+  },
+};
+
+export interface FunctionTrigger {
+  id: string;
+  source: 'database' | 'storage' | 'auth';
+  events: string[];
+  schema: string | null;
+  table: string | null;
+  bucket: string | null;
+  enabled: boolean;
+  state: string;
+  stateReason: string | null;
+  maxAttempts: number;
+  lastEventAt: string | null;
+  circuit: { open: boolean; until: string | null };
+}
+
+export interface FunctionEventItem {
+  id: string;
+  type: string;
+  status: string;
+  attempts: number;
+  maxAttempts: number;
+  createdAt: string;
+  lastHttpStatus: number | null;
+  lastError: string | null;
+}

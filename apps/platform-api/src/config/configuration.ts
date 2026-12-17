@@ -245,6 +245,11 @@ export default () => {
     gatewayFreeShare: Number(process.env.EDGE_GATEWAY_FREE_SHARE || 0.5),
     /** Functions-enabled projects one account may hold across its Free-plan teams (pool-fill rule). */
     freeProjectsPerAccount: Number(process.env.EDGE_FREE_PROJECTS_PER_ACCOUNT || 2),
+    /**
+     * Stage 16: event triggers (database rows, storage objects, auth users), their delivery queue and asynchronous
+     * calls (`Prefer: respond-async`). Off by default: no route, no poll of any project database, no queue work.
+     */
+    triggersEnabled: process.env.EDGE_FUNCTION_TRIGGERS_ENABLED === 'true',
   },
 
   /**

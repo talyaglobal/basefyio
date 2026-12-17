@@ -1,6 +1,6 @@
 import { BeforeApplicationShutdown, ExecutionContext, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'crypto';
+import { createHmac, randomUUID } from 'crypto';
 import { isIP } from 'net';
 import { Readable } from 'stream';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -8,7 +8,8 @@ import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { CustomDomainsService } from '../custom-domains/custom-domains.service';
 import { StorageService } from '../storage/storage.service';
 import { ConcurrencyGate } from '../admission/concurrency-gate';
-import { decryptRequired } from '../../common/crypto/field-crypto';
+import { decryptRequired, encryptRequired } from '../../common/crypto/field-crypto';
+import { ASYNC_MAX_BODY_BYTES, ASYNC_MAX_HEADER_BYTES } from './function-triggers.constants';
 import { mintEgressToken, sha256Hex } from '../../common/net/fn-wire';
 import { EdgeFunctionsGatesService, FUNCTIONS_SUSPENDED_MESSAGE } from './edge-functions-gates.service';
 import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
@@ -165,6 +166,10 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
   private scheduledInflight = 0;
   /** Recent reloads per function on this process (HIGH-1): a function cannot make every call a reload. */
   private readonly reloads = new Map<string, number[]>();
+  /** Event and asynchronous deliveries in flight on this process (Stage 16): the shutdown drain waits for them too. */
+  private eventInflight = 0;
+  /** The queue behind `Prefer: respond-async` (FunctionEventsService registers itself; absent = calls stay synchronous). */
+  private asyncSink?: AsyncInvokeSink;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -235,6 +240,12 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       if (!preflight) this.assertAuthMode(fn.authMode, caller.payload);
       // Before the quota: calls past the per-address limit never count against the month (Stage 15).
       if (fn.authMode === 'public' && options.rateLimit) await this.assertRate(fn.id, req, options.rateLimit.perMinute);
+
+      // Stage 16: `Prefer: respond-async` queues the call and answers 202 with its id; it is counted when it runs.
+      if (!preflight && this.asyncSink?.asyncEnabled() && wantsAsync(req)) {
+        await this.acceptAsync(req, res, { projectId, fn, subpath, caller: caller.payload });
+        return;
+      }
 
       const { limits, freeTier } = await this.planOf(projectId);
       if (this.usage && !(await this.usage.admit(projectId, limits))) {
@@ -334,11 +345,12 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     httpStatus: number,
     status: InvocationStatus,
     error: string | null,
-    trigger: 'http' | 'cron' = 'http',
+    trigger: 'http' | 'cron' | 'event' | 'async' = 'http',
     coldStart?: boolean,
   ) {
     const durationMs = Date.now() - started;
-    recordFunctionCall(this.metrics, trigger, status, durationMs);
+    // The metrics labels know http and cron; event and asynchronous runs are counted with http until they get their own.
+    recordFunctionCall(this.metrics, trigger === 'cron' ? 'cron' : 'http', status, durationMs);
     void this.usage?.recordCompute(ctx.projectId, durationMs).catch(() => undefined);
     void this.invocations
       ?.record({ id, projectId: ctx.projectId, functionId: ctx.functionId, slug: ctx.slug, versionId: ctx.versionId, status, httpStatus, durationMs, trigger, startedAt: new Date(started), error, coldStart })
@@ -654,13 +666,216 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     }
   }
 
+  /** FunctionEventsService registers the asynchronous-call queue here (it needs this service, so not the other way). */
+  setAsyncSink(sink: AsyncInvokeSink | undefined): void {
+    this.asyncSink = sink;
+  }
+
+  /**
+   * `Prefer: respond-async` (Stage 16): the call is checked like a synchronous one (gates, key, auth mode, per-address
+   * limit), refused at once when the month's quota is used up, then stored and answered with 202, its id and the status
+   * path. It runs (and is counted) when the queue delivers it, with retries. The caller's credentials are kept as the
+   * role of the project key and, for a user token, the token encrypted (removed once the call is finished).
+   */
+  private async acceptAsync(req: any, res: any, a: { projectId: string; fn: FunctionRow; subpath: string; caller: ApiKeyPayload | null }): Promise<void> {
+    const { limits } = await this.planOf(a.projectId);
+    const used = this.usage ? await this.usage.current(a.projectId).catch(() => null) : null;
+    if (used && used.invocationsMonth >= limits.invocationsMonth) {
+      throw new RelayError(429, 'quota_exceeded', `This project has used its ${limits.invocationsMonth} function calls for this month. Upgrade the plan for more.`);
+    }
+    const cap = Math.min(limits.maxBodyBytes, ASYNC_MAX_BODY_BYTES);
+    const body = await this.readBody(req, cap);
+    // An asynchronous call is stored until it runs, so its body is capped lower than a synchronous one.
+    if (body && body.length > cap) throw new RelayError(413, 'payload_too_large', `An asynchronous call's body may be at most ${cap} bytes.`);
+    const auth = asyncCredentials(req, a.caller);
+    if (auth.bearer === 'user') {
+      try {
+        auth.tokenEnc = encryptRequired(bearerOf(req));
+      } catch {
+        throw new RelayError(400, 'bad_request', 'Asynchronous calls with a user token are not available on this server; call synchronously.');
+      }
+    }
+    const rawUrl = String(req.url ?? '');
+    const search = this.stripGatewayParams(rawUrl.includes('?') ? '?' + rawUrl.split('?').slice(1).join('?') : '');
+    const { id } = await this.asyncSink!.enqueueAsync({
+      projectId: a.projectId,
+      functionId: a.fn.id,
+      request: {
+        method: String(req.method ?? 'POST').toUpperCase(),
+        subpath: a.subpath,
+        search,
+        headers: asyncHeaders(req),
+        body: body && body.length ? body.toString('base64') : null,
+        auth,
+      },
+    });
+    const original = String(req.originalUrl ?? req.url ?? '').split('?')[0];
+    const at = original.indexOf('/functions/v1/');
+    const statusPath = `${at >= 0 ? original.slice(0, at) : ''}/functions/v1/_invocations/${id}`;
+    res.status(202);
+    res.setHeader('content-type', 'application/json');
+    res.setHeader('cache-control', 'no-store');
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('preference-applied', 'respond-async');
+    res.setHeader('location', statusPath);
+    res.setHeader('x-bf-invocation-id', id);
+    res.end(JSON.stringify({ id, status: 'queued', statusUrl: statusPath }));
+  }
+
+  /**
+   * `GET /functions/v1/_invocations/<id>`: the state of one asynchronous call, for a caller with a key of the call's
+   * project (or, for a public function, the project named by the URL or custom domain). Never the function's answer.
+   */
+  async asyncStatus(req: any, res: any, id: string): Promise<void> {
+    if (await this.gates.platformOpen()) throw new NotFoundException('Cannot GET ' + String(req.originalUrl ?? req.url).split('?')[0]);
+    try {
+      this.refusePlatformCredentials(req);
+      const caller = await this.identify(req);
+      const view = /^[0-9a-f-]{36}$/i.test(String(id ?? '')) && this.asyncSink ? await this.asyncSink.asyncStatus(caller.projectId, id) : null;
+      if (!view) throw new RelayError(404, 'invocation_not_found', 'No asynchronous call with this id in this project.');
+      if (!caller.payload && view.authMode !== 'public') throw new RelayError(401, 'unauthorized', 'Send the project key (apikey header) to read this call.');
+      const { authMode: _mode, ...out } = view;
+      res.status(200);
+      res.setHeader('content-type', 'application/json');
+      res.setHeader('cache-control', 'no-store');
+      res.setHeader('x-content-type-options', 'nosniff');
+      res.end(JSON.stringify(out));
+    } catch (err) {
+      this.sendRelay(res, this.toRelay(err));
+    }
+  }
+
+  /**
+   * One delivery of an event or of an asynchronous call (Stage 16): the same checks and admission as a scheduled run,
+   * then one call to the runtime. Never throws. The outcome tells the queue what to do:
+   *  - delivered: the function answered 1xx-3xx;
+   *  - retry: a 5xx, 408 or 429 of the function, a timeout, a crash or the runtime out of reach (counts an attempt);
+   *  - busy: this process or the project has no free slot, or the server switch is off (no attempt counted);
+   *  - fail: the function refused it (other 4xx), or the project or function cannot run it (gates, quota, no version).
+   * The body is signed: `x-bf-event-signature: t=<unix>,v1=<hex HMAC-SHA256(service key, "<t>.<body>")>`.
+   */
+  async invokeEvent(e: {
+    projectId: string;
+    functionId: string;
+    eventId: string;
+    eventType: string;
+    attempt: number;
+    trigger: 'event' | 'async';
+    method: string;
+    subpath: string;
+    search: string;
+    headers: Record<string, string>;
+    body: Buffer | null;
+    /** async: which project key the caller used, and an encrypted user token. */
+    auth?: AsyncAuth;
+  }): Promise<EventOutcome> {
+    if (await this.gates.platformOpen()) return { outcome: 'busy', httpStatus: null, error: 'Functions are switched off on this server.' };
+    const live = await this.prisma.project.findFirst({ where: { id: e.projectId }, select: { status: true } });
+    if (!live || live.status !== 'ACTIVE') return { outcome: 'fail', httpStatus: null, error: 'The project is not active.' };
+    const state = await this.gates.projectState(e.projectId);
+    if (state.suspension) return { outcome: 'fail', httpStatus: null, error: FUNCTIONS_SUSPENDED_MESSAGE };
+    if (!state.switchOn) return { outcome: 'fail', httpStatus: null, error: 'Functions are not enabled for this project.' };
+    if (!(await this.gates.planIncluded(e.projectId))) return { outcome: 'fail', httpStatus: null, error: "Functions are not included in this team's plan." };
+    const fn = (await this.prisma.edgeFunction.findFirst({
+      where: { id: e.functionId, projectId: e.projectId, deletedAt: null },
+      select: { id: true, slug: true, authMode: true, enabled: true, activeVersionId: true },
+    })) as FunctionRow | null;
+    if (!fn || !fn.enabled || !fn.activeVersionId) return { outcome: 'fail', httpStatus: null, error: 'The function is disabled, deleted or has no active version.' };
+
+    const started = Date.now();
+    const invocationId = randomUUID();
+    const ctx = { projectId: e.projectId, functionId: fn.id, slug: fn.slug, versionId: fn.activeVersionId };
+    const { limits, freeTier } = await this.planOf(e.projectId);
+    if (e.body && e.body.length > limits.maxBodyBytes) return { outcome: 'fail', httpStatus: 413, error: 'The event body is larger than the plan allows.' };
+    let release: () => void;
+    try {
+      release = await this.enter(e.projectId, limits, freeTier);
+    } catch {
+      return { outcome: 'busy', httpStatus: 429, error: 'No free slot for this project right now.' };
+    }
+    if (this.usage && !(await this.usage.admit(e.projectId, limits))) {
+      release();
+      this.finish(ctx, invocationId, started, 429, 'rejected', 'Monthly call quota reached.', e.trigger);
+      return { outcome: 'fail', httpStatus: 429, error: 'Monthly call quota reached.', invocationId };
+    }
+    const abort = new AbortController();
+    const wall = setTimeout(() => abort.abort(), limits.wallClockMs + 5_000);
+    this.eventInflight++;
+    try {
+      if (!this.runtime.invoke || !this.runtime.load || !this.runtime.available()) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable.');
+      const versionId = fn.activeVersionId;
+      const { project, secrets } = await this.projectState(e.projectId);
+      const allow = egressAllowList(project.modules);
+      const envDigest = this.envDigest(versionId, project, secrets, allow, limits);
+      const body = e.body ?? Buffer.alloc(0);
+      const t = Math.floor(Date.now() / 1000);
+      const headers: Record<string, string> = { ...e.headers };
+      for (const k of Object.keys(headers)) {
+        const lk = k.toLowerCase();
+        if ((lk.startsWith('x-bf-') && !(lk === 'x-bf-client-ip' && isIP(headers[k]))) || lk === 'apikey' || lk === 'authorization') delete headers[k];
+      }
+      Object.assign(headers, credentialHeaders(e.trigger, e.auth, project), {
+        'x-bf-trigger': e.trigger,
+        'x-bf-event-id': e.eventId,
+        'x-bf-event-type': e.eventType,
+        'x-bf-event-attempt': String(e.attempt),
+        'x-bf-event-project': e.projectId,
+        'x-bf-event-signature': `t=${t},v1=${eventSignature(project.serviceKey ?? '', t, body)}`,
+        'x-bf-forwarded-host': 'localhost',
+        'x-bf-forwarded-proto': 'https',
+        'x-bf-invocation-id': invocationId,
+        'x-bf-version-id': versionId,
+        'x-bf-env-digest': envDigest,
+      });
+      const up = await this.callWithLoad(
+        {
+          projectId: e.projectId,
+          slug: fn.slug,
+          subpath: e.subpath,
+          search: e.search,
+          method: e.method,
+          headers,
+          body: e.body,
+          wallClockMs: limits.wallClockMs,
+          signal: abort.signal,
+          ownerId: project.teamId,
+          accountId: project.accountId,
+        },
+        () => this.load(e.projectId, fn, versionId, envDigest, project, secrets, allow, limits),
+        `${e.projectId}/${fn.slug}`,
+      );
+      const relayed = up.headers.get('x-bf-relay-error') === 'true';
+      let code: string | undefined;
+      if (relayed) {
+        const c = ((await readJsonCapped(up)) as { code?: unknown } | null)?.code;
+        code = typeof c === 'string' ? c.slice(0, 64) : undefined;
+        recordRelayError(this.metrics, up.status, code ?? 'other');
+      } else await up.body?.cancel().catch(() => undefined);
+      const status: InvocationStatus = code === 'function_timeout' ? 'timeout' : code === 'function_crashed' ? 'crashed' : up.status >= 400 ? 'error' : 'ok';
+      const error = relayed ? `Runtime answered ${code ?? up.status}` : up.status >= 400 ? `The function answered HTTP ${up.status}` : null;
+      this.finish(ctx, invocationId, started, up.status, status, error, e.trigger);
+      const outcome: EventOutcome['outcome'] = !relayed && up.status < 400 ? 'delivered' : relayed || up.status >= 500 || up.status === 408 || up.status === 429 ? 'retry' : 'fail';
+      return { outcome, httpStatus: up.status, error: error ?? undefined, invocationId };
+    } catch (err) {
+      const relay = err instanceof RelayError ? err : abort.signal.aborted ? new RelayError(504, 'function_timeout', 'The function did not answer within its wall-clock limit.') : this.toRelay(err);
+      recordRelayError(this.metrics, relay.status, String(relay.code));
+      this.finish(ctx, invocationId, started, relay.status, this.statusOf(relay), relay.message, e.trigger);
+      // A function that cannot load (bad bundle, team capacity) is retried like a crash; the attempts cap it.
+      return { outcome: 'retry', httpStatus: relay.status, error: relay.message, invocationId };
+    } finally {
+      clearTimeout(wall);
+      this.eventInflight = Math.max(0, this.eventInflight - 1);
+      release();
+    }
+  }
+
   /**
    * Stage 13: on shutdown, before the HTTP server closes, scheduled runs in flight on this process finish (HTTP calls
    * are waited for by the server's own close). Bounded by the process's drain deadline (SHUTDOWN_DRAIN_MS).
    */
   async beforeApplicationShutdown(): Promise<void> {
     const deadline = Date.now() + Math.max(0, drainBudgetMs() - 5_000);
-    while (this.scheduledInflight > 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 200));
+    while ((this.scheduledInflight > 0 || this.eventInflight > 0) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 200));
   }
 
   /** Scheduled runs in flight on this process (tests, root console). */
@@ -966,6 +1181,122 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     }
     return env;
   }
+}
+
+/** Which project key an asynchronous call came with, and its user token (encrypted) when it carried one. */
+export interface AsyncAuth {
+  apikey: 'anon' | 'service' | null;
+  bearer: 'anon' | 'service' | 'user' | null;
+  tokenEnc?: string | null;
+}
+
+/** What the queue stores to replay an asynchronous call. */
+export interface AsyncRequest {
+  method: string;
+  subpath: string;
+  search: string;
+  headers: Record<string, string>;
+  /** Base64 of the request body, or null. */
+  body: string | null;
+  auth: AsyncAuth;
+}
+
+export interface AsyncStatusView {
+  id: string;
+  status: string;
+  attempts: number;
+  maxAttempts: number;
+  lastHttpStatus: number | null;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+  nextAttemptAt: string | null;
+  deliveredAt: string | null;
+  authMode: string;
+}
+
+/** The queue behind `Prefer: respond-async` (FunctionEventsService). */
+export interface AsyncInvokeSink {
+  asyncEnabled(): boolean;
+  /** Stores the call; throws a RelayError (429) when the project's event caps are reached. */
+  enqueueAsync(a: { projectId: string; functionId: string; request: AsyncRequest }): Promise<{ id: string }>;
+  asyncStatus(projectId: string, id: string): Promise<AsyncStatusView | null>;
+}
+
+export interface EventOutcome {
+  outcome: 'delivered' | 'retry' | 'busy' | 'fail';
+  httpStatus: number | null;
+  error?: string;
+  invocationId?: string;
+}
+
+/** RFC 7240: `Prefer: respond-async` (any position in the header, case-insensitive). */
+export function wantsAsync(req: any): boolean {
+  const p = req?.headers?.prefer;
+  const v = Array.isArray(p) ? p.join(',') : typeof p === 'string' ? p : '';
+  return v.split(/[,;]/).some((x) => x.trim().toLowerCase() === 'respond-async');
+}
+
+function bearerOf(req: any): string {
+  const auth = String(req?.headers?.authorization ?? '');
+  return /^bearer\s+/i.test(auth) ? auth.replace(/^bearer\s+/i, '').trim() : '';
+}
+
+/**
+ * The role of the key an asynchronous call came with (never the key itself: delivery sends the project's current key
+ * of that role) and what the Bearer token was: the same key, or a verified user token.
+ */
+export function asyncCredentials(req: any, caller: ApiKeyPayload | null): AsyncAuth {
+  if (!caller) return { apikey: null, bearer: null };
+  const token = bearerOf(req);
+  const apikey = String(req?.headers?.apikey ?? (typeof req?.query?.apikey === 'string' ? req.query.apikey : ''));
+  let bearer: AsyncAuth['bearer'] = null;
+  if (token) bearer = token === apikey ? caller.role : caller.jwtClaims ? 'user' : caller.role;
+  return { apikey: caller.role, bearer };
+}
+
+/** Headers of an asynchronous call kept for its delivery: never credentials, cookies or control headers; 16 KB at most. */
+export function asyncHeaders(req: any): Record<string, string> {
+  const out: Record<string, string> = {};
+  let bytes = 0;
+  for (const [k, v] of Object.entries(req?.headers ?? {})) {
+    const lk = k.toLowerCase();
+    if (DROP_INBOUND.has(lk) || lk.startsWith('x-bf-') || lk.startsWith('x-forwarded-') || lk === 'x-project-id') continue;
+    if (lk === 'authorization' || lk === 'apikey' || lk === 'cookie' || lk === 'prefer') continue;
+    const value = typeof v === 'string' ? v : Array.isArray(v) ? v.join(', ') : null;
+    if (value === null) continue;
+    bytes += lk.length + value.length;
+    if (bytes > ASYNC_MAX_HEADER_BYTES) break;
+    out[lk] = value;
+  }
+  // The caller's address, as on a synchronous call (H8). Cookies are never stored, also on a custom domain.
+  const ip = clientIp(req);
+  if (ip) out['x-bf-client-ip'] = ip;
+  return out;
+}
+
+/** apikey and Authorization of a delivery: events run as the service role (like schedules); async calls as their caller. */
+export function credentialHeaders(trigger: 'event' | 'async', auth: AsyncAuth | undefined, project: { anonKey: string | null; serviceKey: string | null }): Record<string, string> {
+  const keyOf = (role: 'anon' | 'service' | null | undefined) => (role === 'service' ? project.serviceKey ?? '' : role === 'anon' ? project.anonKey ?? '' : '');
+  if (trigger === 'event') {
+    const key = project.serviceKey ?? '';
+    return { apikey: key, authorization: `Bearer ${key}` };
+  }
+  const out: Record<string, string> = {};
+  if (auth?.apikey) out.apikey = keyOf(auth.apikey);
+  if (auth?.bearer === 'user' && auth.tokenEnc) {
+    try {
+      out.authorization = `Bearer ${decryptRequired(auth.tokenEnc)}`;
+    } catch {
+      /* a token that cannot be read is left out: the function sees no user */
+    }
+  } else if (auth?.bearer === 'anon' || auth?.bearer === 'service') out.authorization = `Bearer ${keyOf(auth.bearer)}`;
+  return out;
+}
+
+/** HMAC-SHA256(key, "<t>.<body>") in hex: what `x-bf-event-signature` carries as v1. */
+export function eventSignature(key: string, t: number, body: Buffer): string {
+  return createHmac('sha256', key).update(`${t}.`).update(body).digest('hex');
 }
 
 /** A browser's CORS preflight: OPTIONS with an Origin and Access-Control-Request-Method. */

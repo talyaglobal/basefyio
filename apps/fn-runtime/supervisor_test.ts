@@ -463,6 +463,29 @@ Deno.test({ name: "H8: the caller's address arrives as x-bf-client-ip only when 
   assertEquals(await (await invoke(s, P, "ip", v, { method: "GET", headers: { "x-bf-client-ip": "x<script>" } })).text(), "none");
 } });
 
+Deno.test({ name: "Stage 16: an event delivery passes its trigger and event headers; other x-bf-* and other triggers do not", ...opts, fn: async () => {
+  const v = await deploy(s, P, "evt", `export default { fetch(req: Request) {
+    const h: Record<string, string | null> = {};
+    for (const k of ["x-bf-trigger", "x-bf-event-id", "x-bf-event-type", "x-bf-event-attempt", "x-bf-event-project", "x-bf-event-table", "x-bf-event-signature", "x-bf-other"]) h[k] = req.headers.get(k);
+    return Response.json(h);
+  } };`);
+  const ev = { "x-bf-trigger": "event", "x-bf-event-id": "e-1", "x-bf-event-type": "db.insert", "x-bf-event-attempt": "2", "x-bf-event-project": P, "x-bf-event-table": "public.orders", "x-bf-event-signature": "t=1,v1=ab", "x-bf-other": "no" };
+  const j = await (await invoke(s, P, "evt", v, { method: "POST", headers: ev })).json();
+  assertEquals(j["x-bf-trigger"], "event");
+  assertEquals(j["x-bf-event-type"], "db.insert");
+  assertEquals(j["x-bf-event-table"], "public.orders");
+  assertEquals(j["x-bf-event-signature"], "t=1,v1=ab");
+  assertEquals(j["x-bf-other"], null);
+  // An unknown trigger value passes neither the trigger nor the event headers.
+  const k = await (await invoke(s, P, "evt", v, { method: "POST", headers: { ...ev, "x-bf-trigger": "forged" } })).json();
+  assertEquals(k["x-bf-trigger"], null);
+  assertEquals(k["x-bf-event-id"], null);
+  // A cron run carries no event headers.
+  const c = await (await invoke(s, P, "evt", v, { method: "POST", headers: { ...ev, "x-bf-trigger": "cron" } })).json();
+  assertEquals(c["x-bf-trigger"], "cron");
+  assertEquals(c["x-bf-event-id"], null);
+} });
+
 Deno.test({ name: "Stage 15: EdgeRuntime.waitUntil work runs after the response, in the same process", ...opts, fn: async () => {
   const v = await deploy(s, P, "after", `
   let done = "not yet";

@@ -149,6 +149,8 @@ export function fakePrisma(opts: { modules?: Record<string, unknown>; planFeatur
     edgeFunctionVersion: table([], [['functionId', 'number']], () => ({ bundleKey: null, bundleSha256: null, buildLog: null, builtAt: null })),
     projectFunctionSecret: table([], [['projectId', 'name']]),
     edgeFunctionSchedule: table([], [], () => ({ payload: null, enabled: true, nextRunAt: null, lastRunAt: null, lastStatus: null, createdBy: null })),
+    edgeFunctionTrigger: table([], [], () => ({ schemaName: null, tableName: null, bucket: null, keyColumns: [], enabled: true, state: 'pending', stateReason: null, maxAttempts: 5, installedAt: null, lastEventAt: null, createdBy: null })),
+    edgeFunctionEvent: table([], [], () => ({ triggerId: null, dedupeKey: null, status: 'pending', attempts: 0, maxAttempts: 5, nextAttemptAt: new Date(), leaseUntil: null, leaseOwner: null, lastHttpStatus: null, lastError: null, lastInvocationId: null, deliveredAt: null })),
     auditLog: table([]),
     systemSetting: { findMany: jest.fn(async () => []) },
   };

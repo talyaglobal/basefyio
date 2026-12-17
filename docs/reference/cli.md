@@ -304,6 +304,16 @@ basefyio functions invoke <name> [--data <json|string>] [--method POST] [--heade
 basefyio functions logs <name> [--follow|-f] [--level <list>] [--search <text>] [--since <time>]
                            [--invocation <id>] [--limit <n>] [--json]
 basefyio functions stats <name> [--range 1h|24h|7d|14d] [--json]
+basefyio functions triggers list <name>
+basefyio functions triggers add <name> database <table|schema.table> [--events insert,update,delete]
+basefyio functions triggers add <name> storage [bucket] [--events created,deleted]
+basefyio functions triggers add <name> auth [--events created,signed_in,deleted]
+                               [--max-attempts <1-10>] [--disabled]
+basefyio functions triggers update <name> <id> [--events <list>] [--max-attempts <n>] [--enable|--disable]
+basefyio functions triggers remove <name> <id>
+basefyio functions triggers events <name> [eventId] [--status pending|running|delivered|dead] [--trigger <id>]
+basefyio functions triggers retry <name> <eventId> | --dead
+basefyio functions invocation <id> [--key anon|service]
 basefyio functions secrets list
 basefyio functions secrets set NAME=value [NAME=value ...]
 basefyio functions secrets unset NAME
@@ -362,6 +372,13 @@ server's `code` and `message`.
   schedule's payload (409 `SCHEDULE_RUNNING` while the previous run is still going). `add`,
   `update` and `run` need the same scopes as a deploy. The invalid values answer
   `INVALID_TIMEZONE` and `INVALID_RETRIES`.
+- `triggers` runs the function on events: inserts, updates and deletes on a table (which needs a
+  primary key), storage objects created or deleted, auth users created, signed in or deleted.
+  `events` lists deliveries newest first; `retry` runs one finished event again, `--dead` every
+  dead one. See [Event triggers](./functions-api.md#event-triggers); the server switch must be on.
+- `invoke --async` sends `Prefer: respond-async`: the call is queued and answers 202 with an id;
+  `invocation <id>` shows its state with the same key. Where asynchronous calls are not switched
+  on, the call runs synchronously and the CLI says so.
 - `invoke` calls `{api}/api/functions/v1/<name>` with the project's `BASEFYIO_ANON_KEY` (or
   `BASEFYIO_SERVICE_KEY` with `--key service`) from the linked `.env`; it never uses the dashboard
   token, so a function in `user` mode needs a user token (use the SDK). Valid JSON in `--data` is sent as JSON,
