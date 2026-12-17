@@ -32,6 +32,7 @@ import {
   dumpFailureReason,
   resolveDumpLogin,
 } from '../projects/backups/dump-login';
+import { platformPgChildEnv, platformPgSsl } from '../../common/pg/pg-ssl';
 
 const execFileAsync = promisify(execFile);
 
@@ -367,6 +368,7 @@ export class ExportProcessor extends WorkerHost {
       ...process.env,
       PGPASSWORD: login.password,
       PGCONNECT_TIMEOUT: '10',
+      ...platformPgChildEnv(login.host),
     };
     const secrets = [login.password, project.dbPassword];
     const runDump = async (dumpArgs: string[]) => {
@@ -389,6 +391,7 @@ export class ExportProcessor extends WorkerHost {
         // Same login as the dump, so the counts see every row the dump holds
         // (as the project role, a forced policy would silently shrink them).
         host: login.host,
+        ssl: platformPgSsl(login.host),
         port: login.port,
         user: login.user,
         password: login.password,

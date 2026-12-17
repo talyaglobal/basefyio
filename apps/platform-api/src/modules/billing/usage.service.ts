@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MauTracker, mauMonth, previousMauMonth } from './mau-tracker.service';
 import { PLAN_SLOT_WHERE } from '../../common/project-hold';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /** Counters outlive a month so a late reset never loses the tail of a period. */
 const COUNTER_TTL_SECONDS = 35 * 24 * 60 * 60;
@@ -251,6 +252,7 @@ export class UsageService {
     if (dbNames.length === 0) return out;
     const pool = new Pool({
       host: this.config.get('database.host'),
+      ssl: platformPgSsl(this.config.get('database.host')),
       port: this.config.get('database.port'),
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),

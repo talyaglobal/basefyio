@@ -6,6 +6,7 @@ import type {
   ToolAdapterContext,
   ToolAdapterResult,
 } from './tool-adapter.interface';
+import { platformPgSsl } from '../../../common/pg/pg-ssl';
 
 const MAX_ROWS = 200;
 const QUERY_TIMEOUT_MS = 10_000;
@@ -56,6 +57,7 @@ export class SqlExecutorAdapter implements ToolAdapter {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort ?? 5432,
       user: project.dbUser ?? undefined,
       password: project.dbPassword ?? undefined,

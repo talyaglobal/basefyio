@@ -4,6 +4,7 @@ import { Cron } from '@nestjs/schedule';
 import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PlatformAlertsService } from './platform-alerts.service';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
  * A daily check that the platform's own records still match reality.
@@ -114,6 +115,7 @@ export class PlatformHealthService {
 
     const pool = new Pool({
       host: sharedHost,
+      ssl: platformPgSsl(sharedHost),
       port: sharedPort,
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),

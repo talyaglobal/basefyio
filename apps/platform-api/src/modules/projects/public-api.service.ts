@@ -33,6 +33,7 @@ import {
   postgrestBody,
 } from './postgrest/errors';
 import { postgrestTypeParsers } from './postgrest/value-format';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
  * A bigint (int8) arrives as a number while it is a safe integer, as it already
@@ -1231,6 +1232,7 @@ export class PublicApiService {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

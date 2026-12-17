@@ -1,6 +1,7 @@
 import { resolveMailBaseUrl, resolveMailTransport } from '../mail-provider-env';
 import { aiEnabled } from '../common/utils/ai-switch';
 import { resolveMessageBusUrl, resolveRedisUrls } from './connection-urls';
+import { platformPgTlsSettings } from '../common/pg/pg-ssl';
 
 /** An optional integer env value: unset or blank means "not configured". */
 const optionalInt = (value: string | undefined): number | undefined => {
@@ -31,6 +32,8 @@ export default () => {
     user: process.env.POSTGRES_USER || 'kolaybase',
     password: process.env.POSTGRES_PASSWORD || 'kolaybase_secret',
     name: process.env.POSTGRES_DB || 'kolaybase',
+    /** TLS for the API's own pg connections (common/pg/pg-ssl.ts). Read here so a bad value fails the boot. */
+    tlsMode: platformPgTlsSettings().mode,
   },
 
   keycloak: {

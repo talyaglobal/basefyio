@@ -14,6 +14,7 @@ import {
 } from './nosql-filter.util';
 import { collectionNameClash, tableNameClash } from './name-clash';
 import { assertSafeKeys, collectionEnforcesKeys, markStrictKeysSql } from './collection-key-policy';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export interface CollectionInfo {
   name: string;
@@ -80,6 +81,7 @@ export class CollectionService {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

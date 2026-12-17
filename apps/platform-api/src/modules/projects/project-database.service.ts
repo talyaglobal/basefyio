@@ -16,6 +16,7 @@ import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { mapPgError } from './pg-error.util';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
  * A rejected statement in the project's own DDL (a trigger on a function that
@@ -81,6 +82,7 @@ export class ProjectDatabaseService {
     }
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: asAdmin ? this.config.get<string>('database.user') : project.dbUser,
       password: asAdmin

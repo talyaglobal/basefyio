@@ -1,4 +1,5 @@
 import { Client } from 'pg';
+import { platformPgSsl } from '../../../common/pg/pg-ssl';
 import { assertSlotName, type ReplicationTarget } from './replication-connection';
 import { WAL_SLOT_PREFIX } from './wal.constants';
 
@@ -29,7 +30,7 @@ export async function withAdmin<T>(target: AdminTarget, database: string, fn: (c
     user: target.user,
     password: target.password,
     database,
-    ssl: target.ssl as any,
+    ssl: (target.ssl ?? platformPgSsl(target.host)) as any,
     connectionTimeoutMillis: 10_000,
     statement_timeout: 15_000,
     // Superuser inside a customer database: a database-level search_path set by the customer must not

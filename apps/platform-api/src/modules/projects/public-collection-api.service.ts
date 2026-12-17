@@ -21,6 +21,7 @@ import {
 } from './nosql-filter.util';
 import { mapRestError } from './pg-error.util';
 import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 const NOSQL_SCHEMA = 'nosql';
 const VALID_COLLECTION_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -241,6 +242,7 @@ export class PublicCollectionApiService {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
