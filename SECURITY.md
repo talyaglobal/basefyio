@@ -16,6 +16,8 @@ maintainers can see your report. Please include:
 - Steps to reproduce (proof-of-concept if possible)
 - The affected version / commit and any relevant configuration
 
+You can also write to **security@basefyio.com**. Please do not put exploit details in the subject line.
+
 You can expect an acknowledgement within **3 business days**, and we'll keep you
 updated as we investigate and ship a fix. We're happy to credit you in the
 release notes once the issue is resolved (let us know if you'd prefer to stay
