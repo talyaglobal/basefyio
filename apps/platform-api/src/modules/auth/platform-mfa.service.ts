@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { encodeOAuthState } from './oauth-redirect';
+import { KeycloakSsoResetService } from './keycloak-sso-reset.service';
 import { installKeycloakGuard, isKeycloakUnavailable, rethrowIfKeycloakDown } from '../../common/auth/keycloak-resilience';
 
 /** The Keycloak required action that walks a user through authenticator setup. */
@@ -66,6 +68,8 @@ export class PlatformMfaService {
     private readonly keycloak: KeycloakAdminService,
     private readonly prisma: PrismaService,
     private readonly email: EmailService,
+    // Optional: without it the setup page opens Keycloak directly, as before.
+    @Optional() private readonly ssoReset?: KeycloakSsoResetService,
   ) {
     installKeycloakGuard(this.http?.axiosRef, this.config);
   }
@@ -132,7 +136,7 @@ export class PlatformMfaService {
     });
     if (!pending) return null;
     if (state.required) {
-      return { kind: 'enrollment_required', enrollUrl: this.buildEnrollUrl(email) };
+      return { kind: 'enrollment_required', enrollUrl: await this.freshEnrollUrl(email, userId) };
     }
     await this.keycloak.removeUserRequiredAction('master', userId, CONFIGURE_TOTP);
     return { kind: 'retry' };
@@ -163,7 +167,7 @@ export class PlatformMfaService {
         // Still withhold the tokens: the enrolment page works without the marker.
         this.logger.warn(`Could not mark ${state.userId} for authenticator setup: ${err?.message ?? err}`);
       }
-      return { kind: 'enrollment_required', enrollUrl: this.buildEnrollUrl(email) };
+      return { kind: 'enrollment_required', enrollUrl: await this.freshEnrollUrl(email, state.userId) };
     }
 
     if (state.hasOtp && user && user.mfaEnrolledAt == null) {
@@ -272,7 +276,7 @@ export class PlatformMfaService {
     if (await this.isServiceAccount(userId)) {
       throw new ForbiddenException({ code: 'MFA_SERVICE_ACCOUNT', message: 'This account cannot use two-factor authentication.' });
     }
-    return this.buildEnrollUrl(user.email, next);
+    return this.freshEnrollUrl(user.email, userId, next);
   }
 
   /**
@@ -354,6 +358,17 @@ export class PlatformMfaService {
   }
 
   // ── Internals ──
+
+  /**
+   * The setup page, opened through the silent hop that ends a Keycloak browser
+   * session of another user first: with one, `prompt=login` re-authenticates
+   * that other user (or ends on Keycloak's "already authenticated as different
+   * user" page). A session of this user is kept.
+   */
+  private async freshEnrollUrl(email: string, userId: string | undefined, next?: string): Promise<string> {
+    const url = this.buildEnrollUrl(email, next);
+    return this.ssoReset ? this.ssoReset.wrap(url, { keepUserId: userId }) : url;
+  }
 
   /**
    * Keycloak's authenticator page through the platform OAuth client. On

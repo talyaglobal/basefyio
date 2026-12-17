@@ -3,6 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
+import { isKeycloakSsoResetState } from './keycloak-sso-reset.service';
 import { TurnstileService } from './turnstile.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { LoginDto } from './dto/login.dto';
@@ -655,6 +656,16 @@ export class AuthController {
     @Query('error_description') errorDescription: string,
   ) {
     const baseAppUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+    // The silent hop that ends a leftover Keycloak browser session before a
+    // Keycloak-rendered login: continue to that login, with or without a code.
+    if (isKeycloakSsoResetState(state)) {
+      try {
+        return res.redirect(await this.authService.continueAfterSsoReset(state, error ? undefined : code));
+      } catch {
+        return res.redirect(`${baseAppUrl}/login?error=${encodeURIComponent('OAuth authentication failed')}`);
+      }
+    }
 
     if (error || !code) {
       const msg = errorDescription || error || 'OAuth authentication failed';

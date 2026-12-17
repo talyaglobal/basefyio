@@ -659,6 +659,13 @@ export default () => {
    * skips it (the CLI then shares the dashboard session, as before).
    */
   cliOfflinePasswordConfirm: process.env.CLI_OFFLINE_PASSWORD_CONFIRM !== 'false',
+  /**
+   * Social sign-in and authenticator setup first end a leftover Keycloak
+   * browser session (silent prompt=none hop), so Keycloak never shows "You are
+   * already authenticated as different user". `KEYCLOAK_SSO_RESET=false` turns
+   * the hop off (KeycloakSsoResetService).
+   */
+  keycloakSsoReset: process.env.KEYCLOAK_SSO_RESET !== 'false',
 
   dataEngine: {
     provider: process.env.DATA_ENGINE_PROVIDER || 'disabled',

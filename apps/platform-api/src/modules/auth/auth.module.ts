@@ -13,6 +13,7 @@ import { ObservabilityModule } from '../observability/observability.module';
 import { ManagementPermissionGuard } from '../../common/guards/management-permission.guard';
 import { OrganizationsCoreModule } from '../organizations/organizations-core.module';
 import { TurnstileService } from './turnstile.service';
+import { KeycloakSsoResetService } from './keycloak-sso-reset.service';
 
 @Module({
   imports: [PassportModule, HttpModule, BillingModule, ObservabilityModule, OrganizationsCoreModule],
@@ -21,6 +22,7 @@ import { TurnstileService } from './turnstile.service';
     AuthService,
     KeycloakAdminService,
     PlatformMfaService,
+    KeycloakSsoResetService,
     TurnstileService,
     TourPreferencesService,
     JwtStrategy,
