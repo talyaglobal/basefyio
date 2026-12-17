@@ -10,11 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { egressListProblem, egressPatternProblem } from '@/lib/functions';
+import { egressListProblem, egressPatternProblem, isHostPortEntry, type EgressTcp } from '@/lib/functions';
 
-/** Project-level allow-list of hosts functions may call. `*` means any public host. */
+/** Project-level allow-list of hosts functions may call. `*` means any public host; `host:port` grants TCP (Stage 17). */
 export function EgressCard({ projectId }: { projectId: string }) {
   const [hosts, setHosts] = useState<string[] | null>(null);
+  const [tcp, setTcp] = useState<EgressTcp | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [touched, setTouched] = useState(false);
@@ -23,7 +24,9 @@ export function EgressCard({ projectId }: { projectId: string }) {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setHosts((await api.functions.egress.get(projectId)).hosts);
+      const res = await api.functions.egress.get(projectId);
+      setHosts(res.hosts);
+      setTcp(res.tcp ?? null);
     } catch (e: any) {
       setError(e?.message || 'Could not load network access.');
     }
@@ -34,11 +37,12 @@ export function EgressCard({ projectId }: { projectId: string }) {
   }, [load]);
 
   const entry = draft.trim().toLowerCase();
-  const problem = egressPatternProblem(entry) ?? (hosts?.includes(entry) ? 'That host is already in the list.' : null);
-  const anyHost = hosts?.length === 1 && hosts[0] === '*';
+  const problem = egressPatternProblem(entry, tcp) ?? (hosts?.includes(entry) ? 'That host is already in the list.' : null);
+  // `*` covers every host on 80 and 443; host:port grants may sit beside it.
+  const anyHost = !!hosts?.includes('*') && hosts.every((h) => h === '*' || isHostPortEntry(h));
 
   async function save(next: string[], done: string) {
-    const listProblem = egressListProblem(next);
+    const listProblem = egressListProblem(next, tcp);
     if (listProblem) {
       toast.error(listProblem);
       return;
@@ -61,8 +65,9 @@ export function EgressCard({ projectId }: { projectId: string }) {
     e.preventDefault();
     setTouched(true);
     if (problem || !hosts) return;
-    // Adding a specific host narrows an open list to just that host.
-    const next = entry === '*' ? ['*'] : [...hosts.filter((h) => h !== '*'), entry];
+    // Adding a specific host narrows an open list to just that host; a host:port grant leaves the host rules alone.
+    const grants = hosts.filter(isHostPortEntry);
+    const next = entry === '*' ? ['*', ...grants] : isHostPortEntry(entry) ? [...hosts, entry] : [...hosts.filter((h) => h !== '*'), entry];
     if (await save(next, `${entry} added`)) {
       setDraft('');
       setTouched(false);
@@ -83,7 +88,8 @@ export function EgressCard({ projectId }: { projectId: string }) {
         <div className="flex flex-col gap-1">
           <h2 id="egress-title" className="font-medium">Network access</h2>
           <p className="text-sm text-muted-foreground">
-            Which hosts your functions may call. Calls always use ports 80 and 443, and private addresses are never reachable, whatever this list says.
+            Which hosts your functions may call. Calls use ports 80 and 443
+            {tcp?.available ? ', and other ports only to an exact host:port you grant' : ''}. Mail ports and private addresses are never reachable, whatever this list says.
           </p>
         </div>
       </div>
@@ -103,7 +109,7 @@ export function EgressCard({ projectId }: { projectId: string }) {
               <li key={h}>
                 <Badge variant="neutral" className="gap-1.5">
                   <code className="text-mono-sm">{h === '*' ? '* (any public host)' : h}</code>
-                  {!anyHost && (
+                  {(!anyHost || isHostPortEntry(h)) && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -127,13 +133,15 @@ export function EgressCard({ projectId }: { projectId: string }) {
                 id="egress-host"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="api.example.com or *.example.com"
+                placeholder={tcp?.available ? 'api.example.com, *.example.com or db.example.com:5432' : 'api.example.com or *.example.com'}
                 spellCheck={false}
                 aria-invalid={touched && !!problem}
                 aria-describedby="egress-help"
               />
               <p id="egress-help" className={touched && problem ? 'text-sm text-danger-text' : 'text-sm text-muted-foreground'} role={touched && problem ? 'alert' : undefined}>
-                {touched && problem ? problem : 'An exact host, *.example.com for all its subdomains, or * for any public host.'}
+                {touched && problem
+                  ? problem
+                  : `An exact host, *.example.com for all its subdomains, or * for any public host.${tcp?.available ? ` For another port, an exact host:port (ports ${tcp.ports.join(', ')}).` : ''}`}
               </p>
             </div>
             <Button type="submit" className="sm:mt-[1.625rem]" disabled={saving} loading={saving}>
@@ -142,7 +150,7 @@ export function EgressCard({ projectId }: { projectId: string }) {
           </form>
           {anyHost ? null : (
             <div>
-              <Button size="sm" variant="outline" disabled={saving} onClick={() => void save(['*'], 'Any public host is allowed')}>
+              <Button size="sm" variant="outline" disabled={saving} onClick={() => void save(['*', ...(hosts ?? []).filter(isHostPortEntry)], 'Any public host is allowed')}>
                 Allow any public host
               </Button>
             </div>

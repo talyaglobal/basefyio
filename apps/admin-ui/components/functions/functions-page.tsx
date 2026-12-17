@@ -37,6 +37,7 @@ import { getTemplate } from '@/lib/function-templates';
 import { TemplatePicker } from './template-picker';
 import { useFunctionsCapability } from './use-functions-capability';
 import { EgressCard } from './egress-card';
+import { DatabasePathCard } from './database-path-card';
 import { FunctionsUnavailable } from './functions-unavailable';
 
 export function FunctionsPage({ projectId }: { projectId: string }) {
@@ -130,6 +131,7 @@ function FunctionsList({ projectId }: { projectId: string }) {
           </DataTable>
       )}
       <EgressCard projectId={projectId} />
+      <DatabasePathCard projectId={projectId} />
       <CreateFunctionDialog
         projectId={projectId}
         open={createOpen}

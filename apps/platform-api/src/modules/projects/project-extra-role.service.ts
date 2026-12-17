@@ -281,6 +281,21 @@ export class ProjectExtraRoleService {
     });
   }
 
+  /**
+   * Stops a login role at once: no new logins, then every open session of it ends. Used before a role is dropped
+   * when its access must end now (the functions database path turned off); a missing role is not an error.
+   */
+  async endSessions(p: AdminTarget & { roleName: string }): Promise<number> {
+    assertIdent(p.roleName, 'role');
+    return this.withClient(p, async (c) => {
+      const exists = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [p.roleName]);
+      if (!exists.rowCount) return 0;
+      await c.query(`ALTER ROLE "${p.roleName}" NOLOGIN`);
+      const r = await c.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1 AND pid <> pg_backend_pid()', [p.roleName]);
+      return r.rowCount ?? 0;
+    });
+  }
+
   /** `BEGIN … COMMIT` around `fn` when `tx`; role DDL is transactional, so a failure undoes it all. */
   private async inTransaction<T>(c: PoolClient, tx: boolean, fn: () => Promise<T>): Promise<T> {
     if (!tx) return fn();

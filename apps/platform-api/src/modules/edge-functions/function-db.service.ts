@@ -173,6 +173,8 @@ export class FunctionDbService {
     for (const row of rows) {
       try {
         const target = this.provisioning.resolveAdminTarget(project as any);
+        // Access ends now: no new logins and the open sessions closed, then the role goes.
+        await this.extraRole.endSessions({ ...target, roleName: row.roleName });
         const { warnings } = await this.extraRole.drop({ ...target, roleName: row.roleName, dbName: project.dbName, reassignTo: project.dbUser });
         for (const w of warnings) this.logger.warn(`Functions database role ${row.roleName}: ${w}`);
       } catch (err: any) {

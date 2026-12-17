@@ -107,7 +107,12 @@ function dbDeps(over: { config?: Record<string, unknown>; project?: Record<strin
     ...over.config,
   };
   const config = { get: (k: string) => cfg[k] };
-  const extraRole = { provision: jest.fn(async () => undefined), setLoginDefaults: jest.fn(async () => undefined), drop: jest.fn(async () => ({ warnings: [] })) };
+  const extraRole = {
+    provision: jest.fn(async () => undefined),
+    setLoginDefaults: jest.fn(async () => undefined),
+    endSessions: jest.fn(async () => 0),
+    drop: jest.fn(async () => ({ warnings: [] })),
+  };
   const provisioning = { resolveAdminTarget: jest.fn(() => ({ host: 'postgres', port: 5432, user: 'admin', password: 'x' })) };
   const pgbouncer = { regenerateConfig: jest.fn(async () => undefined) };
   const envStamp = { bump: jest.fn(async () => undefined) };
@@ -167,6 +172,8 @@ describe('Stage 17: the functions database path', () => {
     const off = await svc.set('proj-a', { enabled: false }, 'owner-a');
     expect(off).toMatchObject({ enabled: false, access: null, role: null });
     expect(project.modules[DB_MODULE_KEY]).toBeUndefined();
+    expect(extraRole.endSessions).toHaveBeenCalledWith(expect.objectContaining({ roleName: role }));
+    expect(extraRole.endSessions.mock.invocationCallOrder[0]).toBeLessThan(extraRole.drop.mock.invocationCallOrder[0]);
     expect(extraRole.drop).toHaveBeenCalledWith(expect.objectContaining({ roleName: role, dbName: 'kb_proj_a', reassignTo: 'kb_user_a' }));
     expect(rows).toHaveLength(0);
     expect(pgbouncer.regenerateConfig).toHaveBeenCalled();
@@ -254,6 +261,25 @@ describe('Stage 17: the functions role defaults', () => {
     await expect(svc.setLoginDefaults({ host: 'h', port: 5432, user: 'u', password: 'p', roleName: 'kb_fn_x', defaultRole: 'postgres' as any, connectionLimit: 5 })).rejects.toThrow(BadRequestException);
     await expect(svc.setLoginDefaults({ host: 'h', port: 5432, user: 'u', password: 'p', roleName: 'x"; drop', defaultRole: 'anon', connectionLimit: 5 })).rejects.toThrow(BadRequestException);
     await expect(svc.setLoginDefaults({ host: 'h', port: 5432, user: 'u', password: 'p', roleName: 'kb_fn_x', defaultRole: 'anon', connectionLimit: 0 })).rejects.toThrow(BadRequestException);
+  });
+});
+
+describe('Stage 17: turning the path off ends the role at once', () => {
+  it('no new logins, open sessions terminated; a missing role is not an error', async () => {
+    const svc = new ProjectExtraRoleService();
+    const sql: Array<[string, unknown[] | undefined]> = [];
+    let exists = true;
+    (svc as any).withClient = async (_t: unknown, fn: (c: any) => Promise<unknown>) =>
+      fn({ query: async (q: string, v?: unknown[]) => (sql.push([q, v]), { rows: [], rowCount: q.startsWith('SELECT 1') ? (exists ? 1 : 0) : 2 }) });
+    expect(await svc.endSessions({ host: 'h', port: 5432, user: 'u', password: 'p', roleName: 'kb_fn_0123456789' })).toBe(2);
+    expect(sql[1][0]).toBe('ALTER ROLE "kb_fn_0123456789" NOLOGIN');
+    expect(sql[2][0]).toMatch(/pg_terminate_backend\(pid\) FROM pg_stat_activity WHERE usename = \$1/);
+    expect(sql[2][1]).toEqual(['kb_fn_0123456789']);
+    exists = false;
+    sql.length = 0;
+    expect(await svc.endSessions({ host: 'h', port: 5432, user: 'u', password: 'p', roleName: 'kb_fn_0123456789' })).toBe(0);
+    expect(sql).toHaveLength(1);
+    await expect(svc.endSessions({ host: 'h', port: 5432, user: 'u', password: 'p', roleName: 'x"; drop' })).rejects.toThrow(BadRequestException);
   });
 });
 

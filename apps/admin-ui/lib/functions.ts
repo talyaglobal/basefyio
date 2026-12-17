@@ -316,10 +316,34 @@ export const MAX_EGRESS_HOSTS = 50;
 const HOST_LABEL = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
 export const EGRESS_PATTERN_RE = new RegExp(`^(\\*|(\\*\\.)?${HOST_LABEL}(\\.${HOST_LABEL})*)$`);
 
-/** A message when the egress pattern cannot be saved, else null. */
-export function egressPatternProblem(pattern: string): string | null {
+/** TCP grants the server offers (GET egress `tcp`): `available` false means host:port entries are refused. */
+export interface EgressTcp {
+  available: boolean;
+  ports: number[];
+}
+
+export const MAIL_PORTS = [25, 465, 587, 2525];
+const HOST_PORT_RE = new RegExp(`^(\\[[0-9a-f:.]+\\]|${HOST_LABEL}(\\.${HOST_LABEL})*):(?<port>\\d{1,5})$`);
+
+/** True for a `host:port` grant (TCP to one port of one host), as opposed to a host pattern. */
+export function isHostPortEntry(entry: string): boolean {
+  return entry.startsWith('[') || /:\d*$/.test(entry);
+}
+
+/** A message when the egress pattern cannot be saved, else null. The server checks the same, and addresses too. */
+export function egressPatternProblem(pattern: string, tcp?: EgressTcp | null): string | null {
   if (!pattern) return 'Enter a host.';
   if (pattern !== pattern.toLowerCase()) return 'Use lower-case letters.';
+  if (isHostPortEntry(pattern)) {
+    const m = HOST_PORT_RE.exec(pattern);
+    if (!m || pattern.includes('*')) return 'Use an exact host and port such as db.example.com:5432 (no wildcard).';
+    const port = Number(m.groups?.port);
+    if (MAIL_PORTS.includes(port)) return `Port ${port} is a mail port and is never reachable; send mail through an HTTPS mail API.`;
+    if (port === 80 || port === 443) return 'Ports 80 and 443 need no port: enter the host alone.';
+    if (!tcp?.available) return 'Ports other than 80 and 443 are not available on this server.';
+    if (!tcp.ports.includes(port)) return `Port ${port} is not allowed. Allowed ports: ${tcp.ports.join(', ')}.`;
+    return null;
+  }
   if (pattern.length > 253 || !EGRESS_PATTERN_RE.test(pattern)) {
     return 'Use a host such as api.example.com, a wildcard such as *.example.com, or * for any public host.';
   }
@@ -327,14 +351,23 @@ export function egressPatternProblem(pattern: string): string | null {
 }
 
 /** Problems for a whole list (count, each entry, duplicates), else null. */
-export function egressListProblem(hosts: string[]): string | null {
+export function egressListProblem(hosts: string[], tcp?: EgressTcp | null): string | null {
   if (hosts.length > MAX_EGRESS_HOSTS) return `At most ${MAX_EGRESS_HOSTS} entries are allowed.`;
   for (const h of hosts) {
-    const p = egressPatternProblem(h);
+    const p = egressPatternProblem(h, tcp);
     if (p) return `"${h}": ${p}`;
   }
   if (new Set(hosts).size !== hosts.length) return 'The list has duplicate entries.';
   return null;
+}
+
+/** The functions database path (GET/PUT /functions/egress/database). */
+export interface FunctionsDbPath {
+  available: boolean;
+  enabled: boolean;
+  access: 'rls' | 'service' | null;
+  role: string | null;
+  maxConnections: number;
 }
 
 export interface FunctionSchedule {

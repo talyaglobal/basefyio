@@ -56,7 +56,9 @@ drill.mjs          6.4 failure drills
 packages.mjs       package compatibility list
 lib/               tar writer, API client, assertions
 suites/            conformance, auth (24 cases + 3 bare-path rows), deploy + archive attacks, secrets, limits, streaming, egress,
-                   schedules, M1-M11, stage15 (per-function CORS, per-address limit, work after the response)
+                   schedules, M1-M11, stage15 (per-function CORS, per-address limit, work after the response),
+                   egress-ports (Stage 17 host:port grants; ACC_TCP_TARGET, default portquiz.net), db (Stage 17 database
+                   path; heavy, it creates the project's function role); both skip where the server does not offer them
 scenarios/         the functions: echo, webhook-signature, push-fcm, push-apns, stream, oauth-callback, image-thumbnail,
-                   receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve
+                   receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve, net-tcp, db-path
 ```

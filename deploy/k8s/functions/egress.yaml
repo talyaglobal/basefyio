@@ -1,5 +1,6 @@
 # The egress proxy: the only way out for sandboxes and builds (public addresses, ports 80/443, the project's
-# allow-list from its signed egress token; builds reach the package registries only).
+# allow-list from its signed egress token; builds reach the package registries only). Stage 17: CONNECT tunnels to
+# exact host:port grants on the safe TCP ports, and the project database route.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -47,6 +48,16 @@ spec:
             # (NetworkPolicy allow-fn-egress-platform in ts_cluster, next to allow-fn-router-ingest).
             - { name: FN_EGRESS_PLATFORM_HOST, value: api.basefyio.com }
             - { name: FN_EGRESS_PLATFORM_UPSTREAM, value: "http://api.basefyio-app.svc:4000" }
+            # Stage 17: TCP tunnels by exact host:port grant (the API issues them only with EDGE_FUNCTIONS_TCP_EGRESS on
+            # and a project grant). Ports: the built-in safe set (mail ports never). Caps per project and replica.
+            - { name: FN_EGRESS_MAX_TCP_CONNECTIONS, value: "16" }
+            - { name: FN_EGRESS_TCP_MAX_BYTES, value: "1073741824" }
+            - { name: FN_EGRESS_TCP_BYTES_PER_HOUR, value: "4294967296" }
+            # Stage 17: the project database route (host:port of the pooler). "none" = no route; render.sh
+            # FN_DB_UPSTREAM=pgbouncer.basefyio-app.svc:6432 turns it on. The basefyio-app side must admit fn-egress on
+            # api:6432 (NetworkPolicy allow-fn-egress-pooler in ts_cluster).
+            - { name: FN_EGRESS_DB_UPSTREAM, value: "none" }
+            - { name: FN_EGRESS_MAX_DB_CONNECTIONS, value: "5" }
             - { name: FN_DRAIN_MS, value: "170000" }
           resources:
             requests: { cpu: 50m, memory: 64Mi }
