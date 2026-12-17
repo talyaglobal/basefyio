@@ -34,6 +34,20 @@ export class FunctionsInsightsController {
     return this.insights.setEgress(projectId, body, user?.sub);
   }
 
+  /** Stage 17: the direct database path (BASEFYIO_DB_URL); `egress` is a reserved slug, so this path is ours. */
+  @Scopes('functions:read')
+  @Get('egress/database')
+  database(@Param('projectId') projectId: string, @CurrentUser() user: JwtPayload) {
+    return this.insights.database(projectId, user?.sub);
+  }
+
+  /** Gives deployed code a database login: the credentials scope as well. */
+  @Scopes('functions:write', 'secrets:write')
+  @Put('egress/database')
+  setDatabase(@Param('projectId') projectId: string, @Body() body: unknown, @CurrentUser() user: JwtPayload) {
+    return this.insights.setDatabase(projectId, body, user?.sub);
+  }
+
   @Scopes('functions:read')
   @Get(':slug/versions/:version/source')
   async source(

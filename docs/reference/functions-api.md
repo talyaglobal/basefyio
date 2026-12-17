@@ -108,11 +108,14 @@ count against the 20 MB bundle limit.
 
 What a function cannot do:
 
-- Open raw TCP or UDP sockets, or connect to a database directly. Use the project's HTTP APIs
-  (the SDK works), or an outside service over HTTP(S).
-- Reach any port other than 80 and 443, or any private, loopback or link-local address.
-- Use `node:http2` clients. Plain `fetch` and `node:http`/`node:https` clients go through the
-  egress proxy (see [Egress](#egress)).
+- Open UDP sockets, or TCP to a host and port the project has not granted. TCP to other ports
+  needs an exact `host:port` grant (see [TCP to other ports](#tcp-to-other-ports)); the project's
+  own database is reached through the [database path](#database-path).
+- Reach a mail port (25, 465, 587, 2525) under any grant, or any private, loopback or
+  link-local address. Send mail through an HTTPS mail API.
+- Open a TLS socket from a named import of `node:tls` (`import { connect } from "node:tls"`):
+  use `import tls from "node:tls"` and `tls.connect()`, or `Deno.connectTls()`. Most packages do
+  this already; the one that does not fails with a message saying so.
 - Read files outside its own files, or write anywhere but its private scratch directory (the
   working directory), which may be discarded between calls: do not keep state on disk.
 - Run beyond its [limits](#limits).
@@ -352,6 +355,7 @@ A function sees the project's secrets plus these variables, which a secret canno
 | `BASEFYIO_REGION` | the region |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | the same values, set only when the project has Supabase compatibility on |
 | `HTTP_PROXY`, `HTTPS_PROXY` (and lower case) | the egress proxy, with a credential scoped to the project |
+| `BASEFYIO_DB_URL` | the project's database, set only while the [database path](#database-path) is on; `SUPABASE_DB_URL` too with Supabase compatibility on |
 
 Secret names starting with `BASEFYIO_`, `BF_`, `SUPABASE_` or `DENO_` are reserved. A change to
 a secret, a key or the egress list reaches the function on its next call.
@@ -375,16 +379,115 @@ function of the project.
 
 ## Egress
 
-A function reaches the internet only through the platform's egress proxy, on ports 80 and 443.
-Private, loopback and link-local addresses are never reachable, whatever the list says.
+A function reaches the internet only through the platform's egress proxy: HTTP and HTTPS on
+ports 80 and 443, and TCP to other ports by exact grant where the server offers it. Private,
+loopback, link-local, metadata and cluster addresses are never reachable, whatever the list says.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/projects/:projectId/functions/egress` | `{ hosts }` |
-| PUT | `/api/projects/:projectId/functions/egress` | `{ hosts: ["api.example.com", "*.example.org"] }` → `{ hosts }` |
+| GET | `/api/projects/:projectId/functions/egress` | `{ hosts, tcp: { available, ports } }` |
+| PUT | `/api/projects/:projectId/functions/egress` | `{ hosts: ["api.example.com", "*.example.org", "db.example.com:5432"] }` → `{ hosts }` |
 
 The default list is `["*"]`: any public host. Narrow it to name the hosts your functions may
-call; a pattern is a host name or `*.domain`, at most 50. `["*"]` opens it again.
+call; a pattern is a host name or `*.domain`, at most 50. `["*"]` opens it again. Changing the
+list needs `functions:write` and `secrets:write` and is audited.
+
+`fetch`, `node:http`, `node:https`, `node:http2` clients, WebSockets and the client libraries go
+through the proxy with nothing to configure. HTTP/2 works both through `fetch` and through
+`node:http2` (`http2.connect("https://…")`), so push-notification libraries that use it run
+unchanged.
+
+**Outbound address.** Calls leave from the public address of the node that runs the egress
+proxy. That address is not reserved for one project, may change when the platform moves the
+proxy, and is not a promise: do not rely on allow-listing it at the other end.
+
+### TCP to other ports
+
+Where the server offers it (`tcp.available` in the GET answer), an entry `host:port` grants
+TCP to exactly that host and port: `db.example.com:5432`, `203.0.113.7:6379`,
+`[2001:db8::7]:3306`. The port must be one of `tcp.ports`:
+
+| Port | Typical use |
+|---|---|
+| 1433 | SQL Server |
+| 2197 | push-notification gateways |
+| 3306 | MySQL, MariaDB |
+| 5432, 6432, 6543 | PostgreSQL and its poolers |
+| 6379, 6380 | Redis (plain and TLS) |
+| 27017 | MongoDB |
+
+Mail ports (25, 465, 587, 2525) are never granted. A grant names one host, never a wildcard; it
+does not open the host's other ports or other hosts on the same port, and `*` does not grant any
+TCP port. Ports 80 and 443 need no grant (use a host name pattern). At most 20 `host:port`
+entries. The proxy resolves the host itself, checks every address it resolves to and connects to
+the address it checked, so a DNS answer that changes between the check and the connection cannot
+reach a private address.
+
+`node:net` sockets, `tls.connect()`, `Deno.connect()`, `Deno.connectTls()` and `Deno.startTls()`
+are carried through the proxy for you, so database drivers (`npm:pg`, `npm:postgres`,
+`npm:mysql2`, `npm:ioredis`, `npm:mongodb` with a plain `mongodb://` URL) work unchanged. A
+connection the proxy refuses fails with `ECONNREFUSED` and the reason, for example
+`The egress proxy refused db.example.com:3306 (403: db.example.com:3306 is not granted (grant
+the exact host:port)).`
+
+Caps per project: 16 open TCP connections, 1 GiB per connection and 4 GiB an hour (per proxy
+replica); beyond them a new connection is refused (`EAGAIN`) or the open one is closed. Every
+TCP connection is counted and recorded with its host, port, bytes and duration, never its
+content. Functions deployed before TCP grants were available need one new deploy to use them.
+
+### Database path
+
+A project can let its functions open a Postgres connection to the project's own database. It is
+off by default; where the server offers it, an owner turns it on per project.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/projects/:projectId/functions/egress/database` | `{ available, enabled, access, role, maxConnections }` |
+| PUT | `/api/projects/:projectId/functions/egress/database` | `{ "enabled": true, "access": "rls" }`, `{ "enabled": true, "access": "service" }` or `{ "enabled": false }` |
+
+Changing it needs `functions:write` and `secrets:write`, like the egress list, and is audited.
+Turning it on creates one login role for the project's functions (`kb_fn_…`). The role is never
+a superuser, cannot bypass row-level security, and holds at most `maxConnections` connections
+(default 5); statements stop after 60 s, idle transactions after 30 s. With `access: "rls"`
+(the default) each session starts as `anon` and may switch to `authenticated`; row-level
+security applies as it does to the REST API. `access: "service"` starts as `service_role`, which
+bypasses row-level security the same way the service key does: use it only for trusted
+server-side work. Turning the path off ends the role's open sessions and drops the role. For up to
+a minute after turning it on, a connection may be refused while every pooler learns the new role.
+
+While it is on, every function gets `BASEFYIO_DB_URL`
+(`postgresql://kb_fn_…:…@basefyio-db.internal:6432/<database>?sslmode=disable`). The address is
+inside the platform: the URL works only from a function. The connection goes through the egress
+proxy, which allows exactly this role and this database and nothing else (no other database, no
+other user, no replication or startup options), and speaks TLS to the project's pooler; the hop
+inside the sandbox needs no TLS, hence `sslmode=disable`. The password is never written to the
+function's logs.
+
+```ts
+import postgres from 'npm:postgres@3';
+const sql = postgres(Deno.env.get('BASEFYIO_DB_URL')!, { prepare: false });
+
+export default {
+  async fetch(req: Request) {
+    const user = await verifiedUserId(req); // your own check of the caller's token
+    // The pooler runs in transaction mode: set the role and claims inside the transaction.
+    const rows = await sql.begin(async (tx) => {
+      await tx`SET LOCAL ROLE authenticated`;
+      // The claims row-level security policies read (auth.uid(), auth.jwt()), for this transaction only.
+      await tx`SELECT set_config('request.jwt.claims', ${JSON.stringify({ sub: user, role: 'authenticated' })}, true),
+                      set_config('request.jwt.claim.sub', ${user}, true),
+                      set_config('request.jwt.claim.role', 'authenticated', true)`;
+      return tx`SELECT id, title FROM todos`;
+    });
+    return Response.json(rows);
+  },
+};
+```
+
+The pooler runs in transaction mode: keep `SET` inside a transaction as `SET LOCAL`, turn
+prepared statements off (`prepare: false` in `postgres`, the default in `pg`), and keep pools
+small (`max: 1` to `3`). An ORM that runs on these drivers (for example Drizzle) works the same
+way. Projects on a dedicated database host cannot turn the path on yet.
 
 ## Limits
 

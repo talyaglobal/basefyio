@@ -18,6 +18,7 @@ import { FUNCTIONS_BUCKET, FUNCTION_SLUG_RE, isAllowedSecretName } from './edge-
 import { FunctionUsageService } from './function-usage.service';
 import { FunctionInvocationsService, InvocationStatus } from './function-invocations.service';
 import { egressAllowList } from './function-egress';
+import { dbPathSetting, FunctionDbService, functionDbUrl } from './function-db.service';
 import { readCapped, readJsonCapped, RELAY_BODY_MAX } from './router-function-runtime';
 import { MetricsService } from '../health/metrics.service';
 import { recordColdStart, recordFunctionCall, recordRelayError } from './functions-metrics';
@@ -185,6 +186,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     @Optional() private readonly metrics?: MetricsService,
     @Optional() private readonly envStamp?: FunctionEnvStampService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly dbPath?: FunctionDbService,
   ) {
     this.maxInflight = Math.max(1, this.config.get<number>('edgeFunctions.gatewayMaxInflight') ?? 200);
     this.gate = new ConcurrencyGate({ maxInflight: this.maxInflight, maxWaiting: 100, maxWaitMs: 2000 });
@@ -495,7 +497,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     if (!this.runtime.available()) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable; try again shortly.');
     const versionId = a.fn.activeVersionId!;
     const { project, secrets } = await this.projectState(a.projectId);
-    const allow = egressAllowList(project.modules);
+    const allow = egressAllowList(project.modules, this.tcpEgress());
     const envDigest = this.envDigest(versionId, project, secrets, allow, a.limits);
     const rawUrl = String(req.url ?? '');
     const search = rawUrl.includes('?') ? '?' + rawUrl.split('?').slice(1).join('?') : '';
@@ -610,7 +612,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       if (!this.runtime.invoke || !this.runtime.load || !this.runtime.available()) throw new RelayError(503, 'runtime_unavailable', 'The functions runtime is not reachable.');
       const versionId = fn.activeVersionId;
       const { project, secrets } = await this.projectState(projectId);
-      const allow = egressAllowList(project.modules);
+      const allow = egressAllowList(project.modules, this.tcpEgress());
       const envDigest = this.envDigest(versionId, project, secrets, allow, limits);
       const body = Buffer.from(JSON.stringify(payload ?? null));
       const key = project.serviceKey ?? '';
@@ -1076,8 +1078,16 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     return entry;
   }
 
+  /** Stage 17: exact host:port grants reach the token only while the server allows them. */
+  private tcpEgress(): boolean {
+    return this.config.get<boolean>('edgeFunctions.tcpEgress') === true;
+  }
+
   /** Anything that must reload the function when it changes. Secret values enter only through their digests. */
   envDigest(versionId: string, p: ProjectRow, secrets: Array<{ name: string; digest: string }>, allow: string[], limits: FunctionLimits): string {
+    // The database path (Stage 17): its setting and whether the server offers it; the role's password never changes
+    // while the path stays on (a new role comes with a new setting write and an environment stamp bump).
+    const db = this.dbPath?.available() ? dbPathSetting(p.modules) : null;
     return sha256Hex(
       JSON.stringify({
         v: versionId,
@@ -1087,6 +1097,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
         l: [limits.wallClockMs, limits.cpuMs, limits.memoryMb, limits.concurrency],
         r: this.config.get<string>('edgeFunctions.egressProxyUrl') ?? '',
         w: Math.floor(Date.now() / EGRESS_GRANT_WINDOW_MS),
+        ...(db ? { d: db.access } : {}),
       }),
     ).slice(0, 32);
   }
@@ -1172,10 +1183,24 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     const egressKey = this.config.get<string>('edgeFunctions.egressKey');
     const proxyBase = this.config.get<string>('edgeFunctions.egressProxyUrl');
     if (egressKey && proxyBase) {
+      // Stage 17: the project's own database through the proxy's database route, pinned to the functions role.
+      const db = this.dbPath ? await this.dbPath.credentials(projectId, project.modules).catch((err) => {
+        this.logger.warn(`Functions database credentials of project ${projectId} could not be read: ${(err as Error)?.message ?? err}`);
+        return null;
+      }) : null;
+      if (db) {
+        env.BASEFYIO_DB_URL = functionDbUrl(db);
+        if (project.supabaseCompat) env.SUPABASE_DB_URL = env.BASEFYIO_DB_URL;
+      }
       const u = new URL(proxyBase);
       u.username = projectId;
       const window = Math.floor(Date.now() / EGRESS_GRANT_WINDOW_MS);
-      u.password = mintEgressToken(egressKey, { p: projectId, h: allow, x: Math.floor(((window + 2) * EGRESS_GRANT_WINDOW_MS) / 1000) });
+      u.password = mintEgressToken(egressKey, {
+        p: projectId,
+        h: allow,
+        x: Math.floor(((window + 2) * EGRESS_GRANT_WINDOW_MS) / 1000),
+        ...(db ? { d: { n: db.dbName, u: db.roleName } } : {}),
+      });
       const proxy = u.toString().replace(/\/$/, '');
       env.HTTP_PROXY = env.HTTPS_PROXY = env.http_proxy = env.https_proxy = proxy;
     }

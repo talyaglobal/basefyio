@@ -250,6 +250,18 @@ export default () => {
      * calls (`Prefer: respond-async`). Off by default: no route, no poll of any project database, no queue work.
      */
     triggersEnabled: process.env.EDGE_FUNCTION_TRIGGERS_ENABLED === 'true',
+    /**
+     * Stage 17: projects may grant exact host:port pairs on the safe TCP ports (databases, caches). Off by default;
+     * the egress proxy must run a build that knows TCP grants before this is turned on.
+     */
+    tcpEgress: process.env.EDGE_FUNCTIONS_TCP_EGRESS === 'true',
+    /**
+     * Stage 17: projects may turn on the direct database path (BASEFYIO_DB_URL through the pooler). Off by default;
+     * needs the egress proxy's database route (FN_EGRESS_DB_UPSTREAM) and the pooler admitting it.
+     */
+    dbPath: process.env.EDGE_FUNCTIONS_DB_PATH === 'true',
+    /** Connections the functions database role of one project may hold (role CONNECTION LIMIT); the proxy caps too. */
+    dbMaxConnections: Number(process.env.EDGE_FUNCTIONS_DB_MAX_CONNECTIONS || 5),
   },
 
   /**

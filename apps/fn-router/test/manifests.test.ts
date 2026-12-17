@@ -123,3 +123,51 @@ test('L1: admission also guards updates of function pods', () => {
   assert.match(adm, /operations: \[CREATE, UPDATE\]/);
   assert.match(adm, /oldObject\.spec\.containers\.map\(c, c\.image\)/);
 });
+
+test('Stage 17: fn-egress reaches the safe TCP ports on public addresses only, never a mail port, and the pooler on 6432', async () => {
+  const { SAFE_TCP_PORTS, MAIL_PORTS } = await import('../src/fn-wire.ts');
+  const np = read('networkpolicies.yaml');
+  const eg = np.slice(np.indexOf('name: fn-egress, namespace: fn-system'));
+  const ports = [...eg.matchAll(/port: (\d+), protocol: TCP/g)].map((m) => Number(m[1]));
+  for (const p of SAFE_TCP_PORTS) assert.ok(ports.includes(p), `port ${p} in the fn-egress policy`);
+  for (const p of MAIL_PORTS) assert.ok(!ports.includes(p), `mail port ${p} never in the fn-egress policy`);
+  // Every 0.0.0.0/0 block excepts the private ranges and the cluster's public addresses.
+  const blocks = [...eg.matchAll(/cidr: 0\.0\.0\.0\/0\n\s+(?:#[^\n]*\n\s+)*except: \[([^\]]+)\]/g)].map((m) => m[1]);
+  assert.equal(blocks.length, 2);
+  for (const b of blocks) for (const c of ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', '169.254.0.0/16', '127.0.0.0/8', '192.0.2.2/32']) assert.ok(b.includes(c), c);
+  // The pooler route: the api pods of basefyio-app on 6432 only.
+  assert.match(eg, /podSelector: \{ matchLabels: \{ app: api \} \}\n\s+ports: \[\{ port: 6432, protocol: TCP \}\]/);
+  // The sandboxes still reach the proxy only.
+  const fnPods = np.slice(np.indexOf('name: fn-pods'), np.indexOf('name: fn-router, namespace: fn-system'));
+  assert.ok(!/6432|5432|ipBlock/.test(fnPods));
+  // The database route is off unless render.sh sets it.
+  assert.match(read('egress.yaml'), /\{ name: FN_EGRESS_DB_UPSTREAM, value: "none" \}/);
+});
+
+test('Stage 17: render.sh sets the database route only when asked, and refuses a malformed one', { skip: !hasKubectl }, () => {
+  const copy = mkdtempSync(path.join(tmpdir(), 'fn-manifests-db-'));
+  cpSync(dir, copy, { recursive: true });
+  const render = (env: Record<string, string>) =>
+    spawnSync('bash', [path.join(copy, 'render.sh')], {
+      env: { PATH: process.env.PATH, FN_API_SERVER_CIDRS: '10.0.0.2/32', FN_CLUSTER_PUBLIC_CIDRS: '5.9.10.0/24', ...env },
+      encoding: 'utf8',
+    });
+  const off = render({});
+  const on = render({ FN_DB_UPSTREAM: 'pgbouncer.basefyio-app.svc:6432', FN_DB_SERVERNAME: 'db.basefyio.com', FN_DB_CA_SECRET: 'fn-db-ca' });
+  const bad = [render({ FN_DB_UPSTREAM: 'pgbouncer;rm' }), render({ FN_DB_SERVERNAME: 'db.basefyio.com' }), render({ FN_DB_UPSTREAM: 'a:1', FN_DB_CA_SECRET: 'Bad/Name' })];
+  rmSync(copy, { recursive: true, force: true });
+  assert.equal(off.status, 0, off.stderr);
+  assert.match(off.stdout, /name: FN_EGRESS_DB_UPSTREAM\n\s+value: none/);
+  assert.equal(on.status, 0, on.stderr);
+  assert.match(on.stdout, /name: FN_EGRESS_DB_UPSTREAM\n\s+value: pgbouncer\.basefyio-app\.svc:6432/);
+  assert.match(on.stdout, /name: FN_EGRESS_DB_SERVERNAME\n\s+value: db\.basefyio\.com/);
+  assert.match(on.stdout, /name: FN_EGRESS_DB_CA\n\s+value: \/etc\/fn-db-ca\/ca\.crt/);
+  assert.match(on.stdout, /secretName: fn-db-ca/);
+  assert.match(on.stdout, /mountPath: \/etc\/fn-db-ca\n\s+name: db-ca\n\s+readOnly: true/);
+  // The rendered policy puts the cluster's public address into both public blocks.
+  assert.equal([...on.stdout.matchAll(/- 0\.0\.0\.0\/8\n\s+- 5\.9\.10\.0\/24\n/g)].length, 2);
+  for (const b of bad) {
+    assert.notEqual(b.status, 0);
+    assert.equal(b.stdout, '');
+  }
+});

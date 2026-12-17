@@ -52,6 +52,6 @@ The general [terms](/terms) apply as well.
 
 ## How abuse is handled
 
-Outbound traffic leaves through a proxy that allows public hosts on ports 80 and 443 only, and records the host name and the number of requests per project. Paths, headers and bodies are never recorded. The proxy, call counts, refused calls and deploy activity are watched for signs of abuse.
+Outbound traffic leaves through a proxy that allows public hosts on ports 80 and 443, and other database and cache ports only to the exact host and port a project has granted. Mail ports (25, 465, 587, 2525) are never reachable: send mail through an HTTPS mail API. The proxy records the host name and the number of requests and connections per project. Paths, headers and bodies are never recorded. The proxy, call counts, refused calls and deploy activity are watched for signs of abuse.
 
 When a project breaks these rules, its Functions can be **suspended**: every call, schedule and deploy of the project is refused at once, the project's code, versions and secrets are kept, and the project settings page shows the reason. The rest of the project (database, auth, storage) keeps working. Contact [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions%20suspension) to resolve a suspension.

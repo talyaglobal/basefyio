@@ -211,8 +211,8 @@ secrets need `DB_CRED_ENC_KEY`; without it a write is refused.
 
 Function code runs in a separate runtime service (`apps/fn-runtime`, Deno), reached through the function router
 (`apps/fn-router`). The same router image in egress mode (`FN_ROLE=egress`) is the only way out for function
-code: HTTP and HTTPS on ports 80 and 443 to public addresses, limited to the project's allow-list. Functions
-cannot open database connections to outside hosts, other ports, or `node:http2` clients.
+code: HTTP and HTTPS on ports 80 and 443 to public addresses, limited to the project's allow-list, and (Stage 17,
+off unless switched on below) TCP by exact `host:port` grant on a safe port set and the project's own database.
 
 | Variable | Default | Compose (dev / prod) | Purpose |
 |---|---|---|---|
@@ -223,6 +223,9 @@ cannot open database connections to outside hosts, other ports, or `node:http2` 
 | `EDGE_EGRESS_KEY` | empty | no / no | HMAC key of egress grants, shared with the egress proxy's `FN_EGRESS_KEY`. Without it (or without `EDGE_EGRESS_PROXY_URL`) function code gets no proxy and therefore no outbound network. It also verifies the proxy's host reports (`POST /api/internal/functions/egress`, sent only when the proxy has `FN_EGRESS_REPORT_URL`; they feed the root console's egress host log). |
 | `EDGE_EGRESS_PROXY_URL` | empty | no / no | URL of the egress proxy as the runtime reaches it, e.g. `http://fn-egress:3128`. |
 | `EDGE_FUNCTIONS_REGION` | `eu-central` | no / no | Value of `BASEFYIO_REGION` inside functions. |
+| `EDGE_FUNCTIONS_TCP_EGRESS` | off | no / no | `true` lets projects add exact `host:port` grants (safe ports only; mail ports never) to their egress list. Off, such an entry is refused and stored ones are not sent to the proxy. |
+| `EDGE_FUNCTIONS_DB_PATH` | off | no / no | `true` lets a project turn on the direct database path of its functions (`BASEFYIO_DB_URL`). Needs the egress proxy's database route (`FN_EGRESS_DB_UPSTREAM`). |
+| `EDGE_FUNCTIONS_DB_MAX_CONNECTIONS` | `5` | no / no | Connection limit of a project's function database role (1 to 20). The egress proxy caps the same per project and replica with `FN_EGRESS_MAX_DB_CONNECTIONS`. |
 | `EDGE_GATEWAY_MAX_INFLIGHT` | `200` | no / no | Function calls one API process relays at once; beyond it calls wait briefly, then answer 429 `rate_limited`. |
 | `EDGE_GATEWAY_FREE_SHARE` | `0.5` | no / no | Share (0.05 to 1) of `EDGE_GATEWAY_MAX_INFLIGHT` that Free-plan projects may hold together; past it their calls answer 429 `rate_limited` while paid projects are still admitted (pool-fill rule). |
 | `EDGE_FREE_PROJECTS_PER_ACCOUNT` | `2` | no / no | Projects with Functions on that one account (a team's first owner) may hold across its Free-plan teams; checked when the switch is turned on, for new projects and by `scripts/ops/functions-enable-projects.mjs`. |
@@ -230,6 +233,13 @@ cannot open database connections to outside hosts, other ports, or `node:http2` 
 | `FUNCTIONS_PROBE_FUNCTION` | unset | no / no | Name of the canary function (any function that answers 2xx to a small JSON `POST`). |
 | `FUNCTIONS_PROBE_KEY` | unset | no / no | A key of the canary project (the anon key is enough for a `key` function). Sent only as the `apikey` header of the call; never logged. |
 | `FUNCTIONS_PROBE_URL` | `PUBLIC_API_URL` | no / no | Origin the canary is called on; its path is ignored. |
+
+Egress proxy settings for TCP and the database path (Stage 17): `FN_EGRESS_TCP_PORTS` (default the safe set 1433,
+2197, 3306, 5432, 6379, 6380, 6432, 6543, 27017; a mail port stops the proxy at start), `FN_EGRESS_MAX_TCP_CONNECTIONS`
+(16 per project), `FN_EGRESS_TCP_MAX_BYTES` (1 GiB per connection), `FN_EGRESS_TCP_BYTES_PER_HOUR` (4 GiB per project);
+`FN_EGRESS_DB_UPSTREAM` (`host:port` of the pooler; unset or `none` = no database route), `FN_EGRESS_DB_CA` (PEM file:
+verify the pooler's certificate; without it the hop is encrypted but not verified), `FN_EGRESS_DB_SERVERNAME`,
+`FN_EGRESS_MAX_DB_CONNECTIONS` (5 per project).
 
 Router settings (`apps/fn-router`, Kubernetes driver) added with the pilot: `FN_K8S_SANDBOX_MAX_AGE_MS` (default
 86400000, 24 h; `0` = never) recycles a sandbox pod older than that once it has been quiet for `FN_K8S_EVICT_IDLE_MS`;

@@ -691,8 +691,8 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
     .filter(([k]) => !/^(BASEFYIO_URL|BASEFYIO_PROJECT_ID|BASEFYIO_FUNCTION_NAME|BASEFYIO_REGION|SUPABASE_URL|HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy)$/.test(k))
     .map(([, v]) => v)
     .filter((v) => v.length >= 4);
-  for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"]) {
-    // The proxy credential is redacted too.
+  for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "BASEFYIO_DB_URL", "SUPABASE_DB_URL"]) {
+    // The proxy credential and the database password (Stage 17) are redacted on their own too.
     if (env[k]) {
       try {
         const pw = decodeURIComponent(new URL(env[k]).password);

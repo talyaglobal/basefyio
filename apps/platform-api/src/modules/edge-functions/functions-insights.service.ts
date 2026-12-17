@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../redis/redis.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -11,6 +12,9 @@ import { FunctionUsageService } from './function-usage.service';
 import { FunctionLimitsService } from './function-limits';
 import { EGRESS_MODULE_KEY, egressAllowList, parseEgressAllowList } from './function-egress';
 import { FunctionEnvStampService } from './function-env-stamp.service';
+import { FunctionDbService, type FunctionDbState } from './function-db.service';
+import { SAFE_TCP_PORTS } from '../../common/net/fn-wire';
+import { auditFunctions } from './functions-audit';
 
 /**
  * Read side of Functions (Stage 3) and the project's egress allow-list. Same order as the control plane:
@@ -21,6 +25,8 @@ const METRICS_CACHE_SECONDS = 30;
 
 @Injectable()
 export class FunctionsInsightsService {
+  private readonly logger = new Logger(FunctionsInsightsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly gates: EdgeFunctionsGatesService,
@@ -30,7 +36,14 @@ export class FunctionsInsightsService {
     private readonly limits: FunctionLimitsService,
     @Optional() private readonly envStamp?: FunctionEnvStampService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly config?: ConfigService,
+    @Optional() private readonly dbPath?: FunctionDbService,
   ) {}
+
+  /** Stage 17: exact host:port grants are accepted only while the server allows them. */
+  private tcpAvailable(): boolean {
+    return this.config?.get<boolean>('edgeFunctions.tcpEgress') === true;
+  }
 
   private async open(projectId: string, userId: string | undefined, manage: boolean): Promise<void> {
     await this.gates.assertPlatformOpen();
@@ -54,15 +67,20 @@ export class FunctionsInsightsService {
     };
   }
 
-  async egress(projectId: string, userId: string | undefined): Promise<{ hosts: string[] }> {
+  /**
+   * The allow-list, and (Stage 17) whether exact host:port grants are offered and on which ports. `hosts` keeps its
+   * shape; `tcp` is new.
+   */
+  async egress(projectId: string, userId: string | undefined): Promise<{ hosts: string[]; tcp: { available: boolean; ports: number[] } }> {
     await this.open(projectId, userId, false);
     const p = await this.prisma.project.findUnique({ where: { id: projectId }, select: { modules: true } });
-    return { hosts: egressAllowList(p?.modules) };
+    const tcp = this.tcpAvailable();
+    return { hosts: egressAllowList(p?.modules, tcp), tcp: { available: tcp, ports: tcp ? [...SAFE_TCP_PORTS] : [] } };
   }
 
   async setEgress(projectId: string, body: unknown, userId: string | undefined): Promise<{ hosts: string[] }> {
     await this.open(projectId, userId, true);
-    const hosts = parseEgressAllowList(body);
+    const hosts = parseEgressAllowList(body, { tcp: this.tcpAvailable() });
     // One statement on the JSON column, so a concurrent change of another module key is not lost (F12).
     await this.prisma.$executeRawUnsafe(
       `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], $2::jsonb, true) WHERE "id" = $3`,
@@ -72,7 +90,30 @@ export class FunctionsInsightsService {
     );
     // The egress list is part of every function's environment: the next call on any replica reloads it.
     await this.envStamp?.bump(projectId);
+    // Host names and grants are not secret; they say what deployed code can reach (G6).
+    await auditFunctions(this.prisma, this.logger, {
+      userId,
+      via: 'session',
+      action: 'functions.egress_change',
+      projectId,
+      metadata: { hosts: hosts.slice(0, 50) },
+      severity: hosts.some((h) => h.includes(':')) ? 'HIGH' : 'MEDIUM',
+    });
     return { hosts };
+  }
+
+  /** Stage 17: the direct database path of the project's functions. */
+  async database(projectId: string, userId: string | undefined): Promise<FunctionDbState> {
+    await this.open(projectId, userId, false);
+    if (!this.dbPath) return { available: false, enabled: false, access: null, role: null, maxConnections: 0 };
+    return this.dbPath.state(projectId);
+  }
+
+  /** Turns the database path on or off; the credentials permission, like the egress list and secrets. */
+  async setDatabase(projectId: string, body: unknown, userId: string | undefined): Promise<FunctionDbState> {
+    await this.open(projectId, userId, true);
+    if (!this.dbPath) throw new NotFoundException('The database path for functions is not available on this server.');
+    return this.dbPath.set(projectId, body, userId);
   }
 
   async source(projectId: string, rawSlug: string, rawNumber: string, userId: string | undefined): Promise<{ stream: NodeJS.ReadableStream; size: number }> {

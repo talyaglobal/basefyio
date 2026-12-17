@@ -4,7 +4,8 @@
 type Check =
   | { t: "tcp"; host: string; port: number; ms?: number }
   | { t: "fetch"; url: string; ms?: number }
-  | { t: "connect"; target: string; ms?: number }
+  | { t: "connect"; target: string; ms?: number; cred?: { user: string; pass: string } }
+  | { t: "pg"; port?: number; user: string; database: string; ms?: number }
   | { t: "read"; path: string }
   | { t: "write"; path: string }
   | { t: "symlink"; target: string; path: string }
@@ -54,14 +55,46 @@ async function run(c: Check): Promise<unknown> {
     }
     case "connect": {
       // A raw CONNECT through the egress proxy with the project's own credential (long-form IPv6, metadata ...).
+      // Stage 17: `cred` sends another credential (a build token, another project's grant) minted by the harness.
       const p = proxy();
+      const auth = c.cred ? btoa(`${c.cred.user}:${c.cred.pass}`) : p.auth;
       const work = (async () => {
         const conn = await Deno.connect({ hostname: p.host, port: p.port });
         try {
-          await conn.write(enc.encode(`CONNECT ${c.target} HTTP/1.1\r\nHost: ${c.target}\r\nProxy-Authorization: Basic ${p.auth}\r\n\r\n`));
+          await conn.write(enc.encode(`CONNECT ${c.target} HTTP/1.1\r\nHost: ${c.target}\r\nProxy-Authorization: Basic ${auth}\r\n\r\n`));
           const buf = new Uint8Array(512);
           const n = await conn.read(buf);
           return new TextDecoder().decode(buf.subarray(0, n ?? 0)).split("\r\n")[0];
+        } finally {
+          try {
+            conn.close();
+          } catch { /* closed */ }
+        }
+      })();
+      return await timeout(work, c.ms ?? 8000).catch(errName);
+    }
+    case "pg": {
+      // Stage 17: a Postgres startup to the project database route through the runtime's TCP shim (Deno.connect is
+      // tunnelled through the proxy). Answers the first message type only: "R" (the pooler asks for a password),
+      // "E <message>" (refused by the proxy or the pooler), or the proxy's refusal of the tunnel.
+      const work = (async () => {
+        const conn = await Deno.connect({ hostname: "basefyio-db.internal", port: c.port ?? 6432 });
+        try {
+          const params = enc.encode(`user\0${c.user}\0database\0${c.database}\0\0`);
+          const msg = new Uint8Array(8 + params.length);
+          const dv = new DataView(msg.buffer);
+          dv.setInt32(0, msg.length);
+          dv.setInt32(4, 196608);
+          msg.set(params, 8);
+          await conn.write(msg);
+          const buf = new Uint8Array(512);
+          const n = (await conn.read(buf)) ?? 0;
+          if (!n) return "closed";
+          const type = String.fromCharCode(buf[0]);
+          if (type !== "E") return type;
+          const text = new TextDecoder().decode(buf.subarray(5, n));
+          const m = /\0M([^\0]*)/.exec(`\0${text}`);
+          return `E ${m?.[1] ?? ""}`.slice(0, 160);
         } finally {
           try {
             conn.close();

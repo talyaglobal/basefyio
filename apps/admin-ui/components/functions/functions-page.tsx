@@ -38,6 +38,7 @@ import { TemplatePicker } from './template-picker';
 import { useFunctionsCapability } from './use-functions-capability';
 import { EgressCard } from './egress-card';
 import { AlertsCard } from './alerts-card';
+import { DatabasePathCard } from './database-path-card';
 import { FunctionsUnavailable } from './functions-unavailable';
 
 export function FunctionsPage({ projectId }: { projectId: string }) {
@@ -132,6 +133,7 @@ function FunctionsList({ projectId }: { projectId: string }) {
       )}
       <EgressCard projectId={projectId} />
       <AlertsCard projectId={projectId} />
+      <DatabasePathCard projectId={projectId} />
       <CreateFunctionDialog
         projectId={projectId}
         open={createOpen}

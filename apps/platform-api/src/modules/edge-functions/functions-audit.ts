@@ -15,7 +15,10 @@ export type FunctionsAuditAction =
   | 'functions.trigger_create'
   | 'functions.trigger_update'
   | 'functions.trigger_delete'
-  | 'functions.events_retry';
+  | 'functions.events_retry'
+  | 'functions.egress_change'
+  | 'functions.db_path_on'
+  | 'functions.db_path_off';
 
 /**
  * One `audit_logs` row for a Functions action. Never throws and never blocks the action it records: a failed

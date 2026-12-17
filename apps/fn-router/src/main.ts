@@ -5,9 +5,28 @@ import { createRouter } from './router.ts';
 import { createEgressProxy, DEFAULT_BUILD_HOSTS } from './egress.ts';
 import { KubernetesDriver } from './k8s-driver.ts';
 import { createEgressReporter } from './egress-report.ts';
+import { readFileSync } from 'node:fs';
 
 const role = process.env.FN_ROLE ?? 'router';
 const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+
+/** FN_EGRESS_DB_UPSTREAM=host:port (the pooler), FN_EGRESS_DB_CA (PEM file), FN_EGRESS_DB_SERVERNAME, FN_EGRESS_MAX_DB_CONNECTIONS. */
+function dbRoute() {
+  const raw = (process.env.FN_EGRESS_DB_UPSTREAM ?? '').trim();
+  if (!raw || raw === 'none') return undefined;
+  const m = /^([A-Za-z0-9.-]+):(\d{1,5})$/.exec(raw);
+  if (!m) {
+    console.error('FN_EGRESS_DB_UPSTREAM must be host:port');
+    process.exit(1);
+  }
+  return {
+    host: m[1],
+    port: Number(m[2]),
+    ca: process.env.FN_EGRESS_DB_CA ? readFileSync(process.env.FN_EGRESS_DB_CA) : undefined,
+    servername: process.env.FN_EGRESS_DB_SERVERNAME || undefined,
+    maxConnectionsPerProject: Number(process.env.FN_EGRESS_MAX_DB_CONNECTIONS ?? 5),
+  };
+}
 
 let server;
 let port: number;
@@ -33,6 +52,13 @@ if (role === 'egress') {
     // The cluster's own public node and load-balancer addresses (M2), plus the built-in private ranges.
     denyCidrs: list(process.env.FN_EGRESS_DENY_CIDRS),
     allowedPorts: list(process.env.FN_EGRESS_TEST_PORTS).length ? [80, 443, ...list(process.env.FN_EGRESS_TEST_PORTS).map(Number)] : undefined,
+    // Stage 17: other TCP ports by exact host:port grant (default: the documented safe set; mail ports never), caps.
+    tcpPorts: list(process.env.FN_EGRESS_TCP_PORTS).length ? list(process.env.FN_EGRESS_TCP_PORTS).map(Number) : undefined,
+    maxTcpConnectionsPerProject: Number(process.env.FN_EGRESS_MAX_TCP_CONNECTIONS ?? 16),
+    tcpMaxBytesPerConnection: Number(process.env.FN_EGRESS_TCP_MAX_BYTES ?? 1024 ** 3),
+    tcpBytesPerHour: Number(process.env.FN_EGRESS_TCP_BYTES_PER_HOUR ?? 4 * 1024 ** 3),
+    // Stage 17: the project database route (host:port of the pooler inside the cluster). Unset = no route.
+    db: dbRoute(),
     // The platform route (M2): functions reach their project's API inside the cluster, never through the public LB.
     platform: process.env.FN_EGRESS_PLATFORM_UPSTREAM && process.env.FN_EGRESS_PLATFORM_HOST
       ? { host: process.env.FN_EGRESS_PLATFORM_HOST, upstream: process.env.FN_EGRESS_PLATFORM_UPSTREAM }

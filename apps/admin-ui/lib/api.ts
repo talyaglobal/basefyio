@@ -168,7 +168,9 @@ import type {
   FunctionSecret,
   FunctionsCapability,
   FunctionsConsoleOverview,
+  FunctionsDbPath,
   FunctionsEgressEntry,
+  EgressTcp,
   FunctionsSettings,
   FunctionsUsage,
   InvocationPage,
@@ -2777,7 +2779,16 @@ export const api = {
     },
     egress: {
       get(projectId: string) {
-        return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`);
+        return request<{ hosts: string[]; tcp?: EgressTcp }>(`/projects/${projectId}/functions/egress`);
+      },
+      database(projectId: string) {
+        return request<FunctionsDbPath>(`/projects/${projectId}/functions/egress/database`);
+      },
+      setDatabase(projectId: string, body: { enabled: true; access: 'rls' | 'service' } | { enabled: false }) {
+        return request<FunctionsDbPath>(`/projects/${projectId}/functions/egress/database`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        });
       },
       set(projectId: string, hosts: string[]) {
         return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`, {

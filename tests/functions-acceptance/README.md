@@ -60,8 +60,10 @@ suites/            conformance, auth (24 cases + 3 bare-path rows), deploy + arc
                    schedules, M1-M11, stage15 (per-function CORS, per-address limit, work after the response),
                    events (Stage 16: row triggers, M12, retries, dead events and run again, async calls; skipped while
                    EDGE_FUNCTION_TRIGGERS_ENABLED is off; creates and drops public.acc_events)
+                   egress-ports (Stage 17 host:port grants; ACC_TCP_TARGET, default portquiz.net), db (Stage 17 database
+                   path; heavy, it creates the project's function role); both skip where the server does not offer them
 scenarios/         the functions: echo, webhook-signature, push-fcm, push-apns, stream, oauth-callback, image-thumbnail,
-                   receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve, events
+                   receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve, events, net-tcp, db-path
 templates/         the customer templates (<id>/index.ts + templates.json); suites/templates.mjs runs them
 templates.mjs      --write regenerates the dashboard, website and CLI copies; --check fails when they differ
 ```
