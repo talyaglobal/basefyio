@@ -939,7 +939,7 @@
         "bf_pat"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-17"
     },
     "self-hosting": {
       "title": "Self-Hosting Guide",

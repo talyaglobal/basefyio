@@ -113,9 +113,6 @@ What a function cannot do:
   own database is reached through the [database path](#database-path).
 - Reach a mail port (25, 465, 587, 2525) under any grant, or any private, loopback or
   link-local address. Send mail through an HTTPS mail API.
-- Open a TLS socket from a named import of `node:tls` (`import { connect } from "node:tls"`):
-  use `import tls from "node:tls"` and `tls.connect()`, or `Deno.connectTls()`. Most packages do
-  this already; the one that does not fails with a message saying so.
 - Read files outside its own files, or write anywhere but its private scratch directory (the
   working directory), which may be discarded between calls: do not keep state on disk.
 - Run beyond its [limits](#limits).
@@ -450,8 +447,12 @@ the address it checked, so a DNS answer that changes between the check and the c
 reach a private address.
 
 `node:net` sockets, `tls.connect()`, `Deno.connect()`, `Deno.connectTls()` and `Deno.startTls()`
-are carried through the proxy for you, so database drivers (`npm:pg`, `npm:postgres`,
-`npm:mysql2`, `npm:ioredis`, `npm:mongodb` with a plain `mongodb://` URL) work unchanged. A
+are carried through the proxy for you, however `node:net`, `node:tls` or `node:http2` is
+imported (default, named such as `import { connect } from "node:tls"`, namespace, `require`, or
+inside a package), so database drivers (`npm:pg`, `npm:postgres`, `npm:mysql2`, `npm:ioredis`,
+`npm:mongodb` with a plain `mongodb://` URL) work unchanged. The one form that is not carried, a
+TLS socket that connects by itself (`new tls.TLSSocket().connect()`, or `node:tls` loaded by a
+computed `import()`), fails with a message saying so; it never opens past the proxy. A
 connection the proxy refuses fails with `ECONNREFUSED` and the reason, for example
 `The egress proxy refused db.example.com:3306 (403: db.example.com:3306 is not granted (grant
 the exact host:port)).`
@@ -459,7 +460,8 @@ the exact host:port)).`
 Caps per project: 16 open TCP connections, 1 GiB per connection and 4 GiB an hour (per proxy
 replica); beyond them a new connection is refused (`EAGAIN`) or the open one is closed. Every
 TCP connection is counted and recorded with its host, port, bytes and duration, never its
-content. Functions deployed before TCP grants were available need one new deploy to use them.
+content. Functions deployed before TCP grants were available need one new deploy to use them; so
+does a function that imports `node:tls` or `node:http2` by name and was deployed before such imports were carried.
 
 ### Database path
 

@@ -28,12 +28,11 @@ Run a function on your machine with the platform's engine before you deploy: `ba
 
 | Not available | What to do instead |
 | --- | --- |
-| `node:http2` client (and libraries built on it) | Use `fetch`. For push notifications use the [FCM and APNs templates](/docs/functions-push-notifications), which use `fetch` only. |
-| Raw TCP or UDP sockets, and database drivers that open one (Postgres, MySQL, Redis clients) | Use the project's REST and SQL API over HTTPS, or `basefyio-js`. For another service, use its HTTPS API. |
+| UDP sockets, and TCP to a host and port the project has not granted | TCP clients and database drivers (Postgres, MySQL, Redis clients) go through the egress proxy, with TLS, however `node:net`, `node:tls` or `node:http2` is imported. A port other than 80 and 443 needs an exact `host:port` grant where the server offers it. Otherwise use the project's REST and SQL API over HTTPS, or `basefyio-js`. |
 | Subprocesses (`Deno.Command`, `child_process`) | Do the work in code, or call a service over HTTPS. |
 | FFI and native addons | Use a package written in JavaScript or WebAssembly. |
 | `Deno.resolveDns` and other name lookups | There is no name lookup inside the sandbox; `fetch` to a host name works, because the platform's egress proxy resolves it. |
-| Ports other than 80 and 443, and private, loopback and link-local addresses | Reach the service on 80 or 443 over a public address. |
+| Private, loopback and link-local addresses | Reach the service over a public address. |
 | Inbound WebSockets | A function answers HTTP calls; for realtime use [Realtime](/docs/realtime). |
 | Writing next to your code | The code is read-only. The working directory is scratch space that may be discarded between calls: keep no state on disk. |
 | SMTP and other mail ports | Use your mail provider's HTTPS API, see [Sending mail](/docs/functions-send-mail). |

@@ -410,6 +410,35 @@ function normalize(path: string): string {
   return "/" + parts.join("/");
 }
 
+/**
+ * A module that re-exports a node builtin with `connect` taken from its default export at call time. The egress shim
+ * (_bf_net.ts) patches `connect` on that default export; a named or namespace import binds the builtin's own export
+ * when the module links, so `import { connect } from "node:tls"` and `import * as tls from "node:tls"` would miss the
+ * patch and open a TLS socket that cannot wait for the proxy's tunnel (the shim refuses such a socket).
+ */
+function forwardingModule(name: string): string {
+  const src = `import m from "node:${name}";export * from "node:${name}";export default m;` +
+    `export function connect(...a){return m.connect.apply(this,a)}`;
+  return `data:text/javascript,${encodeURIComponent(src)}`;
+}
+const FORWARDED: Record<string, string> = { tls: forwardingModule("tls"), http2: forwardingModule("http2") };
+const STATIC_BUILTIN_IMPORT = /^((?:import|export)\s[^;'"`]*?\bfrom\s*)"(?:node:)?(tls|http2)"/gm;
+const DYNAMIC_BUILTIN_IMPORT = /\bimport\(\s*"(?:node:)?(tls|http2)"\s*\)/g;
+
+/**
+ * The bundle with every import of node:tls and node:http2 pointed at its forwarding module (above), so their
+ * `connect` reaches the egress proxy however it is imported. The bundler keeps node builtins as external imports at
+ * statement level, in one form (`import ... from "node:tls"`, `import("node:tls")`), from the function's code and
+ * from every package alike; CommonJS `require("tls")` already gets the patched default export and node:net is patched
+ * on its socket prototype, so neither needs this. Not a security boundary: the proxy and the sandbox are; a socket
+ * that still misses the patch (a computed `import()`) is refused by the shim with a message.
+ */
+export function routeBuiltinImports(code: string): string {
+  return code
+    .replace(STATIC_BUILTIN_IMPORT, (_m, head: string, name: string) => `${head}${JSON.stringify(FORWARDED[name])}`)
+    .replace(DYNAMIC_BUILTIN_IMPORT, (_m, name: string) => `import(${JSON.stringify(FORWARDED[name])})`);
+}
+
 /** The single message for any bundler error that is not about the user's own files (L4). */
 export const OUTSIDE_ERROR = "An import or dependency outside the function's own files could not be bundled.";
 
@@ -586,12 +615,12 @@ export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
       if (denoLock !== null && res.lockOutOfDate) lines.push(LOCK_MESSAGE);
       return fail(cap(lines.join("\n")));
     }
-    const size = (await Deno.stat(`${dir}/out/_bf_entry.js`)).size;
-    if (size + assetBytes > maxBundle) {
-      return fail(`The built bundle is ${size} bytes${assetBytes ? ` plus ${assetBytes} bytes of static files` : ""}; the limit is ${maxBundle}. Import fewer or smaller packages.`);
+    const code = new TextDecoder().decode(await Deno.readFile(`${dir}/out/_bf_entry.js`));
+    // The checks below read the bundler's own output; the routed text only adds forwarding modules (data: URLs).
+    const bytes = new TextEncoder().encode(routeBuiltinImports(code));
+    if (bytes.length + assetBytes > maxBundle) {
+      return fail(`The built bundle is ${bytes.length} bytes${assetBytes ? ` plus ${assetBytes} bytes of static files` : ""}; the limit is ${maxBundle}. Import fewer or smaller packages.`);
     }
-    const bytes = await Deno.readFile(`${dir}/out/_bf_entry.js`);
-    const code = new TextDecoder().decode(bytes);
     const refused = () => fail("The bundle would include a file from outside the function's own files and the package cache; the build was refused.");
     // Every input of the bundle, from the bundler's own list: the function's files, the shared files or the npm cache.
     let map: { sources?: unknown } = {};

@@ -9,6 +9,8 @@
 //     opened the tunnel; bytes the driver wrote meanwhile wait;
 //   - node:tls `tls.connect` without a socket of its own: a tunnelled socket is made first and TLS runs over it;
 //   - node:http2 `http2.connect`: its connection is made through the patched tls/net above.
+// tls.connect and http2.connect are patched on the default export; the build points named and namespace imports of
+// both modules at it (build.ts routeBuiltinImports).
 //
 // The proxy is the enforcement (exact host:port grants, public addresses only, caps, logs); this file is only the
 // way there. Without a proxy (no HTTPS_PROXY) nothing is patched. A connection the proxy refuses fails with its reason.
@@ -188,9 +190,10 @@ if (PROXY) {
     const port = Number(t.port);
     if (t.path !== undefined || !Number.isInteger(port) || !tunnelled(host, port)) return realSocketConnect.apply(this, args);
     if (TLSSocket && this instanceof TLSSocket) {
-      // A TLS socket that connects by itself (tls.connect reached through a named import): its TLS layer sits on the
-      // raw connection and cannot wait for the tunnel. The default import (`import tls from "node:tls"`) works.
-      const err = new Error(`TLS to ${host}:${port} cannot go through the egress proxy from a named import of node:tls; use \`import tls from "node:tls"\` and tls.connect(), or Deno.connectTls().`);
+      // A TLS socket that connects by itself: its TLS layer sits on the raw connection and cannot wait for the tunnel.
+      // The build points every import of node:tls at the routed tls.connect (build.ts routeBuiltinImports); what is
+      // left is `new tls.TLSSocket().connect()` or node:tls loaded by a computed import(). Refused, never unrouted.
+      const err = new Error(`TLS to ${host}:${port} cannot go through the egress proxy from a TLS socket that connects by itself (new tls.TLSSocket().connect(), or node:tls loaded by a computed import()); use tls.connect() or Deno.connectTls().`);
       (err as Error & { code?: string }).code = "ECONNREFUSED";
       queueMicrotask(() => this.destroy(err));
       return this;

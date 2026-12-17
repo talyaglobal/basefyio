@@ -1,7 +1,8 @@
 // Stage 17: the shim routes raw TCP, TLS and HTTP/2 clients through the egress proxy as CONNECT tunnels
 // (shim/_bf_net.ts). A small CONNECT proxy here records every tunnel; the clients run in a child process with the
-// shim loaded first, as in a function bundle.
+// shim loaded first and their node:tls / node:http2 imports routed, as in a function bundle.
 import { assert, assertEquals, assertMatch } from "jsr:@std/assert@1";
+import { routeBuiltinImports } from "./build.ts";
 import { deploy, invoke, startSupervisor } from "./test_helpers.ts";
 
 const SHIM = new URL("./shim/_bf_net.ts", import.meta.url).href;
@@ -84,7 +85,7 @@ function startEcho() {
 
 async function runClient(code: string, env: Record<string, string>): Promise<Record<string, string>> {
   const file = await Deno.makeTempFile({ suffix: ".ts" });
-  await Deno.writeTextFile(file, `import ${JSON.stringify(SHIM)};\n${code}`);
+  await Deno.writeTextFile(file, routeBuiltinImports(`import ${JSON.stringify(SHIM)};\n${code}`));
   const out = await new Deno.Command(Deno.execPath(), {
     args: ["run", "--no-config", "--no-lock", "--allow-net", "--allow-env", "--allow-read", file],
     env: { ...env, NO_COLOR: "1" },
@@ -117,8 +118,18 @@ Deno.test("S17 shim: node:net, Deno.connect and refusals go through the proxy as
   try {
     const r = await runClient(`
 import net from "node:net";
+import { connect as netConnect, createConnection } from "node:net";
+import * as netNs from "node:net";
 ${STEP}
 const P = ${echo.port};
+const echoOnce = (s: any, msg: string) => new Promise((res, rej) => {
+  s.on("data", (d: unknown) => { res(String(d)); s.destroy(); });
+  s.on("error", rej);
+  s.write(msg);
+});
+await step("named net", () => echoOnce(netConnect(P, "127.0.0.1"), "named"));
+await step("named createConnection", () => echoOnce(createConnection({ host: "127.0.0.1", port: P }), "named-cc"));
+await step("namespace net", () => echoOnce(netNs.connect(P, "127.0.0.1"), "ns"));
 await step("net.connect", () => new Promise((res, rej) => {
   const s = net.connect(P, "127.0.0.1", () => s.write("one"));
   s.on("data", (d) => { res(String(d)); s.destroy(); });
@@ -155,13 +166,16 @@ await step("Deno refused", async () => { await Deno.connect({ hostname: "127.0.0
 console.log(JSON.stringify(out));
 Deno.exit(0);
 `, { HTTPS_PROXY: proxy.url, PATH: Deno.env.get("PATH") ?? "" });
+    assertEquals(r["named net"], "ok named");
+    assertEquals(r["named createConnection"], "ok named-cc");
+    assertEquals(r["namespace net"], "ok ns");
     assertEquals(r["net.connect"], "ok one");
     assertEquals(r["early write"], "ok early");
     assertEquals(r["listener first"], "ok pg-style");
     assertEquals(r["Deno.connect"], "ok deno");
     assertMatch(r["net refused"], /^error The egress proxy refused 127\.0\.0\.1:\d+ \(403: .*not granted/);
     assertMatch(r["Deno refused"], /^error The egress proxy refused .*403/);
-    assertEquals(proxy.seen.filter((t) => t === `127.0.0.1:${echo.port}`).length, 4, JSON.stringify(proxy.seen));
+    assertEquals(proxy.seen.filter((t) => t === `127.0.0.1:${echo.port}`).length, 7, JSON.stringify(proxy.seen));
   } finally {
     proxy.close();
     echo.close();
@@ -185,19 +199,21 @@ Deno.exit(0);
 });
 
 Deno.test({
-  name: "S17 shim: TLS end to end over the tunnel (tls.connect, Deno.connectTls, Deno.startTls) and HTTP/2 (node:http2)",
+  name: "S17 shim: TLS end to end over the tunnel (tls.connect in every import form, Deno.connectTls, Deno.startTls) and HTTP/2 (node:http2)",
   ignore: !(await haveOpenssl()),
   async fn() {
     const { ca, cert, key } = await makeCerts();
     const ac = new AbortController();
     const server = Deno.serve({ hostname: "127.0.0.1", port: 0, cert, key, signal: ac.signal, onListen() {} }, (req) => new Response(`hello ${new URL(req.url).pathname} over ${req.headers.get("x-proto") ?? "?"}`));
     const port = server.addr.port;
-    const proxy = startProxy(new Set());
+    const proxy = startProxy(new Set(["127.0.0.1:9"]));
     try {
       const r = await runClient(`
 import tls from "node:tls";
 import http2 from "node:http2";
 import { connect as namedTlsConnect } from "node:tls";
+import * as tlsNs from "node:tls";
+import { connect as namedH2Connect } from "node:http2";
 ${STEP}
 const CA = ${JSON.stringify(ca)};
 const P = ${port};
@@ -234,10 +250,22 @@ await step("http2", () => new Promise((res, rej) => {
   const req = session.request({ ":path": "/h2", "x-proto": "h2" });
   let d = ""; req.on("data", (c) => d += c); req.on("end", () => { session.close(); res(d); }); req.on("error", rej); req.end();
 }));
-await step("named tls import", () => new Promise((res, rej) => {
-  const s = namedTlsConnect({ host: "127.0.0.1", servername: "localhost", port: P, ca: CA }, () => res("connected"));
-  s.on("error", (e) => rej(e));
+const tlsGet = (connect: any, path: string, port = P) => new Promise((res, rej) => {
+  const s = connect({ host: "127.0.0.1", servername: "localhost", port, ca: CA }, () => s.write(get(path)));
+  let d = ""; s.on("data", (c: unknown) => d += c); s.on("end", () => res(body(d))); s.on("error", rej);
+});
+await step("named tls import", () => tlsGet(namedTlsConnect, "/named"));
+await step("namespace tls import", () => tlsGet(tlsNs.connect, "/ns"));
+await step("dynamic tls import", async () => tlsGet((await import("node:tls")).connect, "/dyn"));
+await step("named tls refused", () => tlsGet(namedTlsConnect, "/no", 9));
+await step("named http2 import", () => new Promise((res, rej) => {
+  const session = namedH2Connect("https://localhost:" + P, { ca: CA });
+  session.on("error", rej);
+  const req = session.request({ ":path": "/h2named", "x-proto": "h2" });
+  let d = ""; req.on("data", (c) => d += c); req.on("end", () => { session.close(); res(d); }); req.on("error", rej); req.end();
 }));
+// A computed import is not routed: the socket is refused with a message, never opened past the proxy.
+await step("computed tls import", async () => tlsGet((await import(["node", "tls"].join(":"))).connect, "/computed"));
 console.log(JSON.stringify(out));
 Deno.exit(0);
 `, { HTTPS_PROXY: proxy.url, PATH: Deno.env.get("PATH") ?? "" });
@@ -246,10 +274,14 @@ Deno.exit(0);
       assertEquals(r["Deno.connectTls"], "ok hello /deno over h1");
       assertEquals(r["Deno.startTls"], "ok hello /start over h1");
       assertEquals(r["http2"], "ok hello /h2 over h2");
-      // A TLS socket opened through a named import cannot wait for the tunnel: it fails with a clear message.
-      assertMatch(r["named tls import"], /^error TLS to .* named import of node:tls; use `import tls from "node:tls"`/);
-      assert(proxy.seen.every((t) => t === `127.0.0.1:${port}` || t === `localhost:${port}`), JSON.stringify(proxy.seen));
-      assert(proxy.seen.length >= 5);
+      assertEquals(r["named tls import"], "ok hello /named over h1");
+      assertEquals(r["namespace tls import"], "ok hello /ns over h1");
+      assertEquals(r["dynamic tls import"], "ok hello /dyn over h1");
+      assertMatch(r["named tls refused"], /^error The egress proxy refused 127\.0\.0\.1:9 \(403: .*not granted/);
+      assertEquals(r["named http2 import"], "ok hello /h2named over h2");
+      assertMatch(r["computed tls import"], /^error TLS to 127\.0\.0\.1:\d+ cannot go through the egress proxy from a TLS socket that connects by itself/);
+      assert(proxy.seen.every((t) => t === `127.0.0.1:${port}` || t === `localhost:${port}` || t === "127.0.0.1:9"), JSON.stringify(proxy.seen));
+      assertEquals(proxy.seen.filter((t) => t === `127.0.0.1:${port}`).length, 5, JSON.stringify(proxy.seen));
     } finally {
       proxy.close();
       ac.abort();
@@ -289,4 +321,60 @@ export default {
     proxy.close();
     echo.close();
   }
+});
+
+Deno.test({
+  name: "S17 build: a deployed function's TLS reaches only the granted host:port in every import form (named, namespace, bare, CommonJS)",
+  ignore: !(await haveOpenssl()),
+  async fn() {
+    const { ca, cert, key } = await makeCerts();
+    const ac = new AbortController();
+    const server = Deno.serve({ hostname: "127.0.0.1", port: 0, cert, key, signal: ac.signal, onListen() {} }, (req) => new Response(`hello ${new URL(req.url).pathname}`));
+    const port = server.addr.port;
+    const proxy = startProxy(new Set(["127.0.0.1:9"]));
+    const s = await startSupervisor();
+    try {
+      const v = await deploy(s, "p17", "tls", {
+        // A package-style ES module with a bare specifier, and a CommonJS one that destructures require().
+        "esm.mjs": `import { connect } from "tls";\nexport const esmConnect = connect;\n`,
+        "cjs.cjs": `const { connect } = require("node:tls");\nmodule.exports = { cjsConnect: connect };\n`,
+        "index.ts": `
+import { connect } from "node:tls";
+import * as tlsNs from "node:tls";
+import { esmConnect } from "./esm.mjs";
+import cjs from "./cjs.cjs";
+const CA = ${JSON.stringify(ca)};
+const forms: Record<string, any> = { named: connect, namespace: tlsNs.connect, esm: esmConnect, cjs: cjs.cjsConnect };
+export default {
+  fetch: (req: Request) => new Promise<Response>((resolve) => {
+    const u = new URL(req.url);
+    const form = u.searchParams.get("form")!;
+    const port = Number(u.searchParams.get("port"));
+    const sock = forms[form]({ host: "127.0.0.1", servername: "localhost", port, ca: CA }, () => sock.write("GET /" + form + " HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n"));
+    let d = "";
+    sock.on("data", (c: unknown) => d += c);
+    sock.on("end", () => resolve(new Response(d.split("\\r\\n\\r\\n").slice(1).join("").trim())));
+    sock.on("error", (e: Error) => resolve(new Response(e.message, { status: 502 })));
+  }),
+};
+`,
+      }, { env: { HTTPS_PROXY: proxy.url, HTTP_PROXY: proxy.url } });
+      for (const form of ["named", "namespace", "esm", "cjs"]) {
+        const ok = await invoke(s, "p17", "tls", v, { sub: `?form=${form}&port=${port}` });
+        assertEquals([ok.status, await ok.text()], [200, `hello /${form}`], form);
+        const no = await invoke(s, "p17", "tls", v, { sub: `?form=${form}&port=9` });
+        assertEquals(no.status, 502, form);
+        assertMatch(await no.text(), /^The egress proxy refused 127\.0\.0\.1:9 \(403: .*not granted/, form);
+      }
+      // Every socket went through the proxy: 4 tunnels to the granted port, 4 refusals, nothing else.
+      assertEquals(proxy.seen.filter((t) => t === `127.0.0.1:${port}`).length, 4, JSON.stringify(proxy.seen));
+      assertEquals(proxy.seen.filter((t) => t === "127.0.0.1:9").length, 4, JSON.stringify(proxy.seen));
+      assertEquals(proxy.seen.length, 8, JSON.stringify(proxy.seen));
+    } finally {
+      await s.stop();
+      proxy.close();
+      ac.abort();
+      await server.finished;
+    }
+  },
 });

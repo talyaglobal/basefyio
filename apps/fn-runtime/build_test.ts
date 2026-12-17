@@ -1,6 +1,6 @@
 // Unit tests of the build's input checks (security review 2026-12-15, F1).
 import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
-import { bundledModules, errorLine, OUTSIDE_ERROR, redactPaths, refusedInputs, refusedSpecifier, sanitizeDenoJson, sanitizePackageJson, specifiers } from "./build.ts";
+import { bundledModules, errorLine, OUTSIDE_ERROR, redactPaths, refusedInputs, refusedSpecifier, routeBuiltinImports, sanitizeDenoJson, sanitizePackageJson, specifiers } from "./build.ts";
 
 Deno.test("specifiers are found in every import form", () => {
   const code = `import a from "./a.ts"; import "./b.ts"; export { c } from './c.ts'; const d = await import("./d.ts");
@@ -214,4 +214,25 @@ Deno.test("artefact: a pushed archive with a bad path, no bundle, two bundles or
   }
   assert(big);
   for (const p of ["../x", "a/../b", ".env", "index.js", "_bf_x", "a\\b", "/x"]) assert(refusedAssetPath(p), p);
+});
+
+Deno.test("bundle: every import of node:tls and node:http2 goes to the routed connect; other imports are left alone", () => {
+  const code = [
+    'import { connect as connect2 } from "node:tls";',
+    'import * as T from "node:tls";',
+    'import tlsD, { TLSSocket as TS } from "node:tls";',
+    'import { connect as h2 } from "node:http2";',
+    'import { createConnection } from "node:net";',
+    'import "node:tls";',
+    'var d = await import("node:tls");',
+    'var tls = __require("node:tls");',
+    'console.log("import { connect } from \'node:tls\'");',
+  ].join("\n");
+  const out = routeBuiltinImports(code).split("\n");
+  for (const i of [0, 1, 2, 3, 6]) assert(/(from |import\()"data:text\/javascript,/.test(out[i]), out[i]);
+  assert(out[0].startsWith("import { connect as connect2 } from ") && out[2].startsWith("import tlsD, { TLSSocket as TS } from "));
+  assert(decodeURIComponent(out[0]).includes('export * from "node:tls"') && decodeURIComponent(out[3]).includes('export * from "node:http2"'));
+  for (const i of [4, 5, 7, 8]) assertEquals(out[i], code.split("\n")[i]);
+  // Once is enough: the forwarding modules hold no import a second pass would match.
+  assertEquals(routeBuiltinImports(out.join("\n")), out.join("\n"));
 });
