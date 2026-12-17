@@ -12,6 +12,11 @@ export interface NetworkRestrictionView {
   enabled: boolean;
   allowedCidrs: string[];
   tlsRequired: boolean;
+  /**
+   * The platform itself refuses unencrypted connections for every project (PGBOUNCER_CLIENT_TLS_MODE=require),
+   * so the per-project TLS switch has no effect and the dashboard shows it as enforced.
+   */
+  tlsEnforcedByPlatform: boolean;
   maxCidrs: number;
   /** Whether the rules are applied at all (PGBOUNCER_NETWORK_RESTRICTIONS or PGBOUNCER_GATE_RULES). */
   enforced: boolean;
@@ -23,8 +28,8 @@ export interface NetworkRestrictionView {
 }
 
 /**
- * Per-project network access to the database: an IP allowlist and a TLS requirement for direct
- * connections through the pooler. This service stores and validates the rules; the pooler applies them
+ * Per-project network access to the database: an IP allowlist and, independent of it, a TLS requirement for
+ * direct connections through the pooler. This service stores and validates the rules; the pooler applies them
  * only while PGBOUNCER_NETWORK_RESTRICTIONS is on, and the platform's own access never goes through them.
  */
 @Injectable()
@@ -56,7 +61,12 @@ export class NetworkRestrictionsService {
     }
     const parsed = parseCidrList(body.allowedCidrs ?? []);
     if (parsed.error) throw new BadRequestException(`allowedCidrs: ${parsed.error}`);
-    const tlsRequired = body.tlsRequired === true;
+
+    // An omitted tlsRequired keeps the stored value (the dashboard omits it while the platform enforces TLS).
+    const tlsRequired =
+      body.tlsRequired === undefined
+        ? (await this.prisma.projectNetworkRestriction.findUnique({ where: { projectId }, select: { tlsRequired: true } }))?.tlsRequired ?? false
+        : body.tlsRequired === true;
 
     // A list that would shut the person out of their own database is refused unless they say they mean it.
     if (body.enabled && parsed.cidrs.length > 0 && callerIp && !ipInAny(callerIp, parsed.cidrs) && body.confirmLockout !== true) {
@@ -91,6 +101,7 @@ export class NetworkRestrictionsService {
       enabled: row?.enabled ?? false,
       allowedCidrs: row?.allowedCidrs ?? [],
       tlsRequired: row?.tlsRequired ?? false,
+      tlsEnforcedByPlatform: this.config.get<string>('pgbouncer.clientTlsMode') === 'require',
       maxCidrs: MAX_ALLOWED_CIDRS,
       // Either the pooler's own hba rules or the database gate in front of it (PGBOUNCER_GATE_RULES).
       enforced:

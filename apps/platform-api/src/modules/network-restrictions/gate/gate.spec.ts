@@ -128,14 +128,22 @@ describe('gate rules', () => {
       { dbName: 'locked', networkRestriction: { enabled: true, allowedCidrs: ['203.0.113.0/24', 'garbage', '2001:db8::/32'], tlsRequired: true } },
       { dbName: 'tlsonly', networkRestriction: { enabled: true, allowedCidrs: [], tlsRequired: true } },
       { dbName: 'off', networkRestriction: { enabled: false, allowedCidrs: ['1.1.1.1/32'], tlsRequired: true } },
+      { dbName: 'offplain', networkRestriction: { enabled: false, allowedCidrs: ['1.1.1.1/32'], tlsRequired: false } },
       { dbName: 'open', networkRestriction: null },
     ],
     { tlsRequiredEverywhere: false, now: new Date(0) },
   );
 
-  it('lists only switched-on projects and drops malformed ranges', () => {
-    expect(Object.keys(rules.databases)).toEqual(['locked', 'tlsonly']);
+  it('lists projects with an address list or a TLS requirement and drops malformed ranges', () => {
+    expect(Object.keys(rules.databases)).toEqual(['locked', 'tlsonly', 'off']);
     expect(rules.databases.locked.allowedCidrs).toEqual(['203.0.113.0/24', '2001:db8::/32']);
+  });
+
+  it('keeps the TLS requirement when the address list is off, and ignores the saved addresses', () => {
+    expect(rules.databases.off).toEqual({ allowedCidrs: [], tlsRequired: true });
+    expect(decide(rules, { database: 'off', clientIp: '9.9.9.9', tls: true })).toEqual({ allow: true });
+    expect(decide(rules, { database: 'off', clientIp: '9.9.9.9', tls: false }).allow).toBe(false);
+    expect(decide(rules, { database: 'offplain', clientIp: '9.9.9.9', tls: false })).toEqual({ allow: true });
   });
 
   it('round-trips through the file and refuses a damaged file', () => {

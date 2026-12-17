@@ -2,8 +2,8 @@ import { ipInAny, parseCidr } from '../cidr';
 
 /**
  * The rules the database gate applies, written by the API next to pgbouncer.ini (gate-rules.json) and read
- * by the gate sidecar. Only projects with restrictions switched on are listed; any other database is
- * reachable from everywhere, as today.
+ * by the gate sidecar. Only projects with an address list switched on or TLS required are listed; any other
+ * database is reachable from everywhere, as today.
  */
 export interface GateRulesFile {
   version: 1;
@@ -22,10 +22,15 @@ export function buildGateRules(
   const databases: GateRulesFile['databases'] = {};
   for (const p of projects) {
     const r = p.networkRestriction;
-    if (!r?.enabled || !p.dbName) continue;
+    if (!r || !p.dbName) continue;
+    // `enabled` governs the address list only; the TLS requirement stands on its own.
+    const tlsRequired = r.tlsRequired === true;
+    if (!r.enabled && !tlsRequired) continue;
     // Re-parsed so only well-formed ranges reach the file, whatever is in the table.
-    const allowedCidrs = (r.allowedCidrs ?? []).map((c) => parseCidr(c)).filter((x) => x.ok).map((x) => x.cidr!);
-    databases[p.dbName] = { allowedCidrs, tlsRequired: r.tlsRequired === true };
+    const allowedCidrs = r.enabled
+      ? (r.allowedCidrs ?? []).map((c) => parseCidr(c)).filter((x) => x.ok).map((x) => x.cidr!)
+      : [];
+    databases[p.dbName] = { allowedCidrs, tlsRequired };
   }
   return { version: 1, generatedAt: (opts.now ?? new Date()).toISOString(), tlsRequiredEverywhere: opts.tlsRequiredEverywhere, databases };
 }

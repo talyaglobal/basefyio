@@ -360,10 +360,21 @@ describe('network restrictions (PGBOUNCER_NETWORK_RESTRICTIONS)', () => {
     ]);
   });
 
-  it('adds no rule for a project whose restriction is off or empty', () => {
+  it('adds no rule for a project with no rule row, or with the address list off and TLS not required', () => {
+    const off = { ...owner, networkRestriction: { enabled: false, allowedCidrs: ['1.2.3.4/32'], tlsRequired: false } };
+    const none = { ...other, networkRestriction: null };
+    const text = hba(service({ 'pgbouncer.networkRestrictions': true }), [off, none]);
+    expect(text).not.toContain('kb_a');
+    expect(text).not.toContain('kb_b');
+    expect(text).toBe(hba(service({ 'pgbouncer.networkRestrictions': true }), []));
+  });
+
+  it('keeps the TLS requirement when the address list is off, without applying the saved addresses', () => {
     const off = { ...owner, networkRestriction: { enabled: false, allowedCidrs: ['1.2.3.4/32'], tlsRequired: true } };
     const text = hba(service({ 'pgbouncer.networkRestrictions': true }), [off, other]);
-    expect(text).not.toContain('kb_a');
+    expect(text).toContain('hostnossl kb_a all all reject');
+    expect(text).not.toContain('1.2.3.4');
+    expect(text).not.toContain('host kb_a all all reject');
     expect(text).not.toContain('kb_b');
   });
 
