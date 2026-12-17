@@ -28,9 +28,10 @@ const PAGE = 50;
 
 const CATEGORIES: Array<{ key: StorageCategory; label: string; hint: string }> = [
   { key: 'project', label: 'Live projects', hint: 'Active and deactivated projects' },
-  { key: 'deleted_project', label: 'Deleted projects', hint: 'Left behind by deleted projects' },
-  { key: 'platform', label: 'Platform', hint: 'Backups, exports, imports, feedback attachments' },
-  { key: 'orphan', label: 'No owner', hint: 'Matches no project at all' },
+  { key: 'deleted_project', label: 'Deleted projects', hint: 'Left behind by deleted projects (reclaimable)' },
+  { key: 'backups', label: 'Backups', hint: 'Point-in-time recovery archive, auto-backups' },
+  { key: 'platform', label: 'Platform', hint: 'Exports, imports, feedback attachments' },
+  { key: 'orphan', label: 'No owner', hint: 'Matches no project and is not a platform bucket' },
 ];
 
 export default function ConsoleStoragePage() {
@@ -106,7 +107,7 @@ export default function ConsoleStoragePage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {CATEGORIES.map((c) => (
           <button key={c.key} onClick={() => setFilter(filter === c.key ? 'all' : c.key)} className="h-full text-left">
             <StatCard
@@ -183,7 +184,7 @@ export default function ConsoleStoragePage() {
                         </div>
                       ) : (
                         <span className="text-muted-foreground">
-                          {b.category === 'platform' ? 'Platform' : 'No owning project'}
+                          {b.category === 'platform' ? 'Platform' : b.category === 'backups' ? 'Backups' : 'No owning project'}
                         </span>
                       )}
                     </td>

@@ -7,7 +7,8 @@ import * as path from 'path';
 import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { dockerConnectionFromConfig, dockerHttpTarget } from '../../common/docker/docker-connection';
-import { BucketInventoryEntry, PLATFORM_BUCKETS, StorageService } from '../storage/storage.service';
+import { BucketInventoryEntry, StorageService } from '../storage/storage.service';
+import { classifyStorageBucket } from './bucket-class';
 
 /**
  * Server disk figures for the root console.
@@ -98,11 +99,6 @@ const WALK_FILE_CAP = 250_000;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const sleep = (ms: number) => new Promise<null>((resolve) => setTimeout(() => resolve(null), ms));
 
-/** Buckets that hold our own backups rather than customer or platform files. */
-const BACKUP_BUCKETS = new Set(['bf-platform-pitr', 'bf-platform-auto-backups']);
-/** Platform-owned buckets carry a `-platform-` infix under either naming generation. */
-const PLATFORM_BUCKET_RE = /^(bf|kb)-platform-/;
-
 type BucketGroup = 'project' | 'stale' | 'backups' | 'platform' | 'orphan';
 
 /** Sort the bucket inventory into what the disk panel shows. */
@@ -118,13 +114,9 @@ function splitBuckets(
     orphan: { bytes: 0, buckets: 0 },
   };
   for (const b of buckets) {
-    let group: BucketGroup;
-    if (BACKUP_BUCKETS.has(b.bucket)) group = 'backups';
-    else if (PLATFORM_BUCKETS.includes(b.bucket) || PLATFORM_BUCKET_RE.test(b.bucket)) group = 'platform';
-    else {
-      const status = b.projectId ? statusByProject.get(b.projectId) : undefined;
-      group = !status ? 'orphan' : status === 'DELETED' || status === 'DEACTIVATED' ? 'stale' : 'project';
-    }
+    const status = b.projectId ? statusByProject.get(b.projectId) : undefined;
+    const cls = classifyStorageBucket(b.bucket, status);
+    const group: BucketGroup = cls === 'deleted_project' ? 'stale' : cls;
     out[group].bytes += b.sizeBytes;
     out[group].buckets += 1;
   }
@@ -295,7 +287,7 @@ export class DiskUsageService {
         key: 'leftover_databases',
         label: 'Leftover project databases',
         bytes: databases?.leftoverProjects ?? null,
-        hint: 'Databases of deleted or deactivated projects still on disk',
+        hint: 'Databases of deleted projects, or kb_ databases no project owns, still on disk',
         measuredAt: databases ? now : null,
       },
       {
@@ -316,7 +308,7 @@ export class DiskUsageService {
         'stale_files',
         'Files of deleted projects',
         files?.stale,
-        'left behind by deleted or deactivated projects',
+        'left behind by deleted projects (deactivated projects count as live)',
       ),
       fileItem('platform_files', 'Platform files', files?.platform, 'feedback attachments, exports, imports, marketing'),
       fileItem(
@@ -396,7 +388,8 @@ export class DiskUsageService {
             WHERE NOT datistemplate`,
         ),
         this.prisma.project.findMany({
-          where: { status: { in: ['ACTIVE', 'PAUSED'] } },
+          // A deactivated project keeps its database and can be reactivated, so it is live data.
+          where: { status: { in: ['ACTIVE', 'PAUSED', 'DEACTIVATED'] } },
           select: { dbName: true },
         }),
       ]);

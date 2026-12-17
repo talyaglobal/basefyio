@@ -17,7 +17,7 @@ export interface ConsoleTopProject {
   storageBytes: number;
 }
 
-export type StorageCategory = 'project' | 'deleted_project' | 'platform' | 'orphan';
+export type StorageCategory = 'project' | 'deleted_project' | 'backups' | 'platform' | 'orphan';
 
 export interface ConsoleStorageSummary {
   measuredAt: string | null;

@@ -13,8 +13,9 @@ import { ErrorState, PageHeader, Panel, Spinner, StatCard, StatusBadge, td, tdRi
 import { DiskPanel } from '@/components/console/disk-panel';
 
 const CATEGORY_LABELS: Record<StorageCategory, string> = {
-  project: 'Live projects',
-  deleted_project: 'Deleted / deactivated projects',
+  project: 'Live and deactivated projects',
+  deleted_project: 'Deleted projects',
+  backups: 'Backups and WAL archive',
   platform: 'Platform buckets',
   orphan: 'No owning project',
 };
@@ -22,6 +23,7 @@ const CATEGORY_LABELS: Record<StorageCategory, string> = {
 const CATEGORY_COLORS: Record<StorageCategory, string> = {
   project: 'bg-primary',
   deleted_project: 'bg-amber-500',
+  backups: 'bg-violet-500',
   platform: 'bg-sky-500',
   orphan: 'bg-red-500',
 };
@@ -114,7 +116,7 @@ export default function ConsoleOverviewPage() {
           label="File storage"
           icon={HardDrive}
           value={formatBytes(storage.totalBytes || footprint.projectStorageBytes)}
-          hint={`All ${formatCount(storage.bucketCount)} buckets: ${formatBytes(storage.byCategory.project)} live projects, ${formatBytes(storage.byCategory.deleted_project)} deleted projects, ${formatBytes(storage.byCategory.platform)} platform, ${formatBytes(storage.byCategory.orphan)} no owner · ${formatBytes(footprint.bandwidthMonthBytes)} egress`}
+          hint={`All ${formatCount(storage.bucketCount)} buckets: ${formatBytes(storage.byCategory.project)} live and deactivated projects, ${formatBytes(storage.byCategory.deleted_project)} deleted projects, ${formatBytes(storage.byCategory.backups)} backups, ${formatBytes(storage.byCategory.platform)} platform, ${formatBytes(storage.byCategory.orphan)} no owner · ${formatBytes(footprint.bandwidthMonthBytes)} egress`}
         />
       </div>
 
@@ -177,8 +179,9 @@ export default function ConsoleOverviewPage() {
               </ul>
               {storage.byCategory.deleted_project + storage.byCategory.orphan > 0 && (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  {formatBytes(storage.byCategory.deleted_project + storage.byCategory.orphan)} belongs to no live
-                  project and can likely be reclaimed.
+                  {formatBytes(storage.byCategory.deleted_project + storage.byCategory.orphan)} sits in buckets of
+                  deleted projects or buckets no project owns, and can likely be reclaimed. Deactivated projects,
+                  platform buckets and backups are not counted.
                 </p>
               )}
             </>

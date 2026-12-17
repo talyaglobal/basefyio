@@ -4,7 +4,8 @@ import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProjectCostService, isPayingSubscription } from '../billing/project-cost.service';
 import type { CostLine, ProjectCostReport } from '../billing/project-cost.pricing';
-import { BucketInventory, PLATFORM_BUCKETS, StorageService } from '../storage/storage.service';
+import { BucketInventory, StorageService } from '../storage/storage.service';
+import { BucketClass, classifyStorageBucket } from './bucket-class';
 import { DiskUsageService } from './disk-usage.service';
 import {
   countPermanentlyDeletedProjects,
@@ -67,7 +68,7 @@ export interface ConsoleUsageMonth {
   dbSizeBytes: number;
 }
 
-export type StorageCategory = 'project' | 'deleted_project' | 'platform' | 'orphan';
+export type StorageCategory = BucketClass;
 
 export interface ConsolePlanTeam {
   id: string;
@@ -605,7 +606,7 @@ export class RootConsoleService {
     inventory: BucketInventory | null,
     index: Map<string, { status: string }>,
   ) {
-    const totals: Record<StorageCategory, number> = { project: 0, deleted_project: 0, platform: 0, orphan: 0 };
+    const totals: Record<StorageCategory, number> = { project: 0, deleted_project: 0, backups: 0, platform: 0, orphan: 0 };
     let objects = 0;
     for (const b of inventory?.buckets ?? []) {
       const status = b.projectId ? index.get(b.projectId)?.status : undefined;
@@ -741,13 +742,7 @@ export class RootConsoleService {
   }
 }
 
-function categorize(bucket: string, projectStatus: string | undefined): StorageCategory {
-  // Backups, exports and imports live in `-platform-` buckets too; without this
-  // they read as "no owning project", which invites someone to reclaim them.
-  if (PLATFORM_BUCKETS.includes(bucket) || /^(bf|kb)-platform-/.test(bucket)) return 'platform';
-  if (!projectStatus) return 'orphan';
-  return projectStatus === 'DELETED' || projectStatus === 'DEACTIVATED' ? 'deleted_project' : 'project';
-}
+const categorize = classifyStorageBucket;
 
 function toConsoleCost(r: ProjectCostReport) {
   return {
