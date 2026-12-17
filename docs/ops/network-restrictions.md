@@ -154,7 +154,7 @@ restricts who may try:
 | `PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS` | 2 | sessions signing in from one client address, only when the address came from a trusted PROXY header |
 | `PG_GATE_DIRECT_MAX_MOCK` | 1024 | sign-ins of pairs that are not the project's, answered by the gate (no backend; about 80 KB each) |
 | `PG_GATE_DIRECT_AUTH_TIMEOUT_MS` | 5000 | time to sign in (2000 to 15000); then the session is closed |
-| `PG_GATE_DIRECT_MAX_HANDSHAKES` | 256 | connections on the direct and peer ports that have not finished the TLS handshake and sent their startup packet; more are closed at once (the pooled listener has no such cap) |
+| `PG_GATE_DIRECT_MAX_HANDSHAKES` | 256 | connections on the direct and peer ports that have not finished the TLS handshake and sent their startup packet; one more closes the oldest of them (the pooled listener has no such cap) |
 | `PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS` | 3000 | time from accepting a connection to its startup packet (1000 to 10000); then it is closed |
 
 The team comes from `gate-tls.json` (`teamId` per host, written by the API); a file from an older API has none, and

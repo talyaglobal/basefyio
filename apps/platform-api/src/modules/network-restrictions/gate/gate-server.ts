@@ -376,11 +376,9 @@ export function startGate(opts: GateOptions): Server {
       // Direct and peer ports only: unfinished handshakes are capped and get a short deadline.
       const hs = opts.direct!.handshakes;
       if (hs) {
-        leave = hs.enter();
-        if (!leave) {
-          limited('handshake-cap', `gate: direct connection closed: ${hs.max} handshakes are unfinished`);
-          return closeCleanly(raw);
-        }
+        const place = hs.enter(() => raw.destroy());
+        if (place.evicted) limited('handshake-cap', `gate: ${hs.max} handshakes are unfinished, the oldest was closed`);
+        leave = place.leave;
         raw.once('close', leave);
         handshakeMs = hs.timeoutMs;
       }

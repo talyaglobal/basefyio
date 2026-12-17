@@ -939,7 +939,7 @@ const msg = (type: string, body: Buffer) => {
     }
   });
 
-  it('direct (hardening 3): unfinished handshakes are capped and closed at a short deadline; the pooled listener is not', async () => {
+  it('direct (hardening 3): unfinished handshakes are capped, the oldest makes room and the rest close at a short deadline; the pooled listener is not', async () => {
     const handshakes = new HandshakeLimiter(3, 400);
     const server = startGate({
       mode: 'direct',
@@ -962,10 +962,16 @@ const msg = (type: string, body: Buffer) => {
       const held = [await tlsClient(port, { servername: H1, ca: ca1 }), await tlsClient(port, { servername: H1, ca: ca1 }), await tlsClient(port, { servername: H1, ca: ca1 })];
       expect(handshakes.open).toBe(3);
       const t0 = Date.now();
-      const over = await probe(port, Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]));
-      expect(over).toMatchObject({ accepted: true, data: Buffer.alloc(0) });
-      expect(over.closedAfterMs).toBeLessThan(300);
       for (const h of held) h.t.resume();
+      // A fourth client gets in although all places are taken: the oldest unfinished one makes room.
+      const fourth = await tlsClient(port, { servername: H1, ca: ca1 });
+      fourth.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(fourth.t))[0]).toBe(0x52);
+      await waitFor(() => held[0].raw.destroyed);
+      expect(Date.now() - t0).toBeLessThan(300);
+      expect(held.map((h) => h.raw.destroyed)).toEqual([true, false, false]);
+      expect(handshakes.open).toBe(2);
+      fourth.t.destroy();
       await Promise.all(held.map((h) => new Promise((r) => (h.raw.destroyed ? r(null) : h.raw.once('close', r)))));
       expect(Date.now() - t0).toBeLessThan(800);
       await waitFor(() => handshakes.open === 0);

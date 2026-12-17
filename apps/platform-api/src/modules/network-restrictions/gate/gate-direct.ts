@@ -33,25 +33,34 @@ export const DIRECT_DEFAULTS = {
 /**
  * Concurrent unfinished handshakes (from accept to the startup packet) on the direct listeners of one process, with
  * their deadline: each holds a TLS session's memory, so they are bounded before anything about them is known.
+ * When all places are taken the oldest one makes room: an honest client needs a place for a few round trips, while
+ * refusing new connections would let silent ones keep everybody out for the whole deadline.
  */
 export class HandshakeLimiter {
-  open = 0;
+  /** Oldest first: each entry closes its connection. */
+  private readonly unfinished = new Set<{ close: () => void }>();
+
+  get open(): number {
+    return this.unfinished.size;
+  }
 
   constructor(
     readonly max: number = DIRECT_DEFAULTS.handshakes,
     readonly timeoutMs: number = DIRECT_DEFAULTS.handshakeTimeoutMs,
   ) {}
 
-  /** A place, or null when all are taken; the function given back frees it (once). */
-  enter(): (() => void) | null {
-    if (this.open >= this.max) return null;
-    this.open++;
-    let left = false;
-    return () => {
-      if (left) return;
-      left = true;
-      this.open--;
-    };
+  /** Takes a place; `close` is called if a newer connection needs it. The function given back frees it. */
+  enter(close: () => void): { leave: () => void; evicted: boolean } {
+    let evicted = false;
+    if (this.unfinished.size >= this.max) {
+      const [oldest] = this.unfinished;
+      this.unfinished.delete(oldest);
+      oldest.close();
+      evicted = true;
+    }
+    const place = { close };
+    this.unfinished.add(place);
+    return { leave: () => void this.unfinished.delete(place), evicted };
   }
 }
 
