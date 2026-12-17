@@ -117,7 +117,11 @@ function fakes(
       findMany: jest.fn().mockResolvedValue([]),
     },
     teamMember: { findUnique: jest.fn().mockResolvedValue({ teamId: 't1', userId: 'u1' }) },
-    rootAlert: { create: jest.fn().mockResolvedValue({}) },
+    rootAlert: {
+      create: jest.fn().mockResolvedValue({}),
+      findFirst: jest.fn().mockResolvedValue(null),
+      update: jest.fn().mockResolvedValue({}),
+    },
   };
   const zip = opts.zip === undefined ? null : opts.zip;
   const storage = {
@@ -293,8 +297,48 @@ describe('BackupVerificationService.verifyLatestBackup', () => {
     expect(r.error).toMatch(/2 psql error/);
     expect(prisma.rootAlert.create).toHaveBeenCalledTimes(1);
     expect(prisma.rootAlert.create.mock.calls[0][0].data.kind).toBe('backup.verification_failed');
+    // The message names the project (name and id) and the verification.
+    expect(prisma.rootAlert.create.mock.calls[0][0].data.message).toBe(
+      'Project "Shop" (id p1): ' + r.error + ' (verification v1)',
+    );
     expect(activity.append).toHaveBeenCalledWith('p1', expect.objectContaining({ kind: 'project_backup.verification_failed' }));
     expect(dropCalls()).toHaveLength(1);
+  });
+
+  it('a repeat failure of the same project within 24 h refreshes the open alert instead of adding a row', async () => {
+    const zip = await makeZip({ 'database/dump.sql': DUMP, 'database/tables.json': TABLES_JSON });
+    psqlResult('psql:dump.sql:10: ERROR:  relation "x" does not exist\n');
+    const { svc, prisma } = fakes({ zip, restoredCounts: { users: 3, orders: 10 } });
+    prisma.rootAlert.findFirst.mockResolvedValue({ id: 'alert-1' });
+
+    await svc.verifyLatestBackup('p1', { trigger: 'scheduled' });
+
+    expect(prisma.rootAlert.create).not.toHaveBeenCalled();
+    const lookup = prisma.rootAlert.findFirst.mock.calls[0][0];
+    expect(lookup.where.kind).toBe('backup.verification_failed');
+    expect(lookup.where.message).toEqual({ contains: 'p1' });
+    const since: Date = lookup.where.createdAt.gte;
+    expect(Date.now() - since.getTime()).toBeGreaterThan(23.9 * 3600_000);
+    expect(Date.now() - since.getTime()).toBeLessThan(24.1 * 3600_000);
+    expect(prisma.rootAlert.update).toHaveBeenCalledTimes(1);
+    const upd = prisma.rootAlert.update.mock.calls[0][0];
+    expect(upd.where).toEqual({ id: 'alert-1' });
+    expect(upd.data.message).toMatch(/^Project "Shop" \(id p1\): /);
+    // Read state is left alone: a refreshed alert must not come back as unread.
+    expect(upd.data).not.toHaveProperty('isRead');
+  });
+
+  it('a failure with no alert in the last 24 h raises a new one; an alert write error does not fail the drill', async () => {
+    const zip = await makeZip({ 'database/dump.sql': DUMP, 'database/tables.json': TABLES_JSON });
+    psqlResult('psql:dump.sql:10: ERROR:  relation "x" does not exist\n');
+    const { svc, prisma } = fakes({ zip, restoredCounts: { users: 3, orders: 10 } });
+    prisma.rootAlert.create.mockRejectedValue(new Error('db'));
+
+    const r = await svc.verifyLatestBackup('p1', { trigger: 'scheduled' });
+
+    expect(r.status).toBe('FAILED');
+    expect(prisma.rootAlert.update).not.toHaveBeenCalled();
+    expect(prisma.rootAlert.create).toHaveBeenCalledTimes(1);
   });
 
   it('fails when a restored count differs from the one recorded at dump time', async () => {
