@@ -336,7 +336,10 @@ list and `POSTGRES_USER` / `POSTGRES_DB`), and for the direct listener `PG_GATE_
 (5000, 2000–15000), `PG_GATE_MOCK_SECRET` (the secret the mock sign-in's salts derive from, the same on every replica;
 unset: derived from the shared server key), `PG_GATE_SCRAM_ITERATIONS` (4096), `PG_GATE_DIRECT_CONNECTION_CHECK_MS` (5000, `client_connection_check_interval` set at
 sign-in; 0: not set), `PG_GATE_DIRECT_NODE_CHECK` (`kubernetes`, or `off` for a
-single host), `PG_GATE_NODE_NAME`, `PG_GATE_PG_NAMESPACE`, `PG_GATE_PG_SELECTOR`. Why these caps:
+single host), `PG_GATE_NODE_NAME`, `PG_GATE_PG_NAMESPACE`, `PG_GATE_PG_SELECTOR`, `PG_GATE_DIRECT_PEER_PORT` (unset: off;
+6435 on the cluster: off PostgreSQL's node the gate passes direct connections on to this port of a gate on that node),
+`PG_GATE_POD_NAME`, `PG_GATE_POD_NAMESPACE` (default: the service account's), `PG_GATE_PEER_SELECTOR` (`app=api`),
+`PG_GATE_DIRECT_MAX_TUNNELS` (256). Why these caps:
 [network restrictions](../ops/network-restrictions.md#direct-unpooled-connections).
 
 With none of the per-database values set, the generated `pgbouncer.ini` is byte-identical to the

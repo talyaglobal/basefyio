@@ -61,15 +61,20 @@ import { parseProxyHeader } from './proxy-protocol';
  * client cannot tell valid pairs from invalid ones, and such attempts hold no PostgreSQL backend and no sign-in slot
  * a valid pair needs (see DirectLimits for why separate pools reveal nothing).
  *
- * Every connection is a `Session` that owns all of its sockets: whichever one closes or fails, and in whatever
- * order, all of them are destroyed and every slot is released. A socket that connects after the session ended is
- * destroyed at once and never wired.
+ * Off PostgreSQL's node the direct listener still accepts (the balancer's Service uses externalTrafficPolicy
+ * Cluster) and passes each connection, unread and still encrypted, to the peer port of a gate on that node (`tunnel`);
+ * the peer port never passes it on again.
+ *
+ * Every connection is a `Session` that owns all of its client-side sockets: whichever one closes or fails, and in
+ * whatever order, all of them are destroyed. A socket that connects after the session ended is destroyed at once and
+ * never wired. On the direct listener PostgreSQL's side outlives the client's: its slots are released only when
+ * PostgreSQL has closed the connection (see handleDirect).
  */
 
 export interface GateOptions {
   listenPort: number;
   listenHost?: string;
-  /** false: the caller calls `listen` (pg-gate opens and closes the direct port with the node check). */
+  /** false: the caller calls `listen` itself. */
   listen?: boolean;
   upstreamHost: string;
   upstreamPort: number;
@@ -96,7 +101,26 @@ export interface GateOptions {
   deny?: DenyList;
   /** How long a client may take to send the header and its startup packet. */
   handshakeTimeoutMs?: number;
+  /**
+   * Direct listener only, on a gate that may be off PostgreSQL's node: while `allowNew()` says no, each new
+   * connection is passed on unread (still encrypted) to a gate on PostgreSQL's node, at its peer port. That port is a
+   * direct listener without `tunnel`, so a connection is passed on at most once.
+   */
+  tunnel?: TunnelOptions;
   log?: (line: string) => void;
+}
+
+export interface TunnelOptions {
+  /** The peer gates' addresses now (their peer port); tried in random order. */
+  peers: () => Array<{ host: string; port: number }>;
+  /** Open tunnels of this gate at most; more are closed at once. */
+  max: number;
+  /** Per peer. */
+  connectTimeoutMs?: number;
+  /** A peer that has sent nothing this long after the tunnel opened is taken as stuck (clients always speak first). */
+  firstByteMs?: number;
+  /** Updated with the number of open tunnels (for gate-status.json and the specs). */
+  stats?: { tunnels: number };
 }
 
 export interface DirectOptions {
@@ -112,6 +136,12 @@ export interface DirectOptions {
   authTimeoutMs?: number;
   /** client_connection_check_interval set at sign-in, in ms (0: not set). */
   connectionCheckMs?: number;
+  /**
+   * While `allowNew()` says no and there is no `tunnel`: `refuse` answers 57P03 after TLS (the default), `close`
+   * closes the connection before reading anything (the peer port, which must neither forward nor end TLS off
+   * PostgreSQL's node).
+   */
+  notLocal?: 'refuse' | 'close';
   /**
    * The secret the mock sign-in's salts are derived from (HMAC of host and user). It must be the same on every
    * replica and survive restarts, as PostgreSQL's salts do. Unset: random per process (tests only).
@@ -315,6 +345,7 @@ export function startGate(opts: GateOptions): Server {
   const deny = opts.deny ?? new DenyList();
   if (mode === 'direct' && !opts.direct) throw new Error('the direct listener needs its limits, cancel keys and node check');
   const limited = rateLimitedLog(log);
+  let tunnels = 0;
   const learned = opts.direct?.learned ?? { timing: new SignInTiming(), authFailure: new AuthFailureTemplate() };
   const signInTiming = learned.timing;
   const authFailure = learned.authFailure;
@@ -323,6 +354,14 @@ export function startGate(opts: GateOptions): Server {
   const server = createServer({ pauseOnConnect: true }, (raw: Socket) => {
     // Never an unhandled error, whatever happens to the socket later.
     raw.on('error', () => undefined);
+    if (mode === 'direct') {
+      const here = opts.direct!.allowNew();
+      if (!here.ok && opts.tunnel) return tunnel(raw);
+      if (!here.ok && opts.direct!.notLocal === 'close') {
+        limited('not-local', `gate: direct connection closed: not on PostgreSQL's node (${here.reason})`);
+        return closeCleanly(raw);
+      }
+    }
     const timer = setTimeout(() => raw.destroy(), opts.handshakeTimeoutMs ?? 10_000);
     handle(raw)
       .catch((err) => {
@@ -779,6 +818,69 @@ export function startGate(opts: GateOptions): Server {
     });
   }
 
+  /**
+   * Off PostgreSQL's node: pass the connection on to a gate on it, byte for byte (TLS still encrypted, ending only
+   * there). The tunnel owns both sockets: a reset, a FIN or an error on either side closes both, a peer that does not
+   * answer is given up, and TCP keepalive finds a client that vanished.
+   */
+  function tunnel(raw: Socket): void {
+    const t = opts.tunnel!;
+    const count = (n: number) => {
+      tunnels += n;
+      if (t.stats) t.stats.tunnels = tunnels;
+    };
+    if (tunnels >= t.max) {
+      limited('tunnel-cap', `gate: direct connection closed: ${t.max} tunnels to PostgreSQL's node are open`);
+      return closeCleanly(raw);
+    }
+    const peers = shuffle(t.peers());
+    if (!peers.length) {
+      limited('no-peer', "gate: direct connection closed: no gate on PostgreSQL's node is known");
+      return closeCleanly(raw);
+    }
+    count(1);
+    const session = new Session();
+    session.finally(() => count(-1));
+    if (!session.own(raw)) return;
+    raw.setNoDelay(true);
+    raw.setKeepAlive(true, 30_000);
+    let next = 0;
+    const tryNext = (): void => {
+      if (session.ended) return;
+      if (next >= peers.length) {
+        limited('no-peer', "gate: direct connection closed: no gate on PostgreSQL's node answered");
+        return closeCleanly(raw);
+      }
+      const peer = peers[next++];
+      const up = netConnect(peer);
+      session.finally(() => up.destroy());
+      up.on('error', () => undefined);
+      let connected = false;
+      const timer = setTimeout(() => up.destroy(), t.connectTimeoutMs ?? 2_000);
+      up.once('close', () => {
+        clearTimeout(timer);
+        if (!connected) tryNext();
+      });
+      up.once('connect', () => {
+        connected = true;
+        clearTimeout(timer);
+        if (!session.own(up)) return;
+        up.setNoDelay(true);
+        up.setKeepAlive(true, 30_000);
+        const silent = setTimeout(() => {
+          limited('peer-silent', `gate: direct tunnel to ${peer.host}:${peer.port} got no answer; closed`);
+          session.end();
+        }, t.firstByteMs ?? (opts.handshakeTimeoutMs ?? 10_000) + 5_000);
+        session.finally(() => clearTimeout(silent));
+        up.once('data', () => clearTimeout(silent));
+        raw.pipe(up);
+        up.pipe(raw);
+        raw.resume();
+      });
+    };
+    tryNext();
+  }
+
   /** A CancelRequest for `key` (pid and secret) straight to PostgreSQL; bounded, never retried here. */
   function sendCancel(target: { host: string; port: number }, key: Buffer): void {
     const c = netConnect(target);
@@ -806,33 +908,15 @@ export function startGate(opts: GateOptions): Server {
 }
 
 /**
- * Keep `server` listening only while `want()` says so: pg-gate stops accepting on the direct port while PostgreSQL
- * is on another node, so the balancer's health check sends new clients to the pod that has it. Open sessions are
- * not touched. Returns a function that applies the current answer (call it on a timer).
+ * Close a connection nothing was answered on with a FIN, not a reset: the client's unread bytes are read and dropped,
+ * and the socket is destroyed when the client closes, or after a second.
  */
-export function listenWhile(server: Server, port: number, host: string, want: () => boolean, log: (line: string) => void = () => undefined) {
-  let busy = false;
-  return function apply(): void {
-    if (busy) return;
-    const should = want();
-    if (should && !server.listening) {
-      busy = true;
-      const onError = (err: Error) => {
-        busy = false;
-        log(`gate: cannot listen on ${port}: ${err.message}`);
-      };
-      server.once('error', onError);
-      server.listen(port, host, () => {
-        server.off('error', onError);
-        busy = false;
-        log(`gate: listening on ${port}`);
-      });
-    } else if (!should && server.listening) {
-      // Stops accepting at once; open connections stay until they end.
-      server.close();
-      log(`gate: stopped listening on ${port}`);
-    }
-  };
+function closeCleanly(raw: Socket): void {
+  raw.on('data', () => undefined);
+  raw.on('error', () => undefined);
+  raw.resume();
+  raw.end();
+  setTimeout(() => raw.destroy(), 1_000).unref();
 }
 
 /** Send a last message and close; the socket is destroyed soon after even if the client never closes its side. */
@@ -840,6 +924,15 @@ function endWith(stream: Duplex, raw: Socket, bytes?: Buffer): void {
   if (bytes) stream.end(bytes);
   else stream.end();
   setTimeout(() => raw.destroy(), 2_000).unref();
+}
+
+function shuffle<T>(xs: T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
 function cancelRequest(key: Buffer): Buffer {

@@ -338,16 +338,20 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
       await this.alerts?.resolve(ALERT_DIRECT_UNAVAILABLE);
       return;
     }
-    // A pod off PostgreSQL's node closes its direct port by design; the pod on that node serves. Only a check that
-    // cannot answer (not configured, failing, stale) is worth an alert from here.
-    if (!stale && d.sameNode === false) return;
+    // A pod off PostgreSQL's node passes direct connections on to a gate on that node (or, with an older gate,
+    // closes its port); the pod on that node serves. That is only worth an alert when this pod knows no such gate
+    // (`peers` 0), or when the check cannot answer (not configured, failing, stale).
+    const lonely = !stale && d.sameNode === false && d.peerPort && d.peers === 0;
+    if (!stale && d.sameNode === false && !lonely) return;
     await this.alerts?.raise({
       kind: ALERT_DIRECT_UNAVAILABLE,
       severity: 'warning',
       title: 'Direct database connections are refused by the gate',
       detail: stale
         ? 'The gate has not reported for more than 5 minutes.'
-        : `New direct sessions are refused: ${String(d.reason ?? 'unknown reason').slice(0, 300)}. Pooled connections are unaffected.`,
+        : lonely
+          ? "This pod is not on PostgreSQL's node and knows no gate on that node to pass direct connections to; they are closed. Pooled connections are unaffected."
+          : `New direct sessions are refused: ${String(d.reason ?? 'unknown reason').slice(0, 300)}. Pooled connections are unaffected.`,
     });
   }
 

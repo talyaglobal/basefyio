@@ -180,8 +180,11 @@ none are left and never more than 3 exist.
 
 The arithmetic: PostgreSQL has `max_connections` 300, 3 of them reserved for superusers, so 297 for everyone else.
 Measured live (2026-12-17): 109, later 151 in use. Each signed-in slot and each sign-in slot stands for at most one
-PostgreSQL backend (mock sign-ins have none), so one gate holds at most 12 + 12 = 24 backends. Even if every one of
-the HPA maximum of 4 API replicas dialled PostgreSQL, 4 × 24 = 96, and 151 + 96 = 247 leaves 50 free. The old
+PostgreSQL backend (mock sign-ins have none; a slot is kept until PostgreSQL has closed its backend), so one gate
+holds at most 12 + 12 = 24 backends. Only gates on PostgreSQL's node dial PostgreSQL (the others pass connections on
+and hold none), so normally 24 in all; even if all 4 API replicas (the HPA maximum) ran on PostgreSQL's node,
+4 × 24 = 96, and 151 + 96 = 247 leaves 50 free. One tenant can hold at most its project's 3 and its team's 6 of a
+gate's 12 signed-in slots, and 2 of its 12 sign-in slots per host (4 per team). The old
 defaults (5 and 40, nothing for signing in) allowed 4 × 40 = 160 signed-in sessions plus an unbounded number signing
 in.
 
@@ -192,17 +195,33 @@ The password is checked by PostgreSQL. A CancelRequest (plain, or inside TLS as 
 PostgreSQL of the session whose key this gate saw; an unknown key is dropped. With more than one API replica a
 cancel that the balancer sends to the other pod is therefore lost, as it already is on the pooled path.
 
-**Same node, fail closed.** New direct sessions are refused (`57P03`) unless PostgreSQL's primary runs on the gate's
-node, and while that is not so the gate also stops listening on the direct port (checked every 5 seconds; open
-sessions are not cut). The balancer's TCP health check on that port then takes the pod out, and new clients go to the
-pod on PostgreSQL's node. The pooled listener (6433) and the pooler (6432) are separate listeners and stay up. Nothing on the pod's network says which node a ClusterIP leads to, so the gate asks the Kubernetes API every 30
-seconds: its own node (`PG_GATE_NODE_NAME`, from the Downward API `spec.nodeName`) against the `spec.nodeName` of the
-single running pod matching `PG_GATE_PG_SELECTOR` in `PG_GATE_PG_NAMESPACE`. No answer, a failed or a stale (90 s)
-answer also refuses. `PG_GATE_DIRECT_NODE_CHECK=off` skips it, for a single host only. Sessions already open are not
-cut. After a failover the check follows within 30 seconds. The gate writes `gate-status.json` every 30 seconds; the
-API raises `db_direct_unavailable` from it when the check cannot answer (not configured, failing, stale), not when the
-pod is simply on another node. One pod cannot see that no pod at all runs on PostgreSQL's node (then nobody listens on
-the direct port): an external probe of the direct endpoint covers that.
+**Same node, fail closed; every gate listens.** The gate only dials PostgreSQL while PostgreSQL's primary runs on its
+own node. Nothing on the pod's network says which node a ClusterIP leads to, so the gate asks the Kubernetes API every
+30 seconds: its own node (`PG_GATE_NODE_NAME`, from the Downward API `spec.nodeName`) against the `spec.nodeName` of
+the single running pod matching `PG_GATE_PG_SELECTOR` in `PG_GATE_PG_NAMESPACE`. No answer, a failed or a stale (90 s)
+answer counts as "not on the node". `PG_GATE_DIRECT_NODE_CHECK=off` skips the check, for a single host only (then
+nothing below applies and nothing changed).
+
+The balancer Service has `externalTrafficPolicy: Cluster`, so any node, and through it any api pod, may receive a
+direct connection. Every gate therefore always listens on 6434. A gate that is not on PostgreSQL's node reads nothing
+from a new connection and passes it on, byte for byte and still encrypted, to the peer port (`PG_GATE_DIRECT_PEER_PORT`,
+6435) of a gate that is: TLS ends only on PostgreSQL's node. The peer port is the same direct listener, except that it
+never passes a connection on again (so there are no loops) and, off PostgreSQL's node (a failover between two
+checks), closes the connection before TLS. Peers are found like the primary: the api pods (`PG_GATE_PEER_SELECTOR`,
+`app=api`) in the gate's own namespace that run on the primary's node, are Running and Ready and not terminating,
+never the gate's own pod (`PG_GATE_POD_NAME`); refreshed every 15 seconds and matched against the primary's node at
+each connection, tried in random order (2 s connect timeout each). With no peer the connection is closed with a FIN
+(the client sees "server closed the connection"), never refused, and logged at a limited rate. A gate keeps at most
+`PG_GATE_DIRECT_MAX_TUNNELS` (256) tunnels; more are closed the same way. A tunnel owns both sockets: a reset, a FIN
+or an error on either side closes both; a peer that sends nothing for 15 seconds is given up; TCP keepalive (30 s)
+finds a client or peer that vanished. A cancel request that lands on an off-node gate is passed on too, and reaches
+the session's gate when one api pod runs on PostgreSQL's node; with two there, a cancel can still land on the other
+one and is then dropped, as on the pooled path. Sessions already open are never cut by the check. After a failover
+the check and the peer list follow within 30 seconds.
+
+The gate writes `gate-status.json` every 30 seconds (`peers`, `tunnels` included); the API raises
+`db_direct_unavailable` from it when the check cannot answer (not configured, failing, stale), or when the pod is off
+PostgreSQL's node and knows no gate on that node to pass connections to; not when the pod is simply on another node.
 
 Clients verified against PostgreSQL 16 through the gate with the project CA (name constraints included): psql with
 libpq 14 and 16, psycopg 3 with libpq 18, node-postgres 8, postgres.js 3 (with `ssl: { ca }`; it does not read
@@ -213,21 +232,33 @@ with it: Prisma users write `?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=
 ### What the cluster must provide
 
 - `api` pod, `pg-gate` container (same image, `node dist/pg-gate`, same user as the API container): env
-  `PG_GATE_DIRECT_LISTEN_PORT=6434`, `PG_GATE_DIRECT_UPSTREAM=<CNPG -rw service>:5432`,
-  `PG_GATE_NODE_NAME` from `fieldRef: spec.nodeName`, `PG_GATE_PG_NAMESPACE=<PostgreSQL namespace>`,
-  `PG_GATE_PG_SELECTOR=cnpg.io/cluster=<name>,cnpg.io/instanceRole=primary`; container port 6434; the shared
-  `/etc/pgbouncer` volume writable for `gate-status.json`.
-- The pod's service account: a Role in PostgreSQL's namespace with `get`, `list` on `pods`, bound to it, and the token
-  mounted (`automountServiceAccountToken` not false).
+  `PG_GATE_DIRECT_LISTEN_PORT=6434`, `PG_GATE_DIRECT_PEER_PORT=6435`, `PG_GATE_DIRECT_UPSTREAM=<CNPG -rw service>:5432`,
+  `PG_GATE_NODE_NAME` from `fieldRef: spec.nodeName`, `PG_GATE_POD_NAME` from `fieldRef: metadata.name`,
+  `PG_GATE_PG_NAMESPACE=<PostgreSQL namespace>`, `PG_GATE_PG_SELECTOR=cnpg.io/cluster=<name>,cnpg.io/instanceRole=primary`,
+  `PG_GATE_MOCK_SECRET` from a Secret (any long random value, the same for every replica, kept across releases;
+  without it the mock salts follow the shared server key and change when that key is rotated). Optional:
+  `PG_GATE_POD_NAMESPACE` (default: the service account's namespace) and `PG_GATE_PEER_SELECTOR` (default `app=api`;
+  it must match only pods that run the gate). Container ports 6434 and 6435; the shared `/etc/pgbouncer` volume
+  writable for `gate-status.json`.
+- The pod's service account, with its token mounted (`automountServiceAccountToken` not false): a Role in PostgreSQL's
+  namespace with `get`, `list` on `pods` (the primary's node), and a Role in the api pods' own namespace
+  (`basefyio-app`) with `get`, `list` on `pods` (the peers), each bound to it.
 - API env: `DB_TLS_HOST_SUFFIX`, `PGBOUNCER_GATE_RULES=true`; `DB_TLS_DIRECT_LIVE=true` only once the path below works.
-- `pgbouncer-public` Service: port 5432 to target port 6434, with the balancer's health check on that port (TCP), so a
-  pod whose gate stops listening leaves the pool. PROXY protocol per the balancer's setting: the gate believes a
-  header only from `PG_GATE_PROXY_TRUSTED_CIDRS` (set it to the balancer's private address and the nodes' range before
-  turning PROXY on); with `PG_GATE_REQUIRE_PROXY=false` it also accepts connections without one.
-- The NodePorts of both gate ports reachable only from the balancer (Hetzner Cloud firewall on the nodes: the NodePort
-  range from the balancer's private network only).
-- NetworkPolicy: ingress to the api pod on 6434 (and 6433) from the balancer; egress from the api pod to PostgreSQL on
-  5432 (already there for the API) and to the Kubernetes API on 443/6443.
+  The API now writes each project's `teamId` into `gate-tls.json`; a gate reading an older file treats each project
+  as its own team.
+- `pgbouncer-public` Service: port 5432 to target port 6434. Every gate listens, so the balancer's TCP health check on
+  that port keeps every pod in the pool; a pod off PostgreSQL's node passes connections on. PROXY protocol per the
+  balancer's setting: the gate believes a header only from `PG_GATE_PROXY_TRUSTED_CIDRS` (set it to the balancer's
+  private address and the nodes' range before turning PROXY on); with `PG_GATE_REQUIRE_PROXY=false` it also accepts
+  connections without one. A connection passed on to the peer port arrives from the other pod's address, with the
+  balancer's header (if any) unchanged; turning PROXY on is a later stage that must decide how the peer port trusts
+  that header.
+- The NodePorts of both public gate ports reachable only from the balancer (Hetzner Cloud firewall on the nodes: the
+  NodePort range from the balancer's private network only). Port 6435 gets no Service and no NodePort.
+- NetworkPolicy for the api pods: ingress on 6434 (and 6433) from the balancer path (with `externalTrafficPolicy:
+  Cluster` the source is a node address after SNAT, so the nodes' range); ingress on 6435 only from pods with
+  `app=api` in the same namespace; egress to pods with `app=api` on 6435, to PostgreSQL on 5432 (already there for the
+  API) and to the Kubernetes API on 443/6443.
 - DNS: `*.db.basefyio.com` CNAME `db.basefyio.com`, DNS only.
 
 ## TLS

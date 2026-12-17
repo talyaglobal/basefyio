@@ -17,6 +17,8 @@ export type Locality = { ok: true } | { ok: false; reason: string };
 
 export interface LocalityCheck {
   current(): Locality;
+  /** The node PostgreSQL's primary runs on, from a fresh answer; null when unknown or stale. */
+  primaryNode?(): string | null;
   /** What gate-status.json reports. */
   describe(): { mode: string; sameNode: boolean | null; reason: string | null; checkedAt: string | null };
   stop(): void;
@@ -60,24 +62,28 @@ export interface KubernetesLocalityOptions {
   now?: () => number;
 }
 
-export function kubernetesLocalityCheck(opts: KubernetesLocalityOptions): LocalityCheck & { refresh(): Promise<void> } {
+export function kubernetesLocalityCheck(opts: KubernetesLocalityOptions): LocalityCheck & { refresh(): Promise<void>; primaryNode(): string | null } {
   const interval = opts.intervalMs ?? 30_000;
   const maxAge = opts.maxAgeMs ?? 90_000;
   const now = opts.now ?? Date.now;
-  let last: { at: number; result: Locality } | null = null;
+  let last: { at: number; result: Locality; node: string | null } | null = null;
   let lastLogged = '';
 
   async function refresh(): Promise<void> {
     let result: Locality;
+    let node: string | null = null;
     try {
       const r = primaryNodeFromPods(await opts.fetchPods());
       if ('error' in r) result = { ok: false, reason: r.error };
-      else if (r.node !== opts.nodeName) result = { ok: false, reason: `PostgreSQL's primary runs on node ${r.node}, the gate on ${opts.nodeName}` };
-      else result = { ok: true };
+      else {
+        node = r.node;
+        if (r.node !== opts.nodeName) result = { ok: false, reason: `PostgreSQL's primary runs on node ${r.node}, the gate on ${opts.nodeName}` };
+        else result = { ok: true };
+      }
     } catch (err: any) {
       result = { ok: false, reason: `the node check failed: ${err?.message ?? err}` };
     }
-    last = { at: now(), result };
+    last = { at: now(), result, node };
     const line = result.ok ? 'same node' : result.reason;
     if (line !== lastLogged) {
       lastLogged = line;
@@ -97,6 +103,7 @@ export function kubernetesLocalityCheck(opts: KubernetesLocalityOptions): Locali
   return {
     refresh,
     current,
+    primaryNode: () => (last && now() - last.at <= maxAge ? last.node : null),
     describe: () => {
       const c = current();
       return {
@@ -108,6 +115,78 @@ export function kubernetesLocalityCheck(opts: KubernetesLocalityOptions): Locali
     },
     stop: () => clearInterval(timer),
   };
+}
+
+/**
+ * The gates a gate off PostgreSQL's node passes direct connections to (blocker B): the api pods in its own namespace
+ * (`app=api`) that run on the primary's node, are Running, Ready and not terminating, with a pod IP, never itself.
+ */
+export function peersFromPods(list: any, opts: { primaryNode: string; selfName: string }): string[] {
+  const items: any[] = Array.isArray(list?.items) ? list.items : [];
+  return items
+    .filter(
+      (p) =>
+        p?.spec?.nodeName === opts.primaryNode &&
+        p?.metadata?.name !== opts.selfName &&
+        !p?.metadata?.deletionTimestamp &&
+        p?.status?.phase === 'Running' &&
+        typeof p?.status?.podIP === 'string' &&
+        p.status.podIP &&
+        (p?.status?.conditions ?? []).some((c: any) => c?.type === 'Ready' && c?.status === 'True'),
+    )
+    .map((p) => p.status.podIP as string);
+}
+
+export interface KubernetesPeersOptions {
+  selfName: string;
+  /** The primary's node now (from the locality check); null when unknown. */
+  primaryNode: () => string | null;
+  /** The api pods of the gate's namespace (in-cluster API by default; injected in tests). */
+  fetchPods: () => Promise<any>;
+  intervalMs?: number;
+  maxAgeMs?: number;
+  log?: (line: string) => void;
+  now?: () => number;
+}
+
+/** The peer list, refreshed on a timer; matched against the primary's current node at each call. */
+export function kubernetesPeers(opts: KubernetesPeersOptions): { refresh(): Promise<void>; current(): string[]; stop(): void } {
+  const interval = opts.intervalMs ?? 15_000;
+  const maxAge = opts.maxAgeMs ?? 90_000;
+  const now = opts.now ?? Date.now;
+  let last: { at: number; list: any } | null = null;
+  let lastError = '';
+  async function refresh(): Promise<void> {
+    try {
+      last = { at: now(), list: await opts.fetchPods() };
+      lastError = '';
+    } catch (err: any) {
+      const line = `pg-gate: peer lookup failed: ${err?.message ?? err}`;
+      if (line !== lastError) opts.log?.(line);
+      lastError = line;
+    }
+  }
+  const timer = setInterval(() => void refresh(), interval);
+  timer.unref?.();
+  void refresh();
+  return {
+    refresh,
+    current: () => {
+      const node = opts.primaryNode();
+      if (!node || !last || now() - last.at > maxAge) return [];
+      return peersFromPods(last.list, { primaryNode: node, selfName: opts.selfName });
+    },
+    stop: () => clearInterval(timer),
+  };
+}
+
+/** This pod's namespace from the service account mount, when it is there. */
+export function ownNamespace(): string | null {
+  try {
+    return readFileSync(`${SA_DIR}/namespace`, 'utf8').trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 const SA_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';

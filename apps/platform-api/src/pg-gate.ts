@@ -35,8 +35,14 @@
  *   PG_GATE_NODE_NAME                this pod's node (Downward API spec.nodeName)
  *   PG_GATE_PG_NAMESPACE             PostgreSQL's namespace
  *   PG_GATE_PG_SELECTOR              label selector of PostgreSQL's primary pod
- * While the node check fails the direct port is closed (open sessions stay), so the balancer's health check
- * sends new clients to the pod on PostgreSQL's node. The pooled port is not affected.
+ *   PG_GATE_DIRECT_PEER_PORT         e.g. 6435: the port other gates pass connections to; unset: no passing on
+ *   PG_GATE_POD_NAME                 this pod's name (Downward API metadata.name), so it never picks itself
+ *   PG_GATE_POD_NAMESPACE            the namespace of the api pods (default: the service account's namespace)
+ *   PG_GATE_PEER_SELECTOR            app=api   label selector of the api pods that run a gate
+ *   PG_GATE_DIRECT_MAX_TUNNELS       256  connections this gate passes on at once
+ * The direct port is always open. Off PostgreSQL's node a gate passes each new connection on, unread and still
+ * encrypted, to the peer port of a gate on that node, so TLS ends only there; with no such gate it closes the
+ * connection. The pooled port is not affected.
  */
 import { createHash } from 'crypto';
 import { readFileSync, renameSync, statSync, writeFileSync } from 'fs';
@@ -52,12 +58,15 @@ import {
 import {
   inClusterPodFetcher,
   kubernetesLocalityCheck,
+  kubernetesPeers,
+  ownNamespace,
   LocalityCheck,
   noLocalityCheck,
   refusingLocalityCheck,
 } from './modules/network-restrictions/gate/gate-locality';
 import { GateRulesFile, parseGateRules } from './modules/network-restrictions/gate/gate-rules';
-import { directSessionRefusal, listenWhile, startGate } from './modules/network-restrictions/gate/gate-server';
+import { directSessionRefusal, startGate, TunnelOptions } from './modules/network-restrictions/gate/gate-server';
+import { AuthFailureTemplate, SignInTiming } from './modules/network-restrictions/gate/gate-scram';
 import { GateTlsState, parseGateTls } from './modules/network-restrictions/gate/gate-tls';
 
 const env = process.env;
@@ -176,7 +185,9 @@ servers[0].on('listening', () => log(`pg-gate: listening on ${env.PG_GATE_LISTEN
 const directPort = parseInt(env.PG_GATE_DIRECT_LISTEN_PORT || '', 10);
 let locality: LocalityCheck | null = null;
 let limits: DirectLimits | null = null;
-let applyDirectListening: (() => void) | null = null;
+let peerFinder: { current(): string[]; stop(): void } | null = null;
+const tunnelStats = { tunnels: 0 };
+let peerPort = 0;
 if (Number.isFinite(directPort) && directPort > 0) {
   const [dHost, dPort] = (env.PG_GATE_DIRECT_UPSTREAM || '').split(':');
   if (!dHost || !dPort) throw new Error('PG_GATE_DIRECT_UPSTREAM (host:port of PostgreSQL) is required with PG_GATE_DIRECT_LISTEN_PORT');
@@ -214,6 +225,34 @@ if (Number.isFinite(directPort) && directPort > 0) {
   }
   const scramIterations = intEnv('PG_GATE_SCRAM_ITERATIONS', 4096, 1, 1_000_000);
   const connectionCheckMs = env.PG_GATE_DIRECT_CONNECTION_CHECK_MS === '0' ? 0 : intEnv('PG_GATE_DIRECT_CONNECTION_CHECK_MS', DIRECT_DEFAULTS.connectionCheckMs, 1_000, 600_000);
+  // Off PostgreSQL's node the direct port stays open and passes connections on to a gate on that node (its peer
+  // port), so the balancer (externalTrafficPolicy Cluster) never meets a closed port.
+  peerPort = parseInt(env.PG_GATE_DIRECT_PEER_PORT || '', 10);
+  if (!(Number.isFinite(peerPort) && peerPort > 0)) peerPort = 0;
+  let tunnel: TunnelOptions | undefined;
+  if (peerPort && nodeCheck !== 'off') {
+    const namespace = env.PG_GATE_POD_NAMESPACE || ownNamespace();
+    const selfName = env.PG_GATE_POD_NAME;
+    const primaryNode = (locality as any).primaryNode as (() => string | null) | undefined;
+    if (namespace && selfName && primaryNode) {
+      peerFinder = kubernetesPeers({
+        selfName,
+        primaryNode: () => primaryNode(),
+        fetchPods: inClusterPodFetcher(namespace, env.PG_GATE_PEER_SELECTOR || 'app=api'),
+        log,
+      });
+    } else {
+      log('pg-gate: no peers can be found (PG_GATE_POD_NAME, the pod namespace and the node check are needed); off-node direct connections are closed');
+    }
+    tunnel = {
+      peers: () => (peerFinder?.current() ?? []).map((host) => ({ host, port: peerPort })),
+      max: intEnv('PG_GATE_DIRECT_MAX_TUNNELS', 256),
+      stats: tunnelStats,
+    };
+  }
+  const learned = { timing: new SignInTiming(), authFailure: new AuthFailureTemplate() };
+  const cancelKeys = new CancelKeyRegistry();
+  const directOptions = { limits, cancelKeys, sessions, allowNew: () => locality!.current(), authTimeoutMs, mockSecret, scramIterations, connectionCheckMs, learned };
   const direct = startGate({
     mode: 'direct',
     listen: false,
@@ -227,7 +266,8 @@ if (Number.isFinite(directPort) && directPort > 0) {
     requireProxyHeader,
     proxyTrustedCidrs,
     deny,
-    direct: { limits, cancelKeys: new CancelKeyRegistry(), sessions, allowNew: () => locality!.current(), authTimeoutMs, mockSecret, scramIterations, connectionCheckMs },
+    direct: directOptions,
+    tunnel,
     log,
   });
   log(
@@ -236,12 +276,34 @@ if (Number.isFinite(directPort) && directPort > 0) {
       `${limits.caps.pendingPerTeam}/team, ${limits.caps.pending} total, ${limits.caps.pendingPerAddress}/address, ` +
       `${limits.caps.mock} mock; sign-in ${authTimeoutMs} ms)`,
   );
-  // The port is open only while PostgreSQL's primary runs on this node.
-  applyDirectListening = listenWhile(direct, directPort, '0.0.0.0', () => locality!.current().ok, log);
-  direct.on('listening', () => writeStatus());
-  applyDirectListening();
-  setInterval(() => applyDirectListening?.(), 5000).unref();
+  direct.on('listening', () => {
+    log(`gate: listening on ${directPort}`);
+    writeStatus();
+  });
+  direct.on('error', (err) => log(`gate: cannot listen on ${directPort}: ${err.message}`));
+  direct.listen(directPort, '0.0.0.0');
   servers.push(direct);
+  if (tunnel) {
+    // The peer port: the same direct listener for connections another gate passed on. It never passes them on
+    // again, and off PostgreSQL's node (a failover between two checks) it closes them before TLS.
+    const peer = startGate({
+      mode: 'direct',
+      listenPort: peerPort,
+      upstreamHost: dHost,
+      upstreamPort: parseInt(dPort, 10),
+      cert,
+      key,
+      rules: () => rules,
+      tls: () => tlsState,
+      requireProxyHeader,
+      proxyTrustedCidrs,
+      deny,
+      direct: { ...directOptions, notLocal: 'close' },
+      log,
+    });
+    peer.on('listening', () => log(`gate: peer port listening on ${peerPort}`));
+    servers.push(peer);
+  }
 }
 
 // gate-status.json: what the API reads to raise an alert when direct sessions are refused.
@@ -257,6 +319,9 @@ function writeStatus() {
       ? {
           configured: true,
           listening: servers[1]?.listening === true,
+          peerPort: peerPort || null,
+          peers: peerFinder ? peerFinder.current().length : null,
+          tunnels: tunnelStats.tunnels,
           acceptingNew: current?.ok === true,
           reason: current && !current.ok ? current.reason : null,
           nodeCheck: l?.mode,
@@ -283,13 +348,13 @@ setInterval(writeStatus, 30_000).unref();
 
 process.on('SIGTERM', () => {
   locality?.stop();
-  applyDirectListening = null;
+  peerFinder?.stop();
   let open = servers.length;
   const drained = () => --open === 0 && process.exit(0);
   for (const s of servers) {
     if (s.listening) s.close(drained);
     else {
-      // Not listening (direct port closed by the node check): wait for its open sessions to end.
+      // Not listening (it failed to bind): wait for its open sessions to end.
       const wait = () => s.getConnections((_e, n) => (n ? setTimeout(wait, 500) : drained()));
       wait();
     }

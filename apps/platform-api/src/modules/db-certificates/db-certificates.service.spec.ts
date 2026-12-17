@@ -308,7 +308,7 @@ describe('DbCertificatesService gate status', () => {
     expect(good.alerts.resolve).toHaveBeenCalledWith(ALERT_DIRECT_UNAVAILABLE);
   });
 
-  it('a pod off PostgreSQL\'s node (port closed by design) neither raises nor resolves', async () => {
+  it('a pod off PostgreSQL\'s node (served by the gate on that node) neither raises nor resolves', async () => {
     const off = withStatus({ updatedAt: new Date(now).toISOString(), direct: { configured: true, listening: false, acceptingNew: false, sameNode: false, reason: 'other node' } });
     await off.svc.checkGateStatus(now);
     expect(off.alerts.raise).not.toHaveBeenCalled();
@@ -316,5 +316,20 @@ describe('DbCertificatesService gate status', () => {
     const broken = withStatus({ updatedAt: new Date(now).toISOString(), direct: { configured: true, listening: false, acceptingNew: false, sameNode: null, reason: 'the node check failed' } });
     await broken.svc.checkGateStatus(now);
     expect(broken.alerts.raise).toHaveBeenCalled();
+  });
+
+  it('a pod off PostgreSQL\'s node that knows no gate on that node to pass connections to raises', async () => {
+    const lonely = withStatus({
+      updatedAt: new Date(now).toISOString(),
+      direct: { configured: true, listening: true, acceptingNew: false, sameNode: false, reason: 'other node', peerPort: 6435, peers: 0 },
+    });
+    await lonely.svc.checkGateStatus(now);
+    expect(lonely.alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ detail: expect.stringContaining('knows no gate on that node') }));
+    const served = withStatus({
+      updatedAt: new Date(now).toISOString(),
+      direct: { configured: true, listening: true, acceptingNew: false, sameNode: false, reason: 'other node', peerPort: 6435, peers: 1 },
+    });
+    await served.svc.checkGateStatus(now);
+    expect(served.alerts.raise).not.toHaveBeenCalled();
   });
 });

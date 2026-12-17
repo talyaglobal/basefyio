@@ -7,7 +7,7 @@ import { connect as tlsConnect, createSecureContext, TLSSocket } from 'tls';
 import { generateProjectCa, issueServerCertificate } from '../../db-certificates/db-cert-openssl';
 import { CancelKeyRegistry, DirectLimits, DirectSessions } from './gate-direct';
 import { errorFields, scramExchange, serverFirst } from '../../../../test/gate-scram-client';
-import { DIRECT_MESSAGES, directSessionRefusal, listenWhile, rebuildStartup, startGate } from './gate-server';
+import { DIRECT_MESSAGES, directSessionRefusal, rebuildStartup, startGate } from './gate-server';
 import { parseStartupPacket } from './pg-startup';
 import { GateTlsState } from './gate-tls';
 
@@ -779,12 +779,96 @@ const msg = (type: string, body: Buffer) => {
     }
   });
 
-  it('listenWhile: stops accepting while the node check fails and listens again after', async () => {
-    let want = true;
+  /** A gate on another node: it never answers itself, only passes connections on to `peers`. */
+  async function remoteGate(peers: () => Array<{ host: string; port: number }>, over: { max?: number; firstByteMs?: number; log?: (l: string) => void } = {}) {
+    const stats = { tunnels: 0 };
     const server = startGate({
       mode: 'direct',
-      listen: false,
       listenPort: 0,
+      listenHost: '127.0.0.1',
+      upstreamHost: '127.0.0.1',
+      upstreamPort: 1, // never dialled: this gate is not on PostgreSQL's node
+      cert: shared.cert,
+      key: shared.key,
+      rules: () => OPEN_RULES,
+      tls: () => null, // it holds no project certificate: TLS cannot end here
+      requireProxyHeader: false,
+      direct: { limits: new DirectLimits({}), cancelKeys: new CancelKeyRegistry(), allowNew: () => ({ ok: false, reason: 'other node' }) },
+      tunnel: { peers, max: over.max ?? 64, firstByteMs: over.firstByteMs, stats },
+      log: over.log,
+    });
+    await new Promise<void>((r) => server.on('listening', () => r()));
+    return { server, port: (server.address() as any).port, stats };
+  }
+  /** Connect and report whether the gate accepted the TCP connection and when it closed it. */
+  const probe = (port: number, send?: Buffer) =>
+    new Promise<{ accepted: boolean; data: Buffer; closedAfterMs: number }>((resolve) => {
+      const t0 = Date.now();
+      let accepted = false;
+      let data = Buffer.alloc(0);
+      const s = netConnect({ host: '127.0.0.1', port }, () => {
+        accepted = true;
+        if (send) s.write(send);
+      });
+      s.on('data', (d) => (data = Buffer.concat([data, d])));
+      s.on('error', () => undefined);
+      s.on('close', () => resolve({ accepted, data, closedAfterMs: Date.now() - t0 }));
+      setTimeout(() => s.destroy(), 5_000);
+    });
+
+  it('direct (B): a gate off PostgreSQL\'s node passes the still-encrypted connection to a peer that is on it', async () => {
+    const limits = new DirectLimits({});
+    const local = await gate({ mode: 'direct', limits });
+    const remote = await remoteGate(() => [{ host: '127.0.0.1', port: local.port }]);
+    try {
+      // verify-full against the project CA: only the peer holds the project's certificate, so TLS ends there.
+      const c = await tlsClient(remote.port, { servername: H1, ca: ca1 });
+      expect(c.cn).toBe(H1);
+      c.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(c.t))[0]).toBe(0x52);
+      expect(limits.activeFor(P1)).toBe(1);
+      expect(remote.stats.tunnels).toBe(1);
+      c.raw.resetAndDestroy();
+      await waitFor(() => remote.stats.tunnels === 0 && limits.active === 0);
+      expect(remote.stats.tunnels).toBe(0);
+      expect(limits.active).toBe(0);
+      // A CancelRequest that lands on the remote gate reaches the peer that knows the key.
+      const d2 = await tlsClient(remote.port, { servername: H1, ca: ca1 });
+      d2.t.write(startup('kb_user_one', 'kb_one'));
+      const first = await firstBytes(d2.t);
+      const k = first.indexOf(Buffer.from('K'));
+      pgSeen.length = 0;
+      const s = netConnect({ host: '127.0.0.1', port: remote.port }, () => s.write(Buffer.concat([Buffer.from([0, 0, 0, 16, 4, 210, 22, 46]), first.subarray(k + 5, k + 13)])));
+      s.on('error', () => undefined);
+      await waitFor(() => pgSeen.some((x) => x.kind === 'cancel'));
+      expect(pgSeen.map((x) => x.kind)).toEqual(['cancel']);
+      d2.t.destroy();
+    } finally {
+      remote.server.close();
+      local.server.close();
+    }
+  });
+
+  it('direct (B): with no peer the connection is accepted and closed at once, never refused, and logged at a limited rate', async () => {
+    const lines: string[] = [];
+    const remote = await remoteGate(() => [], { log: (l) => lines.push(l) });
+    try {
+      const results = [];
+      for (let i = 0; i < 40; i++) results.push(await probe(remote.port, Buffer.from([0, 0, 0, 8, 4, 210, 22, 47])));
+      expect(results.every((r) => r.accepted && r.data.length === 0 && r.closedAfterMs < 1_000)).toBe(true);
+      expect(lines.filter((l) => l.includes('no gate on PostgreSQL')).length).toBeLessThanOrEqual(20);
+      expect(remote.stats.tunnels).toBe(0);
+    } finally {
+      remote.server.close();
+    }
+  });
+
+  it('direct (B): the peer port never forwards again: off PostgreSQL\'s node it closes without TLS', async () => {
+    // A "peer" that is itself not local and has no tunnel: the loop ends here.
+    const peerPort = startGate({
+      mode: 'direct',
+      listenPort: 0,
+      listenHost: '127.0.0.1',
       upstreamHost: '127.0.0.1',
       upstreamPort: fakePgPort,
       cert: shared.cert,
@@ -792,46 +876,67 @@ const msg = (type: string, body: Buffer) => {
       rules: () => OPEN_RULES,
       tls: () => tlsState,
       requireProxyHeader: false,
-      direct: { limits: new DirectLimits(), cancelKeys: new CancelKeyRegistry(), allowNew: () => ({ ok: true }) },
+      direct: { limits: new DirectLimits({}), cancelKeys: new CancelKeyRegistry(), allowNew: () => ({ ok: false, reason: 'other node' }), notLocal: 'close' },
     });
-    const probe = await new Promise<number>((r) => {
-      const s = createTcpServer();
-      s.listen(0, '127.0.0.1', () => {
-        const p = (s.address() as any).port;
-        s.close(() => r(p));
-      });
-    });
-    const apply = listenWhile(server, probe, '127.0.0.1', () => want);
-    const canConnect = () =>
-      new Promise<boolean>((r) => {
-        const s = netConnect({ host: '127.0.0.1', port: probe }, () => {
-          s.destroy();
-          r(true);
-        });
-        s.on('error', () => r(false));
-      });
+    await new Promise<void>((r) => peerPort.on('listening', () => r()));
+    const pp = (peerPort.address() as any).port;
+    const remote = await remoteGate(() => [{ host: '127.0.0.1', port: pp }]);
     try {
-      apply();
-      await waitFor(() => server.listening);
-      expect(await canConnect()).toBe(true);
-      // An open session survives the port closing.
-      const c = await tlsClient(probe, { servername: H1, ca: ca1 });
+      pgSeen.length = 0;
+      const r = await probe(remote.port, Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]));
+      expect(r).toMatchObject({ accepted: true, data: Buffer.alloc(0) });
+      expect(pgSeen).toEqual([]);
+      await waitFor(() => remote.stats.tunnels === 0);
+      expect(remote.stats.tunnels).toBe(0);
+    } finally {
+      remote.server.close();
+      peerPort.close();
+    }
+  });
+
+  it('direct (B): tunnels are capped, tried peer by peer, and close on reset, FIN, and a silent peer', async () => {
+    const local = await gate({ mode: 'direct' });
+    // A peer that accepts and never says anything (wedged), and one that refuses.
+    const silentPeer = createTcpServer((s) => s.on('error', () => undefined));
+    await new Promise<void>((r) => silentPeer.listen(0, '127.0.0.1', () => r()));
+    const dead = await new Promise<number>((r) => {
+      const t = createTcpServer();
+      t.listen(0, '127.0.0.1', () => {
+        const p = (t.address() as any).port;
+        t.close(() => r(p));
+      });
+    });
+    let peers = [{ host: '127.0.0.1', port: dead }, { host: '127.0.0.1', port: local.port }];
+    const remote = await remoteGate(() => peers, { max: 2, firstByteMs: 400 });
+    try {
+      // A refused peer is skipped.
+      const c = await tlsClient(remote.port, { servername: H1, ca: ca1 });
       c.t.write(startup('kb_user_one', 'kb_one'));
       expect((await firstBytes(c.t))[0]).toBe(0x52);
-      want = false;
-      apply();
-      expect(server.listening).toBe(false);
-      expect(await canConnect()).toBe(false);
-      c.t.write(Buffer.from('ping'));
-      await waitFor(() => false, 50);
-      expect(c.t.destroyed).toBe(false);
-      want = true;
-      apply();
-      await waitFor(() => server.listening);
-      expect(await canConnect()).toBe(true);
-      c.t.destroy();
+      // FIN from the client closes the tunnel.
+      c.t.end();
+      await waitFor(() => remote.stats.tunnels === 0);
+      expect(remote.stats.tunnels).toBe(0);
+      // Cap: two open tunnels, the third connection is closed at once.
+      const held = [await tlsClient(remote.port, { servername: H1, ca: ca1 }), await tlsClient(remote.port, { servername: H1, ca: ca1 })];
+      expect(remote.stats.tunnels).toBe(2);
+      const third = await probe(remote.port, Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]));
+      expect(third).toMatchObject({ accepted: true, data: Buffer.alloc(0) });
+      for (const h of held) h.raw.resetAndDestroy();
+      await waitFor(() => remote.stats.tunnels === 0);
+      expect(remote.stats.tunnels).toBe(0);
+      // A peer that never answers: the tunnel is closed after firstByteMs.
+      peers = [{ host: '127.0.0.1', port: (silentPeer.address() as any).port }];
+      const silent = await probe(remote.port, Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]));
+      expect(silent.accepted).toBe(true);
+      expect(silent.closedAfterMs).toBeGreaterThanOrEqual(350);
+      expect(silent.closedAfterMs).toBeLessThan(2_000);
+      await waitFor(() => remote.stats.tunnels === 0);
+      expect(remote.stats.tunnels).toBe(0);
     } finally {
-      server.close();
+      remote.server.close();
+      local.server.close();
+      silentPeer.close();
     }
   });
 
