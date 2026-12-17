@@ -1499,6 +1499,12 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
+    setAutoSleep(projectId: string, autoSleep: boolean) {
+      return request<{ autoSleep: boolean }>(`/projects/${projectId}/auto-sleep`, {
+        method: 'PATCH',
+        body: JSON.stringify({ autoSleep }),
+      });
+    },
     setMaxRowsPerTable(projectId: string, maxRowsPerTable: number) {
       return request<{ maxRowsPerTable: number; planCeiling: number }>(
         `/projects/${projectId}/max-rows`,

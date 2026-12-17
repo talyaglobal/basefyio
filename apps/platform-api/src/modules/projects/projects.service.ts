@@ -29,6 +29,7 @@ import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cl
 import { WalLifecycleService } from '../realtime-data/wal/wal-lifecycle.service';
 import { QuotaService, QuotaExceededException } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
+import { isGrandfatheredPlan } from '../billing/billing-plan-rules';
 import { buildProjectResources, type ProjectResources } from './project-resources';
 import { InfrastructureService } from '../infrastructure/infrastructure.service';
 import { DataEngineService } from '../data-engine/data-engine.service';
@@ -2278,6 +2279,20 @@ export class ProjectsService implements OnApplicationBootstrap {
     business: 100000,
     enterprise: 100000,
   };
+
+  /** Only grandfathered/legacy organizations can change this; Free always sleeps and paid never does. */
+  async setAutoSleep(projectId: string, userId: string, enabled: boolean) {
+    const project = await this.findOne(projectId, userId);
+    const sub = await this.prisma.subscription.findUnique({
+      where: { teamId: project.teamId },
+      include: { plan: true },
+    });
+    if (!isGrandfatheredPlan(sub?.plan as any)) {
+      throw new ForbiddenException('This setting is not available for this project.');
+    }
+    await this.prisma.project.update({ where: { id: projectId }, data: { autoSleep: enabled } });
+    return { autoSleep: enabled };
+  }
 
   async setMaxRowsPerTable(projectId: string, userId: string, value: number) {
     const project = await this.findOne(projectId, userId);

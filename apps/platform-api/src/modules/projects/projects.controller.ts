@@ -393,6 +393,16 @@ export class ProjectsController {
   }
 
   @Scopes('settings:write')
+  @Patch(':id/auto-sleep')
+  async setAutoSleep(
+    @Param('id') id: string,
+    @Body('autoSleep') autoSleep: boolean,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.projectsService.setAutoSleep(id, user.sub, autoSleep === true);
+  }
+
+  @Scopes('settings:write')
   @Patch(':id/max-rows')
   async setMaxRowsPerTable(
     @Param('id') id: string,

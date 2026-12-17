@@ -217,6 +217,8 @@ export interface Project {
   databaseType?: 'RELATIONAL' | 'NOSQL';
   /** Max rows the Data grid loads per table (plan-gated: 1000 / 10000 / 100000). */
   maxRowsPerTable?: number;
+  /** Idle sweep switch; only meaningful for grandfathered/legacy organizations. */
+  autoSleep?: boolean;
   /** Pooler connection cap override; null = plan / platform default. */
   maxDbConnections?: number | null;
   /** Where the data lives; `eu-central` is the only region today. */
