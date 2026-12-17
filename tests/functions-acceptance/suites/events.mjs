@@ -54,8 +54,11 @@ export const tests = [
   } },
   { id: 'M12', area: 'M12 row event', name: 'a row insert runs the function once, under 5 s p95 (10 rows, signature checked by the function)', run: async (c) => {
     need();
+    // The budget is for a loaded function; the cold start of an idle project is budgeted and measured on its own (latency.mjs).
+    await c.call('acc-events', { method: 'GET', auth: 'anon' });
     const lat = [];
-    for (let i = 1; i <= 10; i++) {
+    const base = 100000 + (Date.now() % 800000) * 10; // rows of an earlier run have their events for up to a day
+    for (let i = base + 1; i <= base + 10; i++) {
       const t0 = Date.now();
       await sql(c, `INSERT INTO public.${TABLE} (id, note) VALUES (${i}, 'row ${i}')`);
       const hit = await until(c, 15_000, (l) => byRow(l, i).find((e) => e.status === 'delivered'));
@@ -63,7 +66,7 @@ export const tests = [
       lat.push(Date.now() - t0);
     }
     const all = await events(c);
-    for (let i = 1; i <= 10; i++) {
+    for (let i = base + 1; i <= base + 10; i++) {
       const mine = byRow(all, i);
       eq(mine.length, 1, `events for row ${i}`);
       eq(mine[0].attempts, 1, `attempts for row ${i}`);
