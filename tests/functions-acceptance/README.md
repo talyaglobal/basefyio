@@ -1,8 +1,9 @@
 # Functions acceptance suite (v1)
 
 One command that proves, through the real HTTP API, that Functions does what the reference page says. It deploys the
-scenario functions in `scenarios/`, calls them through `/functions/v1`, and prints a red/green table. The scenario
-functions double as the templates for the docs: every code sample in them is executed by the suite.
+scenario functions in `scenarios/` and the customer templates in `templates/`, calls them through `/functions/v1`, and
+prints a red/green table. The templates are what the dashboard picker, the website docs and `basefyio functions new
+--template` hand out, and the `templates` suite deploys and calls every one of them (T0-T11), so no sample ships unrun.
 
 No dependencies (Node 22+). No secrets in the repo: credentials come from the environment.
 
@@ -58,4 +59,9 @@ lib/               tar writer, API client, assertions
 suites/            conformance, auth (24 cases), deploy + archive attacks, secrets, limits, streaming, egress, schedules, M1-M11
 scenarios/         the functions: echo, webhook-signature, push-fcm, push-apns, stream, oauth-callback, image-thumbnail,
                    receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve
+templates/         the customer templates (<id>/index.ts + templates.json); suites/templates.mjs runs them
+templates.mjs      --write regenerates the dashboard, website and CLI copies; --check fails when they differ
 ```
+
+The templates suite sets its provider secrets (throw-away keys made at run time, public echo endpoints as stand-ins)
+before the first deploy and removes them at the end; it skips itself when the project already holds one of those names.
