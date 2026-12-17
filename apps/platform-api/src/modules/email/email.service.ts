@@ -32,6 +32,7 @@ import { projectChangeEmailTemplate } from './templates/project-change-email.tem
 import { projectReauthTemplate } from './templates/project-reauth.template';
 import { signupVerifyEmailTemplate } from './templates/signup-verify-email.template';
 import { planUsageTemplate } from './templates/plan-usage.template';
+import { accountFrozenTemplate, paymentFailedTemplate } from './templates/billing-payment.template';
 import { hoursText, projectPurgeWarningTemplate } from './templates/project-trash.template';
 import { socialAccountResetTemplate } from './templates/social-account-reset.template';
 import { escapeHtml, htmlToText } from './html-to-text';
@@ -588,6 +589,26 @@ export class EmailService implements OnModuleInit {
         ? `${data.teamName} has reached its ${data.label.toLowerCase()} limit`
         : `${data.teamName} has used 80% of its ${data.label.toLowerCase()} limit`;
     return this.send({ to, subject, html });
+  }
+
+  /** A renewal payment failed (each failed attempt); `actionRequired` when the bank wants the cardholder to confirm it. */
+  async sendPaymentFailed(
+    to: string,
+    data: { teamName: string; planName: string; amount: string; actionRequired: boolean; freezeOn?: string },
+  ) {
+    const billingUrl = `${this.appUrl}/dashboard/billing`;
+    const html = paymentFailedTemplate({ ...data, billingUrl });
+    const subject = data.actionRequired
+      ? `Action needed: confirm the payment for ${data.teamName}`
+      : `Payment failed for ${data.teamName}`;
+    return this.send({ to, subject, html });
+  }
+
+  /** The organization was frozen after its payment stayed unpaid through the grace period. */
+  async sendAccountFrozen(to: string, data: { teamName: string; planName: string }) {
+    const billingUrl = `${this.appUrl}/dashboard/billing`;
+    const html = accountFrozenTemplate({ ...data, billingUrl });
+    return this.send({ to, subject: `${data.teamName} is frozen: payment needed`, html });
   }
 
   async sendRawHtml(to: string, subject: string, html: string) {

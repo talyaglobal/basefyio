@@ -244,7 +244,7 @@ function SignupForm() {
         toast.info('You have pending team invites!');
         router.push('/dashboard/team');
       } else if (selectedPlan !== 'free') {
-        toast.info(`You're on the ${selectedPlan.charAt(0).toUpperCase() + selectedPlan.slice(1)} plan. Add a payment method to keep it active.`);
+        toast.info(`You're on the Free plan. Add a payment method to start the ${selectedPlan.charAt(0).toUpperCase() + selectedPlan.slice(1)} plan.`);
         router.push('/dashboard/billing?addCard=1');
       } else {
         router.push('/dashboard');
