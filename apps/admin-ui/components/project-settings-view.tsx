@@ -1155,7 +1155,7 @@ function InactivityPauseCard({
   }
 
   return (
-    <details className="rounded-xl border bg-card px-6 py-3 text-sm">
+    <details className="rounded-lg border bg-card px-6 py-3 text-sm">
       <summary className="cursor-pointer text-muted-foreground">Inactivity</summary>
       <label className="mt-3 flex items-center justify-between gap-4">
         <span className="min-w-0">
