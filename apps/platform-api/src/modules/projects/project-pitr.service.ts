@@ -34,6 +34,7 @@ import { PitrRestoreError } from './pitr-restore-error';
 import { atomicMaxObjects, intFromEnv, recoveryWaitMs, restoreTimeoutMs } from './pitr-limits';
 import { onKubernetes, pitrDriver, PitrDriver } from './pitr-cluster/pitr-cluster.config';
 import { PitrClusterService } from './pitr-cluster/pitr-cluster.service';
+import { platformPgChildEnv } from '../../common/pg/pg-ssl';
 
 const execFileAsync = promisify(execFile);
 
@@ -361,6 +362,7 @@ export class ProjectPitrService {
             ...process.env,
             PGPASSWORD: process.env.POSTGRES_PASSWORD || '',
             PGCONNECT_TIMEOUT: '10',
+            ...platformPgChildEnv(process.env.POSTGRES_HOST || 'postgres'),
           },
           maxBuffer: 1024 * 1024 * 16,
         },
@@ -521,6 +523,7 @@ export class ProjectPitrService {
               ...process.env,
               PGPASSWORD: login.password,
               PGCONNECT_TIMEOUT: '10',
+              ...platformPgChildEnv(login.host),
             },
             maxBuffer: 1024 * 1024 * 64,
           },
@@ -1068,6 +1071,7 @@ export class ProjectPitrService {
             ...process.env,
             PGPASSWORD: project.dbPassword || '',
             PGCONNECT_TIMEOUT: '10',
+            ...platformPgChildEnv(project.dbHost || 'postgres'),
           },
           maxBuffer: 1024 * 1024 * 64,
           // Killing an all-or-nothing restore rolls it back, so the job deadline

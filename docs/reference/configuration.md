@@ -102,6 +102,29 @@ are off unless set to exactly `true`.
 | `POSTGRES_DB` | `kolaybase` | fixed `kolaybase` / fixed `kolaybase` | Name of the platform database. `kolaybase` is an internal identifier both compose files hard-code; keep it. |
 | `POSTGRES_PUBLIC_HOST` | unset → the pooler's external host | yes (`localhost`) / no | Host printed in a project's **direct** (non-pooled) connection string. |
 | `POSTGRES_PUBLIC_PORT` | unset → the pooler's external port | yes (`5433`) / no | Port printed in that string. |
+| `POSTGRES_TLS_MODE` | `off` | no / no | TLS for the API's own node-postgres connections (project roles, admin pools, the realtime WAL client) and the `psql`/`pg_dump`/`pg_restore`/`pg_basebackup` it runs, to the platform's own PostgreSQL. `off`: nothing changes. `require`: encrypt, no certificate check (what Prisma's `sslmode=require` does). `verify-ca` / `verify-full`: also check the certificate against `POSTGRES_TLS_CA_FILE` (`verify-full` checks the host name too). Once on, a server without TLS is an error, never a plaintext fallback. Any other value stops the API at start-up. See below. |
+| `POSTGRES_TLS_CA_FILE` | unset | no / no | PEM file with the CA of the server certificate. Required by `verify-ca` and `verify-full`; the API does not start when it cannot read it. |
+| `POSTGRES_TLS_HOSTS` | unset | no / no | More host names, comma separated, that count as the platform's own PostgreSQL (for example a dedicated project database that serves TLS). `POSTGRES_HOST` always counts. |
+
+#### TLS to the platform PostgreSQL
+
+The switch only applies to hosts in `POSTGRES_HOST` and `POSTGRES_TLS_HOSTS`, compared case-insensitively.
+Connections to anything else keep their old behaviour: Supabase imports and other customer databases,
+the throwaway PITR recovery server, and the PgBouncer admin console (that one follows
+`PGBOUNCER_CLIENT_TLS_MODE`). For a platform host, an `sslmode` inside a connection string
+(`DATABASE_URL` for the Drizzle pool and the audit-index build) is replaced by the switch; other
+hosts keep it. Child processes get `PGSSLMODE` (and `PGSSLROOTCERT`) in their own environment only;
+the API never sets `PGSSLMODE` for the whole process, since node-postgres would then apply it to
+foreign hosts as well. Without the switch, `psql` and `pg_dump` use libpq's default `prefer`
+(TLS when the server offers it, plaintext otherwise) and node-postgres uses plaintext.
+
+Dedicated project databases started by `DEDICATED_DB_ENABLED` (`bf-pg-<slug>` containers) do not
+serve TLS; leave them out of `POSTGRES_TLS_HOSTS`. Prisma is not covered by this switch: it takes
+TLS from `sslmode` in `DATABASE_URL`.
+
+A TLS session costs about 1.5–2 ms more per new connection (measured against PostgreSQL 16 on the
+same machine: about 4.5–5 ms plaintext, 6.7 ms with `require` or `verify-full`, connect plus
+`SELECT 1` plus close). Pools that stay open pay it once; one-off connections pay it each time.
 
 ### Platform database load
 
@@ -305,10 +328,10 @@ Customer connections go through PgBouncer; the API writes its `pgbouncer.ini` an
 | `PGBOUNCER_CLIENT_TLS_MODE` | `allow` | optional / optional | `require` makes the pooler refuse unencrypted client connections for every project (the API's own admin-console connections then use TLS too); the project's Network access card then shows **TLS: Enforced** in place of the per-project switch. Anything else keeps `allow`. |
 | `PGBOUNCER_NETWORK_RESTRICTIONS` | `false` | no / no | Applies each project's address list and TLS requirement (independent of each other) at the pooler (`auth_type = hba`). Off: `pgbouncer.ini` is exactly as before and no rule file exists. The platform's own access is always allowed (see `PGBOUNCER_PLATFORM_CIDRS`). Only meaningful when the pooler sees real client addresses; see [Network restrictions](../ops/network-restrictions.md). |
 | `PGBOUNCER_GATE_RULES` | `false` | no / no | Writes `gate-rules.json` next to `pgbouncer.ini` for the database gate (`pg-gate`), a small proxy in front of the pooler that reads the real client address from the PROXY protocol and applies each project's address list and TLS requirement. Off: nothing is written. See `docs/ops/network-restrictions.md`. |
-| `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED` | `false` | no / no | Set to `true` once the gate is in the path; until then the dashboard says an address list cannot tell clients apart. |
+| `PGBOUNCER_UNIX_SOCKET_DIR` | unset | no / no | Writes `unix_socket_dir` into `pgbouncer.ini`, e.g. `/etc/pgbouncer` (the volume the pooler shares with the gate), so the gate reaches the pooler over its unix socket (`PG_GATE_UPSTREAM_SOCKET`) without a second TLS layer. Unset: no line, `pgbouncer.ini` is as before. |
 | `CUSTOM_DOMAINS_ENABLED` | off | no / no | Turns on per-project custom domains: the Custom domains card in project Settings appears and the routes work. Off: the card is hidden and the write routes answer 404. Other `CUSTOM_DOMAINS_*` settings are in `docs/ops/custom-domains.md`. |
 | `PGBOUNCER_PLATFORM_CIDRS` | `127.0.0.0/8,::1/128` | no / no | Comma-separated source ranges that always reach every database, TLS or not (the API's own pooler sidecar). Used only with `PGBOUNCER_NETWORK_RESTRICTIONS`. |
-| `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED` | `false` | no / no | Set to `true` only once the pooler is known to see real client addresses (PROXY protocol or a direct load balancer). The dashboard shows an allowlist as unverified until then. |
+| `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED` | `false` | no / no | Set to `true` only once the pooler is known to see real client addresses (PROXY protocol or a direct load balancer). The dashboard shows an allowlist as unverified until then. With `PGBOUNCER_GATE_RULES` on, the gate in the same pod must also report (in `gate-status.json`, under 5 minutes old) that it requires a PROXY header, trusts configured balancer addresses and enforces address lists on the pooled port; otherwise the dashboard still says unverified. |
 | `PGBOUNCER_RECONCILE_SECONDS` | `0` (off) | optional / optional | With more than one API replica, each with its own pooler: every N seconds (minimum 15) a replica rebuilds the pooler configuration from the database and reloads it only when it changed. |
 | `PGBOUNCER_ADMIN_PASSWORD` | random per process, with a warning | no / yes | Pooler admin credential. Set it so the value survives a restart; required before running more than one API replica. |
 | `PGBOUNCER_MAX_CLIENT_CONN` | `1000` | no / no | `max_client_conn` in the generated ini. |
@@ -339,7 +362,10 @@ With `DB_TLS_HOST_SUFFIX` and `PGBOUNCER_GATE_RULES` both on, the pooler's recon
 
 The gate sidecar (`node dist/pg-gate`) reads its own variables: `PG_GATE_LISTEN_PORT` (6433), `PG_GATE_UPSTREAM`,
 `PG_GATE_CERT`/`PG_GATE_KEY`, `PG_GATE_RULES_FILE`, `PG_GATE_TLS_FILE` (`gate-tls.json` beside the rules),
-`PG_GATE_STATUS_FILE` (`gate-status.json` beside the rules), `PG_GATE_REQUIRE_PROXY` (`true`; `false` accepts
+`PG_GATE_STATUS_FILE` (`gate-status.json` beside the rules), `PG_GATE_UPSTREAM_SOCKET` (the pooler's unix socket,
+e.g. `/etc/pgbouncer/.s.PGSQL.6432`, instead of loopback TLS to `PG_GATE_UPSTREAM`; needs `PGBOUNCER_UNIX_SOCKET_DIR`),
+`PG_GATE_POOLED_ADDRESS_RULES` (`enforce`; `report` logs who a project's address list would refuse on the pooled port
+and lets them through, TLS still enforced), `PG_GATE_REQUIRE_PROXY` (`true`; `false` accepts
 connections with and without a PROXY header), `PG_GATE_PROXY_TRUSTED_CIDRS` (the peers whose PROXY header is
 believed; unset: none, so a PROXY header is refused and `PG_GATE_REQUIRE_PROXY=true` will not start),
 `PG_GATE_DENY_ROLES` / `PG_GATE_DENY_DATABASES` (more platform names no project host may reach, besides the built-in
@@ -349,7 +375,7 @@ list and `POSTGRES_USER` / `POSTGRES_DB`), and for the direct listener `PG_GATE_
 `PG_GATE_DIRECT_MAX_PENDING_PER_TEAM` (4), `PG_GATE_DIRECT_MAX_PENDING` (12),
 `PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS` (2), `PG_GATE_DIRECT_MAX_MOCK` (1024), `PG_GATE_DIRECT_AUTH_TIMEOUT_MS`
 (5000, 2000–15000), `PG_GATE_DIRECT_MAX_HANDSHAKES` (256, unfinished TLS handshakes on the direct and peer ports),
-`PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS` (3000, 1000–10000), `PG_GATE_MOCK_SECRET` (the secret the mock sign-in's salts derive from, the same on every replica;
+`PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS` (3000, 1000–10000), `PG_GATE_MOCK_SECRET` (the secret the mock sign-in's salts and the signed PROXY headers between gates derive from, the same on every replica;
 unset: derived from the shared server key), `PG_GATE_SCRAM_ITERATIONS` (4096), `PG_GATE_DIRECT_CONNECTION_CHECK_MS` (5000, `client_connection_check_interval` set at
 sign-in; 0: not set), `PG_GATE_DIRECT_NODE_CHECK` (`kubernetes`, or `off` for a
 single host), `PG_GATE_NODE_NAME`, `PG_GATE_PG_NAMESPACE`, `PG_GATE_PG_SELECTOR`, `PG_GATE_DIRECT_PEER_PORT` (unset: off;
@@ -621,7 +647,7 @@ Point-in-time recovery uses volumes only the production file defines; see
 | `PITR_POSTGRES_IMAGE` | `pgvector/pgvector:pg16` | no / derived `ghcr.io/${GHCR_OWNER}/basefyio-postgres:latest` | Image of the throwaway Postgres that replays WAL. It must match the running cluster, extensions included. |
 | `PITR_SCRATCH_VOLUME` | `kolaybase_pitr_scratch` | no / no | Docker volume handed to that container (and to the schema-dump step of Supabase imports). Compose names the volume `<project>_pitr_scratch`; the default matches a checkout in a directory named `kolaybase`, so set it (through an override) when your compose project has another name. |
 | `PITR_RESTORE_ENABLED` | `true` | no / yes | `false` refuses new point-in-time restores with a 503 (running ones finish). |
-| `PG_STANDBY_SLOTS` | empty | no / yes | Physical replication slots of a Postgres standby, comma separated (e.g. `bf_standby_1`). Every 5 minutes the API checks each slot exists, is connected and holds back less than 8 GB of WAL; two failing checks raise the critical alert `pg_standby_unhealthy`. Empty = no check. |
+| `PG_STANDBY_SLOTS` | empty | no / yes | Physical replication slots of a Postgres standby, comma separated (e.g. `bf_standby_1`). Write `a\|b` for one standby whose slot can have either name, as with CloudNativePG after a failover (`_cnpg_pg_1\|_cnpg_pg_2`; the backslash is only for this table). Every 5 minutes the API checks each slot exists, is connected and holds back less than 8 GB of WAL; two failing checks raise the critical alert `pg_standby_unhealthy`. Empty = no check. |
 | `PITR_RESTORE_MAX_CONCURRENT` | `1` | no / yes | Restores running at once, cluster-wide. Each one unpacks a full copy of the cluster. |
 | `PITR_RESTORE_MAX_QUEUED` | `5` | no / no | Restores waiting for a slot, cluster-wide; more answer 503. |
 | `PITR_RESTORE_MAX_PER_HOUR` | `3` | no / no | Restores one project may request per hour; more answer 429. |

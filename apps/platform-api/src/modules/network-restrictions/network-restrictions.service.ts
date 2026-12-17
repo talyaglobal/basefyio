@@ -1,5 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { readFile } from 'fs/promises';
+import { join } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { roleAllows } from '../teams/role-permissions';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
@@ -23,6 +25,8 @@ export interface NetworkRestrictionView {
   /**
    * Whether the pooler is known to see real client addresses. Behind a shared load balancer or proxy
    * it sees the proxy's address, so an allowlist cannot tell clients apart: said plainly in the dashboard.
+   * True only when the operator says so (PGBOUNCER_CLIENT_ADDRESSES_VERIFIED) and, where a database gate runs, the gate
+   * itself reports that it requires a PROXY header from configured balancer addresses and enforces address lists.
    */
   clientAddressesVerified: boolean;
 }
@@ -45,7 +49,7 @@ export class NetworkRestrictionsService {
   async get(projectId: string, userId: string): Promise<NetworkRestrictionView> {
     await this.access(projectId, userId, false);
     const row = await this.prisma.projectNetworkRestriction.findUnique({ where: { projectId } });
-    return this.view(row);
+    return this.view(row, await this.addressesVerified());
   }
 
   async set(
@@ -93,10 +97,40 @@ export class NetworkRestrictionsService {
     } catch (err: any) {
       this.logger.warn(`pooler config not refreshed after a network restriction change: ${err?.message}`);
     }
-    return this.view(row);
+    return this.view(row, await this.addressesVerified());
   }
 
-  private view(row: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean } | null): NetworkRestrictionView {
+  private verifiedCache: { at: number; value: boolean } | null = null;
+
+  /**
+   * PGBOUNCER_CLIENT_ADDRESSES_VERIFIED is the operator's word that the public ports reach the gate through a balancer
+   * that sends PROXY headers. With the gate rules on (a gate runs in this pod) that is not enough: the gate's own
+   * gate-status.json, fresh, must say that it requires a header, believes only configured balancer addresses and
+   * enforces address lists on the pooled port. Otherwise the dashboard keeps saying the lists cannot tell clients apart.
+   */
+  async addressesVerified(now = Date.now()): Promise<boolean> {
+    if (this.config.get<boolean>('pgbouncer.clientAddressesVerified') !== true) return false;
+    if (this.config.get<boolean>('pgbouncer.gateRules') !== true) return true;
+    if (this.verifiedCache && now - this.verifiedCache.at < 15_000) return this.verifiedCache.value;
+    let value = false;
+    try {
+      const dir = this.config.get<string>('pgbouncer.configDir') || '/etc/pgbouncer';
+      const status = JSON.parse(await readFile(join(dir, 'gate-status.json'), 'utf8'));
+      const age = now - Date.parse(String(status?.updatedAt ?? ''));
+      value =
+        age >= 0 &&
+        age < 5 * 60_000 &&
+        status?.proxy?.required === true &&
+        Number(status?.proxy?.trustedRanges) > 0 &&
+        status?.pooled?.addressRules === 'enforce';
+    } catch {
+      value = false; // No status (no gate, or not yet): nothing is claimed.
+    }
+    this.verifiedCache = { at: now, value };
+    return value;
+  }
+
+  private view(row: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean } | null, addressesVerified: boolean): NetworkRestrictionView {
     return {
       enabled: row?.enabled ?? false,
       allowedCidrs: row?.allowedCidrs ?? [],
@@ -106,7 +140,7 @@ export class NetworkRestrictionsService {
       // Either the pooler's own hba rules or the database gate in front of it (PGBOUNCER_GATE_RULES).
       enforced:
         this.config.get<boolean>('pgbouncer.networkRestrictions') === true || this.config.get<boolean>('pgbouncer.gateRules') === true,
-      clientAddressesVerified: this.config.get<boolean>('pgbouncer.clientAddressesVerified') === true,
+      clientAddressesVerified: addressesVerified,
     };
   }
 

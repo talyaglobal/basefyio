@@ -16,6 +16,7 @@ import { basename, join } from 'path';
 import { pipeline } from 'stream/promises';
 import { promisify } from 'util';
 import { Client, Pool } from 'pg';
+import { platformPgChildEnv, platformPgSsl } from '../../../common/pg/pg-ssl';
 import * as yauzl from 'yauzl';
 import type { BackupVerificationStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -525,6 +526,7 @@ export class BackupVerificationService {
           // No inherited environment: psql gets libpq's settings and the replay role's password, nothing else.
           env: minimalPgEnv(replay.password, {
             PGOPTIONS: `-c client_min_messages=warning -c statement_timeout=${statementTimeoutMs} -c lock_timeout=${REPLAY_LOCK_TIMEOUT_MS}`,
+            ...platformPgChildEnv(server.host),
           }),
           maxBuffer: 16 * 1024 * 1024,
           signal,
@@ -544,7 +546,7 @@ export class BackupVerificationService {
     const admin = this.adminConnection();
     // The database belongs to the replay role, which may have set its defaults (ALTER
     // DATABASE ... SET): the admin session pins its own search path over them.
-    const client = new Client({ ...admin, database: verifyDb, options: '-c search_path=pg_catalog' });
+    const client = new Client({ ...admin, ssl: platformPgSsl(admin.host), database: verifyDb, options: '-c search_path=pg_catalog' });
     await client.connect();
     try {
       await client.query('BEGIN READ ONLY');
@@ -651,7 +653,7 @@ export class BackupVerificationService {
   }
 
   private adminPool(): Pool {
-    return new Pool({ ...this.adminConnection(), database: 'postgres', max: 1 });
+    return new Pool({ ...this.adminConnection(), ssl: platformPgSsl(this.adminConnection().host), database: 'postgres', max: 1 });
   }
 
   /** Size and free space of the volume holding `path`, or null where it cannot be read. */

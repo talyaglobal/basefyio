@@ -10,6 +10,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /** Where and as whom to run administrative SQL against a project database. */
 export interface AdminTarget {
@@ -106,6 +107,7 @@ export class ProjectProvisioningService {
     const statements = this.statements();
     const pool = new Pool({
       host: target.host,
+      ssl: platformPgSsl(target.host),
       port: target.port,
       user: target.user,
       password: target.password,

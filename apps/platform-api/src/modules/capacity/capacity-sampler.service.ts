@@ -15,6 +15,7 @@ import { RealtimeFanoutService } from '../realtime-data/realtime-fanout.service'
 import { ProjectSleepService } from '../projects/project-sleep.service';
 import { HostReader } from './host-reader';
 import type { CapacityMetrics } from './capacity.types';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export const SAMPLE_RETENTION_DAYS = 30;
 const CONTAINER_PREFIX = 'kolaybase-';
@@ -150,6 +151,7 @@ export class CapacitySamplerService {
   private adminPgPool(): Pool {
     return new Pool({
       host: this.config.get<string>('database.host'),
+      ssl: platformPgSsl(this.config.get<string>('database.host')),
       port: this.config.get<number>('database.port'),
       user: this.config.get<string>('database.user'),
       password: this.config.get<string>('database.password'),

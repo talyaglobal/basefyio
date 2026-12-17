@@ -69,6 +69,7 @@ import { sourceSelectList, withTransientRetry } from './supabase-copy.util';
 import { describeKeycloakError, isTransientUserError } from './supabase-user-error.util';
 import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /** Known built-in PostgreSQL base type identifiers (without [] suffix).
  *  Anything NOT in this set is treated as a custom/enum type and falls back
@@ -817,6 +818,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   async verifyImport(project: any, progress: ImportProgress): Promise<void> {
     const pool = new Pool({
       host: project.dbHost || 'postgres',
+      ssl: platformPgSsl(project.dbHost || 'postgres'),
       port: project.dbPort || 5432,
       database: project.dbName,
       user: project.dbUser,
@@ -1056,6 +1058,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       database: project.dbName,
       user: project.dbUser,
@@ -1169,6 +1172,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
@@ -2470,6 +2474,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
@@ -2785,6 +2790,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
@@ -4557,6 +4563,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost || 'postgres',
+      ssl: platformPgSsl(project.dbHost || 'postgres'),
       port: project.dbPort || 5432,
       database: project.dbName,
       user: project.dbUser,

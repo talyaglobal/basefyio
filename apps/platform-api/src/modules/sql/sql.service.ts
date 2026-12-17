@@ -34,6 +34,7 @@ import { splitStatements } from './sql-lexer';
 import { findTransactionControl } from './sql-transaction-control';
 import { writeTargetOf } from './sql-write-target';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
  * The application_name a dashboard run carries while it runs (#41), so
@@ -201,6 +202,7 @@ export class SqlService implements OnModuleDestroy {
     this.ensureEviction();
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

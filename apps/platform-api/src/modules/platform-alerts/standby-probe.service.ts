@@ -16,11 +16,16 @@ export interface SlotRow {
   retained_bytes: string | number | null;
 }
 
-/** What is wrong with the expected standby slots, in plain sentences; empty when healthy. */
+/**
+ * What is wrong with the expected standby slots, in plain sentences; empty when healthy.
+ * `a|b` is one standby whose slot has either name: CloudNativePG names a slot after the standby, so the name
+ * changes when primary and standby swap (`_cnpg_pg_2` before, `_cnpg_pg_1` after).
+ */
 export function standbyProblems(expected: string[], rows: SlotRow[], maxRetained = MAX_RETAINED_BYTES): string[] {
   const problems: string[] = [];
   for (const name of expected) {
-    const row = rows.find((r) => r.slot_name === name);
+    const found = rows.filter((r) => name.split('|').includes(r.slot_name));
+    const row = found.find((r) => r.active) ?? found[0];
     if (!row) {
       problems.push(`${name}: replication slot is missing`);
       continue;
@@ -57,7 +62,7 @@ export class StandbyProbeService {
     return String(this.config.get<string>('PG_STANDBY_SLOTS') ?? process.env.PG_STANDBY_SLOTS ?? '')
       .split(',')
       .map((s) => s.trim())
-      .filter((s) => /^[a-z0-9_]{1,63}$/.test(s));
+      .filter((s) => /^[a-z0-9_]{1,63}(\|[a-z0-9_]{1,63})*$/.test(s));
   }
 
   @Cron('*/5 * * * *')

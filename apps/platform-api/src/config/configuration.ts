@@ -1,6 +1,7 @@
 import { resolveMailBaseUrl, resolveMailTransport } from '../mail-provider-env';
 import { aiEnabled } from '../common/utils/ai-switch';
 import { resolveMessageBusUrl, resolveRedisUrls } from './connection-urls';
+import { platformPgTlsSettings } from '../common/pg/pg-ssl';
 
 /** An optional integer env value: unset or blank means "not configured". */
 const optionalInt = (value: string | undefined): number | undefined => {
@@ -31,6 +32,8 @@ export default () => {
     user: process.env.POSTGRES_USER || 'kolaybase',
     password: process.env.POSTGRES_PASSWORD || 'kolaybase_secret',
     name: process.env.POSTGRES_DB || 'kolaybase',
+    /** TLS for the API's own pg connections (common/pg/pg-ssl.ts). Read here so a bad value fails the boot. */
+    tlsMode: platformPgTlsSettings().mode,
   },
 
   keycloak: {
@@ -158,6 +161,12 @@ export default () => {
      * protocol and enforces the allowlist in front of the pooler. Off by default; see docs/ops/network-restrictions.md.
      */
     gateRules: process.env.PGBOUNCER_GATE_RULES === 'true',
+    /**
+     * Where the pooler puts its unix socket (`unix_socket_dir`), e.g. the config volume it shares with the database
+     * gate (/etc/pgbouncer), so the gate can reach it without a second TLS layer (PG_GATE_UPSTREAM_SOCKET). Unset (the
+     * default) writes no line, and pgbouncer.ini is as before.
+     */
+    unixSocketDir: process.env.PGBOUNCER_UNIX_SOCKET_DIR || '',
     /** Source ranges that always reach every database (the API's own pooler sidecar). Comma separated. */
     platformCidrs: (process.env.PGBOUNCER_PLATFORM_CIDRS || '127.0.0.0/8,::1/128')
       .split(',')

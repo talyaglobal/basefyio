@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, Logger } from '@nes
 import { Pool, PoolClient } from 'pg';
 import type { AdminTarget } from './project-provisioning.service';
 import { CLUSTER_PREFIX_ROLES_SQL, isValidPrefixedRoleName } from './project-role-prefix';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export type ExtraRoleMember = 'anon' | 'authenticated' | 'service_role';
 /** Kept for callers that name one role; `none` means no membership. */
@@ -143,6 +144,7 @@ export class ProjectExtraRoleService {
   private pool(target: AdminTarget): Pool {
     return new Pool({
       host: target.host,
+      ssl: platformPgSsl(target.host),
       port: target.port,
       user: target.user,
       password: target.password,
@@ -375,6 +377,7 @@ export class ProjectExtraRoleService {
         if (exists) {
           const dbPool = new Pool({
             host: p.host, port: p.port, user: p.user, password: p.password,
+            ssl: platformPgSsl(p.host),
             database: p.dbName, max: 1, statement_timeout: 30_000, connectionTimeoutMillis: 5_000,
           });
           try {

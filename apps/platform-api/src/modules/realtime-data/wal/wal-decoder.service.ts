@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { hostname } from 'os';
 import { randomBytes } from 'crypto';
 import { Pool } from 'pg';
+import { platformPgSsl } from '../../../common/pg/pg-ssl';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { EntitlementService } from '../../entitlement/entitlement.service';
 import { EntitlementKey } from '../../entitlement/entitlement-key';
@@ -137,6 +138,7 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
       port: Number(this.config.get<number>('database.port')),
       user: this.config.get<string>('database.user')!,
       password: this.config.get<string>('database.password')!,
+      ssl: platformPgSsl(this.config.get<string>('database.host')),
     };
   }
 
@@ -351,7 +353,7 @@ export class WalDecoderService implements OnApplicationBootstrap, OnModuleDestro
       user: p.dbUser,
       password: p.dbPassword,
       database: dbName,
-      ssl: this.adminTarget().ssl as any,
+      ssl: platformPgSsl(p.dbHost) as any,
       max: 1,
       idleTimeoutMillis: 30_000,
       statement_timeout: 2_000,

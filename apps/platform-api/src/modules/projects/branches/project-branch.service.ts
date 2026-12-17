@@ -25,6 +25,7 @@ import { ALLOWED_EXTENSIONS, ProjectDatabaseService } from '../project-database.
 import { SchemaDiff, diffSchemas, readSchemaSnapshot } from './branch-schema-diff';
 import { BRANCH_NAME_PATTERN, CreatePreviewBranchDto } from './dto/create-preview-branch.dto';
 import { BranchDataMode, BranchSyncStatus, previewBranchOf } from './preview-branch';
+import { platformPgChildEnv, platformPgSsl } from '../../../common/pg/pg-ssl';
 
 const execFileAsync = promisify(execFile);
 
@@ -239,7 +240,7 @@ export class ProjectBranchService {
           '-f', dumpPath,
         ],
         {
-          env: { ...process.env, PGPASSWORD: dumpLogin.password, PGCONNECT_TIMEOUT: '10' },
+          env: { ...process.env, PGPASSWORD: dumpLogin.password, PGCONNECT_TIMEOUT: '10', ...platformPgChildEnv(dumpLogin.host) },
           maxBuffer: 16 * 1024 * 1024,
         },
       ).catch((err: any) => {
@@ -272,7 +273,7 @@ export class ProjectBranchService {
             dumpPath,
           ],
           {
-            env: { ...process.env, PGPASSWORD: branch.dbPassword, PGCONNECT_TIMEOUT: '10' },
+            env: { ...process.env, PGPASSWORD: branch.dbPassword, PGCONNECT_TIMEOUT: '10', ...platformPgChildEnv(branch.dbHost) },
             maxBuffer: 16 * 1024 * 1024,
           },
         );
@@ -544,6 +545,7 @@ export class ProjectBranchService {
     }
     const client = new Client({
       host: branchHost,
+      ssl: platformPgSsl(branchHost),
       port: branchPort,
       user: admin.user,
       password: admin.password,
@@ -573,6 +575,7 @@ export class ProjectBranchService {
   ): Promise<string[]> {
     const client = new Client({
       host: login.host,
+      ssl: platformPgSsl(login.host),
       port: login.port,
       user: login.user,
       password: login.password,
@@ -591,6 +594,7 @@ export class ProjectBranchService {
   private async databaseSize(target: DbTarget): Promise<number> {
     const client = new Client({
       host: target.dbHost,
+      ssl: platformPgSsl(target.dbHost),
       port: target.dbPort,
       user: target.dbUser,
       password: target.dbPassword,

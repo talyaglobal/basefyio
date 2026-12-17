@@ -169,6 +169,8 @@ Pass the user and password as driver properties. `sslrootcert` is read from the 
 
 Do not set `channel_binding=require` (`channelBinding=require` in pgjdbc); it does not work with these endpoints, and the default does.
 
+Both addresses also accept `sslnegotiation=direct` (psql and libpq 17 and later) and `max_protocol_version=latest` (psql and libpq 18). Both options are optional.
+
 ## Prisma, Drizzle, and ORMs
 
 Use the connection strings from the **Raw Editor** tab on the Connection page. Two environment variables are provided:

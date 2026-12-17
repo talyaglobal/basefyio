@@ -9,6 +9,7 @@ import type {
   RealtimeKind,
   SubscriberRole,
 } from './realtime-data.types';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export type RlsFilterMode = 'all' | 'jwt' | 'off';
 
@@ -514,6 +515,7 @@ export class RealtimePolicyService implements OnModuleDestroy {
     if (!project) throw new Error('project not found or inactive');
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

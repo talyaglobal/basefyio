@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { Client } from 'pg';
+import { platformPgConnectionString } from '../../common/pg/pg-ssl';
 
 /**
  * Indexes on `audit_logs` that are built after start-up instead of in a migration.
@@ -118,8 +119,9 @@ export class AuditLogIndexesService implements OnApplicationBootstrap, OnModuleD
   }
 
   private async run() {
-    const { connectionString, schema } = pgConnectionFromPrismaUrl(process.env.DATABASE_URL as string);
-    const client = new Client({ connectionString, application_name: 'basefyio-audit-index-build' });
+    const { connectionString: url, schema } = pgConnectionFromPrismaUrl(process.env.DATABASE_URL as string);
+    const { connectionString, ssl } = platformPgConnectionString(url);
+    const client = new Client({ connectionString, ssl, application_name: 'basefyio-audit-index-build' });
     this.client = client;
     try {
       await client.connect();
