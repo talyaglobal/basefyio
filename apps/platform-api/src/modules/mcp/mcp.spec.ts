@@ -89,6 +89,12 @@ function harness(members: [string, string][] = [['team-a', 'u1']], tokenRow: any
     {} as any,
     activity as any,
     s3Keys as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
   );
   return { svc, prisma, pg, data, projects, storage, s3Keys, activity };
 }

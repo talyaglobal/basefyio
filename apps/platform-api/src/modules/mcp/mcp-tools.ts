@@ -12,6 +12,7 @@ import {
   ProjectActivityKind,
   type ProjectActivityService,
 } from '../projects/project-activity.service';
+import { FUNCTIONS_TOOLS, type McpFunctionsDeps } from './mcp-functions-tools';
 
 /**
  * The MCP tool catalogue.
@@ -30,6 +31,11 @@ import {
  * create_s3_key returns the new key's secret, create_db_role and
  * reset_db_role_password the role's password. The audit row never stores
  * arguments or results.
+ *
+ * A tool may need more than one scope (`alsoRequires`): the Functions tools
+ * that put code in place or make it run need secrets:write as well, as their
+ * routes do (mcp-functions-tools.ts). It is shown and callable only when the
+ * token holds every one.
  */
 
 export interface McpDeps {
@@ -41,6 +47,7 @@ export interface McpDeps {
   keycloak: KeycloakAdminService;
   activity: ProjectActivityService;
   s3Keys: S3KeysService;
+  fn: McpFunctionsDeps;
 }
 
 export interface McpCaller {
@@ -49,6 +56,8 @@ export interface McpCaller {
   /** Set when the token is restricted to one team. */
   teamId: string | null;
   tokenId: string;
+  /** The token's scopes, for a tool whose options need one more (invoke_function with the service key). */
+  scopes: readonly string[];
   deps: McpDeps;
 }
 
@@ -56,6 +65,8 @@ export interface McpToolDefinition {
   name: string;
   title: string;
   scope: string;
+  /** Further scopes the token must hold, on top of `scope`, to see and call the tool. */
+  alsoRequires?: readonly string[];
   description: string;
   input: z.ZodRawShape;
   annotations: ToolAnnotations;
@@ -75,6 +86,9 @@ export function assertToolCatalogue(tools: McpToolDefinition[]): void {
     if (!t.scope || !ALL_SCOPES.has(t.scope)) {
       throw new Error(`MCP tool "${t.name}": declares no known scope ("${t.scope ?? ''}")`);
     }
+    for (const extra of t.alsoRequires ?? []) {
+      if (!ALL_SCOPES.has(extra)) throw new Error(`MCP tool "${t.name}": requires an unknown scope ("${extra}")`);
+    }
     for (const key of Object.keys(t.input)) {
       if (/project|team/i.test(key) && key !== 'projectId' && key !== 'teamId') {
         throw new Error(`MCP tool "${t.name}": "${key}" would bypass the tenancy check`);
@@ -86,10 +100,15 @@ export function assertToolCatalogue(tools: McpToolDefinition[]): void {
   }
 }
 
+/** Every scope a tool needs: its own and the ones it also requires. */
+export function requiredScopes(t: McpToolDefinition): string[] {
+  return [t.scope, ...(t.alsoRequires ?? [])];
+}
+
 /** The tools a token holding `scopes` may see and call. */
 export function toolsForScopes(scopes: readonly string[]): McpToolDefinition[] {
   const held = new Set(scopes);
-  return MCP_TOOLS.filter((t) => held.has(t.scope));
+  return MCP_TOOLS.filter((t) => requiredScopes(t).every((s) => held.has(s)));
 }
 
 const READ: ToolAnnotations = { readOnlyHint: true, openWorldHint: false };
@@ -523,6 +542,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       return c.deps.keycloak.listUsers(p.keycloakRealm, { search: args.search, first: args.first, max: args.max ?? 50 });
     },
   },
+  ...FUNCTIONS_TOOLS,
 ];
 
 assertToolCatalogue(MCP_TOOLS);

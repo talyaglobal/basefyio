@@ -326,6 +326,36 @@ function parseTar(tar: Buffer, packed: Buffer, limits: ArchiveLimits): ParsedTar
 }
 
 
+/**
+ * A plain tar (not yet compressed) of files given as a path and its bytes: how a deploy that arrives as a file
+ * list (the MCP deploy tool) becomes an upload. Every path goes through normaliseEntryPath, so an absolute path, a
+ * `..` segment, a backslash or a NUL is refused here exactly as in an uploaded archive, and so is a path given twice.
+ * The caller gzips the result and hands it to the ordinary deploy, which validates it again like any upload.
+ */
+export function packFunctionFiles(files: Array<{ path: string; content: Buffer }>, limits: ArchiveLimits = ARCHIVE_LIMITS): Buffer {
+  if (files.length === 0) throw new ArchiveError('ARCHIVE_EMPTY', 'The function has no files.');
+  if (files.length > limits.maxFiles) {
+    throw new ArchiveError('ARCHIVE_TOO_MANY_FILES', `A function holds at most ${limits.maxFiles} files.`);
+  }
+  const list: ArchiveFile[] = [];
+  const contents: Buffer[] = [];
+  const seen = new Set<string>();
+  let unpacked = 0;
+  for (const f of files) {
+    const path = normaliseEntryPath(String(f.path ?? ''), limits.maxPathLength);
+    if (path === null) throw new ArchiveError('ARCHIVE_PATH', 'Every file needs a path, such as "index.ts".');
+    if (seen.has(path)) throw new ArchiveError('ARCHIVE_DUPLICATE', `${JSON.stringify(path)} is given twice.`);
+    seen.add(path);
+    unpacked += f.content.length;
+    if (unpacked > limits.maxUnpackedBytes) {
+      throw new ArchiveError('ARCHIVE_UNPACKED_TOO_LARGE', `The files add up to more than ${limits.maxUnpackedBytes} bytes.`);
+    }
+    list.push({ path, size: f.content.length });
+    contents.push(f.content);
+  }
+  return repackTar(list, contents);
+}
+
 // ── canonical re-pack ─────────────────────────────────────────────────────────
 
 function writeHeader(name: Buffer, prefix: Buffer, size: number, type: '0' | 'x'): Buffer {

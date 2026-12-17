@@ -140,6 +140,10 @@ database password), because deployed code receives the project's service key and
 
 A token that lacks a scope gets 403 `API token is missing required scope(s): …`.
 
+The same operations are available to AI agents as MCP tools (`list_functions`, `deploy_function`,
+`invoke_function`, `get_function_logs`, `set_function_secrets`, schedules, triggers and events),
+with the same scopes, gates and team permission; see [mcp.md](mcp.md#functions-tools).
+
 ## Functions
 
 A function has a **name** (its `slug`, the URL segment) and a display `name`. A slug is 1 to 63

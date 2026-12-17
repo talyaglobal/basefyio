@@ -22,7 +22,14 @@ import { SqlService } from '../sql/sql.service';
 import { StorageService } from '../storage/storage.service';
 import { S3KeysService } from '../storage/s3-keys.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
-import { McpDeps, McpToolDefinition, MCP_TOOL_SCOPES, toolsForScopes } from './mcp-tools';
+import { EdgeFunctionsService } from '../edge-functions/edge-functions.service';
+import { FunctionSecretsService } from '../edge-functions/function-secrets.service';
+import { FunctionsInsightsService } from '../edge-functions/functions-insights.service';
+import { FunctionSchedulesService } from '../edge-functions/function-schedules.service';
+import { FunctionTriggersService } from '../edge-functions/function-triggers.service';
+import { FunctionsGatewayService } from '../edge-functions/functions-gateway.service';
+import { McpDeps, McpToolDefinition, MCP_TOOL_SCOPES, requiredScopes, toolsForScopes } from './mcp-tools';
+import { invokeThroughGateway } from './mcp-functions-invoke';
 
 const PLATFORM_VERSION: string = require('../../../package.json').version;
 
@@ -48,8 +55,31 @@ export class McpService {
     keycloak: KeycloakAdminService,
     activity: ProjectActivityService,
     s3Keys: S3KeysService,
+    functions: EdgeFunctionsService,
+    functionSecrets: FunctionSecretsService,
+    functionInsights: FunctionsInsightsService,
+    functionSchedules: FunctionSchedulesService,
+    functionTriggers: FunctionTriggersService,
+    functionsGateway: FunctionsGatewayService,
   ) {
-    this.deps = { teams, projects, data, sql, storage, keycloak, activity, s3Keys };
+    this.deps = {
+      teams,
+      projects,
+      data,
+      sql,
+      storage,
+      keycloak,
+      activity,
+      s3Keys,
+      fn: {
+        functions,
+        secrets: functionSecrets,
+        insights: functionInsights,
+        schedules: functionSchedules,
+        triggers: functionTriggers,
+        invoke: (req) => invokeThroughGateway(functionsGateway, prisma, req),
+      },
+    };
   }
 
   /**
@@ -113,8 +143,9 @@ export class McpService {
     let status = 200;
     try {
       // Registration already filtered by scope; this is the check on the call itself.
-      if (!token.scopes.includes(tool.scope)) {
-        throw new ForbiddenException(`This token lacks the ${tool.scope} scope that ${tool.name} needs.`);
+      const missing = requiredScopes(tool).filter((s) => !token.scopes.includes(s));
+      if (missing.length > 0) {
+        throw new ForbiddenException(`This token lacks the ${missing.join(' and ')} scope that ${tool.name} needs.`);
       }
       if (args.teamId !== undefined) await this.assertTeam(token, String(args.teamId));
       if (args.projectId !== undefined) await this.assertProject(token, String(args.projectId));
@@ -122,6 +153,7 @@ export class McpService {
         userId: token.userId,
         teamId: token.teamId,
         tokenId: token.id,
+        scopes: token.scopes,
         deps: this.deps,
       });
       return { content: [{ type: 'text', text: bounded(result) }] };

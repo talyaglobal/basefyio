@@ -55,21 +55,84 @@ session id is issued; every request stands alone. `GET /api/mcp` answers 405.
 | `drop_db_role` | `secrets:write` | `ProjectsService.dropExtraRole`; what the role owns goes to the project owner first |
 | `list_auth_users` | `auth:read` | `KeycloakAdminService.listUsers`, at most 100 a page |
 
+### Functions tools
+
+Source: `mcp-functions-tools.ts` (catalogue) and `mcp-functions-invoke.ts` (the call path). Every
+tool calls the service behind the matching [Functions route](functions-api.md) with the token
+owner's id and `via: 'token'`, so the four Functions gates (404 `Not found` while the server switch
+or the kill flag is off; 403 while the project switch, a suspension or the plan says no), the team's
+credentials permission for changes, the per-project deploy slot and the services' own audit rows
+(`functions.*`, `function_secrets.*`, `actorRole = API_TOKEN`) apply unchanged. A tool may need more
+than one scope; it is listed and callable only when the token holds all of them. The scopes are
+those of the routes: `secrets:write` comes with every tool that puts code in place or makes it run
+with the service key.
+
+| Tool | Scopes | Service it calls |
+|---|---|---|
+| `list_functions` | `functions:read` | `EdgeFunctionsService.list` |
+| `get_function` | `functions:read` | `EdgeFunctionsService.get` + `versions` (build log of the newest version up to 4,000 characters, older ones 500) |
+| `deploy_function` | `functions:write` + `secrets:write` | file list → `packFunctionFiles` → gzip → `EdgeFunctionsService.deploy` (below) |
+| `activate_function_version` | `functions:write` + `secrets:write` | `EdgeFunctionsService.activate`; the rollback path |
+| `delete_function` | `functions:write` | `EdgeFunctionsService.remove` (schedules and every version purged) |
+| `invoke_function` | `functions:write` (+ `secrets:read` for `key: "service"`) | `FunctionsGatewayService.handle`, in process (below) |
+| `get_function_logs` | `functions:read` | `FunctionsInsightsService.logs`: `level[]`, `search`, `since`, `invocationId`, `limit` up to 200; lines cut at 2,000 characters |
+| `get_function_metrics` | `functions:read` | `FunctionsInsightsService.metrics`, `range` 1h / 24h / 7d / 14d |
+| `list_function_invocations` | `functions:read` | `FunctionsInsightsService.list` (up to 100, `status`, `before`), or `get` with `invocationId` (up to 200 log lines) |
+| `list_function_secrets` | `functions:read` + `secrets:read` | `FunctionSecretsService.list`: names, digests, times |
+| `set_function_secrets` | `functions:write` + `secrets:write` | `FunctionSecretsService.upsert` (`{ NAME: value }`); answers names and digests |
+| `unset_function_secret` | `functions:write` + `secrets:write` | `FunctionSecretsService.remove` |
+| `list_function_schedules` | `functions:read` | `FunctionSchedulesService.list` |
+| `create_function_schedule` | `functions:write` + `secrets:write` | `FunctionSchedulesService.create` |
+| `update_function_schedule` | `functions:write` + `secrets:write` | `FunctionSchedulesService.update` |
+| `run_function_schedule` | `functions:write` + `secrets:write` | `FunctionSchedulesService.runNow` |
+| `delete_function_schedule` | `functions:write` | `FunctionSchedulesService.remove` |
+| `list_function_triggers` | `functions:read` | `FunctionTriggersService.list` |
+| `add_function_trigger` | `functions:write` + `secrets:write` | `FunctionTriggersService.create` |
+| `remove_function_trigger` | `functions:write` | `FunctionTriggersService.remove` |
+| `list_function_events` | `functions:read` | `FunctionTriggersService.listEvents` (up to 100; event data over 2,000 characters becomes its size and a preview) |
+| `retry_function_events` | `functions:write` + `secrets:write` | `FunctionTriggersService.retry`: one `eventId`, or `allDead: true` |
+
+**Deploy from files.** `files` is a list of `{ path, content, encoding? }` (`utf8` by default,
+`base64` for binary files): at most 200 files and 2 MB decoded in all (larger functions deploy with
+the CLI). Each path goes through `normaliseEntryPath`, the archive validator's own path check, so an
+absolute path, a drive letter, a `..` segment, a backslash, a NUL or a path given twice is refused
+before anything is stored. The files are packed into the same plain tar the validator re-packs,
+gzipped, and handed to `EdgeFunctionsService.deploy` after `assertCanDeploy` and inside
+`acquireDeploySlot`, exactly like `POST .../functions/:slug/deploy`; the upload is then validated
+again like any archive. Archive refusals answer with their code (`ARCHIVE_PATH`,
+`ARCHIVE_NO_ENTRYPOINT`, `ARCHIVE_TOO_LARGE`, ...).
+
+**Invoke.** The tool first runs `EdgeFunctionsService.get` (gates, membership, the function exists),
+then builds a request to `/functions/v1/<slug>` with the project's anon key (default) or, with
+`key: "service"`, its service key, which also needs `secrets:read` and the credentials permission.
+`FunctionsGatewayService.handle` serves it as it serves an HTTP caller: key check, auth mode, quota,
+per-project and pool caps, call history. The caller may add a sub-`path`, `query`, up to 20
+`headers` (never `authorization`, `apikey`, `cookie`, `host`, `origin`, `x-project-id`,
+`x-forwarded-*`, `x-bf-*`, hop-by-hop or proxy headers) and a body of at most 256 KB. The answer is
+the status, a few response headers (`content-type`, `location`, `retry-after`,
+`x-bf-invocation-id`, `x-bf-cold-start`, `sb-error-code`), `relayError` when the platform answered
+instead of the function, and the first 32 KB of the body (`truncated` says when more came; the rest
+is read and discarded). Any occurrence of the project's anon or service key in the answer is
+replaced with `[redacted project key]`.
+
 Nothing that returns a secret (database password, project keys, connection
 strings) and nothing that deletes a project or rotates a project key is exposed, with
 these exceptions, each under `secrets:write` and only in that one answer, exactly as the
 dashboard does: `create_s3_key` returns the new S3 key's secret, and `create_db_role` and
 `reset_db_role_password` return the extra role's password. The audit row stores neither the
-arguments nor the answer, so the secret is not logged. S3 keys only work when the
+arguments nor the answer, so the secret is not logged. Function secret values go in through
+`set_function_secrets` and never come back out: every Functions tool answers with names and
+digests only, and no Functions tool returns an object key, a signed URL or a source archive. S3 keys only work when the
 server sets `S3_KEYS_ENABLED=true` (see [storage-api.md](storage-api.md#s3-access-keys)).
 
 ## How each call is checked
 
 1. The token is verified on every HTTP request (`ApiTokensService.verify`): a revoked
    or expired token fails on its next request.
-2. The per-request server registers only the tools whose scope the token holds, so
-   `tools/list` shows nothing else and an unlisted tool cannot be called.
-3. On the call itself the scope is checked again.
+2. The per-request server registers only the tools whose scopes the token holds (all of
+   them, for a tool that needs more than one), so `tools/list` shows nothing else and an
+   unlisted tool cannot be called.
+3. On the call itself the scopes are checked again.
 4. A `teamId` argument must equal the token's team (when it is team-restricted) and
    name a team the owner belongs to. A `projectId` argument must name a project that
    is not deleted, whose team matches the token's team restriction, and whose team the
@@ -78,7 +141,7 @@ server sets `S3_KEYS_ENABLED=true` (see [storage-api.md](storage-api.md#s3-acces
 5. The service then runs with the owner's user id and repeats its own membership check.
 
 The catalogue is validated when the module loads: a tool with no scope or an unknown
-scope, a project or team reference under another argument name, or an optional
+scope (its own or an extra one), a project or team reference under another argument name, or an optional
 `projectId` stops the API from booting.
 
 ## Read-only SQL

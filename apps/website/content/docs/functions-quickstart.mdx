@@ -176,3 +176,4 @@ for try await chunk in try await bf.functions.stream("hello", body: .json(HelloR
 - Sign a user in and deploy with `--auth user` so a function knows who is calling; the clients send the signed-in user's token on their own.
 - Start from a ready-made function: see the guides listed in the [overview](/docs/functions#where-to-go-next).
 - Read the logs of a call with `basefyio functions logs hello --follow`, see [Observability](/docs/functions-observability).
+- Let an AI agent write, deploy, call and debug functions through the [MCP server](/docs/mcp#functions): give its token `functions:read`, and `functions:write` with `secrets:write` to deploy.

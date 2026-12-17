@@ -108,6 +108,18 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
   ],
   // The cleanup is what the project teardown calls; it never touches the tables itself.
   // FunctionsPlansService: project creation asks it whether a new project starts with Functions on.
-  exports: [EdgeFunctionsGatesService, EdgeFunctionsCleanupService, FunctionsPlansService],
+  // The control-plane services and the gateway: the MCP server's Functions tools call them, so they pass the same
+  // gates and access checks as the routes.
+  exports: [
+    EdgeFunctionsGatesService,
+    EdgeFunctionsCleanupService,
+    FunctionsPlansService,
+    EdgeFunctionsService,
+    FunctionSecretsService,
+    FunctionsInsightsService,
+    FunctionSchedulesService,
+    FunctionTriggersService,
+    FunctionsGatewayService,
+  ],
 })
 export class EdgeFunctionsModule {}

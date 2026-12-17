@@ -8,11 +8,11 @@ keywords: ["model context protocol","ai agent","llm","claude","cursor","tools","
 appliesTo: "Hosted and self-hosted"
 ---
 
-basefyio runs a Model Context Protocol (MCP) server, so an AI agent such as Claude Code or Cursor can work with your projects: list tables, read rows, run SQL, browse storage. The agent signs in with an API token, and the token's permissions decide which tools it sees and what each call may do — reads and writes alike.
+basefyio runs a Model Context Protocol (MCP) server, so an AI agent such as Claude Code or Cursor can work with your projects: list tables, read rows, run SQL, browse storage, deploy and debug functions. The agent signs in with an API token, and the token's permissions decide which tools it sees and what each call may do — reads and writes alike.
 
 ## 1. Create a token
 
-In the dashboard open **Account → API Tokens** and choose **Connect an AI agent** (the button is on the token list page only), or **Create Token** for a blank form, where the **Use preset** button on the MCP (read-only) card does the same. Turn on only the permissions the agent needs. The **MCP (read-only)** preset selects the read permissions for teams, projects, schema, data, SQL, storage and auth users, and nothing that can change data. It leaves out `secrets:read`, so `list_s3_keys` and `list_db_roles` stay hidden until you turn that permission on yourself. The token is shown once; copy it then.
+In the dashboard open **Account → API Tokens** and choose **Connect an AI agent** (the button is on the token list page only), or **Create Token** for a blank form, where the **Use preset** button on the MCP (read-only) card does the same. Turn on only the permissions the agent needs. The **MCP (read-only)** preset selects the read permissions for teams, projects, schema, data, SQL, storage and auth users, and nothing that can change data. It leaves out `secrets:read`, so `list_s3_keys` and `list_db_roles` stay hidden until you turn that permission on yourself. For the Functions tools, add `functions:read` (and `functions:write` with `secrets:write` to deploy). The token is shown once; copy it then.
 
 ## 2. Put it in your environment
 
@@ -90,12 +90,45 @@ A tool appears in the agent's tool list only when the token holds its permission
 | `drop_db_role` | `secrets:write` | Remove an extra database role; what it owns goes to the project owner |
 | `list_auth_users` | `auth:read` | End users of the project's authentication, 100 per page |
 
+### Functions
+
+With these tools an agent can write, deploy, call and debug a project's [Functions](/docs/functions). They follow the same rules as the Functions API: Functions must be enabled for the project, changes need the team's credentials permission, and a tool that puts code in place or makes it run with the service key needs `secrets:write` as well. A tool that needs two permissions appears only when the token holds both.
+
+| Tool | Permissions | What it does |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | Functions of a project: name, auth mode, enabled, active version |
+| `get_function` | `functions:read` | One function and its stored versions, with the newest build log |
+| `deploy_function` | `functions:write` + `secrets:write` | Deploy source files as a new version (up to 200 files, 2 MB); creates the function on its first deploy |
+| `activate_function_version` | `functions:write` + `secrets:write` | Make a stored version the one that runs; how you roll back |
+| `delete_function` | `functions:write` | Delete a function, its schedules and every version |
+| `invoke_function` | `functions:write` | Call a function with the project's anon key (or the service key, which also needs `secrets:read`); the first 32 KB of the answer |
+| `get_function_logs` | `functions:read` | Log lines by level, text, time or call, 200 at most |
+| `get_function_metrics` | `functions:read` | Calls, errors, cold starts and durations over 1h, 24h, 7d or 14d |
+| `list_function_invocations` | `functions:read` | The call history, or one call with its log lines |
+| `list_function_secrets` | `functions:read` + `secrets:read` | Secret names and digests, never values |
+| `set_function_secrets` | `functions:write` + `secrets:write` | Create or replace secrets; the answer holds names and digests only |
+| `unset_function_secret` | `functions:write` + `secrets:write` | Remove a secret |
+| `list_function_schedules` | `functions:read` | Cron schedules with their next and last run |
+| `create_function_schedule` | `functions:write` + `secrets:write` | Run a function on a cron schedule |
+| `update_function_schedule` | `functions:write` + `secrets:write` | Change a schedule's cron, time zone, payload, retries or switch |
+| `run_function_schedule` | `functions:write` + `secrets:write` | Run a schedule once now |
+| `delete_function_schedule` | `functions:write` | Delete a schedule |
+| `list_function_triggers` | `functions:read` | Database, storage and auth triggers of a function |
+| `add_function_trigger` | `functions:write` + `secrets:write` | Call a function on database, storage or auth events |
+| `remove_function_trigger` | `functions:write` | Remove a trigger and its queued events |
+| `list_function_events` | `functions:read` | Deliveries of triggers and asynchronous calls, dead letters included |
+| `retry_function_events` | `functions:write` + `secrets:write` | Run one event, or every dead one, again |
+
+A deploy takes the files as a list of paths and contents (`base64` for binary files). Paths must be relative: an absolute path, a `..` segment or a backslash is refused before anything is stored, and the upload is then checked like any other. Deploy larger functions with the [CLI](/docs/functions-quickstart).
+
+`invoke_function` goes through the function's public path exactly as an app would: the auth mode, the monthly quota and the rate limits apply, and the call shows in the call history. It cannot send credential or routing headers (`authorization`, `apikey`, `cookie`, `host`, `x-bf-*`, `x-forwarded-*`), sends a body of at most 256 KB, and any project key that appears in the answer is replaced with `[redacted project key]`.
+
 ## How access is enforced
 
 - **Every request is checked afresh.** The server keeps no session: a revoked or expired token is refused on its next request.
 - **Projects are checked on every call.** A tool that names a project only runs when the token's owner is a member of that project's team. A token limited to one team cannot reach any other team's project.
 - **Read-only SQL is enforced by the database.** `query_sql` accepts one SELECT, WITH, VALUES, TABLE or EXPLAIN statement, runs it in a read-only transaction and rolls it back, so a write hidden inside a function fails too.
-- **No secrets.** No tool returns a database password, a project key or a connection string, and no tool rotates or reveals project keys or deletes a project. The exceptions, under `secrets:write`: `create_s3_key` returns the new key's secret once, and `create_db_role` and `reset_db_role_password` return the role's password once, as the dashboard does; the audit log does not keep them.
+- **No secrets.** No tool returns a database password, a project key or a connection string, and no tool rotates or reveals project keys or deletes a project. The exceptions, under `secrets:write`: `create_s3_key` returns the new key's secret once, and `create_db_role` and `reset_db_role_password` return the role's password once, as the dashboard does; the audit log does not keep them. Function secret values are written, never read back: the Functions tools answer with names and digests only.
 - **Owner rights.** Data and SQL tools act with the project owner's rights, as the dashboard does: row-level security does not filter them. `run_sql` can drop tables; give it only to agents you would trust in the SQL editor.
 - **Limits.** 120 requests per minute per token, at most 200 rows per page, and an answer longer than 100,000 characters is cut and says so.
 - **Audit.** Every tool call is recorded with the token, the tool, the project and the outcome — never the arguments.
