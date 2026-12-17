@@ -1,0 +1,43 @@
+/*
+ * "Our partners": one row of sister-product wordmarks that drifts left. The list is rendered twice
+ * so the loop has no seam; the copy is hidden from assistive technology and the tab order. It
+ * stops while the pointer or keyboard focus is inside, and does not move at all for readers who
+ * ask for reduced motion (the row then scrolls by hand).
+ */
+.viewport {
+  overflow: hidden;
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: partners-scroll 48s linear infinite;
+}
+
+.viewport:hover .track,
+.viewport:focus-within .track {
+  animation-play-state: paused;
+}
+
+.group {
+  display: flex;
+  flex-shrink: 0;
+}
+
+@keyframes partners-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport {
+    overflow-x: auto;
+  }
+  .track {
+    animation: none;
+  }
+}

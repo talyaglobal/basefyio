@@ -18,6 +18,8 @@ export interface WindowProps extends Omit<HTMLAttributes<HTMLElement>, "title"> 
   tone?: WindowTone;
   /** Without a strip: only the framed body. */
   bare?: boolean;
+  /** For a window that sits inside a card: a hairline border instead of the cast shadow. */
+  flat?: boolean;
   as?: ElementType;
   /** Classes for the body (padding, height, overflow). The body has none of its own. */
   bodyClassName?: string;
@@ -38,6 +40,7 @@ export function Window({
   toolbar,
   tone = "app",
   bare = false,
+  flat = false,
   as: Tag = "div",
   className,
   bodyClassName,
@@ -49,7 +52,8 @@ export function Window({
     <Tag
       {...(terminal ? { "data-theme": "dark" } : null)}
       className={cx(
-        "flex min-w-0 flex-col overflow-hidden rounded-lg bg-background text-foreground shadow-window",
+        "flex min-w-0 flex-col overflow-hidden rounded-lg bg-background text-foreground",
+        flat ? "border border-border" : "shadow-window",
         terminal ? "bf-scope" : "[--ring:var(--brand-text)]",
         className,
       )}
