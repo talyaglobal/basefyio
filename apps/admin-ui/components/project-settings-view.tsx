@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import type { AiProjectConfig, AiUsageSummary, NetworkRestriction, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
+import type { AiProjectConfig, AiUsageSummary, DatabaseTlsStatus, NetworkRestriction, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
 import { CustomDomainsCard } from '@/components/custom-domains-card';
@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, ArrowRightLeft, Check, Fingerprint, FolderTree, Loader2, Lock, Network, Power, Rows3, Settings2, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Check, Download, Fingerprint, FolderTree, Loader2, Lock, Network, Power, Rows3, Settings2, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
 import { formatDateTime } from '@/lib/format';
 
@@ -328,6 +328,7 @@ export function ProjectSettingsView() {
 
       <AiProviderCard projectId={project.id} />
       <NetworkAccessCard projectId={project.id} />
+      <DatabaseTlsCard projectId={project.id} />
       <CustomDomainsCard projectId={project.id} />
 
       <TransferTeamCard
@@ -924,6 +925,71 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
       <Button onClick={() => void save()} disabled={saving}>
         {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         Save network access
+      </Button>
+    </section>
+  );
+}
+
+/**
+ * The project's database CA: what to download to verify the server, and when it ends. Shown only while the API
+ * says the project has its certificate; with the feature off, or the certificate not issued yet, nothing renders.
+ */
+function DatabaseTlsCard({ projectId }: { projectId: string }) {
+  const [status, setStatus] = useState<DatabaseTlsStatus | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    api.databaseTls.get(projectId).then((s) => { if (live) setStatus(s); }).catch(() => { if (live) setStatus(null); });
+    return () => { live = false; };
+  }, [projectId]);
+
+  if (!status?.available || !status.caDownloadUrl) return null;
+
+  return (
+    <section className="space-y-3 rounded-md border bg-card p-6" data-testid="database-tls-card" aria-labelledby="database-tls-title">
+      <div>
+        <h2 id="database-tls-title" className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={ShieldCheck} tone="success" size="sm" />Database TLS</h2>
+        <p className="text-sm text-muted-foreground">
+          This project has its own certificate authority (CA). Download it and connect with{' '}
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">sslmode=verify-full</code> so your client checks it
+          is talking to this project&apos;s database. Ready-to-use strings are on the{' '}
+          <Link href={`/dashboard/projects/${projectId}/connect`} className="underline underline-offset-2">Connection page</Link>.
+        </p>
+      </div>
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[200px_1fr]">
+        {status.host ? (
+          <>
+            <dt className="text-muted-foreground">Database host</dt>
+            <dd className="min-w-0 break-all"><code className="text-xs sm:text-sm">{status.host}</code></dd>
+          </>
+        ) : null}
+        {status.caFingerprintSha256 ? (
+          <>
+            <dt className="text-muted-foreground">CA fingerprint (SHA-256)</dt>
+            <dd className="min-w-0 break-all" data-testid="settings-ca-fingerprint"><code className="text-xs">{status.caFingerprintSha256}</code></dd>
+          </>
+        ) : null}
+        {status.caExpiresAt ? (
+          <>
+            <dt className="text-muted-foreground">CA valid until</dt>
+            <dd>{formatDateTime(status.caExpiresAt)}</dd>
+          </>
+        ) : null}
+        {status.serverCertificateExpiresAt ? (
+          <>
+            <dt className="text-muted-foreground">Server certificate valid until</dt>
+            <dd>
+              {formatDateTime(status.serverCertificateExpiresAt)}
+              <span className="block text-xs text-muted-foreground">It is renewed automatically under the same CA, so nothing changes for your clients.</span>
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      <Button asChild variant="outline" className="gap-2">
+        <a href={status.caDownloadUrl} download={status.rootCertFile}>
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Download CA certificate
+        </a>
       </Button>
     </section>
   );

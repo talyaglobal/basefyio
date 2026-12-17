@@ -44,6 +44,7 @@ import { RedisService } from './modules/redis/redis.service';
 import { RedisThrottlerStorage } from './common/throttling/redis-throttler-storage';
 import { AiModule } from './modules/ai/ai.module';
 import { NetworkRestrictionsModule } from './modules/network-restrictions/network-restrictions.module';
+import { DbCertificatesModule } from './modules/db-certificates/db-certificates.module';
 import { CustomDomainsModule } from './modules/custom-domains/custom-domains.module';
 import { EdgeFunctionsModule } from './modules/edge-functions/edge-functions.module';
 import { StripeModule } from './modules/stripe/stripe.module';
@@ -154,6 +155,7 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     RedisModule,
     AiModule,
     NetworkRestrictionsModule,
+    DbCertificatesModule,
     CustomDomainsModule,
     EdgeFunctionsModule,
     StripeModule,

@@ -26,6 +26,7 @@ import { hostname } from 'os';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
+import { DbCertificatesService } from '../db-certificates/db-certificates.service';
 import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
 import { FunctionsPlansService } from '../edge-functions/functions-plans.service';
 import { WalLifecycleService } from '../realtime-data/wal/wal-lifecycle.service';
@@ -226,6 +227,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     @Optional() private readonly edgeFunctionsCleanup?: EdgeFunctionsCleanupService,
     @Optional() private readonly walLifecycle?: WalLifecycleService,
     @Optional() private readonly functionsPlans?: FunctionsPlansService,
+    @Optional() private readonly dbCertificates?: DbCertificatesService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
@@ -782,6 +784,9 @@ export class ProjectsService implements OnApplicationBootstrap {
     this.pgbouncer.regenerateConfig().catch((err) =>
       this.logger.warn(`PgBouncer config update failed: ${err}`),
     );
+    // The project's database CA and server certificate (only with DB_TLS_HOST_SUFFIX set). In the
+    // background and never fatal: a failure leaves it to the backfill pass.
+    this.dbCertificates?.issueInBackground(project.id);
   }
 
   private async publishProjectEvent(

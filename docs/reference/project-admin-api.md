@@ -289,7 +289,13 @@ this team`. The reveal route needs a team owner or admin, or a role with that pe
   "keycloakRealm": "…", "keycloakUrl": "https://auth.example.com",
   "anonKey": "…", "serviceKey": null,
   "readonly": { "user": "kb_user_…_readonly", "password": null, "uri": "…", "poolerUri": "…" },
-  "extraRoles": [{ "id": "…", "label": "…", "user": "…", "password": null, "memberOf": "none", "uri": "…", "poolerUri": "…", "createdAt": "…" }],
+  "extraRoles": [{ "id": "…", "label": "…", "user": "…", "password": null, "memberOf": "none", "uri": "…", "poolerUri": "…", "directUri": null, "verifiedPoolerUri": null, "createdAt": "…" }],
+  "directUri": null,
+  "verifiedPoolerUri": null,
+  "databaseTls": {
+    "enabled": true, "host": "<project id>.db.example.com", "certificateReady": true, "rootCertFile": "basefyio-ca.crt",
+    "direct": { "available": false, "port": 5432 }, "verifiedPooler": { "available": false, "port": 6432 }
+  },
   "secretsMasked": true,
   "canResetDbPassword": true,
   "canRevealSecrets": true,
@@ -303,6 +309,18 @@ companion role exists. `pooler.source` is `project`, `plan`, `platform` or `none
 `effective` comes from. `canResetDbPassword` and `canRevealSecrets` are only `true` for a dashboard
 session that holds the permission. The pooler endpoint is PgBouncer and requires TLS: add
 `sslmode=require` to the URI, because a plaintext connection is refused.
+
+`databaseTls`, `directUri` and `verifiedPoolerUri` (and the same two URIs on `readonly` and each
+extra role) describe the project's own database host, `<project id>.<DB_TLS_HOST_SUFFIX>`, which
+carries a certificate from the project's own CA. `uri` and `poolerUri` never change because of it,
+and neither does what is pushed to Vercel or Buildfyio. A verified URI ends in
+`?sslmode=verify-full&sslrootcert=basefyio-ca.crt` (download the file from
+`GET /api/public/projects/:id/database-ca.crt`). Each is `null` until its path is live:
+`directUri` (unpooled, port 5432) once the operator sets `DB_TLS_DIRECT_LIVE`, `verifiedPoolerUri`
+(pooled) once `DB_TLS_POOLER_SNI_LIVE` is set, and both only after the project's certificate exists
+(`certificateReady`). A project on a dedicated database never gets either. With `DB_TLS_HOST_SUFFIX` unset, `databaseTls.enabled` is `false` and
+`host` is `null`. A direct connection that uses `channel_binding=require` fails; see
+[Database TLS](#database-tls).
 
 The project read (`GET /api/projects/:id`) carries `dbTlsNoticeAt`: a timestamp while the
 project is marked as still connecting without TLS (the dashboard then shows a notice on every
@@ -321,8 +339,10 @@ is refused) returns the values `GET connect` masks:
   "poolerUri": "postgresql://<user>:<password>@<pooler host>:6432/<database>",
   "serviceKey": "bf_service_…",
   "serviceKeyRevealable": true,
-  "readonly": { "user": "…", "password": "…", "uri": "…", "poolerUri": "…" },
-  "extraRoles": [{ "id": "…", "user": "…", "password": "…", "uri": "…", "poolerUri": "…" }]
+  "directUri": null,
+  "verifiedPoolerUri": null,
+  "readonly": { "user": "…", "password": "…", "uri": "…", "poolerUri": "…", "directUri": null, "verifiedPoolerUri": null },
+  "extraRoles": [{ "id": "…", "user": "…", "password": "…", "uri": "…", "poolerUri": "…", "directUri": null, "verifiedPoolerUri": null }]
 }
 ```
 
@@ -834,6 +854,44 @@ The platform's own access (the API's pooler sidecar) is never subject to these r
 pooler only when the operator turns on `PGBOUNCER_NETWORK_RESTRICTIONS`, or in the database gate in front of the
 pooler with `PGBOUNCER_GATE_RULES` (`enforced` is true for either). Until client addresses are known to be real
 (`clientAddressesVerified`), the allowlist cannot tell clients apart. See [Network restrictions](../ops/network-restrictions.md).
+
+## Database TLS
+
+Each project gets its own certificate authority and its own database host,
+`<project id>.<DB_TLS_HOST_SUFFIX>` (for example `<project id>.db.basefyio.com`), so a client can
+connect with `sslmode=verify-full`. The CA may only vouch for that one host (a name constraint), is
+valid for ten years and stays the same when the server certificate is renewed (yearly, 30 days
+before it ends), so a downloaded CA keeps working. Nothing here exists while the operator leaves
+`DB_TLS_HOST_SUFFIX` unset.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/public/projects/:id/database-ca.crt` | none | The project's CA certificate (PEM), as `basefyio-ca.crt` with `Content-Type: application/x-pem-file`. A CA certificate is public, so CI jobs and servers can fetch it with `curl`. Rate limited per address (30 a minute); 404 for an unknown project, before the certificate exists, or while the feature is off |
+| GET | `/api/projects/:id/database-tls` | session | Any team member. `{ enabled, available, host, caFingerprintSha256, caExpiresAt, serverCertificateExpiresAt, caDownloadUrl, rootCertFile, direct: { available, port, maxConnections }, verifiedPooler: { available, port } }`. `direct.maxConnections` is how many direct sessions the project may hold at once (null while off). Never a key |
+
+```bash
+curl -fsSo basefyio-ca.crt https://api.basefyio.com/api/public/projects/<project id>/database-ca.crt
+psql "postgresql://<user>:<password>@<project id>.db.basefyio.com:5432/<database>?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+```
+
+Compare `caFingerprintSha256` with `openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256`
+before trusting a downloaded file.
+
+The direct (unpooled) path goes through the platform's database gate straight to PostgreSQL. It only
+accepts TLS, the project's own host name (the client must send it, which every libpq-based client,
+node-postgres, pgx and JDBC do), the project's own database and its own login roles (owner,
+read-only role, extra login roles). Any other user or database is answered exactly like a wrong
+password (`28P01`). `replication` connections are refused. Each project may hold at most
+`direct.maxConnections` direct sessions at a time (3 by default), and the endpoint as a whole a fixed
+number; beyond that the connection is refused with `53300` and the pooled connection string is the way
+to go. A client must finish signing in within 15 seconds. `LISTEN`/`NOTIFY`, advisory locks, session-level prepared
+statements and `prisma migrate` work on a direct session. Because the gate terminates TLS, PostgreSQL
+offers `SCRAM-SHA-256` without channel binding: `channel_binding=require` fails, the default
+`prefer` works.
+
+Prisma does not read `sslmode=verify-full&sslrootcert=` and connects without verifying the server
+when given them. For Prisma write `?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict`
+(the path is relative to `schema.prisma`).
 
 ## Custom domains
 

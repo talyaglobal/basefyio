@@ -29,6 +29,7 @@ import { escapeLike } from '../../common/utils/escape-like';
 import { OrganizationsCoreService } from '../organizations/organizations-core.service';
 import { LoginMfaState, PlatformMfaService } from './platform-mfa.service';
 import { TurnstileService } from './turnstile.service';
+import { isKeycloakSsoResetState, KeycloakSsoResetService } from './keycloak-sso-reset.service';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { decodeOAuthState, encodeOAuthState, platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
 import {
@@ -164,6 +165,9 @@ export class AuthService {
     // Optional for the same reason: without it the sign-in challenge after
     // repeated failures is the built-in arithmetic question (#419).
     @Optional() private readonly turnstile?: TurnstileService,
+    // Optional for the same reason: without it social sign-in opens Keycloak
+    // directly, as before (no reset of a leftover Keycloak browser session).
+    @Optional() private readonly ssoReset?: KeycloakSsoResetService,
   ) {
     installKeycloakGuard(this.http?.axiosRef, this.config);
     const accessKey = this.config.get<string>('minio.accessKey') || 'kolaybase';
@@ -1626,7 +1630,7 @@ return 0
     };
   }
 
-  getOAuthRedirectUrl(provider: string, redirectTo?: string) {
+  async getOAuthRedirectUrl(provider: string, redirectTo?: string) {
     const keycloakUrl = this.config.get<string>('keycloak.publicUrl');
     const publicApiUrl = this.config.get<string>('publicApiUrl');
     const platformClientId = this.keycloak.getPlatformOAuthClientId();
@@ -1639,7 +1643,10 @@ return 0
     const state = encodeOAuthState({ redirectTo: safe ? safe.toString() : '/' });
 
     const authUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/auth`;
-    /** Brokered IdPs: force account picker + fresh auth to avoid Keycloak "different user" SSO conflicts */
+    // Brokered IdPs: the provider shows its account picker and asks again. These
+    // prompts alone do not stop Keycloak's "already authenticated as different
+    // user" page: the leftover Keycloak browser session is ended first by the
+    // silent hop below (KeycloakSsoResetService).
     const socialIdps = new Set([
       'google',
       'github',
@@ -1662,7 +1669,19 @@ return 0
         : {}),
     });
 
-    return { url: `${authUrl}?${params.toString()}`, provider };
+    const loginUrl = `${authUrl}?${params.toString()}`;
+    return { url: this.ssoReset ? await this.ssoReset.wrap(loginUrl) : loginUrl, provider };
+  }
+
+  /**
+   * The silent Keycloak SSO reset hop came back to the OAuth callback (with a
+   * code, or with an error such as login_required): where the browser goes
+   * next. Never a sign-in of its own.
+   */
+  async continueAfterSsoReset(state: string, code?: string): Promise<string> {
+    if (this.ssoReset) return this.ssoReset.complete(state, code);
+    const appUrl = (this.config.get<string>('appUrl') || 'http://localhost:3000').replace(/\/+$/, '');
+    return `${appUrl}/login`;
   }
 
   async handleOAuthCallback(code: string, state: string) {
@@ -1672,6 +1691,13 @@ return 0
     const callbackUrl = `${publicApiUrl}/api/auth/oauth/callback`;
 
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
+
+    // A code from the SSO reset hop belongs to whoever held the Keycloak
+    // browser session: it must never sign anyone in (the controller routes the
+    // hop to continueAfterSsoReset before this point).
+    if (isKeycloakSsoResetState(state)) {
+      throw new InternalServerErrorException('OAuth authentication failed');
+    }
 
     // The CLI's own offline session: the prompt=none round trip from /cli-authorize
     const offlineAttemptRaw = state

@@ -35,7 +35,8 @@ Open your project and choose **Integrations**.
 | `NEXT_PUBLIC_BASEFYIO_URL` | The project's API base URL |
 | `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | The anon key |
 | `BASEFYIO_SERVICE_ROLE_KEY` | The service key — keep it server-side |
-| `DATABASE_URL`, `DIRECT_URL` | Pooled and direct database connection strings |
+| `DATABASE_URL` | The pooled database connection string |
+| `DIRECT_URL` | The connection string for migrations; on the hosted service it is the same pooler address |
 | `PROJECT_ID` | The project id |
 
 Existing variables with the same name are updated; the response reports how many were created and updated. On Buildfyio each variable is written to the production, preview and development targets, and the service key and both database URLs are saved as secret variables.

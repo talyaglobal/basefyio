@@ -414,6 +414,7 @@ model Project {
   authConfig          ProjectAuthConfig?
   aiConfig            ProjectAiConfig?
   networkRestriction  ProjectNetworkRestriction?
+  dbCertificate       ProjectDbCertificate?
   customDomains       ProjectCustomDomain[]
   activityLogs        ProjectActivityLog[]
   infrastructure      ProjectInfrastructure?
@@ -658,6 +659,31 @@ model ProjectNetworkRestriction {
   project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@map("project_network_restrictions")
+}
+
+/// Per-project database TLS (plan .claude/notes/db-tls-ca-plan.md, stage 2): the project's own CA, limited by a
+/// name constraint to `host`, and the server certificate the database gate serves for that name. Only
+/// written while DB_TLS_HOST_SUFFIX is set. Private keys are stored encrypted (encryptRequired); the CA key never
+/// leaves the API, and no general project read returns this row.
+model ProjectDbCertificate {
+  projectId     String   @id @map("project_id")
+  /// <projectId>.<DB_TLS_HOST_SUFFIX> at issue time; the CA's name constraint is bound to it.
+  host          String
+  caCertPem     String   @map("ca_cert_pem")
+  caKeyEnc      String   @map("ca_key_enc")
+  /// SHA-256 of the CA certificate (DER), upper-case hex pairs separated by colons, as openssl prints it.
+  caFingerprint String   @map("ca_fingerprint_sha256")
+  caExpiresAt   DateTime @map("ca_expires_at")
+  leafCertPem   String   @map("leaf_cert_pem")
+  leafKeyEnc    String   @map("leaf_key_enc")
+  leafIssuedAt  DateTime @map("leaf_issued_at")
+  leafExpiresAt DateTime @map("leaf_expires_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([leafExpiresAt])
+  @@map("project_db_certificates")
 }
 
 /// A hostname of the project's own that serves the project's API (feedback #1). Status moves

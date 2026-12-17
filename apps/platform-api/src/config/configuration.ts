@@ -204,6 +204,24 @@ export default () => {
     })(),
   },
 
+  /**
+   * Per-project database TLS (each project its own CA and host `<projectId>.<suffix>`). Unset suffix, the
+   * default, switches the whole feature off: no certificate is issued, no route answers, nothing is advertised.
+   * See docs/ops/network-restrictions.md.
+   */
+  dbTls: {
+    hostSuffix: (process.env.DB_TLS_HOST_SUFFIX || '').trim().toLowerCase().replace(/^\.+|\.+$/g, ''),
+    /** Advertise the direct (unpooled) URI: only once the gate's direct listener is reachable. */
+    directLive: process.env.DB_TLS_DIRECT_LIVE === 'true',
+    directPort: parseInt(process.env.DB_TLS_DIRECT_PORT || '5432', 10) || 5432,
+    /** Advertise the verified pooled URI: only once the pooled port goes through the gate (SNI). */
+    poolerSniLive: process.env.DB_TLS_POOLER_SNI_LIVE === 'true',
+    /** Projects given a certificate per backfill pass (every 10 minutes). */
+    backfillBatch: Math.max(1, Math.min(200, parseInt(process.env.DB_TLS_BACKFILL_BATCH || '20', 10) || 20)),
+    /** Shown to users as the project's direct connection limit; set it to the gate's PG_GATE_DIRECT_MAX_PER_PROJECT. */
+    directMaxPerProject: Math.max(1, parseInt(process.env.DB_TLS_DIRECT_MAX_PER_PROJECT || '3', 10) || 3),
+  },
+
   publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:4000',
 
   /**
@@ -641,6 +659,13 @@ export default () => {
    * skips it (the CLI then shares the dashboard session, as before).
    */
   cliOfflinePasswordConfirm: process.env.CLI_OFFLINE_PASSWORD_CONFIRM !== 'false',
+  /**
+   * Social sign-in and authenticator setup first end a leftover Keycloak
+   * browser session (silent prompt=none hop), so Keycloak never shows "You are
+   * already authenticated as different user". `KEYCLOAK_SSO_RESET=false` turns
+   * the hop off (KeycloakSsoResetService).
+   */
+  keycloakSsoReset: process.env.KEYCLOAK_SSO_RESET !== 'false',
 
   dataEngine: {
     provider: process.env.DATA_ENGINE_PROVIDER || 'disabled',

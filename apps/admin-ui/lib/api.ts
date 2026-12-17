@@ -76,6 +76,7 @@ import type {
   AiProjectConfig,
   AiUsageSummary,
   NetworkRestriction,
+  DatabaseTlsStatus,
   CustomDomain,
   CustomDomainsOverview,
   RealmUserDetail,
@@ -3666,6 +3667,12 @@ export const api = {
       return request<{ success: boolean }>(`/project-folders/${id}`, {
         method: 'DELETE',
       });
+    },
+  },
+
+  databaseTls: {
+    get(projectId: string) {
+      return request<DatabaseTlsStatus>(`/projects/${projectId}/database-tls`);
     },
   },
 

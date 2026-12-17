@@ -121,7 +121,7 @@ place; other lines are kept; new keys are appended under a comment. `.env` is al
 | `BASEFYIO_API_URL` | the API URL you signed in to |
 | `BASEFYIO_DB_HOST`, `BASEFYIO_DB_PORT`, `BASEFYIO_DB_NAME`, `BASEFYIO_DB_USER`, `BASEFYIO_DB_PASSWORD` | the project database owner |
 | `DATABASE_URL`, `BASEFYIO_DATABASE_URL` | the pooled connection string (PgBouncer) |
-| `DIRECT_URL` | the direct connection string |
+| `DIRECT_URL` | the connection string for migrations; the same pooler address on the hosted service |
 | `BASEFYIO_KEYCLOAK_REALM` | the project's identity realm |
 
 ## Exit codes and `--json`

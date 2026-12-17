@@ -7,27 +7,38 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Pool } from 'pg';
-import { decryptField } from '../../common/crypto/field-crypto';
+import { decryptField, decryptRequired } from '../../common/crypto/field-crypto';
 import { access, chmod, rename, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { buildGateRules } from '../network-restrictions/gate/gate-rules';
+import { buildGateTls } from '../network-restrictions/gate/gate-tls';
+import { DenyList } from '../network-restrictions/gate/gate-direct';
+import { readDbTlsSettings } from '../db-certificates/db-tls-settings';
 
 const execFileAsync = promisify(execFile);
 
 /** What the ini generator needs to know about an ACTIVE project. */
 export interface PoolerProject {
+  /** Read only while gate-tls.json is written (per-project database TLS). */
+  id?: string;
+  /** Read with `id`: the gate's direct listener caps sessions per team as well. */
+  teamId?: string | null;
   dbName: string;
   dbUser: string;
   dbPassword: string;
   dbReadonlyUser?: string | null;
   dbReadonlyPassword?: string | null;
   /** Extra LOGIN roles of the project: they connect through the pooler as well. */
-  extraRoles?: Array<{ roleName: string; password: string }>;
+  extraRoles?: Array<{ roleName: string; password: string; kind?: string }>;
   maxDbConnections?: number | null;
   /** The project's network allowlist and TLS requirement; read only when PGBOUNCER_NETWORK_RESTRICTIONS is on. */
   networkRestriction?: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean } | null;
+  /** The project's database server certificate; read only while gate-tls.json is written. */
+  dbCertificate?: { host: string; leafCertPem: string; leafKeyEnc: string } | null;
+  /** A dedicated database: read with the certificate, and such a project gets no project host. */
+  infrastructure?: { id: string } | null;
   team?: {
     subscription?: { plan?: { maxDbConnections: number | null } | null } | null;
   } | null;
@@ -92,15 +103,31 @@ export class PgBouncerService implements OnModuleInit {
 
   private reconcileTimer?: NodeJS.Timeout;
   private lastWritten = '';
+  /** Runs of regenerateConfig, one after another, so an older read of the database is never written last. */
+  private regenerating: Promise<void> = Promise.resolve();
+
+  /** Seconds between reconcile passes; gate-tls.json needs them so every replica converges (see startReconcile). */
+  reconcileSeconds(): number {
+    const seconds = Number(this.config.get<number>('pgbouncer.reconcileSeconds') || 0);
+    if (this.gateTlsSuffix()) return seconds > 0 ? Math.min(seconds, 60) : 60;
+    return seconds > 0 ? seconds : 0;
+  }
 
   /**
    * Every replica with its own pooler converges on the database: the config is
    * rebuilt each pass and written + RELOADed only when it differs from what this
-   * replica wrote last. Off unless PGBOUNCER_RECONCILE_SECONDS > 0.
+   * replica wrote last. Off unless PGBOUNCER_RECONCILE_SECONDS > 0; with
+   * per-project certificates on (gate-tls.json) it always runs, at least every
+   * 60 seconds, because a certificate issued or a role added on one replica must
+   * reach every pod's gate.
    */
   private startReconcile(): void {
-    const seconds = Number(this.config.get<number>('pgbouncer.reconcileSeconds') || 0);
+    const configured = Number(this.config.get<number>('pgbouncer.reconcileSeconds') || 0);
+    const seconds = this.reconcileSeconds();
     if (!(seconds > 0) || this.reconcileTimer) return;
+    if (seconds !== configured) {
+      this.logger.warn(`PGBOUNCER_RECONCILE_SECONDS=${configured} with per-project database certificates on; reconciling every ${seconds} s instead`);
+    }
     this.reconcileTimer = setInterval(() => {
       this.regenerateConfig({ onlyIfChanged: true }).catch((err) =>
         this.logger.warn(`PgBouncer reconcile skipped: ${err}`),
@@ -109,12 +136,28 @@ export class PgBouncerService implements OnModuleInit {
     this.reconcileTimer.unref?.();
   }
 
-  async regenerateConfig(opts: { onlyIfChanged?: boolean } = {}): Promise<void> {
+  regenerateConfig(opts: { onlyIfChanged?: boolean } = {}): Promise<void> {
+    const run = this.regenerating.then(() => this.regenerateNow(opts));
+    // The chain goes on after a failure; the caller still sees it.
+    this.regenerating = run.catch(() => undefined);
+    return run;
+  }
+
+  private async regenerateNow(opts: { onlyIfChanged?: boolean }): Promise<void> {
     const restrictions = this.networkRestrictionsOn();
     const gateRules = this.gateRulesOn();
+    const gateTls = this.gateTlsSuffix();
     const projects: PoolerProject[] = await this.prisma.project.findMany({
       where: { status: 'ACTIVE' },
       select: {
+        ...(gateTls
+          ? {
+              id: true,
+              teamId: true,
+              dbCertificate: { select: { host: true, leafCertPem: true, leafKeyEnc: true } },
+              infrastructure: { select: { id: true } },
+            }
+          : {}),
         ...(restrictions || gateRules
           ? { networkRestriction: { select: { enabled: true, allowedCidrs: true, tlsRequired: true } } }
           : {}),
@@ -124,7 +167,7 @@ export class PgBouncerService implements OnModuleInit {
         dbReadonlyUser: true,
         dbReadonlyPassword: true,
         // Login roles and the platform-managed functions database role (Stage 17); group roles never log in.
-        extraRoles: { where: { kind: { in: ['login', 'function'] } }, select: { roleName: true, password: true } },
+        extraRoles: { where: { kind: { in: ['login', 'function'] } }, select: { roleName: true, password: true, kind: true } },
         maxDbConnections: true,
         team: {
           select: {
@@ -148,16 +191,20 @@ export class PgBouncerService implements OnModuleInit {
     // The database gate's rules (PGBOUNCER_GATE_RULES): the same per-project rules, for the sidecar that sees
     // real client addresses through the PROXY protocol. Not written at all while the switch is off.
     const gateContent = gateRules ? this.buildGateRulesText(projects) : '';
+    // Per-project server certificates for the gate (DB_TLS_HOST_SUFFIX, with the gate rules on). Never a CA key.
+    const gateTlsContent = gateTls ? this.buildGateTlsText(projects, gateTls) : '';
 
-    const fingerprint = iniContent + '\0' + userlistContent + '\0' + hbaContent + '\0' + gateContent;
+    const fingerprint = iniContent + '\0' + userlistContent + '\0' + hbaContent + '\0' + gateContent + '\0' + gateTlsContent;
     if (opts.onlyIfChanged && this.lastWritten === fingerprint) return;
-    this.lastWritten = fingerprint;
 
     // The hba file goes first: the ini that points at it is only ever written after it exists.
     if (restrictions) await this.writeAtomically(join(this.configDir, 'pgbouncer-hba.conf'), hbaContent);
     if (gateRules) await this.writeAtomically(join(this.configDir, 'gate-rules.json'), gateContent);
+    if (gateTls) await this.writeAtomically(join(this.configDir, 'gate-tls.json'), gateTlsContent, 0o600);
     await this.writeAtomically(join(this.configDir, 'pgbouncer.ini'), iniContent);
     await this.writeAtomically(join(this.configDir, 'userlist.txt'), userlistContent);
+    // Only once every file is written: a failed write is retried on the next pass.
+    this.lastWritten = fingerprint;
 
     this.logger.log(`PgBouncer config written: ${projects.length} project(s)`);
 
@@ -173,9 +220,11 @@ export class PgBouncerService implements OnModuleInit {
    * read it half-written. Writing beside it and renaming over it is atomic on
    * the same filesystem: readers see the old file or the new one, never a mix.
    */
-  private async writeAtomically(path: string, content: string): Promise<void> {
+  private async writeAtomically(path: string, content: string, mode?: number): Promise<void> {
     const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
-    await writeFile(tmp, content, 'utf-8');
+    // With a mode (private keys), the file never exists with wider permissions, not even for a moment.
+    await writeFile(tmp, content, mode === undefined ? 'utf-8' : { encoding: 'utf-8', mode });
+    if (mode !== undefined) await chmod(tmp, mode);
     await rename(tmp, path);
   }
 
@@ -233,6 +282,32 @@ ${this.serverResetLines()}${tlsLines}`;
   /** PGBOUNCER_GATE_RULES: write gate-rules.json for the database gate sidecar. Off by default. */
   private gateRulesOn(): boolean {
     return this.config.get<boolean>('pgbouncer.gateRules') === true;
+  }
+
+  /** Projects whose server key could not be decrypted, so the warning is logged once per process. */
+  private readonly unreadableTlsKeys = new Set<string>();
+
+  /** The host suffix while gate-tls.json is written: per-project database TLS on and the gate rules on. */
+  private gateTlsSuffix(): string | null {
+    if (!this.gateRulesOn()) return null;
+    return readDbTlsSettings(this.config)?.suffix ?? null;
+  }
+
+  /** gate-tls.json: each project's server certificate and key, by host. Stable for the same certificates. */
+  buildGateTlsText(projects: PoolerProject[], suffix: string): string {
+    const file = buildGateTls(projects, {
+      suffix,
+      // Platform roles and databases never get a project host, whatever a project row says.
+      deny: new DenyList({ roles: [this.config.get<string>('database.user')], databases: [this.config.get<string>('database.name')] }),
+      decryptKey: (enc) => decryptRequired(enc),
+      // The project id only: never the error text of a decryption, never key material.
+      onError: (projectId) => {
+        if (this.unreadableTlsKeys.has(projectId)) return;
+        this.unreadableTlsKeys.add(projectId);
+        this.logger.warn(`gate-tls.json: the server key of project ${projectId} could not be read; left out`);
+      },
+    });
+    return JSON.stringify(file) + '\n';
   }
 
   /** gate-rules.json; stable for the same rules (no timestamp) so the reconcile pass does not rewrite it. */

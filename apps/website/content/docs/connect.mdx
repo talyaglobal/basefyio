@@ -73,14 +73,108 @@ psql "postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=requ
 
 Replace the URI with the actual **Pooler Connection URI** from your Connection page.
 
-**TLS is required.** Connections to `db.basefyio.com` without encryption are refused. Add `sslmode=require` to every connection string (as in the examples on this page); host, port, user and password stay the same.
+**TLS is required.** Connections to `db.basefyio.com` without encryption are refused. Add `sslmode=require` to every connection string (as in the examples on this page); host, port, user and password stay the same. `require` encrypts the connection but does not check who answers. To check that too, use the project's CA as described in [Verify the server](#verify-full).
+
+## Verify the server (verify-full) \{#verify-full\}
+
+Each project has its own certificate authority (CA), made for that project only. With the CA, your client checks that it is talking to your project's database and not to someone in between. This matters because the pooler asks for the password inside the encrypted connection: a client that does not verify the server would hand it to whoever answers.
+
+The Connection page shows a **Verified connection** section (the **Raw Editor** tab has a notice with a button that opens it), and **Settings → Database TLS** shows the CA's fingerprint and expiry. The project's read-only role and any extra database users get the same verified strings under their own entries. All of these appear once your project has its certificate and the verified address is available; until then the pages look as before and the connection strings above keep working unchanged.
+
+1. Click **Download CA certificate** (or fetch it in a script, no sign-in needed):
+
+   ```bash
+   curl -fsSLo basefyio-ca.crt {{API_URL}}/api/public/projects/YOUR_PROJECT_ID/database-ca.crt
+   ```
+
+2. Optional: compare the **SHA-256 fingerprint** on the page with your copy:
+
+   ```bash
+   openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256
+   ```
+
+3. Copy the string from the **Verified connection** section and connect with `sslmode=verify-full` and `sslrootcert=basefyio-ca.crt`.
+
+The CA is only valid for your project's own address, `YOUR_PROJECT_ID.db.basefyio.com`, so it cannot vouch for any other host. The server certificate is renewed automatically every year under the same CA; you do not download anything again. The strings on the page use the project's own address, not `db.basefyio.com`; the older strings keep working.
+
+### Which connections can be verified
+
+On the hosted service the verified string is a **Direct** connection, on port `5432`. The pooler on port `6432` is encrypted as well, but it still presents one certificate shared by all projects, so it cannot be checked against your project's CA: keep `sslmode=require` there. If the Connection page also offers a **Pooler** choice under **Verified connection**, that string can be verified too.
+
+| | Pooler | Direct |
+| --- | --- | --- |
+| Port | `6432` | `5432` |
+| Verified with the project's CA | Only where the page offers it | Yes |
+| Connections | Pooled, transaction mode | One session straight to PostgreSQL |
+| Use it for | Application traffic | Migrations, `LISTEN`/`NOTIFY`, advisory locks, session-level prepared statements |
+| Limit | Your plan's pooler limit | A cap on concurrent sessions per project, shown on the page |
+
+Keep application traffic on the pooler: direct sessions are limited so one project cannot use up the database's connections. The Connection page states the limit for your project. It is counted per API replica that accepts direct connections, and a platform-wide cap on direct sessions applies as well, so treat it as a ceiling rather than a guarantee. A connection over a limit is refused with SQLSTATE `53300` (too many connections); the pooler has no such cap. The Direct choice appears only when it is available for your project. A connection that does not use TLS, or one for a role or database outside your project, is refused.
+
+### Client examples
+
+The examples use the Direct connection. They read the string from `DIRECT_URL` and expect `basefyio-ca.crt` in the folder you start from. Replace `[YOUR-PASSWORD]` with the password from the Connection page.
+
+```bash
+# psql
+psql "postgresql://USER:[YOUR-PASSWORD]@YOUR_PROJECT_ID.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+```
+
+```js
+// Node.js, node-postgres: reads sslrootcert from the string
+import pg from 'pg';
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL });
+await client.connect();
+```
+
+```js
+// Node.js, postgres.js: ignores sslrootcert, so pass the CA yourself
+import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
+
+const sql = postgres(process.env.DIRECT_URL, {
+  max: 1, // direct sessions are limited per project
+  ssl: { ca: readFileSync('basefyio-ca.crt', 'utf8') },
+});
+```
+
+```python
+# Python, psycopg
+import os, psycopg
+with psycopg.connect(os.environ["DIRECT_URL"]) as conn:
+    print(conn.execute("select now()").fetchone())
+```
+
+```go
+// Go, pgx
+conn, err := pgx.Connect(ctx, os.Getenv("DIRECT_URL"))
+```
+
+For **Prisma**, use a different form of the string. Prisma does not verify the server when it is given `sslmode=verify-full`; it verifies when it is given `sslmode=require` together with `sslcert` and `sslaccept=strict`:
+
+```text
+# .env (a relative sslcert path is read from the folder that holds schema.prisma)
+DIRECT_URL="postgresql://USER:[YOUR-PASSWORD]@YOUR_PROJECT_ID.db.basefyio.com:5432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
+```
+
+A relative `sslcert` path is read from the folder that holds `schema.prisma`, not from the working directory. This holds for `prisma migrate` and for the client at runtime (checked with Prisma 5.22). A deployed app, where the schema file may not travel with the code, should use an absolute path.
+
+For **JDBC**, the pgjdbc driver takes the same two parameters in its URL (checked with pgjdbc 42.7 on Java 21):
+
+```text
+jdbc:postgresql://YOUR_PROJECT_ID.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
+```
+
+Pass the user and password as driver properties. `sslrootcert` is read from the working directory unless you give a full path. A different project's CA and a wrong host name are both refused.
+
+Do not set `channel_binding=require` (`channelBinding=require` in pgjdbc); it does not work with these endpoints, and the default does.
 
 ## Prisma, Drizzle, and ORMs
 
 Use the connection strings from the **Raw Editor** tab on the Connection page. Two environment variables are provided:
 
 - `DATABASE_URL` — Connection pooler (for queries at runtime)
-- `DIRECT_URL` — The connection for migrations and schema pushes. On the hosted service it is the same pooler address as `DATABASE_URL`, because no separate direct endpoint is published
+- `DIRECT_URL` — The connection for migrations and schema pushes. On the hosted service it is the same pooler address as `DATABASE_URL`; these two variables are not changed by the verified connection. For a Direct string that verifies the server, see [Verify the server](#verify-full)
 
 ```text
 # .env
@@ -106,7 +200,7 @@ All external connections go through a connection pooler running in **transaction
 - Each transaction gets a dedicated database connection for its duration
 - Idle connections are returned to the pool automatically
 
-For most use cases (queries, ORMs, GUI tools), the pooler works transparently. Session-level features (for example `LISTEN`/`NOTIFY`, advisory locks, `SET` that must outlive a transaction, prepared statements across transactions) are not available on the hosted service: a separate, unpooled endpoint is not published today. Use [Realtime](/docs/realtime) for change notifications and the SQL editor for schema changes. On an installation where the operator has configured a direct endpoint, the Connection page shows it as **Direct connection (no pooler)**.
+For most use cases (queries, ORMs, GUI tools), the pooler works transparently. Session-level features (for example `LISTEN`/`NOTIFY`, advisory locks, `SET` that must outlive a transaction, prepared statements across transactions) are not available through the pooler. Where the Connection page shows a **Direct** choice under **Verified connection**, use it for those (see [Verify the server](#verify-full)). Without it, use [Realtime](/docs/realtime) for change notifications and the SQL editor for schema changes. On an installation where the operator has configured a direct endpoint, the Connection page shows it as **Direct connection (no pooler)**.
 
 **Session limits.** On projects created from release 5.4.6 on, the project's database users have `statement_timeout = 60s` and `idle_in_transaction_session_timeout = 5min`: a longer statement is cancelled, and a session left idle inside an open transaction is closed. A session can raise its own limit with `SET statement_timeout = '5min'` (or `0` for none), for example for a long migration. Older projects have no such limit.
 
@@ -124,6 +218,7 @@ You can reset your database password from the **Connection** page in the dashboa
 - Use `.env` files (added to `.gitignore`) for local development
 - Use your hosting platform's secret management for production deployments
 - Connections must use TLS (`sslmode=require`); plaintext connections are refused
+- Verify the server with your project's CA (`sslmode=verify-full`) wherever you can; see [Verify the server](#verify-full)
 
 ---
 
