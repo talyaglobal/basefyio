@@ -9,22 +9,37 @@
  *   PG_GATE_TLS_FILE        /etc/pgbouncer/gate-tls.json   (per-project certificates, with DB_TLS_HOST_SUFFIX)
  *   PG_GATE_STATUS_FILE     /etc/pgbouncer/gate-status.json (written by the gate, read by the API for alerts)
  *   PG_GATE_REQUIRE_PROXY   true (refuse a connection that does not start with a PROXY header); false accepts both
- *   PG_GATE_PROXY_TRUSTED_CIDRS  unset (any peer); else a PROXY header is believed only from these peers
+ *   PG_GATE_PROXY_TRUSTED_CIDRS  the peers (balancer, nodes) whose PROXY header is believed. Unset: none, so any
+ *                           connection that starts with a PROXY header is refused, and PG_GATE_REQUIRE_PROXY=true
+ *                           refuses to start. The NodePorts must be reachable only from the balancer.
+ *   PG_GATE_DENY_ROLES / PG_GATE_DENY_DATABASES  more platform roles and databases (comma separated) that no
+ *                           project host may reach, on top of the built-in list and POSTGRES_USER / POSTGRES_DB
  *
  * Direct listener (unpooled, to PostgreSQL), off unless PG_GATE_DIRECT_LISTEN_PORT is set:
  *   PG_GATE_DIRECT_LISTEN_PORT       e.g. 6434
  *   PG_GATE_DIRECT_UPSTREAM          PostgreSQL's read-write service, host:port (plain TCP, same node only)
- *   PG_GATE_DIRECT_MAX_PER_PROJECT   5
- *   PG_GATE_DIRECT_MAX_TOTAL         40
+ *   PG_GATE_DIRECT_MAX_PER_PROJECT   3   signed-in sessions per project, per pod
+ *   PG_GATE_DIRECT_MAX_TOTAL         12  signed-in sessions per pod
+ *   PG_GATE_DIRECT_MAX_PENDING       6   sessions still signing in, per pod
+ *   PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS  2  per client address, only when it came from a trusted PROXY header
+ *   PG_GATE_DIRECT_AUTH_TIMEOUT_MS   15000  from the startup packet to the first ReadyForQuery (10000 to 15000)
  *   PG_GATE_DIRECT_NODE_CHECK        kubernetes (default) | off
  *   PG_GATE_NODE_NAME                this pod's node (Downward API spec.nodeName)
  *   PG_GATE_PG_NAMESPACE             PostgreSQL's namespace
  *   PG_GATE_PG_SELECTOR              label selector of PostgreSQL's primary pod
+ * While the node check fails the direct port is closed (open sessions stay), so the balancer's health check
+ * sends new clients to the pod on PostgreSQL's node. The pooled port is not affected.
  */
 import { readFileSync, renameSync, statSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { parseCidr } from './modules/network-restrictions/cidr';
-import { CancelKeyRegistry, DirectLimits } from './modules/network-restrictions/gate/gate-direct';
+import {
+  CancelKeyRegistry,
+  DenyList,
+  DIRECT_DEFAULTS,
+  DirectLimits,
+  DirectSessions,
+} from './modules/network-restrictions/gate/gate-direct';
 import {
   inClusterPodFetcher,
   kubernetesLocalityCheck,
@@ -33,7 +48,7 @@ import {
   refusingLocalityCheck,
 } from './modules/network-restrictions/gate/gate-locality';
 import { GateRulesFile, parseGateRules } from './modules/network-restrictions/gate/gate-rules';
-import { startGate } from './modules/network-restrictions/gate/gate-server';
+import { directSessionRefusal, listenWhile, startGate } from './modules/network-restrictions/gate/gate-server';
 import { GateTlsState, parseGateTls } from './modules/network-restrictions/gate/gate-tls';
 
 const env = process.env;
@@ -42,10 +57,14 @@ const tlsPath = env.PG_GATE_TLS_FILE || join(dirname(rulesPath), 'gate-tls.json'
 const statusPath = env.PG_GATE_STATUS_FILE || join(dirname(rulesPath), 'gate-status.json');
 const [upHost, upPort] = (env.PG_GATE_UPSTREAM || '127.0.0.1:6432').split(':');
 const log = (line: string) => process.stdout.write(`${new Date().toISOString()} ${line}\n`);
-const intEnv = (name: string, fallback: number) => {
+const intEnv = (name: string, fallback: number, min = 1, max = Number.MAX_SAFE_INTEGER) => {
   const n = parseInt(env[name] || '', 10);
-  return Number.isFinite(n) && n > 0 ? n : fallback;
+  return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(min, n)) : fallback;
 };
+const deny = new DenyList({
+  roles: [...(env.PG_GATE_DENY_ROLES || '').split(','), env.POSTGRES_USER],
+  databases: [...(env.PG_GATE_DENY_DATABASES || '').split(','), env.POSTGRES_DB],
+});
 
 let rules: GateRulesFile | null = null;
 let rulesMtime = 0;
@@ -73,11 +92,13 @@ function reloadTls() {
     const st = statSync(tlsPath);
     if (st.mtimeMs === tlsMtime) return;
     tlsMtime = st.mtimeMs;
-    const parsed = parseGateTls(readFileSync(tlsPath, 'utf8'));
+    // One bad host is skipped (and named, never with its key); the others load.
+    const onSkip = (host: string, reason: string) => log(`pg-gate: ${host} skipped (${reason})`);
+    const parsed = parseGateTls(readFileSync(tlsPath, 'utf8'), onSkip);
     if (!parsed) return log(`pg-gate: ${tlsPath} is not a valid certificate file; keeping the previous certificates`);
-    tlsState = new GateTlsState(parsed);
+    tlsState = new GateTlsState(parsed, { previous: tlsState, deny, onSkip });
     tlsMissingLogged = false;
-    log(`pg-gate: certificates loaded (${tlsState.size} project host(s))`);
+    log(`pg-gate: certificates loaded (${tlsState.size} project host(s), ${tlsState.built} new or changed)`);
   } catch (err: any) {
     if (err?.code === 'ENOENT') {
       if (!tlsMissingLogged) log(`pg-gate: no ${tlsPath}; serving the shared certificate only`);
@@ -89,11 +110,21 @@ function reloadTls() {
   }
 }
 
+// After a reload, end the direct sessions that are no longer allowed (host gone, role removed, address refused).
+const sessions = new DirectSessions();
+function revalidateSessions() {
+  if (!sessions.size) return;
+  const ended = sessions.revalidate((s) => directSessionRefusal(s, tlsState, rules, deny));
+  if (ended) log(`pg-gate: ended ${ended} direct session(s) no longer allowed`);
+}
+
 reloadRules();
 reloadTls();
 setInterval(() => {
+  const before = [rules, tlsState];
   reloadRules();
   reloadTls();
+  if (before[0] !== rules || before[1] !== tlsState) revalidateSessions();
 }, 5000).unref();
 
 const requireProxyHeader = env.PG_GATE_REQUIRE_PROXY !== 'false';
@@ -106,6 +137,12 @@ const proxyTrustedCidrs = (env.PG_GATE_PROXY_TRUSTED_CIDRS || '')
     if (!r.ok) throw new Error(`PG_GATE_PROXY_TRUSTED_CIDRS: ${c} is not a range`);
     return r.cidr!;
   });
+if (requireProxyHeader && !proxyTrustedCidrs.length) {
+  // A PROXY header is never believed from an unknown peer, so requiring one would refuse every connection.
+  log('pg-gate: PG_GATE_REQUIRE_PROXY=true needs PG_GATE_PROXY_TRUSTED_CIDRS (the balancer and node addresses); not starting');
+  process.exit(1);
+}
+if (!proxyTrustedCidrs.length) log('pg-gate: no PG_GATE_PROXY_TRUSTED_CIDRS: PROXY headers are refused and client addresses are unknown');
 const cert = readFileSync(env.PG_GATE_CERT || '/etc/pgbouncer/server.crt');
 const key = readFileSync(env.PG_GATE_KEY || '/etc/pgbouncer/server.key');
 
@@ -120,6 +157,7 @@ const servers = [
     tls: () => tlsState,
     requireProxyHeader,
     proxyTrustedCidrs,
+    deny,
     log,
   }),
 ];
@@ -129,6 +167,7 @@ servers[0].on('listening', () => log(`pg-gate: listening on ${env.PG_GATE_LISTEN
 const directPort = parseInt(env.PG_GATE_DIRECT_LISTEN_PORT || '', 10);
 let locality: LocalityCheck | null = null;
 let limits: DirectLimits | null = null;
+let applyDirectListening: (() => void) | null = null;
 if (Number.isFinite(directPort) && directPort > 0) {
   const [dHost, dPort] = (env.PG_GATE_DIRECT_UPSTREAM || '').split(':');
   if (!dHost || !dPort) throw new Error('PG_GATE_DIRECT_UPSTREAM (host:port of PostgreSQL) is required with PG_GATE_DIRECT_LISTEN_PORT');
@@ -146,9 +185,16 @@ if (Number.isFinite(directPort) && directPort > 0) {
     locality = refusingLocalityCheck('the node check is not configured (PG_GATE_NODE_NAME, PG_GATE_PG_NAMESPACE, PG_GATE_PG_SELECTOR)');
     log('pg-gate: direct listener refuses new sessions: the node check is not configured');
   }
-  limits = new DirectLimits(intEnv('PG_GATE_DIRECT_MAX_PER_PROJECT', 5), intEnv('PG_GATE_DIRECT_MAX_TOTAL', 40));
+  limits = new DirectLimits(
+    intEnv('PG_GATE_DIRECT_MAX_PER_PROJECT', DIRECT_DEFAULTS.perProject),
+    intEnv('PG_GATE_DIRECT_MAX_TOTAL', DIRECT_DEFAULTS.total),
+    intEnv('PG_GATE_DIRECT_MAX_PENDING', DIRECT_DEFAULTS.pending),
+    intEnv('PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS', DIRECT_DEFAULTS.pendingPerAddress),
+  );
+  const authTimeoutMs = intEnv('PG_GATE_DIRECT_AUTH_TIMEOUT_MS', DIRECT_DEFAULTS.authTimeoutMs, 10_000, 15_000);
   const direct = startGate({
     mode: 'direct',
+    listen: false,
     listenPort: directPort,
     upstreamHost: dHost,
     upstreamPort: parseInt(dPort, 10),
@@ -158,10 +204,19 @@ if (Number.isFinite(directPort) && directPort > 0) {
     tls: () => tlsState,
     requireProxyHeader,
     proxyTrustedCidrs,
-    direct: { limits, cancelKeys: new CancelKeyRegistry(), allowNew: () => locality!.current() },
+    deny,
+    direct: { limits, cancelKeys: new CancelKeyRegistry(), sessions, allowNew: () => locality!.current(), authTimeoutMs },
     log,
   });
-  direct.on('listening', () => log(`pg-gate: direct listener on ${directPort} -> ${dHost}:${dPort} (caps ${limits!.perProject}/project, ${limits!.total} total)`));
+  log(
+    `pg-gate: direct listener ${directPort} -> ${dHost}:${dPort} (caps ${limits.perProject}/project, ${limits.total} total, ` +
+      `${limits.pendingTotal} signing in, ${limits.pendingPerAddress} per address, sign-in ${authTimeoutMs} ms)`,
+  );
+  // The port is open only while PostgreSQL's primary runs on this node.
+  applyDirectListening = listenWhile(direct, directPort, '0.0.0.0', () => locality!.current().ok, log);
+  direct.on('listening', () => writeStatus());
+  applyDirectListening();
+  setInterval(() => applyDirectListening?.(), 5000).unref();
   servers.push(direct);
 }
 
@@ -176,16 +231,18 @@ function writeStatus() {
     certificates: tlsState?.size ?? 0,
     direct: locality
       ? {
-          listening: true,
+          configured: true,
+          listening: servers[1]?.listening === true,
           acceptingNew: current?.ok === true,
           reason: current && !current.ok ? current.reason : null,
           nodeCheck: l?.mode,
           sameNode: l?.sameNode ?? null,
           active: limits?.active ?? 0,
+          signingIn: limits?.pending ?? 0,
           maxPerProject: limits?.perProject,
           maxTotal: limits?.total,
         }
-      : { listening: false },
+      : { configured: false, listening: false },
   };
   try {
     const tmp = `${statusPath}.${process.pid}.tmp`;
@@ -201,6 +258,15 @@ setInterval(writeStatus, 30_000).unref();
 
 process.on('SIGTERM', () => {
   locality?.stop();
+  applyDirectListening = null;
   let open = servers.length;
-  for (const s of servers) s.close(() => --open === 0 && process.exit(0));
+  const drained = () => --open === 0 && process.exit(0);
+  for (const s of servers) {
+    if (s.listening) s.close(drained);
+    else {
+      // Not listening (direct port closed by the node check): wait for its open sessions to end.
+      const wait = () => s.getConnections((_e, n) => (n ? setTimeout(wait, 500) : drained()));
+      wait();
+    }
+  }
 });

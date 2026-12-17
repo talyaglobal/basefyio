@@ -1,4 +1,6 @@
+import { createHash } from 'crypto';
 import { createSecureContext, SecureContext } from 'tls';
+import { DenyList } from './gate-direct';
 
 /**
  * Per-project server certificates for the database gate (gate-tls.json), written by the API next to
@@ -30,6 +32,8 @@ export interface GateTlsProject {
   dbReadonlyUser?: string | null;
   extraRoles?: Array<{ roleName: string }>;
   dbCertificate?: { host: string; leafCertPem: string; leafKeyEnc: string } | null;
+  /** A dedicated database (its own PostgreSQL): never listed, the gate's upstream is the shared one. */
+  infrastructure?: { id: string } | null;
 }
 
 const HOST_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
@@ -47,15 +51,19 @@ export function normaliseServerName(name: unknown): string | null {
 /**
  * The file's content for the given projects. A project is listed only when its certificate is for the host the
  * current suffix gives it; a key that cannot be decrypted leaves that one project out (reported through onError).
+ * Platform roles and databases (`deny`) are never listed, whatever a project row says; nor is a project on a
+ * dedicated database.
  */
 export function buildGateTls(
   projects: GateTlsProject[],
-  opts: { suffix: string; decryptKey: (enc: string) => string; onError?: (projectId: string, err: unknown) => void },
+  opts: { suffix: string; decryptKey: (enc: string) => string; onError?: (projectId: string, err: unknown) => void; deny?: DenyList },
 ): GateTlsFile {
+  const deny = opts.deny ?? new DenyList();
   const hosts: GateTlsFile['hosts'] = {};
   for (const p of projects) {
     const c = p.dbCertificate;
-    if (!c || !p.id || !p.dbName || !p.dbUser) continue;
+    if (!c || !p.id || !p.dbName || !p.dbUser || p.infrastructure) continue;
+    if (deny.database(p.dbName)) continue;
     const host = normaliseServerName(c.host);
     if (!host || host !== `${p.id.toLowerCase()}.${opts.suffix}`) continue;
     let key: string;
@@ -65,14 +73,17 @@ export function buildGateTls(
       opts.onError?.(p.id, err);
       continue;
     }
-    const roles = [p.dbUser, p.dbReadonlyUser, ...(p.extraRoles ?? []).map((r) => r.roleName)].filter(ROLE_OK);
+    const roles = [p.dbUser, p.dbReadonlyUser, ...(p.extraRoles ?? []).map((r) => r.roleName)].filter(ROLE_OK).filter((r) => !deny.role(r));
     hosts[host] = { projectId: p.id, database: p.dbName, roles: [...new Set(roles)], cert: c.leafCertPem, key };
   }
   return { version: 1, hosts };
 }
 
-/** Parse the file as read from disk; null when it is not one (the gate then keeps what it had). */
-export function parseGateTls(text: string): GateTlsFile | null {
+/**
+ * Parse the file as read from disk; null when it is not one at all (the gate then keeps what it had). A host
+ * entry that is malformed is left out (reported through onSkip) and the others load.
+ */
+export function parseGateTls(text: string, onSkip?: (host: string, reason: string) => void): GateTlsFile | null {
   let raw: any;
   try {
     raw = JSON.parse(text);
@@ -83,10 +94,23 @@ export function parseGateTls(text: string): GateTlsFile | null {
   const hosts: GateTlsFile['hosts'] = {};
   for (const [name, h] of Object.entries<any>(raw.hosts)) {
     const host = normaliseServerName(name);
-    if (!host || host !== name) return null;
-    if (!h || typeof h.projectId !== 'string' || !h.projectId || typeof h.database !== 'string' || !h.database) return null;
-    if (!Array.isArray(h.roles) || !h.roles.every(ROLE_OK)) return null;
-    if (typeof h.cert !== 'string' || !PEM_CERT.test(h.cert) || typeof h.key !== 'string' || !PEM_KEY.test(h.key)) return null;
+    const skip = (reason: string) => onSkip?.(host ?? JSON.stringify(String(name).slice(0, 80)), reason);
+    if (!host || host !== name) {
+      skip('not a host name');
+      continue;
+    }
+    if (!h || typeof h.projectId !== 'string' || !h.projectId || typeof h.database !== 'string' || !h.database) {
+      skip('no project or database');
+      continue;
+    }
+    if (!Array.isArray(h.roles) || !h.roles.every(ROLE_OK)) {
+      skip('invalid roles');
+      continue;
+    }
+    if (typeof h.cert !== 'string' || !PEM_CERT.test(h.cert) || typeof h.key !== 'string' || !PEM_KEY.test(h.key)) {
+      skip('no certificate or key');
+      continue;
+    }
     hosts[host] = { projectId: h.projectId, database: h.database, roles: [...h.roles], cert: h.cert, key: h.key };
   }
   return { version: 1, hosts };
@@ -100,18 +124,49 @@ export interface LoadedTlsHost {
   context: SecureContext;
 }
 
+function material(h: GateTlsHost): string {
+  return createHash('sha256').update(h.cert).update('\0').update(h.key).digest('hex');
+}
+
 /**
- * The loaded file: one TLS context per host. Building it throws when any certificate or key does not load, so
- * the gate keeps the previous state rather than serving half a file.
+ * The loaded file: one TLS context per host. A certificate or key that does not load leaves that host out
+ * (reported through onSkip, never with the key) and the others load. A host whose certificate and key are the
+ * same as in `previous` keeps its context, so a reload costs nothing for hosts that did not change. Platform
+ * roles and databases (`deny`) are dropped here too, whatever the file says.
  */
 export class GateTlsState {
   private readonly byHost = new Map<string, LoadedTlsHost>();
+  private readonly materials = new Map<string, string>();
+  /** How many contexts this load built (the rest were reused). */
+  readonly built: number = 0;
 
-  constructor(file: GateTlsFile) {
+  constructor(
+    file: GateTlsFile,
+    opts: { previous?: GateTlsState | null; deny?: DenyList; onSkip?: (host: string, reason: string) => void } = {},
+  ) {
+    const deny = opts.deny ?? new DenyList();
+    let built = 0;
     for (const [host, h] of Object.entries(file.hosts)) {
-      const context = createSecureContext({ cert: h.cert, key: h.key, minVersion: 'TLSv1.2' });
-      this.byHost.set(host, { host, projectId: h.projectId, database: h.database, roles: new Set(h.roles), context });
+      if (deny.database(h.database)) {
+        opts.onSkip?.(host, 'platform database');
+        continue;
+      }
+      const m = material(h);
+      let context = opts.previous?.materials.get(host) === m ? opts.previous.byHost.get(host)?.context : undefined;
+      if (!context) {
+        try {
+          context = createSecureContext({ cert: h.cert, key: h.key, minVersion: 'TLSv1.2' });
+          built++;
+        } catch {
+          opts.onSkip?.(host, 'certificate or key does not load');
+          continue;
+        }
+      }
+      const roles = new Set(h.roles.filter((r) => !deny.role(r)));
+      this.byHost.set(host, { host, projectId: h.projectId, database: h.database, roles, context });
+      this.materials.set(host, m);
     }
+    this.built = built;
   }
 
   get size(): number {

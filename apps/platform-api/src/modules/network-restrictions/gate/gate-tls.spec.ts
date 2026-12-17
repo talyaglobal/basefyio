@@ -51,16 +51,33 @@ describe('gate-tls.json', () => {
     expect(errors).toEqual(['22222222-2222-4222-8222-222222222222']);
   });
 
-  it('round-trips and refuses a damaged file', () => {
+  it('never lists platform roles or databases, nor a project on a dedicated database', () => {
+    const file = buildGateTls(
+      [
+        project({ dbReadonlyUser: 'postgres', extraRoles: [{ roleName: 'streaming_replica' }, { roleName: 'cnpg_pooler_pgbouncer' }, { roleName: 'kb_xr_ok' }] }),
+        project({ id: '33333333-3333-4333-8333-333333333333', dbName: 'keycloak', dbCertificate: { host: `33333333-3333-4333-8333-333333333333.${SUFFIX}`, leafCertPem: CERT, leafKeyEnc: 'x' } }),
+        project({ id: '44444444-4444-4444-8444-444444444444', infrastructure: { id: 'i' }, dbCertificate: { host: `44444444-4444-4444-8444-444444444444.${SUFFIX}`, leafCertPem: CERT, leafKeyEnc: 'x' } }),
+      ],
+      { suffix: SUFFIX, decryptKey: () => KEY },
+    );
+    expect(Object.keys(file.hosts)).toEqual([`${P1}.${SUFFIX}`]);
+    expect(file.hosts[`${P1}.${SUFFIX}`].roles).toEqual(['kb_user_orders', 'kb_xr_ok']);
+  });
+
+  it('round-trips; a damaged file is refused, a damaged host entry is skipped and the others load', () => {
     const file = buildGateTls([project()], { suffix: SUFFIX, decryptKey: () => KEY });
     expect(parseGateTls(JSON.stringify(file))).toEqual(file);
     expect(parseGateTls('{')).toBeNull();
     expect(parseGateTls(JSON.stringify({ version: 2, hosts: {} }))).toBeNull();
     const h = `${P1}.${SUFFIX}`;
-    for (const broken of [{ ...file.hosts[h], key: 'nope' }, { ...file.hosts[h], roles: ['a\nb'] }, { ...file.hosts[h], database: '' }]) {
-      expect(parseGateTls(JSON.stringify({ version: 1, hosts: { [h]: broken } }))).toBeNull();
+    const good = file.hosts[h];
+    for (const broken of [{ ...good, key: 'nope' }, { ...good, roles: ['a\nb'] }, { ...good, database: '' }]) {
+      const skipped: string[] = [];
+      const parsed = parseGateTls(JSON.stringify({ version: 1, hosts: { 'bad.example.test': broken, [h]: good } }), (host) => skipped.push(host));
+      expect(parsed?.hosts).toEqual({ [h]: good });
+      expect(skipped).toEqual(['bad.example.test']);
     }
-    expect(parseGateTls(JSON.stringify({ version: 1, hosts: { 'UPPER.example.test': file.hosts[h] } }))).toBeNull();
+    expect(parseGateTls(JSON.stringify({ version: 1, hosts: { 'UPPER.example.test': good } }))?.hosts).toEqual({});
   });
 
   it('compares server names without case or a trailing dot', () => {
@@ -69,7 +86,7 @@ describe('gate-tls.json', () => {
     expect(normaliseServerName(undefined)).toBeNull();
   });
 
-  (pair ? it : it.skip)('loads a TLS context per host and refuses a file whose key does not load', () => {
+  (pair ? it : it.skip)('loads a TLS context per host; a key that does not load skips that host only', () => {
     const file = buildGateTls([project()], { suffix: SUFFIX, decryptKey: () => KEY });
     const state = new GateTlsState(file);
     expect(state.size).toBe(1);
@@ -77,6 +94,26 @@ describe('gate-tls.json', () => {
     expect(state.lookup('db.example.test')).toBeNull();
     expect(state.lookup(undefined)).toBeNull();
     const h = `${P1}.${SUFFIX}`;
-    expect(() => new GateTlsState({ version: 1, hosts: { [h]: { ...file.hosts[h], key: '-----BEGIN ' + 'PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n' } } })).toThrow();
+    const skipped: string[] = [];
+    const mixed = new GateTlsState(
+      { version: 1, hosts: { 'bad.example.test': { ...file.hosts[h], key: '-----BEGIN ' + 'PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n' }, [h]: file.hosts[h] } },
+      { onSkip: (host) => skipped.push(host) },
+    );
+    expect(skipped).toEqual(['bad.example.test']);
+    expect(mixed.size).toBe(1);
+    expect(mixed.lookup(h)).not.toBeNull();
+  });
+
+  (pair ? it : it.skip)('reuses the TLS context of a host whose certificate did not change', () => {
+    const file = buildGateTls([project()], { suffix: SUFFIX, decryptKey: () => KEY });
+    const h = `${P1}.${SUFFIX}`;
+    const first = new GateTlsState(file);
+    expect(first.built).toBe(1);
+    const again = new GateTlsState(JSON.parse(JSON.stringify(file)), { previous: first });
+    expect(again.built).toBe(0);
+    expect(again.lookup(h)!.context).toBe(first.lookup(h)!.context);
+    // A changed role list still takes effect without a new context.
+    const fewer = new GateTlsState({ version: 1, hosts: { [h]: { ...file.hosts[h], roles: ['kb_user_orders', 'postgres'] } } }, { previous: again });
+    expect([...fewer.lookup(h)!.roles]).toEqual(['kb_user_orders']);
   });
 });
