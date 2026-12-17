@@ -110,6 +110,20 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
     await this.client.set(key, value, 'EX', ttlSeconds);
   }
 
+  /**
+   * Cross-replica mutex on the durable (noeviction) instance. Returns true when
+   * the lock was taken; `releaseLock` frees it only if `token` still owns it.
+   */
+  async tryLock(key: string, token: string, ttlSeconds: number): Promise<boolean> {
+    const res = await this.durableClient.set(key, token, 'EX', ttlSeconds, 'NX');
+    return res === 'OK';
+  }
+
+  async releaseLock(key: string, token: string): Promise<void> {
+    const script = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
+    await this.durableClient.eval(script, 1, key, token);
+  }
+
   async get(key: string): Promise<string | null> {
     return this.client.get(key);
   }

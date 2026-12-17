@@ -193,6 +193,8 @@ import type {
   TeamCostReport,
   PlatformCostReport,
   InfraCostConfig,
+  QuickbooksSuspectSyncs,
+  QuickbooksRetryResult,
 } from './types';
 import type {
   DeployResult,
@@ -4397,6 +4399,15 @@ export const api = {
     quickbooksTest() {
       return request<{ id: string; docNumber: string | null; url: string | null; amount: number }>(
         '/admin/quickbooks/test',
+        { method: 'POST' },
+      );
+    },
+    quickbooksSuspectSyncs() {
+      return request<QuickbooksSuspectSyncs>('/admin/quickbooks/suspect-syncs');
+    },
+    quickbooksRetrySync(logId: string) {
+      return request<QuickbooksRetryResult>(
+        `/admin/quickbooks/retry/${encodeURIComponent(logId)}`,
         { method: 'POST' },
       );
     },

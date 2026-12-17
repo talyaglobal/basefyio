@@ -2876,3 +2876,43 @@ export interface AuthUsersTableStatus {
   rows: number | null;
   table: 'absent' | 'table' | 'other';
 }
+
+export interface QuickbooksSyncRow {
+  id: string;
+  invoiceId: string;
+  salesReceiptId: string | null;
+  amountCents: number;
+  currency: string;
+  customerName: string | null;
+  status: 'success' | 'failed' | 'deleted' | string;
+  error: string | null;
+  intuitTid: string | null;
+  createdAt: string;
+  url: string | null;
+}
+
+export interface QuickbooksSuspectSync {
+  id: string;
+  invoiceId: string;
+  teamId: string | null;
+  amountCents: number;
+  currency: string;
+  customerName: string | null;
+  intuitTid: string | null;
+  createdAt: string;
+  /** Another log row for the same invoice already holds a receipt id. */
+  hasReceiptElsewhere: boolean;
+}
+
+export interface QuickbooksSuspectSyncs {
+  count: number;
+  shown: number;
+  totalAmountCents: number;
+  rows: QuickbooksSuspectSync[];
+}
+
+export interface QuickbooksRetryResult {
+  outcome: 'created' | 'already_synced';
+  salesReceiptId: string;
+  url: string;
+}

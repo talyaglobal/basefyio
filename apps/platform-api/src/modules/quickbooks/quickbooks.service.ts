@@ -1,4 +1,12 @@
-import { Injectable, Logger, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  BadGatewayException,
+  ConflictException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import axios from 'axios';
@@ -12,6 +20,29 @@ const REVOKE_URL = 'https://developer.api.intuit.com/v2/oauth2/tokens/revoke';
 const MINOR_VERSION = '70';
 const STATE_PREFIX = 'qb_oauth_state';
 const ROW_ID = 'singleton';
+const RETRY_LOCK_PREFIX = 'qb_retry_invoice';
+const RETRY_LOCK_TTL_SECONDS = 300;
+
+export type QbFailReason =
+  | 'not_connected'
+  | 'token_refresh_failed'
+  | 'invoice_not_found'
+  | 'invoice_unpaid'
+  | 'no_receipt_id'
+  | 'lookup_failed';
+
+/** A sync failure with a stable reason; its message is what the dashboard shows. */
+export class QbSyncError extends Error {
+  constructor(
+    readonly reason: QbFailReason,
+    message: string,
+    readonly tid?: string,
+  ) {
+    super(message);
+  }
+}
+
+type QbToken = { accessToken: string; realmId: string };
 
 /**
  * A quoted literal for the QuickBooks query language. The backslash is escaped first: a company
@@ -179,6 +210,37 @@ export class QuickbooksService {
     return { accessToken: data.access_token, realmId: conn.realmId };
   }
 
+  /**
+   * Token for the sync path: never returns null and never leaks a raw axios
+   * error. Failures become a QbSyncError that says why.
+   */
+  private async requireToken(): Promise<QbToken> {
+    let tok: QbToken | null;
+    try {
+      tok = await this.getValidToken();
+    } catch (err: any) {
+      const detail = err?.response?.data?.error_description || err?.response?.data?.error || err?.message || 'unknown error';
+      throw new QbSyncError(
+        'token_refresh_failed',
+        `QuickBooks token refresh failed: ${String(detail).slice(0, 300)}`,
+        err?.response?.headers?.['intuit_tid'],
+      );
+    }
+    if (!tok) throw new QbSyncError('not_connected', 'QuickBooks not connected');
+    return tok;
+  }
+
+  private describeFailure(err: any): { error: string; tid: string | null; status?: number } {
+    if (err instanceof QbSyncError) return { error: err.message, tid: err.tid ?? null };
+    const tid = err?.response?.headers?.['intuit_tid'] ?? null;
+    const body = err?.response?.data ? JSON.stringify(err.response.data) : err?.message || 'unknown error';
+    return { error: String(body).slice(0, 1000), tid, status: err?.response?.status };
+  }
+
+  private invoiceNote(invoice: { id: string; stripeInvoiceId?: string | null }): string {
+    return `basefyio invoice ${invoice.stripeInvoiceId || invoice.id}`;
+  }
+
   private async fetchCompanyName(realmId: string, accessToken: string): Promise<string | null> {
     const { data } = await axios.get(
       `${this.apiBase()}/v3/company/${realmId}/companyinfo/${realmId}?minorversion=${MINOR_VERSION}`,
@@ -226,7 +288,12 @@ export class QuickbooksService {
   }
 
   // ── sales receipt on each sale ────────────────────────────
-  /** Fire-and-forget: record a paid invoice as a QuickBooks Sales Receipt + log it. */
+  /**
+   * Fire-and-forget: record a paid invoice as a QuickBooks Sales Receipt + log it.
+   * Never throws into the billing path: every failure (not connected, token
+   * refresh, invoice missing, API error) is written as a 'failed' log row with
+   * the reason.
+   */
   async recordSale(invoiceId: string): Promise<void> {
     const conn = await this.prisma.quickbooksConnection.findUnique({ where: { id: ROW_ID } });
     if (!conn || !conn.autoCreate) return;
@@ -243,23 +310,21 @@ export class QuickbooksService {
         data: {
           invoiceId,
           teamId: inv.teamId,
-          salesReceiptId: res?.id ?? null,
+          salesReceiptId: res.id,
           amountCents: inv.amountPaid,
           currency: inv.currency,
-          customerName: res?.customerName ?? null,
+          customerName: res.customerName ?? null,
           status: 'success',
-          intuitTid: res?.tid ?? null,
+          intuitTid: res.tid ?? null,
         },
       });
     } catch (err: any) {
-      const tid = err?.response?.headers?.['intuit_tid'];
-      const status = err?.response?.status;
-      const body = err?.response?.data ? JSON.stringify(err.response.data) : err.message;
+      const { error, tid, status } = this.describeFailure(err);
       this.logger.error(
         `QuickBooks sales receipt failed for invoice ${invoiceId}` +
           (status ? ` (HTTP ${status})` : '') +
           (tid ? ` [intuit_tid=${tid}]` : '') +
-          `: ${body}`,
+          `: ${error}`,
       );
       await this.prisma.quickbooksSyncLog
         .create({
@@ -269,25 +334,37 @@ export class QuickbooksService {
             amountCents: inv.amountPaid,
             currency: inv.currency,
             status: 'failed',
-            error: String(body).slice(0, 1000),
-            intuitTid: tid ?? null,
+            error,
+            intuitTid: tid,
           },
         })
         .catch(() => {});
     }
   }
 
+  /**
+   * Create the Sales Receipt for one invoice. Throws QbSyncError (with a reason)
+   * instead of returning null. With `lookupExisting`, QuickBooks is searched for
+   * a receipt that already carries this invoice's note and that one is returned
+   * instead of creating another (used by the manual retry).
+   */
   async createSalesReceiptForInvoice(
     invoiceId: string,
-  ): Promise<{ id: string; tid?: string; customerName?: string } | null> {
-    const tok = await this.getValidToken();
-    if (!tok) return null;
+    opts: { lookupExisting?: boolean } = {},
+  ): Promise<{ id: string; tid?: string; customerName?: string; existing?: boolean }> {
+    const tok = await this.requireToken();
 
     const invoice = await this.prisma.invoice.findUnique({
       where: { id: invoiceId },
       include: { team: true, lineItems: true },
     });
-    if (!invoice || invoice.amountPaid <= 0) return null;
+    if (!invoice) throw new QbSyncError('invoice_not_found', 'Invoice not found');
+    if (invoice.amountPaid <= 0) throw new QbSyncError('invoice_unpaid', 'Invoice has no paid amount');
+
+    if (opts.lookupExisting) {
+      const found = await this.findReceiptByNote(tok, invoice.createdAt.toISOString().slice(0, 10), this.invoiceNote(invoice));
+      if (found) return { id: found, existing: true };
+    }
 
     const account = await this.prisma.billingAccount.findUnique({ where: { teamId: invoice.teamId } });
     const sub = await this.prisma.subscription.findUnique({ where: { teamId: invoice.teamId }, include: { plan: true } });
@@ -316,7 +393,7 @@ export class QuickbooksService {
         },
       ],
       ...(email ? { BillEmail: { Address: email } } : {}),
-      PrivateNote: `basefyio invoice ${invoice.stripeInvoiceId || invoice.id}`,
+      PrivateNote: this.invoiceNote(invoice),
       TxnDate: invoice.createdAt.toISOString().slice(0, 10),
       CurrencyRef: { value: (invoice.currency || 'usd').toUpperCase() },
     };
@@ -329,11 +406,153 @@ export class QuickbooksService {
     const id = resp.data?.SalesReceipt?.Id;
     // Capture Intuit's transaction id (intuit_tid) — required for support triage.
     const tid = resp.headers?.['intuit_tid'];
+    if (!id) throw new QbSyncError('no_receipt_id', 'QuickBooks response contained no SalesReceipt id', tid);
     this.logger.log(
       `QuickBooks SalesReceipt ${id} created for invoice ${invoice.id} ($${amount})` +
         (tid ? ` [intuit_tid=${tid}]` : ''),
     );
-    return id ? { id, tid, customerName: displayName } : null;
+    return { id, tid, customerName: displayName };
+  }
+
+  /**
+   * Look for a Sales Receipt that already carries this invoice's PrivateNote.
+   * PrivateNote is not a reliable query filter, so receipts of the invoice's
+   * TxnDate are fetched and matched exactly. Fails closed: if QuickBooks cannot
+   * be searched, no new receipt is created.
+   */
+  private async findReceiptByNote(tok: QbToken, txnDate: string, note: string): Promise<string | null> {
+    try {
+      const page = 500;
+      for (let start = 1; start <= 5000; start += page) {
+        const q = await this.qbQuery(
+          tok,
+          `SELECT Id, PrivateNote FROM SalesReceipt WHERE TxnDate = '${txnDate}' STARTPOSITION ${start} MAXRESULTS ${page}`,
+        );
+        const rows: any[] = q.SalesReceipt ?? [];
+        const hit = rows.find((r) => r.PrivateNote === note);
+        if (hit) return String(hit.Id);
+        if (rows.length < page) return null;
+      }
+      return null;
+    } catch (err: any) {
+      throw new QbSyncError(
+        'lookup_failed',
+        `Could not check QuickBooks for an existing receipt, so nothing was created: ${this.describeFailure(err).error}`,
+        err?.response?.headers?.['intuit_tid'],
+      );
+    }
+  }
+
+  /**
+   * Manually re-attempt one failed sync log. Idempotent per invoice: a receipt is
+   * created only when no log row for the invoice already holds a success with a
+   * receipt id, and (best effort) QuickBooks has no receipt with the invoice's
+   * note. Concurrent attempts on the same invoice are serialised by a Redis lock;
+   * the loser gets 409. No automatic or bulk retry exists.
+   */
+  async retryFailedSync(logId: string): Promise<{
+    outcome: 'created' | 'already_synced';
+    salesReceiptId: string;
+    url: string;
+  }> {
+    const row = await this.prisma.quickbooksSyncLog.findUnique({ where: { id: logId } });
+    if (!row) throw new NotFoundException('Sync log not found');
+    if (row.status === 'success' && row.salesReceiptId) {
+      return { outcome: 'already_synced', salesReceiptId: row.salesReceiptId, url: this.salesReceiptUrl(row.salesReceiptId) };
+    }
+    if (row.status !== 'failed') {
+      throw new BadRequestException(`Only failed syncs can be retried (this one is "${row.status}")`);
+    }
+    if (row.invoiceId === 'TEST') throw new BadRequestException('Test receipts cannot be retried');
+
+    const lockKey = `${RETRY_LOCK_PREFIX}:${row.invoiceId}`;
+    const token = crypto.randomBytes(12).toString('hex');
+    let locked = false;
+    try {
+      locked = await this.redis.tryLock(lockKey, token, RETRY_LOCK_TTL_SECONDS);
+    } catch {
+      throw new ServiceUnavailableException('Retry lock unavailable; nothing was sent to QuickBooks. Try again shortly.');
+    }
+    if (!locked) throw new ConflictException('A retry for this invoice is already running');
+
+    try {
+      // Re-check under the lock: a concurrent attempt may have finished first.
+      const done = await this.prisma.quickbooksSyncLog.findFirst({
+        where: { invoiceId: row.invoiceId, status: 'success', salesReceiptId: { not: null } },
+        select: { salesReceiptId: true },
+      });
+      if (done?.salesReceiptId) {
+        return { outcome: 'already_synced', salesReceiptId: done.salesReceiptId, url: this.salesReceiptUrl(done.salesReceiptId) };
+      }
+
+      let res: { id: string; tid?: string; customerName?: string; existing?: boolean };
+      try {
+        res = await this.createSalesReceiptForInvoice(row.invoiceId, { lookupExisting: true });
+      } catch (err: any) {
+        const { error, tid } = this.describeFailure(err);
+        this.logger.error(`QuickBooks retry failed for invoice ${row.invoiceId} (log ${logId}): ${error}`);
+        await this.prisma.quickbooksSyncLog
+          .updateMany({ where: { id: logId, status: 'failed' }, data: { error, intuitTid: tid } })
+          .catch(() => {});
+        if (err instanceof QbSyncError && err.reason === 'not_connected') throw new BadRequestException(error);
+        if (err instanceof QbSyncError && err.reason === 'invoice_not_found') throw new NotFoundException(error);
+        throw new BadGatewayException(error);
+      }
+
+      await this.prisma.quickbooksSyncLog.updateMany({
+        where: { id: logId, status: 'failed' },
+        data: {
+          status: 'success',
+          salesReceiptId: res.id,
+          error: null,
+          intuitTid: res.tid ?? row.intuitTid,
+          ...(res.customerName ? { customerName: res.customerName } : {}),
+        },
+      });
+      this.logger.log(
+        `QuickBooks retry for invoice ${row.invoiceId}: ${res.existing ? 'adopted existing' : 'created'} SalesReceipt ${res.id}`,
+      );
+      return { outcome: res.existing ? 'already_synced' : 'created', salesReceiptId: res.id, url: this.salesReceiptUrl(res.id) };
+    } finally {
+      await this.redis.releaseLock(lockKey, token).catch(() => {});
+    }
+  }
+
+  /**
+   * Read-only: history rows recorded as 'success' without a receipt id (the old
+   * bug: not connected / refresh failure was logged as success). Never writes
+   * and never resends anything.
+   */
+  async getSuspectSyncs(limit = 200) {
+    const where = { status: 'success', salesReceiptId: null };
+    const [count, agg, rows] = await Promise.all([
+      this.prisma.quickbooksSyncLog.count({ where }),
+      this.prisma.quickbooksSyncLog.aggregate({ where, _sum: { amountCents: true } }),
+      this.prisma.quickbooksSyncLog.findMany({ where, orderBy: { createdAt: 'desc' }, take: limit }),
+    ]);
+    const covered = rows.length
+      ? await this.prisma.quickbooksSyncLog.findMany({
+          where: { invoiceId: { in: rows.map((r) => r.invoiceId) }, status: 'success', salesReceiptId: { not: null } },
+          select: { invoiceId: true },
+        })
+      : [];
+    const coveredIds = new Set(covered.map((c) => c.invoiceId));
+    return {
+      count,
+      totalAmountCents: agg._sum.amountCents ?? 0,
+      shown: rows.length,
+      rows: rows.map((r) => ({
+        id: r.id,
+        invoiceId: r.invoiceId,
+        teamId: r.teamId,
+        amountCents: r.amountCents,
+        currency: r.currency,
+        customerName: r.customerName,
+        intuitTid: r.intuitTid,
+        createdAt: r.createdAt,
+        hasReceiptElsewhere: coveredIds.has(r.invoiceId),
+      })),
+    };
   }
 
   private salesReceiptUrl(id: string): string {
@@ -395,11 +614,11 @@ export class QuickbooksService {
     }
 
     const [success, failed, deleted, recentLog, agg] = await Promise.all([
-      this.prisma.quickbooksSyncLog.count({ where: { status: 'success' } }),
+      this.prisma.quickbooksSyncLog.count({ where: { status: 'success', salesReceiptId: { not: null } } }),
       this.prisma.quickbooksSyncLog.count({ where: { status: 'failed' } }),
       this.prisma.quickbooksSyncLog.count({ where: { status: 'deleted' } }),
       this.prisma.quickbooksSyncLog.findMany({ orderBy: { createdAt: 'desc' }, take: limit }),
-      this.prisma.quickbooksSyncLog.aggregate({ where: { status: 'success' }, _sum: { amountCents: true } }),
+      this.prisma.quickbooksSyncLog.aggregate({ where: { status: 'success', salesReceiptId: { not: null } }, _sum: { amountCents: true } }),
     ]);
 
     let live: any = { available: false };
@@ -460,6 +679,7 @@ export class QuickbooksService {
         customerName: l.customerName,
         status: l.status,
         error: l.error,
+        intuitTid: l.intuitTid,
         createdAt: l.createdAt,
         url: l.salesReceiptId ? this.salesReceiptUrl(l.salesReceiptId) : null,
       })),
