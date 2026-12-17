@@ -7,17 +7,21 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Pool } from 'pg';
-import { decryptField } from '../../common/crypto/field-crypto';
+import { decryptField, decryptRequired } from '../../common/crypto/field-crypto';
 import { access, chmod, rename, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { buildGateRules } from '../network-restrictions/gate/gate-rules';
+import { buildGateTls } from '../network-restrictions/gate/gate-tls';
+import { readDbTlsSettings } from '../db-certificates/db-tls-settings';
 
 const execFileAsync = promisify(execFile);
 
 /** What the ini generator needs to know about an ACTIVE project. */
 export interface PoolerProject {
+  /** Read only while gate-tls.json is written (per-project database TLS). */
+  id?: string;
   dbName: string;
   dbUser: string;
   dbPassword: string;
@@ -28,6 +32,8 @@ export interface PoolerProject {
   maxDbConnections?: number | null;
   /** The project's network allowlist and TLS requirement; read only when PGBOUNCER_NETWORK_RESTRICTIONS is on. */
   networkRestriction?: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean } | null;
+  /** The project's database server certificate; read only while gate-tls.json is written. */
+  dbCertificate?: { host: string; leafCertPem: string; leafKeyEnc: string } | null;
   team?: {
     subscription?: { plan?: { maxDbConnections: number | null } | null } | null;
   } | null;
@@ -112,9 +118,11 @@ export class PgBouncerService implements OnModuleInit {
   async regenerateConfig(opts: { onlyIfChanged?: boolean } = {}): Promise<void> {
     const restrictions = this.networkRestrictionsOn();
     const gateRules = this.gateRulesOn();
+    const gateTls = this.gateTlsSuffix();
     const projects: PoolerProject[] = await this.prisma.project.findMany({
       where: { status: 'ACTIVE' },
       select: {
+        ...(gateTls ? { id: true, dbCertificate: { select: { host: true, leafCertPem: true, leafKeyEnc: true } } } : {}),
         ...(restrictions || gateRules
           ? { networkRestriction: { select: { enabled: true, allowedCidrs: true, tlsRequired: true } } }
           : {}),
@@ -147,14 +155,17 @@ export class PgBouncerService implements OnModuleInit {
     // The database gate's rules (PGBOUNCER_GATE_RULES): the same per-project rules, for the sidecar that sees
     // real client addresses through the PROXY protocol. Not written at all while the switch is off.
     const gateContent = gateRules ? this.buildGateRulesText(projects) : '';
+    // Per-project server certificates for the gate (DB_TLS_HOST_SUFFIX, with the gate rules on). Never a CA key.
+    const gateTlsContent = gateTls ? this.buildGateTlsText(projects, gateTls) : '';
 
-    const fingerprint = iniContent + '\0' + userlistContent + '\0' + hbaContent + '\0' + gateContent;
+    const fingerprint = iniContent + '\0' + userlistContent + '\0' + hbaContent + '\0' + gateContent + '\0' + gateTlsContent;
     if (opts.onlyIfChanged && this.lastWritten === fingerprint) return;
     this.lastWritten = fingerprint;
 
     // The hba file goes first: the ini that points at it is only ever written after it exists.
     if (restrictions) await this.writeAtomically(join(this.configDir, 'pgbouncer-hba.conf'), hbaContent);
     if (gateRules) await this.writeAtomically(join(this.configDir, 'gate-rules.json'), gateContent);
+    if (gateTls) await this.writeAtomically(join(this.configDir, 'gate-tls.json'), gateTlsContent, 0o600);
     await this.writeAtomically(join(this.configDir, 'pgbouncer.ini'), iniContent);
     await this.writeAtomically(join(this.configDir, 'userlist.txt'), userlistContent);
 
@@ -172,9 +183,11 @@ export class PgBouncerService implements OnModuleInit {
    * read it half-written. Writing beside it and renaming over it is atomic on
    * the same filesystem: readers see the old file or the new one, never a mix.
    */
-  private async writeAtomically(path: string, content: string): Promise<void> {
+  private async writeAtomically(path: string, content: string, mode?: number): Promise<void> {
     const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
-    await writeFile(tmp, content, 'utf-8');
+    // With a mode (private keys), the file never exists with wider permissions, not even for a moment.
+    await writeFile(tmp, content, mode === undefined ? 'utf-8' : { encoding: 'utf-8', mode });
+    if (mode !== undefined) await chmod(tmp, mode);
     await rename(tmp, path);
   }
 
@@ -232,6 +245,30 @@ ${this.serverResetLines()}${tlsLines}`;
   /** PGBOUNCER_GATE_RULES: write gate-rules.json for the database gate sidecar. Off by default. */
   private gateRulesOn(): boolean {
     return this.config.get<boolean>('pgbouncer.gateRules') === true;
+  }
+
+  /** Projects whose server key could not be decrypted, so the warning is logged once per process. */
+  private readonly unreadableTlsKeys = new Set<string>();
+
+  /** The host suffix while gate-tls.json is written: per-project database TLS on and the gate rules on. */
+  private gateTlsSuffix(): string | null {
+    if (!this.gateRulesOn()) return null;
+    return readDbTlsSettings(this.config)?.suffix ?? null;
+  }
+
+  /** gate-tls.json: each project's server certificate and key, by host. Stable for the same certificates. */
+  buildGateTlsText(projects: PoolerProject[], suffix: string): string {
+    const file = buildGateTls(projects, {
+      suffix,
+      decryptKey: (enc) => decryptRequired(enc),
+      // The project id only: never the error text of a decryption, never key material.
+      onError: (projectId) => {
+        if (this.unreadableTlsKeys.has(projectId)) return;
+        this.unreadableTlsKeys.add(projectId);
+        this.logger.warn(`gate-tls.json: the server key of project ${projectId} could not be read; left out`);
+      },
+    });
+    return JSON.stringify(file) + '\n';
   }
 
   /** gate-rules.json; stable for the same rules (no timestamp) so the reconcile pass does not rewrite it. */
