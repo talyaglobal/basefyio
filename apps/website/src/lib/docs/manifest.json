@@ -120,6 +120,7 @@
           "title": "Clients and tools",
           "pages": [
             "sdk",
+            "kotlin",
             "cli",
             "mcp"
           ]
@@ -152,7 +153,7 @@
         "quickstart"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-17"
     },
     "quickstart": {
       "title": "Quickstart",
@@ -168,7 +169,7 @@
         "hello world"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-16"
+      "updated": "2026-12-17"
     },
     "connect": {
       "title": "External Database Access",
@@ -420,7 +421,7 @@
     "functions-quickstart": {
       "title": "Functions quickstart",
       "heading": "Functions quickstart",
-      "description": "Deploy a function and call it from a web app, React Native or Expo, Flutter and iOS: install the client, call it with a body, handle the three kinds of error and read a streamed answer.",
+      "description": "Deploy a function and call it from a web app, React Native or Expo, Flutter, iOS and Android: install the client, call it with a body, handle the three kinds of error and read a streamed answer.",
       "nav": "Quickstart",
       "icon": "terminal",
       "keywords": [
@@ -434,6 +435,8 @@
         "dart",
         "swift",
         "ios",
+        "kotlin",
+        "android",
         "javascript",
         "basefyio-js"
       ],
@@ -598,7 +601,7 @@
     "functions-ai-stream": {
       "title": "Functions: streamed AI answer",
       "heading": "Streamed AI answer",
-      "description": "Call a model API from a basefyio Function with your secret key and stream the answer to your web, Flutter or iOS app as it is generated. The key never reaches the app.",
+      "description": "Call a model API from a basefyio Function with your secret key and stream the answer to your web, Flutter, iOS or Android app as it is generated. The key never reaches the app.",
       "nav": "Streamed AI answer",
       "icon": "bot",
       "keywords": [
@@ -747,7 +750,7 @@
         "repository"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-17"
     },
     "api-tokens": {
       "title": "API Tokens",
@@ -867,7 +870,7 @@
     "sdk": {
       "title": "SDK Reference",
       "heading": "JavaScript / TypeScript SDK",
-      "description": "JavaScript / TypeScript SDK (basefyio-js) and client libraries for Python, Go, Dart / Flutter and Swift: queries, auth and storage from your app.",
+      "description": "JavaScript / TypeScript SDK (basefyio-js) and client libraries for Python, Go, Dart / Flutter, Swift and Kotlin: queries, auth and storage from your app.",
       "nav": "SDK",
       "icon": "code",
       "keywords": [
@@ -877,6 +880,27 @@
         "bf.from",
         "auth",
         "storage"
+      ],
+      "appliesTo": "Hosted and self-hosted",
+      "updated": "2026-12-17"
+    },
+    "kotlin": {
+      "title": "Kotlin client",
+      "heading": "Kotlin client for Android and the JVM",
+      "description": "The basefyio Kotlin client for Android and JVM apps: install it with Gradle, query tables, sign users in, use storage, and call Functions with typed errors and streamed answers as a Flow.",
+      "nav": "Kotlin",
+      "icon": "code",
+      "keywords": [
+        "kotlin",
+        "android",
+        "jvm",
+        "gradle",
+        "coroutines",
+        "flow",
+        "ktor",
+        "functions",
+        "invoke",
+        "stream"
       ],
       "appliesTo": "Hosted and self-hosted",
       "updated": "2026-12-17"

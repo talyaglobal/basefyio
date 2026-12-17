@@ -15,6 +15,7 @@ export const LANGUAGE_NAME: Record<CodeLanguage, string> = {
   go: "Go",
   dart: "Dart",
   swift: "Swift",
+  kotlin: "Kotlin",
   yaml: "YAML",
   text: "Text",
 };

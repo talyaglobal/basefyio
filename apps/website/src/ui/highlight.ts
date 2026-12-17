@@ -22,6 +22,7 @@ export type CodeLanguage =
   | "go"
   | "dart"
   | "swift"
+  | "kotlin"
   | "yaml"
   | "text";
 
@@ -74,6 +75,7 @@ const GRAMMAR: Record<Exclude<CodeLanguage, "text">, string> = {
   go: "go",
   dart: "dart",
   swift: "swift",
+  kotlin: "kotlin",
   yaml: "yaml",
 };
 
@@ -94,6 +96,7 @@ function getHighlighter(): Promise<HighlighterCore> {
       import("shiki/langs/go.mjs"),
       import("shiki/langs/dart.mjs"),
       import("shiki/langs/swift.mjs"),
+      import("shiki/langs/kotlin.mjs"),
       import("shiki/langs/yaml.mjs"),
     ],
     engine: createJavaScriptRegexEngine(),

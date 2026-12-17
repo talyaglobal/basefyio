@@ -31,6 +31,9 @@ const LANGUAGE: Record<string, CodeLanguage> = {
   go: "go",
   dart: "dart",
   swift: "swift",
+  kotlin: "kotlin",
+  kt: "kotlin",
+  kts: "kotlin",
   yaml: "yaml",
   yml: "yaml",
 };
@@ -42,6 +45,7 @@ const LANGUAGE_LABEL: Partial<Record<CodeLanguage, string>> = {
   go: "Go",
   dart: "Dart",
   swift: "Swift",
+  kotlin: "Kotlin",
   bash: "bash",
   http: "HTTP",
   sql: "SQL",

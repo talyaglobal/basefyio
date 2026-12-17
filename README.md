@@ -56,7 +56,7 @@ basefyio gives you:
 - **Read-only database role** — every new project also gets `<dbUser>_readonly`, a SELECT-only login for BI and reporting tools (it sees every row, like the owner, and can write nothing). Existing projects create it under Connection → Read-only access; its user comes back from `GET /projects/:id/connect` as `readonly`, the password from `POST /projects/:id/secrets/reveal` (owners, admins and the database password permission; each reveal is in the activity log).
 - **Default extensions** — new project databases start with pg_trgm, pgcrypto, unaccent, btree_gist, uuid-ossp and vector (pg_stat_statements where the server preloads it). Database → Extensions → "Install recommended extensions" adds the same set to an existing project.
 - **Per-project pooler limits** — `Project.maxDbConnections`, `Plan.maxDbConnections` or `PGBOUNCER_DEFAULT_MAX_DB_CONNECTIONS` set `pool_size` and `max_db_connections` per database in PgBouncer; unset everywhere, the pooler configuration is unchanged.
-- **SDKs & CLI** — TypeScript, Python, Go, Dart/Flutter and Swift clients, and a CLI, to manage and integrate from code or the terminal
+- **SDKs & CLI** — TypeScript, Python, Go, Dart/Flutter, Swift and Kotlin clients, and a CLI, to manage and integrate from code or the terminal
 - **MCP server** — let AI agents (Claude, Cursor and others) work on a project through scoped API tokens
 - **Docker-first** — one command to start the full stack locally
 - **Self-hosted** — no vendor lock-in, no data leaving your servers
@@ -308,6 +308,7 @@ MFA and anonymous sign-in need `basefyio-js` 2.3.0 or later.
 - **Go** — [`packages/sdk-go`](packages/sdk-go) (`github.com/talyaglobal/basefyio/packages/sdk-go`).
 - **Dart / Flutter** — [`packages/sdk-dart`](packages/sdk-dart).
 - **Swift** — [`packages/sdk-swift`](packages/sdk-swift) (Swift Package Manager).
+- **Kotlin (Android, JVM)** — [`packages/sdk-kotlin`](packages/sdk-kotlin) (Gradle).
 
 ### MCP server for AI agents
 

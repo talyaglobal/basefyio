@@ -38,7 +38,7 @@
       "label": "Reference",
       "groups": [
         { "title": "HTTP API", "pages": ["api"] },
-        { "title": "Clients and tools", "pages": ["sdk", "cli", "mcp"] }
+        { "title": "Clients and tools", "pages": ["sdk", "kotlin", "cli", "mcp"] }
       ]
     },
     {
