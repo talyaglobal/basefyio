@@ -2684,9 +2684,28 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     username?: string; // kept for callers that pass email as username; ignored
     termsAcceptedAt?: string;
     termsVersion?: string;
+    privacyVersion?: string;
+    /** Set only when the optional marketing box was ticked. */
+    marketingConsentAt?: string;
+    marketingConsentSource?: string;
   }): Promise<string> {
     await this.ensureAuth();
-    if (data.termsAcceptedAt) await this.ensureUnmanagedAttributes('master');
+    if (data.termsAcceptedAt || data.marketingConsentAt) await this.ensureUnmanagedAttributes('master');
+    const consentAttributes: Record<string, string[]> = {
+      ...(data.termsAcceptedAt
+        ? {
+            termsAcceptedAt: [data.termsAcceptedAt],
+            termsVersion: [data.termsVersion ?? ''],
+            privacyVersion: [data.privacyVersion ?? ''],
+          }
+        : {}),
+      ...(data.marketingConsentAt
+        ? {
+            marketingConsentAt: [data.marketingConsentAt],
+            marketingConsentSource: [data.marketingConsentSource ?? ''],
+          }
+        : {}),
+    };
 
     const { id } = await this.client.users.create({
       realm: 'master',
@@ -2699,9 +2718,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       lastName: data.lastName?.trim() || data.email.split('@')[0] || 'user',
       enabled: true,
       emailVerified: true,
-      ...(data.termsAcceptedAt
-        ? { attributes: { termsAcceptedAt: [data.termsAcceptedAt], termsVersion: [data.termsVersion ?? ''] } }
-        : {}),
+      ...(Object.keys(consentAttributes).length > 0 ? { attributes: consentAttributes } : {}),
       credentials: [
         { type: 'password', value: data.password, temporary: false },
       ],

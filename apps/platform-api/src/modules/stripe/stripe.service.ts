@@ -346,18 +346,23 @@ export class StripeService implements OnModuleInit {
     customerId: string;
     paymentMethodId: string;
     metadata?: Record<string, string>;
+    /** Same key, same request within 24 h: the processor returns the first result instead of charging again. */
+    idempotencyKey?: string;
   }): Promise<Stripe.PaymentIntent> {
     this.assertEnabled();
 
-    const paymentIntent = await this.stripe.paymentIntents.create({
-      amount: opts.amount,
-      currency: opts.currency,
-      customer: opts.customerId,
-      payment_method: opts.paymentMethodId,
-      off_session: true,
-      confirm: true,
-      metadata: opts.metadata || {},
-    });
+    const paymentIntent = await this.stripe.paymentIntents.create(
+      {
+        amount: opts.amount,
+        currency: opts.currency,
+        customer: opts.customerId,
+        payment_method: opts.paymentMethodId,
+        off_session: true,
+        confirm: true,
+        metadata: opts.metadata || {},
+      },
+      opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : undefined,
+    );
 
     this.logger.log(
       `Payment intent created: ${paymentIntent.id} for customer ${opts.customerId} ($${(opts.amount / 100).toFixed(2)})`,

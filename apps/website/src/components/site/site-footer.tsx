@@ -1,5 +1,6 @@
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { padVersion } from "@/lib/version-format";
+import { CompanyBlock } from "@/components/page/company-block";
 import { MarketingFeedback } from "@/components/marketing-feedback";
 import { RegionalPrivacyLink } from "@/components/regional-privacy-link";
 import { getAppPortalUrl } from "@/lib/site-url";
@@ -91,6 +92,8 @@ export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterPro
             </nav>
           ))}
         </div>
+
+        <CompanyBlock className="mt-10" />
 
         <div className="mt-14 flex flex-col gap-5 border-t border-border pt-6 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">

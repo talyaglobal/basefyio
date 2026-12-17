@@ -223,7 +223,12 @@ export class ProjectSleepService {
          -- Only free organizations go quiet-to-sleep; a team on a paid plan keeps
          -- its projects running however little they are used. A team with no
          -- subscription row counts as free.
-         and coalesce(pl.name, 'free') = 'free'
+         and (
+           coalesce(pl.name, 'free') = 'free'
+           -- A grandfathered/legacy organization pays nothing, so its projects sleep
+           -- too unless the owner switched auto-sleep off for that project.
+           or (p.auto_sleep and (pl.name = 'legacy' or pl.features ->> 'grandfathered' = 'true'))
+         )
          and p.created_at < ${youngerThan}
          and greatest(p.created_at, ${signalSince}, coalesce(u.last_request_at, 'epoch'), coalesce(a.at, 'epoch')) < ${quietSince}
        order by last_seen asc

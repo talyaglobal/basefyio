@@ -67,6 +67,17 @@ Never refused, in any mode: health checks, the Billing and payment routes (you c
 
 What the database-size limit cannot stop: connections straight to the database through the connection pooler (`db.basefyio.com:6432`) do not pass through the API, so writes made that way are not refused; they still count toward the size, which is measured every hour. Database functions called over `/rest/v1/rpc` and a `SELECT` that calls a function which writes are not refused either. First sign-ins through an external identity provider (OAuth) are not counted as sign-ups for the MAU limit.
 
+## Billing, renewals and taxes
+
+Paid plans are billed monthly in US dollars at a flat price, on the day you upgraded (a day
+that does not exist in a short month renews on its last day). Prices exclude applicable
+taxes. You can cancel any time in **Dashboard > Billing**; cancellation takes effect at the
+end of the paid period. Upgrades are pro-rated.
+
+If a renewal fails, we email the organization owners after each attempt with a link to
+Billing. An account whose payment is still failing after the grace period is suspended until
+the invoice is paid.
+
 ## How often usage is measured
 
 | Figure | Measured |

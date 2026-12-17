@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
-import { useDashboard, useViewTeam } from '../layout';
+import Link from 'next/link';
+import { billingPlansPath, useDashboard, useViewTeam } from '../layout';
+import { Button } from '@/components/ui/button';
 import { OrganizationChooser } from '@/components/organization-chooser';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { PageSkeleton } from '@/components/ui/skeleton';
@@ -47,6 +49,7 @@ export default function UsagePage() {
   const [plan, setPlan] = useState<PlanLimits | null>(null);
   const [limits, setLimits] = useState<{ exempt: boolean; metrics: LimitMetric[] } | null>(null);
   const [loading, setLoading] = useState(true);
+  const upgradeHref = billingPlansPath(teams.find((t) => t.id === activeTeamId));
 
   useEffect(() => {
     if (!activeTeamId) return;
@@ -74,17 +77,25 @@ export default function UsagePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Usage" description={<>Current use of your plan&apos;s limits</>} />
+      <PageHeader
+        title="Usage"
+        description={<>Current use of your plan&apos;s limits</>}
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link href={upgradeHref}>Upgrade</Link>
+          </Button>
+        }
+      />
       {usage && plan ? (
         <div data-tour="usage-meters" className="rounded-md border bg-card p-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <UsageMeter label="Projects" current={usage.projectCount} max={plan.maxProjects} />
-            <UsageMeter label="Team Members" current={usage.memberCount} max={plan.maxTeamMembers} />
-            <UsageMeter label="Storage" current={parseInt(usage.storageBytes || '0', 10)} max={bytesOrNull(plan.maxStorageBytes)} format="bytes" />
-            <UsageMeter label="Database Size" current={parseInt(usage.dbSizeBytes || '0', 10)} max={bytesOrNull(plan.maxDbSizeBytes)} format="bytes" />
-            <UsageMeter label="API Requests (this month)" current={usage.apiRequestsMonth} max={plan.maxApiRequests} />
-            <UsageMeter label="Bandwidth (this month)" current={parseInt(usage.bandwidthMonth || '0', 10)} max={bytesOrNull(plan.maxBandwidthBytes)} format="bytes" />
-            <UsageMeter label="Monthly active users" current={usage.mauCount ?? 0} max={plan.maxMau} />
+            <UsageMeter upgradeHref={upgradeHref} label="Projects" current={usage.projectCount} max={plan.maxProjects} />
+            <UsageMeter upgradeHref={upgradeHref} label="Team Members" current={usage.memberCount} max={plan.maxTeamMembers} />
+            <UsageMeter upgradeHref={upgradeHref} label="Storage" current={parseInt(usage.storageBytes || '0', 10)} max={bytesOrNull(plan.maxStorageBytes)} format="bytes" />
+            <UsageMeter upgradeHref={upgradeHref} label="Database Size" current={parseInt(usage.dbSizeBytes || '0', 10)} max={bytesOrNull(plan.maxDbSizeBytes)} format="bytes" />
+            <UsageMeter upgradeHref={upgradeHref} label="API Requests (this month)" current={usage.apiRequestsMonth} max={plan.maxApiRequests} />
+            <UsageMeter upgradeHref={upgradeHref} label="Bandwidth (this month)" current={parseInt(usage.bandwidthMonth || '0', 10)} max={bytesOrNull(plan.maxBandwidthBytes)} format="bytes" />
+            <UsageMeter upgradeHref={upgradeHref} label="Monthly active users" current={usage.mauCount ?? 0} max={plan.maxMau} />
           </div>
           <p className="mt-4 text-xs text-muted-foreground">
             Database size is measured every hour and file storage every 6 hours (and after an import); requests,

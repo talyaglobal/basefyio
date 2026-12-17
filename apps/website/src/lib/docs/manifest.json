@@ -800,7 +800,7 @@
         "quota"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-16"
+      "updated": "2026-12-17"
     },
     "security": {
       "title": "Security & Row-Level Security",

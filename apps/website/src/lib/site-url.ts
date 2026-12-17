@@ -21,6 +21,16 @@ export function getAppSignupUrl(): string {
   return `${getAppPortalUrl()}/signup`;
 }
 
+/**
+ * The sign-up URL for a chosen plan (`?plan=<name>`), so the dashboard form opens with that plan
+ * selected. With no plan it is the plain sign-up URL.
+ */
+export function signupUrl(plan?: string | null): string {
+  const base = getAppSignupUrl();
+  const name = plan?.trim();
+  return name ? `${base}?plan=${encodeURIComponent(name)}` : base;
+}
+
 export function getPublicApiUrl(): string {
   const fromEnv =
     process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ||

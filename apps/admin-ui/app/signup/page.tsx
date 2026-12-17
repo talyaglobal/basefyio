@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Check } from 'lucide-react';
+import { formatMoney, PLAN_CURRENCY } from '@/lib/billing-summary';
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -50,15 +51,12 @@ type SignupPlan = {
   desc: string;
 };
 
-const FALLBACK_PLANS: SignupPlan[] = [
-  { name: 'free', label: 'Free', price: '$0', desc: '2 projects, 1 GB storage' },
-  { name: 'pro', label: 'Pro', price: '$25/mo', desc: '10 projects, dedicated DB' },
-  { name: 'business', label: 'Business', price: '$99/mo', desc: '25 projects, dedicated DB & storage' },
-];
+/** The plan chosen before an OAuth round trip (the redirect leaves this page, so it is kept here). */
+const OAUTH_PLAN_KEY = 'basefyio_signup_plan';
 
 function formatPlanPrice(priceMonthly: number): string {
-  if (priceMonthly <= 0) return '$0';
-  return `$${(priceMonthly / 100).toFixed(0)}/mo`;
+  if (priceMonthly <= 0) return formatMoney(0, PLAN_CURRENCY);
+  return `${formatMoney(priceMonthly, PLAN_CURRENCY)}/mo`;
 }
 
 function formatPlanDescription(plan: {
@@ -82,6 +80,7 @@ function SignupForm() {
   const [selectedPlan, setSelectedPlan] = useState('free');
   const [plans, setPlans] = useState<SignupPlan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
+  const [plansUnavailable, setPlansUnavailable] = useState(false);
   const [form, setForm] = useState({
     email: '',
     password: '',
@@ -89,6 +88,8 @@ function SignupForm() {
     lastName: '',
   });
   const [accepted, setAccepted] = useState(false);
+  // Optional and never ticked for the visitor: marketing is a separate consent from the terms.
+  const [marketingConsent, setMarketingConsent] = useState(false);
   // Re-evaluated on every render, so editing a field back to invalid disables Sign up again.
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim());
   const passwordValid =
@@ -125,7 +126,20 @@ function SignupForm() {
         startProactiveRefresh();
         window.history.replaceState(null, '', '/signup');
         toast.success('Account created');
-        router.push('/dashboard');
+        // The plan chosen before the OAuth redirect: open billing on the plans so it can be taken.
+        let chosenPlan: string | null = null;
+        try {
+          chosenPlan = window.sessionStorage.getItem(OAUTH_PLAN_KEY);
+          window.sessionStorage.removeItem(OAUTH_PLAN_KEY);
+        } catch {
+          /* storage blocked: the account is on Free and billing is one click away */
+        }
+        if (chosenPlan && chosenPlan !== 'free') {
+          toast.info('Choose your plan in Billing to start it.');
+          router.push('/dashboard/billing#plans');
+        } else {
+          router.push('/dashboard');
+        }
         return;
       }
     }
@@ -168,13 +182,14 @@ function SignupForm() {
             setSelectedPlan(fallbackSelected);
           }
         } else {
-          // API returned empty — use hardcoded fallback
-          setPlans(FALLBACK_PLANS);
+          // Empty answer: no plan is shown rather than a price that may contradict the live plans.
+          setPlansUnavailable(true);
+          setSelectedPlan('free');
         }
       })
       .catch(() => {
-        // Network error — use hardcoded fallback
-        setPlans(FALLBACK_PLANS);
+        setPlansUnavailable(true);
+        setSelectedPlan('free');
       })
       .finally(() => {
         setPlansLoading(false);
@@ -210,7 +225,7 @@ function SignupForm() {
     setLoading(true);
     setFormError(null);
     try {
-      await api.auth.signup({ ...form, planName: selectedPlan, acceptedTerms: true, turnstileToken: turnstileToken ?? undefined });
+      await api.auth.signup({ ...form, planName: selectedPlan, acceptedTerms: true, marketingConsent, turnstileToken: turnstileToken ?? undefined });
       setStep('otp');
       setResendCooldown(60);
       toast.success('Verification code sent to your email');
@@ -244,7 +259,8 @@ function SignupForm() {
         toast.info('You have pending team invites!');
         router.push('/dashboard/team');
       } else if (selectedPlan !== 'free') {
-        toast.info(`You're on the ${selectedPlan.charAt(0).toUpperCase() + selectedPlan.slice(1)} plan. Add a payment method to keep it active.`);
+        const planLabel = plans.find((p) => p.name === selectedPlan)?.label ?? selectedPlan;
+        toast.info(`You're on the Free plan. Add a payment method to start the ${planLabel} plan.`);
         router.push('/dashboard/billing?addCard=1');
       } else {
         router.push('/dashboard');
@@ -271,6 +287,11 @@ function SignupForm() {
     if (!accepted) return;
     setOauthLoading(provider);
     try {
+      try {
+        window.sessionStorage.setItem(OAUTH_PLAN_KEY, selectedPlan);
+      } catch {
+        /* storage blocked: the plan is not carried through the redirect */
+      }
       const { url } = await api.auth.getOAuthRedirect(provider, window.location.origin + '/signup');
       window.location.href = url;
     } catch (err: any) {
@@ -344,6 +365,8 @@ function SignupForm() {
                         <div className="h-2.5 w-3/4 rounded bg-muted" />
                       </div>
                     ))
+                  : plansUnavailable
+                  ? null
                   : plans.map((plan) => (
                       <button
                         key={plan.name}
@@ -365,6 +388,11 @@ function SignupForm() {
                       </button>
                     ))}
               </div>
+              {!plansLoading && plansUnavailable && (
+                <p role="status" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                  Plans are unavailable right now. Continue on the Free plan; you can choose a paid plan later in Billing.
+                </p>
+              )}
             </div>
 
             <label className="flex items-start gap-2 text-xs text-muted-foreground">
@@ -380,8 +408,7 @@ function SignupForm() {
                 {' '}the{' '}
                 <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
                 and the{' '}
-                <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>,
-                {' '}including that my account data may be used for promotional communications.
+                <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>.
               </span>
             </label>
 
@@ -393,6 +420,7 @@ function SignupForm() {
                     variant="outline"
                     className="w-full"
                     disabled={!!oauthLoading || !accepted}
+                    aria-describedby={!accepted ? 'oauth-terms-hint' : undefined}
                     onClick={() => handleOAuthSignup('google')}
                   >
                     {oauthLoading === 'google' ? (
@@ -409,6 +437,7 @@ function SignupForm() {
                     variant="outline"
                     className="w-full"
                     disabled={!!oauthLoading || !accepted}
+                    aria-describedby={!accepted ? 'oauth-terms-hint' : undefined}
                     onClick={() => handleOAuthSignup('github')}
                   >
                     {oauthLoading === 'github' ? (
@@ -418,6 +447,12 @@ function SignupForm() {
                     )}
                     Continue with GitHub
                   </Button>
+                )}
+
+                {!accepted && (
+                  <p id="oauth-terms-hint" className="text-xs text-muted-foreground">
+                    Tick the box above to continue with {providers.includes('google') && providers.includes('github') ? 'Google or GitHub' : providers.includes('google') ? 'Google' : 'GitHub'}.
+                  </p>
                 )}
 
                 <div className="relative my-4">
@@ -493,6 +528,18 @@ function SignupForm() {
                   At least 8 characters, with an uppercase letter, a lowercase letter, a number and a special character.
                 </p>
               </div>
+
+              <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={marketingConsent}
+                  onChange={(e) => setMarketingConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                />
+                <span>
+                  Optional: send me product news and offers from basefyio and related products of Talya Smart. I can unsubscribe at any time.
+                </span>
+              </label>
 
               {turnstileSiteKey && (
                 <TurnstileWidget key={turnstileNonce} siteKey={turnstileSiteKey} onToken={setTurnstileToken} />

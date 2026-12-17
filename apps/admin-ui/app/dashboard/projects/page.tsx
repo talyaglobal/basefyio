@@ -269,7 +269,7 @@ export default function ProjectsPage() {
   const [movingTeam, setMovingTeam] = useState(false);
 
   // Deleted projects (trash)
-  const [showTrash, setShowTrash] = useState(false);
+  const [showTrash, setShowTrash] = useState(urlView === 'trash');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [deletedProjects, setDeletedProjects] = useState<ProjectListItem[]>([]);
   const [loadingTrash, setLoadingTrash] = useState(false);
@@ -281,7 +281,7 @@ export default function ProjectsPage() {
   const [sidebarDelete, setSidebarDelete] = useState<{ kind: 'folder' | 'tag'; id: string; name: string; count: number } | null>(null);
 
   // Deactivated projects (paused — data kept, never purged)
-  const [showDeactivated, setShowDeactivated] = useState(false);
+  const [showDeactivated, setShowDeactivated] = useState(urlView === 'deactivated');
   useEffect(() => { setMobileNavOpen(false); }, [selectedFolder, showTrash, showDeactivated]);
   const [deactivatedProjects, setDeactivatedProjects] = useState<ProjectListItem[]>([]);
   const [loadingDeactivated, setLoadingDeactivated] = useState(false);
@@ -335,7 +335,7 @@ export default function ProjectsPage() {
   const loadAllRef = useRef(loadAll);
   loadAllRef.current = loadAll;
 
-  useEffect(() => { loadAll(); setShowTrash(false); setDeletedProjects([]); setIsOwner(false); }, [loadAll]);
+  useEffect(() => { loadAll(); setShowTrash(urlView === 'trash'); setDeletedProjects([]); setIsOwner(false); }, [loadAll]);
 
   useEffect(() => {
     if (!activeTeamId) return;

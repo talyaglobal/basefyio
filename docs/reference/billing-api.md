@@ -72,6 +72,25 @@ renewals.
 - Choosing a paid plan (`change-plan`, `preview-plan-change`, `checkout`) needs a saved
   default card: otherwise `400` with `code: "card_required"`.
 
+## Renewals, failed payments and sign-up
+
+- Every new account starts on the **Free** plan, whatever plan the sign-up link named. A paid
+  plan starts only after it is paid (`checkout`, or `change-plan` with a saved card); the
+  sign-up response still returns `selectedPlan` so the dashboard can open Billing on it.
+- `POST /api/billing/checkout` answers `409` with `code: "already_subscribed"` when the
+  team already pays for a paid plan (prepaid or through the payment provider). A completed
+  checkout hands renewals to the provider and clears any earlier failure state.
+- Renewals run daily. A billing day of 29, 30 or 31 renews on the last day of a shorter
+  month. A renewal missed because the job was down is caught up within 7 days, and every
+  charge carries an idempotency key, so a retried job never charges twice.
+- A paid invoice (`invoice.paid`) clears the failure counters and lifts a suspension. Provider
+  statuses `unpaid` and `paused` count as `PAST_DUE`, `incomplete_expired` as `CANCELED`.
+- A declined upgrade on a team that already pays keeps the current plan active; it does not
+  start the suspension clock.
+- The organization's owners are mailed after each failed renewal attempt (with a link to
+  Billing; when the bank asks for confirmation the mail says action is needed) and when the
+  account is suspended.
+
 ## Suspended accounts
 
 An account whose payment failed past its grace period is suspended (`accountStatus:

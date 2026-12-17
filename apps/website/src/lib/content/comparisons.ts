@@ -98,11 +98,6 @@ const BASE_COMPARISONS: Comparison[] = [
         answer:
           "Because both use standard SQL, you can export your schema and data and import it into a basefyio project. There is no proprietary query language to rewrite.",
       },
-      {
-        question: "Does basefyio have realtime subscriptions?",
-        answer:
-          "Realtime is on the roadmap. Today basefyio focuses on database, REST API, auth, and storage. If realtime is a hard requirement right now, factor that into your decision.",
-      },
     ],
   },
   {
