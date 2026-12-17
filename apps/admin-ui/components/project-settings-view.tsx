@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, ArrowRightLeft, Check, Fingerprint, FolderTree, Loader2, Network, Power, Rows3, Settings2, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Check, Fingerprint, FolderTree, Loader2, Lock, Network, Power, Rows3, Settings2, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
 import { formatDateTime } from '@/lib/format';
 
@@ -820,7 +820,8 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
       const saved = await api.networkRestrictions.set(projectId, {
         enabled,
         allowedCidrs: list(),
-        tlsRequired,
+        // While the platform enforces TLS the switch is not shown, so no value is sent and the stored one stays.
+        ...(rule?.tlsEnforcedByPlatform ? {} : { tlsRequired }),
         ...(confirmLockout ? { confirmLockout: true } : {}),
       });
       setRule(saved);
@@ -852,13 +853,14 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
       <div>
         <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Network} tone="success" size="sm" />Network access</h2>
         <p className="text-sm text-muted-foreground">
-          Limit which addresses may open a direct database connection to this project, and require TLS. The
-          dashboard, the API and the platform&apos;s own access are never blocked by these rules.
+          Two separate settings for direct database connections to this project: which addresses may connect, and
+          whether the connection must be encrypted. The dashboard, the API and the platform&apos;s own access are
+          never blocked by these rules.
         </p>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="net-enabled">Restrict direct connections</Label>
-        <Switch id="net-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={saving} aria-label="Restrict direct connections" />
+        <Label htmlFor="net-enabled">Only allow listed addresses</Label>
+        <Switch id="net-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={saving} aria-label="Only allow listed addresses" />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="net-ranges">Allowed addresses</Label>
@@ -883,19 +885,33 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
           </ul>
         )}
       </div>
-      <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="net-tls">Require TLS</Label>
-        <Switch id="net-tls" checked={tlsRequired} onCheckedChange={setTlsRequired} disabled={saving} aria-label="Require TLS" />
-      </div>
+      {rule.tlsEnforcedByPlatform ? (
+        <div className="space-y-1" data-testid="net-tls-enforced">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <Lock className="h-4 w-4 text-success-text" aria-hidden="true" />
+            TLS: Enforced
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Unencrypted connections are refused for every project, and this cannot be switched off.
+          </p>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="net-tls">Require TLS</Label>
+          <Switch id="net-tls" checked={tlsRequired} onCheckedChange={setTlsRequired} disabled={saving} aria-label="Require TLS" />
+        </div>
+      )}
       {!rule.enforced && (
         <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-          These rules are saved, but the database pooler is not applying them yet on this installation.
+          {rule.tlsEnforcedByPlatform
+            ? 'The address list is saved, but the database pooler is not applying it yet on this installation.'
+            : 'These settings are saved, but the database pooler is not applying them yet on this installation.'}
         </p>
       )}
       {rule.enforced && unverified && (
         <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
           The pooler does not yet see the real address of each client, so an address list cannot tell clients apart.
-          The TLS requirement is enforced.
+          {rule.tlsEnforcedByPlatform || tlsRequired ? ' The TLS requirement is enforced.' : ''}
         </p>
       )}
       <Button onClick={() => void save()} disabled={saving}>

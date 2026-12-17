@@ -129,6 +129,12 @@ describe('ProjectsService.create — database and authentication side by side (#
     expect(svc.keycloak.finishRealmSetup).toHaveBeenCalledTimes(1);
   });
 
+  it('starts a new project with TLS required and the address list off', async () => {
+    const { svc } = build();
+    await create(svc);
+    expect(svc.prisma.project.create.mock.calls[0][0].data.networkRestriction).toEqual({ create: { enabled: false, tlsRequired: true } });
+  });
+
   it('logs every step and one summary line', async () => {
     const { svc, logLines } = build();
     await create(svc);

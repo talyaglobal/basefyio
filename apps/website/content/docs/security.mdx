@@ -126,12 +126,13 @@ INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
 
 ## Network access for direct database connections \{#network-access\}
 
-A project can limit which addresses may open a direct database connection (the host on the Connect page, used by `psql`, pgAdmin and similar tools) and can require TLS. The dashboard, the REST API and the platform's own access are never blocked by these rules.
+A project can limit which addresses may open a direct database connection (the host on the Connect page, used by `psql`, pgAdmin and similar tools). Encryption is a separate matter: on the hosted service TLS is always enforced for every project. The dashboard, the REST API and the platform's own access are never blocked by these rules.
 
-Open the project's **Settings → Network access**, switch on **Restrict direct connections**, enter up to 50 IPv4 or IPv6 addresses or ranges (CIDR, one per line) and save. An empty list allows every address. Saving a list that does not contain your own address asks for confirmation first. The same settings are available over the project's `network-restrictions` API route. **Require TLS** refuses plaintext connections to the pooler.
+Open the project's **Settings → Network access**, switch on **Only allow listed addresses**, enter up to 50 IPv4 or IPv6 addresses or ranges (CIDR, one per line) and save. An empty list allows every address. Saving a list that does not contain your own address asks for confirmation first. The same settings are available over the project's `network-restrictions` API route.
 
-- **Off by default.** A project with no list and no TLS requirement accepts connections from anywhere with the right password.
-- **Saved is not always enforced.** The address list only takes effect on an installation where the platform operator has switched on the database gate, which reads the real client address in front of the connection pooler. Until then the Settings card says the rules are saved but not applied, or that the TLS requirement is enforced and the address list cannot yet tell clients apart.
+- **TLS is always enforced on the hosted service.** The database pooler refuses unencrypted connections for every project (`FATAL: SSL required`), so the card shows **TLS: Enforced** and there is no switch. Add `sslmode=require` to your connection string. On a self-hosted installation the switch **Require TLS** stays available per project, because the operator may run the pooler in a mode that accepts plaintext.
+- **The address list is off by default.** A project with no list accepts connections from anywhere with the right password (over TLS).
+- **Saved is not always enforced.** The address list only takes effect on an installation where the platform operator has switched on the database gate, which reads the real client address in front of the connection pooler. Until then the Settings card says the address list is saved but not applied, or that the address list cannot yet tell clients apart.
 - **Self-hosting:** the operator settings are `PGBOUNCER_NETWORK_RESTRICTIONS` (the pooler's own rules, for clients that reach it directly) and `PGBOUNCER_GATE_RULES` (the gate). Details: [docs/ops/network-restrictions.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md).
 
 A refused client gets a standard SQL connection error (`28000`) that names the address that was refused.

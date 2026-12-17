@@ -171,6 +171,14 @@ describe('ProjectsService.createAsync (#331)', () => {
     expect(svc.activity.append).not.toHaveBeenCalled();
   });
 
+  it('writes the network rule row with TLS required when it accepts a project', async () => {
+    const { svc } = build();
+    await svc.createAsync(DTO, 'u1');
+    expect(svc.prisma.project.create.mock.calls[0][0].data.networkRestriction).toEqual({
+      create: { enabled: false, tlsRequired: true },
+    });
+  });
+
   it('answers a repeat of the same name by the same user with the project being set up', async () => {
     const { svc } = build();
     const existing = { id: 'p1', name: 'shop', slug: 'shop_x1', teamId: TEAM, status: 'PROVISIONING' };

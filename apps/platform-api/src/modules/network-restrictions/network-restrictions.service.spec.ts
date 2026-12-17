@@ -23,7 +23,31 @@ describe('NetworkRestrictionsService', () => {
 
   it('reads the defaults for a project with no rules', async () => {
     const { svc } = make({ cfg: { 'pgbouncer.networkRestrictions': true } });
-    expect(await svc.get('p1', 'u1')).toMatchObject({ enabled: false, allowedCidrs: [], tlsRequired: false, enforced: true, clientAddressesVerified: false });
+    expect(await svc.get('p1', 'u1')).toMatchObject({ enabled: false, allowedCidrs: [], tlsRequired: false, enforced: true, clientAddressesVerified: false, tlsEnforcedByPlatform: false });
+  });
+
+  it('reports TLS as enforced by the platform only when the pooler refuses plaintext for everyone', async () => {
+    expect((await make({ cfg: { 'pgbouncer.clientTlsMode': 'require' } }).svc.get('p1', 'u1')).tlsEnforcedByPlatform).toBe(true);
+    expect((await make({ cfg: { 'pgbouncer.clientTlsMode': 'allow' } }).svc.get('p1', 'u1')).tlsEnforcedByPlatform).toBe(false);
+    expect((await make().svc.get('p1', 'u1')).tlsEnforcedByPlatform).toBe(false);
+  });
+
+  it('keeps the stored TLS requirement when a save omits tlsRequired', async () => {
+    const { svc, prisma, upsert } = make();
+    prisma.projectNetworkRestriction.findUnique.mockResolvedValue({ tlsRequired: true });
+    await svc.set('p1', 'u1', { enabled: false, allowedCidrs: [] }, null);
+    expect(upsert.mock.calls[0][0].create.tlsRequired).toBe(true);
+    expect(upsert.mock.calls[0][0].update.tlsRequired).toBe(true);
+  });
+
+  it('an explicit tlsRequired still wins, and a first save without it stores false', async () => {
+    const { svc, prisma, upsert } = make();
+    prisma.projectNetworkRestriction.findUnique.mockResolvedValue({ tlsRequired: true });
+    await svc.set('p1', 'u1', { enabled: false, allowedCidrs: [], tlsRequired: false }, null);
+    expect(upsert.mock.calls[0][0].update.tlsRequired).toBe(false);
+    prisma.projectNetworkRestriction.findUnique.mockResolvedValue(null);
+    await svc.set('p1', 'u1', { enabled: false, allowedCidrs: [] }, null);
+    expect(upsert.mock.calls[1][0].update.tlsRequired).toBe(false);
   });
 
   it('refuses a caller who is not on the team', async () => {
