@@ -53,11 +53,11 @@ The rest of this page is about the JavaScript / TypeScript client. Other languag
 
 | Language | Install | Covers |
 | --- | --- | --- |
-| TypeScript / JavaScript | `npm install basefyio-js` (npm registry) | Auth, tables, SQL, storage, realtime, passkeys, bot protection |
+| TypeScript / JavaScript | `npm install basefyio-js` (npm registry) | Auth, tables, SQL, storage, functions, realtime, passkeys, bot protection |
 | Python | From the repository: `pip install packages/sdk-python`. Not on PyPI yet. | Auth, tables, SQL, storage |
 | Go | `go get github.com/talyaglobal/basefyio/packages/sdk-go` (a Go module in this repository) | Auth, tables, SQL, storage |
-| Dart / Flutter | A git dependency in `pubspec.yaml` (below). Not on pub.dev. | Auth, tables, SQL, storage; every Flutter platform, the web included |
-| Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | The Swift package in `packages/sdk-swift`, product `Basefyio`. Clone the repository and add it as a local package; it is not published in a registry. | Auth, tables, SQL, storage |
+| Dart / Flutter | A git dependency in `pubspec.yaml` (below). Not on pub.dev. | Auth, tables, SQL, storage, functions; every Flutter platform, the web included |
+| Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | The Swift package at `https://github.com/talyaglobal/basefyio-swift` (a mirror of `packages/sdk-swift`), product `Basefyio`. Add it in Xcode or `Package.swift`; it is not published in a package registry, and versioned tags start with the first release. | Auth, tables, SQL, storage, functions |
 
 The Python, Go, Dart and Swift clients do not include realtime or passkeys; use the JavaScript client, or the HTTP routes in the [Realtime](/docs/realtime) and [Authentication](/docs/auth) docs, for those. A read returns at most 1000 rows per request, so page with a range or offset.
 
@@ -103,7 +103,7 @@ let res = try await bf.from("todos").select("id,title").eq("done", false).limit(
 
 </CodeTabs>
 
-Every package has its own README in `packages/` with the full surface. The reference for all of them is [docs/reference/client-libraries.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/client-libraries.md).
+To call a project's Functions from these clients, see the [Functions quickstart](/docs/functions-quickstart). Every package has its own README in `packages/` with the full surface. The reference for all of them is [docs/reference/client-libraries.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/client-libraries.md).
 
 ## Starter app
 

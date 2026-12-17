@@ -19,6 +19,8 @@ export interface InvocationRecord {
   trigger: 'http' | 'cron';
   startedAt: Date;
   error: string | null;
+  /** The runtime loaded the function for this call (x-bf-cold-start). Unknown counts as warm. */
+  coldStart?: boolean;
 }
 
 export interface InvocationView {
@@ -76,8 +78,8 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
 
   async record(r: InvocationRecord): Promise<void> {
     await this.prisma.$executeRawUnsafe(
-      `INSERT INTO function_invocations (id, project_id, function_id, slug, version_id, status, http_status, duration_ms, trigger, error, started_at)
-       VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      `INSERT INTO function_invocations (id, project_id, function_id, slug, version_id, status, http_status, duration_ms, trigger, error, started_at, cold_start)
+       VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       r.id,
       r.projectId,
       r.functionId,
@@ -89,6 +91,7 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
       r.trigger,
       r.error ? r.error.slice(0, 1000) : null,
       r.startedAt,
+      r.coldStart === undefined ? null : r.coldStart === true,
     );
   }
 
@@ -233,26 +236,123 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
     return { ...toInvocation(rows[0]), logs: logs.map((l) => ({ ts: new Date(l.ts).toISOString(), level: l.level, message: l.message })) };
   }
 
-  async logs(projectId: string, slug: string, q: { limit?: unknown; since?: unknown; invocationId?: unknown }): Promise<{ items: LogView[]; dropped: number }> {
-    const limit = Math.min(1000, Math.max(1, Number(q.limit) || 200));
-    const since = q.since ? new Date(String(q.since)) : new Date(Date.now() - 3_600_000);
-    if (Number.isNaN(since.getTime())) throw new BadRequestException('since must be an ISO date');
-    const inv = typeof q.invocationId === 'string' && q.invocationId ? q.invocationId : null;
-    if (inv && !/^[0-9a-f-]{36}$/i.test(inv)) throw new BadRequestException('invocationId is not an invocation id');
-    const rows = (await this.prisma.$queryRawUnsafe(
-      `SELECT id, ts, level, invocation_id, message FROM function_logs
-       WHERE project_id = $1 AND slug = $2 AND ts > $3::timestamptz AND ($4::text IS NULL OR invocation_id = $4)
-       ORDER BY ts, id LIMIT $5`,
-      projectId,
-      slug,
-      since,
-      inv,
-      limit,
-    )) as any[];
-    return {
-      items: rows.map((r) => ({ id: String(r.id), ts: new Date(r.ts).toISOString(), level: r.level, invocationId: r.invocation_id ?? null, message: r.message })),
-      dropped: await this.dropped(projectId),
+  /**
+   * Log lines of one function. Filters: `level` (comma list), `q` (case-insensitive substring, at most 200 characters),
+   * `invocationId`. Two cursors: `since` (a time, default the last hour, ordered by time) and `after` (a line id: lines
+   * stored after it within the last LOG_TAIL_MINUTES, in insertion order; the live tail, which also catches lines that
+   * arrive a moment late). `nextAfter` is the highest id returned, or the `after` sent when nothing is new.
+   */
+  async logs(
+    projectId: string,
+    slug: string,
+    q: { limit?: unknown; since?: unknown; invocationId?: unknown; level?: unknown; q?: unknown; after?: unknown },
+  ): Promise<{ items: LogView[]; dropped: number; nextAfter: string | null }> {
+    const f = parseLogFilters(q);
+    const params: unknown[] = [projectId, slug];
+    const where = ['project_id = $1', 'slug = $2'];
+    const add = (sql: string, v: unknown) => {
+      params.push(v);
+      where.push(sql.replace('?', `$${params.length}`));
     };
+    if (f.after !== null) {
+      where.push(`ts > now() - interval '${LOG_TAIL_MINUTES} minutes'`);
+      add('id > ?::bigint', f.after);
+    } else {
+      add('ts > ?::timestamptz', f.since);
+    }
+    if (f.invocationId) add('invocation_id = ?', f.invocationId);
+    if (f.levels) add('level = ANY(?::text[])', f.levels);
+    if (f.text) add(`message ILIKE ? ESCAPE '\\'`, `%${escapeLike(f.text)}%`);
+    params.push(f.limit);
+    const rows = (await this.prisma.$queryRawUnsafe(
+      `SELECT id, ts, level, invocation_id, message FROM function_logs WHERE ${where.join(' AND ')} ORDER BY ${f.after !== null ? 'id' : 'ts, id'} LIMIT $${params.length}`,
+      ...params,
+    )) as any[];
+    const items: LogView[] = rows.map((r) => ({ id: String(r.id), ts: new Date(r.ts).toISOString(), level: r.level, invocationId: r.invocation_id ?? null, message: r.message }));
+    let top: bigint | null = f.after !== null ? BigInt(f.after) : null;
+    for (const it of items) {
+      const id = BigInt(it.id);
+      if (top === null || id > top) top = id;
+    }
+    return { items, dropped: await this.dropped(projectId), nextAfter: top === null ? null : top.toString() };
+  }
+
+  /**
+   * Per-function series and totals over a range, computed from the call history (no extra writes). Rejected calls
+   * (refused before the code ran) are counted but left out of the percentiles and CPU. Bounded: one function, at most
+   * the retention window, a statement timeout.
+   */
+  async metrics(projectId: string, slug: string, range: MetricsRange, now = new Date()): Promise<FunctionMetrics> {
+    const spec = METRICS_RANGES[range];
+    const bucket = spec.bucketSeconds;
+    // Align the window to whole buckets so that the series and the totals cover the same calls.
+    const toMs = Math.ceil(now.getTime() / (bucket * 1000)) * bucket * 1000;
+    const to = new Date(toMs);
+    const from = new Date(toMs - spec.seconds * 1000);
+    const cols = `count(*)::int AS calls,
+      count(*) FILTER (WHERE status IN ('error', 'timeout', 'crashed'))::int AS errors,
+      count(*) FILTER (WHERE ${SERVER_ERROR_SQL})::int AS server_errors,
+      count(*) FILTER (WHERE status = 'rejected')::int AS rejected,
+      count(*) FILTER (WHERE cold_start IS TRUE)::int AS cold_starts,
+      percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_ms) FILTER (WHERE status <> 'rejected') AS p50,
+      percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms) FILTER (WHERE status <> 'rejected') AS p95,
+      avg(cpu_ms) FILTER (WHERE status <> 'rejected') AS avg_cpu`;
+    const range$ = `project_id = $1 AND slug = $2 AND started_at >= $3::timestamptz AND started_at < $4::timestamptz`;
+    const [, series, totals] = (await this.prisma.$transaction([
+      this.prisma.$executeRawUnsafe(`SET LOCAL statement_timeout = ${METRICS_STATEMENT_TIMEOUT_MS}`),
+      this.prisma.$queryRawUnsafe(
+        `SELECT to_timestamp(floor(extract(epoch FROM started_at) / $5) * $5) AS t, ${cols}
+           FROM function_invocations WHERE ${range$} GROUP BY 1 ORDER BY 1`,
+        projectId,
+        slug,
+        from,
+        to,
+        bucket,
+      ),
+      this.prisma.$queryRawUnsafe(`SELECT ${cols} FROM function_invocations WHERE ${range$}`, projectId, slug, from, to),
+    ])) as [unknown, any[], any[]];
+    const t = totals[0] ?? {};
+    return {
+      range,
+      bucketSeconds: bucket,
+      from: from.toISOString(),
+      to: to.toISOString(),
+      totals: {
+        calls: num(t.calls),
+        errors: num(t.errors),
+        serverErrors: num(t.server_errors),
+        rejected: num(t.rejected),
+        coldStarts: num(t.cold_starts),
+        p50Ms: ms(t.p50),
+        p95Ms: ms(t.p95),
+        avgCpuMs: ms(t.avg_cpu),
+      },
+      series: series.map((r) => ({
+        t: new Date(r.t).toISOString(),
+        calls: num(r.calls),
+        errors: num(r.errors),
+        rejected: num(r.rejected),
+        coldStarts: num(r.cold_starts),
+        p50Ms: ms(r.p50),
+        p95Ms: ms(r.p95),
+        avgCpuMs: ms(r.avg_cpu),
+      })),
+    };
+  }
+
+  /**
+   * Calls and server errors per function of every project over the last `minutes` (the error-rate alert). Rejected
+   * calls are left out: they never reached the code. Read through the BRIN index on started_at.
+   */
+  async errorWindow(minutes: number): Promise<Array<{ projectId: string; slug: string; calls: number; serverErrors: number }>> {
+    const rows = (await this.prisma.$queryRawUnsafe(
+      `SELECT project_id, slug, count(*)::int AS calls, count(*) FILTER (WHERE ${SERVER_ERROR_SQL})::int AS server_errors
+         FROM function_invocations
+        WHERE started_at >= now() - make_interval(mins => $1::int) AND status <> 'rejected'
+        GROUP BY project_id, slug`,
+      Math.max(1, Math.min(60, Math.round(minutes))),
+    )) as any[];
+    return rows.map((r) => ({ projectId: String(r.project_id), slug: String(r.slug), calls: num(r.calls), serverErrors: num(r.server_errors) }));
   }
 
   /** Remove a project's rows (project teardown). */
@@ -310,6 +410,91 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
     ]);
     return true;
   }
+}
+
+/** A server error: a 5xx answer, a timeout or a crash (4xx answers of the function's own code are not). */
+const SERVER_ERROR_SQL = `status IN ('timeout', 'crashed') OR (status = 'error' AND http_status >= 500)`;
+/** Live-tail window of the `after` cursor. */
+export const LOG_TAIL_MINUTES = 15;
+export const LOG_SEARCH_MAX = 200;
+const METRICS_STATEMENT_TIMEOUT_MS = 5000;
+
+export type MetricsRange = '1h' | '24h' | '7d' | '14d';
+export const METRICS_RANGES: Record<MetricsRange, { seconds: number; bucketSeconds: number }> = {
+  '1h': { seconds: 3600, bucketSeconds: 60 },
+  '24h': { seconds: 86_400, bucketSeconds: 900 },
+  '7d': { seconds: 7 * 86_400, bucketSeconds: 7200 },
+  '14d': { seconds: INVOCATION_RETENTION_DAYS * 86_400, bucketSeconds: 14_400 },
+};
+
+export interface MetricsPoint {
+  t: string;
+  calls: number;
+  errors: number;
+  rejected: number;
+  coldStarts: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  avgCpuMs: number | null;
+}
+
+export interface FunctionMetrics {
+  range: MetricsRange;
+  bucketSeconds: number;
+  from: string;
+  to: string;
+  totals: Omit<MetricsPoint, 't'> & { serverErrors: number };
+  series: MetricsPoint[];
+}
+
+export function parseMetricsRange(raw: unknown): MetricsRange {
+  if (raw === undefined || raw === null || raw === '') return '24h';
+  if (typeof raw === 'string' && raw in METRICS_RANGES) return raw as MetricsRange;
+  throw new BadRequestException({ statusCode: 400, code: 'INVALID_RANGE', message: 'range must be 1h, 24h, 7d or 14d.' });
+}
+
+const num = (v: unknown) => (v === null || v === undefined ? 0 : Number(v));
+const ms = (v: unknown) => (v === null || v === undefined ? null : Math.round(Number(v)));
+
+/** `%`, `_` and the escape character itself are literal in a search. */
+export function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export interface LogFilters {
+  limit: number;
+  since: Date;
+  after: string | null;
+  invocationId: string | null;
+  levels: string[] | null;
+  text: string | null;
+}
+
+/** Validate the query of the logs route. */
+export function parseLogFilters(q: { limit?: unknown; since?: unknown; invocationId?: unknown; level?: unknown; q?: unknown; after?: unknown }, now = Date.now()): LogFilters {
+  const limit = Math.min(1000, Math.max(1, Number(q.limit) || 200));
+  const since = q.since ? new Date(String(q.since)) : new Date(now - 3_600_000);
+  if (Number.isNaN(since.getTime())) throw new BadRequestException('since must be an ISO date');
+  const inv = typeof q.invocationId === 'string' && q.invocationId ? q.invocationId : null;
+  if (inv && !/^[0-9a-f-]{36}$/i.test(inv)) throw new BadRequestException('invocationId is not an invocation id');
+  let after: string | null = null;
+  if (q.after !== undefined && q.after !== null && q.after !== '') {
+    if (typeof q.after !== 'string' || !/^\d{1,19}$/.test(q.after)) throw new BadRequestException('after must be a log line id');
+    after = q.after.replace(/^0+(?=\d)/, '');
+  }
+  let levels: string[] | null = null;
+  if (typeof q.level === 'string' && q.level.trim()) {
+    levels = [...new Set(q.level.split(',').map((l) => l.trim().toLowerCase()).filter(Boolean))];
+    const bad = levels.find((l) => !LEVELS.has(l));
+    if (bad) throw new BadRequestException(`level must be a comma list of ${[...LEVELS].join(', ')}`);
+    if (levels.length === LEVELS.size) levels = null;
+  }
+  let text: string | null = null;
+  if (typeof q.q === 'string' && q.q.trim()) {
+    if (q.q.length > LOG_SEARCH_MAX) throw new BadRequestException(`q is at most ${LOG_SEARCH_MAX} characters`);
+    text = q.q.trim();
+  }
+  return { limit, since, after, invocationId: inv, levels, text };
 }
 
 function toInvocation(r: any): InvocationView {

@@ -1,0 +1,107 @@
+{
+  "$comment": "Function templates. The code is in <id>/index.ts, deployed and called by suites/templates.mjs. After a change run  node templates.mjs --write  (it regenerates the dashboard and website copies; --check fails when they differ).",
+  "templates": [
+    { "id": "hello", "title": "Hello", "description": "Answers with a greeting. The smallest working function.", "authMode": "key", "secrets": [] },
+    {
+      "id": "payment-webhook",
+      "title": "Payment webhook",
+      "description": "Checks the provider's HMAC-SHA256 signature on the raw body, refuses stale or altered events, then handles the event.",
+      "authMode": "public",
+      "secrets": [
+        { "name": "WEBHOOK_SIGNING_SECRET", "help": "The signing secret your payment provider shows for this endpoint." },
+        { "name": "WEBHOOK_SIGNATURE_HEADER", "help": "Optional: the header that carries the signature (default x-signature).", "optional": true }
+      ]
+    },
+    {
+      "id": "push-fcm",
+      "title": "Push notification (FCM)",
+      "description": "Sends a push notification through the FCM HTTP v1 API with a service-account token signed in the function.",
+      "authMode": "key",
+      "secrets": [{ "name": "FCM_SERVICE_ACCOUNT", "help": "The service-account key file of your Firebase project (the whole JSON as one value)." }]
+    },
+    {
+      "id": "push-apns",
+      "title": "Push notification (APNs)",
+      "description": "Sends a push notification to an iPhone or iPad with an ES256 provider token, over HTTPS on port 443.",
+      "authMode": "key",
+      "secrets": [
+        { "name": "APNS_KEY_P8", "help": "The contents of the .p8 key file from your Apple developer account." },
+        { "name": "APNS_KEY_ID", "help": "The key's 10-character id." },
+        { "name": "APNS_TEAM_ID", "help": "Your 10-character team id." },
+        { "name": "APNS_TOPIC", "help": "Your app's bundle id." },
+        { "name": "APNS_ENV", "help": "Optional: production or sandbox (default sandbox).", "optional": true }
+      ]
+    },
+    {
+      "id": "ai-stream",
+      "title": "Streamed AI answer",
+      "description": "Sends a prompt to a model API with your secret key and streams the answer back as it is generated.",
+      "authMode": "user",
+      "secrets": [
+        { "name": "AI_API_URL", "help": "The chat endpoint of your model provider that streams server-sent events." },
+        { "name": "AI_API_KEY", "help": "Your provider key, sent as a bearer token." },
+        { "name": "AI_MODEL", "help": "Optional: the model name the provider expects.", "optional": true }
+      ]
+    },
+    {
+      "id": "oauth-exchange",
+      "title": "OAuth code exchange",
+      "description": "Exchanges the authorization code an app received for tokens, adding the client secret on the server.",
+      "authMode": "user",
+      "secrets": [
+        { "name": "OAUTH_TOKEN_URL", "help": "The provider's token endpoint." },
+        { "name": "OAUTH_CLIENT_ID", "help": "The client id from the provider's app settings." },
+        { "name": "OAUTH_CLIENT_SECRET", "help": "The client secret from the provider's app settings." }
+      ]
+    },
+    {
+      "id": "image-thumbnail",
+      "title": "Image thumbnail",
+      "description": "Turns an uploaded JPEG into a thumbnail and optionally stores it in a bucket.",
+      "authMode": "key",
+      "secrets": []
+    },
+    {
+      "id": "scheduled-cleanup",
+      "title": "Scheduled clean-up",
+      "description": "Deletes rows older than a number of days from one table; runs from a schedule only.",
+      "authMode": "key",
+      "secrets": []
+    },
+    {
+      "id": "account-deletion",
+      "title": "Account deletion",
+      "description": "Deletes the signed-in caller's rows, files and sign-in account, for an in-app delete-my-account button.",
+      "authMode": "user",
+      "secrets": [
+        { "name": "ACCOUNT_TABLES", "help": "table:column pairs holding the user id, e.g. todos:user_id,profiles:id." },
+        { "name": "ACCOUNT_BUCKETS", "help": "Optional: buckets whose <user id>/ folder belongs to the user.", "optional": true }
+      ]
+    },
+    {
+      "id": "receipt-validation",
+      "title": "In-app purchase check",
+      "description": "Asks the App Store or Google Play whether a purchase is real and current.",
+      "authMode": "user",
+      "secrets": [
+        { "name": "APPSTORE_KEY_P8", "help": "iOS: an In-App Purchase key (.p8 contents) from App Store Connect.", "optional": true },
+        { "name": "APPSTORE_KEY_ID", "help": "iOS: the key id.", "optional": true },
+        { "name": "APPSTORE_ISSUER_ID", "help": "iOS: the issuer id.", "optional": true },
+        { "name": "APPSTORE_BUNDLE_ID", "help": "iOS: your app's bundle id.", "optional": true },
+        { "name": "APPSTORE_ENV", "help": "iOS: production or sandbox (default sandbox).", "optional": true },
+        { "name": "PLAY_SERVICE_ACCOUNT", "help": "Android: a service-account key file with Play Console access (whole JSON).", "optional": true }
+      ]
+    },
+    {
+      "id": "send-mail",
+      "title": "Send mail",
+      "description": "Sends a transactional mail through your mail provider's HTTPS API.",
+      "authMode": "key",
+      "secrets": [
+        { "name": "MAIL_API_URL", "help": "The provider's send endpoint." },
+        { "name": "MAIL_API_KEY", "help": "Your provider key, sent as a bearer token." },
+        { "name": "MAIL_FROM", "help": "The sender, on a domain you verified with the provider." }
+      ]
+    }
+  ]
+}

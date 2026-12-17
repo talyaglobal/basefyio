@@ -1,0 +1,43 @@
+---
+title: "Functions: OAuth code exchange"
+heading: "OAuth code exchange"
+description: "Exchange an OAuth authorization code for tokens in a basefyio Function, so the client secret stays on the server. The app signs in with PKCE and its own redirect."
+nav: "OAuth code exchange"
+icon: "key"
+keywords: ["functions","oauth","pkce","authorization code","token exchange","client secret","redirect","app link","custom domain"]
+appliesTo: "Hosted"
+---
+
+When your app needs a provider's access token, for example to read a user's calendar, the sign-in runs in the app and the last step, trading the authorization code for tokens, needs the provider's client secret. A client secret must never ship inside an app, so that step runs in a function.
+
+To let people sign in to your app with a provider, use the sign-in providers described in [Authentication](/docs/auth). This guide is for calling the provider's own API on a user's behalf.
+
+## The flow
+
+1. The app starts the sign-in at the provider in the system browser, with **PKCE** (a code challenge) and **its own redirect**: an app link or a page of your website.
+2. The provider redirects back to the app with an authorization code.
+3. The app sends the code, the redirect address it used and the PKCE verifier to the function.
+4. The function adds the client secret, exchanges the code at the provider's token endpoint and answers with the access token. The refresh token stays on the server.
+
+## The function
+
+<FunctionTemplate id="oauth-exchange" />
+
+Set `OAUTH_TOKEN_URL`, `OAUTH_CLIENT_ID` and `OAUTH_CLIENT_SECRET` from the provider's app settings. The function is deployed with `--auth user`: the caller must be signed in to your project. The body is `{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }`, and the answer is `{ "accessToken", "expiresIn", "scope" }`.
+
+`keepRefreshToken` is where you store the provider's refresh token for the signed-in caller, for example in a table written with the service key. Never log it and never send it to the app.
+
+## Why the function does not redirect
+
+A function could receive the provider's redirect itself and redirect on to your app, but on the shared API host that does not work: a function there may only redirect to paths on the same host, and it cannot set cookies. A redirect to an app link needs a [custom domain](/docs/functions-compatibility#responses-on-the-shared-api-host) for your project. This template avoids the problem: the app receives the code on its own redirect and calls the function with it.
+
+## Call it from your app
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession` stands for your own code. In Flutter and Swift the call has the same shape: `bf.functions.invoke('oauth-exchange', body: {...})` and `bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`. If the provider answers `invalid_grant`, the function answers 502 `exchange_failed` with the provider's error in `detail`; start the sign-in over.

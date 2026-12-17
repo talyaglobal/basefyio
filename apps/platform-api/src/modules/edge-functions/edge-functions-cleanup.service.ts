@@ -80,6 +80,11 @@ export class EdgeFunctionsCleanupService {
       await this.invocations.removeProject(projectId).catch((err) => this.logger.warn(`Function call history of project ${projectId} not removed: ${err?.message ?? err}`));
     }
 
+    // Alert settings (webhook URL and its encrypted signing secret): best effort, one row per project.
+    await (this.prisma as any).edgeFunctionAlertSettings
+      ?.deleteMany(where)
+      .catch((err: any) => this.logger.warn(`Function alert settings of project ${projectId} not removed: ${err?.message ?? err}`));
+
     const out = { secrets: secrets.count, versions: versions.count, functions: functions.count, objects };
     this.logger.log(
       `Functions data of project ${projectId} removed: ${out.functions} function(s), ${out.versions} version(s), ${out.secrets} secret(s), ${out.objects} object(s)`,

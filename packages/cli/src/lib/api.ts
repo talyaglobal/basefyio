@@ -98,12 +98,45 @@ export interface FunctionVersion {
 export interface FunctionSchedule {
   id: string;
   cron: string;
+  timezone?: string;
   payload: unknown;
   enabled: boolean;
+  maxRetries?: number;
+  attempt?: number;
+  retryAt?: string | null;
   nextRunAt: string | null;
   lastRunAt: string | null;
   lastStatus: string | null;
+  lastError?: string | null;
   createdAt?: string;
+}
+
+export interface FunctionScheduleBody {
+  cron?: string;
+  timezone?: string;
+  maxRetries?: number;
+  payload?: unknown;
+  enabled?: boolean;
+}
+
+export interface FunctionMetricsTotals {
+  calls: number;
+  errors: number;
+  serverErrors: number;
+  rejected: number;
+  coldStarts: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  avgCpuMs: number | null;
+}
+
+export interface FunctionMetrics {
+  range: string;
+  bucketSeconds: number;
+  from: string;
+  to: string;
+  totals: FunctionMetricsTotals;
+  series: Array<Omit<FunctionMetricsTotals, 'serverErrors'> & { t: string }>;
 }
 
 export interface FunctionSecretSummary {
@@ -538,11 +571,24 @@ export class ApiClient {
     return data as FunctionSummary;
   }
 
-  async getFunctionLogs(projectId: string, slug: string, query: { limit?: number; since?: string; invocationId?: string }) {
-    const { data } = await this.client.get(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/logs`, {
-      params: query,
-    });
-    return data as { items: LogItem[]; dropped?: number };
+  async getFunctionLogs(
+    projectId: string,
+    slug: string,
+    query: { limit?: number; since?: string; after?: string; invocationId?: string; level?: string; q?: string },
+  ) {
+    const params = Object.fromEntries(Object.entries(query).filter(([, v]) => v !== undefined && v !== ''));
+    const { data } = await this.client.get(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/logs`, { params });
+    return data as { items: LogItem[]; dropped?: number; nextAfter?: string | null };
+  }
+
+  async getFunctionMetrics(projectId: string, slug: string, range: string) {
+    const { data } = await this.client.get(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/metrics`, { params: { range } });
+    return data as FunctionMetrics;
+  }
+
+  async runFunctionSchedule(projectId: string, slug: string, id: string) {
+    const { data } = await this.client.post(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}/run`);
+    return data as { started: boolean; scheduleId: string };
   }
 
   async listFunctionSecrets(projectId: string) {
@@ -574,12 +620,12 @@ export class ApiClient {
     return data as FunctionSchedule[];
   }
 
-  async createFunctionSchedule(projectId: string, slug: string, body: { cron: string; payload?: unknown; enabled?: boolean }) {
+  async createFunctionSchedule(projectId: string, slug: string, body: FunctionScheduleBody & { cron: string }) {
     const { data } = await this.client.post(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`, body);
     return data as FunctionSchedule;
   }
 
-  async updateFunctionSchedule(projectId: string, slug: string, id: string, body: { cron?: string; payload?: unknown; enabled?: boolean }) {
+  async updateFunctionSchedule(projectId: string, slug: string, id: string, body: FunctionScheduleBody) {
     const { data } = await this.client.patch(`/api/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`, body);
     return data as FunctionSchedule;
   }

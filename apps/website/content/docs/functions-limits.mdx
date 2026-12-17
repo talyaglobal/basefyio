@@ -1,0 +1,81 @@
+---
+title: "Functions: limits"
+heading: "Functions: limits"
+description: "The limits of basefyio Functions beyond the per-plan table: request and response body, secrets, deploys, archive size, log and history retention, schedules and the egress list."
+nav: "Functions limits"
+icon: "shield"
+keywords: ["functions","limits","quota","body size","archive","deploy","log retention","schedules","secrets","egress"]
+appliesTo: "Hosted"
+---
+
+The limits that depend on your plan (calls per month, time, CPU, memory, calls in flight, functions per project and the shortest schedule interval) are in one table on [Functions: limits and acceptable use](/docs/functions-acceptable-use#limits-per-plan), together with what happens when a limit is reached. This page lists the limits that are the same on every plan. All of them are hard limits: nothing is billed for Functions and there is no overage charge.
+
+## Calls
+
+| Limit | Value |
+| --- | --- |
+| Request body | 10 MB; a larger body is refused with 413 `payload_too_large` |
+| Response body | 10 MB; a larger declared size is answered with 502 `response_too_large`, and a stream past it is cut |
+| Time per call | per plan, response body included; a stream still open at the limit is cut |
+
+## Deploys and code
+
+| Limit | Value |
+| --- | --- |
+| Deploys per project | 60 an hour (429 `DEPLOY_RATE_LIMITED`), one at a time (409 `DEPLOY_IN_PROGRESS`) |
+| Versions kept per function | the newest 10, and the active one |
+| Archive, packed size | 10 MB |
+| Archive, unpacked size | 50 MB |
+| Files in an archive | 1,000 |
+| Unpacked to packed ratio | 200 (archives under 1 MB are exempt) |
+| Path length | 255 characters |
+| Built bundle, static files included | 20 MB |
+| Code stored per project | 256 MB (sources plus bundles) |
+
+An archive may hold regular files and directories only: no symbolic links, hard links or devices. The CLI packs the function directory for you and leaves out `node_modules`, `.git` and `.env` files.
+
+## Secrets and environment
+
+| Limit | Value |
+| --- | --- |
+| Secrets per project | 100 |
+| Secret name | 1 to 64 characters of `A-Z`, `0-9` and `_`, not starting with a digit |
+| Secret value | 32 KB |
+
+## Egress
+
+| Limit | Value |
+| --- | --- |
+| Ports | 80 and 443 only |
+| Allow-list entries | up to 50 host names or `*.domain` patterns; the default `*` allows any public host |
+| Private, loopback and link-local addresses | never reachable |
+
+## Logs and history
+
+| Limit | Value |
+| --- | --- |
+| Call history (invocations) kept | 14 days |
+| Log lines kept | 7 days |
+| Log lines stored per project per day | 100,000; lines past it are dropped and counted |
+| Length of one log line | 10,000 characters; longer ones are cut |
+
+The Metrics tab and the metrics route are computed from the 14-day call history.
+
+## Schedules
+
+| Limit | Value |
+| --- | --- |
+| Schedules per function | 10 |
+| Schedules per project | 100 |
+| Payload of a schedule | 64 KiB of JSON |
+| Shortest interval | 5 minutes on Free, 1 minute on paid plans |
+| Retries per run | 0 to 3, after 1, 2 and 4 minutes |
+
+## Alerts
+
+| Limit | Value |
+| --- | --- |
+| Extra e-mail addresses per project | 5 |
+| Webhook | one per project, HTTPS to a public address; 10 s timeout, no redirects followed, no retry |
+
+When a limit is reached the answer carries a code; they are all listed in [Troubleshooting](/docs/functions-troubleshooting).

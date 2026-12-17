@@ -1,14 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FUNCTION_TEMPLATES, getTemplate } from '../function-templates';
+import { FUNCTION_TEMPLATES, getTemplate, templateSecretsHint } from '../function-templates';
 import { filePathProblem, hasEntrypoint } from '../function-files';
+
+const ROOT = join(__dirname, '..', '..', '..', '..', 'tests', 'functions-acceptance', 'templates');
 
 describe('function templates', () => {
   it('has unique ids and non-empty text', () => {
     const ids = FUNCTION_TEMPLATES.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBeGreaterThanOrEqual(9);
     for (const t of FUNCTION_TEMPLATES) {
       expect(t.title).toBeTruthy();
       expect(t.description).toBeTruthy();
+      expect(['key', 'user', 'public']).toContain(t.authMode);
     }
   });
 
@@ -22,9 +28,18 @@ describe('function templates', () => {
     }
   });
 
-  it('uses the injected variable names and falls back to the first template', () => {
-    expect(getTemplate('db-query').files[0].content).toContain('BASEFYIO_SERVICE_ROLE_KEY');
-    expect(getTemplate('webhook').files[0].content).toContain('await req.text()');
+  it('is the code the acceptance suite deploys, byte for byte (run templates.mjs --write after a change)', () => {
+    const manifest = JSON.parse(readFileSync(join(ROOT, 'templates.json'), 'utf8'));
+    expect(FUNCTION_TEMPLATES.map((t) => t.id)).toEqual(manifest.templates.map((t: { id: string }) => t.id));
+    for (const t of FUNCTION_TEMPLATES) expect(t.files[0].content, t.id).toBe(readFileSync(join(ROOT, t.id, 'index.ts'), 'utf8'));
+  });
+
+  it('webhook checks the raw body, falls back to the first template, names its secrets', () => {
+    expect(getTemplate('payment-webhook').files[0].content).toContain('await req.text()');
+    expect(getTemplate('payment-webhook').authMode).toBe('public');
     expect(getTemplate('nope').id).toBe('hello');
+    expect(templateSecretsHint(getTemplate('hello'))).toBeNull();
+    expect(templateSecretsHint(getTemplate('send-mail'))).toBe('Needs the secrets MAIL_API_URL, MAIL_API_KEY, MAIL_FROM. Add them in the Secrets tab.');
+    expect(templateSecretsHint(getTemplate('payment-webhook'))).toBe('Needs the secret WEBHOOK_SIGNING_SECRET; optional: WEBHOOK_SIGNATURE_HEADER. Add them in the Secrets tab.');
   });
 });

@@ -6,6 +6,7 @@ import type { ReactElement, ReactNode } from "react";
 import { CodeBlock } from "@/ui/code-block";
 import type { CodeLanguage } from "@/ui/highlight";
 import { ProseTable } from "@/ui/prose-table";
+import { FunctionTemplate } from "@/components/docs/function-template";
 
 const LANGUAGE: Record<string, CodeLanguage> = {
   ts: "typescript",
@@ -60,6 +61,7 @@ const components: MDXComponents = {
   },
   pre: Pre,
   table: ProseTable,
+  FunctionTemplate,
 };
 
 /** Renders an MDX string (RSC) with GFM tables/strikethrough/autolinks. */

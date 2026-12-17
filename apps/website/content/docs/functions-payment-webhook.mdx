@@ -1,0 +1,50 @@
+---
+title: "Functions: payment webhook"
+heading: "Payment webhook"
+description: "Receive and verify webhooks from your payment provider in a basefyio Function: check the HMAC signature on the raw body, refuse stale events, handle each event once and answer 2xx quickly."
+nav: "Payment webhook"
+icon: "code"
+keywords: ["functions","webhook","payments","signature","hmac","idempotency","public","raw body"]
+appliesTo: "Hosted"
+---
+
+Your payment provider tells your backend what happened (a payment succeeded, a subscription ended) by sending an HTTP request to an address you give it. A function is a good place to receive it: it has a stable address, it can keep the signing secret out of your app, and it can write to your database with the service key.
+
+## The function
+
+The template below checks the provider's signature on the raw request body, refuses events older than five minutes or with a bad signature, and then hands the event to `handleEvent`, where your own logic goes.
+
+<FunctionTemplate id="payment-webhook" />
+
+The function is deployed with `--auth public` because the provider does not have your project key. The signature is what proves the call is genuine, so the function must keep checking it.
+
+## Set it up
+
+1. Deploy the function and note its address: `{{API_URL}}/api/functions/v1/payment-webhook`.
+2. In your payment provider's dashboard, add that address as a webhook endpoint and copy the signing secret it shows.
+3. Store the secret: `basefyio functions secrets set WEBHOOK_SIGNING_SECRET=<the secret>`. A change reaches the function on its next call.
+4. Send a test event from the provider and read the result with `basefyio functions logs payment-webhook --follow`.
+
+The template reads the signature from the `x-signature` header by default. If your provider uses another header name, set `WEBHOOK_SIGNATURE_HEADER`.
+
+## How the check works
+
+- It reads the **raw** body as text and verifies the signature before parsing JSON. Parsing and re-serialising changes the bytes and breaks the signature.
+- The signature header is `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. It may carry several `v1` values while the provider rotates its secret; the function accepts any that matches.
+- The comparison does not stop at the first different character, and an event whose timestamp is more than five minutes from the function's clock is refused as stale.
+
+This is the common scheme. Read your provider's documentation: if it signs differently, change `checkSignature` to match and keep the rest. basefyio's own [alert webhooks](/docs/functions-observability#alerts) use exactly this scheme, so the same function can receive them.
+
+## Handle each event once
+
+Providers retry an event until they get a 2xx answer, and may deliver the same event twice even then. Make `handleEvent` safe to run twice for one event id:
+
+- Keep a table of processed events with the event id in a column with a **unique constraint**.
+- At the start of the work, insert the id. If the insert fails because the id already exists, the event was handled: answer 2xx and do nothing more.
+- Do the work in the same transaction as the insert where you can, so a crash leaves neither half.
+
+## Answer fast
+
+Answer with a 2xx as soon as the event is stored. If the real work is slow (sending mail, calling other services), record the event, answer, and let a [scheduled job](/docs/functions-scheduled-jobs) or a second function process it. A call is limited in time per plan (see [limits](/docs/functions-acceptable-use#limits-per-plan)), and a provider treats a slow answer as a failure and retries it.
+
+A 4xx answer from your function, such as the template's 400 for a bad signature, is your function's answer and not a platform error. Providers retry on it as on any non-2xx; see [Troubleshooting](/docs/functions-troubleshooting#a-4xx-from-your-own-code-is-not-a-relay-error).

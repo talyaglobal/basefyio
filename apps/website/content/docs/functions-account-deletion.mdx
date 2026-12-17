@@ -1,0 +1,39 @@
+---
+title: "Functions: account deletion"
+heading: "Account deletion"
+description: "Let signed-in users delete their own account from inside your app with a basefyio Function: rows, files and the sign-in account. App stores require it for apps that offer sign-up."
+nav: "Account deletion"
+icon: "shield"
+keywords: ["functions","account deletion","delete account","app store","google play","gdpr","privacy","sign-up"]
+appliesTo: "Hosted"
+---
+
+The App Store and Google Play require an app that lets people create an account to also let them delete it from inside the app. Apart from the store rules, many privacy laws give people the right to have their data erased. A function can do the whole job in one call.
+
+## The function
+
+The template deletes the caller's rows in the tables you list, their files in the buckets you list, and finally their sign-in account. The user is taken from the caller's own access token and never from the request body, so a user can only delete themselves.
+
+<FunctionTemplate id="account-deletion" />
+
+Set `ACCOUNT_TABLES` to `table:column` pairs, where the column holds the user's id, for example `todos:user_id,profiles:id`. List child tables before parents when foreign keys need that order. `ACCOUNT_BUCKETS` names the buckets whose `<user id>/` folder belongs to the user. The function uses the service key for the deletes, because row-level rules would hide rows the user cannot see but still owns.
+
+The function is deployed with `--auth user`: it only answers a signed-in user. The sign-in account is deleted **last**, so if a step before it fails the same user can sign in and try again.
+
+## Call it from your app
+
+Call it with an empty body when the user confirms:
+
+```ts
+const { error } = await bf.functions.invoke('account-deletion')
+if (!error) await bf.auth.signOut()
+```
+
+In Flutter the call is `bf.functions.invoke('account-deletion')` and in Swift `bf.functions.invoke("account-deletion")`; sign the user out locally afterwards. Ask the user to confirm first: the deletion cannot be undone.
+
+## Before you ship
+
+- List every table that holds a user's data. A table you forget keeps its rows.
+- Data you must keep by law, such as invoices, is not covered by this template: delete or anonymise only what you may.
+- Data outside basefyio, for example at your payment provider, needs a step that you add to the function.
+- Test with a throwaway account in a copy of your project first.

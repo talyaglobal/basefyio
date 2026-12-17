@@ -66,6 +66,12 @@ export class FunctionsInsightsController {
   }
 
   @Scopes('functions:read')
+  @Get(':slug/metrics')
+  metrics(@Param('projectId') projectId: string, @Param('slug') slug: string, @Query('range') range: string, @CurrentUser() user: JwtPayload) {
+    return this.insights.metrics(projectId, slug, range, user?.sub);
+  }
+
+  @Scopes('functions:read')
   @Get(':slug/logs')
   logs(@Param('projectId') projectId: string, @Param('slug') slug: string, @Query() q: Record<string, unknown>, @CurrentUser() user: JwtPayload) {
     return this.insights.logs(projectId, slug, q, user?.sub);

@@ -1,0 +1,63 @@
+---
+title: "Functions: compatibility"
+heading: "Functions: compatibility"
+description: "What runs in basefyio Functions and what does not: the Deno 2 runtime, npm, jsr and node imports, deno.json, lockfile, static files and shared code, and the things a function cannot do."
+nav: "Compatibility"
+icon: "code"
+keywords: ["functions","deno","runtime","npm","jsr","node","imports","deno.json","deno.lock","lockfile","http2","tcp","database driver","websocket","compatibility"]
+appliesTo: "Hosted"
+---
+
+Functions run on **Deno 2**: TypeScript and JavaScript, with the standard web APIs (`fetch`, `Request`, `Response`, `crypto.subtle`, `URL`, streams) and the Deno APIs that the sandbox allows. Most server code written for `fetch`-style handlers runs as it is. This page says exactly what does and does not work.
+
+## What works
+
+- **TypeScript and JavaScript** entrypoints: `index.ts`, `index.js`, `index.mjs`, `index.tsx` or `index.jsx` at the root of the function. JSX is compiled, with the compiler options of your `deno.json`.
+- **Imports** of `npm:` and `jsr:` packages (`import { z } from 'npm:zod@3'`) and `node:` modules that the runtime provides. Packages are resolved and bundled **when you deploy**, not on each call, so a call does not wait for an install. An `https:` import works only from the package registries the build can reach (such as `deno.land` and `esm.sh`), not from an arbitrary host; prefer `npm:` and `jsr:`. `file:` URLs and absolute paths are refused.
+- **An import map** in `deno.json` or `deno.jsonc` (comments and trailing commas allowed; not both files). Only the import map (`imports`, `scopes`), the JSX compiler options and `minimumDependencyAge` are read; other keys are dropped. A `package.json` with registry dependencies is read as well.
+- **A lockfile**: a `deno.lock` (version 4 or 5) in the function's root is used **frozen**. The build installs exactly the versions it pins and fails with `deno.lock does not match the function's imports` when the lockfile and your imports disagree. Update it on your machine with `deno install --entrypoint index.ts` and deploy again, or remove the file. A lockfile may name only the package registries.
+- **Dependency age**: the build sets `minimumDependencyAge` to one day (`P1D`) unless your `deno.json` asks for longer (for example `P3D`). A package version published in the last day is not picked up. No dependency lifecycle scripts run.
+- **Static files**: every non-code file of the function (JSON, text, HTML, images, `.wasm`) ships next to the bundle, **read-only**. Read them relative to the entrypoint with `new URL('./file.json', import.meta.url)`.
+- **Shared code**: put code used by several functions in `functions/_shared/` and import it as `../_shared/<file>`. `basefyio functions deploy` packs it into the archive, so each deploy carries its own copy. An import may reach the function's own files and `_shared`, nothing else.
+- **Handlers**: `export default { fetch(req, env, ctx) }`, a default-exported function, or `Deno.serve(handler)`. `Deno.serve` is captured: no port is opened.
+- **Streaming** responses, including server-sent events.
+
+Run a function on your machine with the platform's engine before you deploy: `basefyio functions serve` (it needs Deno 2 installed).
+
+## What does not work
+
+| Not available | What to do instead |
+| --- | --- |
+| `node:http2` client (and libraries built on it) | Use `fetch`. For push notifications use the [FCM and APNs templates](/docs/functions-push-notifications), which use `fetch` only. |
+| Raw TCP or UDP sockets, and database drivers that open one (Postgres, MySQL, Redis clients) | Use the project's REST and SQL API over HTTPS, or `basefyio-js`. For another service, use its HTTPS API. |
+| Subprocesses (`Deno.Command`, `child_process`) | Do the work in code, or call a service over HTTPS. |
+| FFI and native addons | Use a package written in JavaScript or WebAssembly. |
+| `Deno.resolveDns` and other name lookups | There is no name lookup inside the sandbox; `fetch` to a host name works, because the platform's egress proxy resolves it. |
+| Ports other than 80 and 443, and private, loopback and link-local addresses | Reach the service on 80 or 443 over a public address. |
+| Inbound WebSockets | A function answers HTTP calls; for realtime use [Realtime](/docs/realtime). |
+| Writing next to your code | The code is read-only. The working directory is scratch space that may be discarded between calls: keep no state on disk. |
+| SMTP and other mail ports | Use your mail provider's HTTPS API, see [Sending mail](/docs/functions-send-mail). |
+
+## Work after the response
+
+`ctx.waitUntil(promise)` keeps a promise running after the response was sent. It is **limited**: the function process may be stopped at any time, work outside a call has a small CPU allowance, and the call's time and CPU limits still apply. Use it for short best-effort work such as a log write. For anything that must happen, finish it before you answer, or record it and let a [scheduled job](/docs/functions-scheduled-jobs) or a second call do it.
+
+## State between calls
+
+A function stays loaded between calls for a while and is unloaded after a period without calls. A variable at module level may survive from one call to the next, which the push templates use to reuse a token, but you cannot rely on it: a new call can hit a fresh process, and a function can run in more than one process at once. Keep durable state in your database.
+
+## Responses on the shared API host
+
+On the shared API host, a function must not be able to act as a page on the platform's own origin. So:
+
+- `Set-Cookie` from the function is dropped, and `Cookie` request headers are not forwarded.
+- A response whose type a browser would render or run (`text/html`, XHTML, SVG, XML, JavaScript, XSL) is served as `text/plain`.
+- Every response carries `Content-Security-Policy: sandbox; default-src 'none'` and `X-Content-Type-Options: nosniff`.
+- Headers that act on the whole origin (`Strict-Transport-Security`, `Alt-Svc`, `Clear-Site-Data`, `Refresh`, `Link` and the like) are dropped.
+- A `Location` header is kept only when it is a path on the same host, never another site.
+
+On a project's custom domain `Set-Cookie` and `Cookie` pass through. Return JSON or binary data from a function; serve pages from your own domain.
+
+## Environment
+
+The Deno version is 2.x; `basefyio functions serve` warns when your local version differs from the platform's. The environment variables a function always receives are listed in the [overview](/docs/functions#environment-variables-and-secrets).

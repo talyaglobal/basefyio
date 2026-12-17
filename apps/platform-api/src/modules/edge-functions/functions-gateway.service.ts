@@ -248,7 +248,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       } finally {
         release();
       }
-      this.finish(ctx, invocationId, started, res.statusCode, res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'error' : 'ok', null);
+      this.finish(ctx, invocationId, started, res.statusCode, res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'error' : 'ok', null, 'http', (res as any).__bfCold === true ? true : undefined);
     } catch (err) {
       if (err instanceof NotFoundException) throw err;
       const relay = this.toRelay(err);
@@ -335,12 +335,13 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     status: InvocationStatus,
     error: string | null,
     trigger: 'http' | 'cron' = 'http',
+    coldStart?: boolean,
   ) {
     const durationMs = Date.now() - started;
     recordFunctionCall(this.metrics, trigger, status, durationMs);
     void this.usage?.recordCompute(ctx.projectId, durationMs).catch(() => undefined);
     void this.invocations
-      ?.record({ id, projectId: ctx.projectId, functionId: ctx.functionId, slug: ctx.slug, versionId: ctx.versionId, status, httpStatus, durationMs, trigger, startedAt: new Date(started), error })
+      ?.record({ id, projectId: ctx.projectId, functionId: ctx.functionId, slug: ctx.slug, versionId: ctx.versionId, status, httpStatus, durationMs, trigger, startedAt: new Date(started), error, coldStart })
       .catch(() => undefined);
   }
 
@@ -639,7 +640,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       else await up.body?.cancel().catch(() => undefined);
       const status: InvocationStatus = code === 'function_timeout' ? 'timeout' : code === 'function_crashed' ? 'crashed' : up.status >= 400 ? 'error' : 'ok';
       const error = relayed ? `Runtime answered ${code ?? up.status}` : null;
-      this.finish(ctx, invocationId, started, up.status, status, error, 'cron');
+      this.finish(ctx, invocationId, started, up.status, status, error, 'cron', up.headers.get('x-bf-cold-start') === '1' ? true : undefined);
       return { status, httpStatus: up.status, ...(error ? { error } : {}) };
     } catch (err) {
       const relay = err instanceof RelayError ? err : abort.signal.aborted ? new RelayError(504, 'function_timeout', 'The function did not answer within its wall-clock limit.') : this.toRelay(err);
@@ -679,7 +680,7 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
 
   private async writeResponse(res: any, up: Response, sharedOrigin: boolean, maxBodyBytes = Number.POSITIVE_INFINITY, cors: FunctionCorsOptions | null = null, origin?: string): Promise<void> {
     const relayed = up.headers.get('x-bf-relay-error') === 'true';
-    if (up.headers.get('x-bf-cold-start') === '1') recordColdStart(this.metrics, 'http');
+    if (up.headers.get('x-bf-cold-start') === '1') { recordColdStart(this.metrics, 'http'); res.__bfCold = true; }
     // The plan's response cap (LOW-4): a declared size past it is refused before anything is sent.
     const declared = Number(up.headers.get('content-length'));
     if (!relayed && Number.isFinite(declared) && declared > maxBodyBytes) {

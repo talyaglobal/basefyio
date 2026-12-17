@@ -1,0 +1,35 @@
+---
+title: "Functions: sending mail"
+heading: "Sending mail"
+description: "Send transactional mail from a basefyio Function through your mail provider's HTTPS API. Outbound mail ports are closed; HTTPS is the way."
+nav: "Sending mail"
+icon: "cloud"
+keywords: ["functions","email","mail","smtp","transactional","https api","sender domain"]
+appliesTo: "Hosted"
+---
+
+A function can send mail, but not over SMTP: outbound mail ports (25, 465, 587) are closed, and a function reaches the internet only on ports 80 and 443. Use your mail provider's HTTPS API, which every provider that serves applications offers.
+
+## The function
+
+The template sends one message through a provider's HTTPS endpoint with your key as a bearer token.
+
+<FunctionTemplate id="send-mail" />
+
+Set `MAIL_API_URL` to your provider's send endpoint, `MAIL_API_KEY` to your key and `MAIL_FROM` to a sender address on a domain you have verified with the provider. The body is `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }`; `subject` and at least one of `text` and `html` are required.
+
+Most providers accept this JSON shape. If yours names the fields differently, change the `message` object in the function. If you narrowed the [egress allow-list](/docs/functions#outbound-calls-and-the-egress-allow-list), add the provider's host.
+
+## Who may call it
+
+The template deploys in the `key` mode, so anyone with the project's anon key, which ships inside your app, could ask it to send mail. To keep it from being used to send spam, deploy it with `--auth user`, limit what it sends (a fixed template and only to the signed-in user's own address, say), or call it only from other functions and schedules with the service key. Sending spam through Functions is not allowed, see [acceptable use](/docs/functions-acceptable-use#acceptable-use).
+
+## Call it from your app
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Flutter and iOS clients send the same body, see the [quickstart](/docs/functions-quickstart). Failures from the provider come back as 502 `provider_rejected` with the provider's status.

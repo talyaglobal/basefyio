@@ -16,6 +16,7 @@ import type { EdgeFunction } from '@/lib/functions';
 import { useFunctionsCapability } from './use-functions-capability';
 import { FunctionsUnavailable } from './functions-unavailable';
 import { OverviewTab } from './overview-tab';
+import { MetricsTab } from './metrics-tab';
 import { CodeTab } from './code-tab';
 import { TestTab } from './test-request-editor';
 import { InvocationsTab } from './invocations-tab';
@@ -104,6 +105,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label="Function sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="metrics">Metrics</TabsTrigger>
           <TabsTrigger value="code">Code</TabsTrigger>
           <TabsTrigger value="test">Test</TabsTrigger>
           <TabsTrigger value="invocations">Invocations</TabsTrigger>
@@ -115,6 +117,9 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
         <div className="pt-5">
           <TabsContent value="overview">
             <OverviewTab projectId={projectId} fn={fn} onChange={setFn} />
+          </TabsContent>
+          <TabsContent value="metrics">
+            <MetricsTab projectId={projectId} slug={fn.slug} />
           </TabsContent>
           <TabsContent value="code">
             <CodeTab projectId={projectId} fn={fn} onDeployed={() => void reload()} />

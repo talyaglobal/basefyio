@@ -8,22 +8,22 @@ keywords: ["functions","edge functions","serverless","limits","quota","acceptabl
 appliesTo: "Hosted"
 ---
 
-Functions run your own TypeScript next to your project at `/functions/v1/<name>`. Functions is being opened project by project; where it is on, the rules on this page apply. Every plan, Free included, includes Functions up to the limits below.
+Functions run your own TypeScript next to your project at `/functions/v1/<name>`; start with the [overview](/docs/functions). Functions is being opened project by project; where it is on, the rules on this page apply. Every plan, Free included, includes Functions up to the limits below.
 
 ## Limits per plan
 
-| Limit | Free | Pro | Business |
-| --- | --- | --- | --- |
-| Calls per project per month | 100,000 | 2,000,000 | 10,000,000 |
-| Functions per project | 10 | 50 | 100 |
-| Time per call (wall clock, body included) | 30 s | 150 s | 150 s |
-| CPU time per call | 1 s | 2 s | 2 s |
-| Memory per function | 128 MB | 256 MB | 256 MB |
-| Calls in flight per project | 2 | 10 | 30 |
-| Request and response body | 10 MB | 10 MB | 10 MB |
-| Shortest schedule interval | 5 min | 1 min | 1 min |
+| Limit | Free | Pro | Business | Enterprise |
+| --- | --- | --- | --- | --- |
+| Calls per project per month | 100,000 | 2,000,000 | 10,000,000 | 50,000,000 |
+| Functions per project | 10 | 50 | 100 | 100 |
+| Time per call (wall clock, body included) | 30 s | 150 s | 150 s | 150 s |
+| CPU time per call | 1 s | 2 s | 2 s | 2 s |
+| Memory per function | 128 MB | 256 MB | 256 MB | 256 MB |
+| Calls in flight per project | 2 | 10 | 30 | 30 |
+| Request and response body | 10 MB | 10 MB | 10 MB | 10 MB |
+| Shortest schedule interval | 5 min | 1 min | 1 min | 1 min |
 
-The grandfathered Legacy plan has the Pro limits. Enterprise limits are agreed per organization. The project settings page and the Usage page show the limits in force for your project, and are right if they differ from this table.
+The grandfathered Legacy plan has the Pro limits. The Enterprise column shows the defaults, which can be agreed differently per organization. Limits that are the same on every plan (body size, deploys, archives, secrets, log retention, schedules) are on [Functions: limits](/docs/functions-limits). The project settings page and the Usage page show the limits in force for your project, and are right if they differ from this table.
 
 **On the Free plan**, Functions can be on in 2 projects per account, counted across the Free organizations the account owns. Free projects also share a part of the platform's capacity: when that part is busy, a call is refused with HTTP 429 `rate_limited` and can be retried shortly.
 

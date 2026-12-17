@@ -1,11 +1,12 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { RedisService } from '../redis/redis.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { functionsAccess } from './edge-functions-access';
 import { validateSlug } from './edge-functions.service';
 import { FUNCTIONS_BUCKET } from './edge-functions.constants';
-import { FunctionInvocationsService } from './function-invocations.service';
+import { FunctionInvocationsService, FunctionMetrics, parseMetricsRange } from './function-invocations.service';
 import { FunctionUsageService } from './function-usage.service';
 import { FunctionLimitsService } from './function-limits';
 import { EGRESS_MODULE_KEY, egressAllowList, parseEgressAllowList } from './function-egress';
@@ -16,6 +17,8 @@ import { FunctionEnvStampService } from './function-env-stamp.service';
  * gates 1-2 (404), the caller's access, gates 3-4 (403). Every query is bound to the project of the path
  * and to a live function of that project.
  */
+const METRICS_CACHE_SECONDS = 30;
+
 @Injectable()
 export class FunctionsInsightsService {
   constructor(
@@ -26,6 +29,7 @@ export class FunctionsInsightsService {
     private readonly usageSvc: FunctionUsageService,
     private readonly limits: FunctionLimitsService,
     @Optional() private readonly envStamp?: FunctionEnvStampService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   private async open(projectId: string, userId: string | undefined, manage: boolean): Promise<void> {
@@ -95,6 +99,28 @@ export class FunctionsInsightsService {
     const inv = await this.invocations.get(projectId, fn.slug, id);
     if (!inv) throw new NotFoundException('Invocation not found');
     return inv;
+  }
+
+  /**
+   * Per-function series (Stage 18), read from the call history. Cached for METRICS_CACHE_SECONDS per function and
+   * range, so a dashboard left open (or a script) costs the platform database at most one pair of queries per window.
+   */
+  async metrics(projectId: string, slug: string, rawRange: unknown, userId: string | undefined): Promise<FunctionMetrics> {
+    const range = parseMetricsRange(rawRange);
+    await this.open(projectId, userId, false);
+    const fn = await this.fn(projectId, slug);
+    const key = `fn:metrics:${projectId}:${fn.slug}:${range}`;
+    const hit = await this.redis?.get(key).catch(() => null);
+    if (hit) {
+      try {
+        return JSON.parse(hit) as FunctionMetrics;
+      } catch {
+        /* recompute */
+      }
+    }
+    const out = await this.invocations.metrics(projectId, fn.slug, range);
+    await this.redis?.set(key, JSON.stringify(out), METRICS_CACHE_SECONDS).catch(() => undefined);
+    return out;
   }
 
   async logs(projectId: string, slug: string, q: Record<string, unknown>, userId: string | undefined) {

@@ -174,7 +174,15 @@ import type {
   InvocationPage,
   TeamFunctionsUsage,
   LogsPage,
+  AlertSettings,
+  AlertSettingsUpdate,
+  AlertTestResult,
+  FunctionMetrics,
+  LogsQueryOptions,
+  MetricsRange,
+  ScheduleInput,
 } from './functions';
+import { logsQuery } from './functions';
 
 /** Parse JSON body regardless of Content-Type casing (some proxies send Application/JSON). */
 async function parseOkJsonBody<T>(res: Response): Promise<T> {
@@ -2728,12 +2736,30 @@ export const api = {
         `/projects/${projectId}/functions/${encodeURIComponent(slug)}/invocations/${encodeURIComponent(invocationId)}`,
       );
     },
-    logs(projectId: string, slug: string, opts: { since?: string | null; limit?: number; invocationId?: string } = {}) {
-      const q = new URLSearchParams();
-      q.set('limit', String(opts.limit ?? 200));
-      if (opts.since) q.set('since', opts.since);
-      if (opts.invocationId) q.set('invocationId', opts.invocationId);
-      return request<LogsPage>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/logs?${q.toString()}`);
+    logs(projectId: string, slug: string, opts: LogsQueryOptions = {}) {
+      return request<LogsPage>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/logs?${logsQuery(opts)}`);
+    },
+    metrics(projectId: string, slug: string, range: MetricsRange = '24h') {
+      return request<FunctionMetrics>(
+        `/projects/${projectId}/functions/${encodeURIComponent(slug)}/metrics?range=${encodeURIComponent(range)}`,
+      );
+    },
+    alerts: {
+      get(projectId: string) {
+        return request<AlertSettings>(`/projects/${projectId}/function-alerts`);
+      },
+      update(projectId: string, data: AlertSettingsUpdate) {
+        return request<AlertSettings & { webhookSecret?: string }>(`/projects/${projectId}/function-alerts`, {
+          method: 'PUT',
+          body: JSON.stringify(data),
+        });
+      },
+      rotateSecret(projectId: string) {
+        return request<{ webhookSecret: string }>(`/projects/${projectId}/function-alerts/rotate-secret`, { method: 'POST' });
+      },
+      test(projectId: string) {
+        return request<AlertTestResult>(`/projects/${projectId}/function-alerts/test`, { method: 'POST' });
+      },
     },
     usage(projectId: string) {
       return request<FunctionsUsage>(`/projects/${projectId}/functions/usage`);
@@ -2764,16 +2790,23 @@ export const api = {
       list(projectId: string, slug: string) {
         return request<FunctionSchedule[]>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`);
       },
-      create(projectId: string, slug: string, data: { cron: string; payload?: unknown; enabled?: boolean }) {
+      create(projectId: string, slug: string, data: ScheduleInput & { cron: string }) {
         return request<FunctionSchedule>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`, {
           method: 'POST',
           body: JSON.stringify(data),
         });
       },
-      update(projectId: string, slug: string, id: string, data: { cron?: string; payload?: unknown; enabled?: boolean }) {
+      update(projectId: string, slug: string, id: string, data: ScheduleInput) {
         return request<FunctionSchedule>(
           `/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`,
           { method: 'PATCH', body: JSON.stringify(data) },
+        );
+      },
+      /** Start one run now in the background (202). 409 SCHEDULE_RUNNING while the previous run is going. */
+      run(projectId: string, slug: string, id: string) {
+        return request<{ started: boolean; scheduleId: string }>(
+          `/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}/run`,
+          { method: 'POST' },
         );
       },
       remove(projectId: string, slug: string, id: string) {

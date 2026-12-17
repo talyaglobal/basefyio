@@ -1,0 +1,178 @@
+---
+title: "Functions quickstart"
+heading: "Functions quickstart"
+description: "Deploy a function and call it from a web app, React Native or Expo, Flutter and iOS: install the client, call it with a body, handle the three kinds of error and read a streamed answer."
+nav: "Quickstart"
+icon: "terminal"
+keywords: ["functions","quickstart","invoke","stream","react native","expo","flutter","dart","swift","ios","javascript","basefyio-js"]
+appliesTo: "Hosted"
+---
+
+Deploy one small function, then call it from your app. The server part is the same for every platform; pick your client below.
+
+## 1. Deploy the function
+
+The `hello` template answers with a greeting. Create it, deploy it and call it from the terminal first, so you know it works before an app is involved.
+
+<FunctionTemplate id="hello" />
+
+```bash
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+The answer is `{"message":"Hello, Ada!","function":"hello"}`. The `hello` function uses the `key` auth mode: every call carries your project's anon key, which the client libraries send for you.
+
+## 2. Call it from your app
+
+Every client below does the same thing: it calls `/functions/v1/hello` with your project key and, when a user is signed in, that user's token. Each separates three failures, so your code can tell them apart:
+
+| Kind | Meaning |
+| --- | --- |
+| relay | the platform answered, not your function (for example `function_not_found` or `rate_limited`); it has a `code` |
+| http | your function answered with a non-2xx status; status, headers and body are intact |
+| transport | no answer: a network failure, a timeout or a cancellation |
+
+The [troubleshooting page](/docs/functions-troubleshooting) lists the relay codes. The clients never retry a call, because a function call is not assumed to be safe to repeat.
+
+## Web
+
+Install the JavaScript client:
+
+```bash
+npm install basefyio-js
+```
+
+```ts title="app.ts"
+import { createClient, FunctionsRelayError, FunctionsHttpError, FunctionsTransportError } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: 'your-project-id',
+  apiKey: 'your-anon-key',
+})
+
+const { data, error } = await bf.functions.invoke('hello', { body: { name: 'Ada' } })
+
+if (error instanceof FunctionsRelayError) {
+  console.error('platform:', error.code, error.message)
+} else if (error instanceof FunctionsHttpError) {
+  console.error('function said', error.status, error.text)
+} else if (error instanceof FunctionsTransportError) {
+  console.error('no answer:', error.message)
+} else {
+  console.log(data) // { message: 'Hello, Ada!', function: 'hello' }
+}
+```
+
+`invoke` never throws for a failed call: it returns `{ data, error, response }`. A JSON object, array, number or boolean body is sent as JSON, a string as `text/plain`, and `Uint8Array`, `ArrayBuffer` or `Blob` as `application/octet-stream`. Other options are `method` (default `POST`), `headers`, `query`, `signal` and `timeout` (default 150 s). A malformed function name throws a `TypeError` before any request.
+
+To read an answer as it arrives, use `stream`. The `hello` function answers in one piece, so you see one chunk; a function that sends its answer in pieces, such as the [streamed AI answer](/docs/functions-ai-stream), delivers many.
+
+```ts
+const { data, error } = await bf.functions.stream('hello', { body: { name: 'Ada' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  console.log(decoder.decode(chunk, { stream: true }))
+}
+```
+
+`data` is an async iterable of `Uint8Array`. For `stream`, `timeout` covers the wait for the response headers only. A stream that is cut short throws a `FunctionsTransportError` from the loop.
+
+## React Native and Expo
+
+Use the same JavaScript client and the same code as on the web:
+
+```bash
+npm install basefyio-js
+```
+
+Pass `apiUrl`, `projectId` and `apiKey` to `createClient` explicitly (the environment-variable shortcut is for servers). Then call `bf.functions.invoke` exactly as in the web example above.
+
+`invoke` works everywhere. `stream` depends on the `fetch` your React Native or Expo version provides: it needs a `fetch` whose response body is a `ReadableStream`. Where that is missing, `stream` still works but delivers the whole body as one chunk once it has fully arrived, so nothing appears early. If you need the answer in full, use `invoke`; if you need pieces as they come, test `stream` on a real device with your versions.
+
+## Flutter
+
+Add the Dart client to `pubspec.yaml` (it works on every Flutter platform, the web included):
+
+```yaml
+dependencies:
+  basefyio:
+    git:
+      url: https://github.com/talyaglobal/basefyio
+      path: packages/sdk-dart
+```
+
+```dart title="main.dart"
+import 'package:basefyio/basefyio.dart';
+
+final bf = BasefyioClient(
+  url: '{{API_URL}}',
+  key: 'your-anon-key',
+);
+
+try {
+  final res = await bf.functions.invoke('hello', body: {'name': 'Ada'});
+  print(res.data); // decoded JSON for application/json, a String for text/*, bytes otherwise
+} on FunctionsException catch (e) {
+  switch (e.kind) {
+    case FunctionsErrorKind.relay:
+      print('platform error ${e.code}: ${e.message}');
+    case FunctionsErrorKind.http:
+      print('function said ${e.status}: ${e.response!.text}');
+    case FunctionsErrorKind.transport:
+      print('no answer: ${e.message}');
+  }
+}
+```
+
+Unlike the JavaScript client, `invoke` throws a `FunctionsException` on any failure. `body` is sent as JSON for a map or list, as `text/plain` for a `String` and as `application/octet-stream` for typed byte data. You can pass `method`, `query`, `headers` and `timeout` (default 150 s).
+
+To read an answer as it arrives, use `invokeStream`:
+
+```dart
+final stream = await bf.functions.invokeStream('hello', body: {'name': 'Ada'});
+await for (final chunk in stream.stream) {
+  print(utf8.decode(chunk)); // needs: import 'dart:convert';
+}
+```
+
+## iOS
+
+Add the Swift package (iOS 15 and later) in Xcode with File, Add Package Dependencies, and the address `https://github.com/talyaglobal/basefyio-swift`, then add the `Basefyio` library to your target.
+
+```swift title="Greeting.swift"
+import Basefyio
+
+struct HelloRequest: Encodable, Sendable { let name: String }
+struct Greeting: Decodable { let message: String }
+
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "your-anon-key")
+
+do {
+    let greeting: Greeting = try await bf.functions.invoke("hello", as: Greeting.self, body: .json(HelloRequest(name: "Ada")))
+    print(greeting.message)
+} catch let e as FunctionsError {
+    switch e.kind {
+    case .relay:     print("platform said", e.code ?? "?", e.message)
+    case .http:      print("function answered", e.response!.status)
+    case .transport: print("no answer:", e.message)
+    }
+}
+```
+
+`invoke` throws a `FunctionsError` on any failure. Without the type argument it returns a `FunctionResponse` with `status`, `headers`, `data`, `text` and `value`. Bodies are `.json(Encodable)`, `.text(String)` or `.data(Data, contentType:)`. The default timeout is 150 s (`timeout:` to change it), and cancelling the task cancels the request.
+
+To read an answer as it arrives, use `stream`:
+
+```swift
+for try await chunk in try await bf.functions.stream("hello", body: .json(HelloRequest(name: "Ada"))) {
+    print(String(decoding: chunk, as: UTF8.self), terminator: "")
+}
+```
+
+## Next steps
+
+- Sign a user in and deploy with `--auth user` so a function knows who is calling; the clients send the signed-in user's token on their own.
+- Start from a ready-made function: see the guides listed in the [overview](/docs/functions#where-to-go-next).
+- Read the logs of a call with `basefyio functions logs hello --follow`, see [Observability](/docs/functions-observability).

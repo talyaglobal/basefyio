@@ -2,7 +2,8 @@
 
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FUNCTION_TEMPLATES, getTemplate } from '@/lib/function-templates';
+import { AUTH_MODE_LABEL } from '@/lib/functions';
+import { FUNCTION_TEMPLATES, getTemplate, templateSecretsHint } from '@/lib/function-templates';
 
 export function TemplatePicker({ id, value, onChange }: { id: string; value: string; onChange: (templateId: string) => void }) {
   return (
@@ -15,6 +16,9 @@ export function TemplatePicker({ id, value, onChange }: { id: string; value: str
         </SelectContent>
       </Select>
       <p className="text-sm text-muted-foreground">{getTemplate(value).description}</p>
+      <p className="text-sm text-muted-foreground">
+        Access: {AUTH_MODE_LABEL[getTemplate(value).authMode]}.{templateSecretsHint(getTemplate(value)) ? ` ${templateSecretsHint(getTemplate(value))}` : ''}
+      </p>
     </div>
   );
 }

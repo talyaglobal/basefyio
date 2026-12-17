@@ -2836,19 +2836,30 @@ model EdgeFunctionSchedule {
   id         String    @id @default(uuid())
   projectId  String    @map("project_id")
   functionId String    @map("function_id")
-  /// Five-field cron expression, evaluated in UTC.
+  /// Five-field cron expression, evaluated in `timezone`.
   cron       String
+  /// IANA time zone the cron expression is read in.
+  timezone   String    @default("UTC")
   payload    Json?
   enabled    Boolean   @default(true)
   nextRunAt  DateTime? @map("next_run_at")
   lastRunAt  DateTime? @map("last_run_at")
-  /// ok | error | timeout | crashed | skipped
+  /// ok | error | timeout | crashed | rejected | skipped | deferred
   lastStatus String?   @map("last_status")
+  /// Short reason of the last failed run.
+  lastError  String?   @map("last_error")
+  /// Retries after a failed run (0-3); 0 keeps at-most-once.
+  maxRetries Int       @default(0) @map("max_retries")
+  /// Retries already made for the current slot.
+  attempt    Int       @default(0)
+  /// When the next retry is due; null when none is pending.
+  retryAt    DateTime? @map("retry_at")
   createdBy  String?   @map("created_by")
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
 
   @@index([enabled, nextRunAt])
+  @@index([enabled, retryAt])
   @@index([projectId])
   @@index([functionId])
   @@map("edge_function_schedules")
@@ -2890,6 +2901,25 @@ model EdgeFunctionVersion {
 /// A secret a project's functions read from their environment. The value is always
 /// encrypted (a server without DB_CRED_ENC_KEY refuses the write) and is never
 /// returned by any route; `digest` is a keyed hash that shows whether it changed.
+/// Alert settings of a project's functions (Stage 18). No row means the defaults.
+model EdgeFunctionAlertSettings {
+  projectId        String   @id @map("project_id")
+  notifyOwners     Boolean  @default(true) @map("notify_owners")
+  emails           String[] @default([])
+  webhookUrl       String?  @map("webhook_url")
+  webhookSecretEnc String?  @map("webhook_secret_enc")
+  errorRateEnabled Boolean  @default(true) @map("error_rate_enabled")
+  errorRatePct     Int      @default(10) @map("error_rate_pct")
+  errorMinCalls    Int      @default(20) @map("error_min_calls")
+  failedSchedules  Boolean  @default(true) @map("failed_schedules")
+  quota            Boolean  @default(true)
+  updatedBy        String?  @map("updated_by")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("edge_function_alert_settings")
+}
+
 model ProjectFunctionSecret {
   id        String   @id @default(uuid())
   projectId String   @map("project_id")

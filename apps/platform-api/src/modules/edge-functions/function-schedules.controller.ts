@@ -35,6 +35,14 @@ export class FunctionSchedulesController {
     return this.schedules.update(projectId, slug, id, body, user?.sub);
   }
 
+  /** Run a schedule now, in the background (202). It runs code with the service key, so it needs the deploy scopes. */
+  @Scopes(...RUNS_CODE_SCOPES)
+  @Post(':id/run')
+  @HttpCode(202)
+  run(@Param('projectId') projectId: string, @Param('slug') slug: string, @Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.schedules.runNow(projectId, slug, id, user?.sub);
+  }
+
   @Scopes('functions:write')
   @Delete(':id')
   remove(@Param('projectId') projectId: string, @Param('slug') slug: string, @Param('id') id: string, @CurrentUser() user: JwtPayload) {
