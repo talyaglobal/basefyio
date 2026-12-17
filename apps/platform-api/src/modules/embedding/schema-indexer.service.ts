@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmbeddingService } from './embedding.service';
 import type { EmbedJob } from './types';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 interface ProjectDb {
   dbHost: string;
@@ -71,6 +72,7 @@ export class SchemaIndexerService {
   ): Promise<Array<{ tableName: string; columns: string }>> {
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

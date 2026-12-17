@@ -36,6 +36,7 @@ import type {
   TrackedComponent,
 } from './platform-status.types';
 import { StatusSubscriptionsService } from './status-subscriptions.service';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export const CANARY_SETTING_KEY = 'platform_status.canary';
 const PUBLIC_CACHE_KEY = 'pstatus:public';
@@ -764,6 +765,7 @@ export class PlatformStatusService {
     if (!row) throw new NotFoundException('Canary project vanished after creation');
     const pool = new Pool({
       host: row.dbHost,
+      ssl: platformPgSsl(row.dbHost),
       port: row.dbPort,
       user: row.dbUser,
       password: row.dbPassword,

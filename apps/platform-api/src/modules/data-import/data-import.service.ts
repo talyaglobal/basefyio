@@ -31,6 +31,7 @@ import {
   ProjectActivityKind,
   ProjectActivityService,
 } from '../projects/project-activity.service';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
  * Platform-wide MinIO bucket for staging upload files between /inspect and the
@@ -628,6 +629,7 @@ export class DataImportService {
     const { Pool } = await import('pg');
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

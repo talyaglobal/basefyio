@@ -8,6 +8,7 @@ import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { dockerConnectionFromConfig, dockerHttpTarget } from '../../common/docker/docker-connection';
 import { BucketInventoryEntry, PLATFORM_BUCKETS, StorageService } from '../storage/storage.service';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
  * Server disk figures for the root console.
@@ -382,6 +383,7 @@ export class DiskUsageService {
   } | null> {
     const pool = new Pool({
       host: this.config.get('database.host'),
+      ssl: platformPgSsl(this.config.get('database.host')),
       port: this.config.get('database.port'),
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),

@@ -37,6 +37,7 @@ import {
   type ProviderDisclosure,
 } from '../embedding/providers/disclosure';
 import type { SetEmbeddingProviderDto } from './dto/set-embedding-provider.dto';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /** Inputs per provider request (the APIs allow more; keep bodies small). */
 const EMBED_BATCH = 100;
@@ -1142,6 +1143,7 @@ export class TenantEmbeddingService {
   private adminPoolForProjectDb(dbName: string): Pool {
     return new Pool({
       host: this.config.get<string>('database.host'),
+      ssl: platformPgSsl(this.config.get<string>('database.host')),
       port: this.config.get<number>('database.port'),
       user: this.config.get<string>('database.user'),
       password: this.config.get<string>('database.password'),
@@ -1160,6 +1162,7 @@ export class TenantEmbeddingService {
   }): Pool {
     return new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

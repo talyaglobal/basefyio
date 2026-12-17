@@ -11,6 +11,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { buildConnectionDetails, ConnectionProjectFields } from './project-secrets';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { tableNameClash } from './name-clash';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export interface TableInfo {
   name: string;
@@ -83,6 +84,7 @@ export class ProjectDataService {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

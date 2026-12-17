@@ -102,6 +102,29 @@ are off unless set to exactly `true`.
 | `POSTGRES_DB` | `kolaybase` | fixed `kolaybase` / fixed `kolaybase` | Name of the platform database. `kolaybase` is an internal identifier both compose files hard-code; keep it. |
 | `POSTGRES_PUBLIC_HOST` | unset → the pooler's external host | yes (`localhost`) / no | Host printed in a project's **direct** (non-pooled) connection string. |
 | `POSTGRES_PUBLIC_PORT` | unset → the pooler's external port | yes (`5433`) / no | Port printed in that string. |
+| `POSTGRES_TLS_MODE` | `off` | no / no | TLS for the API's own node-postgres connections (project roles, admin pools, the realtime WAL client) and the `psql`/`pg_dump`/`pg_restore`/`pg_basebackup` it runs, to the platform's own PostgreSQL. `off`: nothing changes. `require`: encrypt, no certificate check (what Prisma's `sslmode=require` does). `verify-ca` / `verify-full`: also check the certificate against `POSTGRES_TLS_CA_FILE` (`verify-full` checks the host name too). Once on, a server without TLS is an error, never a plaintext fallback. Any other value stops the API at start-up. See below. |
+| `POSTGRES_TLS_CA_FILE` | unset | no / no | PEM file with the CA of the server certificate. Required by `verify-ca` and `verify-full`; the API does not start when it cannot read it. |
+| `POSTGRES_TLS_HOSTS` | unset | no / no | More host names, comma separated, that count as the platform's own PostgreSQL (for example a dedicated project database that serves TLS). `POSTGRES_HOST` always counts. |
+
+#### TLS to the platform PostgreSQL
+
+The switch only applies to hosts in `POSTGRES_HOST` and `POSTGRES_TLS_HOSTS`, compared case-insensitively.
+Connections to anything else keep their old behaviour: Supabase imports and other customer databases,
+the throwaway PITR recovery server, and the PgBouncer admin console (that one follows
+`PGBOUNCER_CLIENT_TLS_MODE`). For a platform host, an `sslmode` inside a connection string
+(`DATABASE_URL` for the Drizzle pool and the audit-index build) is replaced by the switch; other
+hosts keep it. Child processes get `PGSSLMODE` (and `PGSSLROOTCERT`) in their own environment only;
+the API never sets `PGSSLMODE` for the whole process, since node-postgres would then apply it to
+foreign hosts as well. Without the switch, `psql` and `pg_dump` use libpq's default `prefer`
+(TLS when the server offers it, plaintext otherwise) and node-postgres uses plaintext.
+
+Dedicated project databases started by `DEDICATED_DB_ENABLED` (`bf-pg-<slug>` containers) do not
+serve TLS; leave them out of `POSTGRES_TLS_HOSTS`. Prisma is not covered by this switch: it takes
+TLS from `sslmode` in `DATABASE_URL`.
+
+A TLS session costs about 1.5–2 ms more per new connection (measured against PostgreSQL 16 on the
+same machine: about 4.5–5 ms plaintext, 6.7 ms with `require` or `verify-full`, connect plus
+`SELECT 1` plus close). Pools that stay open pay it once; one-off connections pay it each time.
 
 ### Platform database load
 

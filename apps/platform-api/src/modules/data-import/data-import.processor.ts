@@ -13,6 +13,7 @@ import { DATA_IMPORT_QUEUE } from '../queue/queue.module';
 import { streamRows, type FileFormat, WORKER_CHUNK_ROWS } from './lib/file-parser';
 import { castValue, type InferredType, type ValueFormat } from './lib/type-inferrer';
 import type { ImportEncoding } from './lib/text-decoding';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 const STAGING_BUCKET = 'bf-platform-data-imports';
 
@@ -128,6 +129,7 @@ export class DataImportProcessor extends WorkerHost {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import type { AdminTarget } from './project-provisioning.service';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
  * A project's read-only companion role: `<dbUser>_readonly`.
@@ -49,6 +50,7 @@ export class ProjectReadonlyRoleService {
   private pool(target: AdminTarget, database: string): Pool {
     return new Pool({
       host: target.host,
+      ssl: platformPgSsl(target.host),
       port: target.port,
       user: target.user,
       password: target.password,
