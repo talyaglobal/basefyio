@@ -167,9 +167,13 @@ d('direct listener against PostgreSQL 16', () => {
     open.push(c);
     return c;
   }
+  /** Ends a client and, for one on the main gate, waits until the gate has freed its slot: a slot is only
+   *  given back once PostgreSQL has closed the backend, a moment after the client's end() resolves. */
   async function close(c: Client) {
+    const before = limits.active;
     await c.end();
     open.splice(open.indexOf(c), 1);
+    for (let i = 0; i < 100 && before > 0 && limits.active >= before; i++) await new Promise((r) => setTimeout(r, 10));
   }
 
   describe('node-postgres', () => {
@@ -396,7 +400,10 @@ d('direct listener against PostgreSQL 16', () => {
       try {
         const real: ScramRun[] = [];
         const mock: ScramRun[] = [];
-        for (let i = 0; i < 15; i++) {
+        // A fresh gate: its first sign-ins pay for cold connections. The gate follows the median of recent ones,
+        // so compare once it has seen a few, as any gate in service has.
+        for (let i = 0; i < 8; i++) await run(g.port, U1, DB1, 'wrong');
+        for (let i = 0; i < 25; i++) {
           real.push(await run(g.port, U1, DB1, 'wrong'));
           mock.push(await run(g.port, 'nobody', DB1, 'wrong'));
         }
