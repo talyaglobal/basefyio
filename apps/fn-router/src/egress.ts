@@ -83,7 +83,33 @@ export const PLATFORM_ALIAS = 'basefyio-platform.internal';
 export const DB_ALIAS = 'basefyio-db.internal';
 const DB_PORTS = new Set([5432, 6432]);
 /** Paths of the API a function never reaches through the platform route (signed internal routes, metrics). */
-const PLATFORM_DENY_PATH = /^\/(?:api\/)?(?:internal|metrics)(?:[/?]|$)/i;
+const PLATFORM_DENY_PATH = /^\/(?:internal|metrics)(?:\/|$)/i;
+
+/**
+ * Whether a path of the platform route reaches an internal API route. The path is checked the way the API will route
+ * it: percent-escapes decoded, repeated slashes collapsed, then the API's own prefixes removed (`/api`, and the
+ * project scope `/p/<projectId>` that rewriteSupabasePaths turns into `/api/...`), in any order and repetition; what
+ * is left must not start with `internal` or `metrics`. An encoded separator, a dot segment or a NUL is refused.
+ * A REST table that happens to be called `metrics` (`/rest/v1/metrics`) is not affected.
+ */
+export function platformPathDenied(pathname: string): boolean {
+  if (/%2f|%5c|%00|\\/i.test(pathname)) return true;
+  let p: string;
+  try {
+    p = decodeURIComponent(pathname);
+  } catch {
+    return true;
+  }
+  if (p.includes('\0') || /(?:^|\/)\.{1,2}(?:\/|$)/.test(p)) return true;
+  p = p.replace(/\/{2,}/g, '/');
+  for (let i = 0; i < 8; i++) {
+    const next = p.replace(/^\/api(?=\/|$)/i, '').replace(/^\/p\/[^/]+(?=\/|$)/i, '');
+    if (next === p) break;
+    p = next;
+  }
+  return PLATFORM_DENY_PATH.test(p || '/');
+}
+
 /** Request headers a function may not pass to the platform API: forwarding claims and proxy controls. */
 const PLATFORM_DROP = /^(?:x-forwarded-.*|forwarded|x-real-ip|true-client-ip|cf-connecting-ip|x-client-ip|x-bf-.*|proxy-.*|connection|keep-alive|te|trailer|upgrade|host)$/i;
 
@@ -128,10 +154,17 @@ function responseHeaders(h: http.IncomingHttpHeaders): http.OutgoingHttpHeaders 
 /** A refusal names the project when the token was valid, so the host log can attribute it (Stage 19). */
 type Decision = { ok: true; address: string; port: number; grant: EgressGrant; tcp: boolean } | { ok: false; status: number; reason: string; project?: string };
 
+/** A cap or timeout of the options: the default when absent; NaN, infinite, zero or negative stops the proxy (fail closed). */
+function capOf(v: number | undefined, def: number, name: string): number {
+  if (v === undefined) return def;
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) throw new Error(`egress setting ${name} must be a positive number (got ${String(v)})`);
+  return v;
+}
+
 export function createEgressProxy(opts: EgressOptions): http.Server {
   const buildHosts = opts.buildHosts ?? DEFAULT_BUILD_HOSTS;
-  const maxConns = opts.maxConnectionsPerProject ?? 64;
-  const idle = opts.idleTimeoutMs ?? 5 * 60_000;
+  const maxConns = capOf(opts.maxConnectionsPerProject, 64, 'maxConnectionsPerProject');
+  const idle = capOf(opts.idleTimeoutMs, 5 * 60_000, 'idleTimeoutMs');
   const testPublic = new Set(opts.testPublicAddresses ?? []);
   const log = opts.log ?? ((line) => process.stdout.write(JSON.stringify(line) + '\n'));
   const resolve =
@@ -147,10 +180,10 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
     if (!Number.isInteger(p) || p < 1 || p > 65535) throw new Error(`invalid port in the egress settings: ${p}`);
   }
   for (const p of ALLOWED_PORTS) TCP_PORTS.delete(p);
-  const maxTcp = opts.maxTcpConnectionsPerProject ?? 16;
-  const maxDb = opts.db?.maxConnectionsPerProject ?? 5;
-  const maxTunnelBytes = opts.tcpMaxBytesPerConnection ?? 1024 ** 3;
-  const bytesPerHour = opts.tcpBytesPerHour ?? 4 * 1024 ** 3;
+  const maxTcp = capOf(opts.maxTcpConnectionsPerProject, 16, 'maxTcpConnectionsPerProject');
+  const maxDb = capOf(opts.db?.maxConnectionsPerProject, 5, 'db.maxConnectionsPerProject');
+  const maxTunnelBytes = capOf(opts.tcpMaxBytesPerConnection, 1024 ** 3, 'tcpMaxBytesPerConnection');
+  const bytesPerHour = capOf(opts.tcpBytesPerHour, 4 * 1024 ** 3, 'tcpBytesPerHour');
   /** Bytes per project in the current hour (TCP and database tunnels). */
   const hourly = new Map<string, { hour: number; bytes: number }>();
   const hourNow = () => Math.floor(Date.now() / 3_600_000);
@@ -187,9 +220,9 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
     if (!platformUpstream || !opts.platform) return deny(403, 'host name is not public');
     if (target.port && target.port !== '80') return deny(403, 'the platform route takes port 80 only');
     // One canonical path (dot segments are resolved by the URL parser already): repeated slashes collapsed, and no
-    // encoded separators, so an internal route cannot be spelled past the check.
+    // encoded separators, so an internal route cannot be spelled past the check (also behind /api or /p/<project>).
     const path = target.pathname.replace(/\/{2,}/g, '/');
-    if (/%2f|%5c|\\/i.test(target.pathname) || PLATFORM_DENY_PATH.test(path)) return deny(404, 'not reachable from a function');
+    if (platformPathDenied(target.pathname)) return deny(404, 'not reachable from a function');
     const release = track(grant.p);
     if (!release) {
       res.writeHead(429, { 'content-type': 'text/plain' }).end('too many open connections for this project');

@@ -6,7 +6,7 @@ import net from 'node:net';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { createEgressProxy, PLATFORM_ALIAS } from '../src/egress.ts';
+import { createEgressProxy, PLATFORM_ALIAS, platformPathDenied } from '../src/egress.ts';
 import { mintEgressToken } from '../src/fn-wire.ts';
 
 // Built at run time: never a literal that looks like a credential.
@@ -116,6 +116,44 @@ test('M2: internal routes, build grants, missing tokens and tunnels are refused 
     });
   });
   assert.equal(status, 403);
+});
+
+test('M2: internal routes stay closed behind the project scope /p/<id> and /api/p/<id>, in encoded and dotted spellings', async () => {
+  seen.length = 0;
+  for (const p of [
+    '/p/proj/internal/functions/ingest',
+    '/p/proj/metrics',
+    '/api/p/proj/internal/x',
+    '/api/p/proj/metrics',
+    '/P/proj/Internal/x',
+    '/p/proj/%69nternal/x',
+    '/p/proj/%6detrics',
+    '/p/proj/x/../internal/x',
+    '/p/proj/x/%2e%2e/metrics',
+    '/p/proj//internal/x',
+    '/p/proj/api/internal/x',
+    '/api/p/proj/api/p/other/metrics',
+    '/p/proj%2finternal/x',
+    '/p/proj/internal%00/x',
+    '/p/proj/%E0%A4%A',
+  ]) {
+    assert.equal((await viaProxy(proxyPort, `http://${PLATFORM_ALIAS}${p}`, { 'proxy-authorization': FN })).status, 404, p);
+  }
+  assert.equal(seen.length, 0, 'nothing reached the API');
+  // Ordinary routes under the project scope (a table that happens to be called metrics too) still pass.
+  for (const p of ['/p/proj/rest/v1/metrics', '/api/p/proj/rest/v1/items', '/api/rest/v1/internal_notes', '/p/proj/functions/v1/metrics-report']) {
+    assert.equal((await viaProxy(proxyPort, `http://${PLATFORM_ALIAS}${p}`, { 'proxy-authorization': FN })).status, 200, p);
+  }
+  assert.equal(seen.length, 4);
+});
+
+test('M2: platformPathDenied, unit', () => {
+  for (const p of ['/internal', '/metrics', '/api/internal/x', '/p/a/internal', '/api/p/a/metrics/', '/p/a/p/b/internal', '/p/a/%69nternal', '/p/a/./internal', '/a%2f..', '/p/a/%']) {
+    assert.equal(platformPathDenied(p), true, p);
+  }
+  for (const p of ['/', '/api/rest/v1/metrics', '/p/a/rest/v1/internal', '/api/p/a/storage/v1/object/internal', '/internals', '/metrics-x', '/p']) {
+    assert.equal(platformPathDenied(p), false, p);
+  }
 });
 
 test('M2: without a configured platform route the alias is refused like any internal name', async () => {

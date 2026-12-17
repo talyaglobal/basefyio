@@ -238,8 +238,12 @@ Egress proxy settings for TCP and the database path (Stage 17): `FN_EGRESS_TCP_P
 2197, 3306, 5432, 6379, 6380, 6432, 6543, 27017; a mail port stops the proxy at start), `FN_EGRESS_MAX_TCP_CONNECTIONS`
 (16 per project), `FN_EGRESS_TCP_MAX_BYTES` (1 GiB per connection), `FN_EGRESS_TCP_BYTES_PER_HOUR` (4 GiB per project);
 `FN_EGRESS_DB_UPSTREAM` (`host:port` of the pooler; unset or `none` = no database route), `FN_EGRESS_DB_CA` (PEM file:
-verify the pooler's certificate; without it the hop is encrypted but not verified), `FN_EGRESS_DB_SERVERNAME`,
-`FN_EGRESS_MAX_DB_CONNECTIONS` (5 per project).
+verify the pooler's certificate; without it the hop is encrypted but not verified, and the proxy logs a warning at
+start; the manifests mount it from `FN_DB_CA_SECRET`), `FN_EGRESS_DB_SERVERNAME`,
+`FN_EGRESS_MAX_DB_CONNECTIONS` (5 per project). Every numeric egress setting (`FN_EGRESS_MAX_CONNECTIONS`,
+`FN_EGRESS_MAX_TCP_CONNECTIONS`, `FN_EGRESS_TCP_MAX_BYTES`, `FN_EGRESS_TCP_BYTES_PER_HOUR`,
+`FN_EGRESS_MAX_DB_CONNECTIONS`, the port lists) must be a plain whole number: a malformed value (`4GiB`, `1e9`, `0`)
+stops the proxy at start instead of switching the cap off; an empty value means the default.
 
 Router settings (`apps/fn-router`, Kubernetes driver) added with the pilot: `FN_K8S_SANDBOX_MAX_AGE_MS` (default
 86400000, 24 h; `0` = never) recycles a sandbox pod older than that once it has been quiet for `FN_K8S_EVICT_IDLE_MS`;

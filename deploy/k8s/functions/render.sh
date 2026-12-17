@@ -16,7 +16,8 @@
 #   FN_DB_UPSTREAM            the egress proxy's project database route (Stage 17), host:port of the pooler, e.g.
 #                             pgbouncer.basefyio-app.svc:6432; unset or "none" = no route (default)
 #   FN_DB_CA_SECRET           optional: a Secret in the system namespace with key ca.crt; the proxy then verifies the
-#                             pooler's certificate against it (FN_EGRESS_DB_CA). Without it the hop is encrypted only.
+#                             pooler's certificate against it (FN_EGRESS_DB_CA). Without it the hop is encrypted only,
+#                             NOT verified (the proxy logs a warning at start); set it wherever FN_DB_UPSTREAM is set.
 #   FN_DB_SERVERNAME          optional: the name the pooler's certificate carries (FN_EGRESS_DB_SERVERNAME)
 # Needs kubectl (kustomize built in).
 set -euo pipefail
