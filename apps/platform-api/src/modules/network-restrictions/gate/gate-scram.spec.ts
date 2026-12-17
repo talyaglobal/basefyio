@@ -7,6 +7,7 @@ import {
   negotiateProtocol,
   parseSaslFinal,
   parseSaslInitial,
+  preciseDelay,
   ScramGuard,
   ScramMock,
   SignInTiming,
@@ -78,16 +79,63 @@ describe('gate SCRAM pieces', () => {
     expect(t.mean('first')).toBe(1.5);
   });
 
-  it('preciseDelay waits below a millisecond when asked, and can be cancelled', async () => {
-    const { preciseDelay } = await import('./gate-scram');
-    const t0 = performance.now();
-    const took = await new Promise<number>((r) => preciseDelay(0.4, () => r(performance.now() - t0)));
-    expect(took).toBeGreaterThanOrEqual(0.4);
-    expect(took).toBeLessThan(5); // loose: parallel suites can stall the event loop
-    let ran = false;
-    preciseDelay(3, () => (ran = true))();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(ran).toBe(false);
+  describe('preciseDelay', () => {
+    // A clock, a timer and an event loop the test moves by hand: on a busy machine real time proves nothing.
+    let now: number;
+    let turns: Array<() => void>;
+    let timers: Map<number, { ms: number; fn: () => void }>;
+    const turn = () => turns.splice(0).forEach((fn) => fn());
+
+    beforeEach(() => {
+      now = 1000;
+      turns = [];
+      timers = new Map();
+      let id = 0;
+      jest.spyOn(performance, 'now').mockImplementation(() => now);
+      jest.spyOn(global, 'setImmediate').mockImplementation(((fn: () => void) => void turns.push(fn)) as any);
+      jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void, ms: number) => (timers.set(++id, { ms, fn }), id)) as any);
+      jest.spyOn(global, 'clearTimeout').mockImplementation(((t: number) => void timers.delete(t)) as any);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('waits below a millisecond without a timer, and never runs early', () => {
+      const fn = jest.fn();
+      preciseDelay(0.4, fn);
+      expect(timers.size).toBe(0); // a timer waits at least 1 ms
+      now += 0.39;
+      turn();
+      expect(fn).not.toHaveBeenCalled();
+      now += 0.02;
+      turn();
+      expect(fn).toHaveBeenCalledTimes(1);
+      turn();
+      expect(fn).toHaveBeenCalledTimes(1);
+    });
+
+    it('uses a timer for most of a longer wait, then event-loop turns', () => {
+      const fn = jest.fn();
+      preciseDelay(3, fn);
+      expect(turns).toHaveLength(0);
+      const [timer] = [...timers.values()];
+      expect(timer.ms).toBe(1.5);
+      now += 1.5;
+      timer.fn();
+      expect(fn).not.toHaveBeenCalled();
+      now += 1.5;
+      turn();
+      expect(fn).toHaveBeenCalledTimes(1);
+    });
+
+    it('can be cancelled while the timer runs and while it waits for a turn', () => {
+      const fn = jest.fn();
+      preciseDelay(3, fn)();
+      expect(timers.size).toBe(0);
+      const cancel = preciseDelay(0.4, fn);
+      cancel();
+      now += 10;
+      turn();
+      expect(fn).not.toHaveBeenCalled();
+    });
   });
 
   it('the guard passes well-formed messages after the request and rejects a malformed one without passing it', async () => {
