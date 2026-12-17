@@ -432,3 +432,21 @@ describe('database gate rules (PGBOUNCER_GATE_RULES)', () => {
     expect(calls.find((c) => c[0].endsWith('pgbouncer.ini'))![1]).toContain('auth_type = plain');
   });
 });
+
+describe('unix socket for the database gate (PGBOUNCER_UNIX_SOCKET_DIR)', () => {
+  it('leaves the ini byte-identical to today while unset or empty', () => {
+    expect(ini(service({}), [owner, other])).toBe(TODAY);
+    expect(ini(service({ 'pgbouncer.unixSocketDir': '' }), [owner, other])).toBe(TODAY);
+  });
+
+  it('writes unix_socket_dir after listen_port when set', () => {
+    const out = ini(service({ 'pgbouncer.unixSocketDir': '/etc/pgbouncer' }), [owner, other]);
+    expect(out).toBe(TODAY.replace('listen_port = 6432\n', 'listen_port = 6432\nunix_socket_dir = /etc/pgbouncer\n'));
+  });
+
+  it('writes nothing for a value that is not a plain absolute path', () => {
+    for (const bad of ['etc/pgbouncer', '/etc/pg bouncer', '/etc/../tmp', '/etc/pgbouncer\nauth_type = trust']) {
+      expect(ini(service({ 'pgbouncer.unixSocketDir': bad }), [owner, other])).toBe(TODAY);
+    }
+  });
+});
