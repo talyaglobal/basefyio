@@ -72,7 +72,7 @@ export function Hosting({ status, npm }: HostingProps) {
         </>
       ),
     },
-    { name: "Python, Go, Dart, Swift", pkg: null, where: <>In the repository, not published to a registry yet.</> },
+    { name: "Python, Go, Dart, Swift, Kotlin", pkg: null, where: <>In the repository, not published to a registry yet.</> },
   ];
 
   return (

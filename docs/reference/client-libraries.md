@@ -9,8 +9,9 @@ Every client talks to the same project API: sign users in with `rest/v1/auth/*`,
 | Go | `packages/sdk-go` (`go get github.com/talyaglobal/basefyio/packages/sdk-go`) | Auth, tables, SQL, storage |
 | Dart / Flutter | `packages/sdk-dart` | Auth, tables, SQL, storage, functions; works on every Flutter platform, the web included |
 | Swift (iOS, macOS, tvOS, watchOS) | `packages/sdk-swift` (Swift Package, product `Basefyio`) | Auth, tables, SQL, storage, functions |
+| Kotlin (JVM, Android) | `packages/sdk-kotlin` (Gradle, `com.basefyio:basefyio-kotlin`; not on Maven Central yet, build it from the repository) | Auth, tables, SQL, storage, functions |
 
-The Go, Dart and Swift clients are new and do not cover realtime or passkeys yet; use the TypeScript client, or the HTTP routes in the [REST API](./rest-api.md) and [auth API](./auth-api.md) references, for those.
+The Go, Dart, Swift and Kotlin clients are new and do not cover realtime or passkeys yet; use the TypeScript client, or the HTTP routes in the [REST API](./rest-api.md) and [auth API](./auth-api.md) references, for those.
 
 ## Common behaviour
 
@@ -42,20 +43,28 @@ let bf = try BasefyioClient(key: "<anon key>", projectId: "<project id>")
 let res = try await bf.from("todos").select().eq("done", false).execute()
 ```
 
+```kotlin
+// Kotlin (JVM, Android)
+val bf = BasefyioClient(key = "<anon key>", projectId = "<project id>")
+val res = bf.from("todos").select().eq("done", false).execute()
+```
+
 ## Functions
 
-The JavaScript, Dart and Swift clients call a project's Functions (`/functions/v1/<name>`, contract in [functions-api.md](./functions-api.md)) with the same rules: the project key is sent as `apikey` and the signed-in user's token as `Authorization`; a body is JSON unless it is a string or bytes; there are no retries; the default timeout is 150 s; and a failure is one of three kinds, told apart so a platform answer is never mistaken for your function's own.
+The JavaScript, Dart, Swift and Kotlin clients call a project's Functions (`/functions/v1/<name>`, contract in [functions-api.md](./functions-api.md)) with the same rules: the project key is sent as `apikey` and the signed-in user's token as `Authorization`; a body is JSON unless it is a string or bytes; there are no retries; the default timeout is 150 s; and a failure is one of three kinds, told apart so a platform answer is never mistaken for your function's own.
 
-| Kind | Meaning | JavaScript | Dart | Swift |
+| Kind | Meaning | JavaScript | Dart | Swift | Kotlin |
+|---|---|---|---|---|---|
+| relay | the platform answered (`x-bf-relay-error` or `x-relay-error` is `true`); has a `code` | `FunctionsRelayError` | `FunctionsException`, `kind == relay` | `FunctionsError`, `kind == .relay` | `FunctionsRelayException` (`kind == RELAY`; codes in `RelayErrorCode`) |
+| http | the function answered with a non-2xx status; status, headers and body intact | `FunctionsHttpError` | `FunctionsException`, `kind == http` | `FunctionsError`, `kind == .http` | `FunctionsHttpException` (`kind == HTTP`) |
+| transport | no answer: network failure, timeout or cancellation | `FunctionsTransportError` | `FunctionsException`, `kind == transport` | `FunctionsError`, `kind == .transport` | `FunctionsTransportException` (`kind == TRANSPORT`) |
+
+| | JavaScript | Dart | Swift | Kotlin |
 |---|---|---|---|---|
-| relay | the platform answered (`x-bf-relay-error` or `x-relay-error` is `true`); has a `code` | `FunctionsRelayError` | `FunctionsException`, `kind == relay` | `FunctionsError`, `kind == .relay` |
-| http | the function answered with a non-2xx status; status, headers and body intact | `FunctionsHttpError` | `FunctionsException`, `kind == http` | `FunctionsError`, `kind == .http` |
-| transport | no answer: network failure, timeout or cancellation | `FunctionsTransportError` | `FunctionsException`, `kind == transport` | `FunctionsError`, `kind == .transport` |
+| Call | `bf.functions.invoke(name, options)` returns `{ data, error, response }` and never throws for a failed call | `bf.functions.invoke(name, body: ...)` throws `FunctionsException` | `try await bf.functions.invoke(name, body: .json(...))` throws `FunctionsError` | `bf.functions.invoke(name, body = FunctionBody.json(...))` (or `invokeAs<T>`) throws a `FunctionsException` subclass |
+| Stream | `bf.functions.stream(name, options)` | `bf.functions.invokeStream(name, ...)` | `try await bf.functions.stream(name, body: ...)` | `bf.functions.stream(name, ...)`, then collect `chunks` (a `Flow<ByteArray>`) |
 
-| | JavaScript | Dart | Swift |
-|---|---|---|---|
-| Call | `bf.functions.invoke(name, options)` returns `{ data, error, response }` and never throws for a failed call | `bf.functions.invoke(name, body: ...)` throws `FunctionsException` | `try await bf.functions.invoke(name, body: .json(...))` throws `FunctionsError` |
-| Stream | `bf.functions.stream(name, options)` | `bf.functions.invokeStream(name, ...)` | `try await bf.functions.stream(name, body: ...)` |
+In Kotlin, cancelling the calling coroutine throws `CancellationException` (the coroutine rule) rather than a transport error; a stream cancelled underneath or cut short still ends with `FunctionsTransportException`.
 
 Guides with working functions and client code for each platform are on the public docs: [Functions quickstart](https://docs.basefyio.com/functions-quickstart).
 

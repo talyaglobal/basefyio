@@ -1,7 +1,7 @@
 ---
 title: "SDK Reference"
 heading: "JavaScript / TypeScript SDK"
-description: "JavaScript / TypeScript SDK (basefyio-js) and client libraries for Python, Go, Dart / Flutter and Swift: queries, auth and storage from your app."
+description: "JavaScript / TypeScript SDK (basefyio-js) and client libraries for Python, Go, Dart / Flutter, Swift and Kotlin: queries, auth and storage from your app."
 nav: "SDK"
 icon: "code"
 keywords: ["javascript","typescript","client","bf.from","auth","storage"]
@@ -58,8 +58,9 @@ The rest of this page is about the JavaScript / TypeScript client. Other languag
 | Go | `go get github.com/talyaglobal/basefyio/packages/sdk-go` (a Go module in this repository) | Auth, tables, SQL, storage |
 | Dart / Flutter | A git dependency in `pubspec.yaml` (below). Not on pub.dev. | Auth, tables, SQL, storage, functions; every Flutter platform, the web included |
 | Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | The Swift package at `https://github.com/talyaglobal/basefyio-swift` (a mirror of `packages/sdk-swift`), product `Basefyio`. Add it in Xcode or `Package.swift`; it is not published in a package registry, and versioned tags start with the first release. | Auth, tables, SQL, storage, functions |
+| Kotlin (Android, JVM) | A Gradle source dependency on `packages/sdk-kotlin` (`com.basefyio:basefyio-kotlin`). Not on Maven Central yet. See the [Kotlin client](/docs/kotlin) page. | Auth, tables, SQL, storage, functions |
 
-The Python, Go, Dart and Swift clients do not include realtime or passkeys; use the JavaScript client, or the HTTP routes in the [Realtime](/docs/realtime) and [Authentication](/docs/auth) docs, for those. A read returns at most 1000 rows per request, so page with a range or offset.
+The Python, Go, Dart, Swift and Kotlin clients do not include realtime or passkeys; use the JavaScript client, or the HTTP routes in the [Realtime](/docs/realtime) and [Authentication](/docs/auth) docs, for those. A read returns at most 1000 rows per request, so page with a range or offset.
 
 The first query in each language, against a table named `todos`:
 
@@ -99,6 +100,13 @@ final res = await bf.from('todos').select('id,title').eq('done', false).limit(20
 import Basefyio
 let bf = try BasefyioClient(url: "https://api.basefyio.com", key: "<anon key>", projectId: "<project id>")
 let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+```kotlin title="Kotlin"
+// Kotlin (settings.gradle.kts: includeBuild("../basefyio/packages/sdk-kotlin"))
+import com.basefyio.BasefyioClient
+val bf = BasefyioClient(url = "https://api.basefyio.com", key = "<anon key>", projectId = "<project id>")
+val res = bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
 ```
 
 </CodeTabs>

@@ -1,7 +1,7 @@
 ---
 title: "Functions: streamed AI answer"
 heading: "Streamed AI answer"
-description: "Call a model API from a basefyio Function with your secret key and stream the answer to your web, Flutter or iOS app as it is generated. The key never reaches the app."
+description: "Call a model API from a basefyio Function with your secret key and stream the answer to your web, Flutter, iOS or Android app as it is generated. The key never reaches the app."
 nav: "Streamed AI answer"
 icon: "bot"
 keywords: ["functions","ai","llm","stream","sse","server-sent events","model","chat","secret key"]
@@ -59,6 +59,14 @@ struct Prompt: Encodable, Sendable { let prompt: String }
 
 for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
     render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+In Kotlin:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
 }
 ```
 
