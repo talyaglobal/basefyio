@@ -217,6 +217,7 @@ cannot open database connections to outside hosts, other ports, or `node:http2` 
 | Variable | Default | Compose (dev / prod) | Purpose |
 |---|---|---|---|
 | `EDGE_FUNCTIONS_ENABLED` | off | no / no | `true` opens the functions routes on this server. Off, they answer 404 and the dashboard hides Functions. |
+| `EDGE_FUNCTION_TRIGGERS_ENABLED` | off | no / no | `true` opens event triggers (table rows, storage objects, auth users), their delivery queue and asynchronous calls (`Prefer: respond-async`). Off, the trigger routes answer 404, nothing is captured or delivered and the `Prefer` header is ignored. Needs `EDGE_FUNCTIONS_ENABLED`. |
 | `EDGE_RUNTIME_URL` | empty | no / no | URL of the function router. Empty means no runtime on this server: a deploy is stored and its build is marked failed ("runtime not available"). |
 | `EDGE_ROUTER_KEY` | empty | no / no | Shared HMAC key between the API and the router (at least 16 characters; `openssl rand -hex 32`). Signs every call to the router and every log batch the router sends back. Without it the runtime is treated as absent. Same value as the router's `FN_ROUTER_KEY`. |
 | `EDGE_EGRESS_KEY` | empty | no / no | HMAC key of egress grants, shared with the egress proxy's `FN_EGRESS_KEY`. Without it (or without `EDGE_EGRESS_PROXY_URL`) function code gets no proxy and therefore no outbound network. It also verifies the proxy's host reports (`POST /api/internal/functions/egress`, sent only when the proxy has `FN_EGRESS_REPORT_URL`; they feed the root console's egress host log). |

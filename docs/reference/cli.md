@@ -298,7 +298,17 @@ basefyio functions schedule list <name>
 basefyio functions schedule add <name> "<cron>" [--payload <json>] [--disabled]
 basefyio functions schedule update <name> <id> [--cron "<cron>"] [--payload <json>] [--enable|--disable]
 basefyio functions schedule remove <name> <id>
-basefyio functions invoke <name> [--data <json|string>] [--method POST] [--header k:v]... [--key anon|service]
+basefyio functions triggers list <name>
+basefyio functions triggers add <name> database <table|schema.table> [--events insert,update,delete]
+basefyio functions triggers add <name> storage [bucket] [--events created,deleted]
+basefyio functions triggers add <name> auth [--events created,signed_in,deleted]
+                               [--max-attempts <1-10>] [--disabled]
+basefyio functions triggers update <name> <id> [--events <list>] [--max-attempts <n>] [--enable|--disable]
+basefyio functions triggers remove <name> <id>
+basefyio functions triggers events <name> [eventId] [--status pending|running|delivered|dead] [--trigger <id>]
+basefyio functions triggers retry <name> <eventId> | --dead
+basefyio functions invoke <name> [--data <json|string>] [--method POST] [--header k:v]... [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service]
 basefyio functions logs <name> [--tail] [--invocation <id>] [--limit <n>]
 basefyio functions secrets list
 basefyio functions secrets set NAME=value [NAME=value ...]
@@ -348,6 +358,13 @@ server's `code` and `message`.
   already exist with other contents are listed and nothing is written unless `--force`.
 - `schedule` manages the function's cron schedules (five-field cron, UTC; each run is a `POST`
   with the JSON payload and `x-bf-trigger: cron`). `add` needs the same scopes as a deploy.
+- `triggers` runs the function on events: inserts, updates and deletes on a table (which needs a
+  primary key), storage objects created or deleted, auth users created, signed in or deleted.
+  `events` lists deliveries newest first; `retry` runs one finished event again, `--dead` every
+  dead one. See [Event triggers](./functions-api.md#event-triggers); the server switch must be on.
+- `invoke --async` sends `Prefer: respond-async`: the call is queued and answers 202 with an id;
+  `invocation <id>` shows its state with the same key. Where asynchronous calls are not switched
+  on, the call runs synchronously and the CLI says so.
 - `invoke` calls `{api}/api/functions/v1/<name>` with the project's `BASEFYIO_ANON_KEY` (or
   `BASEFYIO_SERVICE_KEY` with `--key service`) from the linked `.env`; it never uses the dashboard
   token, so a function in `user` mode needs a user token (use the SDK). Valid JSON in `--data` is sent as JSON,

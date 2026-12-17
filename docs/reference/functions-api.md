@@ -410,7 +410,8 @@ with `quota_exceeded` is counted too.
 
 An invocation is `{ id, status, httpStatus, durationMs, cpuMs, trigger, startedAt, error }`.
 `status` is `ok`, `error`, `timeout`, `crashed` or `rejected` (refused before the function ran);
-`trigger` is `http` or `cron`. A log line is `{ id, ts, level, invocationId, message }` with
+`trigger` is `http`, `cron`, `event` (an [event trigger](#event-triggers)) or `async` (an
+[asynchronous call](#asynchronous-calls)). A log line is `{ id, ts, level, invocationId, message }` with
 `level` one of `debug`, `info`, `log`, `warn`, `error`; a message is cut at 10,000 characters.
 
 Invocations are kept **14 days** and logs **7 days**. A project stores at most **100,000 log
@@ -450,6 +451,141 @@ The body of create and change is `{ cron, payload?, enabled? }`.
 Errors are 400 `INVALID_CRON`, 400 `SCHEDULE_INTERVAL_TOO_SHORT`, 400 `TOO_MANY_SCHEDULES` and
 400 `PAYLOAD_TOO_LARGE`.
 
+## Event triggers
+
+> **Not switched on yet.** Event triggers and asynchronous calls need the server switch
+> `EDGE_FUNCTION_TRIGGERS_ENABLED` on top of everything Functions needs. While it is off the
+> routes below answer 404 and `Prefer: respond-async` is ignored (the call runs synchronously).
+
+A trigger runs a function when something happens in the project. There are three sources:
+
+| `source` | Events | Event type the function sees | `data` |
+|---|---|---|---|
+| `database` | `insert`, `update`, `delete` on one table | `db.insert`, `db.update`, `db.delete` | `{ schema, table, op, key }` |
+| `storage` | `object.created`, `object.deleted` in one bucket or all | `storage.object.created`, `storage.object.deleted` | `{ bucket, name, size?, contentType? }` |
+| `auth` | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` | `{ userId }` |
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/projects/:projectId/functions/:slug/triggers` | list |
+| POST | `/api/projects/:projectId/functions/:slug/triggers` | create (201) |
+| PATCH | `/api/projects/:projectId/functions/:slug/triggers/:id` | change `events`, `enabled`, `maxAttempts` |
+| DELETE | `/api/projects/:projectId/functions/:slug/triggers/:id` | remove |
+| GET | `/api/projects/:projectId/functions/:slug/events` | `?status=pending\|running\|delivered\|dead` (`failed` = `dead`), `?trigger`, `?limit` (1 to 200, default 50), `?before` (ISO time); newest first |
+| GET | `/api/projects/:projectId/functions/:slug/events/:id` | one event |
+| POST | `/api/projects/:projectId/functions/:slug/events/:id/retry` | run a delivered or dead event again → `{ retried }` |
+| POST | `/api/projects/:projectId/functions/:slug/events/retry-dead` | run every dead event of the function again (500 at a time) → `{ retried }` |
+
+Reading needs `functions:read`; creating needs `functions:write` and `secrets:write` (the function
+runs with the service key); changing, removing and "run again" need `functions:write`.
+
+The body of create is `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`:
+`events` defaults to every event of the source; `schema` defaults to `public`; `table` is required
+for `database`; `bucket` is optional for `storage` (all buckets without it); `maxAttempts` is 1 to
+10 (default 5). A trigger reads back as
+`{ id, source, events, schema, table, bucket, keyColumns, enabled, state, stateReason, maxAttempts, installedAt, lastEventAt, createdAt, updatedAt, circuit: { open, until } }`;
+`state` is `active`, `paused` (switched off, or paused by the platform), `pending` or `error`
+(`stateReason` says why).
+
+**Database triggers.** Creating one installs a small row trigger on the table in the project
+database: a schema `bf_hooks` with an outbox table and one trigger function, owned by the
+project's own role, `SECURITY DEFINER` with a fixed `search_path`, and not executable by the API
+roles. The trigger writes only the event kind and the row's primary key into the outbox, in the
+writer's transaction, so a rolled-back write sends nothing and a write is never blocked by
+delivery. The platform moves outbox rows out about once a second and deletes them. Removing
+the last trigger removes the schema. Other tables are never touched.
+
+- The table must have a **primary key**; `key` holds its columns (`{ "id": 42 }`). Read the row
+  itself with the service key if the function needs more. Tables in platform schemas (`auth`,
+  `storage`, `bf_hooks`, `pg_*` and similar) cannot have triggers.
+- One trigger per function and table (or bucket, or auth); change its `events` instead
+  (409 `TRIGGER_EXISTS`).
+- While a trigger is switched off its rows are not captured. When a project's outbox holds more
+  than 100,000 rows waiting, its database triggers pause and resume below 50,000.
+- Errors: 400 `INVALID_SOURCE`, `INVALID_EVENTS`, `INVALID_MAX_ATTEMPTS`, `INVALID_BUCKET`,
+  `RESERVED_SCHEMA`, `TABLE_NOT_FOUND`, `NOT_A_TABLE`, `PRIMARY_KEY_REQUIRED`, `PERMISSION_DENIED`,
+  `TOO_MANY_TRIGGERS`; 409 `TRIGGER_EXISTS`, `TABLE_BUSY` (the table was locked for 3 s; try again),
+  `EVENT_NOT_FINISHED` (run again on a waiting event); 503 `DATABASE_UNREACHABLE` (the project
+  database cannot be reached; nothing changed).
+
+**Storage triggers** fire for uploads and deletes made through the platform's storage routes
+(dashboard, SDK, storage API). Uploads and deletes made directly over the S3 protocol, and moves
+and copies, do not send events. **Auth triggers**: `user.created` fires for users created through
+sign-up, the admin API and anonymous sign-in; `user.signed_in` for each password and social
+sign-in (a second factor counts as another sign-in; a token refresh does not);
+`user.deleted` when a user is deleted.
+
+### Delivery
+
+Each event is delivered at least once: a `POST` to the function as the service role (the
+project's service key in `apikey` and `Authorization`, like a schedule) with this JSON body:
+
+```json
+{ "id": "…", "type": "db.insert", "project": "…", "trigger": "…", "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z", "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } } }
+```
+
+and these headers: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`,
+`x-bf-event-project`, `x-bf-event-table` (database events, `schema.table`) and
+`x-bf-event-signature: t=<unix seconds>,v1=<hex>` where `v1` is HMAC-SHA256 of `"<t>.<raw body>"`
+keyed with the project's service role key. A caller can never send these headers to a function
+(every inbound `x-bf-*` header is dropped), but check the signature when the function also takes
+calls from elsewhere:
+
+```ts
+const enc = new TextEncoder();
+async function verify(req: Request, raw: string, key: string): Promise<boolean> {
+  const parts = Object.fromEntries((req.headers.get('x-bf-event-signature') ?? '').split(',').map((p) => p.split('=', 2)));
+  if (!parts.t || !parts.v1 || Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
+  const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  const sig = new Uint8Array(parts.v1.match(/../g)!.map((h: string) => parseInt(h, 16)));
+  return crypto.subtle.verify('HMAC', k, sig, enc.encode(`${parts.t}.${raw}`));
+}
+// in fetch(req, env): const raw = await req.text(); if (!(await verify(req, raw, env.BASEFYIO_SERVICE_ROLE_KEY))) return new Response('', { status: 401 });
+```
+
+- A 2xx or 3xx answer delivers the event. A 5xx, 408 or 429, a timeout or a crash is retried
+  after 10 s, 20 s, 40 s and so on (at most 1 hour, ±20%), up to `maxAttempts` attempts in all;
+  any other 4xx, or a function that cannot run (switched off, no active version, quota used up),
+  ends the event as `dead` at once. Dead events stay listed for **14 days** and can be run
+  again; delivered events are kept **3 days**.
+- Delivery is at least once and in no particular order: use `x-bf-event-id` to drop a repeat.
+  An event is claimed with a 180 s lease, so an API restart during a delivery leads to one more
+  delivery of that event, never to a lost one.
+- Fairness: at most 2 deliveries of one project run at once on an API process. A function that
+  fails 10 times in a row is paused for 60 s, then longer (doubling, at most 30 minutes);
+  `circuit.open` shows it, and its events wait meanwhile.
+- Every delivery is an invocation (`trigger: "event"`) and counts toward the monthly quota and
+  the limits above.
+
+Limits per project: **5 triggers on Free, 50 on paid plans**, at most **10 per function**; at
+most **300 events a minute on Free, 3,000 on paid plans** and **10,000 / 100,000 events
+waiting**. Storage and auth events past these limits are dropped; database rows wait in the
+project's outbox until there is room again. Deleting a function deletes its triggers and their database hooks.
+
+## Asynchronous calls
+
+Send `Prefer: respond-async` with a call to run it in the background:
+
+```bash
+curl -i https://api.basefyio.com/api/functions/v1/report -X POST \
+  -H "apikey: $ANON_KEY" -H "Prefer: respond-async" -d '{"month":"2026-11"}'
+# HTTP/1.1 202 Accepted
+# Location: /api/functions/v1/_invocations/6f1c…
+# Preference-Applied: respond-async
+# {"id":"6f1c…","status":"queued","statusUrl":"/api/functions/v1/_invocations/6f1c…"}
+```
+
+The call is checked like a synchronous one (key, access mode, rate and quota) and then queued; it
+runs with the same method, path, query, body and headers (credentials are kept only until the
+call ends, cookies are never kept) and `x-bf-trigger: async`, and is retried like an event
+(5 attempts). The body may be at most **256 KiB** (413 `payload_too_large`).
+
+`GET /api/functions/v1/_invocations/:id` with the same key returns
+`{ id, status, attempts, maxAttempts, lastHttpStatus, lastError, createdAt, updatedAt, nextAttemptAt, deliveredAt }`,
+`status` one of `queued`, `running`, `retrying`, `succeeded`, `failed`. The function's response
+is not stored. An unknown id, or an id of another project, answers 404 `invocation_not_found`.
+
 ## Errors on the control plane
 
 Beyond the envelope in [errors.md](./errors.md):
@@ -466,4 +602,5 @@ Beyond the envelope in [errors.md](./errors.md):
 | 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | the server cannot encrypt secrets |
 
 Source: `apps/platform-api/src/modules/edge-functions/` (controllers, `function-limits.ts`,
-`function-archive.ts`, `function-egress.ts`, `deploy-guard.ts`), `apps/fn-runtime/`.
+`function-archive.ts`, `function-egress.ts`, `deploy-guard.ts`, `function-triggers*.ts`, `function-events.service.ts`),
+`apps/fn-runtime/`.
