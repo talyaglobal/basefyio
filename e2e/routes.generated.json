@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15",
+  "generatedAt": "2026-12-17",
   "dashboard": [
     "/",
     "/%5Fmd",
@@ -69,6 +69,7 @@
     "/console/capacity",
     "/console/careers",
     "/console/costs",
+    "/console/functions",
     "/console/gamification",
     "/console/go-to-market",
     "/console/investor-presentation",
