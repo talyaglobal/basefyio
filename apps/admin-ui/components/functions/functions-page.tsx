@@ -174,9 +174,11 @@ function CreateFunctionDialog({
     if (problem) return;
     setBusy(true);
     try {
-      await api.functions.create(projectId, { slug, name: slug });
+      const template = getTemplate(templateId);
+      // Created with the access the template is written for (a webhook is public, a user-facing one needs sign-in).
+      await api.functions.create(projectId, { slug, name: slug, authMode: template.authMode });
       // The function exists once created; the first version is the chosen template, built like any deploy.
-      const archive = await packTarGz(getTemplate(templateId).files.map((f) => ({ path: f.path, data: textToBytes(f.content) })));
+      const archive = await packTarGz(template.files.map((f) => ({ path: f.path, data: textToBytes(f.content) })));
       await api.functions.deploy(projectId, slug, archive);
       toast.success(`Function ${slug} created`);
       router.push(`/dashboard/projects/${projectId}/functions/${encodeURIComponent(slug)}`);
