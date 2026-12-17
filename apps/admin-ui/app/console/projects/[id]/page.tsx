@@ -29,6 +29,7 @@ import {
   thRight,
 } from '@/components/console/ui';
 import { cn } from '@/lib/utils';
+import { setTabProjectName } from '@/lib/tab-title';
 
 export default function ConsoleProjectPage() {
   const { id } = useParams<{ id: string }>();
@@ -51,6 +52,13 @@ export default function ConsoleProjectPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // The tab reads "<project> · Projects · basefyio console" (components/console/title-sync).
+  const projectName = data?.project.name ?? null;
+  useEffect(() => {
+    setTabProjectName(projectName);
+    return () => setTabProjectName(null);
+  }, [projectName]);
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
