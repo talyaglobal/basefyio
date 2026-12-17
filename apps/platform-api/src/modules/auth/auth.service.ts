@@ -18,7 +18,7 @@ import { createHash, randomBytes, randomInt } from 'crypto';
 import * as Minio from 'minio';
 import { PassThrough } from 'stream';
 import { KeycloakAdminService } from './keycloak-admin.service';
-import { TERMS_VERSION } from './dto/signup.dto';
+import { PRIVACY_VERSION, TERMS_VERSION } from './dto/signup.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toTourPreferences } from './tour-preferences.service';
 import { EmailService } from '../email/email.service';
@@ -530,6 +530,7 @@ return 0
     lastName?: string;
     planName?: string;
     acceptedTerms?: boolean;
+    marketingConsent?: boolean;
   }) {
     this.ensureStrongPassword(data.password);
     // Reject a genuinely registered email BEFORE sending any OTP. Our DB is the
@@ -582,6 +583,7 @@ return 0
       lastName?: string;
       planName?: string;
       acceptedTerms?: boolean;
+      marketingConsent?: boolean;
     };
 
     // Block only if a real (DB-backed) account exists; if it's a Keycloak orphan
@@ -597,10 +599,17 @@ return 0
     let keycloakId: string;
     try {
       // Keycloak requires a username — use email since it's already unique
+      const consentAt = new Date().toISOString();
       keycloakId = await this.keycloak.createPlatformUser({
         ...data,
         username: data.email,
-        ...(data.acceptedTerms ? { termsAcceptedAt: new Date().toISOString(), termsVersion: TERMS_VERSION } : {}),
+        ...(data.acceptedTerms
+          ? { termsAcceptedAt: consentAt, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION }
+          : {}),
+        // Marketing consent is its own, optional choice: recorded only when the box was ticked.
+        ...(data.marketingConsent === true
+          ? { marketingConsentAt: consentAt, marketingConsentSource: 'signup_form' }
+          : {}),
       });
     } catch (err: any) {
       // A 409 means a Keycloak user with this email/username already exists

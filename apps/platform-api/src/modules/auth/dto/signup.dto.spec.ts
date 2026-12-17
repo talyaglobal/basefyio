@@ -15,3 +15,16 @@ describe('SignupDto terms acceptance', () => {
     expect(errs.map((e) => e.property)).toContain('acceptedTerms');
   });
 });
+
+describe('SignupDto marketing consent', () => {
+  it('is optional', async () => {
+    expect(await errorsFor({ ...base, acceptedTerms: true })).toHaveLength(0);
+  });
+  it.each([[true], [false]])('accepts marketingConsent: %s', async (marketingConsent) => {
+    expect(await errorsFor({ ...base, acceptedTerms: true, marketingConsent })).toHaveLength(0);
+  });
+  it('rejects a non-boolean marketingConsent', async () => {
+    const errs = await errorsFor({ ...base, acceptedTerms: true, marketingConsent: 'yes' });
+    expect(errs.map((e) => e.property)).toContain('marketingConsent');
+  });
+});
