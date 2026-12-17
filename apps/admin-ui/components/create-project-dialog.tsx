@@ -2,6 +2,7 @@
 
 import { customerPlanLabel } from '@/lib/plan-label';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -52,7 +53,7 @@ import {
   type ProjectDataAccess,
   type TeamGitHubStatus,
 } from '@/lib/types';
-import { useDashboard, useOrgNoun } from '@/app/dashboard/layout';
+import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
 import { DatabaseAdvisor } from '@/components/database-advisor';
 import { ImportReconciliationTable } from '@/components/import-reconciliation-table';
@@ -1150,11 +1151,12 @@ export function CreateProjectDialog({
                 data-testid="project-limit-reached-step1"
               >
                 {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of {planLimits.maxProjects}{' '}
-                projects on the {planLimits.displayName} plan, so a new project cannot be created.{' '}
-                <a href="/dashboard/billing" className="font-medium underline underline-offset-2">
-                  Upgrade on Billing
-                </a>{' '}
-                or delete a project to make room.
+                projects on the {planLimits.displayName} plan, so a new project cannot be created. Upgrade the plan or delete a project to make room.
+                <div className="mt-2">
+                  <Button asChild size="sm">
+                    <Link href={billingPlansPath(targetTeam)}>Upgrade</Link>
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -1396,11 +1398,12 @@ export function CreateProjectDialog({
                 >
                   {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of{' '}
                   {planLimits.maxProjects} projects on the {planLimits.displayName} plan, so a new project cannot be
-                  created.{' '}
-                  <a href="/dashboard/billing" className="font-medium underline underline-offset-2">
-                    Upgrade on Billing
-                  </a>{' '}
-                  or delete a project to make room.
+                  created. Upgrade the plan or delete a project to make room.
+                  <div className="mt-2">
+                    <Button asChild size="sm">
+                      <Link href={billingPlansPath(targetTeam)}>Upgrade</Link>
+                    </Button>
+                  </div>
                 </div>
               )}
 

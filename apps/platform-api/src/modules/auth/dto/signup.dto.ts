@@ -1,5 +1,6 @@
 import {
   Equals,
+  IsBoolean,
   IsEmail,
   IsNotEmpty,
   IsOptional,
@@ -8,8 +9,10 @@ import {
   MinLength,
 } from 'class-validator';
 
-/** Version of the legal texts a sign-up accepts; bump it when the terms change. */
-export const TERMS_VERSION = '2026-11-09';
+/** Version of the terms a sign-up accepts; bump it when the terms change. */
+export const TERMS_VERSION = '2026-12-17';
+/** Version of the privacy policy and data notice in force at sign-up; bump it when they change. */
+export const PRIVACY_VERSION = '2026-12-17';
 
 export class SignupDto {
   @IsEmail()
@@ -41,6 +44,11 @@ export class SignupDto {
   @IsString()
   @IsOptional()
   turnstileToken?: string;
+
+  /** The optional, separate marketing box. Absent or false means no marketing consent. */
+  @IsBoolean()
+  @IsOptional()
+  marketingConsent?: boolean;
 
   @Equals(true, { message: 'You must accept the Terms of Use, the Privacy Policy and the Data Notice' })
   acceptedTerms!: true;

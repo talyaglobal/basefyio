@@ -143,7 +143,7 @@
         "hello world"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-16"
     },
     "connect": {
       "title": "External Database Access",
@@ -321,7 +321,7 @@
         "sse"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-16"
     },
     "ai": {
       "title": "AI / Embeddings",
@@ -436,7 +436,7 @@
         "quota"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-17"
     },
     "functions-acceptable-use": {
       "title": "Functions: limits and acceptable use",
@@ -458,7 +458,7 @@
         "mining"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-16"
     },
     "security": {
       "title": "Security & Row-Level Security",
