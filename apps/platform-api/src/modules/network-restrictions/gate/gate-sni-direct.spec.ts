@@ -70,7 +70,9 @@ const msg = (type: string, body: Buffer) => {
   let ca3: string;
   let fakePg: Server;
   let fakePgPort: number;
-  const pgSeen: Array<{ kind: 'startup' | 'cancel'; bytes: Buffer }> = [];
+  const pgSeen: Array<{ kind: 'startup' | 'cancel'; bytes: Buffer; at: number }> = [];
+  /** Backends of `linger` sessions whose gate side has ended (FIN seen), kept open until the test closes them. */
+  const lingering: Array<{ sock: Socket; fin: boolean }> = [];
   /** Connections the stand-in PostgreSQL holds open (a leak shows up here). */
   const pgOpen = new Set<Socket>();
   let nextPid = 1000;
@@ -111,22 +113,30 @@ const msg = (type: string, body: Buffer) => {
     // Stand-in PostgreSQL: plaintext; answers a startup with AuthenticationOk, BackendKeyData and ReadyForQuery,
     // then echoes; records cancel requests. A role it does not know gets PostgreSQL's wrong-password answer.
     // application_name `silent` never gets an answer; `slowready` gets it after 200 ms.
-    fakePg = createTcpServer((sock) => {
+    // Half-open allowed so a backend can be made to outlive the gate's end of the connection (`linger`).
+    fakePg = createTcpServer({ allowHalfOpen: true }, (sock) => {
       pgOpen.add(sock);
       sock.on('close', () => pgOpen.delete(sock));
       sock.on('error', () => undefined);
+      let linger = false;
+      sock.on('end', () => {
+        if (linger) lingering.push({ sock, fin: true });
+        else sock.end();
+      });
       sock.once('data', async (b) => {
         if (b.readUInt32BE(4) === 80877102) {
-          pgSeen.push({ kind: 'cancel', bytes: Buffer.from(b) });
+          pgSeen.push({ kind: 'cancel', bytes: Buffer.from(b), at: Date.now() });
           return sock.end();
         }
-        pgSeen.push({ kind: 'startup', bytes: Buffer.from(b) });
+        pgSeen.push({ kind: 'startup', bytes: Buffer.from(b), at: Date.now() });
         const parsed = parseStartupPacket(b);
         const params = parsed.ok && parsed.packet.kind === 'startup' ? parsed.packet.params : {};
         if (!['kb_user_one', 'kb_user_one_readonly', 'kb_user_two', 'kb_user_three'].includes(params.user)) {
           return sock.end(msg('E', Buffer.from(`SFATAL\0VFATAL\0C28P01\0Mpassword authentication failed for user "${params.user}"\0\0`)));
         }
         if (params.application_name === 'silent') return;
+        // A backend busy in a statement that ignores the client leaving (it catches query_canceled).
+        if (params.application_name === 'linger') linger = true;
         if (params.application_name === 'slowready') await sleep(200);
         if (sock.destroyed) return;
         const key = Buffer.alloc(8);
@@ -677,6 +687,97 @@ const msg = (type: string, body: Buffer) => {
       server.close();
     }
   }, 15_000);
+
+  it('direct (C): a client that leaves gets its backend cancelled, and the slot stays counted until PostgreSQL closes it', async () => {
+    const limits = new DirectLimits({ perProject: 1, total: 12, pendingPerHost: 2, pending: 12 });
+    const { server, port } = await gate({ mode: 'direct', limits });
+    try {
+      lingering.length = 0;
+      const a = await tlsClient(port, { servername: H1, ca: ca1 });
+      a.t.write(startup('kb_user_one', 'kb_one', { application_name: 'linger' }));
+      const first = await firstBytes(a.t);
+      const k = first.indexOf(Buffer.from('K'));
+      const key = first.subarray(k + 5, k + 13);
+      expect(limits.activeFor(P1)).toBe(1);
+      pgSeen.length = 0;
+      const t0 = Date.now();
+      a.raw.resetAndDestroy();
+      // The gate ends its side towards PostgreSQL (FIN) and sends a CancelRequest for that backend at once.
+      await waitFor(() => lingering.length === 1 && pgSeen.some((x) => x.kind === 'cancel'));
+      expect(lingering[0].fin).toBe(true);
+      const cancels = () => pgSeen.filter((x) => x.kind === 'cancel');
+      expect(cancels()[0].bytes.subarray(8, 16)).toEqual(key);
+      expect(cancels()[0].at - t0).toBeLessThan(500);
+      // The backend lives on (the tenant catches query_canceled): the slot is still counted, so the cap holds.
+      expect(limits.activeFor(P1)).toBe(1);
+      const b = await tlsClient(port, { servername: H1, ca: ca1 });
+      b.t.write(startup('kb_user_one', 'kb_one'));
+      const refused = errorText(await firstBytes(b.t));
+      expect(refused).toContain('C53300');
+      expect(refused).toContain(DIRECT_MESSAGES.projectFull);
+      // The cancel is repeated with a backoff while the backend lives.
+      await waitFor(() => cancels().length >= 2, 3_000);
+      expect(cancels().length).toBeGreaterThanOrEqual(2);
+      expect(cancels()[1].at - cancels()[0].at).toBeGreaterThanOrEqual(800);
+      // PostgreSQL closes the backend: only now is the slot free, and a new session gets in.
+      lingering[0].sock.end();
+      await waitFor(() => limits.activeFor(P1) === 0);
+      expect(limits.activeFor(P1)).toBe(0);
+      const c = await tlsClient(port, { servername: H1, ca: ca1 });
+      c.t.write(startup('kb_user_one', 'kb_one'));
+      expect((await firstBytes(c.t))[0]).toBe(0x52);
+      c.t.destroy();
+      const n = cancels().length;
+      await sleep(1_500);
+      // No more cancels once the backend is gone.
+      expect(cancels().length).toBe(n);
+    } finally {
+      for (const l of lingering) l.sock.destroy();
+      server.close();
+    }
+  }, 15_000);
+
+  it('direct (C): a reload that ends a session also keeps its slot until PostgreSQL closes the backend', async () => {
+    const limits = new DirectLimits({ perProject: 1, total: 12 });
+    const sessions = new DirectSessions();
+    const { server, port } = await gate({ mode: 'direct', limits, sessions });
+    try {
+      lingering.length = 0;
+      const a = await tlsClient(port, { servername: H1, ca: ca1 });
+      a.t.write(startup('kb_user_one', 'kb_one', { application_name: 'linger' }));
+      await firstBytes(a.t);
+      const closed = new Promise((r) => a.raw.once('close', r));
+      expect(sessions.revalidate(() => 'role or database removed')).toBe(1);
+      await closed;
+      await waitFor(() => lingering.length === 1);
+      expect(limits.activeFor(P1)).toBe(1);
+      lingering[0].sock.end();
+      await waitFor(() => limits.activeFor(P1) === 0);
+      expect(limits.activeFor(P1)).toBe(0);
+    } finally {
+      for (const l of lingering) l.sock.destroy();
+      server.close();
+    }
+  });
+
+  it('direct (C): sets client_connection_check_interval at sign-in unless the client chose one', async () => {
+    const { server, port } = await gate({ mode: 'direct' });
+    try {
+      pgSeen.length = 0;
+      const a = await tlsClient(port, { servername: H1, ca: ca1 });
+      a.t.write(startup('kb_user_one', 'kb_one'));
+      await firstBytes(a.t);
+      a.t.destroy();
+      const b = await tlsClient(port, { servername: H1, ca: ca1 });
+      b.t.write(startup('kb_user_one', 'kb_one', { client_connection_check_interval: '0' }));
+      await firstBytes(b.t);
+      b.t.destroy();
+      const sent = pgSeen.filter((x) => x.kind === 'startup').map((x) => (parseStartupPacket(x.bytes) as any).packet.params.client_connection_check_interval);
+      expect(sent).toEqual(['5000', '0']);
+    } finally {
+      server.close();
+    }
+  });
 
   it('listenWhile: stops accepting while the node check fails and listens again after', async () => {
     let want = true;

@@ -24,6 +24,7 @@ export const DIRECT_DEFAULTS = {
   pendingPerAddress: 2,
   mock: 128,
   authTimeoutMs: 5_000,
+  connectionCheckMs: 5_000,
 } as const;
 
 export interface DirectCaps {

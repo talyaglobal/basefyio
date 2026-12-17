@@ -167,6 +167,17 @@ node's address, so no per-address cap applies then (it would refuse everyone tog
 `DB_TLS_DIRECT_MAX_PER_PROJECT` on the API to the same value as `PG_GATE_DIRECT_MAX_PER_PROJECT`: the dashboard
 shows it as the project's limit.
 
+**Clients that leave.** The caps count PostgreSQL backends, not sockets. When a signed-in client goes away (or a
+reload ends its session), the gate ends its side of the connection to PostgreSQL and, if the backend has not closed
+within 250 ms (it is running a statement), sends a CancelRequest for it, again after 1, 2, 4 … seconds (at most every
+30 seconds) until PostgreSQL closes the connection. Every slot of the session stays counted until then, never less.
+The gate also sets `client_connection_check_interval` (`PG_GATE_DIRECT_CONNECTION_CHECK_MS`, 5000; PostgreSQL 14+; `0`
+leaves it unset; a value the client sends itself, as a parameter or in `options`, is kept), so a backend running a
+long statement notices the closed connection within seconds. A tenant can catch `query_canceled` or set that GUC to 0;
+its backend then lives on and keeps the slot, so it only uses up its own project's and team's caps (and its share of
+the total). Measured: `select pg_sleep(120)` and a reset, 15 times with a cap of 3, used to leave 15 backends; now
+none are left and never more than 3 exist.
+
 The arithmetic: PostgreSQL has `max_connections` 300, 3 of them reserved for superusers, so 297 for everyone else.
 Measured live (2026-12-17): 109, later 151 in use. Each signed-in slot and each sign-in slot stands for at most one
 PostgreSQL backend (mock sign-ins have none), so one gate holds at most 12 + 12 = 24 backends. Even if every one of

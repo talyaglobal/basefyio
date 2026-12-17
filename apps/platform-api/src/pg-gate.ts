@@ -30,6 +30,7 @@
  *   PG_GATE_MOCK_SECRET              the secret the mock sign-in's salts derive from; the same on every replica
  *                                    (from a Secret). Unset: derived from the shared server key (PG_GATE_KEY)
  *   PG_GATE_SCRAM_ITERATIONS         4096  the mock's iteration count (PostgreSQL's scram_iterations)
+ *   PG_GATE_DIRECT_CONNECTION_CHECK_MS  5000  client_connection_check_interval set at sign-in (PostgreSQL 14+; 0: not set)
  *   PG_GATE_DIRECT_NODE_CHECK        kubernetes (default) | off
  *   PG_GATE_NODE_NAME                this pod's node (Downward API spec.nodeName)
  *   PG_GATE_PG_NAMESPACE             PostgreSQL's namespace
@@ -212,6 +213,7 @@ if (Number.isFinite(directPort) && directPort > 0) {
     log('pg-gate: no PG_GATE_MOCK_SECRET; mock salts derive from the shared server key and change when it is rotated');
   }
   const scramIterations = intEnv('PG_GATE_SCRAM_ITERATIONS', 4096, 1, 1_000_000);
+  const connectionCheckMs = env.PG_GATE_DIRECT_CONNECTION_CHECK_MS === '0' ? 0 : intEnv('PG_GATE_DIRECT_CONNECTION_CHECK_MS', DIRECT_DEFAULTS.connectionCheckMs, 1_000, 600_000);
   const direct = startGate({
     mode: 'direct',
     listen: false,
@@ -225,7 +227,7 @@ if (Number.isFinite(directPort) && directPort > 0) {
     requireProxyHeader,
     proxyTrustedCidrs,
     deny,
-    direct: { limits, cancelKeys: new CancelKeyRegistry(), sessions, allowNew: () => locality!.current(), authTimeoutMs, mockSecret, scramIterations },
+    direct: { limits, cancelKeys: new CancelKeyRegistry(), sessions, allowNew: () => locality!.current(), authTimeoutMs, mockSecret, scramIterations, connectionCheckMs },
     log,
   });
   log(

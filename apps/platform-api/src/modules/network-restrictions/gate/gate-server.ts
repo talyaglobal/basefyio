@@ -110,6 +110,8 @@ export interface DirectOptions {
   connectTimeoutMs?: number;
   /** From the startup packet to PostgreSQL's first ReadyForQuery; the session is closed when it runs out. */
   authTimeoutMs?: number;
+  /** client_connection_check_interval set at sign-in, in ms (0: not set). */
+  connectionCheckMs?: number;
   /**
    * The secret the mock sign-in's salts are derived from (HMAC of host and user). It must be the same on every
    * replica and survive restarts, as PostgreSQL's salts do. Unset: random per process (tests only).
@@ -494,20 +496,97 @@ export function startGate(opts: GateOptions): Server {
     const signIn = d.limits.admitSignIn({ projectId: project.projectId, team: project.team, address: ctx.clientIp, mock: !valid });
     if (!signIn.ok) return refuse('53300', DIRECT_MESSAGES.busy, `${signIn.scope} cap`);
 
+    // The client side of the session (raw and TLS sockets). PostgreSQL's side outlives it: see `retire`.
     const session = new Session();
-    session.finally(signIn.release);
     const authMs = d.authTimeoutMs ?? DIRECT_DEFAULTS.authTimeoutMs;
     const authDeadline = setTimeout(() => {
       limited('deadline', `gate: direct ${who} on ${project.host} did not sign in within ${authMs} ms; closed`);
       session.end();
     }, authMs);
     session.finally(() => clearTimeout(authDeadline));
-    if (!session.own(raw) || !session.own(stream)) return;
 
     if (!valid) {
+      session.finally(signIn.release);
+      if (!session.own(raw) || !session.own(stream)) return;
       limited('mock', `gate: direct ${who} on ${project.host} (not this project's; refused by the gate's mock sign-in)`);
       return runMock(session, stream, raw, leftover, packet, project.host);
     }
+
+    /*
+     * Every slot this session holds stands for a PostgreSQL backend, so it is given back only when PostgreSQL has
+     * closed the connection, never when the client leaves. A client that leaves (or a reload that ends the session)
+     * makes the gate cancel the backend's statement, repeatedly with a backoff, and end its side of the connection;
+     * a tenant may catch query_canceled or switch off client_connection_check_interval, so it is this accounting,
+     * not the cancel, that holds the caps.
+     */
+    const held: Array<() => void> = [signIn.release];
+    let upClosed = false;
+    const releaseAll = () => {
+      for (const r of held.splice(0)) r();
+    };
+    const target = { host: opts.upstreamHost, port: opts.upstreamPort };
+    const connectStart = Date.now();
+    const up = netConnect(target);
+    up.on('error', () => undefined);
+    up.setNoDelay(true);
+    up.setKeepAlive(true, 30_000);
+    raw.setKeepAlive(true, 30_000);
+    let connected = false;
+    let backendKey: Buffer | null = null;
+    let unregister: (() => void) | null = null;
+    let cancelTimer: NodeJS.Timeout | null = null;
+    let guard: ScramGuard | null = null;
+    let scanner: BackendKeyScanner | null = null;
+    const connectDeadline = setTimeout(() => up.destroy(new Error('connect timeout')), d.connectTimeoutMs ?? 5_000);
+    up.once('close', () => {
+      upClosed = true;
+      clearTimeout(connectDeadline);
+      if (cancelTimer) clearTimeout(cancelTimer);
+      unregister?.();
+      releaseAll();
+      // PostgreSQL's last bytes (an error) are already on their way to the client through the pipe; then it closes.
+      if (connected && !session.ended) endWith(stream, raw);
+    });
+    up.once('error', (err) => {
+      if (session.ended || connected) return;
+      log(`gate: direct upstream ${target.host}:${target.port} failed for ${who}: ${err.message}`);
+      // The client is told; the session ends when it closes, or at the sign-in deadline.
+      endWith(stream, raw, errorResponse('08006', DIRECT_MESSAGES.unreachable));
+    });
+
+    const retire = () => {
+      if (upClosed) return;
+      // Not connected yet: no backend has seen a startup.
+      if (!connected) return void up.destroy();
+      stream.unpipe();
+      guard?.unpipe();
+      up.unpipe();
+      scanner?.unpipe();
+      // Whatever PostgreSQL still sends is read and dropped, so it is never stuck writing to the gate.
+      up.on('data', () => undefined);
+      up.resume();
+      // FIN: PostgreSQL sees the client gone at its next read, or at once through client_connection_check_interval.
+      up.end();
+      const key = backendKey;
+      if (!key) return;
+      let attempt = 0;
+      const cancel = () => {
+        cancelTimer = null;
+        if (upClosed) return;
+        sendCancel(target, key);
+        const delay = Math.min(30_000, 1_000 * 2 ** attempt++);
+        cancelTimer = setTimeout(cancel, delay);
+        cancelTimer.unref?.();
+      };
+      // An idle backend exits as soon as it reads the FIN; only one that is still busy after a moment is cancelled.
+      cancelTimer = setTimeout(() => {
+        limited('retire', `gate: direct ${who} on ${project.host}: the client left during a statement; cancelling it until the backend closes`);
+        cancel();
+      }, 250);
+      cancelTimer.unref?.();
+    };
+    session.finally(retire);
+    if (!session.own(raw) || !session.own(stream)) return;
 
     if (d.sessions) {
       const info: DirectSessionInfo = {
@@ -524,45 +603,28 @@ export function startGate(opts: GateOptions): Server {
       session.finally(d.sessions.add(info));
     }
 
-    const target = { host: opts.upstreamHost, port: opts.upstreamPort };
-    const connectStart = Date.now();
-    const up = netConnect(target);
-    session.finally(() => up.destroy());
-    up.setNoDelay(true);
-    up.setKeepAlive(true, 30_000);
-    raw.setKeepAlive(true, 30_000);
-    const connectDeadline = setTimeout(() => up.destroy(new Error('connect timeout')), d.connectTimeoutMs ?? 5_000);
-    session.finally(() => clearTimeout(connectDeadline));
-    let connected = false;
-    up.once('error', (err) => {
-      if (session.ended || connected) return;
-      log(`gate: direct upstream ${target.host}:${target.port} failed for ${who}: ${err.message}`);
-      // The client is told; the session ends when it closes, or at the sign-in deadline.
-      endWith(stream, raw, errorResponse('08006', DIRECT_MESSAGES.unreachable));
-    });
     up.once('connect', () => {
       connected = true;
       clearTimeout(connectDeadline);
-      if (!session.own(up)) return;
+      if (session.ended) return retire();
       // Plain TCP on purpose (see the header): PostgreSQL then offers SCRAM-SHA-256 without channel binding.
-      up.write(rebuildStartup(packet));
-      let unregister: (() => void) | null = null;
-      session.finally(() => unregister?.());
+      up.write(rebuildStartup(withConnectionCheck(packet, d.connectionCheckMs ?? DIRECT_DEFAULTS.connectionCheckMs)));
       // Each SCRAM message the client sends is checked by the same parser as on the mock path.
       let forwardedAt = 0;
       let firstSeen = false;
-      const guard = new ScramGuard(
+      const g = new ScramGuard(
         (error) => {
           // Malformed: the gate answers exactly as the mock does, and PostgreSQL never sees the message.
           up.unpipe();
-          scanner.unpipe();
+          sc.unpipe();
           endWith(stream, raw, error);
         },
         () => (forwardedAt = Date.now()),
       );
       const user = clipName(packet.user);
-      const scanner = new BackendKeyScanner({
+      const sc = new BackendKeyScanner({
         onKey: (key) => {
+          backendKey = key;
           unregister?.();
           unregister = d.cancelKeys.register(key, target);
         },
@@ -571,18 +633,18 @@ export function startGate(opts: GateOptions): Server {
             firstSeen = true;
             signInTiming.observe('first', Date.now() - connectStart);
           }
-          if (code === 10) guard.serverSaid({ kind: 'sasl' });
+          if (code === 10) g.serverSaid({ kind: 'sasl' });
           else if (code === 11) {
             signInTiming.observe('continue', Date.now() - forwardedAt);
-            guard.serverSaid({ kind: 'continue', text: rest.toString('utf8') });
+            g.serverSaid({ kind: 'continue', text: rest.toString('utf8') });
           } else {
             if (code === 12) signInTiming.observe('final', Date.now() - forwardedAt);
-            guard.serverSaid({ kind: 'done' });
+            g.serverSaid({ kind: 'done' });
           }
         },
         onError: (body) => {
           if (authFailure.learn(body, user)) signInTiming.observe('final', Date.now() - forwardedAt);
-          guard.serverSaid({ kind: 'done' });
+          g.serverSaid({ kind: 'done' });
         },
         onReady: () => {
           const slot = d.limits.acquire(project.projectId, project.team);
@@ -591,21 +653,21 @@ export function startGate(opts: GateOptions): Server {
             // The sign-in deadline still closes it if the client does not.
             return errorResponse('53300', ROOM_MESSAGES[slot.scope as 'project' | 'team' | 'total']);
           }
-          session.finally(slot.release);
+          if (upClosed) slot.release();
+          else held.push(slot.release);
           signIn.release();
           clearTimeout(authDeadline);
           log(`gate: direct ${who} on ${project.host}`);
           return null;
         },
       });
-      session.finally(() => scanner.destroy());
-      session.finally(() => guard.destroy());
-      guard.on('error', () => session.end());
-      scanner.on('error', () => session.end());
-      if (session.ended) return;
-      stream.pipe(guard).pipe(up);
-      up.pipe(scanner).pipe(stream);
-      if (leftover.length) guard.write(leftover);
+      guard = g;
+      scanner = sc;
+      g.on('error', () => session.end());
+      sc.on('error', () => session.end());
+      stream.pipe(g).pipe(up);
+      up.pipe(sc).pipe(stream);
+      if (leftover.length) g.write(leftover);
       stream.resume();
     });
   }
@@ -717,6 +779,17 @@ export function startGate(opts: GateOptions): Server {
     });
   }
 
+  /** A CancelRequest for `key` (pid and secret) straight to PostgreSQL; bounded, never retried here. */
+  function sendCancel(target: { host: string; port: number }, key: Buffer): void {
+    const c = netConnect(target);
+    const t = setTimeout(() => c.destroy(), 5_000);
+    t.unref?.();
+    c.on('error', () => c.destroy());
+    c.on('close', () => clearTimeout(t));
+    c.once('connect', () => c.end(cancelRequest(key)));
+    c.resume();
+  }
+
   /** Copy both ways; `fromB`, when given, sits between b and a. The session closes everything at the end. */
   function wire(session: Session, a: Duplex, b: Duplex, fromB?: Duplex) {
     if (session.ended) return;
@@ -767,6 +840,23 @@ function endWith(stream: Duplex, raw: Socket, bytes?: Buffer): void {
   if (bytes) stream.end(bytes);
   else stream.end();
   setTimeout(() => raw.destroy(), 2_000).unref();
+}
+
+function cancelRequest(key: Buffer): Buffer {
+  const b = Buffer.alloc(8);
+  b.writeUInt32BE(16, 0);
+  b.writeUInt32BE(80877102, 4);
+  return Buffer.concat([b, key]);
+}
+
+/**
+ * The startup with client_connection_check_interval (PostgreSQL 14+) unless the client set one itself, so a backend
+ * notices the gate's end of the connection while it runs a statement. 0: unchanged.
+ */
+export function withConnectionCheck<T extends { params: Record<string, string> }>(packet: T, ms: number): T {
+  const name = 'client_connection_check_interval';
+  if (!ms || Object.prototype.hasOwnProperty.call(packet.params, name) || (packet.params.options ?? '').includes(name)) return packet;
+  return { ...packet, params: { ...packet.params, [name]: String(ms) } };
 }
 
 function sslRequest(): Buffer {

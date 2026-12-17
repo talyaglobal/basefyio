@@ -459,6 +459,94 @@ d('direct listener against PostgreSQL 16', () => {
     });
   });
 
+  describe('backends of clients that went away (blocker C)', () => {
+    const backendsOf = async (user: string) =>
+      Number((await admin.query('SELECT count(*)::int AS n FROM pg_stat_activity WHERE usename = $1', [user])).rows[0].n);
+    const signIn = async (port: number) => {
+      const raw = new Socket();
+      raw.on('error', () => undefined);
+      const c = new Client({ stream: () => raw, host: '127.0.0.1', port, user: U1, password: PW, database: DB1, ssl: { ca: ca1, servername: H1, rejectUnauthorized: true } } as any);
+      c.on('error', () => undefined);
+      await c.connect();
+      return { c, raw };
+    };
+    const until = async (cond: () => Promise<boolean> | boolean, ms = 5_000) => {
+      for (let i = 0; i < ms / 50; i++) {
+        if (await cond()) return true;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      return cond();
+    };
+
+    it('select pg_sleep(120), reset, repeat: never more backends than the cap, and none left over', async () => {
+      const g = await extraGate({ limits: new DirectLimits({ perProject: 3, total: 12 }) });
+      let most = 0;
+      try {
+        for (let i = 0; i < 10; i++) {
+          const { c, raw } = await signIn(g.port);
+          c.query('SELECT pg_sleep(120)').catch(() => undefined);
+          await new Promise((r) => setTimeout(r, 100));
+          raw.resetAndDestroy();
+          await new Promise((r) => setTimeout(r, 100));
+          most = Math.max(most, await backendsOf(U1));
+        }
+        expect(most).toBeLessThanOrEqual(3);
+        expect(await until(async () => (await backendsOf(U1)) === 0 && g.limits.active === 0)).toBe(true);
+      } finally {
+        g.server.close();
+      }
+    });
+
+    it('a tenant that catches query_canceled keeps its slot counted: a later session gets 53300 until the backend is gone', async () => {
+      const g = await extraGate({ limits: new DirectLimits({ perProject: 1, total: 12 }) });
+      const owner = new Client({ connectionString: url!.replace(/\/[^/]*$/, `/${DB1}`) });
+      await owner.connect();
+      try {
+        await owner.query(`CREATE OR REPLACE FUNCTION gate_spin() RETURNS void LANGUAGE plpgsql AS $$
+          BEGIN LOOP BEGIN PERFORM pg_sleep(0.2); EXCEPTION WHEN query_canceled THEN NULL; END; END LOOP; END $$`);
+        await owner.query(`GRANT EXECUTE ON FUNCTION gate_spin() TO "${U1}"`);
+        const { c, raw } = await signIn(g.port);
+        // The tenant also switches off the connection check the gate set at sign-in.
+        await c.query('SET client_connection_check_interval = 0');
+        c.query('SELECT gate_spin()').catch(() => undefined);
+        await new Promise((r) => setTimeout(r, 300));
+        raw.resetAndDestroy();
+        await new Promise((r) => setTimeout(r, 2_500));
+        // Cancelled (and caught) several times by now; the backend lives and its slot is still counted.
+        expect(await backendsOf(U1)).toBe(1);
+        expect(g.limits.active).toBe(1);
+        const later = new Client({ host: '127.0.0.1', port: g.port, user: U1, password: PW, database: DB1, ssl: { ca: ca1, servername: H1, rejectUnauthorized: true } });
+        later.on('error', () => undefined);
+        await expect(later.connect()).rejects.toMatchObject({ code: '53300', message: DIRECT_MESSAGES.projectFull });
+        // Once PostgreSQL closes the backend the slot is free again.
+        await admin.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1', [U1]);
+        expect(await until(() => g.limits.active === 0)).toBe(true);
+        const again = await connected({ port: g.port });
+        expect((await again.query('SELECT 1 AS one')).rows[0].one).toBe(1);
+        await close(again);
+      } finally {
+        await admin.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1', [U1]).catch(() => undefined);
+        await owner.query('DROP FUNCTION IF EXISTS gate_spin()').catch(() => undefined);
+        await owner.end();
+        g.server.close();
+      }
+    }, 30_000);
+
+    it('a direct session has client_connection_check_interval set, unless the client set its own', async () => {
+      const g = await extraGate();
+      try {
+        const a = await connected({ port: g.port });
+        expect((await a.query('SHOW client_connection_check_interval')).rows[0].client_connection_check_interval).toBe('5s');
+        await close(a);
+        const b = await connected({ port: g.port, options: '-c client_connection_check_interval=0' } as any);
+        expect((await b.query('SHOW client_connection_check_interval')).rows[0].client_connection_check_interval).toBe('0');
+        await close(b);
+      } finally {
+        g.server.close();
+      }
+    });
+  });
+
   (havePsql ? describe : describe.skip)('psql (libpq)', () => {
     const conn = (over: Record<string, string> = {}) => {
       const p: Record<string, string> = {
