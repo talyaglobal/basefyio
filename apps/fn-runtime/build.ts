@@ -26,6 +26,7 @@ import { gunzip, readTar, type TarFile } from "./tar.ts";
 import { packArtefact, refusedAssetPath } from "./artefact.ts";
 
 const PRE = await Deno.readTextFile(new URL("./shim/_bf_pre.ts", import.meta.url));
+const NET = await Deno.readTextFile(new URL("./shim/_bf_net.ts", import.meta.url));
 const ENTRY = await Deno.readTextFile(new URL("./shim/_bf_entry.ts", import.meta.url));
 const BUNDLER = new URL("./bundler.ts", import.meta.url).pathname;
 
@@ -544,6 +545,7 @@ export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
     const maxBundle = input.maxBundleBytes ?? MAX_BUNDLE_BYTES;
     if (assetBytes > maxBundle) return fail(`The static files add up to ${assetBytes} bytes; the limit with the bundle is ${maxBundle}.`);
     await Deno.writeTextFile(`${fnDir}/_bf_pre.ts`, PRE);
+    await Deno.writeTextFile(`${fnDir}/_bf_net.ts`, NET);
     await Deno.writeTextFile(`${fnDir}/_bf_entry.ts`, ENTRY.replaceAll("__BF_ENTRYPOINT__", input.entrypoint));
 
     const env: Record<string, string> = { DENO_DIR: denoDir, DENO_NO_UPDATE_CHECK: "1", NO_COLOR: "1", HOME: dir };

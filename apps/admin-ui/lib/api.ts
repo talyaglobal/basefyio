@@ -170,13 +170,23 @@ import type {
   FunctionSecret,
   FunctionsCapability,
   FunctionsConsoleOverview,
+  FunctionsDbPath,
   FunctionsEgressEntry,
+  EgressTcp,
   FunctionsSettings,
   FunctionsUsage,
   InvocationPage,
   TeamFunctionsUsage,
   LogsPage,
+  AlertSettings,
+  AlertSettingsUpdate,
+  AlertTestResult,
+  FunctionMetrics,
+  LogsQueryOptions,
+  MetricsRange,
+  ScheduleInput,
 } from './functions';
+import { logsQuery } from './functions';
 
 /** Parse JSON body regardless of Content-Type casing (some proxies send Application/JSON). */
 async function parseOkJsonBody<T>(res: Response): Promise<T> {
@@ -2749,12 +2759,30 @@ export const api = {
         `/projects/${projectId}/functions/${encodeURIComponent(slug)}/invocations/${encodeURIComponent(invocationId)}`,
       );
     },
-    logs(projectId: string, slug: string, opts: { since?: string | null; limit?: number; invocationId?: string } = {}) {
-      const q = new URLSearchParams();
-      q.set('limit', String(opts.limit ?? 200));
-      if (opts.since) q.set('since', opts.since);
-      if (opts.invocationId) q.set('invocationId', opts.invocationId);
-      return request<LogsPage>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/logs?${q.toString()}`);
+    logs(projectId: string, slug: string, opts: LogsQueryOptions = {}) {
+      return request<LogsPage>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/logs?${logsQuery(opts)}`);
+    },
+    metrics(projectId: string, slug: string, range: MetricsRange = '24h') {
+      return request<FunctionMetrics>(
+        `/projects/${projectId}/functions/${encodeURIComponent(slug)}/metrics?range=${encodeURIComponent(range)}`,
+      );
+    },
+    alerts: {
+      get(projectId: string) {
+        return request<AlertSettings>(`/projects/${projectId}/function-alerts`);
+      },
+      update(projectId: string, data: AlertSettingsUpdate) {
+        return request<AlertSettings & { webhookSecret?: string }>(`/projects/${projectId}/function-alerts`, {
+          method: 'PUT',
+          body: JSON.stringify(data),
+        });
+      },
+      rotateSecret(projectId: string) {
+        return request<{ webhookSecret: string }>(`/projects/${projectId}/function-alerts/rotate-secret`, { method: 'POST' });
+      },
+      test(projectId: string) {
+        return request<AlertTestResult>(`/projects/${projectId}/function-alerts/test`, { method: 'POST' });
+      },
     },
     usage(projectId: string) {
       return request<FunctionsUsage>(`/projects/${projectId}/functions/usage`);
@@ -2772,7 +2800,16 @@ export const api = {
     },
     egress: {
       get(projectId: string) {
-        return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`);
+        return request<{ hosts: string[]; tcp?: EgressTcp }>(`/projects/${projectId}/functions/egress`);
+      },
+      database(projectId: string) {
+        return request<FunctionsDbPath>(`/projects/${projectId}/functions/egress/database`);
+      },
+      setDatabase(projectId: string, body: { enabled: true; access: 'rls' | 'service' } | { enabled: false }) {
+        return request<FunctionsDbPath>(`/projects/${projectId}/functions/egress/database`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        });
       },
       set(projectId: string, hosts: string[]) {
         return request<{ hosts: string[] }>(`/projects/${projectId}/functions/egress`, {
@@ -2785,16 +2822,23 @@ export const api = {
       list(projectId: string, slug: string) {
         return request<FunctionSchedule[]>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`);
       },
-      create(projectId: string, slug: string, data: { cron: string; payload?: unknown; enabled?: boolean }) {
+      create(projectId: string, slug: string, data: ScheduleInput & { cron: string }) {
         return request<FunctionSchedule>(`/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules`, {
           method: 'POST',
           body: JSON.stringify(data),
         });
       },
-      update(projectId: string, slug: string, id: string, data: { cron?: string; payload?: unknown; enabled?: boolean }) {
+      update(projectId: string, slug: string, id: string, data: ScheduleInput) {
         return request<FunctionSchedule>(
           `/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}`,
           { method: 'PATCH', body: JSON.stringify(data) },
+        );
+      },
+      /** Start one run now in the background (202). 409 SCHEDULE_RUNNING while the previous run is going. */
+      run(projectId: string, slug: string, id: string) {
+        return request<{ started: boolean; scheduleId: string }>(
+          `/projects/${projectId}/functions/${encodeURIComponent(slug)}/schedules/${encodeURIComponent(id)}/run`,
+          { method: 'POST' },
         );
       },
       remove(projectId: string, slug: string, id: string) {
@@ -4587,3 +4631,57 @@ export const api = {
     },
   },
 };
+
+/** Event triggers of a function and their delivery log (Stage 16). Routes answer 404 while the server switch is off. */
+export const functionTriggersApi = {
+  path(projectId: string, slug: string, rest: string) {
+    return `/projects/${projectId}/functions/${encodeURIComponent(slug)}/${rest}`;
+  },
+  list(projectId: string, slug: string) {
+    return request<FunctionTrigger[]>(functionTriggersApi.path(projectId, slug, 'triggers'));
+  },
+  create(projectId: string, slug: string, body: { source: string; table?: string; schema?: string; bucket?: string; events?: string[] }) {
+    return request<FunctionTrigger>(functionTriggersApi.path(projectId, slug, 'triggers'), { method: 'POST', body: JSON.stringify(body) });
+  },
+  update(projectId: string, slug: string, id: string, body: { enabled?: boolean; events?: string[] }) {
+    return request<FunctionTrigger>(functionTriggersApi.path(projectId, slug, `triggers/${encodeURIComponent(id)}`), { method: 'PATCH', body: JSON.stringify(body) });
+  },
+  remove(projectId: string, slug: string, id: string) {
+    return request<unknown>(functionTriggersApi.path(projectId, slug, `triggers/${encodeURIComponent(id)}`), { method: 'DELETE' });
+  },
+  events(projectId: string, slug: string, status?: string) {
+    return request<FunctionEventItem[]>(functionTriggersApi.path(projectId, slug, `events?limit=50${status ? `&status=${encodeURIComponent(status)}` : ''}`));
+  },
+  retry(projectId: string, slug: string, id: string) {
+    return request<{ retried: number }>(functionTriggersApi.path(projectId, slug, `events/${encodeURIComponent(id)}/retry`), { method: 'POST' });
+  },
+  retryDead(projectId: string, slug: string) {
+    return request<{ retried: number }>(functionTriggersApi.path(projectId, slug, 'events/retry-dead'), { method: 'POST' });
+  },
+};
+
+export interface FunctionTrigger {
+  id: string;
+  source: 'database' | 'storage' | 'auth';
+  events: string[];
+  schema: string | null;
+  table: string | null;
+  bucket: string | null;
+  enabled: boolean;
+  state: string;
+  stateReason: string | null;
+  maxAttempts: number;
+  lastEventAt: string | null;
+  circuit: { open: boolean; until: string | null };
+}
+
+export interface FunctionEventItem {
+  id: string;
+  type: string;
+  status: string;
+  attempts: number;
+  maxAttempts: number;
+  createdAt: string;
+  lastHttpStatus: number | null;
+  lastError: string | null;
+}

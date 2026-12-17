@@ -31,6 +31,8 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/edge-functions/edge-functions.controller.ts': ['token', 'Functions control plane (functions:*); closed by four gates, off by default'],
   'modules/edge-functions/functions-insights.controller.ts': ['token', 'Functions usage, egress allow-list (functions:write + secrets:write), sources, invocations and logs (functions:*)'],
   'modules/edge-functions/function-schedules.controller.ts': ['token', 'Functions cron schedules (functions:*)'],
+  'modules/edge-functions/function-alerts.controller.ts': ['token', 'Functions alert settings and test sends (functions:read / functions:write)'],
+  'modules/edge-functions/function-triggers.controller.ts': ['token', 'Functions event triggers, delivered events and retries (functions:read / functions:write, code-running scopes for create and update)'],
   'modules/edge-functions/function-secrets.controller.ts': ['token', 'function secrets are credentials (secrets:*); values are never returned'],
   'modules/projects/folders-tags.controller.ts': ['token', 'project folders and tags (settings:*)'],
   'modules/projects/backups/project-backups.controller.ts': ['token', 'backup health; operator reconcile is @JwtOnly'],

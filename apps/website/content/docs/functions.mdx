@@ -1,0 +1,113 @@
+---
+title: "Functions"
+heading: "Functions"
+description: "basefyio Functions run your own TypeScript on the server next to your project: webhooks, payments, push notifications, scheduled jobs and calls that need a secret key. Auth modes, secrets, versions, logs, metrics, alerts and schedules."
+nav: "Functions overview"
+icon: "cloud"
+keywords: ["functions","edge functions","serverless","typescript","deno","webhook","cron","schedule","secrets","logs","metrics","alerts","versions","rollback"]
+appliesTo: "Hosted"
+---
+
+A function is a piece of TypeScript or JavaScript that runs on basefyio next to your project and answers HTTP calls at `/functions/v1/<name>`. Use one for the code that must not live in your app: a webhook from your payment provider, a push notification, a call to a model or mail provider with a secret key, a scheduled clean-up.
+
+Functions is being opened project by project; where it is on, the limits and rules in [Functions: limits and acceptable use](/docs/functions-acceptable-use) apply. Every plan, Free included, includes Functions up to those limits.
+
+## Quick path
+
+Link your project once with `basefyio link`, then create, deploy and call a function from your terminal.
+
+```bash
+basefyio functions new hello --template hello
+basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+`new` writes `basefyio/functions/hello/index.ts`, `deploy` uploads it as a new version and makes it the active one, and `invoke` calls it with your project's anon key. The same function is then reachable from your app, see the [quickstart](/docs/functions-quickstart) for the web, React Native, Flutter and iOS clients. The full list of commands is in the [CLI reference](/docs/cli).
+
+You can also create a function in the dashboard, starting from a template, and edit, test and deploy it there.
+
+## What a function looks like
+
+Put the code in a directory with `index.ts` (or `index.js`, `index.mjs`, `index.tsx`, `index.jsx`) at its root. The handler is either an object with a `fetch` method, or a `Deno.serve` call:
+
+```ts title="index.ts"
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+```
+
+```ts title="index.ts"
+Deno.serve((req) => new Response('ok'));
+```
+
+A default-exported function `(req, info)` works too. A function that exports no handler answers 500 `no_handler`; one that throws answers 500 `function_error`, and the error goes to its logs. `console.log`, `info`, `warn`, `error` and `debug` are collected as the function's logs. The HTTP contract is in the [Functions API reference](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md).
+
+## Address and calls
+
+Any HTTP method, sub-path and query string reach the function:
+
+```bash
+curl {{API_URL}}/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+A request body is read in full up to 10 MB. The response streams, so Server-Sent Events and chunked bodies work. Your app normally calls a function through a client library, which adds the key and the signed-in user's token for you.
+
+## Auth modes
+
+Each function has an auth mode, set when you create or deploy it and changeable later.
+
+| Mode | A call must carry |
+| --- | --- |
+| `key` (default) | the project's `apikey` header: the anon key or the service key |
+| `user` | the anon key plus the signed-in user's access token as `Authorization: Bearer ...`, or the service key |
+| `public` | nothing; the function decides who may call it (a webhook that checks a signature uses this) |
+
+A dashboard session token or an API token (`bf_pat_...`) is never accepted on the call path and never forwarded to your code. Deploy with `--auth user` or `--auth public` to choose the mode: `basefyio functions deploy <name> --auth user`.
+
+## Environment variables and secrets
+
+A function sees the project's secrets plus these variables, which a secret cannot override:
+
+| Variable | Value |
+| --- | --- |
+| `BASEFYIO_URL` | the project's API base URL |
+| `BASEFYIO_ANON_KEY` | the anon key |
+| `BASEFYIO_SERVICE_ROLE_KEY` | the service key: server side only, never return it |
+| `BASEFYIO_PROJECT_ID` | the project id |
+| `BASEFYIO_FUNCTION_NAME` | the function's name |
+
+Set your own secrets with `basefyio functions secrets set NAME=value`, with `secrets import --env-file <path>` or in the dashboard. Values are stored encrypted and are never shown again. A change reaches the function on its next call. Names are 1 to 64 characters of `A-Z`, `0-9` and `_`; names starting with `BASEFYIO_`, `BF_`, `SUPABASE_` or `DENO_` are reserved. A project holds at most 100 secrets of up to 32 KB each.
+
+## Outbound calls and the egress allow-list
+
+A function reaches the internet through the platform's egress proxy, on ports 80 and 443 only. Private, loopback and link-local addresses are never reachable. By default any public host is allowed; you can narrow the list to the hosts your functions need (a host name or `*.domain`, up to 50 entries) on the Functions page of the dashboard, or with the egress route of the API. A call to a host outside the list fails; see [Troubleshooting](/docs/functions-troubleshooting#egress-host-not-allowed).
+
+## Versions and rollback
+
+Every deploy is a new immutable version, numbered from 1. A built version becomes active at once unless you deploy with `--no-activate`. The newest 10 versions are kept. To go back, activate an earlier one:
+
+```bash
+basefyio functions versions hello
+basefyio functions rollback hello 3
+```
+
+A build that fails is stored as a failed version with its build log, and the active version keeps serving. Deploys are limited to 60 an hour per project.
+
+## Logs, metrics and alerts
+
+Every call is recorded for 14 days and its log lines for 7 days. The dashboard shows the call history, a Metrics tab with charts, and live logs; the CLI reads the same data with `basefyio functions logs` and `basefyio functions stats`. You can be told by email or webhook when a function's error rate climbs, when a scheduled run fails or when the monthly calls run low. See [Observability](/docs/functions-observability).
+
+## Schedules
+
+A schedule calls a function on a cron timetable, in a time zone you choose, with optional retries and a Run now button. A scheduled run is a normal call that carries the header `x-bf-trigger: cron`, so it is easy to tell from a caller. See [Scheduled jobs](/docs/functions-scheduled-jobs).
+
+## Where to go next
+
+- [Quickstart](/docs/functions-quickstart): call a function from a web, React Native, Flutter or iOS app.
+- Guides with ready-made functions: [payment webhook](/docs/functions-payment-webhook), [push notifications](/docs/functions-push-notifications), [streamed AI answer](/docs/functions-ai-stream), [OAuth code exchange](/docs/functions-oauth-exchange), [image processing](/docs/functions-image-processing), [scheduled jobs](/docs/functions-scheduled-jobs), [account deletion](/docs/functions-account-deletion), [in-app purchase check](/docs/functions-in-app-purchases) and [sending mail](/docs/functions-send-mail).
+- [Limits](/docs/functions-limits) and [acceptable use](/docs/functions-acceptable-use).
+- [Compatibility](/docs/functions-compatibility): what runs and what does not.
+- [Troubleshooting](/docs/functions-troubleshooting) and [error codes](/docs/functions-troubleshooting#relay-errors).

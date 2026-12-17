@@ -59,6 +59,14 @@ export function isFunctionInvoke(req: { url?: string }): boolean {
   return /^\/api\/functions\/v1\//.test(req.url ?? '');
 }
 
+/**
+ * A function call in any URL form, before the rewrite (`/functions/v1/…`, `/api/functions/v1/…`,
+ * `/p/<projectId>/functions/v1/…`, `/api/p/<projectId>/functions/v1/…`). The CORS middleware runs before the rewrite.
+ */
+export function isFunctionPathAnyForm(url: string | undefined): boolean {
+  return /^(?:\/api)?(?:\/p\/[^/?]+)?\/functions\/v1\/[^/?]/.test(url ?? '');
+}
+
 /** Whether the request's media type (parameters stripped) matches. */
 export function hasMediaType(req: { headers?: Record<string, unknown> }, pattern: RegExp): boolean {
   const raw = req.headers?.['content-type'];

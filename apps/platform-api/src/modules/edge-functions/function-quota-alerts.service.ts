@@ -6,6 +6,7 @@ import { EmailService } from '../email/email.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { FunctionLimitsService } from './function-limits';
 import { FunctionUsageService, usageMonth } from './function-usage.service';
+import { FunctionAlertsService } from './function-alerts.service';
 
 /** A sent notice is remembered a little longer than the month it belongs to. */
 const SENT_TTL_SECONDS = 40 * 24 * 60 * 60;
@@ -47,6 +48,7 @@ export class FunctionQuotaAlertsService {
     private readonly usage: FunctionUsageService,
     @Optional() private readonly email?: EmailService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly alerts?: FunctionAlertsService,
   ) {}
 
   @Cron('25 * * * *')
@@ -97,6 +99,13 @@ export class FunctionQuotaAlertsService {
       } catch (err: any) {
         this.logger.warn(`Function quota notice to a team owner failed: ${err?.message ?? err}`);
       }
+    }
+    // The project's extra addresses and webhook (Stage 18 alert settings), on top of the owners.
+    if (this.alerts) {
+      delivered += await this.alerts.quota(projectId, threshold, used, limit).catch((err: any) => {
+        this.logger.warn(`Function quota alert to the project's channels failed: ${err?.message ?? err}`);
+        return 0;
+      });
     }
     if (delivered === 0) return 0;
     await store.set(key, '1', SENT_TTL_SECONDS);

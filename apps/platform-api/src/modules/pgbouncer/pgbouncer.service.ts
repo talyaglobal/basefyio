@@ -166,7 +166,8 @@ export class PgBouncerService implements OnModuleInit {
         dbPassword: true,
         dbReadonlyUser: true,
         dbReadonlyPassword: true,
-        extraRoles: { where: { kind: 'login' }, select: { roleName: true, password: true } },
+        // Login roles and the platform-managed functions database role (Stage 17); group roles never log in.
+        extraRoles: { where: { kind: { in: ['login', 'function'] } }, select: { roleName: true, password: true } },
         maxDbConnections: true,
         team: {
           select: {

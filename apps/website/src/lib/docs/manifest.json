@@ -59,12 +59,37 @@
           ]
         },
         {
+          "title": "Functions",
+          "pages": [
+            "functions",
+            "functions-quickstart",
+            "functions-compatibility",
+            "functions-observability",
+            "functions-limits",
+            "functions-acceptable-use",
+            "functions-troubleshooting"
+          ]
+        },
+        {
+          "title": "Functions guides",
+          "pages": [
+            "functions-payment-webhook",
+            "functions-push-notifications",
+            "functions-ai-stream",
+            "functions-oauth-exchange",
+            "functions-image-processing",
+            "functions-scheduled-jobs",
+            "functions-account-deletion",
+            "functions-in-app-purchases",
+            "functions-send-mail"
+          ]
+        },
+        {
           "title": "Platform",
           "pages": [
             "integrations",
             "api-tokens",
-            "pricing-and-limits",
-            "functions-acceptable-use"
+            "pricing-and-limits"
           ]
         },
         {
@@ -367,6 +392,345 @@
       "appliesTo": "Hosted and self-hosted",
       "updated": "2026-12-15"
     },
+    "functions": {
+      "title": "Functions",
+      "heading": "Functions",
+      "description": "basefyio Functions run your own TypeScript on the server next to your project: webhooks, payments, push notifications, scheduled jobs and calls that need a secret key. Auth modes, secrets, versions, logs, metrics, alerts and schedules.",
+      "nav": "Functions overview",
+      "icon": "cloud",
+      "keywords": [
+        "functions",
+        "edge functions",
+        "serverless",
+        "typescript",
+        "deno",
+        "webhook",
+        "cron",
+        "schedule",
+        "secrets",
+        "logs",
+        "metrics",
+        "alerts",
+        "versions",
+        "rollback"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-quickstart": {
+      "title": "Functions quickstart",
+      "heading": "Functions quickstart",
+      "description": "Deploy a function and call it from a web app, React Native or Expo, Flutter and iOS: install the client, call it with a body, handle the three kinds of error and read a streamed answer.",
+      "nav": "Quickstart",
+      "icon": "terminal",
+      "keywords": [
+        "functions",
+        "quickstart",
+        "invoke",
+        "stream",
+        "react native",
+        "expo",
+        "flutter",
+        "dart",
+        "swift",
+        "ios",
+        "javascript",
+        "basefyio-js"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-compatibility": {
+      "title": "Functions: compatibility",
+      "heading": "Functions: compatibility",
+      "description": "What runs in basefyio Functions and what does not: the Deno 2 runtime, npm, jsr and node imports, deno.json, lockfile, static files and shared code, and the things a function cannot do.",
+      "nav": "Compatibility",
+      "icon": "code",
+      "keywords": [
+        "functions",
+        "deno",
+        "runtime",
+        "npm",
+        "jsr",
+        "node",
+        "imports",
+        "deno.json",
+        "deno.lock",
+        "lockfile",
+        "http2",
+        "tcp",
+        "database driver",
+        "websocket",
+        "compatibility"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-observability": {
+      "title": "Functions: metrics, logs and alerts",
+      "heading": "Functions: metrics, logs and alerts",
+      "description": "See how your basefyio Functions behave: call and error charts, durations and cold starts, searchable and live logs, and alerts by e-mail or signed webhook when error rates climb, a schedule fails or your monthly calls run low.",
+      "nav": "Observability",
+      "icon": "radio",
+      "keywords": [
+        "functions",
+        "metrics",
+        "logs",
+        "live tail",
+        "alerts",
+        "webhook",
+        "error rate",
+        "p95",
+        "cold starts",
+        "observability",
+        "monitoring",
+        "status"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-limits": {
+      "title": "Functions: limits",
+      "heading": "Functions: limits",
+      "description": "The limits of basefyio Functions beyond the per-plan table: request and response body, secrets, deploys, archive size, log and history retention, schedules and the egress list.",
+      "nav": "Functions limits",
+      "icon": "shield",
+      "keywords": [
+        "functions",
+        "limits",
+        "quota",
+        "body size",
+        "archive",
+        "deploy",
+        "log retention",
+        "schedules",
+        "secrets",
+        "egress"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-acceptable-use": {
+      "title": "Functions: limits and acceptable use",
+      "heading": "Functions: limits and acceptable use",
+      "description": "What basefyio Functions may and may not be used for, the limits of each plan, what happens at a limit (calls stop, nothing is billed), and how abuse is handled.",
+      "nav": "Functions use and limits",
+      "icon": "shield",
+      "keywords": [
+        "functions",
+        "edge functions",
+        "serverless",
+        "limits",
+        "quota",
+        "acceptable use",
+        "abuse",
+        "free plan",
+        "suspended",
+        "egress",
+        "mining"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-troubleshooting": {
+      "title": "Functions: troubleshooting and error codes",
+      "heading": "Functions: troubleshooting and error codes",
+      "description": "Every error code basefyio Functions returns, what it means and what to do: relay errors on the call path, control-plane codes for deploys, secrets and schedules, common problems and how to debug.",
+      "nav": "Troubleshooting",
+      "icon": "terminal",
+      "keywords": [
+        "functions",
+        "errors",
+        "error codes",
+        "relay error",
+        "troubleshooting",
+        "function_not_found",
+        "function_timeout",
+        "quota_exceeded",
+        "rate_limited",
+        "cold start",
+        "debug",
+        "logs"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-payment-webhook": {
+      "title": "Functions: payment webhook",
+      "heading": "Payment webhook",
+      "description": "Receive and verify webhooks from your payment provider in a basefyio Function: check the HMAC signature on the raw body, refuse stale events, handle each event once and answer 2xx quickly.",
+      "nav": "Payment webhook",
+      "icon": "code",
+      "keywords": [
+        "functions",
+        "webhook",
+        "payments",
+        "signature",
+        "hmac",
+        "idempotency",
+        "public",
+        "raw body"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-push-notifications": {
+      "title": "Functions: push notifications",
+      "heading": "Push notifications",
+      "description": "Send push notifications from a basefyio Function to Android, iOS and web with Firebase Cloud Messaging, and to iPhone with the Apple Push Notification service, using fetch-based templates.",
+      "nav": "Push notifications",
+      "icon": "code",
+      "keywords": [
+        "functions",
+        "push",
+        "notifications",
+        "fcm",
+        "firebase",
+        "apns",
+        "apple",
+        "ios",
+        "android",
+        "device token"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-ai-stream": {
+      "title": "Functions: streamed AI answer",
+      "heading": "Streamed AI answer",
+      "description": "Call a model API from a basefyio Function with your secret key and stream the answer to your web, Flutter or iOS app as it is generated. The key never reaches the app.",
+      "nav": "Streamed AI answer",
+      "icon": "bot",
+      "keywords": [
+        "functions",
+        "ai",
+        "llm",
+        "stream",
+        "sse",
+        "server-sent events",
+        "model",
+        "chat",
+        "secret key"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-oauth-exchange": {
+      "title": "Functions: OAuth code exchange",
+      "heading": "OAuth code exchange",
+      "description": "Exchange an OAuth authorization code for tokens in a basefyio Function, so the client secret stays on the server. The app signs in with PKCE and its own redirect.",
+      "nav": "OAuth code exchange",
+      "icon": "key",
+      "keywords": [
+        "functions",
+        "oauth",
+        "pkce",
+        "authorization code",
+        "token exchange",
+        "client secret",
+        "redirect",
+        "app link",
+        "custom domain"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-image-processing": {
+      "title": "Functions: image processing",
+      "heading": "Image processing",
+      "description": "Make thumbnails from uploaded photos in a basefyio Function and store them in a bucket. Memory and CPU limits per plan, and when to resize on the device instead.",
+      "nav": "Image processing",
+      "icon": "code",
+      "keywords": [
+        "functions",
+        "image",
+        "thumbnail",
+        "jpeg",
+        "resize",
+        "storage",
+        "memory",
+        "cpu"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-scheduled-jobs": {
+      "title": "Functions: scheduled jobs",
+      "heading": "Scheduled jobs",
+      "description": "Run a basefyio Function on a cron timetable with a time zone, retries and a Run now button: how runs are made, skipped and retried, and a clean-up job as an example.",
+      "nav": "Scheduled jobs",
+      "icon": "terminal",
+      "keywords": [
+        "functions",
+        "cron",
+        "schedule",
+        "scheduled",
+        "time zone",
+        "timezone",
+        "retries",
+        "run now",
+        "clean-up",
+        "x-bf-trigger"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-account-deletion": {
+      "title": "Functions: account deletion",
+      "heading": "Account deletion",
+      "description": "Let signed-in users delete their own account from inside your app with a basefyio Function: rows, files and the sign-in account. App stores require it for apps that offer sign-up.",
+      "nav": "Account deletion",
+      "icon": "shield",
+      "keywords": [
+        "functions",
+        "account deletion",
+        "delete account",
+        "app store",
+        "google play",
+        "gdpr",
+        "privacy",
+        "sign-up"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-in-app-purchases": {
+      "title": "Functions: in-app purchase check",
+      "heading": "In-app purchase check",
+      "description": "Check an App Store or Google Play purchase from a basefyio Function, so your app never trusts its own device to say a subscription is active.",
+      "nav": "In-app purchase check",
+      "icon": "shield",
+      "keywords": [
+        "functions",
+        "in-app purchase",
+        "receipt",
+        "subscription",
+        "app store",
+        "google play",
+        "storekit",
+        "entitlement"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
+    "functions-send-mail": {
+      "title": "Functions: sending mail",
+      "heading": "Sending mail",
+      "description": "Send transactional mail from a basefyio Function through your mail provider's HTTPS API. Outbound mail ports are closed; HTTPS is the way.",
+      "nav": "Sending mail",
+      "icon": "cloud",
+      "keywords": [
+        "functions",
+        "email",
+        "mail",
+        "smtp",
+        "transactional",
+        "https api",
+        "sender domain"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-17"
+    },
     "integrations": {
       "title": "Integrations",
       "heading": "Integrations",
@@ -437,28 +801,6 @@
       ],
       "appliesTo": "Hosted",
       "updated": "2026-12-17"
-    },
-    "functions-acceptable-use": {
-      "title": "Functions: limits and acceptable use",
-      "heading": "Functions: limits and acceptable use",
-      "description": "What basefyio Functions may and may not be used for, the limits of each plan, what happens at a limit (calls stop, nothing is billed), and how abuse is handled.",
-      "nav": "Functions use and limits",
-      "icon": "shield",
-      "keywords": [
-        "functions",
-        "edge functions",
-        "serverless",
-        "limits",
-        "quota",
-        "acceptable use",
-        "abuse",
-        "free plan",
-        "suspended",
-        "egress",
-        "mining"
-      ],
-      "appliesTo": "Hosted",
-      "updated": "2026-12-16"
     },
     "security": {
       "title": "Security & Row-Level Security",
@@ -537,7 +879,7 @@
         "storage"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-17"
     },
     "cli": {
       "title": "CLI Reference",
@@ -554,7 +896,7 @@
         "login"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-17"
     },
     "mcp": {
       "title": "MCP Server",

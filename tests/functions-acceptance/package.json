@@ -12,6 +12,6 @@
     "load": "node load.mjs",
     "drill": "node drill.mjs",
     "packages": "node packages.mjs",
-    "lint": "node --check run.mjs && node --check latency.mjs && node --check load.mjs && node --check drill.mjs && node --check packages.mjs"
+    "lint": "node --check run.mjs && node --check latency.mjs && node --check load.mjs && node --check drill.mjs && node --check packages.mjs && node --check suites/templates.mjs && node templates.mjs --check"
   }
 }

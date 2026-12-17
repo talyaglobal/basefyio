@@ -16,12 +16,14 @@ import type { EdgeFunction } from '@/lib/functions';
 import { useFunctionsCapability } from './use-functions-capability';
 import { FunctionsUnavailable } from './functions-unavailable';
 import { OverviewTab } from './overview-tab';
+import { MetricsTab } from './metrics-tab';
 import { CodeTab } from './code-tab';
 import { TestTab } from './test-request-editor';
 import { InvocationsTab } from './invocations-tab';
 import { LogsTab } from './logs-tab';
 import { VersionsTab } from './versions-tab';
 import { SchedulesTab } from './schedules-tab';
+import { TriggersTab } from './triggers-tab';
 import { SecretsPanel } from './secrets-panel';
 
 export function FunctionDetail({ projectId, slug }: { projectId: string; slug: string }) {
@@ -104,17 +106,22 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label="Function sections">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="metrics">Metrics</TabsTrigger>
           <TabsTrigger value="code">Code</TabsTrigger>
           <TabsTrigger value="test">Test</TabsTrigger>
           <TabsTrigger value="invocations">Invocations</TabsTrigger>
           <TabsTrigger value="logs">Logs</TabsTrigger>
           <TabsTrigger value="versions">Versions</TabsTrigger>
           <TabsTrigger value="schedules">Schedules</TabsTrigger>
+          <TabsTrigger value="triggers">Triggers</TabsTrigger>
           <TabsTrigger value="secrets">Secrets</TabsTrigger>
         </TabsList>
         <div className="pt-5">
           <TabsContent value="overview">
             <OverviewTab projectId={projectId} fn={fn} onChange={setFn} />
+          </TabsContent>
+          <TabsContent value="metrics">
+            <MetricsTab projectId={projectId} slug={fn.slug} />
           </TabsContent>
           <TabsContent value="code">
             <CodeTab projectId={projectId} fn={fn} onDeployed={() => void reload()} />
@@ -133,6 +140,9 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
           </TabsContent>
           <TabsContent value="schedules">
             <SchedulesTab projectId={projectId} slug={fn.slug} />
+          </TabsContent>
+          <TabsContent value="triggers">
+            <TriggersTab projectId={projectId} slug={fn.slug} />
           </TabsContent>
           <TabsContent value="secrets">
             <SecretsPanel projectId={projectId} />

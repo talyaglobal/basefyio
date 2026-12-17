@@ -12,6 +12,12 @@ import {
   SCAFFOLD,
   SHARED_ARCHIVE_PREFIX,
   checkCronArg,
+  checkTimezoneArg,
+  formatStats,
+  parseLevelArg,
+  parseRetriesArg,
+  parseSinceArg,
+  METRICS_RANGES,
   findFunctionsRoot,
   findSharedDir,
   hasEntrypoint,
@@ -36,6 +42,7 @@ import {
   validateSecretName,
   type LogItem,
 } from '../lib/functions.js';
+import { GENERATED_FUNCTION_TEMPLATES } from '../lib/function-templates.generated.js';
 
 interface CommonOptions {
   project?: string;
@@ -79,8 +86,13 @@ function requireName(name: string): void {
 
 // ── new ───────────────────────────────────────────────────────────────────
 
-export async function functionsNew(name: string, options: { dir?: string }) {
+export async function functionsNew(name: string, options: { dir?: string; template?: string }) {
   requireName(name);
+  const template = options.template ? GENERATED_FUNCTION_TEMPLATES.find((t) => t.id === options.template) : null;
+  if (options.template && !template) {
+    error(`Unknown template "${options.template}". Templates: ${GENERATED_FUNCTION_TEMPLATES.map((t) => t.id).join(', ')}`);
+    process.exit(1);
+  }
   const root = options.dir ? path.resolve(options.dir) : path.resolve('basefyio', 'functions', name);
   const file = path.join(root, 'index.ts');
   if (fs.existsSync(file)) {
@@ -88,9 +100,15 @@ export async function functionsNew(name: string, options: { dir?: string }) {
     process.exit(1);
   }
   await fs.promises.mkdir(root, { recursive: true });
-  await fs.promises.writeFile(file, SCAFFOLD);
-  success(`Created ${chalk.cyan(path.relative(process.cwd(), file) || file)}`);
-  console.log(chalk.gray(`  Deploy it with:  basefyio functions deploy ${name}`));
+  await fs.promises.writeFile(file, template ? template.files[0].content : SCAFFOLD);
+  success(`Created ${chalk.cyan(path.relative(process.cwd(), file) || file)}${template ? ` from the ${template.id} template` : ''}`);
+  const required = template?.secrets.filter((x) => !x.optional) ?? [];
+  if (required.length) {
+    console.log(chalk.gray('  It reads these secrets; set them with:'));
+    for (const sec of required) console.log(chalk.gray(`    basefyio functions secrets set ${sec.name}=...   ${sec.help}`));
+  }
+  const auth = template && template.authMode !== 'key' ? ` --auth ${template.authMode}` : '';
+  console.log(chalk.gray(`  Deploy it with:  basefyio functions deploy ${name}${auth}`));
 }
 
 // ── deploy ────────────────────────────────────────────────────────────────
@@ -255,18 +273,33 @@ export async function functionsScheduleList(name: string, options: CommonOptions
     if (options.json) return printJson(list);
     if (!list.length) return info(`No schedules. Add one with:  basefyio functions schedule add ${name} "*/15 * * * *"`);
     printTable(
-      ['Id', 'Cron (UTC)', 'Enabled', 'Next run', 'Last run', 'Last status'],
-      list.map((s) => [s.id, s.cron, s.enabled ? 'yes' : 'no', s.nextRunAt ?? '-', s.lastRunAt ?? '-', s.lastStatus ?? '-']),
+      ['Id', 'Cron', 'Time zone', 'Retries', 'Enabled', 'Next run', 'Last run', 'Last status'],
+      list.map((s) => [
+        s.id,
+        s.cron,
+        s.timezone ?? 'UTC',
+        String(s.maxRetries ?? 0),
+        s.enabled ? 'yes' : 'no',
+        s.retryAt ? `${s.nextRunAt ?? '-'} (retry ${s.retryAt})` : s.nextRunAt ?? '-',
+        s.lastRunAt ?? '-',
+        s.lastError ? `${s.lastStatus ?? '-'}: ${s.lastError.slice(0, 60)}` : s.lastStatus ?? '-',
+      ]),
     );
   } catch (err) {
     await fail(err);
   }
 }
 
-export async function functionsScheduleAdd(name: string, cron: string, options: CommonOptions & { payload?: string; disabled?: boolean }) {
-  let body: { cron: string; payload?: unknown; enabled?: boolean };
+export async function functionsScheduleAdd(
+  name: string,
+  cron: string,
+  options: CommonOptions & { payload?: string; disabled?: boolean; timezone?: string; retries?: string },
+) {
+  let body: { cron: string; payload?: unknown; enabled?: boolean; timezone?: string; maxRetries?: number };
   try {
     body = { cron: checkCronArg(cron) };
+    if (options.timezone !== undefined) body.timezone = checkTimezoneArg(options.timezone);
+    if (options.retries !== undefined) body.maxRetries = parseRetriesArg(options.retries);
     const payload = parsePayloadArg(options.payload);
     if (payload !== undefined) body.payload = payload;
     if (options.disabled) body.enabled = false;
@@ -277,7 +310,7 @@ export async function functionsScheduleAdd(name: string, cron: string, options: 
   try {
     const s = await apiClient.createFunctionSchedule(id, name, body);
     if (options.json) return printJson(s);
-    success(`Schedule ${chalk.cyan(s.id)} added: ${s.cron} (UTC)${s.enabled ? `, next run ${s.nextRunAt ?? '-'}` : ', disabled'}`);
+    success(`Schedule ${chalk.cyan(s.id)} added: ${s.cron} (${s.timezone ?? 'UTC'})${s.maxRetries ? `, ${s.maxRetries} retries` : ''}${s.enabled ? `, next run ${s.nextRunAt ?? '-'}` : ', disabled'}`);
   } catch (err) {
     await fail(err);
   }
@@ -286,17 +319,19 @@ export async function functionsScheduleAdd(name: string, cron: string, options: 
 export async function functionsScheduleUpdate(
   name: string,
   scheduleId: string,
-  options: CommonOptions & { cron?: string; payload?: string; enable?: boolean; disable?: boolean },
+  options: CommonOptions & { cron?: string; payload?: string; enable?: boolean; disable?: boolean; timezone?: string; retries?: string },
 ) {
-  const body: { cron?: string; payload?: unknown; enabled?: boolean } = {};
+  const body: { cron?: string; payload?: unknown; enabled?: boolean; timezone?: string; maxRetries?: number } = {};
   try {
     if (options.enable && options.disable) throw new PackError('Pass --enable or --disable, not both.');
     if (options.cron !== undefined) body.cron = checkCronArg(options.cron);
+    if (options.timezone !== undefined) body.timezone = checkTimezoneArg(options.timezone);
+    if (options.retries !== undefined) body.maxRetries = parseRetriesArg(options.retries);
     const payload = parsePayloadArg(options.payload);
     if (payload !== undefined) body.payload = payload;
     if (options.enable) body.enabled = true;
     if (options.disable) body.enabled = false;
-    if (!Object.keys(body).length) throw new PackError('Nothing to change: pass --cron, --payload, --enable or --disable.');
+    if (!Object.keys(body).length) throw new PackError('Nothing to change: pass --cron, --timezone, --retries, --payload, --enable or --disable.');
   } catch (err) {
     return fail(err);
   }
@@ -304,7 +339,18 @@ export async function functionsScheduleUpdate(
   try {
     const s = await apiClient.updateFunctionSchedule(id, name, scheduleId, body);
     if (options.json) return printJson(s);
-    success(`Schedule ${chalk.cyan(s.id)}: ${s.cron} (UTC), ${s.enabled ? `next run ${s.nextRunAt ?? '-'}` : 'disabled'}`);
+    success(`Schedule ${chalk.cyan(s.id)}: ${s.cron} (${s.timezone ?? 'UTC'}), ${s.enabled ? `next run ${s.nextRunAt ?? '-'}` : 'disabled'}`);
+  } catch (err) {
+    await fail(err);
+  }
+}
+
+export async function functionsScheduleRun(name: string, scheduleId: string, options: CommonOptions) {
+  const id = await projectId(options.project);
+  try {
+    const r = await apiClient.runFunctionSchedule(id, name, scheduleId);
+    if (options.json) return printJson(r);
+    success(`Run of schedule ${chalk.cyan(scheduleId)} started; follow it with:  basefyio functions logs ${name} --follow`);
   } catch (err) {
     await fail(err);
   }
@@ -391,6 +437,8 @@ export interface InvokeOptions {
   header?: string[];
   key?: string;
   json?: boolean;
+  /** Ask for an asynchronous run: 202 with an invocation id (see  basefyio functions invocation <id>). */
+  async?: boolean;
 }
 
 export async function functionsInvoke(name: string, options: InvokeOptions) {
@@ -430,6 +478,10 @@ export async function functionsInvoke(name: string, options: InvokeOptions) {
   if (contentType && !Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) headers['Content-Type'] = contentType;
   for (const k of Object.keys(headers)) if (k.toLowerCase() === 'apikey') delete headers[k];
   headers.apikey = key;
+  if (options.async) {
+    for (const k of Object.keys(headers)) if (k.toLowerCase() === 'prefer') delete headers[k];
+    headers.Prefer = 'respond-async';
+  }
 
   const url = `${apiBase}/api/functions/v1/${segments.map(encodeURIComponent).join('/')}`;
   let res: Response;
@@ -466,6 +518,18 @@ export async function functionsInvoke(name: string, options: InvokeOptions) {
   }
   console.log(chalk.gray(`HTTP ${out.status}`));
   if (pretty) console.log(pretty);
+  if (options.async && out.status !== 202) {
+    warning('The call ran synchronously: asynchronous calls are not switched on for this server.');
+  } else if (options.async) {
+    const id = (() => {
+      try {
+        return String(JSON.parse(text).id ?? '');
+      } catch {
+        return '';
+      }
+    })();
+    if (id) info(`Queued. Follow it with:  basefyio functions invocation ${id}${which === 'service' ? ' --key service' : ''}`);
+  }
 }
 
 // ── logs ──────────────────────────────────────────────────────────────────
@@ -477,32 +541,77 @@ function printLog(item: LogItem): void {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function functionsLogs(
-  name: string,
-  options: CommonOptions & { tail?: boolean; invocation?: string; limit?: string },
-) {
-  const id = await projectId(options.project);
+export interface LogsOptions extends CommonOptions {
+  follow?: boolean;
+  tail?: boolean;
+  invocation?: string;
+  limit?: string;
+  level?: string;
+  search?: string;
+  since?: string;
+}
+
+export async function functionsLogs(name: string, options: LogsOptions) {
   const limit = options.limit ? Number(options.limit) : 200;
   if (!Number.isInteger(limit) || limit < 1) {
     error('--limit must be a positive whole number.');
     process.exit(1);
   }
-  const seen = new Set<string>();
+  let level: string | undefined;
   let since: string | undefined;
   try {
+    if (options.level) level = parseLevelArg(options.level);
+    if (options.search !== undefined && options.search.length > 200) throw new PackError('--search is at most 200 characters.');
+    if (options.since) since = parseSinceArg(options.since);
+  } catch (err) {
+    return fail(err);
+  }
+  const follow = options.follow || options.tail;
+  const id = await projectId(options.project);
+  const seen = new Set<string>();
+  const filters = { level, q: options.search || undefined, invocationId: options.invocation };
+  let after: string | undefined;
+  let warnedDropped = 0;
+  try {
+    // First page by time (the last hour unless --since); then, when following, by id: the server's tail cursor,
+    // which also catches lines that arrive a moment late.
+    let page = await apiClient.getFunctionLogs(id, name, { limit, since, ...filters });
     for (;;) {
-      const page = await apiClient.getFunctionLogs(id, name, { limit, since, invocationId: options.invocation });
       const items = freshLogs(page.items ?? [], seen);
       if (options.json) for (const it of items) console.log(JSON.stringify(it));
       else for (const it of items) printLog(it);
-      if (page.dropped && !options.json) warning(`${page.dropped} log line(s) were dropped by the server.`);
-      if (page.items?.length) since = page.items[page.items.length - 1].ts;
-      if (!options.tail) {
+      if (page.dropped && page.dropped > warnedDropped && !options.json) {
+        warning(`${page.dropped - warnedDropped} log line(s) were dropped by the server today (daily limit).`);
+        warnedDropped = page.dropped;
+      }
+      const top = page.nextAfter ?? (page.items?.length ? page.items.reduce((m, i) => (BigInt(i.id) > BigInt(m) ? i.id : m), page.items[0].id) : undefined);
+      if (top) after = top;
+      if (!follow) {
         if (!items.length && !options.json) info('No log lines.');
         return;
       }
       await sleep(2000);
+      page = after ? await apiClient.getFunctionLogs(id, name, { limit, after, ...filters }) : await apiClient.getFunctionLogs(id, name, { limit, since: new Date(Date.now() - 15_000).toISOString(), ...filters });
     }
+  } catch (err) {
+    await fail(err);
+  }
+}
+
+// ── stats ─────────────────────────────────────────────────────────────────
+
+export async function functionsStats(name: string, options: CommonOptions & { range?: string }) {
+  const range = options.range ?? '24h';
+  if (!(METRICS_RANGES as readonly string[]).includes(range)) {
+    error(`--range must be one of ${METRICS_RANGES.join(', ')}.`);
+    process.exit(1);
+  }
+  const id = await projectId(options.project);
+  try {
+    const m = await apiClient.getFunctionMetrics(id, name, range);
+    if (options.json) return printJson(m);
+    printTable(['Figure', 'Value'], formatStats(m));
+    console.log(chalk.gray(`\n${m.from} to ${m.to}. Calls are kept 14 days. Charts: the Metrics tab of the function in the dashboard.`));
   } catch (err) {
     await fail(err);
   }

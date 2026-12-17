@@ -10,6 +10,7 @@ import { StatusLabel } from "@/ui/status-label";
 import { Tabs } from "@/ui/tabs";
 import { docsPath, getDocsOrigin, getSiteUrl } from "@/lib/public-hosts";
 import { PLAN_LIMIT_HEADER, PLAN_LIMIT_ROWS } from "@/lib/docs/source";
+import { FunctionTemplate } from "./function-template";
 import styles from "./docs.module.css";
 
 const LANGUAGE: Record<string, CodeLanguage> = {
@@ -193,4 +194,5 @@ export const docsMdxComponents: MDXComponents = {
   Steps,
   Status,
   PlanLimitsTable,
+  FunctionTemplate,
 };

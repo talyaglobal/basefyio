@@ -264,6 +264,40 @@ export class ProjectExtraRoleService {
     this.logger.log(`Group role "${p.roleName}" ready, owner "${p.ownerRole}" may SET ROLE to it`);
   }
 
+  /**
+   * The functions database role (Stage 17): the built-in role each session starts as (`ALTER ROLE … SET role`, so a
+   * plain driver connection acts as anon or service_role without a SET ROLE of its own) and the role's own
+   * connection cap. Run after provision(), which resets every setting. The role must already be a member of
+   * `defaultRole` (Postgres refuses the login otherwise).
+   */
+  async setLoginDefaults(p: AdminTarget & { roleName: string; defaultRole: ExtraRoleMember; connectionLimit: number }): Promise<void> {
+    assertIdent(p.roleName, 'role');
+    if (!isBuiltInMember(p.defaultRole)) throw new BadRequestException('Invalid default role');
+    const limit = Math.trunc(p.connectionLimit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('connectionLimit must be 1 to 100');
+    await this.withClient(p, async (c) => {
+      await c.query(`ALTER ROLE "${p.roleName}" SET role = ${sqlLiteral(p.defaultRole)}`);
+      await c.query(`ALTER ROLE "${p.roleName}" CONNECTION LIMIT ${limit}`);
+    });
+  }
+
+  /**
+   * Stops a login role at once: no new logins, then every open session of it ends. Used before a role is dropped
+   * when its access must end now (the functions database path turned off); a missing role is not an error.
+   * `keepLogin`: only the open sessions end (the role's rights were narrowed and the old sessions must not keep the
+   * wider ones, e.g. a functions role moved from service to rls); new logins stay possible.
+   */
+  async endSessions(p: AdminTarget & { roleName: string; keepLogin?: boolean }): Promise<number> {
+    assertIdent(p.roleName, 'role');
+    return this.withClient(p, async (c) => {
+      const exists = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [p.roleName]);
+      if (!exists.rowCount) return 0;
+      if (!p.keepLogin) await c.query(`ALTER ROLE "${p.roleName}" NOLOGIN`);
+      const r = await c.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1 AND pid <> pg_backend_pid()', [p.roleName]);
+      return r.rowCount ?? 0;
+    });
+  }
+
   /** `BEGIN … COMMIT` around `fn` when `tx`; role DDL is transactional, so a failure undoes it all. */
   private async inTransaction<T>(c: PoolClient, tx: boolean, fn: () => Promise<T>): Promise<T> {
     if (!tx) return fn();

@@ -30,6 +30,16 @@ import { FunctionsSwitchController, TeamFunctionsUsageController } from './funct
 import { FunctionQuotaAlertsService } from './function-quota-alerts.service';
 import { FunctionsRootService } from './functions-root.service';
 import { FunctionsRootController } from './functions-root.controller';
+import { FunctionEnvStampService } from './function-env-stamp.service';
+import { FunctionAlertsService } from './function-alerts.service';
+import { FunctionAlertsController } from './function-alerts.controller';
+import { ProjectDbModule } from '../project-db/project-db.module';
+import { FunctionEventsService } from './function-events.service';
+import { FunctionTriggersService } from './function-triggers.service';
+import { FunctionTriggersController } from './function-triggers.controller';
+import { FunctionDbService } from './function-db.service';
+import { ProjectExtraRoleService } from '../projects/project-extra-role.service';
+import { ProjectProvisioningService } from '../projects/project-provisioning.service';
 
 /** The `router` driver when EDGE_RUNTIME_URL and EDGE_ROUTER_KEY are set; otherwise nothing runs. */
 export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
@@ -50,12 +60,13 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
  * Plan: .claude/notes/edge-functions-plan.md.
  */
 @Module({
-  imports: [PrismaModule, FeaturesModule, StorageModule, CustomDomainsModule],
+  imports: [PrismaModule, FeaturesModule, StorageModule, CustomDomainsModule, ProjectDbModule],
   // FunctionsInsightsController and FunctionsSwitchController before EdgeFunctionsController: their fixed paths win over `:slug`.
   controllers: [
     FunctionsInsightsController,
     FunctionsSwitchController,
     FunctionSchedulesController,
+    FunctionTriggersController,
     EdgeFunctionsController,
     FunctionSecretsController,
     FunctionsGatewayController,
@@ -63,8 +74,15 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
     TeamFunctionsUsageController,
     FunctionsRootController,
     FunctionsEgressReportController,
+    FunctionAlertsController,
   ],
   providers: [
+    FunctionEnvStampService,
+    // Stage 17: the functions database path. The two project services are stateless SQL helpers, provided here
+    // rather than imported (ProjectsModule imports this module).
+    FunctionDbService,
+    ProjectExtraRoleService,
+    ProjectProvisioningService,
     EdgeFunctionsGatesService,
     EdgeFunctionsService,
     EdgeFunctionsCleanupService,
@@ -75,11 +93,14 @@ export function functionRuntimeFactory(config: ConfigService): FunctionRuntime {
     FunctionUsageService,
     FunctionLimitsService,
     FunctionSchedulesService,
+    FunctionEventsService,
+    FunctionTriggersService,
     DeployGuard,
     FunctionsProbeService,
     FunctionsOrphanSweepService,
     FunctionsPlansService,
     FunctionQuotaAlertsService,
+    FunctionAlertsService,
     FunctionsRootService,
     // Provided here, not imported (as BillingModule does): PlatformAlertsModule imports AuthModule.
     PlatformAlertsService,

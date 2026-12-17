@@ -23,6 +23,9 @@ spec:
               - matchExpressions:
                   - { key: kubernetes.io/hostname, operator: NotIn, values: [nfyio-pool-workers-worker1, nfyio-pool-workers-worker2] }
       enableServiceLinks: false
+      # Stage 13: calls and streams in flight finish before the router exits (FN_DRAIN_MS, at most 170 s; the longest
+      # call is 150 s). The API's own termination window must be at least as long (SHUTDOWN_DRAIN_MS).
+      terminationGracePeriodSeconds: 180
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -38,6 +41,7 @@ spec:
             - { name: FN_ROUTER_KEY, valueFrom: { secretKeyRef: { name: fn-keys, key: router-key } } }
             - { name: FN_RUNTIME_TOKEN, valueFrom: { secretKeyRef: { name: fn-keys, key: runtime-token } } }
             - { name: FN_INGEST_URL, value: http://api.basefyio-app.svc:4000/api/internal/functions/ingest }
+            - { name: FN_DRAIN_MS, value: "170000" }
             - { name: FN_K8S_NAMESPACE, value: fn-sandboxes }
             # Pinned by digest (the router refuses a tag); a new digest recycles idle sandboxes on the next sweep.
             - { name: FN_K8S_IMAGE, value: "ghcr.io/talyaglobal/basefyio-fn-runtime@sha256:14dabf0970bae821b5c59d3fa01e2d5a17e4a132604041c63d696ad00e3352f9" }

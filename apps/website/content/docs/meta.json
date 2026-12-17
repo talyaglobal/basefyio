@@ -13,7 +13,22 @@
         { "title": "Realtime", "pages": ["realtime"] },
         { "title": "AI and vectors", "pages": ["ai"] },
         { "title": "Flows", "pages": ["flows"] },
-        { "title": "Platform", "pages": ["integrations", "api-tokens", "pricing-and-limits", "functions-acceptable-use"] },
+        { "title": "Functions", "pages": ["functions", "functions-quickstart", "functions-compatibility", "functions-observability", "functions-limits", "functions-acceptable-use", "functions-troubleshooting"] },
+        {
+          "title": "Functions guides",
+          "pages": [
+            "functions-payment-webhook",
+            "functions-push-notifications",
+            "functions-ai-stream",
+            "functions-oauth-exchange",
+            "functions-image-processing",
+            "functions-scheduled-jobs",
+            "functions-account-deletion",
+            "functions-in-app-purchases",
+            "functions-send-mail"
+          ]
+        },
+        { "title": "Platform", "pages": ["integrations", "api-tokens", "pricing-and-limits"] },
         { "title": "Security", "pages": ["security"] },
         { "title": "Troubleshooting", "pages": ["errors"] }
       ]

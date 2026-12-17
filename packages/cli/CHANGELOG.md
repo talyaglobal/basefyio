@@ -13,6 +13,14 @@ All notable changes to `basefyio-cli` are documented here.
   (`--no-verify-jwt` is an alias of `--auth public`). `invoke` uses the project key from the
   linked `.env`. Needs Functions to be enabled for the project.
 - `secrets` (local `.env`) now points to `functions secrets` for server-side function secrets.
+- **`functions logs`** takes `--follow` (`-f`, `--tail` stays as an alias), `--level warn,error`, `--search <text>`
+  and `--since 15m|2h|1d|<ISO time>`; following uses the server's id cursor, so lines that arrive late are shown.
+- **`functions stats <name> [--range 1h|24h|7d|14d]`**: calls, errors, p50/p95 duration, cold starts and CPU.
+- **`functions schedule`**: `add`/`update` take `--timezone <IANA>` and `--retries 0-3`; `schedule run <name> <id>`
+  runs a schedule now.
+- **`functions new <name> --template <id>`** starts from one of the templates (payment webhook, push, streamed AI
+  answer, OAuth code exchange, image thumbnail, scheduled clean-up, account deletion, in-app purchase check, mail)
+  and lists the secrets it reads.
 - **`functions serve`** runs functions locally with the platform's engine wrapper (needs Deno 2): the
   function's `.env`, shared code, static files, `deno.json(c)` and `deno.lock`, and a reload on every change.
 - **`functions deploy` without a name deploys every function**; `functions/_shared/` is packed with each

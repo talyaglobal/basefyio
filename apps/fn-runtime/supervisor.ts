@@ -111,9 +111,16 @@ interface Fn {
   idleUnreported: number;
   /** When the scratch directory was last measured. */
   diskCheckedAt: number;
+  /** `waitUntil` work the function reports as pending (Stage 15; reported by the bundle's entry shim). */
+  bgPending: number;
+  /** Set while the process is being stopped gracefully; a new call waits for it and starts a fresh process. */
+  stopping: Promise<void> | null;
 }
 
 const fns = new Map<string, Fn>();
+/** Functions replaced by a newer load whose calls in flight still run (Stage 13: a reload never cuts a call). */
+const retiring = new Set<Fn>();
+const allFns = () => [...fns.values(), ...retiring];
 const projectActive = new Map<string, number>();
 const projectLimit = new Map<string, number>();
 const fnKey = (project: string, slug: string) => `${project}/${slug}`;
@@ -126,6 +133,11 @@ const IDLE_CPU_MS = Number(Deno.env.get("FN_IDLE_CPU_MS") ?? 1_000);
 const IDLE_CPU_WINDOW_MS = Number(Deno.env.get("FN_IDLE_CPU_WINDOW_MS") ?? 60_000);
 /** How often an active function's scratch directory is measured (F6; the pod's or container's volume cap is the hard bound). */
 const DISK_CHECK_MS = Number(Deno.env.get("FN_DISK_CHECK_MS") ?? 1_000);
+/**
+ * How long a function process has after the shutdown signal (SIGTERM) before it is killed: its `beforeunload` handlers
+ * and pending `waitUntil` work get this long (Stage 15). Limit violations are still killed at once.
+ */
+const SHUTDOWN_GRACE_MS = Number(Deno.env.get("FN_SHUTDOWN_GRACE_MS") ?? 5_000);
 /**
  * Variables a function's environment may never carry, whatever the API sends: the dynamic loader, libc, Deno, Node
  * and TLS controls, and the proxy and home settings the supervisor owns. A secret named LD_PRELOAD would otherwise
@@ -219,6 +231,12 @@ function logLine(fn: Fn, raw: string, stream: "stdout" | "stderr") {
   if (raw.startsWith("\x1e")) {
     try {
       const j = JSON.parse(raw.slice(1));
+      // Pending `waitUntil` work as the entry shim reports it (Stage 15). Function code can write this line too; it only
+      // changes its own allowance, which the budget below bounds whatever the line says.
+      if (typeof j.w === "number" && j.m === undefined) {
+        fn.bgPending = Math.max(0, Math.min(100_000, Math.floor(j.w)));
+        return;
+      }
       inv = typeof j.i === "string" ? j.i : "";
       level = typeof j.l === "string" ? j.l : level;
       message = typeof j.m === "string" ? j.m : String(j.m);
@@ -324,15 +342,67 @@ function kill(fn: Fn, reason: string) {
   } catch { /* already gone */ }
 }
 
+/**
+ * Stop a function process gracefully (Stage 15): SIGTERM, which the entry shim turns into a `beforeunload` event and a
+ * wait for pending `waitUntil` work, then SIGKILL after SHUTDOWN_GRACE_MS. Used for idle, replaced and shut-down
+ * processes and for background work past its budget; a limit violation is killed at once (kill above).
+ */
+function stop(fn: Fn, reason: string): Promise<void> {
+  if (fn.stopping) return fn.stopping;
+  const proc = fn.proc;
+  if (!proc) return Promise.resolve();
+  fn.exitReason = reason;
+  try {
+    proc.kill("SIGTERM");
+  } catch {
+    return Promise.resolve();
+  }
+  const timer = setTimeout(() => {
+    try {
+      proc.kill("SIGKILL");
+    } catch { /* gone */ }
+  }, SHUTDOWN_GRACE_MS);
+  fn.stopping = proc.status.then(() => undefined, () => undefined).finally(() => {
+    clearTimeout(timer);
+    fn.stopping = null;
+  });
+  return fn.stopping;
+}
+
+/**
+ * A function replaced by a new load (new version or environment): new calls already go to the new one; the calls in
+ * flight here finish (bounded by their own wall clock), then the process is stopped gracefully and its files removed.
+ */
+async function retire(fn: Fn) {
+  retiring.add(fn);
+  try {
+    const until = Date.now() + fn.limits.wallClockMs + 5_000;
+    while (fn.calls.size > 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+    await stop(fn, "replaced");
+    kill(fn, "replaced");
+  } finally {
+    fn.client?.close();
+    retiring.delete(fn);
+    await Deno.remove(fn.dir, { recursive: true }).catch(() => {});
+    await Deno.remove(fn.sockDir, { recursive: true }).catch(() => {});
+  }
+}
+
 let watching = false;
 setInterval(async () => {
   if (watching) return;
   watching = true;
   try {
-    for (const fn of fns.values()) {
-      if (!fn.proc) continue;
+    for (const fn of allFns()) {
+      if (!fn.proc || fn.stopping) continue;
       if (fn.calls.size === 0 && Date.now() - fn.lastUsed > IDLE_MS) {
-        kill(fn, "idle");
+        void stop(fn, "idle");
+        continue;
+      }
+      // Work after the response (Stage 15): pending `waitUntil` work may run for the plan's wall-clock limit after the
+      // last call ended; past it the process gets the shutdown signal (and its grace), then it is killed.
+      if (fn.calls.size === 0 && fn.bgPending > 0 && Date.now() - fn.lastUsed > fn.limits.wallClockMs) {
+        void stop(fn, `Background work (waitUntil) ran past its budget (${fn.limits.wallClockMs} ms after the response) and was stopped.`);
         continue;
       }
       const st = await procStats(fn.proc.pid);
@@ -349,9 +419,11 @@ setInterval(async () => {
         fn.idleUnreported += delta;
         fn.idleFrom = st.cpuMs;
         if (fn.idleUnreported >= 250) reportIdle(fn);
-        if (fn.idleUsed > Math.max(IDLE_CPU_MS, 50)) {
+        // While `waitUntil` work is pending inside its budget, the plan's per-call CPU applies instead of the idle allowance.
+        const allowance = fn.bgPending > 0 && Date.now() - fn.lastUsed <= fn.limits.wallClockMs ? Math.max(IDLE_CPU_MS, fn.limits.cpuMs) : IDLE_CPU_MS;
+        if (fn.idleUsed > Math.max(allowance, 50)) {
           reportIdle(fn);
-          kill(fn, `The function kept using CPU after answering (more than ${IDLE_CPU_MS} ms between calls in ${Math.round(IDLE_CPU_WINDOW_MS / 1000)} s) and was stopped.`);
+          kill(fn, `The function kept using CPU after answering (more than ${allowance} ms between calls in ${Math.round(IDLE_CPU_WINDOW_MS / 1000)} s) and was stopped.`);
           continue;
         }
       }
@@ -474,10 +546,13 @@ export function denyNet(proxyUrl: string | undefined, hostsFile = readHostsFile(
 }
 
 function start(fn: Fn): Promise<void> {
-  if (fn.proc) return Promise.resolve();
+  if (fn.proc && !fn.stopping) return Promise.resolve();
   if (fn.starting) return fn.starting;
   fn.starting = (async () => {
     try {
+      // A process still in its shutdown grace finishes first; the call then gets a fresh one.
+      if (fn.stopping) await fn.stopping;
+      if (fn.proc) kill(fn, "replaced by a fresh process");
       await Deno.remove(fn.socket).catch(() => {});
       fn.exitReason = null;
       const env: Record<string, string> = { ...fn.env, BF_SOCKET: fn.socket, DENO_DIR: `${fn.dir}/.deno`, NO_COLOR: "1", NODE_USE_ENV_PROXY: "1", DENO_NO_UPDATE_CHECK: "1" };
@@ -502,6 +577,7 @@ function start(fn: Fn): Promise<void> {
       fn.idleUsed = 0;
       fn.idleWindowStart = Date.now();
       fn.idleUnreported = 0;
+      fn.bgPending = 0;
       const gen = fn.generation;
       void pump(fn, proc.stdout, "stdout");
       void pump(fn, proc.stderr, "stderr");
@@ -540,7 +616,8 @@ function start(fn: Fn): Promise<void> {
 async function unloadFn(fn: Fn) {
   kill(fn, "unloaded");
   fn.client?.close();
-  fns.delete(fn.key);
+  if (fns.get(fn.key) === fn) fns.delete(fn.key);
+  retiring.delete(fn);
   await Deno.remove(fn.dir, { recursive: true }).catch(() => {});
   await Deno.remove(fn.sockDir, { recursive: true }).catch(() => {});
 }
@@ -593,8 +670,13 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
   const limits = clampLimits(body.limits);
   const key = fnKey(project, slug);
   const old = fns.get(key);
-  if (old) await unloadFn(old);
-  const dir = `${WORK}/${project}/${slug}-${body.versionId}`;
+  if (old) {
+    // Stage 13: calls in flight on the old process finish; new calls go to the new one.
+    fns.delete(key);
+    void retire(old);
+  }
+  // A directory of its own per load: the old process may still read its code while it drains.
+  const dir = `${WORK}/${project}/${slug}-${body.versionId}-${crypto.randomUUID().slice(0, 8)}`;
   await Deno.mkdir(`${dir}/code`, { recursive: true, mode: 0o700 });
   await Deno.mkdir(`${dir}/scratch`, { recursive: true, mode: 0o700 });
   await Deno.writeFile(`${dir}/code/index.js`, artefact.bundle, { mode: 0o400 });
@@ -609,8 +691,8 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
     .filter(([k]) => !/^(BASEFYIO_URL|BASEFYIO_PROJECT_ID|BASEFYIO_FUNCTION_NAME|BASEFYIO_REGION|SUPABASE_URL|HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy)$/.test(k))
     .map(([, v]) => v)
     .filter((v) => v.length >= 4);
-  for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"]) {
-    // The proxy credential is redacted too.
+  for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "BASEFYIO_DB_URL", "SUPABASE_DB_URL"]) {
+    // The proxy credential and the database password (Stage 17) are redacted on their own too.
     if (env[k]) {
       try {
         const pw = decodeURIComponent(new URL(env[k]).password);
@@ -646,6 +728,8 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
     idleWindowStart: Date.now(),
     idleUnreported: 0,
     diskCheckedAt: 0,
+    bgPending: 0,
+    stopping: null,
   };
   fns.set(key, fn);
   projectLimit.set(project, limits.concurrency);
@@ -660,6 +744,8 @@ async function load(project: string, slug: string, body: LoadBody): Promise<Resp
 // ── invoke ────────────────────────────────────────────────────────────────────
 
 const HOP = new Set(["connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade", "te", "trailer", "proxy-authorization", "proxy-authenticate", "host", "content-length"]);
+/** Event headers the API sets on a trigger delivery or an asynchronous call (Stage 16); the gateway drops them from callers. */
+const EVENT_HEADERS = ["x-bf-event-id", "x-bf-event-type", "x-bf-event-attempt", "x-bf-event-project", "x-bf-event-table", "x-bf-event-signature"];
 
 async function invoke(req: Request, project: string, slug: string, rest: string, search: string): Promise<Response> {
   const fn = fns.get(fnKey(project, slug));
@@ -703,7 +789,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
 
   let cold = false;
   try {
-    if (!fn.proc) {
+    if (!fn.proc || fn.stopping) {
       cold = true;
       await start(fn);
     }
@@ -732,7 +818,20 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
   headers.set("x-bf-invocation-id", id);
   // Set only by the API (the gateway drops every inbound x-bf-* header): "cron" for a scheduled run.
   const trigger = req.headers.get("x-bf-trigger");
-  if (trigger === "cron") headers.set("x-bf-trigger", "cron");
+  if (trigger === "cron" || trigger === "event" || trigger === "async") headers.set("x-bf-trigger", trigger);
+  // Stage 16: an event delivery or an asynchronous call names its event (also set only by the API).
+  if (trigger === "event" || trigger === "async") {
+    for (const name of EVENT_HEADERS) {
+      const v = req.headers.get(name);
+      if (v && v.length <= 512 && /^[\x20-\x7e]*$/.test(v)) headers.set(name, v);
+    }
+  }
+  // A browser preflight the API handed to a function answering its own (cors.mode "function"): it was not
+  // authenticated and carries no credential (set only by the API, on OPTIONS only).
+  if (req.method === "OPTIONS" && req.headers.get("x-bf-preflight") === "1") headers.set("x-bf-preflight", "1");
+  // The caller's address as the API saw it (H8): the documented replacement for x-forwarded-for, set only by the API.
+  const clientIp = req.headers.get("x-bf-client-ip");
+  if (clientIp && /^[0-9A-Fa-f:.]{2,45}$/.test(clientIp)) headers.set("x-bf-client-ip", clientIp);
   const host = req.headers.get("x-bf-forwarded-host") ?? "localhost";
   const proto = req.headers.get("x-bf-forwarded-proto") === "http" ? "http" : "https";
   const target = `${proto}://${host}/${slug}${rest}${search}`;
@@ -913,7 +1012,7 @@ async function route(req: Request): Promise<Response> {
   }
   m = /^\/v1\/fn\/([^/]+)$/.exec(path);
   if (m && req.method === "DELETE") {
-    for (const fn of [...fns.values()]) if (fn.project === m[1]) await unloadFn(fn);
+    for (const fn of allFns()) if (fn.project === m[1]) await unloadFn(fn);
     projectActive.delete(m[1]);
     projectLimit.delete(m[1]);
     return Response.json({ unloaded: true });
@@ -932,11 +1031,18 @@ async function route(req: Request): Promise<Response> {
 if (import.meta.main) {
   await Deno.mkdir(WORK, { recursive: true });
   Deno.serve({ port: PORT, hostname: HOST, onListen: ({ hostname, port }) => console.log(`fn-runtime listening on ${hostname}:${port}`) }, handle);
-  const stop = async () => {
-    for (const fn of [...fns.values()]) kill(fn, "shutdown");
+  let stopping = false;
+  const shutdown = async () => {
+    if (stopping) return;
+    stopping = true;
+    // Calls in flight get a moment to end, then every function gets its shutdown signal and grace (Stage 13/15).
+    // (The pod's termination window is 12 s: 2 s for calls, the functions' 5 s grace, then the log flush.)
+    const until = Date.now() + 2_000;
+    while (allFns().some((f) => f.calls.size > 0) && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+    await Promise.all(allFns().map((f) => stop(f, "shutdown")));
     await flushSink();
     Deno.exit(0);
   };
-  Deno.addSignalListener("SIGTERM", stop);
-  Deno.addSignalListener("SIGINT", stop);
+  Deno.addSignalListener("SIGTERM", shutdown);
+  Deno.addSignalListener("SIGINT", shutdown);
 }

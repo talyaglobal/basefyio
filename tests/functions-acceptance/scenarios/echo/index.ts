@@ -1,5 +1,8 @@
 // Handler contract template: the `fetch(request, env, ctx)` form. Echoes what it received and
 // offers a few switchable behaviours used by the conformance suite.
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
+const afterDone = new Set<string>();
+
 export default {
   async fetch(req: Request, env: Record<string, string>, _ctx: { waitUntil(p: Promise<unknown>): void }) {
     const url = new URL(req.url);
@@ -34,6 +37,13 @@ export default {
     }
     if (path === '/log') { console.log('acc-log-line', url.searchParams.get('tag')); console.error('acc-error-line'); return Response.json({ ok: true }); }
     if (path === '/ctx') { _ctx.waitUntil(Promise.resolve()); return Response.json({ waitUntil: typeof _ctx.waitUntil }); }
+    // Work after the response (Stage 15): EdgeRuntime.waitUntil is the same as ctx.waitUntil; /after-read reports it.
+    if (path === '/after') {
+      const tag = url.searchParams.get('tag') ?? 'x';
+      EdgeRuntime.waitUntil(new Promise((r) => setTimeout(r, 300)).then(() => { afterDone.add(tag); }));
+      return Response.json({ edgeRuntime: typeof EdgeRuntime?.waitUntil });
+    }
+    if (path === '/after-read') return Response.json({ done: afterDone.has(url.searchParams.get('tag') ?? 'x') });
 
     const headers: Record<string, string> = {};
     req.headers.forEach((v, k) => { headers[k] = v; });

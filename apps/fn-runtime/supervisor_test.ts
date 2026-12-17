@@ -456,6 +456,117 @@ Deno.test({ name: "F6: an active function's scratch is measured within seconds, 
   assertEquals(await again.text(), "no", "the files were removed");
 } });
 
+Deno.test({ name: "H8: the caller's address arrives as x-bf-client-ip only when it is an address", ...opts, fn: async () => {
+  const v = await deploy(s, P, "ip", `export default { fetch(req: Request) { return new Response(req.headers.get("x-bf-client-ip") ?? "none"); } };`);
+  assertEquals(await (await invoke(s, P, "ip", v, { method: "GET", headers: { "x-bf-client-ip": "203.0.113.9" } })).text(), "203.0.113.9");
+  assertEquals(await (await invoke(s, P, "ip", v, { method: "GET", headers: { "x-bf-client-ip": "2001:db8::1" } })).text(), "2001:db8::1");
+  assertEquals(await (await invoke(s, P, "ip", v, { method: "GET", headers: { "x-bf-client-ip": "x<script>" } })).text(), "none");
+} });
+
+Deno.test({ name: "Security review: x-bf-preflight reaches the function on an OPTIONS call only", ...opts, fn: async () => {
+  const v = await deploy(s, P, "pf", `export default { fetch(req: Request) { return new Response(req.headers.get("x-bf-preflight") ?? "none"); } };`);
+  assertEquals(await (await invoke(s, P, "pf", v, { method: "OPTIONS", headers: { "x-bf-preflight": "1" } })).text(), "1");
+  assertEquals(await (await invoke(s, P, "pf", v, { method: "POST", headers: { "x-bf-preflight": "1" } })).text(), "none");
+  assertEquals(await (await invoke(s, P, "pf", v, { method: "OPTIONS", headers: { "x-bf-preflight": "yes" } })).text(), "none");
+} });
+
+Deno.test({ name: "Stage 16: an event delivery passes its trigger and event headers; other x-bf-* and other triggers do not", ...opts, fn: async () => {
+  const v = await deploy(s, P, "evt", `export default { fetch(req: Request) {
+    const h: Record<string, string | null> = {};
+    for (const k of ["x-bf-trigger", "x-bf-event-id", "x-bf-event-type", "x-bf-event-attempt", "x-bf-event-project", "x-bf-event-table", "x-bf-event-signature", "x-bf-other"]) h[k] = req.headers.get(k);
+    return Response.json(h);
+  } };`);
+  const ev = { "x-bf-trigger": "event", "x-bf-event-id": "e-1", "x-bf-event-type": "db.insert", "x-bf-event-attempt": "2", "x-bf-event-project": P, "x-bf-event-table": "public.orders", "x-bf-event-signature": "t=1,v1=ab", "x-bf-other": "no" };
+  const j = await (await invoke(s, P, "evt", v, { method: "POST", headers: ev })).json();
+  assertEquals(j["x-bf-trigger"], "event");
+  assertEquals(j["x-bf-event-type"], "db.insert");
+  assertEquals(j["x-bf-event-table"], "public.orders");
+  assertEquals(j["x-bf-event-signature"], "t=1,v1=ab");
+  assertEquals(j["x-bf-other"], null);
+  // An unknown trigger value passes neither the trigger nor the event headers.
+  const k = await (await invoke(s, P, "evt", v, { method: "POST", headers: { ...ev, "x-bf-trigger": "forged" } })).json();
+  assertEquals(k["x-bf-trigger"], null);
+  assertEquals(k["x-bf-event-id"], null);
+  // A cron run carries no event headers.
+  const c = await (await invoke(s, P, "evt", v, { method: "POST", headers: { ...ev, "x-bf-trigger": "cron" } })).json();
+  assertEquals(c["x-bf-trigger"], "cron");
+  assertEquals(c["x-bf-event-id"], null);
+} });
+
+Deno.test({ name: "Stage 15: EdgeRuntime.waitUntil work runs after the response, in the same process", ...opts, fn: async () => {
+  const v = await deploy(s, P, "after", `
+  let done = "not yet";
+  export default { fetch(req: Request, _env: unknown, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    if (new URL(req.url).searchParams.has("read")) return new Response(done);
+    const same = typeof EdgeRuntime === "object" && typeof EdgeRuntime.waitUntil === "function";
+    EdgeRuntime.waitUntil(new Promise((r) => setTimeout(r, 300)).then(() => { done = "done"; }));
+    return new Response(same ? "sent" : "no EdgeRuntime");
+  } };`);
+  assertEquals(await (await invoke(s, P, "after", v, { method: "GET" })).text(), "sent");
+  await new Promise((r) => setTimeout(r, 600));
+  const r = await invoke(s, P, "after", v, { method: "GET", sub: "?read=1" });
+  assertEquals(r.headers.get("x-bf-cold-start"), null, "same process");
+  assertEquals(await r.text(), "done");
+} });
+
+Deno.test({ name: "Stage 15: work after the response past its budget gets the shutdown signal, then the process is stopped", ...opts, fn: async () => {
+  const v = await deploy(s, P, "lingers", `
+  addEventListener("beforeunload", (e) => console.log("shutdown signal", (e as CustomEvent).detail?.reason));
+  let once = false;
+  export default { fetch() {
+    if (!once) { once = true; EdgeRuntime.waitUntil(new Promise(() => {})); }
+    return new Response("ok");
+  } };`, { limits: { wallClockMs: 800 } });
+  await (await invoke(s, P, "lingers", v, { method: "GET" })).body?.cancel();
+  // Budget 0.8 s after the response; the watchdog then sends the shutdown signal (no call in between).
+  await new Promise((r) => setTimeout(r, 1800));
+  // A call while it stops waits for the old process (the shim gives pending work 4.5 s) and starts a fresh one.
+  const again = await invoke(s, P, "lingers", v, { method: "GET" });
+  assertEquals(again.headers.get("x-bf-cold-start"), "1", "stopped after its budget");
+  assertEquals(await again.text(), "ok");
+  await new Promise((r) => setTimeout(r, 300));
+  const events = await (await s.call("/v1/debug/sink")).json() as Array<{ type: string; message?: string }>;
+  assert(events.some((e) => e.type === "log" && e.message?.includes("shutdown signal shutdown")), "the function saw beforeunload");
+} });
+
+Deno.test({ name: "Stage 13: a new version does not cut a call in flight on the old one", ...opts, fn: async () => {
+  const v1 = await deploy(s, P, "swap", `export default { async fetch() { await new Promise((r) => setTimeout(r, 1500)); return new Response("old"); } };`);
+  const inflight = invoke(s, P, "swap", v1, { method: "GET" });
+  await new Promise((r) => setTimeout(r, 300));
+  const v2 = await deploy(s, P, "swap", `export default { fetch() { return new Response("new"); } };`);
+  assertEquals(await (await invoke(s, P, "swap", v2, { method: "GET" })).text(), "new");
+  const old = await inflight;
+  assertEquals(old.status, 200);
+  assertEquals(await old.text(), "old");
+} });
+
+Deno.test({ name: "M2: fetch to the project's own API goes to the egress proxy's platform route, with the proxy credential", ...opts, fn: async () => {
+  const { createServer } = await import("node:http");
+  const seen: Array<{ url: string; host: string; auth: string }> = [];
+  const proxy = createServer((req, res) => {
+    seen.push({ url: String(req.url), host: String(req.headers.host), auth: String(req.headers["proxy-authorization"] ?? "") });
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end('{"via":"platform-route"}');
+  });
+  await new Promise<void>((r) => proxy.listen(0, "127.0.0.1", () => r()));
+  const port = (proxy.address() as { port: number }).port;
+  try {
+    const proxyUrl = `http://${P}:tok-${"x".repeat(12)}@127.0.0.1:${port}`;
+    const v = await deploy(s, P, "selfcall", `export default { async fetch(_req: Request, env: Record<string, string>) {
+      const r = await fetch(env.BASEFYIO_URL + "/rest/v1/items?select=id", { headers: { apikey: "k" } });
+      return new Response(JSON.stringify({ status: r.status, body: await r.json(), url: env.BASEFYIO_URL }));
+    } };`, { env: { BASEFYIO_URL: "https://api.example.test", HTTP_PROXY: proxyUrl, HTTPS_PROXY: proxyUrl, http_proxy: proxyUrl, https_proxy: proxyUrl } });
+    const j = await (await invoke(s, P, "selfcall", v, { method: "GET" })).json();
+    assertEquals(j, { status: 200, body: { via: "platform-route" }, url: "https://api.example.test" });
+    assertEquals(seen.length, 1);
+    assertEquals(seen[0].url, "http://basefyio-platform.internal/rest/v1/items?select=id");
+    assertEquals(seen[0].host, "basefyio-platform.internal");
+    assertMatch(seen[0].auth, /^Basic /);
+  } finally {
+    await new Promise((r) => proxy.close(r));
+  }
+} });
+
 Deno.test({ name: "teardown", ...opts, fn: async () => {
   await s.stop();
 } });

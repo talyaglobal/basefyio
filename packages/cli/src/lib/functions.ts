@@ -580,11 +580,72 @@ export function parsePayloadArg(raw: string | undefined): unknown {
   }
 }
 
-/** A cron expression has five fields (minute hour day month weekday, UTC); the server checks the rest. */
+/** A cron expression has five fields (minute hour day month weekday, in the schedule's time zone); the server checks the rest. */
 export function checkCronArg(cron: string): string {
   const c = cron.trim().replace(/\s+/g, ' ');
-  if (c.split(' ').length !== 5) throw new PackError('The schedule must be a five-field cron expression such as "*/5 * * * *" (minute hour day month weekday, UTC).');
+  if (c.split(' ').length !== 5) throw new PackError('The schedule must be a five-field cron expression such as "*/5 * * * *" (minute hour day month weekday).');
   return c;
+}
+
+/** --timezone: an IANA name this machine knows (the server checks it again). */
+export function checkTimezoneArg(raw: string): string {
+  const tz = raw.trim();
+  try {
+    if (!tz) throw new Error('empty');
+    new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(0);
+  } catch {
+    throw new PackError(`--timezone must be an IANA time zone such as Europe/Istanbul or UTC; "${raw}" is not one.`);
+  }
+  return tz;
+}
+
+/** --retries: 0 to 3. */
+export function parseRetriesArg(raw: string): number {
+  const n = Number(raw);
+  if (!/^\d+$/.test(raw.trim()) || n > 3) throw new PackError('--retries must be 0, 1, 2 or 3.');
+  return n;
+}
+
+export const LOG_LEVELS = ['debug', 'info', 'log', 'warn', 'error'] as const;
+
+/** --level warn,error -> "warn,error"; unknown names are refused. */
+export function parseLevelArg(raw: string): string {
+  const levels = [...new Set(raw.split(',').map((l) => l.trim().toLowerCase()).filter(Boolean))];
+  const bad = levels.find((l) => !(LOG_LEVELS as readonly string[]).includes(l));
+  if (!levels.length || bad) throw new PackError(`--level takes a comma list of ${LOG_LEVELS.join(', ')}.`);
+  return levels.join(',');
+}
+
+/** --since: an ISO time, or a duration back from now such as 30s, 15m, 2h or 1d (logs are kept 7 days). */
+export function parseSinceArg(raw: string, now = Date.now()): string {
+  const m = /^(\d+)\s*([smhd])$/i.exec(raw.trim());
+  if (m) {
+    const unit = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 }[m[2].toLowerCase() as 's' | 'm' | 'h' | 'd'];
+    return new Date(now - Number(m[1]) * unit).toISOString();
+  }
+  const t = new Date(raw);
+  if (Number.isNaN(t.getTime())) throw new PackError('--since must be an ISO time or a duration such as 15m, 2h or 1d.');
+  return t.toISOString();
+}
+
+export const METRICS_RANGES = ['1h', '24h', '7d', '14d'] as const;
+
+/** One line per figure for `functions stats`. */
+export function formatStats(m: { range: string; totals: { calls: number; errors: number; serverErrors: number; rejected: number; coldStarts: number; p50Ms: number | null; p95Ms: number | null; avgCpuMs: number | null } }): Array<[string, string]> {
+  const t = m.totals;
+  const pct = (n: number) => (t.calls ? `${Math.round((n * 1000) / t.calls) / 10}%` : '-');
+  const msOf = (v: number | null) => (v === null ? '-' : `${v} ms`);
+  return [
+    ['Range', m.range],
+    ['Calls', String(t.calls)],
+    ['Errors', `${t.errors} (${pct(t.errors)})`],
+    ['Server errors', `${t.serverErrors} (${pct(t.serverErrors)})`],
+    ['Refused before running', String(t.rejected)],
+    ['Cold starts', String(t.coldStarts)],
+    ['Duration p50', msOf(t.p50Ms)],
+    ['Duration p95', msOf(t.p95Ms)],
+    ['CPU per call (avg)', msOf(t.avgCpuMs)],
+  ];
 }
 
 // ── serve ─────────────────────────────────────────────────────────────────

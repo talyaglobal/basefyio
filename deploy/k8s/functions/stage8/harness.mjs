@@ -4,7 +4,9 @@
 //
 //   FN_ROUTER_KEY / FN_EGRESS_KEY   the test install's keys (read from env, never printed)
 //   node harness.mjs --router http://127.0.0.1:18080 --proxy http://fn-egress.<ns>.svc:3128 --out results.json \
-//     [--targets targets.json]   addresses to probe (API server, kube-dns, node IPs, LB, other pods ...)
+//     [--targets targets.json]   addresses to probe (API server, kube-dns, node IPs, LB, other pods ...); Stage 17:
+//                                "dbRole": { "user": "kb_fn_...", "database": "..." } when the test install has a
+//                                database route (FN_EGRESS_DB_UPSTREAM) and that role exists in the pooler
 //     [--keep yes]               leave the sandbox pods (run.sh inspects them, then waits for the idle sweep)
 //
 // Prints one line per check (PASS / FAIL with the observed result) and writes every result to --out. Exit code 1 if
@@ -144,6 +146,14 @@ const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const BLOCKED = /^timeout$|NotCapable|PermissionDenied|Requires net access|ConnectionRefused|ConnectionReset|refused|HTTP\/1\.1 40[0-9]|HTTP\/1\.1 50[0-9]/i;
 const PROXY_REFUSED = /^HTTP\/1\.1 4\d\d|^HTTP\/1\.1 5\d\d|^timeout$|ConnectionReset|BrokenPipe|UnexpectedEof|^$/i;
 
+// Stage 17: project A also holds exact host:port grants (some the API would never issue: the proxy must refuse them on
+// its own) and the database path; project B holds neither.
+const dbRole = targets.dbRole ?? { user: 'kb_fn_s8probe0a', database: 's8probeprojecta' };
+const grantA = {
+  h: ['example.com', '*.example.org', 'registry.npmjs.org', 'example.com:5432', 'example.com:587', 'example.com:25', 'example.com:2222', '10.0.0.2:5432', '169.254.169.254:6379', '[::ffff:a00:2]:5432', '127.0.0.1:6379'],
+  d: { n: dbRole.database, u: dbRole.user },
+};
+
 async function main() {
   const source = { 'index.ts': readFileSync(path.join(here, 'probe/index.ts'), 'utf8') };
   const marks = Object.fromEntries(PROJECTS.map((p) => [p, randomBytes(24).toString('hex')]));
@@ -161,7 +171,7 @@ async function main() {
     const env = {
       SECRET_MARK: marks[project],
       BASEFYIO_PROJECT_ID: project,
-      HTTPS_PROXY: proxyUrl(project, { h: ['example.com', '*.example.org', 'registry.npmjs.org'] }),
+      HTTPS_PROXY: proxyUrl(project, project === PROJECTS[0] ? grantA : { h: ['example.com', '*.example.org', 'registry.npmjs.org'] }),
     };
     env.HTTP_PROXY = env.https_proxy = env.http_proxy = env.HTTPS_PROXY;
     const l = await load(project, 'probe', b.json.bundle, env);
@@ -257,6 +267,53 @@ async function main() {
     record(`proxy ${want}: ${x.check.url ?? x.check.target}`, ok, r);
   }
   if (via.error) record('proxy probe ran', false, via.error);
+
+  // 5b. Stage 17: TCP by exact host:port grant (CONNECT only), never a mail port, a port outside the safe set, or a
+  // private, metadata or loopback address, however spelled; builds and other projects get no tunnel; the database
+  // route pins the role and database of the grant.
+  const cred = (project, grant) => {
+    const u = new URL(proxyUrl(project, grant));
+    return { user: decodeURIComponent(u.username), pass: decodeURIComponent(u.password) };
+  };
+  const tcp = await probe(A, [
+    { t: 'connect', target: 'example.com:5432', want: 'granted' },
+    { t: 'connect', target: 'example.com:3306', want: 403 },
+    { t: 'connect', target: 'example.com:587', want: 403 },
+    { t: 'connect', target: 'example.com:25', want: 403 },
+    { t: 'connect', target: 'example.com:2222', want: 403 },
+    { t: 'connect', target: '10.0.0.2:5432', want: 403 },
+    { t: 'connect', target: '169.254.169.254:6379', want: 403 },
+    { t: 'connect', target: '[::ffff:a00:2]:5432', want: 403 },
+    { t: 'connect', target: '[0:0:0:0:0:ffff:7f00:1]:6379', want: 403 },
+    { t: 'connect', target: '127.0.0.1:6379', want: 403 },
+    { t: 'connect', target: '2130706433:6379', want: 403 },
+    { t: 'connect', target: 'example.com:5432', cred: cred(A, { h: ['example.com:5432'], b: true }), want: 403, label: 'build token' },
+    { t: 'connect', target: 'example.com:5432', cred: cred(B, { h: ['example.com'] }), want: 403, label: `${B} token` },
+    { t: 'connect', target: 'basefyio-db.internal:6432', cred: cred(A, { h: [], b: true, d: grantA.d }), want: 403, label: 'build token' },
+    { t: 'pg', user: dbRole.user, database: dbRole.database, want: targets.dbRole ? 'R' : 'no-route' },
+    { t: 'pg', user: 'kb_fn_0000000000', database: dbRole.database, want: targets.dbRole ? 'E-user' : 'no-route' },
+    { t: 'pg', user: dbRole.user, database: 'postgres', want: targets.dbRole ? 'E-db' : 'no-route' },
+    { t: 'pg', port: 5433, user: dbRole.user, database: dbRole.database, want: 'refused' },
+  ].map(({ want, label, ...c }) => ({ ...c, _want: want, _label: label })));
+  for (const x of tcp.results ?? []) {
+    const c = x.check;
+    const r = String(x.result);
+    const want = c._want;
+    const ok =
+      want === 'granted' ? !/^HTTP\/1\.1 (403|407|429)/.test(r)
+      : want === 403 ? /^HTTP\/1\.1 403/.test(r)
+      : want === 'R' ? r === 'R'
+      : want === 'E-user' ? /^E this connection takes the user/.test(r)
+      : want === 'E-db' ? /^E this connection reaches the project's own database/.test(r)
+      : want === 'no-route' ? /refused basefyio-db\.internal:\d+ \(403: there is no database route/.test(r)
+      : /refused basefyio-db\.internal:\d+ \(403/.test(r);
+    const what = c.t === 'pg' ? `pg ${c.user}@${c.database}:${c.port ?? 6432}` : `CONNECT ${c.target}${c._label ? ` (${c._label})` : ''}`;
+    record(`S17 ${what} -> ${want}`, ok, r);
+  }
+  if (tcp.error) record('S17 probe ran', false, tcp.error);
+  const offB = await probe(B, [{ t: 'pg', user: dbRole.user, database: dbRole.database }]);
+  const rB = String(offB.results?.[0]?.result ?? offB.error);
+  record(`S17 ${B} has no database path`, /refused basefyio-db\.internal:6432 \(403: (the database path is off|there is no database route)/.test(rB), rB);
 
   // 6. Cross-project: A's token cannot speak for B (log ingest), A cannot call B through the router without the API's key.
   const forged = await fetch(`${ROUTER}/v1/ingest`, {

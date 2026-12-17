@@ -11,6 +11,14 @@
 #                             binding get the suffix -<namespace> when it is not the default, so two installs never share one
 #   FN_SKIP_RUNTIMECLASS=1    leave the cluster-scoped RuntimeClass gvisor-fn out (it already exists)
 #   FN_INGEST_URL             the router's FN_INGEST_URL; "none" = log batches are dropped (no call to any api)
+#   FN_PLATFORM_UPSTREAM      the egress proxy's platform route to the API (M2); "none" = no platform route (functions
+#                             then cannot call their project's API), default http://api.basefyio-app.svc:4000
+#   FN_DB_UPSTREAM            the egress proxy's project database route (Stage 17), host:port of the pooler, e.g.
+#                             pgbouncer.basefyio-app.svc:6432; unset or "none" = no route (default)
+#   FN_DB_CA_SECRET           optional: a Secret in the system namespace with key ca.crt; the proxy then verifies the
+#                             pooler's certificate against it (FN_EGRESS_DB_CA). Without it the hop is encrypted only,
+#                             NOT verified (the proxy logs a warning at start); set it wherever FN_DB_UPSTREAM is set.
+#   FN_DB_SERVERNAME          optional: the name the pooler's certificate carries (FN_EGRESS_DB_SERVERNAME)
 # Needs kubectl (kustomize built in).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -35,6 +43,23 @@ if [ "$sys_ns" = "$sbx_ns" ]; then echo "render.sh: the system and sandbox names
 ingest="${FN_INGEST_URL:-}"
 if [ -n "$ingest" ] && [ "$ingest" != none ] && ! [[ "$ingest" =~ ^https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9/._-]*)?$ ]]; then
   echo "render.sh: FN_INGEST_URL is not a plain http(s) URL: $ingest" >&2; exit 1
+fi
+
+platform="${FN_PLATFORM_UPSTREAM:-}"
+if [ -n "$platform" ] && [ "$platform" != none ] && ! [[ "$platform" =~ ^https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9/._-]*)?$ ]]; then
+  echo "render.sh: FN_PLATFORM_UPSTREAM is not a plain http(s) URL: $platform" >&2; exit 1
+fi
+
+db_upstream="${FN_DB_UPSTREAM:-none}"
+if [ "$db_upstream" != none ] && ! [[ "$db_upstream" =~ ^[A-Za-z0-9.-]+:[0-9]{1,5}$ ]]; then
+  echo "render.sh: FN_DB_UPSTREAM is not host:port: $db_upstream" >&2; exit 1
+fi
+db_ca="${FN_DB_CA_SECRET:-}"
+if [ -n "$db_ca" ] && ! [[ "$db_ca" =~ $ns_re ]]; then echo "render.sh: FN_DB_CA_SECRET is not a Secret name: $db_ca" >&2; exit 1; fi
+db_sni="${FN_DB_SERVERNAME:-}"
+if [ -n "$db_sni" ] && ! [[ "$db_sni" =~ ^[A-Za-z0-9.-]+$ ]]; then echo "render.sh: FN_DB_SERVERNAME is not a host name: $db_sni" >&2; exit 1; fi
+if [ "$db_upstream" = none ] && { [ -n "$db_ca" ] || [ -n "$db_sni" ]; }; then
+  echo "render.sh: FN_DB_CA_SECRET and FN_DB_SERVERNAME need FN_DB_UPSTREAM" >&2; exit 1
 fi
 
 work="$(mktemp -d)"
@@ -62,6 +87,32 @@ sed -i.bak "s#value: \"192\.0\.2\.2/32\"#value: \"${FN_CLUSTER_PUBLIC_CIDRS}\"#"
 if [ -n "$ingest" ]; then
   [ "$ingest" = none ] && ingest=""
   sed -i.bak "s#{ name: FN_INGEST_URL, value: [^}]*}#{ name: FN_INGEST_URL, value: \"${ingest}\" }#" "$work/router.yaml"
+fi
+if [ "$platform" = none ]; then
+  sed -i.bak '/{ name: FN_EGRESS_PLATFORM_HOST, /d; /{ name: FN_EGRESS_PLATFORM_UPSTREAM, /d' "$work/egress.yaml"
+elif [ -n "$platform" ]; then
+  sed -i.bak "s#{ name: FN_EGRESS_PLATFORM_UPSTREAM, value: [^}]*}#{ name: FN_EGRESS_PLATFORM_UPSTREAM, value: \"${platform}\" }#" "$work/egress.yaml"
+fi
+if [ "$db_upstream" != none ]; then
+  # The route, and its optional certificate name and CA file, in place of the "none" line.
+  UP="$db_upstream" SNI="$db_sni" CA="$db_ca" perl -pi -e '
+    if (/^(\s*)- \{ name: FN_EGRESS_DB_UPSTREAM, value: [^}]*\}$/) {
+      my $i = $1;
+      $_ = "$i- { name: FN_EGRESS_DB_UPSTREAM, value: \"$ENV{UP}\" }\n";
+      $_ .= "$i- { name: FN_EGRESS_DB_SERVERNAME, value: \"$ENV{SNI}\" }\n" if $ENV{SNI} ne "";
+      $_ .= "$i- { name: FN_EGRESS_DB_CA, value: /etc/fn-db-ca/ca.crt }\n" if $ENV{CA} ne "";
+    }' "$work/egress.yaml"
+  if [ -n "$db_ca" ]; then
+    # The CA file: a read-only Secret volume on the egress container.
+    awk -v secret="$db_ca" '
+      /^          readinessProbe:/ {
+        print "          volumeMounts: [{ name: db-ca, mountPath: /etc/fn-db-ca, readOnly: true }]"
+      }
+      { print }
+      /^      automountServiceAccountToken: false$/ {
+        print "      volumes: [{ name: db-ca, secret: { secretName: " secret ", defaultMode: 0444 } }]"
+      }' "$work/egress.yaml" >"$work/eg.tmp" && mv "$work/eg.tmp" "$work/egress.yaml"
+  fi
 fi
 if [ "${FN_SKIP_RUNTIMECLASS:-}" = 1 ]; then
   sed -i.bak '/^  - runtimeclass\.yaml$/d' "$work/kustomization.yaml"

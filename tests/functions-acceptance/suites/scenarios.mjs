@@ -43,8 +43,10 @@ export const tests = [
     const bad = await c.call('acc-oauth-callback', { path: '/cb', query: 'code=x&state=forged.deadbeef', auth: 'anon', raw: true }); eq(bad.status, 400);
     const good = await c.call('acc-oauth-callback', { path: '/cb', query: `code=abc&state=${state}`, auth: 'anon', raw: true }); eq(good.status, 302, 'good state'); eq(good.headers.get('location'), '/functions/v1/oauth-callback/done'); eq(good.headers.get('x-exchanged'), 'abc', 'code exchange over egress');
   } },
-  { id: 'M6b', area: 'M6 OAuth', name: 'redirect to the app link (custom scheme) survives the gateway', run: async (c) => {
+  // The app's scheme must be listed on the function (invoke option redirectSchemes); nothing passes by default.
+  { id: 'M6b', area: 'M6 OAuth', name: 'redirect to the app link (custom scheme listed in redirectSchemes) survives the gateway', run: async (c) => {
     const s = await c.call('acc-oauth-callback', { path: '/start', auth: 'anon' });
+    await c.cp('PATCH', c.fp('/acc-oauth-callback'), { redirectSchemes: ['myapp'] });
     const r = await c.call('acc-oauth-callback', { path: '/cb', query: `code=abc&app=link&state=${s.json.state}`, auth: 'anon', raw: true }); eq(r.status, 302); eq(r.headers.get('location'), 'myapp://auth/callback?ok=1', 'Location rewritten/dropped by the gateway');
   } },
   { id: 'M7', area: 'M7 image', name: '4 MP JPEG to a 512 px thumbnail with npm:jpeg-js, within limits', run: async (c) => {

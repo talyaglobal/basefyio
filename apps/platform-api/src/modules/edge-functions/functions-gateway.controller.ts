@@ -1,4 +1,4 @@
-import { All, Controller, Post, Req, Res, UnauthorizedException, BadRequestException, HttpCode } from '@nestjs/common';
+import { All, Controller, Get, Param, Post, Req, Res, UnauthorizedException, BadRequestException, HttpCode } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FunctionsGatewayService } from './functions-gateway.service';
 import { FunctionInvocationsService } from './function-invocations.service';
@@ -16,6 +16,15 @@ const INVOKE_PATH = /^(?:\/api)?\/functions\/v1\/([^/?]+)(\/[^?]*)?/;
 @Controller('functions/v1')
 export class FunctionsGatewayController {
   constructor(private readonly gateway: FunctionsGatewayService) {}
+
+  /**
+   * State of an asynchronous call (Stage 16). Declared first so it wins over `:slug/*`; `_invocations` can never be a
+   * function name (names start with a letter or digit).
+   */
+  @Get('_invocations/:id')
+  invocationStatus(@Req() req: any, @Res() res: any, @Param('id') id: string) {
+    return this.gateway.asyncStatus(req, res, id);
+  }
 
   @All(':slug')
   root(@Req() req: any, @Res() res: any) {

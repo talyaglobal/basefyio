@@ -1,8 +1,9 @@
 # Functions acceptance suite (v1)
 
 One command that proves, through the real HTTP API, that Functions does what the reference page says. It deploys the
-scenario functions in `scenarios/`, calls them through `/functions/v1`, and prints a red/green table. The scenario
-functions double as the templates for the docs: every code sample in them is executed by the suite.
+scenario functions in `scenarios/` and the customer templates in `templates/`, calls them through `/functions/v1`, and
+prints a red/green table. The templates are what the dashboard picker, the website docs and `basefyio functions new
+--template` hand out, and the `templates` suite deploys and calls every one of them (T0-T11), so no sample ships unrun.
 
 No dependencies (Node 22+). No secrets in the repo: credentials come from the environment.
 
@@ -55,7 +56,17 @@ load.mjs           6.4 load / burst / soak (small form on production, heavy on s
 drill.mjs          6.4 failure drills
 packages.mjs       package compatibility list
 lib/               tar writer, API client, assertions
-suites/            conformance, auth (24 cases), deploy + archive attacks, secrets, limits, streaming, egress, schedules, M1-M11
+suites/            conformance, auth (24 cases + 3 bare-path rows), deploy + archive attacks, secrets, limits, streaming, egress,
+                   schedules, M1-M11, stage15 (per-function CORS, per-address limit, work after the response),
+                   events (Stage 16: row triggers, M12, retries, dead events and run again, async calls; skipped while
+                   EDGE_FUNCTION_TRIGGERS_ENABLED is off; creates and drops public.acc_events)
+                   egress-ports (Stage 17 host:port grants; ACC_TCP_TARGET, default portquiz.net), db (Stage 17 database
+                   path; heavy, it creates the project's function role); both skip where the server does not offer them
 scenarios/         the functions: echo, webhook-signature, push-fcm, push-apns, stream, oauth-callback, image-thumbnail,
-                   receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve
+                   receipt, mail-api, account, cron-cleanup, egress, limits, ping, form-fn, form-serve, events, net-tcp, db-path
+templates/         the customer templates (<id>/index.ts + templates.json); suites/templates.mjs runs them
+templates.mjs      --write regenerates the dashboard, website and CLI copies; --check fails when they differ
 ```
+
+The templates suite sets its provider secrets (throw-away keys made at run time, public echo endpoints as stand-ins)
+before the first deploy and removes them at the end; it skips itself when the project already holds one of those names.

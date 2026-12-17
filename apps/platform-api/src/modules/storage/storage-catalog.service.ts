@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { ProjectRlsRunner } from '../project-db/project-rls-runner';
+import { emitStorageObjectEvent, storageEventsWanted } from '../../common/events/function-event-hooks';
 import {
   CatalogBucketInput,
   CatalogBucketRow,
@@ -122,6 +123,15 @@ export class StorageCatalogService {
     meta: Record<string, string> | undefined,
   ): Promise<string | undefined> {
     if (name.endsWith('/')) return undefined; // folder markers are not objects
+    // Functions storage triggers (Stage 16): the store accepted the object; independent of the catalog below.
+    emitStorageObjectEvent({
+      projectId,
+      bucket,
+      name,
+      event: 'object.created',
+      size: stat.size,
+      contentType: (stat.metaData?.['content-type'] as string | undefined) || contentType,
+    });
     const fields = catalogFieldsFromMeta(meta);
     const owner =
       fields.owner ??
@@ -142,6 +152,7 @@ export class StorageCatalogService {
   async deleteObjects(projectId: string, bucket: string, names: readonly string[]): Promise<void> {
     const keys = names.filter((n) => n && !n.endsWith('/'));
     if (keys.length === 0) return;
+    if (storageEventsWanted()) for (const name of keys) emitStorageObjectEvent({ projectId, bucket, name, event: 'object.deleted' });
     await this.sync(projectId, `objects in ${bucket}`, (c) => c.query(DELETE_OBJECTS_SQL, [bucket, keys]));
   }
 

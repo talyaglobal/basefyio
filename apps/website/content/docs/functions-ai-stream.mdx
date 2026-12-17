@@ -1,0 +1,67 @@
+---
+title: "Functions: streamed AI answer"
+heading: "Streamed AI answer"
+description: "Call a model API from a basefyio Function with your secret key and stream the answer to your web, Flutter or iOS app as it is generated. The key never reaches the app."
+nav: "Streamed AI answer"
+icon: "bot"
+keywords: ["functions","ai","llm","stream","sse","server-sent events","model","chat","secret key"]
+appliesTo: "Hosted"
+---
+
+A model provider key must not live in an app: anyone could take it and spend your budget. A function keeps the key as a secret, takes the user's prompt, calls the provider and streams the answer back piece by piece, so the app can show the first words at once.
+
+## The function
+
+The template passes the provider's stream through untouched: every chunk reaches the app as soon as the provider sends it. When the app goes away, the function stops the provider call too, so you stop paying for tokens nobody reads.
+
+<FunctionTemplate id="ai-stream" />
+
+Set `AI_API_URL` to your provider's chat endpoint that streams server-sent events and `AI_API_KEY` to your key. `AI_MODEL` is optional. The body of a call is `{ "prompt": "..." }` with at most 8,000 characters. The function is deployed with `--auth user`, so only signed-in users can spend your model budget; the client libraries send the signed-in user's token for you.
+
+Add the provider's host to your [egress allow-list](/docs/functions#outbound-calls-and-the-egress-allow-list) if you have narrowed it.
+
+## Limits that matter for a stream
+
+- **The wall clock per plan covers the whole stream, body included**: 30 s on Free and 150 s on the paid plans. A stream still open at the limit is cut. Keep answers inside it, for example by asking the model for a bounded length.
+- An open stream counts as a call in flight for its whole life. A project may run 2 calls at once on Free, 10 on Pro and 30 on Business; more get 429 `rate_limited`.
+- Memory and CPU are per call and small: the template does not hold the answer in memory.
+
+See [limits](/docs/functions-acceptable-use#limits-per-plan) for the full table.
+
+## Read the stream in your app
+
+The answer arrives as the provider sends it, usually server-sent events (`data: ...` lines). Parse them the way your provider documents.
+
+On the web or in React Native:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+In Flutter:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+In Swift:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+`render` stands for your own code that appends the text to the screen. A stream that is cut short, by the time limit or a lost connection, ends with a transport error and never looks like a finished answer. On React Native, `stream` needs a `fetch` that streams its body; where it does not, the whole answer arrives in one chunk (see the [quickstart](/docs/functions-quickstart#react-native-and-expo)).
+
+A failure before the first byte, such as a refused call or the provider rejecting the key, comes back as an ordinary error before the stream starts: the template answers 502 `upstream_error` when the provider refuses.

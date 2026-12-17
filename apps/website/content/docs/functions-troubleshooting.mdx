@@ -1,0 +1,110 @@
+---
+title: "Functions: troubleshooting and error codes"
+heading: "Functions: troubleshooting and error codes"
+description: "Every error code basefyio Functions returns, what it means and what to do: relay errors on the call path, control-plane codes for deploys, secrets and schedules, common problems and how to debug."
+nav: "Troubleshooting"
+icon: "terminal"
+keywords: ["functions","errors","error codes","relay error","troubleshooting","function_not_found","function_timeout","quota_exceeded","rate_limited","cold start","debug","logs"]
+appliesTo: "Hosted"
+---
+
+When a call to a function fails, first find out **who** answered: the platform, or your own code. The rest follows from that.
+
+## Relay errors
+
+When the platform, not your code, ends a call, the body is `{ "code": "...", "message": "..." }` and the answer carries these headers: `x-bf-relay-error: true`, `x-relay-error: true` and `sb-error-code: <CODE IN UPPER CASE>`. A function cannot set these headers; any it sends are dropped. The client libraries report such an answer as a relay error (`FunctionsRelayError` in JavaScript, kind `relay` in Dart and Swift) with the `code`.
+
+| HTTP | `code` | Meaning | What to do |
+| --- | --- | --- | --- |
+| 400 | `bad_request` | the key or token was malformed | Check the `apikey` and `Authorization` headers your client sends. |
+| 401 | `unauthorized` | no or invalid key; the function needs a signed-in user; a platform token or dashboard session was sent | Send the project's anon or service key. For a function in `user` mode, sign the user in first. Never send an API token or dashboard session to a function. |
+| 403 | `forbidden` | the key belongs to another project, or the domain serves another project | Use the key and address of the same project. |
+| 403 | `functions_disabled` | Functions is not enabled for the project, or not in the team's plan | Check the project's Functions status in the dashboard. Functions is being opened project by project. |
+| 404 | `function_not_found` | no such function, it is switched off, or it has no active version | Check the name, that the function is enabled and that a version is active (`basefyio functions versions <name>`). |
+| 413 | `payload_too_large` | the request body is over the 10 MB cap | Send less, or upload the file to [Storage](/docs/storage) and pass its path. |
+| 429 | `rate_limited` | too many calls in flight for the project, or the platform is busy | Retry shortly. See [limits](/docs/functions-acceptable-use#limits-per-plan) for calls in flight. |
+| 429 | `quota_exceeded` | the month's call quota is used | Calls resume on the 1st (UTC) or on a larger plan. |
+| 429 | `team_capacity` | the team's projects already use their share of function capacity | Retry shortly. |
+| 502 | `function_crashed` | the function failed to start, died, or ran past its memory or CPU limit | Read the call's logs; reduce memory or CPU use. |
+| 502 | `response_too_large` | the function's response is larger than 10 MB | Return less, or return a link to a file in Storage. |
+| 503 | `runtime_unavailable` | the runtime is not reachable | Retry shortly. A [schedule with retries](/docs/functions-scheduled-jobs#retries) retries this by itself. |
+| 504 | `function_timeout` | the call ran past its wall-clock limit | Make the work shorter or move it to a [scheduled job](/docs/functions-scheduled-jobs). The limit is per plan. |
+
+A project that is deactivated or asleep follows the same rules as the rest of the API; see [Errors](/docs/errors).
+
+## A 4xx from your own code is not a relay error
+
+An answer **without** the relay headers came from your function, whatever its status. A 400 from your validation, a 401 that your code returned, or a 500 `function_error` for an exception are your function's answers: the client reports them as an http error (`FunctionsHttpError`), with the status, headers and body intact. Fix them in your code, with the help of the logs. Only the codes in the table above come from the platform.
+
+A function that exports no handler answers 500 `no_handler`; one that throws answers 500 `function_error` and the error goes to its logs.
+
+## Errors on the control plane
+
+These come from the API you use to deploy and manage functions (the CLI, the dashboard, your own calls), with a `code` in the error body.
+
+| HTTP | `code` | When |
+| --- | --- | --- |
+| 404 | none | Functions is switched off on this server |
+| 403 | `FUNCTIONS_NOT_ENABLED` | the project does not have Functions enabled |
+| 403 | `FUNCTIONS_PLAN_REQUIRED` | the team's plan does not include Functions |
+| 403 | `FUNCTIONS_PLAN_LIMIT` | the plan's number of functions per project is reached |
+| 403 | none | not a member of the team, or a role without the credentials permission on a changing route |
+| 409 | `DEPLOY_IN_PROGRESS` | another deploy of the project is running |
+| 429 | `DEPLOY_RATE_LIMITED` | more than 60 deploys in an hour |
+| 413, 415, 400 | `ARCHIVE_*`, `FUNCTIONS_STORAGE_QUOTA` | the upload was refused: too large, wrong media type, not gzip, corrupt, too many files, a bad path, no entrypoint and the like |
+| 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | the server cannot encrypt secrets |
+| 400 | `INVALID_CRON` | the cron expression is not valid |
+| 400 | `INVALID_TIMEZONE` | the schedule's time zone is not an IANA name |
+| 400 | `INVALID_RETRIES` | `maxRetries` is not a number from 0 to 3 |
+| 400 | `SCHEDULE_INTERVAL_TOO_SHORT` | the schedule runs more often than the plan allows |
+| 400 | `TOO_MANY_SCHEDULES` | 10 schedules for the function or 100 for the project |
+| 400 | `PAYLOAD_TOO_LARGE` | a schedule's payload is over 64 KiB |
+| 409 | `SCHEDULE_RUNNING` | Run now was asked while the previous run of that schedule is still going |
+| 400 | `INVALID_EMAIL` | an alert address is not a valid e-mail address, or there are more than 5 |
+| 400 | `INVALID_WEBHOOK_URL` | the alert webhook is not an HTTPS address on a public host |
+| 400 | `INVALID_THRESHOLD` | an alert threshold is out of range |
+
+The full contract is in the [Functions API reference](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md).
+
+## Common problems
+
+### A call is slow after a quiet period
+
+A function that has had no calls for a while is unloaded. The next call loads it again, a **cold start** that takes a few seconds instead of milliseconds. Cold starts are counted on the [Metrics](/docs/functions-observability#metrics) tab. Keep the work at start-up small, and import only what you use. A schedule that calls the function every few minutes keeps it loaded, but counts toward your monthly calls.
+
+### A new secret is not visible
+
+A change to a secret, a key or the egress list reaches a function on its **next call**. If a call still sees the old value, check that you set it on the right project, that the name is exact (names are upper case) and that it does not start with a reserved prefix (`BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`), which `secrets import` skips and reports.
+
+### The build fails
+
+A failed build is stored as a version with its build log, and the active version keeps serving. Read the log in the dashboard (Versions tab) or in the CLI output. The usual causes:
+
+- **The lockfile does not match.** The error is `deno.lock does not match the function's imports`. A `deno.lock` is used frozen: update it on your machine with `deno install --entrypoint index.ts` and deploy again, or delete it to let the build pick the newest versions.
+- **A package is too new.** Versions published in the last day are not picked up. Pin an older version, or wait.
+- **An import is refused.** Only `npm:`, `jsr:`, `node:` and `https:` imports from the package registries are allowed, and a relative import may only reach the function's own files and `../_shared/`.
+- **Two config files.** A function may have `deno.json` or `deno.jsonc`, not both.
+- **The archive is too big.** See [limits](/docs/functions-limits#deploys-and-code).
+
+### Egress host not allowed
+
+If you narrowed the egress allow-list, a call from your function to a host that is not on it fails inside your code as a connection error, and the error appears in the logs. Add the host (or a `*.domain` pattern) on the Functions page of the dashboard. A call to a port other than 80 or 443, or to a private address, fails whatever the list says.
+
+### The call is stopped for CPU
+
+A function has a CPU time limit per call, separate from the wall-clock limit (1 s on Free, 2 s on paid plans). Waiting for a network answer costs no CPU; parsing a large body, resizing an image or hashing costs a lot. A call past the limit is stopped and answered with 502 `function_crashed`. The `avgCpuMs` figure on the Metrics tab shows how close you are. Do heavy work on the device, or in a function on a paid plan.
+
+### A webhook fails its signature check
+
+Check the raw body: a framework that parses JSON and re-serialises it changes the bytes. Use `await req.text()` first. Check the secret is the one for this endpoint and that the signature header name is right. See [payment webhook](/docs/functions-payment-webhook).
+
+## How to debug
+
+1. **Find out who answered.** Look at the headers: `x-bf-relay-error: true` means the platform did, and the `code` says why. Without it, your function did.
+2. **Read the call.** Every response carries `x-bf-invocation-id`. Open that call under Invocations in the dashboard, or run `basefyio functions logs <name> --invocation <id>`.
+3. **Watch live.** `basefyio functions logs <name> --follow` prints new lines as they arrive. In the dashboard, the Logs tab has a live mode.
+4. **Narrow the logs.** Filter by level and text: `basefyio functions logs <name> --level warn,error --search timeout --since 2h`. See [Observability](/docs/functions-observability#logs).
+5. **Look at the trend.** `basefyio functions stats <name> --range 24h` shows calls, errors, durations and cold starts; the Metrics tab draws them.
+6. **Run it locally.** `basefyio functions serve <name>` runs the function with the platform's engine on your machine.
+
+Log lines can arrive a moment after the call ends, and a project stores at most 100,000 log lines a day, so a very chatty function can lose lines. If something is still unclear, write to [support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Functions) with the invocation id.

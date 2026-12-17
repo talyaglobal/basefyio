@@ -1664,7 +1664,8 @@ export class ProjectsService implements OnApplicationBootstrap {
   async listExtraRoles(projectId: string, userId: string) {
     const project = await this.loadProjectForDbCredentials(projectId, userId);
     const rows = await this.prisma.projectExtraRole.findMany({
-      where: { projectId: project.id },
+      // The functions database role (kind `function`) is managed by the Functions settings, not listed here.
+      where: { projectId: project.id, kind: { not: 'function' } },
       select: SELECT_XR,
       orderBy: { createdAt: 'asc' },
     });
@@ -1788,7 +1789,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     input: { memberOf?: unknown; settings?: unknown },
   ) {
     const project = await this.loadProjectForDbCredentials(projectId, userId);
-    const row = await this.prisma.projectExtraRole.findFirst({ where: { id: roleId, projectId: project.id } });
+    const row = await this.prisma.projectExtraRole.findFirst({ where: { id: roleId, projectId: project.id, kind: { not: 'function' } } });
     if (!row) throw new NotFoundException('Extra role not found');
     if (row.kind === 'group') {
       throw new BadRequestException('A group role has no memberships or limits to change; add login roles to it instead');
@@ -1948,7 +1949,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   ) {
     const project = await this.loadProjectForDbCredentials(projectId, userId);
     const row = await this.prisma.projectExtraRole.findFirst({
-      where: { id: roleId, projectId: project.id },
+      where: { id: roleId, projectId: project.id, kind: { not: 'function' } },
     });
     if (!row) throw new NotFoundException('Extra role not found');
     if (row.kind === 'group') throw new BadRequestException('A group role cannot log in, so it has no password');
@@ -1978,7 +1979,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   async dropExtraRole(projectId: string, userId: string, roleId: string) {
     const project = await this.loadProjectForDbCredentials(projectId, userId);
     const row = await this.prisma.projectExtraRole.findFirst({
-      where: { id: roleId, projectId: project.id },
+      where: { id: roleId, projectId: project.id, kind: { not: 'function' } },
     });
     if (!row) throw new NotFoundException('Extra role not found');
 

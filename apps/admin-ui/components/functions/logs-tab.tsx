@@ -4,22 +4,61 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { mergeLogLines, nextSince, type FunctionLogLine } from '@/lib/functions';
+import { Chip } from '@/components/ui/chip';
+import { Input } from '@/components/ui/input';
+import {
+  LOG_LEVELS,
+  LOG_SEARCH_MAX,
+  levelFilterParam,
+  logsSinceHour,
+  mergeLogLines,
+  nextAfterCursor,
+  normalizeLogSearch,
+  type FunctionLogLine,
+  type LogLevel,
+} from '@/lib/functions';
 import { LogLines } from './log-lines';
 
 const POLL_MS = 2000;
+const SEARCH_DEBOUNCE_MS = 400;
 
-/** Live tail: polls /logs with `since` every 2 s while the tab is visible. */
+/**
+ * Logs with a level filter and a text search. The first load of a filter set reads the last hour;
+ * after that the tab follows the log by line id every 2 s while it is visible and live.
+ */
 export function LogsTab({ projectId, slug }: { projectId: string; slug: string }) {
   const [lines, setLines] = useState<FunctionLogLine[]>([]);
   const [dropped, setDropped] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
-  const sinceRef = useRef<string | null>(null);
+  const [levels, setLevels] = useState<LogLevel[]>(LOG_LEVELS);
+  const [search, setSearch] = useState('');
+  const [q, setQ] = useState('');
+  const afterRef = useRef<string | null>(null);
+  const sinceRef = useRef<string>(logsSinceHour());
+  const keyRef = useRef<string>('');
   const boxRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
 
   useEffect(() => {
+    const timer = setTimeout(() => setQ(normalizeLogSearch(search)), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const levelParam = levelFilterParam(levels);
+  const filterKey = `${projectId}|${slug}|${levelParam ?? ''}|${q}`;
+  const filtered = levelParam !== null || q !== '';
+
+  useEffect(() => {
+    // A new filter set starts over: clear the lines and read the last hour again (also while paused).
+    if (keyRef.current !== filterKey) {
+      keyRef.current = filterKey;
+      afterRef.current = null;
+      sinceRef.current = logsSinceHour();
+      setLines([]);
+      setDropped(0);
+      setError(null);
+    }
     if (paused) return;
     let cancelled = false;
     let inFlight = false;
@@ -28,14 +67,16 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
       if (inFlight || cancelled || document.visibilityState !== 'visible') return;
       inFlight = true;
       try {
-        const page = await api.functions.logs(projectId, slug, { since: sinceRef.current });
+        const page = await api.functions.logs(projectId, slug, {
+          ...(afterRef.current ? { after: afterRef.current } : { since: sinceRef.current }),
+          level: levels,
+          q,
+        });
         if (cancelled) return;
         setError(null);
         if (page.dropped > 0) setDropped((d) => d + page.dropped);
-        if (page.items.length > 0) {
-          sinceRef.current = nextSince(page.items, sinceRef.current);
-          setLines((prev) => mergeLogLines(prev, page.items));
-        }
+        afterRef.current = nextAfterCursor(page, afterRef.current);
+        if (page.items.length > 0) setLines((prev) => mergeLogLines(prev, page.items));
       } catch (e: any) {
         if (!cancelled) setError(e?.message || 'Could not read logs.');
       } finally {
@@ -54,7 +95,9 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [projectId, slug, paused]);
+    // `levels` and `q` are part of filterKey; the effect restarts on filter, project, function and pause changes only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey, paused]);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -70,6 +113,14 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
     el.addEventListener('scroll', onScroll);
     return () => el.removeEventListener('scroll', onScroll);
   }, []);
+
+  function toggleLevel(level: LogLevel) {
+    setLevels((prev) => {
+      // At least one level stays on: an empty set would show nothing.
+      if (prev.includes(level)) return prev.length > 1 ? prev.filter((l) => l !== level) : prev;
+      return LOG_LEVELS.filter((l) => l === level || prev.includes(l));
+    });
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -90,6 +141,28 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
           {paused ? 'Paused' : 'Live: checks every 2 seconds while this page is visible'}
         </span>
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Log levels" className="flex flex-wrap gap-2">
+          {LOG_LEVELS.map((l) => (
+            <Chip key={l} variant="filter" selected={levels.includes(l)} onClick={() => toggleLevel(l)}>
+              {l}
+            </Chip>
+          ))}
+        </div>
+        <div className="min-w-56 flex-1 sm:max-w-sm">
+          <label htmlFor="logs-search" className="sr-only">Search log messages</label>
+          <Input
+            id="logs-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            maxLength={LOG_SEARCH_MAX}
+            placeholder="Search messages"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+      </div>
       {error && (
         <Alert variant="warning" title="Could not read logs.">
           {error} Trying again.
@@ -100,7 +173,13 @@ export function LogsTab({ projectId, slug }: { projectId: string; slug: string }
           The function wrote faster than the log limit allows.
         </Alert>
       )}
-      <LogLines lines={lines} empty="No logs yet. Call the function and they appear here." label="Function logs" innerRef={boxRef} className="h-[28rem]" />
+      <LogLines
+        lines={lines}
+        empty={filtered ? 'No log lines match these filters in the last hour.' : 'No logs yet. Call the function and they appear here.'}
+        label="Function logs"
+        innerRef={boxRef}
+        className="h-[28rem]"
+      />
     </div>
   );
 }
