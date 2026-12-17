@@ -16,7 +16,7 @@ export interface InvocationRecord {
   status: InvocationStatus;
   httpStatus: number;
   durationMs: number;
-  trigger: 'http' | 'cron';
+  trigger: 'http' | 'cron' | 'event' | 'async';
   startedAt: Date;
   error: string | null;
 }

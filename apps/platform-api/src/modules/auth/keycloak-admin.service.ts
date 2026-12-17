@@ -14,6 +14,7 @@ import { v4 as uuid } from 'uuid';
 import { randomBytes } from 'crypto';
 import axios from 'axios';
 import { realmSmtpServer } from '../email/smtp-options';
+import { emitAuthUserEvent } from '../../common/events/function-event-hooks';
 import {
   guardKeycloakAdminClient,
   installKeycloakGuard,
@@ -1839,6 +1840,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     this.logger.log(`User "${data.email}" created in realm "${realmName}"`);
     const createdId = (created as { id?: string } | undefined)?.id ?? data.id;
     this.realmUserChanged(realmName, createdId, 'upsert');
+    if (createdId) emitAuthUserEvent({ realm: realmName, userId: createdId, event: 'user.created' });
     return { message: `User created in realm`, id: createdId };
   }
 
@@ -1893,6 +1895,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
 
     this.logger.log(`Project user "${data.email}" created in realm "${realmName}" (${id})`);
     this.realmUserChanged(realmName, id, 'upsert');
+    emitAuthUserEvent({ realm: realmName, userId: id, event: 'user.created' });
     return id;
   }
 
@@ -2132,6 +2135,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.client.users.del({ realm: realmName, id: userId });
     this.logger.log(`User "${userId}" deleted from realm "${realmName}"`);
     this.realmUserChanged(realmName, userId, 'delete');
+    emitAuthUserEvent({ realm: realmName, userId, event: 'user.deleted' });
     return { message: 'User deleted' };
   }
 
@@ -2510,6 +2514,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     });
     this.logger.log(`Anonymous user "${username}" created in realm "${realmName}" (${id})`);
     this.realmUserChanged(realmName, id, 'upsert');
+    emitAuthUserEvent({ realm: realmName, userId: id, event: 'user.created' });
     return id;
   }
 
@@ -2598,6 +2603,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
           await this.client.users.del({ realm: realmName, id: u.id! });
           deleted++;
           this.realmUserChanged(realmName, u.id, 'delete');
+          if (u.id) emitAuthUserEvent({ realm: realmName, userId: u.id, event: 'user.deleted' });
         } catch (err: any) {
           this.logger.warn(`Could not delete anonymous user ${u.id}: ${err?.message ?? err}`);
         }

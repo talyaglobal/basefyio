@@ -2854,6 +2854,75 @@ model EdgeFunctionSchedule {
   @@map("edge_function_schedules")
 }
 
+/// Event trigger of a function (Stage 16): row changes of one table (through the outbox `bf_hooks` inside the
+/// project database), storage object events or auth user events. Deliveries are rows of EdgeFunctionEvent.
+model EdgeFunctionTrigger {
+  id          String    @id @default(uuid())
+  projectId   String    @map("project_id")
+  functionId  String    @map("function_id")
+  /// database | storage | auth
+  source      String
+  /// database: insert, update, delete; storage: object.created, object.deleted; auth: user.created, user.signed_in, user.deleted
+  events      String[]  @default([])
+  schemaName  String?   @map("schema_name")
+  tableName   String?   @map("table_name")
+  /// Storage: only this bucket (null = every bucket).
+  bucket      String?
+  /// Database: the primary-key columns sent as the row's key.
+  keyColumns  String[]  @default([]) @map("key_columns")
+  enabled     Boolean   @default(true)
+  /// pending (not installed yet) | active | paused | error
+  state       String    @default("pending")
+  stateReason String?   @map("state_reason")
+  maxAttempts Int       @default(5) @map("max_attempts")
+  installedAt DateTime? @map("installed_at")
+  lastEventAt DateTime? @map("last_event_at")
+  createdBy   String?   @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@index([functionId])
+  @@index([source, enabled])
+  @@map("edge_function_triggers")
+}
+
+/// One event to deliver to a function (Stage 16), or one asynchronous call (`Prefer: respond-async`). At least once:
+/// claimed with a lease (SKIP LOCKED), retried with exponential backoff up to maxAttempts, then `dead` until run again.
+model EdgeFunctionEvent {
+  id               String    @id @default(uuid())
+  projectId        String    @map("project_id")
+  functionId       String    @map("function_id")
+  /// null for an asynchronous call.
+  triggerId        String?   @map("trigger_id")
+  /// db.insert | db.update | db.delete | storage.object.created | storage.object.deleted | auth.user.created |
+  /// auth.user.signed_in | auth.user.deleted | invoke.async
+  eventType        String    @map("event_type")
+  /// Source id that makes a copy from the project database idempotent (the outbox row id).
+  dedupeKey        String?   @map("dedupe_key")
+  payload          Json
+  /// pending | running | delivered | dead
+  status           String    @default("pending")
+  attempts         Int       @default(0)
+  maxAttempts      Int       @default(5) @map("max_attempts")
+  nextAttemptAt    DateTime  @default(now()) @map("next_attempt_at")
+  leaseUntil       DateTime? @map("lease_until")
+  leaseOwner       String?   @map("lease_owner")
+  lastHttpStatus   Int?      @map("last_http_status")
+  lastError        String?   @map("last_error")
+  lastInvocationId String?   @map("last_invocation_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  deliveredAt      DateTime? @map("delivered_at")
+
+  @@unique([projectId, dedupeKey])
+  @@index([status, nextAttemptAt])
+  @@index([status, leaseUntil])
+  @@index([functionId, status, createdAt])
+  @@index([projectId, status])
+  @@map("edge_function_events")
+}
+
 /// One immutable upload of a function: the source archive and, once built, its bundle.
 model EdgeFunctionVersion {
   id           String    @id @default(uuid())
