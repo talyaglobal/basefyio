@@ -1,0 +1,144 @@
+---
+title: "Functions: metrics, logs and alerts"
+heading: "Functions: metrics, logs and alerts"
+description: "See how your basefyio Functions behave: call and error charts, durations and cold starts, searchable and live logs, and alerts by e-mail or signed webhook when error rates climb, a schedule fails or your monthly calls run low."
+nav: "Observability"
+icon: "radio"
+keywords: ["functions","metrics","logs","live tail","alerts","webhook","error rate","p95","cold starts","observability","monitoring","status"]
+appliesTo: "Hosted"
+---
+
+Three tools tell you how your functions are doing: **metrics** (how many calls, how many failed, how fast), **logs** (what your code printed) and **alerts** (a message to you when something needs attention). In the dashboard, a function's page has the tabs Overview, Metrics, Code, Test, Invocations, Logs, Versions, Schedules and Secrets, and the Functions page has an Alerts card.
+
+## Metrics
+
+The Metrics tab draws calls and errors, the median (p50) and 95th percentile (p95) duration, cold starts and CPU time for one function, over the last hour, 24 hours, 7 days or 14 days. From the terminal:
+
+```bash
+basefyio functions stats hello --range 24h
+basefyio functions stats hello --range 7d --json
+```
+
+`--range` is `1h`, `24h`, `7d` or `14d` (default `24h`). The same figures come from the API:
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=24h
+```
+
+It needs the scope `functions:read`. The answer holds the range, the bucket size, the period and a total and a series:
+
+| Field | Meaning |
+| --- | --- |
+| `range`, `bucketSeconds`, `from`, `to` | the range asked for, the size of one bucket in seconds and the period covered |
+| `totals` | the figures for the whole period |
+| `series` | one entry per bucket with its start time `t` and the same figures; empty buckets are left out |
+
+Buckets are 1 minute for `1h`, 15 minutes for `24h`, 2 hours for `7d` and 4 hours for `14d`. The figures, in `totals` and in every bucket (`serverErrors` is in `totals` only):
+
+| Figure | Meaning |
+| --- | --- |
+| `calls` | calls that were made |
+| `errors` | calls where the function failed: status `error`, `timeout` or `crashed`, which **includes the 4xx answers of your own code** |
+| `serverErrors` | the part of `errors` that is a 5xx answer, a timeout or a crash |
+| `rejected` | calls refused before your code ran (a quota, a rate limit, an unavailable runtime) |
+| `coldStarts` | calls that waited for the function to load |
+| `p50Ms`, `p95Ms` | median and 95th percentile duration, in milliseconds |
+| `avgCpuMs` | average CPU time per call, in milliseconds |
+
+`serverErrors` is the better figure to watch for the health of your function, because a 4xx answer such as a validation error is usually your code working as designed. The metrics are computed from the 14-day call history, so they add no cost, and the answer is cached for up to 30 seconds.
+
+## Logs
+
+Everything a function writes with `console.log`, `info`, `warn`, `error` and `debug` is collected, with the level. Lines are kept for 7 days; a project stores at most 100,000 lines a day, and lines past that are dropped and counted. A line is cut at 10,000 characters, and lines can arrive a moment after the call ends.
+
+In the dashboard, the Logs tab has chips for each level, a search box and a live mode. From the terminal:
+
+```bash
+basefyio functions logs hello
+basefyio functions logs hello --follow
+basefyio functions logs hello --level warn,error --search timeout --since 2h
+basefyio functions logs hello --invocation <invocation-id> --json
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--follow`, `-f` | keep printing new lines as they arrive (`--tail` is an alias) |
+| `--level` | a comma list of `debug`, `info`, `log`, `warn`, `error` |
+| `--search` | lines that contain this text, case-insensitive, at most 200 characters |
+| `--since` | only lines after an ISO time, or a time ago such as `15m`, `2h` or `1d` |
+| `--invocation` | only the lines of one call |
+| `--limit` | at most this many lines |
+| `--json` | machine-readable output |
+
+The API route is `GET /api/projects/:projectId/functions/:slug/logs`, with these query parameters:
+
+| Parameter | Meaning |
+| --- | --- |
+| `limit` | 1 to 1,000, default 200 |
+| `since` | an ISO time; the default is the last hour |
+| `invocationId` | only the lines of one call |
+| `level` | a comma list of `debug,info,log,warn,error` |
+| `q` | text to find, at most 200 characters, a case-insensitive substring |
+| `after` | a log line id, for a live tail |
+
+With `after`, the answer holds the lines with a larger id from the last 15 minutes, oldest first, so a client can poll and print only what is new; it also catches lines that arrive late. The answer has `nextAfter`: the highest id returned, or the `after` you sent when nothing is new. Send `nextAfter` as `after` on the next poll.
+
+## Alerts
+
+An alert tells you when something needs attention, so you do not have to watch the charts. There is one set of alert settings per project. The dashboard has them on the Functions page; the API is:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/projects/:projectId/function-alerts` | read the settings (scope `functions:read`) |
+| PUT | `/api/projects/:projectId/function-alerts` | change them (scope `functions:write`) |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | make a new webhook signing secret and return it once: `{ webhookSecret }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | send a test alert: `{ emails, webhook: { status, error } or null }` |
+
+### What can alert
+
+| Alert | When it fires | Setting |
+| --- | --- | --- |
+| Error rate | every 5 minutes, for each function, over the last 15 minutes, the 5xx answers, timeouts and crashes divided by the calls; it is sent **once** when a function crosses the threshold with at least `minCalls` calls, and once more when it recovers, after which it can fire again | `errorRate`: on by default, threshold 10%, at least 20 calls |
+| Failed schedule | a scheduled run that still failed after its last retry; at most one alert per schedule per hour | `failedSchedules`: on by default |
+| Quota | your monthly calls reach 80% and 100% | `quota`: on by default |
+
+The owners of the team always get the quota e-mail. The `quota` switch adds the extra addresses and the webhook to it.
+
+### Settings
+
+| Setting | Meaning |
+| --- | --- |
+| `notifyOwners` | send alerts to the team's owners (default on) |
+| `emails` | up to 5 extra addresses |
+| `webhookUrl` | an HTTPS address on a public host that receives each alert |
+| `webhookSecretSet` | whether a signing secret exists (the secret itself is never read back) |
+| `errorRate.enabled`, `.thresholdPct`, `.minCalls` | the error-rate alert: on or off, a threshold from 1 to 100 per cent, and a minimum number of calls from 1 to 10,000 |
+| `failedSchedules` | the failed-schedule alert, on or off |
+| `quota` | the quota alert for the extra addresses and the webhook, on or off |
+| `updatedAt` | when the settings last changed |
+
+The PUT that first sets or changes a webhook address returns `webhookSecret` **once**: store it then. Use rotate-secret to get a new one. The answers 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL` and `INVALID_THRESHOLD` say which setting was refused. Use the test route to send a test alert to the addresses and the webhook and see whether each arrived.
+
+### The webhook
+
+Each alert is a `POST` of JSON to your webhook address:
+
+```json
+{
+  "type": "function.error_rate",
+  "project": { "id": "<project id>", "name": "My project" },
+  "function": "hello",
+  "at": "2026-12-17T09:30:00.000Z",
+  "details": {}
+}
+```
+
+`type` is one of `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`, `function.quota` or `test`. `function` is the function's name, or `null` when the alert is not about one function. `details` carries the figures behind the alert; read only the fields you need, because more can be added.
+
+The call carries the header `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`, made with your signing secret. Check it before you trust the call. The [payment webhook](/docs/functions-payment-webhook) template checks exactly this scheme, so you can deploy it as it is, with the signing secret as its `WEBHOOK_SIGNING_SECRET`, to receive alerts in a function of your own.
+
+The webhook has a 10 second timeout, redirects are not followed and a failed delivery is **not retried**, so answer 2xx quickly and keep the e-mail alert on as the second route.
+
+## Status page
+
+When Functions is switched on for the server, a **Functions** line appears on the [status page]({{STATUS_URL}}). It is updated when there is an incident; there is no automatic probe on the public page.

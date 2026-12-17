@@ -1,0 +1,35 @@
+---
+title: "Functions: image processing"
+heading: "Image processing"
+description: "Make thumbnails from uploaded photos in a basefyio Function and store them in a bucket. Memory and CPU limits per plan, and when to resize on the device instead."
+nav: "Image processing"
+icon: "code"
+keywords: ["functions","image","thumbnail","jpeg","resize","storage","memory","cpu"]
+appliesTo: "Hosted"
+---
+
+A function can turn an uploaded photo into a thumbnail and save it to a [storage](/docs/storage) bucket. The template below works on JPEG images and uses only JavaScript, so it needs no native libraries.
+
+## The function
+
+<FunctionTemplate id="image-thumbnail" />
+
+Call it with the JPEG bytes as the body and a width from 32 to 1024 in the query: `?width=512`. Without more, the function answers with the thumbnail as an `image/jpeg` body. Add `&store=<bucket>/<path>.jpg` to save the thumbnail to a bucket with the service key instead; the answer is then `{ stored, width, height, bytes }`.
+
+## Memory and CPU
+
+Decoding a photo takes memory and CPU, and both are limited per call: a function has 128 MB of memory and 1 s of CPU time per call on Free, and 256 MB and 2 s on the paid plans (the [limits table](/docs/functions-acceptable-use#limits-per-plan) has the rest).
+
+A 4-megapixel photo needs about 100 MB of memory and more CPU time than the Free plan's 1 s per call. A call that goes past either limit is stopped with 502 `function_crashed`. For large photos, use a paid plan, or **resize on the device first**: every phone and browser can scale an image before upload, which is cheaper and faster than sending the full photo. Request and response bodies are limited to 10 MB.
+
+## Call it from your app
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+Other clients send bytes the same way: typed byte data in Dart, `.data(bytes, contentType: "image/jpeg")` in Swift. See the [quickstart](/docs/functions-quickstart).

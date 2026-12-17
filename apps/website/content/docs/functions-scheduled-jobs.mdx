@@ -1,0 +1,69 @@
+---
+title: "Functions: scheduled jobs"
+heading: "Scheduled jobs"
+description: "Run a basefyio Function on a cron timetable with a time zone, retries and a Run now button: how runs are made, skipped and retried, and a clean-up job as an example."
+nav: "Scheduled jobs"
+icon: "terminal"
+keywords: ["functions","cron","schedule","scheduled","time zone","timezone","retries","run now","clean-up","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+A schedule calls a function on a cron timetable: clean up old rows every night, send a daily summary, refresh a cache. A scheduled run is a normal call of the function, so everything you can do in a function you can do in a job.
+
+## An example: nightly clean-up
+
+The template deletes rows older than a number of days from one table. It refuses every caller except a schedule (or a call that carries the service key), so a project key alone cannot start a clean-up.
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+Then add the schedule. This runs at 03:15 every day in the Istanbul time zone, retries a failed run up to twice, and passes the table to clean:
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+The function deletes rows, so try it on a copy of the table first.
+
+## How a run is made
+
+- Each run calls the function with `POST`. The JSON body is the schedule's `payload` (up to 64 KiB) and the header `x-bf-trigger: cron` is set.
+- The call runs as the service role: the request carries the project's service key in `apikey` and `Authorization`. A function in `key` or `user` mode therefore accepts it. A function that must tell a schedule from a caller checks `x-bf-trigger`, as the template does.
+- Runs appear in the function's invocations with the trigger `cron`, and count toward the monthly calls and the limits like any call.
+- A run is **skipped** while the previous run of the same schedule is still going.
+- A paused or sleeping project is not woken by a schedule.
+
+## Cron and time zone
+
+The expression has five fields: minute, hour, day of month, month, day of week. It is read in the schedule's **time zone**, an IANA name such as `Europe/Istanbul` or `America/New_York`; the default is `UTC`.
+
+Daylight-saving changes follow the zone: a local time that does not exist (the hour skipped in spring) does not run, and a local time that happens twice (the hour repeated in autumn) runs once.
+
+The shortest interval between two runs is 5 minutes on Free and 1 minute on the paid plans. A function can have at most 10 schedules and a project at most 100.
+
+## Retries
+
+A schedule has `maxRetries` from 0 to 3 (default 0). Only failures that look temporary are retried: a 5xx answer, a timeout, a crash, and a refusal because the runtime was unavailable. A 4xx answer from your own code is **not** retried, because running it again would give the same answer.
+
+A failed run is tried again after 1, 2 and 4 minutes, up to `maxRetries`. A pending retry is dropped when the schedule's next regular run starts. The schedule's view shows the current `attempt`, the time of the next retry (`retryAt`) and the `lastError`. A run that still failed after its last retry can send an [alert](/docs/functions-observability#alerts).
+
+## Run now
+
+Run now starts one run at once, with the schedule's payload and the trigger `cron`, so you can test a job without waiting. It is in the dashboard (Schedules tab) and on the API:
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+If the previous run of that schedule is still going, the answer is 409 `SCHEDULE_RUNNING`. Run now needs the same permissions as a deploy, because it runs your code with the service key.
+
+## Manage schedules
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+Deleting a function deletes its schedules. The routes and error codes (`INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE`) are in the [Functions API reference](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules).

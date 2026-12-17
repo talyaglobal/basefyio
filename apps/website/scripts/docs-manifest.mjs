@@ -28,7 +28,7 @@ const check = process.argv.includes("--check");
 /** Placeholders a page may use; they are replaced at render time (src/lib/docs/vars.ts). */
 const PLACEHOLDERS = ["API_URL", "APP_URL", "SIGNUP_URL", "APP_HOST", "STATUS_URL"];
 /** Components a page may use; they are mapped in src/components/docs/mdx-components.tsx. */
-const COMPONENTS = ["Callout", "Steps", "CodeTabs", "Status", "PlanLimitsTable", "kbd", "br"];
+const COMPONENTS = ["Callout", "Steps", "CodeTabs", "Status", "PlanLimitsTable", "FunctionTemplate", "kbd", "br"];
 const APPLIES = ["Hosted", "Self-hosted", "Hosted and self-hosted"];
 const ICONS = ["book", "database", "link", "radio", "key", "harddrive", "server", "code", "terminal", "shield", "cloud", "bot"];
 

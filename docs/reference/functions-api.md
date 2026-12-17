@@ -45,18 +45,23 @@ values. A function that exports no handler answers 500 `no_handler`; one that th
 Dependencies come in as `npm:` and `jsr:` specifiers (`import { z } from 'npm:zod@3'`) or from a
 `deno.json` (or `deno.jsonc`, comments and trailing commas allowed; not both) import map in the
 directory. They are resolved when you deploy, not on each call. Only the import map (`imports`,
-`scopes`), the JSX compiler options and `minimumDependencyAge` are read; other keys are dropped.
+`scopes`), the JSX compiler options and `minimumDependencyAge` are read; other keys are dropped. A
+`package.json` is read for its registry `dependencies` and `devDependencies` (a `file:`, `link:`,
+`git`, `http(s):` or path version is refused).
 The build sets `minimumDependencyAge` to one day (`P1D`) unless your config sets a longer one, so
 a package version published in the last day is not picked up. No dependency lifecycle scripts
 run. The names `_bf_*` and `out/` are reserved at the top level of the archive.
 
 **Lockfile.** A `deno.lock` (lockfile version 4 or 5) at the function's root is used **frozen**:
 the build installs exactly the versions it pins and fails with `deno.lock does not match the
-function's imports` when the lockfile and the imports disagree. Update it locally
-(`deno install --entrypoint index.ts`) and deploy again. Integrity hashes are checked when a
+function's imports` when the lockfile and the imports disagree (the message also says to update
+the file locally with `deno install --entrypoint index.ts` and deploy again, or to remove
+`deno.lock`). A failed integrity check fails the same way. Integrity hashes are checked when a
 package is downloaded. A lockfile may only name the package registries: an entry with a local
 path, a tarball or redirect outside the registries, or workspace members, links or patches
-fails the build. Without a `deno.lock` the build resolves the newest matching versions.
+fails the build, and only lockfile versions 4 and 5 are read. Without a `deno.lock` the build
+resolves the newest matching versions, still subject to `minimumDependencyAge` (one day, or the
+longer `PnD` your `deno.json` sets).
 
 **Shared code.** Put code used by several functions in `functions/_shared/` beside the function
 directories and import it as `../_shared/<file>` (or through an import map entry such as
@@ -98,13 +103,14 @@ database password), because deployed code receives the project's service key and
 
 | Routes | Token scopes |
 |---|---|
-| `GET` capability, list, one function, versions, source, usage, egress, invocations, logs | `functions:read` |
+| `GET` capability, list, one function, versions, source, usage, egress, invocations, logs, metrics, function alerts | `functions:read` |
 | `POST` create, `PATCH` update, `POST` deploy, `POST` activate a version | `functions:write` + `secrets:write` |
 | `DELETE` a function | `functions:write` |
 | `PUT .../functions/egress` | `functions:write` + `secrets:write` |
+| `PUT .../function-alerts`, `POST .../function-alerts/rotate-secret`, `POST .../function-alerts/test` | `functions:write` |
 | `GET .../function-secrets` | `secrets:read` |
 | `PUT`, `DELETE .../function-secrets` | `secrets:write` |
-| schedules (below) | `functions:read` to list; `functions:write` + `secrets:write` to create and change; `functions:write` to delete |
+| schedules (below) | `functions:read` to list; `functions:write` + `secrets:write` to create, change and run now; `functions:write` to delete |
 
 A token that lacks a scope gets 403 `API token is missing required scope(s): …`.
 
@@ -125,8 +131,8 @@ characters: lower-case letters, digits, `-` and `_`, starting with a letter or d
 
 A function is `{ id, slug, name, authMode, enabled, activeVersion, path, createdAt, updatedAt }`;
 `path` is `/functions/v1/<slug>` and `activeVersion` is a version number or `null`. A project
-can hold at most 100 functions; the per-plan function count in [Limits](#limits) is reported
-by the usage route but the create route enforces only the cap of 100.
+can hold at most 100 functions, and no more than its plan allows (see [Limits](#limits)):
+creating one past the plan's number answers 403 `FUNCTIONS_PLAN_LIMIT`.
 
 ### Auth modes
 
@@ -316,23 +322,30 @@ call; a pattern is a host name or `*.domain`, at most 50. `["*"]` opens it again
 
 ## Limits
 
-Hard limits per plan; there is no overage billing. A plan whose name is not listed gets the
-`free` values and `legacy` gets `pro`.
+Hard limits per plan (table v2); there is no overage billing. A plan whose name is not listed gets
+the `free` values and `legacy` gets `pro`.
 
 | | Free | Pro | Business | Enterprise |
 |---|---|---|---|---|
-| wall-clock time per call | 10 s | 60 s | 150 s | 150 s |
+| wall-clock time per call | 30 s | 150 s | 150 s | 150 s |
 | CPU time per call | 1 s | 2 s | 2 s | 2 s |
 | memory | 128 MB | 256 MB | 256 MB | 256 MB |
 | calls in flight per project | 2 | 10 | 30 | 30 |
-| functions per project | 3 | 25 | 100 | 100 |
+| functions per project | 10 | 50 | 100 | 100 |
 | calls per month | 100,000 | 2,000,000 | 10,000,000 | 50,000,000 |
 | request and response body | 10 MB | 10 MB | 10 MB | 10 MB |
+| shortest schedule interval | 5 min | 1 min | 1 min | 1 min |
 
-Wall-clock time covers the whole call, response body included: a stream still open at the limit
-is cut. `GET /api/projects/:projectId/functions/usage` returns
+The Enterprise column shows the defaults; a plan may override single values, never past the
+server's own caps. Wall-clock time covers the whole call, response body included: a stream still
+open at the limit is cut, and an AI answer streamed through a function counts against it for its
+whole length. `GET /api/projects/:projectId/functions/usage` returns
 `{ invocationsMonth, computeMsMonth, limits }` for the current calendar month (UTC). The quota is checked before the call and the counter is incremented first, so a call refused
 with `quota_exceeded` is counted too.
+
+Limits that do not depend on the plan: 60 deploys an hour per project, the archive limits above,
+100 secrets, 100 schedules per project (10 per function), 14 days of call history and 7 days of
+logs.
 
 ## Invocations and logs
 
@@ -340,16 +353,131 @@ with `quota_exceeded` is counted too.
 |---|---|---|
 | GET | `/api/projects/:projectId/functions/:slug/invocations` | `?limit` (1 to 200, default 50), `?before` (ISO time), `?status=ok\|error` → `{ items, nextBefore }` |
 | GET | `/api/projects/:projectId/functions/:slug/invocations/:invocationId` | one invocation with up to 2,000 of its log lines |
-| GET | `/api/projects/:projectId/functions/:slug/logs` | `?limit` (1 to 1,000, default 200), `?since` (ISO time, default the last hour), `?invocationId` → `{ items, dropped }` |
+| GET | `/api/projects/:projectId/functions/:slug/logs` | see below → `{ items, dropped, nextAfter }` |
 
 An invocation is `{ id, status, httpStatus, durationMs, cpuMs, trigger, startedAt, error }`.
 `status` is `ok`, `error`, `timeout`, `crashed` or `rejected` (refused before the function ran);
 `trigger` is `http` or `cron`. A log line is `{ id, ts, level, invocationId, message }` with
 `level` one of `debug`, `info`, `log`, `warn`, `error`; a message is cut at 10,000 characters.
+Every call answer carries the invocation's id in `x-bf-invocation-id`.
+
+Query parameters of the logs route:
+
+| Parameter | Meaning |
+|---|---|
+| `limit` | 1 to 1,000, default 200 |
+| `since` | ISO time; default the last hour |
+| `invocationId` | only the lines of one call |
+| `level` | comma list of `debug`, `info`, `log`, `warn`, `error` |
+| `q` | text to find: at most 200 characters, case-insensitive substring |
+| `after` | a log line id, for a **live tail**: returns the lines with a larger id from the last 15 minutes, oldest first, and so also catches lines that arrive late |
+
+The answer's `nextAfter` is the highest id returned, or the `after` that was sent when nothing is
+new: send it as `after` on the next poll. `dropped` is today's count of lines the daily cap
+discarded.
 
 Invocations are kept **14 days** and logs **7 days**. A project stores at most **100,000 log
 lines a day**; lines past it are dropped and counted in `dropped` (today's count). Log lines can
 arrive a moment after the call ends.
+
+## Metrics
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=1h|24h|7d|14d
+```
+
+Scope `functions:read`. `range` defaults to `24h`. The answer:
+
+```json
+{
+  "range": "24h",
+  "bucketSeconds": 900,
+  "from": "2026-12-16T09:30:00.000Z",
+  "to": "2026-12-17T09:30:00.000Z",
+  "totals": { "calls": 0, "errors": 0, "serverErrors": 0, "rejected": 0, "coldStarts": 0, "p50Ms": 0, "p95Ms": 0, "avgCpuMs": 0 },
+  "series": [{ "t": "2026-12-17T09:15:00.000Z", "calls": 0, "errors": 0, "rejected": 0, "coldStarts": 0, "p50Ms": 0, "p95Ms": 0, "avgCpuMs": 0 }]
+}
+```
+
+Buckets are 1 minute for `1h`, 15 minutes for `24h`, 2 hours for `7d` and 4 hours for `14d`;
+empty buckets are omitted from `series`. Definitions, the same in `totals` and in each bucket:
+
+| Field | Meaning |
+|---|---|
+| `calls` | calls made |
+| `errors` | calls where the function failed: status `error`, `timeout` or `crashed`; includes the 4xx answers of your own code |
+| `serverErrors` | the part of `errors` that is a 5xx answer, a timeout or a crash (`totals` only) |
+| `rejected` | calls refused before the code ran |
+| `coldStarts` | calls that waited for the function to load |
+| `p50Ms`, `p95Ms` | median and 95th percentile duration in milliseconds |
+| `avgCpuMs` | average CPU time per call in milliseconds |
+
+The figures are computed from the 14-day call history (no extra storage or cost) and the answer
+is cached for up to 30 seconds.
+
+## Alerts
+
+One set of alert settings per project.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/projects/:projectId/function-alerts` | read the settings (`functions:read`) |
+| PUT | `/api/projects/:projectId/function-alerts` | change them (`functions:write`) |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | new webhook signing secret → `{ webhookSecret }`, shown once |
+| POST | `/api/projects/:projectId/function-alerts/test` | send a test alert → `{ emails, webhook: { status, error } \| null }` |
+
+Settings:
+
+```json
+{
+  "notifyOwners": true,
+  "emails": [],
+  "webhookUrl": null,
+  "webhookSecretSet": false,
+  "errorRate": { "enabled": true, "thresholdPct": 10, "minCalls": 20 },
+  "failedSchedules": true,
+  "quota": true,
+  "updatedAt": "2026-12-17T09:30:00.000Z"
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `notifyOwners` | mail the team's owners (default `true`) |
+| `emails` | up to 5 extra addresses |
+| `webhookUrl` | an `https` address on a public host; `null` for none |
+| `webhookSecretSet` | whether a signing secret exists; the secret is never read back |
+| `errorRate.enabled` | default `true` |
+| `errorRate.thresholdPct` | 1 to 100, default 10 |
+| `errorRate.minCalls` | 1 to 10,000, default 20 |
+| `failedSchedules` | default `true` |
+| `quota` | default `true` |
+
+The PUT that first sets or changes a webhook address returns `webhookSecret` once, in its answer.
+Errors: 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, `INVALID_THRESHOLD`.
+
+**When an alert is sent**
+
+- **Error rate.** Every 5 minutes, for each function, over the last 15 minutes: 5xx answers, timeouts
+  and crashes divided by calls. An alert (`function.error_rate`) is sent once when a function crosses
+  the threshold with at least `minCalls` calls, and once when it recovers
+  (`function.error_rate_resolved`); after that it can fire again.
+- **Failed schedule** (`function.schedule_failed`). A run that still failed after its last retry;
+  at most one alert per schedule per hour.
+- **Quota** (`function.quota`). At 80% and at 100% of the monthly calls. The team's owners always
+  get the quota mail; the `quota` switch adds the extra addresses and the webhook.
+
+**Webhook.** A `POST` with a JSON body
+
+```json
+{ "type": "function.error_rate", "project": { "id": "…", "name": "…" }, "function": "hello", "at": "2026-12-17T09:30:00.000Z", "details": {} }
+```
+
+`type` is one of `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`,
+`function.quota`, `test`; `function` is the slug, or `null` when the alert is not about one
+function. The header `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`
+is made with the signing secret. The call has a 10 s timeout, redirects are not followed and a
+failed delivery is not retried. The payment-webhook template checks this exact scheme.
 
 ## Schedules
 
@@ -361,28 +489,38 @@ A schedule calls a function on a cron timetable.
 | POST | `/api/projects/:projectId/functions/:slug/schedules` | create |
 | PATCH | `/api/projects/:projectId/functions/:slug/schedules/:id` | change |
 | DELETE | `/api/projects/:projectId/functions/:slug/schedules/:id` | remove |
+| POST | `/api/projects/:projectId/functions/:slug/schedules/:id/run` | run now → 202 `{ started: true, scheduleId }` |
 
-The body of create and change is `{ cron, payload?, enabled? }`.
+The body of create and change is `{ cron, timezone?, maxRetries?, payload?, enabled? }`.
+A schedule as listed also has `timezone`, `maxRetries`, `attempt`, `retryAt` and `lastError`.
 
-- `cron` is a 5-field expression (minute, hour, day of month, month, day of week), evaluated in
-  **UTC**.
+- `cron` is a 5-field expression (minute, hour, day of month, month, day of week), read in the
+  schedule's **time zone**.
+- `timezone` is an IANA name; default `UTC`. Daylight-saving changes follow the zone: a local time
+  that is skipped does not run, and one that is repeated runs once.
+- `maxRetries` is 0 to 3, default 0. Only 5xx answers, timeouts, crashes and `runtime_unavailable`
+  refusals are retried; a 4xx answer of the function's own code is not. A failed run is tried
+  again after 1, 2 and 4 minutes, up to `maxRetries`; a pending retry is dropped when the next
+  regular run starts. `attempt`, `retryAt` and `lastError` describe the state.
 - The shortest interval between runs is **5 minutes on Free** and **1 minute on paid plans**.
-- A function can have at most **10** schedules.
+- A function can have at most **10** schedules, a project at most **100**.
 - Each run calls the function with `POST`; the JSON body is `payload`, the header
   `x-bf-trigger: cron` is set, and the call runs as the service role: the request carries the
   project's service key in `apikey` and `Authorization`. A function in `key` or `user` mode
   therefore accepts it; check `x-bf-trigger` if a function must tell a schedule from a caller.
 - A run is **skipped** while the previous run of the same schedule is still active.
-- A failed run is **not retried**; the next one happens at the next tick.
 - A paused project is not woken by a schedule.
 - Runs appear in the invocations list with `trigger: "cron"` and count toward the monthly quota
   and the limits above.
-
 - `payload` is at most **64 KiB** of JSON.
 - Deleting a function deletes its schedules.
 
-Errors are 400 `INVALID_CRON`, 400 `SCHEDULE_INTERVAL_TOO_SHORT`, 400 `TOO_MANY_SCHEDULES` and
-400 `PAYLOAD_TOO_LARGE`.
+**Run now** starts one run at once with the schedule's payload, recorded with trigger `cron`. It
+answers 409 `SCHEDULE_RUNNING` while the previous run of that schedule is still going. It needs
+`functions:write` and `secrets:write`, because it runs code with the service key.
+
+Errors are 400 `INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`,
+`TOO_MANY_SCHEDULES` and `PAYLOAD_TOO_LARGE`, and 409 `SCHEDULE_RUNNING`.
 
 ## Errors on the control plane
 
@@ -398,6 +536,10 @@ Beyond the envelope in [errors.md](./errors.md):
 | 429 | `DEPLOY_RATE_LIMITED` | more than 60 deploys in an hour |
 | 413 / 415 / 400 | `ARCHIVE_*`, `FUNCTIONS_STORAGE_QUOTA` | the upload was refused, see [Archive rules](#archive-rules) |
 | 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | the server cannot encrypt secrets |
+| 403 | `FUNCTIONS_PLAN_LIMIT` | the plan's number of functions per project is reached |
+| 400 | `INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE` | a schedule was refused, see [Schedules](#schedules) |
+| 409 | `SCHEDULE_RUNNING` | Run now while the previous run of that schedule is still going |
+| 400 | `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, `INVALID_THRESHOLD` | an alert setting was refused, see [Alerts](#alerts) |
 
 Source: `apps/platform-api/src/modules/edge-functions/` (controllers, `function-limits.ts`,
 `function-archive.ts`, `function-egress.ts`, `deploy-guard.ts`), `apps/fn-runtime/`.

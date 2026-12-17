@@ -1,0 +1,37 @@
+---
+title: "Functions: in-app purchase check"
+heading: "In-app purchase check"
+description: "Check an App Store or Google Play purchase from a basefyio Function, so your app never trusts its own device to say a subscription is active."
+nav: "In-app purchase check"
+icon: "shield"
+keywords: ["functions","in-app purchase","receipt","subscription","app store","google play","storekit","entitlement"]
+appliesTo: "Hosted"
+---
+
+An app on a user's device can be modified, so it should not be the one to decide whether a purchase is real. Your backend asks the store itself. A function holds the store credentials as secrets, asks the store and answers whether the purchase is valid and current.
+
+## The function
+
+On iOS the function uses the App Store Server API with a transaction id. On Android it uses the Google Play Developer API with a package name and a purchase token; the Android check reads **subscriptions**.
+
+<FunctionTemplate id="receipt-validation" />
+
+Set the secrets for the platform you ship. For iOS: an In-App Purchase key from App Store Connect (`APPSTORE_KEY_P8`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`) and your app's bundle id; `APPSTORE_ENV` is `sandbox` unless you set it to `production`. For Android: `PLAY_SERVICE_ACCOUNT`, a service-account key file with access to the Play Console. All of them are marked optional above because you only need one platform's set.
+
+The body is `{ "platform": "ios", "transactionId": "..." }` or `{ "platform": "android", "packageName": "...", "purchaseToken": "..." }`. The answer is `{ valid, productId, expiresAt }`. `valid` is true while the purchase is active (on Android also during a grace period) and not revoked. A purchase the store does not know answers `{ valid: false, reason }`; a store that cannot be reached or refuses the call answers 502 `store_rejected`.
+
+The function is deployed with `--auth user`, so only a signed-in user can ask.
+
+## Use the answer
+
+Do not just show the answer in the app. When `valid` is true, record the entitlement on the server (a row in your own table, written with the service key from this function or another one) and let your database rules and functions read it. Check again when the app starts and when `expiresAt` has passed. Use the store's server notifications as well if you need to learn about refunds and cancellations the moment they happen; this template checks on request.
+
+## Call it from your app
+
+```ts
+const { data, error } = await bf.functions.invoke('receipt-validation', {
+  body: { platform: 'ios', transactionId },
+})
+```
+
+In Flutter, `bf.functions.invoke('receipt-validation', body: {...})`; in Swift, `bf.functions.invoke("receipt-validation", body: .json(...))`. See the [quickstart](/docs/functions-quickstart).

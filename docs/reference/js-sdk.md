@@ -334,6 +334,9 @@ yourself. Reconnection uses exponential backoff (1 s doubling to 15 s). Protocol
 
 Calls `{api}/functions/v1/<name>` with the project key and, when signed in, the user's token.
 The HTTP contract (auth modes, relay errors, limits) is in [functions-api.md](./functions-api.md).
+The error classes are exported from the package root: `FunctionsError`, `FunctionsRelayError`,
+`FunctionsHttpError` and `FunctionsTransportError`. Streaming on React Native or Expo depends on the
+runtime's `fetch`, see the note on `stream` below.
 
 | Method | Returns |
 | --- | --- |

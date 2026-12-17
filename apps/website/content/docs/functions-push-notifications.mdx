@@ -1,0 +1,47 @@
+---
+title: "Functions: push notifications"
+heading: "Push notifications"
+description: "Send push notifications from a basefyio Function to Android, iOS and web with Firebase Cloud Messaging, and to iPhone with the Apple Push Notification service, using fetch-based templates."
+nav: "Push notifications"
+icon: "code"
+keywords: ["functions","push","notifications","fcm","firebase","apns","apple","ios","android","device token"]
+appliesTo: "Hosted"
+---
+
+A push notification is sent by your backend, with a credential that must never ship inside an app. A function holds that credential as a secret and sends the message when your app, or another function, asks it to.
+
+Push libraries that use Node's `node:http2` client do not work in Functions (see [compatibility](/docs/functions-compatibility)). The two templates below use plain `fetch` and Web Crypto instead, over port 443, and run as they are.
+
+## Firebase Cloud Messaging (FCM)
+
+This sends through the FCM HTTP v1 API to Android, iOS and web devices. It signs the service-account token in the function and keeps it while the function stays loaded.
+
+<FunctionTemplate id="push-fcm" />
+
+Set `FCM_SERVICE_ACCOUNT` to the whole service-account key file of your Firebase project, as one value. For example, from a file: `basefyio functions secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"`.
+
+The body of a call is `{ "token": "<device registration token>", "title": "...", "body": "...", "data": { "k": "v" } }`. A rejection by FCM comes back as 502 `fcm_rejected` with FCM's status in `detail` (for example `UNREGISTERED` when the token is no longer valid): remove such tokens from your table.
+
+## Apple Push Notification service (APNs)
+
+This sends to an iPhone or iPad with token-based authentication: an ES256 provider token signed in the function and sent over HTTPS on port 443.
+
+<FunctionTemplate id="push-apns" />
+
+Set the secrets from your Apple developer account: the `.p8` key (`APNS_KEY_P8`), its key id, your team id and your app's bundle id. `APNS_ENV` is `sandbox` unless you set it to `production`: use `production` for builds distributed through TestFlight and the App Store.
+
+The body of a call is `{ "token": "<device token, hex>", "title": "...", "body": "...", "data": { "k": "v" } }`. A rejection comes back as 502 `apns_rejected` with Apple's `reason`.
+
+## Who may call it
+
+Both templates deploy in the `key` mode: anyone who holds the project's anon key may call them, and the anon key ships inside your app. To keep strangers from sending notifications through your function, deploy with `--auth user` so only signed-in users can call it, and have the function decide which tokens a user may notify. The safest pattern is for your app never to call a push function at all: a database trigger, a schedule or another function calls it with the service key after something happens.
+
+## Call it from your app
+
+```ts
+const { data, error } = await bf.functions.invoke('push-fcm', {
+  body: { token: deviceToken, title: 'New message', body: 'Ada sent you a photo' },
+})
+```
+
+The Flutter and iOS clients take the same body: `bf.functions.invoke('push-fcm', body: {...})` in Dart and `bf.functions.invoke("push-apns", body: .json(...))` in Swift; see the [quickstart](/docs/functions-quickstart).

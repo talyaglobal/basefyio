@@ -286,7 +286,7 @@ production installation it prints “Could not fetch logs”.
 ### Functions
 
 ```
-basefyio functions new <name> [--dir <path>]
+basefyio functions new <name> [--template <id>] [--dir <path>]
 basefyio functions deploy [name] [--auth key|user|public] [--no-verify-jwt] [--no-activate]
                           [--dir <path>] [--project <id>] [--json]
 basefyio functions serve [name] [--port 54400] [--env-file <path>] [--dir <path>] [--no-watch]
@@ -295,11 +295,15 @@ basefyio functions download <name> [--version <n>] [--dir <path>] [--force]
 basefyio functions list | versions <name> | delete <name> [--force]
 basefyio functions rollback <name> <version>
 basefyio functions schedule list <name>
-basefyio functions schedule add <name> "<cron>" [--payload <json>] [--disabled]
-basefyio functions schedule update <name> <id> [--cron "<cron>"] [--payload <json>] [--enable|--disable]
+basefyio functions schedule add <name> "<cron>" [--timezone <IANA>] [--retries <0-3>] [--payload <json>] [--disabled]
+basefyio functions schedule update <name> <id> [--cron "<cron>"] [--timezone <IANA>] [--retries <0-3>]
+                                               [--payload <json>] [--enable|--disable]
+basefyio functions schedule run <name> <id>
 basefyio functions schedule remove <name> <id>
 basefyio functions invoke <name> [--data <json|string>] [--method POST] [--header k:v]... [--key anon|service]
-basefyio functions logs <name> [--tail] [--invocation <id>] [--limit <n>]
+basefyio functions logs <name> [--follow|-f] [--level <list>] [--search <text>] [--since <time>]
+                           [--invocation <id>] [--limit <n>] [--json]
+basefyio functions stats <name> [--range 1h|24h|7d|14d] [--json]
 basefyio functions secrets list
 basefyio functions secrets set NAME=value [NAME=value ...]
 basefyio functions secrets unset NAME
@@ -312,6 +316,10 @@ The routes these commands call, the limits and the error codes are in
 server's `code` and `message`.
 
 - `new` writes `basefyio/functions/<name>/index.ts` with `export default { async fetch(req, env) { ... } }`.
+  With `--template <id>` it writes that template's `index.ts` instead (default `hello`) and prints
+  the secrets the template needs and the deploy command to use. Template ids: `hello`,
+  `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`,
+  `scheduled-cleanup`, `account-deletion`, `receipt-validation`, `send-mail`.
 - `deploy` packs the function directory (entrypoint `index.ts` at its root) as a plain ustar
   `.tar.gz` with no symbolic links (a link is an error), leaves out `node_modules`, `.git` and
   `.env*` files, and uploads it as a new version (`POST /api/projects/:id/functions/:slug/deploy`).
@@ -346,14 +354,27 @@ server's `code` and `message`.
 - `download` writes a deployed version's source (default: the active version) to
   `basefyio/functions/<name>/` (or `--dir`) and its shared code to `../_shared/`. Files that
   already exist with other contents are listed and nothing is written unless `--force`.
-- `schedule` manages the function's cron schedules (five-field cron, UTC; each run is a `POST`
-  with the JSON payload and `x-bf-trigger: cron`). `add` needs the same scopes as a deploy.
+- `schedule` manages the function's cron schedules (five-field cron read in the schedule's time
+  zone; each run is a `POST` with the JSON payload and `x-bf-trigger: cron`). `--timezone` is an
+  IANA name (default `UTC`); `--retries` is 0 to 3 (default 0): a run that ends in a 5xx answer,
+  a timeout, a crash or a `runtime_unavailable` refusal is tried again after 1, 2 and 4 minutes
+  (a 4xx answer of the function's own code is not retried). `run` starts one run at once with the
+  schedule's payload (409 `SCHEDULE_RUNNING` while the previous run is still going). `add`,
+  `update` and `run` need the same scopes as a deploy. The invalid values answer
+  `INVALID_TIMEZONE` and `INVALID_RETRIES`.
 - `invoke` calls `{api}/api/functions/v1/<name>` with the project's `BASEFYIO_ANON_KEY` (or
   `BASEFYIO_SERVICE_KEY` with `--key service`) from the linked `.env`; it never uses the dashboard
   token, so a function in `user` mode needs a user token (use the SDK). Valid JSON in `--data` is sent as JSON,
   anything else as text. A platform answer (`x-bf-relay-error`) is shown with its `code`; a
   function's own non-2xx answer is shown as the function's.
-- `logs --tail` polls every 2 seconds.
+- `logs` prints the function's log lines (default: the last hour, newest last). `--level` takes a
+  comma list of `debug`, `info`, `log`, `warn`, `error`; `--search` keeps lines that contain the
+  text (case-insensitive, at most 200 characters); `--since` takes an ISO time or a time ago
+  such as `15m`, `2h` or `1d`; `--invocation` shows one call's lines. `--follow` (`-f`; `--tail`
+  is an alias) keeps printing new lines as they arrive, using the logs route's `after` cursor.
+  `--json` prints machine-readable output.
+- `stats` prints the function's calls, errors, server errors, rejected calls, cold starts, p50 and
+  p95 duration and average CPU time over `--range` (default `24h`), from the metrics route.
 - **CI.** Every command can run without a login: set `BASEFYIO_ACCESS_TOKEN` to an
   [API token](./api-tokens.md) (`bf_pat_…`) and pass `--project <id>`. With a token from the environment the saved session is
   never used, refreshed or changed, no browser opens, and `BASEFYIO_API_URL` (when set) picks the
