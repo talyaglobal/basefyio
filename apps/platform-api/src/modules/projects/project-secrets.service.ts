@@ -27,6 +27,8 @@ const CONNECTION_SELECT = {
     select: { id: true, label: true, roleName: true, password: true, memberOf: true, createdAt: true },
     orderBy: { createdAt: 'asc' as const },
   },
+  // The host only: whether the project's own verified host can be offered. No certificate or key.
+  dbCertificate: { select: { host: true } },
 } as const;
 
 export type ConnectionDetails = ReturnType<typeof buildConnectionDetails>;
@@ -123,11 +125,21 @@ export class ProjectSecretsService {
       password: details.password,
       uri: details.uri,
       poolerUri: details.poolerUri,
+      directUri: details.directUri,
+      verifiedPoolerUri: details.verifiedPoolerUri,
       serviceKey: details.serviceKey,
       /** False once an application has used the service key: rotate it or create a secret key. */
       serviceKeyRevealable,
       readonly: details.readonly,
-      extraRoles: details.extraRoles.map(({ id, user, password, uri, poolerUri }) => ({ id, user, password, uri, poolerUri })),
+      extraRoles: details.extraRoles.map(({ id, user, password, uri, poolerUri, directUri, verifiedPoolerUri }) => ({
+        id,
+        user,
+        password,
+        uri,
+        poolerUri,
+        directUri,
+        verifiedPoolerUri,
+      })),
     };
   }
 }
