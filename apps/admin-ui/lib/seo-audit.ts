@@ -76,6 +76,34 @@ async function fetchText(url: string): Promise<{ status: number; body: string; m
   }
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+};
+
+/**
+ * Decodes the HTML entities a <title> can carry: the named ones above plus decimal and hex numeric
+ * references. One pass, so "&amp;lt;" becomes "&lt;" and not "<". Unknown or invalid references stay as written.
+ */
+export function decodeHtmlEntities(text: string): string {
+  return text.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z]+));/g, (whole, dec, hex, name) => {
+    if (name) return NAMED_ENTITIES[name.toLowerCase()] ?? whole;
+    const code = dec !== undefined ? parseInt(dec, 10) : parseInt(hex, 16);
+    if (!Number.isFinite(code) || code < 1 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return whole;
+    return String.fromCodePoint(code);
+  });
+}
+
+/** The page's <title> as people read it: entities decoded, whitespace collapsed. Empty when there is none. */
+export function extractTitle(html: string): string {
+  const raw = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '';
+  return decodeHtmlEntities(raw).replace(/\s+/g, ' ').trim();
+}
+
 /** Runs `worker` over `items` with a bounded number in flight. */
 async function mapLimit<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
@@ -242,7 +270,8 @@ export async function runSeoAudit(siteUrl: string): Promise<SeoAuditResult> {
     }
     if (page.status !== 200) continue;
 
-    const title = page.body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim() ?? '';
+    // Decoded right here, so the length and duplicate checks below see what a browser or a result page shows.
+    const title = extractTitle(page.body);
     const h1Count = (page.body.match(/<h1[\s>]/gi) ?? []).length;
     const words = textContent(page.body).split(' ').filter(Boolean).length;
     const hasCanonical = /<link[^>]+rel=["']canonical["']/i.test(page.body);

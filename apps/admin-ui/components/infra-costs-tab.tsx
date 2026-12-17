@@ -408,7 +408,7 @@ export function InfraCostsTab() {
         { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), color: '', hint: (report.config.extraMonthlyCosts?.length ?? 0) > 0 ? `${report.config.server.label} + ${report.config.extraMonthlyCosts!.length} other item${report.config.extraMonthlyCosts!.length === 1 ? '' : 's'}` : report.config.server.label },
         { label: 'Share of the bill (projected)', value: formatUsd(report.summary.allocatedRawUsd), color: '', hint: report.summary.billShare < 1 ? `Tier estimate ${formatUsd(report.summary.tierEstimateRawUsd)}; each project shown at ${Math.round(report.summary.billShare * 100)}% of its tier so the total fits the bill` : `${Math.round(report.summary.recoveryRatio * 100)}% of the bill` },
         { label: `Priced ×${report.config.markup}`, value: formatUsd(report.summary.allocatedPricedUsd), color: '', hint: 'what customers see' },
-        { label: 'Plan revenue', value: formatUsd(report.summary.planRevenueUsd), color: '', hint: `List price of ${report.summary.payingTeams} paying teams, same as Overview · ${report.summary.teams} teams with ${report.summary.projects} projects below` },
+        { label: 'Plan revenue', value: formatUsd(report.summary.planRevenueUsd), color: '', hint: `List price of ${report.summary.payingTeams} paying organizations, same as Overview · ${report.summary.teams} organizations with ${report.summary.projects} projects below` },
         { label: 'Margin vs allocated', value: fmtSigned(report.summary.marginVsAllocatedUsd), color: report.summary.marginVsAllocatedUsd < 0 ? '' : '' },
         { label: 'Margin vs bill', value: fmtSigned(report.summary.marginVsBillUsd), color: report.summary.marginVsBillUsd < 0 ? '' : '' },
       ]
@@ -476,7 +476,7 @@ export function InfraCostsTab() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="Search team or project…"
+              placeholder="Search organization or project…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="h-8 w-64 text-sm"
@@ -510,7 +510,7 @@ export function InfraCostsTab() {
             <table className="w-full min-w-[1100px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground [&_th]:whitespace-nowrap">
-                  <th className="pb-2 pr-3 font-medium">Team / project</th>
+                  <th className="pb-2 pr-3 font-medium">Organization / project</th>
                   <th className="pb-2 pr-3 font-medium text-right">Compute</th>
                   <th className="pb-2 pr-3 font-medium text-right">Database</th>
                   <th className="pb-2 pr-3 font-medium text-right">Files</th>
@@ -526,7 +526,7 @@ export function InfraCostsTab() {
                 {visibleTeams.length === 0 && (
                   <tr>
                     <td colSpan={10} className="py-6 text-center text-sm text-muted-foreground">
-                      No teams or projects match{query.trim() ? ` “${query.trim()}”` : ' this filter'}.
+                      No organizations or projects match{query.trim() ? ` “${query.trim()}”` : ' this filter'}.
                     </td>
                   </tr>
                 )}

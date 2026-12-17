@@ -14,6 +14,7 @@ import type {
 import {
   APPLICATION_STATUSES,
   applicationStatusLabel,
+  applicationsEmptyHint,
   isRetentionDue,
   retentionDaysLeft,
   retentionLabel,
@@ -227,11 +228,7 @@ export function ApplicationsTab({
           <EmptyState
             icon={Inbox}
             title="No applications yet"
-            description={
-              summary.accepting
-                ? 'New applications appear here as soon as someone applies, and in the notification bell.'
-                : 'Applications are switched off. Publish a posting, then turn on "Accepting applications" above.'
-            }
+            description={applicationsEmptyHint(summary)}
           />
         )
       ) : (
