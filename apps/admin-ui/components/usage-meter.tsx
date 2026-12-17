@@ -1,4 +1,6 @@
 // The usage meters of the Usage page: one bar per plan limit.
+import Link from 'next/link';
+
 function formatBytes(bytesStr: string | number | null): string {
   if (!bytesStr) return '0 B';
   const bytes = typeof bytesStr === 'string' ? parseInt(bytesStr, 10) : bytesStr;
@@ -18,11 +20,14 @@ export function UsageMeter({
   current,
   max,
   format = 'number',
+  upgradeHref = '/dashboard/billing#plans',
 }: {
   label: string;
   current: number;
   max: number | null;
   format?: 'number' | 'bytes';
+  /** Where the Upgrade link goes: the plans block of the organization's billing page. */
+  upgradeHref?: string;
 }) {
   const percentage = max ? Math.min((current / max) * 100, 100) : 0;
   const isNearLimit = max ? percentage >= 80 : false;
@@ -48,15 +53,23 @@ export function UsageMeter({
           />
         </div>
       )}
-      {isAtLimit && (
+      {isAtLimit ? (
         <p className="text-xs text-destructive">
           Limit reached.{' '}
-          <a href="/dashboard/billing#plans" className="font-medium underline underline-offset-2">
-            See plans
-          </a>{' '}
+          <Link href={upgradeHref} className="font-medium underline underline-offset-2">
+            Upgrade
+          </Link>{' '}
           to raise it.
         </p>
-      )}
+      ) : isNearLimit ? (
+        <p className="text-xs text-warning-text">
+          {Math.floor(percentage)}% of the limit used.{' '}
+          <Link href={upgradeHref} className="font-medium underline underline-offset-2">
+            Upgrade
+          </Link>{' '}
+          before you reach it.
+        </p>
+      ) : null}
     </div>
   );
 }
