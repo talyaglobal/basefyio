@@ -137,6 +137,16 @@ Open the project's **Settings → Network access**, switch on **Only allow liste
 
 A refused client gets a standard SQL connection error (`28000`) that names the address that was refused.
 
+## Verifying the database server \{#database-tls\}
+
+Encryption alone does not tell a client who is on the other end. Each project has its own certificate authority (CA), made for that project only and valid only for the project's own database address (`<project-id>.db.basefyio.com`). With it, a client that connects with `sslmode=verify-full` refuses a server that is not your project's database, so a person in the middle cannot collect the password, which the pooler asks for inside the encrypted connection.
+
+- **Download:** the CA certificate is public. **Download CA certificate** is on the Connection page and in **Settings → Database TLS**, and `GET /api/public/projects/<project-id>/database-ca.crt` returns it without a sign-in, for CI and servers. The CA's private key never leaves the platform.
+- **Fingerprint and expiry:** the Database TLS card shows the CA's SHA-256 fingerprint, when the CA ends and when the server certificate ends. The server certificate is renewed automatically under the same CA, so clients that hold the CA keep working.
+- **Direct or pooler:** the Connection page offers a verified string for the pooler and, where available, for a direct, unpooled session to PostgreSQL. Direct is limited to a few concurrent sessions per project and is meant for migrations, `LISTEN`/`NOTIFY` and advisory locks.
+- **Not shown until it is ready:** the card, the strings and the download appear only once your project has its certificate and the verified address is live. The older connection strings keep working either way.
+- **Client settings:** the exact string for psql, node-postgres, postgres.js, Prisma, psycopg, pgx and JDBC is in [External Database Access](/docs/connect#verify-full). Prisma needs a different form from the others, and postgres.js needs the CA passed as an option.
+
 ## Custom domains
 
 Where a deployment turns the feature on, a project can serve its API on a hostname of its own, for example `api.example.com`, with its own TLS certificate. It is **off until the platform operator enables it**: when it is off, the **Custom domains** card does not appear in project Settings, so it may not be available on the hosted service or on your installation. It is an add-on that has to be enabled for your team; until then the card explains how to ask for it.
