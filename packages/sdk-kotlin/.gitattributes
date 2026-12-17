@@ -1,0 +1,4 @@
+# The repository keeps text files LF; Windows batch files need CRLF (cmd mis-reads labels in LF files),
+# and the wrapper jar is checked by its SHA-256, so it must never be touched.
+*.bat text eol=crlf
+*.jar binary
