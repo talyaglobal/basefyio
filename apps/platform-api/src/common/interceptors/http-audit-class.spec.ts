@@ -43,6 +43,17 @@ describe('classifyHttpAudit (#188)', () => {
     expect(classifyHttpAudit({ method, path, success: true, statusCode: 200 })).toMatchObject({ event, severity, resourceType });
   });
 
+  it.each([
+    ['POST', `/api/teams/${P}/invites`, 'team.invite.created', 'MEDIUM'],
+    ['POST', `/api/teams/invites/${P}/accept`, 'team.invite.accepted', 'MEDIUM'],
+    ['DELETE', `/api/teams/${P}/invites/inv-1`, 'team.invite.cancelled', 'MEDIUM'],
+    ['PATCH', `/api/teams/${P}/members/u-1/role`, 'team.member.role_changed', 'HIGH'],
+    ['DELETE', `/api/teams/${P}/members/u-1`, 'team.member.removed', 'HIGH'],
+    ['POST', `/api/teams/${P}/transfer-ownership`, 'team.ownership.transferred', 'HIGH'],
+  ])('team event %s %s is %s (#428)', (method, path, event, severity) => {
+    expect(classifyHttpAudit({ method, path, success: true, statusCode: 200 })).toMatchObject({ event, severity, resourceType: 'team' });
+  });
+
   it('records a data document purge as its own HIGH event, and a plain delete stays an ordinary write', () => {
     const base = `/api/v1/projects/${P}/data/orders/doc-1`;
     expect(classifyHttpAudit({ method: 'DELETE', path: `${base}?purge=true`, success: true, statusCode: 204 })).toMatchObject({

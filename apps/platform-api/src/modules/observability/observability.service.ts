@@ -439,10 +439,17 @@ export class ObservabilityService {
         OR: [
           ...(actors && actors.length ? [{ actorUserId: { in: actors.map((u) => u.id) } }] : []),
           { action: { contains: q, mode: 'insensitive' } },
-          { traceId: { contains: q, mode: 'insensitive' } },
-          { actorUserId: { contains: q, mode: 'insensitive' } },
           { resourceType: { contains: q, mode: 'insensitive' } },
-          { resourceId: { contains: q, mode: 'insensitive' } },
+          // trace, actor and resource ids are uuids or hex strings: a substring scan over them
+          // only makes sense for a term that can be part of one. Every extra ILIKE column is
+          // evaluated on every row of the range, which made text searches time out (#428).
+          ...(/^[0-9a-f-]{4,}$/i.test(opts.search.trim())
+            ? [
+                { traceId: { contains: q, mode: 'insensitive' as const } },
+                { actorUserId: { contains: q, mode: 'insensitive' as const } },
+                { resourceId: { contains: q, mode: 'insensitive' as const } },
+              ]
+            : []),
           ...(resourceIds.length ? [{ resourceId: { in: resourceIds } }] : []),
         ],
       });
