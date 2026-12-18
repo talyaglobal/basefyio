@@ -6,6 +6,7 @@ import {
   Get,
   Param,
   Body,
+  Query,
   HttpCode,
   UseGuards,
 } from '@nestjs/common';
@@ -60,17 +61,28 @@ export class TenantEmbeddingController {
     return { message: 'pgvector enabled', projectId };
   }
 
-  /** Disable pgvector for the project (tables are preserved). */
+  /**
+   * Disable pgvector for the project. The embedding tables and the vector
+   * extension are kept unless the caller sends `dropData=true` (query or body).
+   */
   @Scopes('embeddings:write')
   @Delete('enable')
   async disable(
     @Param('projectId') projectId: string,
+    @Query('dropData') dropDataQuery: string | undefined,
+    @Body() body: { dropData?: unknown } | undefined,
     @CurrentUser() user: JwtPayload,
   ) {
     await this.assertTeamMember(projectId, user.sub);
-    await this.tenantEmbedding.disablePgvector(projectId);
-    this.log(projectId, user.sub, ProjectActivityKind.EMBEDDINGS_DISABLED, 'pgvector disabled');
-    return { message: 'pgvector disabled', projectId };
+    const dropData = dropDataQuery === 'true' || body?.dropData === true;
+    const result = await this.tenantEmbedding.disablePgvector(projectId, { dropData });
+    this.log(
+      projectId,
+      user.sub,
+      ProjectActivityKind.EMBEDDINGS_DISABLED,
+      dropData ? 'pgvector disabled, embedding tables removed' : 'pgvector disabled',
+    );
+    return { message: 'pgvector disabled', projectId, ...result };
   }
 
   /** Set or clear the per-project API key for the selected embedding provider. */

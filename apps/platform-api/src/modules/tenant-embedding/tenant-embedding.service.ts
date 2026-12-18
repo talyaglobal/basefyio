@@ -180,6 +180,18 @@ export interface TenantEmbeddingStatus {
   dailyTokens: { limit: number | null; used: number | null; resetsAt: string | null } | null;
 }
 
+/** Tables pgvector creates in the project database; kept when pgvector is disabled. */
+const EMBEDDING_TABLES = ['kb_embeddings', 'kb_embeddings_store'] as const;
+
+export interface DisablePgvectorResult {
+  /** True when the embedding tables and their rows were left in place. */
+  dataPreserved: boolean;
+  /** Embedding tables still present in the project database. */
+  tables: string[];
+  extensionKept: boolean;
+  note: string;
+}
+
 export interface SetProviderResult {
   provider: string;
   model: string;
@@ -265,15 +277,56 @@ export class TenantEmbeddingService {
   }
 
   /**
-   * Mark pgvector as disabled on a project. Does NOT drop tables — data is preserved
-   * in case the user re-enables later. API calls will be rejected while disabled.
+   * Disable pgvector on a project. By default nothing is deleted: kb_embeddings,
+   * kb_embeddings_store and the `vector` extension stay in the project database
+   * so re-enabling brings the embeddings back; API calls are rejected while disabled.
+   * Only an explicit `dropData: true` removes the two tables (the extension is
+   * always kept, the project's own tables may use it).
    */
-  async disablePgvector(projectId: string): Promise<void> {
+  async disablePgvector(
+    projectId: string,
+    opts: { dropData?: boolean } = {},
+  ): Promise<DisablePgvectorResult> {
+    const dropData = opts.dropData === true;
+    if (dropData) {
+      const project = await this.getProject(projectId);
+      const adminPool = this.adminPoolForProjectDb(project.dbName);
+      try {
+        await adminPool.query(
+          `DROP TABLE IF EXISTS ${EMBEDDING_TABLES.map((t) => `"${t}"`).reverse().join(', ')}`,
+        );
+      } catch (err: any) {
+        this.logger.error(
+          `Failed to remove the embedding tables for project ${projectId}: ${err.message}`,
+          err.stack,
+        );
+        throw new InternalServerErrorException(
+          `Failed to remove the embedding tables: ${err.message}. pgvector was not disabled.`,
+        );
+      } finally {
+        await adminPool.end();
+      }
+    }
     await this.prisma.project.update({
       where: { id: projectId },
       data: { pgvectorEnabled: false },
     });
-    this.logger.log(`pgvector disabled for project ${projectId}`);
+    this.logger.log(
+      `pgvector disabled for project ${projectId}${dropData ? ' (embedding tables removed)' : ''}`,
+    );
+    return dropData
+      ? {
+          dataPreserved: false,
+          tables: [],
+          extensionKept: true,
+          note: 'pgvector is disabled. The embedding tables kb_embeddings and kb_embeddings_store were removed (dropData=true); the vector extension was kept. Enabling pgvector again creates empty tables.',
+        }
+      : {
+          dataPreserved: true,
+          tables: [...EMBEDDING_TABLES],
+          extensionKept: true,
+          note: 'pgvector is disabled. Your embedding data is kept: the tables kb_embeddings and kb_embeddings_store and the vector extension stay in the database, and enabling pgvector again brings the embeddings back. To delete the data as well, repeat the request with dropData=true.',
+        };
   }
 
   /** Set a per-project provider API key (or clear it to fall back to the platform key). */

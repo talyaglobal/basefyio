@@ -655,6 +655,16 @@ privilege); the other findings still hold. An unknown `category` is 400.
 | GET | `/api/projects/:id/data-imports/jobs/:jobId/status`, `/events` | session · token `data:read` | job state, or the same as an event stream; send the access token in the `Authorization` header |
 | GET | `/api/projects/:id/data-imports/jobs/:jobId/errors` | session · token `data:read` | CSV of the rejected rows: row number, reason, raw row |
 
+**Column names are ASCII.** The import turns every header into a plain identifier: letters with
+diacritics are folded to their ASCII base (`şehir` becomes `sehir`, `açıklama` becomes
+`aciklama`), the name is lowercased, any other character becomes `_`, a leading digit gets a
+`_` prefix and the name is cut at 63 bytes. Unicode column names are not supported on purpose,
+so the same name works unquoted in SQL, REST filters and every SDK. A column target that is not
+`[a-z0-9_]` in a plan sent to `/jobs` is answered with `400` ("not a valid column name"); use the
+`name` the `inspect` call returned. Rename the column afterwards if you want another ASCII
+name. When the file has an `id` column it becomes the primary key; otherwise an auto-numbered
+`id` is added. A column is marked nullable when the sampled rows hold an empty cell; the *Nullable* checkbox of each column in the preview (the `nullable` field of the plan) overrides it.
+
 ### Sheet to App (blueprints)
 
 `POST /api/blueprints/:id/generate` takes `{ projectId, sheets? }`. It creates the tables of the

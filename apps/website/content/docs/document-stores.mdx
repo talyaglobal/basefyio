@@ -47,6 +47,7 @@ A basefyio project can store JSON documents in two places. They are separate sys
 - Calling the Data Engine API with the anon key answers `403` on every route except `data-engine/health`. Entities are for your backend.
 - `PATCH` on an entity merges top-level fields only: sending `{ "address": { "city": "Izmir" } }` replaces the whole `address` object.
 - A collection created from release 5.4.6 on refuses document keys that contain a dot or start with `$` (`{ "a.b": 1 }`, `{ "$x": 1 }`), at any depth, with `400 invalid_document_key`: filters, sort and indexes read such a key as a path or an operator and could never reach it. Collections created before keep accepting them.
+- A collection index is a plain field index (`POST …/collections/:name/indexes` with `{ "fieldPath": "status" }`). Unique indexes are not supported: a request with `"unique": true` is refused with `400` ("Unique indexes are not supported on collections"), so nothing looks enforced that is not. To keep a value unique, look for an existing document before you insert, or keep the data in a table with a `UNIQUE` constraint.
 
 ## Moving documents from one to the other
 
