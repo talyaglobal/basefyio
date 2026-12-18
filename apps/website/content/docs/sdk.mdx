@@ -383,6 +383,9 @@ const { data } = await bucket.createSignedUrl('user-123/photo.jpg', 3600)
 const { data: up } = await bucket.createSignedUploadUrl('user-123/avatar.png', { upsert: false })
 // up.signedUrl to hand out, or upload with the token:
 await bucket.uploadToSignedUrl('user-123/avatar.png', up.token, file)
+// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<projectId>/storage/v1),
+// which is off by default and enabled per project by a platform administrator. Until then these two
+// calls answer "The Supabase-compatible API is not enabled for this project". See Storage.
 
 // Download-route URL (a plain string). It carries the anon key as ?apikey=, so a
 // browser can open it for a public object; for a private one use createSignedUrl().
