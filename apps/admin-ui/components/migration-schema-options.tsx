@@ -24,19 +24,19 @@ export function MigrationSchemaOptions({
     { key: 'foreignKeys' as const, id: 'mig-copy-foreign-keys', label: 'Copy foreign keys (referential integrity)' },
   ];
   return (
-    <fieldset className="space-y-1.5 rounded-md border px-3 py-2.5" aria-describedby="mig-schema-options-note">
+    <fieldset className="min-w-0 space-y-1.5 rounded-md border px-3 py-2.5" aria-describedby="mig-schema-options-note">
       <legend className="sr-only">Schema objects to copy</legend>
       {options.map((o) => (
-        <div key={o.key} className="flex items-center gap-2">
+        <div key={o.key} className="flex min-w-0 items-start gap-2">
           <input
             id={o.id}
             type="checkbox"
-            className="h-3.5 w-3.5 shrink-0 accent-primary"
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
             checked={passwordGiven && value[o.key] !== false}
             disabled={off}
             onChange={(e) => onChange({ ...value, [o.key]: e.target.checked })}
           />
-          <label htmlFor={o.id} className={off ? 'text-sm text-muted-foreground' : 'cursor-pointer text-sm'}>
+          <label htmlFor={o.id} className={`min-w-0 break-words text-sm ${off ? 'text-muted-foreground' : 'cursor-pointer'}`}>
             {o.label}
           </label>
         </div>
