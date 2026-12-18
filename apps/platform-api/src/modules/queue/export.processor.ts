@@ -482,7 +482,9 @@ export class ExportProcessor extends WorkerHost {
     );
     await writeFile(
       join(authDir, 'auth-config.json'),
-      JSON.stringify(authConfig, null, 2),
+      // Same rule as project.json: an export is downloadable by any member who can start it, so provider
+      // keys, SMTP password and OAuth client secrets are never written (SEC-1218-29).
+      JSON.stringify(redactSecrets(authConfig).value, null, 2),
       'utf8',
     );
   }

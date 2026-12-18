@@ -139,6 +139,13 @@ export class ProjectArchiveImportService {
       } catch {
         throw new BadRequestException('The uploaded file is not a valid ZIP archive.');
       }
+      // A small archive can inflate to gigabytes: refuse by the sizes its headers declare, before extracting.
+      const entries = zip.getEntries();
+      let declared = 0;
+      for (const e of entries) declared += e.header.size;
+      if (entries.length > 50_000 || declared > 4 * 1024 * 1024 * 1024) {
+        throw new BadRequestException('The archive is too large to import.');
+      }
       zip.extractAllTo(extractDir, true);
 
       if (!EXPORT_MARKERS.some((m) => existsSync(join(extractDir, m)))) {

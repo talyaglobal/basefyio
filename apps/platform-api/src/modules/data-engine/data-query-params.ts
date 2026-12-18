@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { assertSafePath, compileFilterObject, compileSortObject } from '@basefyio/data-engine';
+import { assertSafePath, compileFilterObject, compileSortObject, sanitizeFilterAst } from '@basefyio/data-engine';
 
 const AST_TYPES = new Set(['field', 'and', 'or', 'not']);
 
@@ -26,7 +26,11 @@ export function parseFilterParam(raw?: unknown): any {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const t = (value as Record<string, unknown>).type;
     if (typeof t === 'string' && AST_TYPES.has(t) && 'conditions' in value === (t === 'and' || t === 'or')) {
-      return value;
+      try {
+        return sanitizeFilterAst(value, 'filter');
+      } catch (err: any) {
+        throw new BadRequestException(err.message || 'Invalid filter');
+      }
     }
   }
   try {

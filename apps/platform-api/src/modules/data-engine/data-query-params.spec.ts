@@ -15,7 +15,22 @@ describe('data query params', () => {
   });
   it('passes the AST format through', () => {
     const ast = { type: 'field', path: { path: 'grp' }, operator: 'eq', value: 'g1' };
-    expect(parseFilterParam(JSON.stringify(ast))).toEqual(ast);
+    expect(parseFilterParam(JSON.stringify(ast))).toMatchObject(ast);
+  });
+  it('refuses an AST whose path or operator is not safe (SEC-1218-28)', () => {
+    const evil = "x' OR EXISTS(SELECT 1 FROM projects) OR 'a'='b";
+    const f = (path: unknown, operator = 'exists', value: unknown = true) =>
+      JSON.stringify({ type: 'field', path: { path }, operator, value });
+    expect(() => parseFilterParam(f(evil))).toThrow(BadRequestException);
+    expect(() => parseFilterParam(f('a', 'drop'))).toThrow(BadRequestException);
+    expect(() => parseFilterParam(f('a', 'exists', 'yes'))).toThrow(BadRequestException);
+    expect(() => parseFilterParam(JSON.stringify({ type: 'and', conditions: [JSON.parse(f(evil))] }))).toThrow(BadRequestException);
+    expect(() => parseFilterParam(JSON.stringify({ type: 'not', condition: JSON.parse(f(evil)) }))).toThrow(BadRequestException);
+    expect(() => parseFilterParam(JSON.stringify({ type: 'field', path: 'a.b', operator: 'eq', value: 1, extra: 1 }))).not.toThrow();
+  });
+  it('rebuilds the AST so unknown keys do not pass through', () => {
+    const out = parseFilterParam({ type: 'field', path: { path: 'a', junk: 1 }, operator: 'eq', value: 1, junk: 2 });
+    expect(Object.keys(out).sort()).toEqual(['operator', 'path', 'type', 'value']);
   });
   it('takes an already-parsed object (request body) with the same grammar', () => {
     expect(parseFilterParam({ grp: 'g1' })).toEqual(parseFilterParam('{"grp":"g1"}'));

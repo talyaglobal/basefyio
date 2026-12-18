@@ -22,6 +22,7 @@ import type {
 import { casToNumber } from './couchbase-types';
 
 import type { DataEngine, EntityCollection } from '../../interfaces/data-engine';
+import { assertSafePath } from '../../query/filter-object';
 import {
   DocumentNotFoundError,
   ConcurrencyError,
@@ -519,6 +520,7 @@ class CbEntityCollection implements EntityCollection {
     switch (filter.type) {
       case 'field': {
         const f = filter as FieldFilter;
+        assertSafePath(f.path.path, 'filter');
         const path = `\`${f.path.path}\``;
         const currentIdx = idx + params.length;
 

@@ -247,6 +247,41 @@ export function compileFilterObject(
   return compileNode(obj, 1, ctx);
 }
 
+const AST_OPERATORS = new Set<string>(Object.values(OPERATOR_MAP));
+
+/**
+ * Re-validate an untrusted filter that already has the internal AST shape
+ * ({ type: 'field' | 'and' | 'or' | 'not', ... }) and return a rebuilt copy:
+ * every path goes through assertSafePath, every operator must be on the closed
+ * list, values are checked like the plain-object format, and only the known
+ * keys survive. Nothing in the input is passed through unchanged.
+ */
+export function sanitizeFilterAst(node: unknown, ctx?: string, depth = 1): Filter {
+  if (depth > MAX_FILTER_DEPTH) fail('filter is nested too deeply', ctx);
+  if (!isPlainObject(node)) fail('filter node must be an object', ctx);
+  const type = node.type;
+  if (type === 'field') {
+    const p = node.path;
+    const path = typeof p === 'string' ? p : isPlainObject(p) ? p.path : undefined;
+    if (typeof path !== 'string') fail('field filter needs a "path" string', ctx);
+    const op = node.operator;
+    if (typeof op !== 'string' || !AST_OPERATORS.has(op)) {
+      fail(`unknown operator "${String(op).slice(0, 40)}"`, ctx);
+    }
+    return makeFieldFilter(path, op as FilterOperator, node.value, ctx);
+  }
+  if (type === 'and' || type === 'or') {
+    const c = node.conditions;
+    if (!Array.isArray(c) || c.length === 0) fail(`"${type}" requires a non-empty conditions array`, ctx);
+    if (c.length > MAX_LOGICAL_CONDITIONS) fail(`"${type}" exceeds ${MAX_LOGICAL_CONDITIONS} conditions`, ctx);
+    return { type, conditions: c.map((x) => sanitizeFilterAst(x, ctx, depth + 1)) } as Filter;
+  }
+  if (type === 'not') {
+    return { type: 'not', condition: sanitizeFilterAst(node.condition, ctx, depth + 1) } as Filter;
+  }
+  fail('unknown filter node type', ctx);
+}
+
 /**
  * Compile an untrusted sort object ({ field: 1 | -1 | 'asc' | 'desc' }) into
  * SortClause[]. Key insertion order defines precedence.
