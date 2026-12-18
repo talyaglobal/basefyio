@@ -34,6 +34,18 @@ describe('ObservabilityService.listAuditLogs paging', () => {
 });
 
 describe('ObservabilityService.listAuditLogs search and dates (#189)', () => {
+  it('scans the id columns only for a term that can be part of an id (#428)', async () => {
+    const text = build(0);
+    await text.svc.listAuditLogs({ search: 'POST /api/teams' });
+    const textOr = text.findMany.mock.calls[0][0].where.AND.find((c: any) => c.OR).OR;
+    expect(textOr.map((c: any) => Object.keys(c)[0])).toEqual(['action', 'resourceType']);
+
+    const hex = build(0);
+    await hex.svc.listAuditLogs({ search: '3f2c6d3e-1b1a' });
+    const hexOr = hex.findMany.mock.calls[0][0].where.AND.find((c: any) => c.OR).OR;
+    expect(hexOr.map((c: any) => Object.keys(c)[0])).toEqual(['action', 'resourceType', 'traceId', 'actorUserId', 'resourceId']);
+  });
+
   it('matches actors by e-mail or name through the user table', async () => {
     const { svc, findMany } = build(0);
     const prisma = (svc as any).prisma;
