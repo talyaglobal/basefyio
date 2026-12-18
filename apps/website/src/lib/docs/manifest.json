@@ -187,7 +187,7 @@
         "direct"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-18"
     },
     "branches": {
       "title": "Branches",
@@ -750,7 +750,7 @@
         "repository"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-18"
     },
     "api-tokens": {
       "title": "API Tokens",
@@ -820,7 +820,7 @@
         "api keys"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-18"
     },
     "errors": {
       "title": "Errors and status codes",
@@ -865,7 +865,7 @@
         "query"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "sdk": {
       "title": "SDK Reference",
