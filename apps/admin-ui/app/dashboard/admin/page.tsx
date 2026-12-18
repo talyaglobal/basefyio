@@ -1264,7 +1264,9 @@ export default function ManagementPage() {
 
               {!gaData.error && Object.keys(gaData.summary || {}).length === 0 && (
                 <p className="rounded-lg border p-3 text-sm text-muted-foreground">
-                  Google Analytics returned no data for the last 28 days.
+                  Google Analytics returned no data for the last 28 days for property {gaData.propertyId}. If the
+                  site is receiving visits, check that this property is the one the site&apos;s measurement ID
+                  (NEXT_PUBLIC_GA_MEASUREMENT_ID) belongs to.
                 </p>
               )}
 
