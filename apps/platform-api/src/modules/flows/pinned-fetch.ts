@@ -14,6 +14,7 @@ const DROPPED_RESPONSE_HEADERS = new Set(['content-encoding', 'content-length', 
  */
 export function createPinnedFetch(
   resolve: (url: string) => Promise<SafeAddress> = resolveSafeUrl,
+  opts: { maxResponseBytes?: number } = {},
 ): typeof fetch {
   const pinnedFetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const req = typeof input === 'object' && 'url' in input && !(input instanceof URL) ? (input as Request) : null;
@@ -47,6 +48,8 @@ export function createPinnedFetch(
       lookup: pinnedLookup(pinned) as any,
       proxy: false,
       signal: (init?.signal ?? req?.signal ?? undefined) as any,
+      // A cap on the buffered body when the caller asks for one; unlimited otherwise, as before.
+      ...(opts.maxResponseBytes ? { maxContentLength: opts.maxResponseBytes } : {}),
     } as any);
 
     if (res.status >= 300 && res.status < 400) {

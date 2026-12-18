@@ -293,8 +293,11 @@ export class SafeDialer {
     };
   }
 
-  /** `fetch` for HTTPS sources: https only, checked on every request, redirects refused, no proxy. */
-  fetch(): typeof fetch {
+  /**
+   * `fetch` for HTTPS sources: https only, checked on every request, redirects refused, no proxy. The body is
+   * buffered; `maxResponseBytes` caps it (the request fails above it).
+   */
+  fetch(opts: { maxResponseBytes?: number } = {}): typeof fetch {
     return createPinnedFetch(async (url: string) => {
       let u: URL;
       try {
@@ -305,7 +308,7 @@ export class SafeDialer {
       if (u.protocol !== 'https:') throw new SafeDialError('not_allowed', 'Sources are reached over HTTPS only.');
       const t = await this.check(u.hostname, u.port ? Number(u.port) : 443);
       return { address: t.address, family: t.family };
-    });
+    }, opts);
   }
 }
 

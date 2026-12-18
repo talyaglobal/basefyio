@@ -179,6 +179,8 @@ export interface MigrationProposal {
   notMigrated: NotMigratedEntry[];
   estimate: { bytes: number | null; rows: number | null; seconds: number | null };
   createdAt: string;
+  /** Plain-English remarks shown with the proposal (how it was sampled, what the run adds). */
+  notes?: string[];
 }
 
 export interface ProposeOptions {
