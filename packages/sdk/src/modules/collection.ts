@@ -1,5 +1,17 @@
 import type { BasefyioFetchClient } from '../lib/fetch.js';
 import type { BasefyioResponse, BasefyioError } from '../lib/types.js';
+import type { RealtimeClient } from './realtime.js';
+import {
+  ChangesHub, subscribeChanges, matchesFilter,
+  type ChangeSubscription, type ChangeEvent, type ChangeType,
+} from './changes.js';
+
+export { matchesFilter };
+export type CollectionChangeType = ChangeType;
+/** One change to a document, as handed to the `on()` handler. */
+export type CollectionChangeEvent<T = Record<string, unknown>> = ChangeEvent<Document<T>>;
+export type CollectionSubscription<T = Record<string, unknown>> = ChangeSubscription<CollectionChangeEvent<T>>;
+export type CollectionChangesHub = ChangesHub;
 
 /* ─────────────── Types ─────────────── */
 
@@ -20,6 +32,16 @@ export interface DocumentListResult<T = Record<string, unknown>> {
   total: number;
   limit: number;
   offset: number;
+}
+
+/** Options for `CollectionClient.findMany()`. */
+export interface FindManyOptions {
+  /** Field -> direction, e.g. `{ views: 'desc' }` (`1` / `-1` also accepted). */
+  sort?: Record<string, 'asc' | 'desc' | 1 | -1>;
+  limit?: number;
+  skip?: number;
+  /** Field projection, e.g. `{ title: 1 }`. */
+  project?: Record<string, 0 | 1>;
 }
 
 export interface NoSqlFilter {
@@ -127,8 +149,35 @@ export class CollectionClient<T = Record<string, unknown>> {
   constructor(
     private readonly http: BasefyioFetchClient,
     collectionPath: string,
+    private readonly changes?: { hub: CollectionChangesHub; name: string },
   ) {
     this.basePath = collectionPath;
+  }
+
+  /**
+   * Subscribe to changes (INSERT, UPDATE, DELETE) of documents in this collection that match
+   * `filter`. The collection must have realtime enabled (dashboard, Realtime). Reuses the
+   * client's one realtime stream. The server cannot filter on document fields over the
+   * stream, so matching happens in the client against the delivered document: an UPDATE
+   * is delivered when the new document matches, a DELETE when the deleted one does.
+   * Supported filter operators: `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex
+   * $iregex $and $or`; any other throws a TypeError.
+   *
+   * @example
+   * bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))
+   * // `then` is a stream listener: it runs on EVERY matching change until unsubscribe().
+   * const sub = bf.db.users.on({ company: 'technoplatz' }, (e) => console.log(e.type))
+   * const next = await sub.next()   // or `await sub`: resolves once with the next event
+   * sub.unsubscribe()
+   */
+  on(
+    filter?: NoSqlFilter,
+    handler?: (event: CollectionChangeEvent<T>) => void,
+  ): CollectionSubscription<T> {
+    if (!this.changes) throw new Error('Realtime is not available on this CollectionClient');
+    return subscribeChanges<Document<T>>(
+      this.changes.hub, 'collection', this.changes.name, filter, (row) => row?.data, handler,
+    );
   }
 
   /**
@@ -160,6 +209,37 @@ export class CollectionClient<T = Record<string, unknown>> {
    */
   find(filter?: NoSqlFilter): DocumentQuery<T> {
     return new DocumentQuery<T>(this.http, this.basePath, filter);
+  }
+
+  /**
+   * Return the first document matching `filter`, or `data: null` when nothing matches
+   * (not an error).
+   *
+   * @example
+   * const { data } = await bf.db.users.findOne({ name: 'Batuhan' })
+   */
+  async findOne(filter?: NoSqlFilter): Promise<BasefyioResponse<Document<T> | null>> {
+    const res = await this.find(filter).limit(1).execute();
+    if (res.error) return { data: null, error: res.error };
+    return { data: res.data?.data?.[0] ?? null, error: null };
+  }
+
+  /**
+   * Return all documents matching `filter` (a page, see `limit` / `skip`).
+   *
+   * @example
+   * const { data } = await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20 })
+   * data?.data // Document[]
+   */
+  async findMany(filter?: NoSqlFilter, options: FindManyOptions = {}): Promise<BasefyioResponse<DocumentListResult<T>>> {
+    const q = this.find(filter);
+    for (const [field, dir] of Object.entries(options.sort ?? {})) {
+      q.sort(field, dir === 'desc' || dir === -1 ? 'desc' : 'asc');
+    }
+    if (options.limit !== undefined) q.limit(options.limit);
+    if (options.skip !== undefined) q.skip(options.skip);
+    if (options.project) q.project(options.project);
+    return q.execute();
   }
 
   /**
@@ -247,16 +327,53 @@ export class CollectionClient<T = Record<string, unknown>> {
   }
 }
 
+/* ─────────────── db proxy ─────────────── */
+
+/** `bf.db.<collection>` gives a CollectionClient for that collection. */
+export type CollectionsProxy = { [collection: string]: CollectionClient };
+
+/** Property names the proxy never turns into a collection (promise/inspection/prototype probes). */
+const RESERVED_PROXY_KEYS = new Set([
+  'then', 'catch', 'finally', 'toJSON', 'toString', 'valueOf', 'constructor',
+  'prototype', '__proto__', 'inspect', 'asymmetricMatch', '$$typeof', 'nodeType',
+]);
+
+/**
+ * Build the `bf.db` proxy. Collections whose name is reserved (e.g. `then`) stay
+ * reachable through `bf.collection('then')`.
+ */
+export function createCollectionsProxy(get: (name: string) => CollectionClient): CollectionsProxy {
+  return createNamedProxy(get);
+}
+
+/** The same guarded property proxy for any client type (`bf.db`, `bf.tables`). */
+export function createNamedProxy<C>(get: (name: string) => C): { [name: string]: C } {
+  return new Proxy({} as { [name: string]: C }, {
+    get(_t, prop) {
+      if (typeof prop === 'symbol' || RESERVED_PROXY_KEYS.has(prop)) return undefined;
+      return get(prop);
+    },
+    has: (_t, prop) => typeof prop === 'string' && !RESERVED_PROXY_KEYS.has(prop),
+    set: () => false,
+    deleteProperty: () => false,
+  });
+}
+
 /* ─────────────── CollectionManager ─────────────── */
 
 export class CollectionManager {
   private readonly adminBasePath: string;
   private readonly publicBasePath: string;
 
+  /** The realtime hub shared with `bf.tables`. */
+  readonly hub?: ChangesHub;
+
   constructor(
     private readonly http: BasefyioFetchClient,
     projectId: string,
+    getRealtime?: () => RealtimeClient,
   ) {
+    if (getRealtime) this.hub = new ChangesHub(getRealtime);
     this.adminBasePath = `/projects/${projectId}/collections`;
     this.publicBasePath = '/rest/v1/collections';
   }
@@ -269,7 +386,11 @@ export class CollectionManager {
    * const { data } = await posts.find({ status: 'published' }).limit(10)
    */
   get<T = Record<string, unknown>>(name: string): CollectionClient<T> {
-    return new CollectionClient<T>(this.http, `${this.publicBasePath}/${name}`);
+    return new CollectionClient<T>(
+      this.http,
+      `${this.publicBasePath}/${name}`,
+      this.hub ? { hub: this.hub, name } : undefined,
+    );
   }
 
   /**

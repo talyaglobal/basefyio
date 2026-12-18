@@ -37,6 +37,22 @@ data. Public page: `/docs/document-stores` on docs.basefyio.com.
 | Backups | with the project database | nightly document-store backup, 14 days, restore on request |
 | SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
 
+## Reading documents with the JS SDK
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], total, limit, offset }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users` is the same as `bf.collection('users')` (basefyio-js 2.13.0 and newer).
+
+Realtime: `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))` (collections) and
+`bf.tables.orders.on({ ... })` (PostgreSQL tables) stream changes. `then` there is a listener that runs on every matching
+change until `unsubscribe()` (not a one-shot promise; `await sub` resolves once with the next event). Realtime must be enabled for the
+entity; the filter is matched in the client (the stream cannot filter on document fields), a document that stops matching after an
+UPDATE is not reported, and `previous` on an UPDATE is only the key.
+
 ## Pitfalls
 
 - A collection name on the Data Engine API answers `404 Entity "<name>" is not registered`.

@@ -12,6 +12,10 @@ export type {
   MfaStatus,
   AnonymousUpgradeCredentials,
 } from './modules/auth.js';
+export { TableClient } from './modules/table.js';
+export type { TableChangeEvent, TableSubscription, TableFindManyOptions } from './modules/table.js';
+export { ChangeSubscription } from './modules/changes.js';
+export type { ChangeEvent, ChangeType } from './modules/changes.js';
 export { CollectionManager, CollectionClient, DocumentQuery } from './modules/collection.js';
 
 export { VERSION } from './lib/version.js';
@@ -58,6 +62,11 @@ export type {
   Document,
   DocumentListResult,
   NoSqlFilter,
+  FindManyOptions,
+  CollectionsProxy,
+  CollectionChangeEvent,
+  CollectionChangeType,
+  CollectionSubscription,
 } from './modules/collection.js';
 
 export { DataEngineClient, EntityClient, DataEngineQuery, VectorConfigClient } from './modules/data-engine.js';
