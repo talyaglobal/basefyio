@@ -22,6 +22,7 @@ import Link from 'next/link';
 import { holdsMcpScope } from '@/components/mcp-setup';
 import { KeyRound, Plus, Copy, Loader2, RefreshCw, Trash2, Check, Pencil, Search } from 'lucide-react';
 import { formatDate } from '@/lib/format';
+import { apiTokenState, type ApiTokenState } from '@/lib/api-token-state';
 
 function fmtDate(ts?: string | null) {
   return ts ? formatDate(ts) : '—';
@@ -73,15 +74,15 @@ export function ApiTokens() {
   const counts = useMemo(() => {
     let active = 0;
     let revoked = 0;
-    for (const t of tokens) (t.status === 'active' ? active++ : revoked++);
+    for (const t of tokens) (apiTokenState(t) === 'active' ? active++ : revoked++);
     return { all: tokens.length, active, revoked };
   }, [tokens]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tokens.filter((t) => {
-      if (statusFilter === 'active' && t.status !== 'active') return false;
-      if (statusFilter === 'revoked' && t.status === 'active') return false;
+      if (statusFilter === 'active' && apiTokenState(t) !== 'active') return false;
+      if (statusFilter === 'revoked' && apiTokenState(t) === 'active') return false;
       if (q && !t.name.toLowerCase().includes(q) && !t.tokenPrefix.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -160,7 +161,7 @@ export function ApiTokens() {
           {([
             { key: 'all', label: 'All', n: counts.all },
             { key: 'active', label: 'Active', n: counts.active },
-            { key: 'revoked', label: 'Revoked', n: counts.revoked },
+            { key: 'revoked', label: 'Revoked or expired', n: counts.revoked },
           ] as { key: StatusFilter; label: string; n: number }[]).map((f) => (
             <button
               key={f.key}
@@ -246,7 +247,7 @@ export function ApiTokens() {
                         {t.expiresAt ? (new Date(t.expiresAt).getTime() <= Date.now() ? 'Expired' : fmtDate(t.expiresAt)) : 'Never'}
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <StatusBadge status={t.status} />
+                        <StatusBadge state={apiTokenState(t)} />
                       </td>
                       <td className="px-4 py-3 align-top">
                         <div className="flex items-center justify-end gap-0.5" data-tour={t.id === firstActiveId ? 'api-tokens-row-actions' : undefined}>
@@ -275,8 +276,8 @@ export function ApiTokens() {
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const active = status === 'active';
+function StatusBadge({ state }: { state: ApiTokenState }) {
+  const active = state === 'active';
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-xs px-2 py-0.5 text-xs font-medium ${
@@ -286,7 +287,7 @@ function StatusBadge({ status }: { status: string }) {
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-success' : 'bg-danger'}`} />
-      {active ? 'Active' : 'Revoked'}
+      {state === 'active' ? 'Active' : state === 'expired' ? 'Expired' : 'Revoked'}
     </span>
   );
 }

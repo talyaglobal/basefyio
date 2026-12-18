@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { useDashboard } from '@/app/dashboard/layout';
 import { PageHeader } from '@/components/ui/page-header';
 import type { ApiTokenScopeGroup, CreatedApiToken } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,11 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
   const [scopes, setScopes] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<CreatedApiToken | null>(null);
+  // A token reaches every organization of its owner unless it is tied to one (#535). New tokens
+  // start tied to the active organization; "all" is an explicit choice.
+  const { teams, activeTeamId } = useDashboard();
+  const [orgChoice, setOrgChoice] = useState<string | null>(null);
+  const orgId = orgChoice ?? (teams.some((t) => t.id === activeTeamId) ? activeTeamId : 'all');
 
   const load = useCallback(async () => {
     try {
@@ -136,6 +142,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
           name: name.trim(),
           scopes: [...scopes],
           expiresAt: expiresAt || undefined,
+          teamId: orgId === 'all' ? undefined : orgId,
         });
         setCreated(res);
       }
@@ -171,6 +178,28 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
           data-tour="api-token-form-name"
         />
       </div>
+
+      {!isEdit && teams.length > 0 && (
+        <div className="space-y-1.5">
+          <Label htmlFor="token-org">Organization</Label>
+          <select
+            id="token-org"
+            value={orgId}
+            onChange={(e) => setOrgChoice(e.target.value)}
+            className="h-9 w-full max-w-md rounded-md border bg-background px-3 text-sm"
+          >
+            {teams.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+            <option value="all">All my organizations</option>
+          </select>
+          <p className="max-w-md text-xs text-muted-foreground">
+            {orgId === 'all'
+              ? 'This token can reach the projects of every organization you belong to.'
+              : 'This token can only reach projects and settings of this organization.'}
+          </p>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
