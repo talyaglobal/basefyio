@@ -25,6 +25,58 @@ const { data, error } = await basefyio.from('todos').select('*').eq('done', fals
 from the environment. That only works on the server; in a browser pass `projectId` and `apiKey` explicitly.
 The legacy `KOLAYBASE_*` variable names are still read as a fallback.
 
+## Collections (NoSQL documents)
+
+Read one record or many by property name on `db`:
+
+```ts
+const { data: user } = await basefyio.db.users.findOne({ name: 'Batuhan' });        // Document | null
+const { data: page } = await basefyio.db.users.findMany({ company: 'technoplatz' }); // { data: Document[], count }
+
+// findMany options: sort, limit, skip, project
+await basefyio.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`findOne` answers `data: null` (no error) when nothing matches. `basefyio.db.<name>` is the same as
+`basefyio.collection('<name>')`, so `insert`, `find`, `findById`, `updateById`, `replaceById`,
+`deleteById` and `count` work on it too. A collection named like a reserved property (`then`,
+`toJSON`, `constructor`) is reached with `basefyio.collection('then')`.
+
+### Realtime: `on(filter?, handler?)`
+
+```ts
+// Documents (NoSQL collections) and PostgreSQL tables use the same call:
+bf.db.users.on({ company: 'technoplatz' }).then((event) => {
+  console.log(event.type, event.document);   // runs on EVERY matching change
+});
+bf.tables.orders.on({ company: 'technoplatz' }, (event) => console.log(event.type, event.document));
+```
+
+`on()` returns a live subscription. **Its `then` is a stream listener, not a one-shot promise**: the
+callback runs for every matching change until `unsubscribe()`, `.then(a).then(b)` registers both
+(each call returns the same subscription), and `.catch(fn)` / `.then(a, onError)` receive what a listener throws
+(delivery goes on). Other members: `ready` (the stream is open), `next()` (the next event once),
+`unsubscribe()`. `await sub` is safe: it resolves once with the next event after the await and never loops
+(so do not `return` a subscription from an async function). Events that arrive before the first listener are
+kept (the last 100; older ones are dropped with one console warning) and replayed.
+
+- `event` is `{ type: 'INSERT' | 'UPDATE' | 'DELETE', document, previous?, eventId, commitTimestamp }`.
+  `document` is the new document or row, or the deleted one on a DELETE. On an UPDATE `previous` is only
+  the key (`{ id }`): the server never sends the old values.
+- `bf.db.<name>` is for NoSQL collections, `bf.tables.<name>` for PostgreSQL tables (the client cannot tell a
+  table from a collection by name). Both need realtime enabled for the entity (dashboard, Realtime).
+  All `on()` calls of one client share one realtime stream, which closes with the last `unsubscribe()`.
+- The stream cannot filter on document fields, so the SDK matches the filter in the client. An UPDATE is
+  delivered when the new document matches, a DELETE when the deleted one does; a document that stops matching
+  after an UPDATE is **not** reported. Operators: `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists
+  $regex $iregex $and $or`; any other throws a `TypeError`. Without a filter every change arrives.
+- On a table with row-level security, a DELETE reaches a non-service subscriber only when the table keeps previous
+  values (dashboard, Realtime, "Previous values"). A collection has no such switch: on a project that reads changes from
+  the database log its DELETE events were delivered to the service key only (checked live with the anon key).
+
+Tables also have `findOne` / `findMany`: `await bf.tables.orders.findMany({ status: 'open' }, { sort: { id: 'desc' }, limit: 20 })`
+(filters there: equality and `$eq $ne $gt $gte $lt $lte $in`).
+
 ## Functions
 
 `basefyio.functions` calls your project's Functions (`{api}/functions/v1/<name>`). Availability: the

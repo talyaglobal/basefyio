@@ -13,7 +13,8 @@ import {
   buildNoSqlProjection,
 } from './nosql-filter.util';
 import { collectionNameClash, tableNameClash } from './name-clash';
-import { assertSafeKeys, collectionEnforcesKeys, markStrictKeysSql } from './collection-key-policy';
+import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy';
+import { collectionGinIndexName, collectionTableStatements } from './collection-ddl';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export interface CollectionInfo {
@@ -141,37 +142,10 @@ export class CollectionService {
 
       await this.ensureNosqlSchema(client);
 
-      const qualified = this.qualifiedName(collectionName);
-
-      await client.query(`
-        CREATE TABLE ${qualified} (
-          id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-          data JSONB NOT NULL DEFAULT '{}'::jsonb,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-      `);
-
-      // Refuses "a.b" and "$x" keys on every write; collections made before this keep accepting them (#446).
-      await client.query(markStrictKeysSql(qualified));
-
-      // GIN index for fast JSONB queries
-      await client.query(
-        `CREATE INDEX "idx_${collectionName}_data_gin" ON ${qualified} USING GIN (data)`,
-      );
-
-      // Grant table permissions for RLS roles
-      await client.query(
-        `GRANT SELECT, INSERT, UPDATE, DELETE ON ${qualified} TO anon, authenticated, service_role`,
-      );
-
-      // Enable RLS
-      await client.query(`ALTER TABLE ${qualified} ENABLE ROW LEVEL SECURITY`);
-
-      // Default policy: service_role has full access
-      await client.query(
-        `CREATE POLICY "service_role_all" ON ${qualified} FOR ALL TO service_role USING (true) WITH CHECK (true)`,
-      );
+      // Table, strict-keys marker, GIN index, grants, RLS and the service_role policy (collection-ddl.ts).
+      for (const sql of collectionTableStatements(collectionName)) {
+        await client.query(sql);
+      }
 
       return { message: `Collection "${collectionName}" created` };
     } catch (err: any) {
@@ -906,7 +880,7 @@ export class CollectionService {
         !r.unique &&
         !r.primary &&
         r.name.startsWith(`idx_${collectionName}_`) &&
-        r.name !== `idx_${collectionName}_data_gin`,
+        r.name !== collectionGinIndexName(collectionName),
     }));
   }
 }

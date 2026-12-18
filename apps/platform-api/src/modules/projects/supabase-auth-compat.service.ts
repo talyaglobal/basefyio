@@ -28,6 +28,8 @@ import { ProjectAuthConfigService } from './project-auth-config.service';
 import {
   ProjectSdkAuthService,
   EmailType,
+  isSwitchedOff,
+  MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV,
   OAuthStateExtras,
   OAUTH_PROVIDER_DISABLED_MESSAGE,
   oauthProviderDisabled,
@@ -36,7 +38,7 @@ import { ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { resolveOAuthRedirect } from './oauth-redirect.util';
 import { GoTrueError } from './supabase-auth-compat.filter';
-import { RevocationStore, revokeSessions, revokeUser } from '../../common/auth/session-revocation';
+import { RevocationStore, revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
 import {
   GoTrueFactor,
   GoTrueLinkType,
@@ -123,6 +125,13 @@ const OTP_ATTEMPT_LIMIT = 5;
 const OTP_ATTEMPT_WINDOW_SECONDS = 900;
 const FLOW_TTL_SECONDS = 300;
 const ENROLL_CHALLENGE_TTL_SECONDS = 300;
+
+/**
+ * Kill switch: `off` lets an aal1 session change the password, the address or the phone number of
+ * a user who has a verified MFA factor again (SEC-1218-43, SEC-47). On by default. Shared with the
+ * native SDK change-email routes.
+ */
+export { MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV };
 
 const SUPPORTED_PROVIDERS = ['google', 'microsoft', 'apple', 'github', 'gitlab', 'linkedin', 'facebook', 'twitter'];
 
@@ -402,10 +411,23 @@ export class SupabaseAuthCompatService {
     userId: string,
     body: { password?: string; email?: string; data?: Record<string, unknown>; phone?: string; nonce?: string },
     redirectTo?: string,
+    /** The verified claims of the caller's token: its session (`sid`) and assurance level (`aal`). */
+    claims?: Record<string, unknown>,
   ): Promise<GoTrueUser & { new_email?: string; email_change_sent_at?: string }> {
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     let newEmail: string | undefined;
+
+    const current = body.email || body.phone !== undefined ? await this.keycloak.getRealmUserRepresentation(realm, userId) : null;
+    const wantedEmail = body.email ? String(body.email).trim() : '';
+    const emailChanges = !!wantedEmail && current?.email?.toLowerCase() !== wantedEmail.toLowerCase();
+    const wantedPhone = body.phone ? String(body.phone) : '';
+    const currentPhone = String((current?.attributes as any)?.phoneNumber?.[0] ?? '');
+    const phoneChanges = body.phone !== undefined && wantedPhone !== currentPhone;
+    // SEC-47: the phone number is a recovery channel too, so it needs the same step-up.
+    if (body.password !== undefined || emailChanges || phoneChanges) {
+      await this.assertStepUpForCredentialChange(projectId, userId, claims);
+    }
 
     if (body.password !== undefined) {
       const cfg = await this.authConfig.getOrCreate(projectId);
@@ -413,36 +435,52 @@ export class SupabaseAuthCompatService {
         throw new GoTrueError(422, 'weak_password', `Password should be at least ${cfg.minPasswordLength} characters.`, { reasons: ['length'] });
       }
       await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+      // The session that changed the password stays; every other one ends.
+      await this.sdkAuth.endSessionsAfterCredentialChange(realm, userId, claims ? sessionIdOf(claims) : null);
     }
 
     if (body.data && typeof body.data === 'object') {
       await this.keycloak.setRealmUserMetadata(realm, userId, { user_metadata: body.data });
     }
 
-    if (body.phone !== undefined) {
-      await this.keycloak.setRealmUserAttributes(realm, userId, { phoneNumber: body.phone ? [String(body.phone)] : [] });
+    if (phoneChanges) {
+      // A number the user typed is not a confirmed one: the confirmation of the old number does not carry over.
+      await this.keycloak.setRealmUserAttributes(realm, userId, {
+        phoneNumber: wantedPhone ? [wantedPhone] : [],
+        phoneVerified: [],
+      });
     }
 
-    if (body.email) {
-      const current = await this.keycloak.getRealmUserRepresentation(realm, userId);
-      const wanted = body.email.trim();
-      if (current?.email?.toLowerCase() !== wanted.toLowerCase()) {
-        const taken = await this.keycloak.findUserInRealm(realm, wanted);
-        if (taken) throw new GoTrueError(422, 'email_exists', 'A user with this email address has already been registered');
-        newEmail = wanted;
-        const link = await this.issueLink(project, {
-          type: 'email_change',
-          userId,
-          email: current?.email ?? wanted,
-          redirectTo: await this.resolveRedirect(projectId, redirectTo),
-          newEmail: wanted,
-        });
-        this.sendLinkMail(project, link, 'email_change', wanted, { new_email: wanted });
-      }
+    if (emailChanges) {
+      const wanted = wantedEmail;
+      const taken = await this.keycloak.findUserInRealm(realm, wanted);
+      if (taken) throw new GoTrueError(422, 'email_exists', 'A user with this email address has already been registered');
+      newEmail = wanted;
+      const link = await this.issueLink(project, {
+        type: 'email_change',
+        userId,
+        email: current?.email ?? wanted,
+        redirectTo: await this.resolveRedirect(projectId, redirectTo),
+        newEmail: wanted,
+      });
+      this.sendLinkMail(project, link, 'email_change', wanted, { new_email: wanted });
     }
 
     const user = await this.userById(project, userId);
     return newEmail ? { ...user, new_email: newEmail, email_change_sent_at: new Date().toISOString() } : user;
+  }
+
+  /**
+   * A user with a verified MFA factor changes the password, the address or the phone number only
+   * from an aal2 session, as removing the factor already requires (SEC-1218-43, SEC-47).
+   */
+  private async assertStepUpForCredentialChange(projectId: string, userId: string, claims?: Record<string, unknown>): Promise<void> {
+    if (isSwitchedOff(this.config.get<string>(MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV))) return;
+    if (claims?.aal === 'aal2') return;
+    const row = await this.mfa.getState(projectId, userId).catch(() => null);
+    if (row?.verifiedAt) {
+      throw new GoTrueError(403, 'insufficient_aal', 'AAL2 required to change the password, email or phone of a user with a verified MFA factor');
+    }
   }
 
   async logout(projectId: string, claims: Record<string, unknown>, scope: string | undefined): Promise<void> {
@@ -795,6 +833,8 @@ export class SupabaseAuthCompatService {
         const rep = await this.keycloak.getRealmUserRepresentation(realm, link.userId);
         if (!rep?.id) throw new GoTrueError(404, 'user_not_found', 'User not found');
         if (!rep.emailVerified) {
+          // A sign-in link is the first proof of the address: a password set before it was never proven (SEC-1218-44).
+          if (link.type === 'magiclink') await this.sdkAuth.dropUnprovenPassword(realm, link.userId);
           await this.keycloak.setEmailVerified(realm, link.userId);
           if (link.type === 'signup' && rep.email) {
             this.sdkAuth
@@ -804,9 +844,18 @@ export class SupabaseAuthCompatService {
         }
         return;
       }
-      case 'email_change':
-        if (link.newEmail) await this.keycloak.updateRealmUserEmail(realm, link.userId, link.newEmail);
+      case 'email_change': {
+        if (!link.newEmail) return;
+        // Checked again at confirmation: another account may have taken the address since the request.
+        const holder = await this.keycloak.findUserInRealm(realm, link.newEmail);
+        if (holder?.id && holder.id !== link.userId) {
+          throw new GoTrueError(422, 'email_exists', 'A user with this email address has already been registered');
+        }
+        await this.keycloak.updateRealmUserEmail(realm, link.userId, link.newEmail);
+        // Sessions opened before the change end; the session this link signs in with starts after.
+        await this.sdkAuth.endSessionsAfterCredentialChange(realm, link.userId);
         return;
+      }
       case 'recovery':
         return;
     }

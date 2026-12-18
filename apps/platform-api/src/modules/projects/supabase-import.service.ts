@@ -3,10 +3,23 @@ import {
   Logger,
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   OnModuleInit,
   OnModuleDestroy,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { RedisService } from '../redis/redis.service';
+import {
+  FIRESTORE_CANCEL_TTL_S,
+  FIRESTORE_JOB_NAME,
+  firestoreCancelKey,
+  firestoreJobNeverRan,
+  releaseFirestoreTeamLock,
+  type RedisLike,
+} from '../source-migration/sources/firestore/firestore-run-keys';
+import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -16,12 +29,13 @@ import { Queue } from 'bullmq';
 import { firstValueFrom, from, switchMap } from 'rxjs';
 import { resolveSafeUrl, pinnedLookup } from '../flows/flow-url-guard';
 import { createPinnedFetch } from '../flows/pinned-fetch';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
 import { randomUUID } from 'crypto';
 import { Readable } from 'stream';
 import Docker = require('dockerode');
 import { dockerConnectionFromEnv, dockerodeOptions } from '../../common/docker/docker-connection';
-import { readFile, unlink } from 'fs/promises';
+import { readFile, unlink, writeFile } from 'fs/promises';
+import { rootCertificates } from 'tls';
 import { join } from 'path';
 import { ProjectsService } from './projects.service';
 import {
@@ -72,6 +86,39 @@ import { describeKeycloakError, isTransientUserError } from './supabase-user-err
 import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { encryptRequired } from '../../common/crypto/field-crypto';
+import type { ImportProgress, SourceCountMethod, TableReconciliation } from '../source-migration/progress';
+import {
+  cleanStaleActiveJobs as sweepStaleJobs,
+  mayReadJob as mayReadMigrationJob,
+  readJobStatus,
+  stopJob,
+} from '../source-migration/job/import-jobs';
+import {
+  applyDeferredSchema as applyDeferredTargetSchema,
+  applySchemaDump,
+  finalizeSchema as finalizeTargetSchema,
+  reconcileTables as reconcileTargetTables,
+  splitSqlStatements as splitDumpStatements,
+} from '../source-migration/targets/relational-target';
+import { SafeDialer, safeDialEnabled, type SourceTls } from '../source-migration/net/safe-dial';
+import {
+  dumpSchemaWithChild,
+  excludeTableArgs,
+  pgDumpChildEnabled,
+  pgDumpConnInfo,
+} from '../source-migration/schema/pg-dump-child';
+import { SUPABASE_ROOT_CA_2021, isSupabaseProjectRef } from '../source-migration/sources/supabase/supabase-source';
+import {
+  filterSchemaStatements,
+  parseTableSelection,
+  SUPPORTED_SOURCE_SCHEMA,
+  TABLE_REF_PATTERN,
+  SOURCE_CATALOG_SQL,
+  sourceTablesFromCatalogRows,
+  sourceTablesFromOpenApi,
+  type SourceTableInfo,
+} from './migration-table-selection.util';
 
 /** Known built-in PostgreSQL base type identifiers (without [] suffix).
  *  Anything NOT in this set is treated as a custom/enum type and falls back
@@ -91,83 +138,20 @@ const KNOWN_PG_BASE_TYPES = new Set([
   'oid', 'regclass', 'regtype', 'xid', 'cid',
 ]);
 
-export interface ImportProgress {
-  database: { tables: number; rows: number; failedTables: string[] };
-  auth: {
-    users: number;
-    skipped: number;
-    /** Users whose source password waits for their first sign-in (see ImportedPasswordService). */
-    passwords?: number;
-  };
-  storage: {
-    buckets: number;
-    objects: number;
-    /**
-     * How many objects the source listing reported. Compared against `objects`
-     * to prove nothing was dropped — the two diverging is the whole reason this
-     * field exists.
-     */
-    expectedObjects?: number;
-  };
-  warnings: string[];
-  /**
-   * What the destination actually holds once the import finishes, read back
-   * from the database itself. The counters above record what was *sent*; a
-   * migration is judged on what *arrived*, and the two can differ silently when
-   * a batch insert is rejected.
-   */
-  verification?: {
-    tablesInTarget: number;
-    rowsInTarget: number;
-    /** Tables that exist but came out empty — the clearest sign of an RLS block. */
-    emptyTables: string[];
-    matchesReported: boolean;
-    checkedAt: string;
-    /** Objects counted in the destination buckets, independent of the copy loop. */
-    objectsInTarget?: number;
-    bucketsInTarget?: number;
-  };
-  /**
-   * One line per table: what the source holds, what was sent, what arrived.
-   * The totals above cannot say *which* table lost rows; this can.
-   */
-  tables?: TableReconciliation[];
-}
-
-/** How the source's row count was obtained. */
-export type SourceCountMethod =
-  /** `count(*)` over the direct database connection. */
-  | 'direct'
-  /** Exact count over the API (`Prefer: count=exact`). */
-  | 'rest'
-  /** The planner's estimate over the API — the exact count timed out. */
-  | 'rest-planned'
-  /** The source could not be counted. */
-  | 'unavailable';
-
-export type PrimaryKeyState = 'present' | 'added' | 'missing' | 'unknown';
-
-export interface TableReconciliation {
-  /** Public table name. */
-  table: string;
-  /** Rows the source reports; null when it could not be counted. */
-  sourceRows: number | null;
-  /** Rows this run believes it wrote (full import) or added (sync). */
-  importedRows: number;
-  /** Rows the destination holds after the run, read back from the database. */
-  destinationRows: number | null;
-  /** Source and destination disagree (never set from an estimated count). */
-  rowCountMismatch: boolean;
-  sourceCountMethod: SourceCountMethod;
-  primaryKey: PrimaryKeyState;
-  /** Copy strategy that filled the table ('Direct SQL', 'PostgREST', …). */
-  strategy?: string;
-  /** Short reason when something about this table needs attention. */
-  note?: string;
-}
+// The report types moved to the shared migration module; re-exported so existing imports keep working.
+export type {
+  ImportProgress,
+  NotMigratedEntry,
+  PrimaryKeyState,
+  SourceCountMethod,
+  TableReconciliation,
+} from '../source-migration/progress';
 
 /** Longest a single source count may take before it is given up on. */
 const SOURCE_COUNT_CEILING_MS = 15_000;
+
+/** Postgres's answer to a wrong password: definitive, never worth another try. */
+const isPasswordRejected = (err: unknown): boolean => (err as { code?: unknown })?.code === '28P01';
 
 /** A serial default as the API describes it: `nextval('items_id_seq'::regclass)`. */
 const SEQUENCE_DEFAULT_RE = /^nextval\('(?:public\.)?"?([A-Za-z_][A-Za-z0-9_]*)"?'::regclass\)$/;
@@ -337,18 +321,27 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     @InjectQueue(IMPORT_QUEUE) private readonly importQueue: Queue,
     // Optional so a hand-built instance in a test needs no cluster module.
     @Optional() private readonly bootTasks?: BootTaskService,
+    // Counts password checks; without it they are refused (fails closed).
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   private async notifyAutoCancelledJob(
-    job: { id?: string | number; data?: Partial<ImportJobData> },
+    job: { id?: string | number; name?: string; data?: Partial<ImportJobData> },
     reason: string,
   ) {
     const projectId = job.data?.projectId;
     if (!projectId) return;
+    // The queue also carries Firestore migrations; their notice names them. Their team lock is freed here only
+    // for a job that never ran: one that ran may still be stopping, and frees its lock itself when it has.
+    const firestore = (job as { name?: string }).name === FIRESTORE_JOB_NAME;
+    if (firestore && firestoreJobNeverRan(job as { processedOn?: number })) {
+      const d = job.data as { teamId?: string; lockToken?: string } | undefined;
+      await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d?.teamId, d?.lockToken);
+    }
     await this.activity.append(projectId, {
       userId: job.data?.userId ?? null,
-      kind: ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
-      title: 'Supabase import auto-cancelled',
+      kind: firestore ? ProjectActivityKind.FIRESTORE_MIGRATION_CANCELLED : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
+      title: firestore ? 'Firestore migration auto-cancelled' : 'Supabase import auto-cancelled',
       detail: reason,
       metadata: {
         reason,
@@ -380,42 +373,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    * one process. The first replica to boot does the sweep; the others skip.
    */
   private async cleanStaleActiveJobs() {
-    if (!((await this.bootTasks?.claim('import-stale-jobs')) ?? true)) return;
-    const staleAfterMs = Number.parseInt(process.env.IMPORT_STALE_AFTER_MS ?? '', 10) || 30 * 60_000;
-    try {
-      const active = await this.importQueue.getActive();
-      if (active.length === 0) {
-        this.logger.log('Import queue: no stale active jobs on startup');
-        return;
-      }
-      let cleaned = 0;
-      for (const job of active) {
-        const startedAt = job.processedOn ?? job.timestamp ?? 0;
-        if (Date.now() - startedAt < staleAfterMs) continue; // a sibling is probably still on it
-        try {
-          await job.moveToFailed(
-            new Error('Stale import job recovered after server restart'),
-            job.token || '0',
-            true,
-          );
-          cleaned++;
-          await this.notifyAutoCancelledJob(
-            job,
-            'A previous import worker instance stopped unexpectedly. This queued import was auto-cancelled and can be retried safely.',
-          );
-          this.logger.warn(
-            `Cleaned stale active import job ${job.id} (project: ${job.data?.projectName ?? 'unknown'})`,
-          );
-        } catch {
-          // Job may have already been handled by the worker's stalled checker
-        }
-      }
-      if (cleaned > 0) {
-        this.logger.warn(`Cleaned ${cleaned} stale active import job(s) on startup`);
-      }
-    } catch (err: any) {
-      this.logger.warn(`Failed to clean stale active jobs on startup: ${err.message}`);
-    }
+    await sweepStaleJobs(this.importQueue, {
+      logger: this.logger,
+      staleAfterMs: Number.parseInt(process.env.IMPORT_STALE_AFTER_MS ?? '', 10) || 30 * 60_000,
+      notify: (job, reason) => this.notifyAutoCancelledJob(job, reason),
+      claim: async () => (await this.bootTasks?.claim('import-stale-jobs')) ?? true,
+    });
   }
 
   private startQueueHealthMonitor() {
@@ -524,8 +487,16 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     existingProjectId?: string,
     mode: 'full' | 'sync' = 'full',
     repairKeys = false,
+    tables?: string[],
   ) {
     if (typeof supabaseUrl !== 'string') throw new BadRequestException('supabaseUrl must be a text');
+    // Checked before anything is created, so a pick the import cannot honour never leaves a project behind.
+    let selection: Set<string> | null;
+    try {
+      selection = parseTableSelection(tables);
+    } catch (err: any) {
+      throw new BadRequestException(err.message);
+    }
     await this.assertPublicSourceUrl(supabaseUrl);
     const baseUrl = supabaseUrl.replace(/\/+$/, '');
     const headers = {
@@ -605,17 +576,21 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       projectName: project.name,
       userId,
       baseUrl,
-      serviceRoleKey,
-      supabaseDatabasePassword: supabaseDatabasePassword?.trim() || undefined,
+      // Sealed while the job waits in the queue; the worker opens it in memory and clears it afterwards.
+      serviceRoleKey: encryptRequired(serviceRoleKey),
+      supabaseDatabasePassword: supabaseDatabasePassword?.trim() ? encryptRequired(supabaseDatabasePassword.trim()) : undefined,
       dbHost: project.dbHost,
       dbPort: project.dbPort,
       dbUser: project.dbUser,
-      dbPassword: project.dbPassword,
+      // The new project's own password, sealed the same way (SEC-49).
+      dbPassword: encryptRequired(project.dbPassword),
       dbName: project.dbName,
       keycloakRealm: project.keycloakRealm,
       preserveProjectOnCancel,
       mode,
       repairKeys: mode === 'sync' && repairKeys,
+      // Absent means every table, as for clients that predate the pick.
+      ...(selection ? { tables: [...selection] } : {}),
     };
 
     // Managed Redis/BullMQ deployments may leave queues paused after restarts.
@@ -672,7 +647,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const token = headers['Authorization']?.replace('Bearer ', '') || headers['apikey'];
       if (token) {
         const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString());
-        if (payload.ref) {
+        // The payload is whatever the user pasted: only a well-formed ref is taken from it.
+        if (isSupabaseProjectRef(payload.ref)) {
           return payload.ref;
         }
         // iss is like https://ref.supabase.co/auth/v1
@@ -700,9 +676,39 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   async validateAndGetInfo(
     supabaseUrl: string,
     serviceRoleKey: string,
-  ): Promise<{ valid: boolean; projectName: string; tableCount: number }> {
+    databasePassword?: string,
+    userId?: string,
+  ): Promise<{
+    valid: boolean;
+    projectName: string;
+    tableCount: number;
+    /** Every table the import can copy, with what the source says about it. */
+    tables: SourceTableInfo[];
+    /** 'direct' when the list came from the source catalogue, 'api' when only the API answered. */
+    catalog: 'direct' | 'api';
+    /** Set when a database password was given and did not open a direct connection; never says why. */
+    directError?: string;
+  }> {
     if (typeof supabaseUrl !== 'string' || typeof serviceRoleKey !== 'string') {
       throw new BadRequestException('supabaseUrl and serviceRoleKey must be text');
+    }
+    const pwd = typeof databasePassword === 'string' ? databasePassword.trim() : '';
+    // A password is only ever tried on the database the URL names, and only
+    // when the key does not claim another project. Checked before anything
+    // goes over the network, then counted against the user and their teams.
+    let ref: string | null = null;
+    if (pwd) {
+      ref = SupabaseImportService.supabaseRefFromUrl(supabaseUrl);
+      if (!ref) {
+        throw new BadRequestException(
+          'A database password can only be used with a project URL of the form https://<project-ref>.supabase.co',
+        );
+      }
+      const claim = SupabaseImportService.supabaseRefClaim(serviceRoleKey);
+      if (claim !== undefined && claim !== ref) {
+        throw new BadRequestException('The service role key belongs to a different project than the URL');
+      }
+      await this.assertPasswordCheckBudget(userId);
     }
     try {
       await this.assertPublicSourceUrl(supabaseUrl);
@@ -719,6 +725,35 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     const openApi = await this.fetchOpenApiSpec(baseUrl, headers);
     const tables = this.extractTablesFromOpenApi(openApi);
 
+    // With the database password, the source's own catalogue lists the tables
+    // with their row estimates, indexes and keys; the API description has
+    // names and keys only. The password is used for this read and not kept.
+    let listed = sourceTablesFromOpenApi(openApi, (d) => this.keys.isPrimaryKeyNote(d));
+    let catalog: 'direct' | 'api' = 'api';
+    let directError: string | undefined;
+    if (pwd && ref) {
+      // The reason stays in our log. The caller learns only that these
+      // credentials did not connect, not whether the password was wrong,
+      // the project unknown or the route down.
+      const route = await this.openSupabaseSourceRoute(ref, pwd);
+      if (!route.pool) {
+        directError = SupabaseImportService.CREDENTIALS_DID_NOT_CONNECT;
+      } else {
+        try {
+          const { rows } = await route.pool.query(SOURCE_CATALOG_SQL);
+          listed = sourceTablesFromCatalogRows(rows);
+          catalog = 'direct';
+        } catch (err: any) {
+          this.logger.warn(
+            `Source catalogue read failed for "${ref}": ${SupabaseImportService.describeConnectionError(err, pwd)}`,
+          );
+          directError = SupabaseImportService.CREDENTIALS_DID_NOT_CONNECT;
+        } finally {
+          await route.pool.end().catch(() => undefined);
+        }
+      }
+    }
+
     const genericTitles = ['standard public schema', 'postgrest api', 'public', 'postgres'];
     const openApiTitle = openApi?.info?.title?.trim();
     const isGenericTitle = !openApiTitle || genericTitles.includes(openApiTitle.toLowerCase());
@@ -729,7 +764,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return {
       valid: true,
       projectName,
-      tableCount: tables.length,
+      tableCount: catalog === 'direct' ? listed.length : tables.length,
+      tables: listed,
+      catalog,
+      ...(directError ? { directError } : {}),
     };
   }
 
@@ -741,32 +779,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    */
   async getJobStatus(jobId: string, userId: string) {
     await this.ensureImportQueueRunning();
-    const job = await this.importQueue.getJob(jobId);
-    if (!job) return null;
-    if (!(await this.mayReadJob(job.data as ImportJobData, userId))) return null;
-
-    const state = await job.getState();
-    return {
-      id: job.id,
-      state,
-      progress: job.progress,
-      result: state === 'completed' ? job.returnvalue : undefined,
-      failedReason: state === 'failed' ? job.failedReason : undefined,
-    };
+    return readJobStatus(this.importQueue, jobId, userId, (data, uid) => this.mayReadJob(data as ImportJobData, uid));
   }
 
   private async mayReadJob(data: ImportJobData | undefined, userId: string): Promise<boolean> {
-    if (!userId || !data?.projectId) return false;
-    if (data.userId && data.userId === userId) return true;
-    const project = await this.prisma.project.findUnique({
-      where: { id: data.projectId },
-      select: { teamId: true },
-    });
-    if (!project) return false;
-    const member = await this.prisma.teamMember.findUnique({
-      where: { teamId_userId: { teamId: project.teamId, userId } },
-    });
-    return !!member;
+    return mayReadMigrationJob(this.prisma, data, userId);
   }
 
   async cancelImport(jobId: string, userId: string) {
@@ -785,18 +802,22 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     this.markJobCancelled(String(jobId));
     this.logger.log(`Marked job ${jobId} as cancelled, waiting for processor to stop...`);
+    const firestoreJob = job.name === FIRESTORE_JOB_NAME;
+    if (firestoreJob) {
+      // A Firestore run may be on another replica: it polls this flag as well as the in-memory one.
+      await this.redis
+        ?.getClient()
+        .set(firestoreCancelKey(String(jobId)), '1', 'EX', FIRESTORE_CANCEL_TTL_S)
+        .catch(() => undefined);
+    }
 
-    const state = await job.getState();
-    if (state === 'waiting' || state === 'delayed') {
-      await job.remove();
-    } else if (state === 'active') {
-      // Give the processor up to 3s to notice the cancellation flag and exit
-      await new Promise((r) => setTimeout(r, 3000));
-      try {
-        await job.moveToFailed(new Error('Cancelled by user'), job.token || '0', true);
-      } catch {
-        // Job may have already finished or been moved
-      }
+    // A waiting job is removed; an active one gets 3 s to notice the flag, then is failed.
+    const stopped = await stopJob(job, 3000);
+    if (firestoreJob && stopped === 'removed') {
+      // A job removed before it ran never releases its team lock itself. One that was running may still be
+      // stopping after it is failed; it releases its own lock once it has.
+      const d = job.data as { teamId?: string; lockToken?: string };
+      await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
     }
 
     const data = job.data as ImportJobData;
@@ -829,9 +850,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     project: any,
     progress: ImportProgress,
     onProgress?: (detail: string, percent: number, strategy?: string) => Promise<void>,
+    options?: { tables?: string[] },
   ) {
-    await this.importDatabase(baseUrl, headers, project, progress, onProgress);
-    await this.importNonPublicSchemaTables(baseUrl, headers, project, progress, onProgress);
+    const selection = parseTableSelection(options?.tables);
+    await this.importDatabase(baseUrl, headers, project, progress, onProgress, selection);
+    // A pick names exactly what to copy; the migration history table is not part of it.
+    if (!selection) {
+      await this.importNonPublicSchemaTables(baseUrl, headers, project, progress, onProgress);
+    }
   }
 
   async runAuthImport(
@@ -952,56 +978,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     destinationCounts: Map<string, number>,
     keyedTables: Set<string> | null,
   ): void {
-    const entries = (progress.tables ??= []);
-    const byName = new Map(entries.map((e) => [e.table, e]));
-
-    for (const [table, n] of destinationCounts) {
-      let entry = byName.get(table);
-      if (!entry) {
-        entry = {
-          table,
-          sourceRows: null,
-          importedRows: 0,
-          destinationRows: null,
-          rowCountMismatch: false,
-          sourceCountMethod: 'unavailable',
-          primaryKey: 'unknown',
-        };
-        entries.push(entry);
-        byName.set(table, entry);
-      }
-      entry.destinationRows = n;
-      if (entry.primaryKey === 'unknown' && keyedTables) {
-        entry.primaryKey = keyedTables.has(table) ? 'present' : 'missing';
-      }
-      entry.rowCountMismatch =
-        entry.sourceRows != null &&
-        entry.sourceCountMethod !== 'rest-planned' &&
-        entry.sourceRows !== n;
-    }
-
-    const mismatched = entries.filter((e) => e.rowCountMismatch);
-    for (const e of mismatched.slice(0, 10)) {
-      const diff = (e.sourceRows ?? 0) - (e.destinationRows ?? 0);
-      progress.warnings.push(
-        `Reconciliation: "${e.table}" has ${e.sourceRows} row(s) at the source and ${e.destinationRows} here ` +
-          `(${Math.abs(diff)} ${diff > 0 ? 'missing' : 'extra'}).`,
-      );
-    }
-    if (mismatched.length > 10) {
-      progress.warnings.push(
-        `Reconciliation: ${mismatched.length - 10} more table(s) differ from the source.`,
-      );
-    }
-
-    const keyless = entries.filter((e) => e.primaryKey === 'missing');
-    if (keyless.length) {
-      progress.warnings.push(
-        `${keyless.length} table(s) have no primary key, so a later sync cannot match their rows: ` +
-          `${keyless.slice(0, 10).map((e) => e.table).join(', ')}${keyless.length > 10 ? ', …' : ''}. ` +
-          `Use "Add missing primary keys" to repair.`,
-      );
-    }
+    reconcileTargetTables(progress, destinationCounts, keyedTables);
   }
 
   /**
@@ -1191,8 +1168,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     progress: ImportProgress,
     jobId = '',
     onProgress?: (detail: string, percent: number, strategy?: string) => Promise<void>,
-    options?: { repairKeys?: boolean },
+    options?: { repairKeys?: boolean; tables?: string[] },
   ): Promise<void> {
+    const selection = parseTableSelection(options?.tables);
     const pwd: string | undefined = project.supabaseDatabasePassword;
     const jwt = headers['Authorization']?.replace(/^Bearer\s+/i, '') || headers['apikey'];
     const ref = this.resolveSupabaseProjectRef(baseUrl, jwt || '');
@@ -1224,7 +1202,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.connectPoolWithRetry(pool, project.dbName);
 
-      const tables = await this.tablesInDependencyOrder(pool);
+      const ordered = await this.tablesInDependencyOrder(pool);
+      const tables = selection ? ordered.filter((name) => selection.has(name)) : ordered;
       const entries = (progress.tables ??= []);
       const repaired = new Set<string>();
 
@@ -1774,30 +1753,98 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
   // ── Database Import ───────────────────────────────────
 
-  /** Project ref for db.<ref>.supabase.co — from hostname or JWT payload. */
+  /** The ref a `https://<ref>.supabase.co` URL names (a well-formed ref only), or null for any other host. */
+  static supabaseRefFromUrl(url: string): string | null {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      const m = host.match(/^([^.]+)\.supabase\.co$/);
+      return m && isSupabaseProjectRef(m[1]) ? m[1] : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The `ref` claim of a JWT-shaped key, or undefined when the key is not a
+   * JWT or carries no claim. Read only to compare with the URL: the claim is
+   * whatever the caller wrote, nothing has verified it.
+   */
+  static supabaseRefClaim(key: string): unknown {
+    try {
+      const parts = String(key).split('.');
+      if (parts.length < 2) return undefined;
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
+      return payload && typeof payload === 'object' ? payload.ref : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Project ref for db.<ref>.supabase.co, taken only from a `<ref>.supabase.co`
+   * URL. The key's own claim used to fill in for other hosts, which let anyone
+   * point the URL at a server of their own, name somebody else's project in a
+   * forged key and have us try passwords against it. The URL is what
+   * `validateConnection` proved the key against, so only the URL may name the
+   * database; a key whose claim names another project yields no ref at all.
+   */
   private resolveSupabaseProjectRef(
     baseUrl: string,
     serviceRoleKey: string,
   ): string | null {
-    try {
-      const host = new URL(baseUrl).hostname.toLowerCase();
-      const m = host.match(/^([a-z0-9]{15,})\.supabase\.co$/);
-      if (m) return m[1];
-    } catch {
-      // ignore
+    const ref = SupabaseImportService.supabaseRefFromUrl(baseUrl);
+    if (!ref) return null;
+    const claim = SupabaseImportService.supabaseRefClaim(serviceRoleKey);
+    if (claim !== undefined && claim !== ref) return null;
+    return ref;
+  }
+
+  /** Password-bearing validate calls allowed per window, per user and per team. */
+  static readonly PASSWORD_CHECK_WINDOW_S = 600;
+  static readonly PASSWORD_CHECK_USER_MAX = 5;
+  static readonly PASSWORD_CHECK_TEAM_MAX = 10;
+  /** All a validate call says about a database password that did not open a connection. */
+  static readonly CREDENTIALS_DID_NOT_CONNECT = 'could not connect with these credentials';
+  static readonly PASSWORD_CHECK_LIMITED =
+    'Too many database password checks. Try again in 10 minutes (at most 5 per user and 10 per team every 10 minutes).';
+
+  /**
+   * Count one password-bearing validate call against the user and every team
+   * they belong to, and refuse it past the limit. Each call tries the password
+   * on the provider's database, and a run of failures there can get our
+   * outbound address banned, which would break every customer's import.
+   * Without Redis the check fails closed.
+   */
+  private async assertPasswordCheckBudget(userId: string | undefined): Promise<void> {
+    if (!userId) {
+      throw new ForbiddenException('A database password can only be checked by a signed-in user');
     }
-    try {
-      const parts = serviceRoleKey.split('.');
-      if (parts.length >= 2) {
-        const payload = JSON.parse(
-          Buffer.from(parts[1], 'base64').toString('utf8'),
+    const window = String(SupabaseImportService.PASSWORD_CHECK_WINDOW_S);
+    const count = async (key: string): Promise<number> => {
+      try {
+        if (!this.redis) throw new Error('no redis');
+        return Number(await this.redis.getClient().eval(COUNT_HIT, 1, key, window));
+      } catch {
+        throw new ServiceUnavailableException(
+          'The database password cannot be checked right now. Try again shortly.',
         );
-        if (payload.ref && typeof payload.ref === 'string') return payload.ref;
       }
-    } catch {
-      // ignore
+    };
+    const limited = () =>
+      new HttpException(SupabaseImportService.PASSWORD_CHECK_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+
+    if ((await count(`rl:supabase-pw-check:user:${userId}`)) > SupabaseImportService.PASSWORD_CHECK_USER_MAX) {
+      throw limited();
     }
-    return null;
+    const teams = await this.prisma.teamMember.findMany({
+      where: { userId },
+      select: { teamId: true },
+    });
+    for (const { teamId } of teams) {
+      if ((await count(`rl:supabase-pw-check:team:${teamId}`)) > SupabaseImportService.PASSWORD_CHECK_TEAM_MAX) {
+        throw limited();
+      }
+    }
   }
 
   /**
@@ -1829,6 +1876,37 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return (await this.openSupabaseSourceRoute(ref, password)).pool;
   }
 
+  /** How the source's certificate is checked: the system roots plus the provider's own root CA. */
+  private static readonly SOURCE_TLS: SourceTls = { ca: [SUPABASE_ROOT_CA_2021] };
+
+  private dialer?: SafeDialer;
+
+  /** The only way the source database is reached (stage 0 of the migration-sources plan). */
+  private get sourceDialer(): SafeDialer {
+    return (this.dialer ??= new SafeDialer({ warn: (m) => this.logger.warn(m) }));
+  }
+
+  /**
+   * Pool options for the source database. Every connection resolves the name, checks every address it answers
+   * with, connects to the checked address and verifies the certificate against the name. MIGRATION_SAFE_DIAL=off
+   * is the kill switch back to the earlier route (name dialled as given, certificate not checked).
+   */
+  private sourcePoolConfig(params: {
+    host: string;
+    port: number;
+    user: string;
+    password: string;
+    database: string;
+    max: number;
+    connectionTimeoutMillis: number;
+    statement_timeout: number;
+  }): PoolConfig {
+    if (!safeDialEnabled()) {
+      return { ...params, ssl: { rejectUnauthorized: false } };
+    }
+    return this.sourceDialer.pgPoolConfig(params, SupabaseImportService.SOURCE_TLS);
+  }
+
   /**
    * Like `openSupabaseSourcePool`, but when no route opens it also says why,
    * in words the person at the panel can act on. A wrong password and a host
@@ -1836,21 +1914,24 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    * first is theirs to fix, the second is ours.
    */
   private async openSupabaseSourceRoute(ref: string, password: string): Promise<SourceRoute> {
-    const direct = new Pool({
-      host: `db.${ref}.supabase.co`,
-      port: 5432,
-      user: 'postgres',
-      password,
-      database: 'postgres',
-      ssl: { rejectUnauthorized: false },
-      max: 3,
-      connectionTimeoutMillis: 20_000,
-      statement_timeout: 120_000,
-    });
+    const direct = new Pool(
+      this.sourcePoolConfig({
+        host: `db.${ref}.supabase.co`,
+        port: 5432,
+        user: 'postgres',
+        password,
+        database: 'postgres',
+        max: 3,
+        connectionTimeoutMillis: 20_000,
+        statement_timeout: 120_000,
+      }),
+    );
 
     let directReason = '';
     try {
-      await this.connectPoolWithRetry(direct, `supabase-direct-${ref}`, 2);
+      // A rejected password is not retried: the answer will not change, and
+      // repeated failures can get our address banned by the provider.
+      await this.connectPoolWithRetry(direct, `supabase-direct-${ref}`, 2, isPasswordRejected);
       this.sourceConnByRef.set(ref, { host: `db.${ref}.supabase.co`, user: 'postgres' });
       this.logger.log(
         `Direct Postgres copy enabled (db.${ref}.supabase.co) — bypasses PostgREST row-level grants`,
@@ -1859,6 +1940,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     } catch (err: any) {
       await direct.end().catch(() => undefined);
       directReason = SupabaseImportService.describeConnectionError(err, password);
+      if (isPasswordRejected(err)) {
+        const failure = SupabaseImportService.summariseRouteFailure(directReason, new Map(), 0);
+        this.logger.warn(
+          `Direct Postgres connection to "${ref}" rejected the password; the pooler is not tried`,
+        );
+        return { pool: null, failure };
+      }
       this.logger.warn(
         `Direct Postgres connection failed (${directReason}); trying the IPv4 connection pooler`,
       );
@@ -1875,17 +1963,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // region that knows the tenant, while the other thirty-three say the
     // tenant does not exist, and only the former is worth telling anyone.
     const probe = async (host: string): Promise<{ pool: Pool | null; reason: string }> => {
-      const pool = new Pool({
-        host,
-        port: 5432, // session mode; transaction mode (6543) drops prepared statements
-        user: `postgres.${ref}`,
-        password,
-        database: 'postgres',
-        ssl: { rejectUnauthorized: false },
-        max: 3,
-        connectionTimeoutMillis: 8_000,
-        statement_timeout: 120_000,
-      });
+      const pool = new Pool(
+        this.sourcePoolConfig({
+          host,
+          port: 5432, // session mode; transaction mode (6543) drops prepared statements
+          user: `postgres.${ref}`,
+          password,
+          database: 'postgres',
+          max: 3,
+          connectionTimeoutMillis: 8_000,
+          statement_timeout: 120_000,
+        }),
+      );
       try {
         const client = await pool.connect();
         client.release();
@@ -1896,23 +1985,40 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
     };
 
-    const results = await Promise.all(candidates.map(probe));
-    let winner: Pool | null = null;
-    let winnerHost = '';
+    // The round ends at the first definitive answer: a region that opens, or
+    // one that rejects the password. Nothing is tried after that; probes still
+    // in flight are closed as they come back.
+    const won: { pool: Pool | null; host: string } = { pool: null, host: '' };
     const poolerReasons = new Map<string, number>();
-    for (let i = 0; i < results.length; i++) {
-      const { pool, reason } = results[i];
-      if (!pool) {
-        poolerReasons.set(reason, (poolerReasons.get(reason) ?? 0) + 1);
-        continue;
+    await new Promise<void>((resolve) => {
+      let pending = candidates.length;
+      let settled = pending === 0;
+      if (settled) resolve();
+      const settle = async ({ pool, reason }: { pool: Pool | null; reason: string }, host: string) => {
+        pending--;
+        if (settled) {
+          if (pool) await pool.end().catch(() => undefined);
+          return;
+        }
+        if (pool) {
+          won.pool = pool;
+          won.host = host;
+        } else {
+          poolerReasons.set(reason, (poolerReasons.get(reason) ?? 0) + 1);
+        }
+        if (pool || reason.startsWith('28P01') || pending === 0) {
+          settled = true;
+          resolve();
+        }
+      };
+      for (const host of candidates) {
+        void probe(host)
+          .catch((err) => ({ pool: null, reason: SupabaseImportService.describeConnectionError(err, password) }))
+          .then((result) => settle(result, host));
       }
-      if (!winner) {
-        winner = pool;
-        winnerHost = candidates[i];
-      } else {
-        await pool.end().catch(() => undefined);
-      }
-    }
+    });
+    const winner = won.pool;
+    const winnerHost = won.host;
 
     if (winner) {
       this.sourceConnByRef.set(ref, { host: winnerHost, user: `postgres.${ref}` });
@@ -2000,7 +2106,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       Boolean(rejected) || directReason.startsWith('28P01');
     const pooler = top
       ? `${top}, ${topCount} of ${candidates} candidates`
-      : `no answer, ${candidates} candidates`;
+      : candidates === 0
+        ? 'not tried'
+        : `no answer, ${candidates} candidates`;
     const summary = `direct: ${directReason || 'not attempted'}; pooler: ${pooler}`;
     return { summary, passwordRejected };
   }
@@ -2018,10 +2126,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    * column have no sequence, and a query that was instant against an index
    * becomes a sequential scan over millions of rows.
    *
-   * `pg_dump` already knows how to describe a database exactly. It refuses to
-   * run against a newer server than itself, so the dump runs inside a throwaway
-   * container matching the source's major version, writing to the volume this
-   * process can read.
+   * `pg_dump` already knows how to describe a database exactly. It runs here
+   * as a child process when the installed client is at least the source's
+   * version; otherwise (or when that fails) inside a throwaway container
+   * matching the source's major version, which needs a Docker host.
    *
    * Returns the SQL, or the reason none could be produced — the import then
    * falls back to the reconstructed tables rather than failing outright, and
@@ -2032,10 +2140,86 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     ref: string,
     password: string,
     majorVersion: number,
+    excludeTables: readonly string[] = [],
+  ): Promise<{ sql: string | null; reason?: string }> {
+    // In this process first (MIGRATION_PGDUMP_CHILD): the cluster has no Docker socket, so the container route
+    // below can only fail there. The container route stays for hosts that have Docker and for a source newer
+    // than the pg_dump installed here.
+    let childReason: string | undefined;
+    const conn = this.sourceConnByRef.get(ref);
+    if (conn && pgDumpChildEnabled()) {
+      const child = await this.dumpSourceSchemaInProcess(conn, password, majorVersion, excludeTables);
+      if (child.sql) return { sql: sanitizeSchemaDump(child.sql) };
+      childReason = child.reason ?? 'pg_dump produced nothing';
+      this.logger.warn(`Schema dump in this process did not run (${childReason}); trying the Docker route`);
+    }
+    const docker = await this.dumpSourceSchemaInContainer(ref, password, majorVersion, excludeTables);
+    if (docker.sql || !childReason) return docker;
+    return { sql: null, reason: `${childReason}; then ${docker.reason ?? 'the Docker route produced nothing'}` };
+  }
+
+  /**
+   * The source's `public` tables outside a pick, as "public.name", for the dump to leave out. Only names the
+   * strict table pattern accepts are listed; any other table still arrives in the dump and is dropped statement
+   * by statement in applySourceSchema. On a failed read nothing is excluded, for the same reason.
+   */
+  private async unselectedSourceTables(sourcePool: Pool, selection: Set<string>): Promise<string[]> {
+    try {
+      const { rows } = await sourcePool.query<{ table_name: string }>(
+        `select table_name from information_schema.tables
+          where table_schema = $1 and table_type = 'BASE TABLE'`,
+        [SUPPORTED_SOURCE_SCHEMA],
+      );
+      return rows
+        .map((r) => `${SUPPORTED_SOURCE_SCHEMA}.${r.table_name}`)
+        .filter((ref) => TABLE_REF_PATTERN.test(ref) && !selection.has(ref.slice(SUPPORTED_SOURCE_SCHEMA.length + 1)));
+    } catch (err: any) {
+      this.logger.warn(`Could not list the source tables to narrow the schema dump: ${err.message}`);
+      return [];
+    }
+  }
+
+  /** `pg_dump` as a child process, pinned to the checked address, TLS verified (see pg-dump-child.ts). */
+  private async dumpSourceSchemaInProcess(
+    conn: { host: string; user: string },
+    password: string,
+    majorVersion: number,
+    excludeTables: readonly string[] = [],
+  ): Promise<{ sql: string | null; reason?: string }> {
+    let target;
+    try {
+      target = await this.sourceDialer.check(conn.host, 5432);
+    } catch (err: any) {
+      return { sql: null, reason: `the source address was refused: ${err.message}` };
+    }
+    return dumpSchemaWithChild(
+      { ...target, user: conn.user, database: 'postgres' },
+      {
+        password,
+        sourceMajor: majorVersion,
+        excludeTables,
+        // With the kill switch on, the dump follows the earlier route's TLS: encrypted, not verified.
+        tls: safeDialEnabled() ? SupabaseImportService.SOURCE_TLS : { trustCertificate: true },
+      },
+    );
+  }
+
+  /**
+   * `pg_dump` refuses to run against a newer server than itself, so this route
+   * runs it inside a throwaway container matching the source's major version,
+   * writing to the volume this process can read. Needs the Docker Engine API.
+   */
+  private async dumpSourceSchemaInContainer(
+    ref: string,
+    password: string,
+    majorVersion: number,
+    excludeTables: readonly string[] = [],
   ): Promise<{ sql: string | null; reason?: string }> {
     const runId = randomUUID().slice(0, 8);
     const fileName = `schema-${runId}.sql`;
     const hostPath = join(SupabaseImportService.SCHEMA_SCRATCH_ROOT, fileName);
+    const caPath = join(SupabaseImportService.SCHEMA_SCRATCH_ROOT, `roots-${runId}.pem`);
+    let caWritten = false;
     const image = `postgres:${majorVersion}-alpine`;
     const docker = new Docker(dockerodeOptions(dockerConnectionFromEnv()));
     let container: Docker.Container | null = null;
@@ -2056,7 +2240,26 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       // host has IPv6, the pooler otherwise. They take different usernames.
       const conn = this.sourceConnByRef.get(ref);
       if (!conn) return { sql: null, reason: 'no direct route to the source was recorded' };
-      const url = `postgresql://${encodeURIComponent(conn.user)}@${conn.host}:5432/postgres?sslmode=require`;
+
+      let url: string;
+      if (safeDialEnabled()) {
+        // Pinned like every other connection to the source: the address is checked again here, the container
+        // connects to it (hostaddr) and verifies the certificate against the name, with the roots written next
+        // to the dump on the shared volume.
+        step = 'checking the source address';
+        const target = await this.sourceDialer.check(conn.host, 5432);
+        step = 'writing the trusted roots to the scratch volume';
+        await writeFile(caPath, [...rootCertificates, ...(SupabaseImportService.SOURCE_TLS.ca ?? [])].join('\n'), {
+          mode: 0o644,
+        });
+        caWritten = true;
+        url = pgDumpConnInfo(
+          { ...target, user: conn.user, database: 'postgres' },
+          { sslmode: 'verify-full', sslrootcert: caPath },
+        );
+      } else {
+        url = `postgresql://${encodeURIComponent(conn.user)}@${conn.host}:5432/postgres?sslmode=require`;
+      }
 
       step = 'starting the pg_dump container';
       container = await docker.createContainer({
@@ -2067,8 +2270,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         Cmd: [
           'sh',
           '-c',
-          `pg_dump "$0" --schema-only --schema=public --no-owner --no-privileges --no-comments -f ${hostPath}`,
+          // The table exclusions arrive as positional parameters ("$@"), never spliced into the script.
+          `pg_dump "$0" --schema-only --schema=public --no-owner --no-privileges --no-comments -f ${hostPath} "$@"`,
           url,
+          ...excludeTableArgs(excludeTables),
         ],
         HostConfig: {
           Binds: [
@@ -2086,7 +2291,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           .logs({ stdout: true, stderr: true, tail: 20 })
           .then((b) => b.toString().replace(/[^\x20-\x7e\n]/g, '').trim())
           .catch(() => '');
-        this.logger.warn(`Schema dump exited ${StatusCode}: ${why}`);
+        this.logger.warn(`Schema dump exited ${StatusCode}: ${scrub(why)}`);
         const tail = scrub(why).slice(0, 300);
         return {
           sql: null,
@@ -2101,10 +2306,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       await unlink(hostPath).catch(() => undefined);
       return { sql };
     } catch (err: any) {
-      this.logger.warn(`Schema dump failed while ${step}: ${err.message}`);
+      this.logger.warn(`Schema dump failed while ${step}: ${scrub(String(err?.message ?? err))}`);
       return { sql: null, reason: `${step} failed: ${scrub(String(err?.message ?? err))}` };
     } finally {
       if (container) await container.remove({ force: true }).catch(() => undefined);
+      if (caWritten) await unlink(caPath).catch(() => undefined);
     }
   }
 
@@ -2244,78 +2450,33 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pool: Pool,
     sql: string,
     progress: ImportProgress,
+    selection: Set<string> | null = null,
   ): Promise<{ applied: number; failed: number; skipped: number; deferred: string[]; failures: string[] }> {
-    const client = await pool.connect();
-    let applied = 0;
-    let failed = 0;
-    let skipped = 0;
-    let authKeysLeftOut = 0;
-    const failures: string[] = [];
-    const deferred: string[] = [];
-
-    try {
-      await this.prepareDestinationForSchema(client);
-
-      // Cleaned here as well as where the dump is read: the statements that follow
-      // must never carry a psql meta-command or a setting this server rejects.
-      for (const raw of this.splitSqlStatements(sanitizeSchemaDump(sql))) {
-        // A key into auth.users can never hold for a user created after the import:
-        // the project's users live in its identity service, not in a table. Left out.
-        if (referencesAuthUsers(raw)) {
-          authKeysLeftOut++;
-          continue;
-        }
-        // Foreign keys and triggers cannot be in place while the rows load:
-        // tables are filled in listing order, which no key ordering respects,
-        // and the source's triggers would fire a second time on data they
-        // already produced. Both go on after the data does.
-        if (
-          /^\s*ALTER TABLE[\s\S]*ADD CONSTRAINT[\s\S]*FOREIGN KEY/i.test(raw) ||
-          /^\s*CREATE(\s+OR\s+REPLACE)?\s+(CONSTRAINT\s+)?TRIGGER/i.test(raw)
-        ) {
-          deferred.push(raw);
-          continue;
-        }
-
-        // Applied so that a second import over the same project leaves every
-        // object as the source defines it, instead of failing on each one that
-        // already exists.
-        // One object's statements run as a unit: a policy or trigger that is dropped
-        // to be created again keeps its old definition if the new one is refused.
-        try {
-          await runStatementGroup(client, makeIdempotent(raw));
-          applied++;
-        } catch (err: any) {
-          if (isAlreadyPresentError(err)) {
-            skipped++;
-            continue;
+    return applySchemaDump(pool, sql, progress, {
+      logger: this.logger,
+      prepare: (client) => this.prepareDestinationForSchema(client),
+      // A key into auth.users can never hold for a user created after the import:
+      // the project's users live in its identity service, not in a table. Left out.
+      leaveOut: {
+        test: referencesAuthUsers,
+        warning: (n) =>
+          `${n} foreign key(s) to auth.users were left out: this project's users live in its identity service, not in a table, so such a key would refuse every user created after the import.`,
+      },
+      // With a pick, only the picked tables' statements (and those of no single table) run.
+      filter: selection
+        ? (statements) => {
+            const picked = filterSchemaStatements(statements, selection);
+            const dropped = picked.droppedForeignKeys;
+            if (dropped.length > 0) {
+              const pairs = dropped.slice(0, 10).map((k) => `${k.from} → ${k.to}`);
+              progress.warnings.push(
+                `${dropped.length} foreign key(s) were left out because the table they reference was not selected: ${pairs.join(', ')}${dropped.length > 10 ? ', …' : ''}`,
+              );
+            }
+            return picked.kept;
           }
-          failed++;
-          if (failures.length < 8) {
-            // The statement as the source wrote it, not as it was rewritten to be re-runnable.
-            failures.push(`${raw.slice(0, 70).replace(/\s+/g, ' ')}… — ${err.message}`);
-          }
-        }
-      }
-    } finally {
-      client.release();
-    }
-
-    if (authKeysLeftOut > 0) {
-      progress.warnings.push(
-        `${authKeysLeftOut} foreign key(s) to auth.users were left out: this project's users live in its identity service, not in a table, so such a key would refuse every user created after the import.`,
-      );
-    }
-
-    this.logger.log(
-      `Source schema applied: ${applied} statements, ${skipped} already in place, ${failed} rejected, ${deferred.length} held back until the data is in`,
-    );
-    if (failed > 0) {
-      progress.warnings.push(
-        `${failed} schema statement(s) could not be applied. First few: ${failures.join(' | ')}`,
-      );
-    }
-    return { applied, failed, skipped, deferred, failures };
+        : undefined,
+    });
   }
 
   /**
@@ -2330,41 +2491,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     statements: string[],
     progress: ImportProgress,
   ): Promise<void> {
-    if (statements.length === 0) return;
-
-    const client = await pool.connect();
-    let applied = 0;
-    const failures: string[] = [];
-
-    let present = 0;
-    try {
-      for (const raw of statements) {
-        try {
-          await runStatementGroup(client, makeIdempotent(raw));
-          applied++;
-        } catch (err: any) {
-          if (isAlreadyPresentError(err)) {
-            present++;
-            applied++;
-            continue;
-          }
-          if (failures.length < 8) {
-            failures.push(`${raw.slice(0, 70).replace(/\s+/g, ' ')}… — ${err.message}`);
-          }
-        }
-      }
-    } finally {
-      client.release();
-    }
-
-    const failed = statements.length - applied;
-    if (present > 0) this.logger.log(`Deferred schema: ${present} object(s) were already in place`);
-    this.logger.log(`Deferred schema: ${applied} of ${statements.length} applied`);
-    if (failed > 0) {
-      progress.warnings.push(
-        `${failed} foreign key(s)/trigger(s) could not be restored. First few: ${failures.join(' | ')}`,
-      );
-    }
+    return applyDeferredTargetSchema(pool, statements, progress, this.logger);
   }
 
   /**
@@ -2376,57 +2503,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    * both look like one the first time the application runs.
    */
   private async finalizeSchema(pool: Pool, progress: ImportProgress): Promise<void> {
-    const client = await pool.connect();
-    try {
-      const { rows: seqs } = await client.query<{
-        seq: string;
-        tbl: string;
-        col: string;
-      }>(`
-        select quote_ident(ns.nspname) || '.' || quote_ident(s.relname) as seq,
-               quote_ident(tns.nspname) || '.' || quote_ident(t.relname) as tbl,
-               quote_ident(a.attname) as col
-          from pg_class s
-          join pg_namespace ns on ns.oid = s.relnamespace
-          join pg_depend d on d.objid = s.oid and d.classid = 'pg_class'::regclass
-          join pg_class t on t.oid = d.refobjid
-          join pg_namespace tns on tns.oid = t.relnamespace
-          join pg_attribute a on a.attrelid = t.oid and a.attnum = d.refobjsubid
-         where s.relkind = 'S' and ns.nspname = 'public'
-      `);
-
-      for (const { seq, tbl, col } of seqs) {
-        await client
-          .query(
-            `select setval('${seq}', coalesce((select max(${col}) from ${tbl}), 0) + 1, false)`,
-          )
-          .catch(() => undefined);
-      }
-
-      const { rows: mviews } = await client.query<{ name: string }>(`
-        select quote_ident(n.nspname) || '.' || quote_ident(c.relname) as name
-          from pg_class c join pg_namespace n on n.oid = c.relnamespace
-         where c.relkind = 'm' and n.nspname = 'public'
-      `);
-
-      let refreshed = 0;
-      for (const { name } of mviews) {
-        try {
-          await client.query(`refresh materialized view ${name}`);
-          refreshed++;
-        } catch (err: any) {
-          progress.warnings.push(`Could not populate materialized view ${name}: ${err.message}`);
-        }
-      }
-
-      await client.query('analyze').catch(() => undefined);
-
-      this.logger.log(
-        `Schema finalised: ${seqs.length} sequence(s) advanced, ${refreshed}/${mviews.length} materialized view(s) populated`,
-      );
-    } finally {
-      client.release();
-    }
+    return finalizeTargetSchema(pool, progress, this.logger);
   }
 
   /**
@@ -2437,52 +2514,24 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    * dollar-quoted blocks are tracked and passed over whole.
    */
   private splitSqlStatements(sql: string): string[] {
-    const statements: string[] = [];
-    let buffer = '';
-    let dollarTag: string | null = null;
-
-    for (const rawLine of sql.split('\n')) {
-      const line = rawLine;
-      if (!dollarTag && /^\s*(--|$)/.test(line)) continue;
-
-      buffer += line + '\n';
-
-      let rest = line;
-      while (true) {
-        if (dollarTag) {
-          const end = rest.indexOf(dollarTag);
-          if (end === -1) break;
-          rest = rest.slice(end + dollarTag.length);
-          dollarTag = null;
-        } else {
-          const open = rest.match(/\$[A-Za-z_]*\$/);
-          if (!open) break;
-          dollarTag = open[0];
-          rest = rest.slice((open.index ?? 0) + dollarTag.length);
-        }
-      }
-
-      if (!dollarTag && /;\s*$/.test(line)) {
-        const statement = buffer.trim();
-        if (statement) statements.push(statement);
-        buffer = '';
-      }
-    }
-
-    const tail = buffer.trim();
-    if (tail) statements.push(tail);
-    return statements;
+    return splitDumpStatements(sql);
   }
 
-  private async connectPoolWithRetry(pool: Pool, label: string, maxRetries = 5): Promise<void> {
+  private async connectPoolWithRetry(
+    pool: Pool,
+    label: string,
+    maxRetries = 5,
+    isFinal: (err: unknown) => boolean = () => false,
+  ): Promise<void> {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         this.logger.log(`DB pool "${label}" connect attempt ${attempt}/${maxRetries}...`);
         const connectPromise = pool.connect();
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`Connection to "${label}" timed out after 20s`)), 20_000),
-        );
-        const client = await Promise.race([connectPromise, timeoutPromise]);
+        let timer: NodeJS.Timeout | undefined;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`Connection to "${label}" timed out after 20s`)), 20_000);
+        });
+        const client = await Promise.race([connectPromise, timeoutPromise]).finally(() => clearTimeout(timer));
         client.release();
         this.logger.log(`DB pool "${label}" connected (attempt ${attempt})`);
         return;
@@ -2490,7 +2539,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         this.logger.warn(
           `DB pool "${label}" connect attempt ${attempt}/${maxRetries} failed: ${err.message}`,
         );
-        if (attempt === maxRetries) throw err;
+        if (attempt === maxRetries || isFinal(err)) throw err;
         await new Promise((r) => setTimeout(r, attempt * 2000));
       }
     }
@@ -2502,6 +2551,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     project: any,
     progress: ImportProgress,
     onProgress?: (detail: string, percent: number, strategy?: string) => Promise<void>,
+    selection: Set<string> | null = null,
   ) {
     this.logger.log(`Fetching OpenAPI spec from ${baseUrl}...`);
     if (onProgress) {
@@ -2582,7 +2632,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           schemaReason = `the source reported an unreadable server version "${raw}"`;
         } else if (ref && pwd) {
           if (onProgress) await onProgress('Copying the source schema...', 8);
-          const dump = await this.dumpSourceSchema(ref, pwd, major);
+          const excluded = selection ? await this.unselectedSourceTables(sourcePool, selection) : [];
+          const dump = await this.dumpSourceSchema(ref, pwd, major, excluded);
           const sql = dump.sql;
           if (!sql) {
             schemaReason = dump.reason ?? 'pg_dump produced nothing';
@@ -2591,6 +2642,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
               pool,
               sql,
               progress,
+              selection,
             );
             // Objects that were already in place count: only a schema that applied
             // nothing and found nothing falls back to rebuilding tables from column types.
@@ -2638,6 +2690,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       } catch (err: any) {
         this.logger.warn(`Could not list source tables directly: ${err.message}`);
       }
+    }
+
+    if (selection) {
+      const available = new Set(tables.map((t) => t.table_name));
+      const missing = [...selection].filter((name) => !available.has(name));
+      if (missing.length > 0) {
+        progress.warnings.push(
+          `${missing.length} selected table(s) were not found in the source and were skipped: ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ', …' : ''}`,
+        );
+      }
+      tables = tables.filter((t) => selection.has(t.table_name));
+      this.logger.log(`Copying the ${tables.length} selected table(s)`);
     }
 
     // Counting the source over the API needs a client; the copy loop makes its

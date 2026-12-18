@@ -25,12 +25,22 @@ const EXEMPT: Exemption[] = [
   {
     file: 'modules/projects/supabase-import.service.ts',
     marker: 'supabase.co',
-    reason: "a customer's Supabase database: external host, keeps its own TLS",
+    reason: "a customer's Supabase database: external host, TLS from the migration dialer (verified, pinned address)",
   },
   {
     file: 'modules/projects/supabase-import.service.ts',
     marker: 'postgres.${ref}',
-    reason: "Supabase's pooler for a customer's database: external host, keeps its own TLS",
+    reason: "Supabase's pooler for a customer's database: external host, TLS from the migration dialer (verified, pinned address)",
+  },
+  {
+    file: 'modules/source-migration/targets/pg-test-db.testing-spec.ts',
+    marker: 'connectionString: adminUrl',
+    reason: 'test helper only (left out of the build): the throwaway local PostgreSQL of MIGRATION_PG_TEST_URL',
+  },
+  {
+    file: 'modules/source-migration/targets/pg-test-db.testing-spec.ts',
+    marker: 'connectionString: u.toString()',
+    reason: 'test helper only (left out of the build): the throwaway local PostgreSQL of MIGRATION_PG_TEST_URL',
   },
   {
     file: 'modules/capacity/capacity-sampler.service.ts',

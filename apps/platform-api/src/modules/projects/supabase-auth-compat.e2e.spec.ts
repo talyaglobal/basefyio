@@ -563,6 +563,21 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
     expect((error as any).reasons).toEqual(['length']);
   });
 
+  it('SEC-1218-43: a password change ends the other sessions and keeps the one that made it', async () => {
+    const other = client(PROJECT.anonKey);
+    const { data: elsewhere } = await other.auth.signInWithPassword({ email: 'ada@example.com', password: 'correct horse' });
+    const { data } = await supabase.auth.signInWithPassword({ email: 'ada@example.com', password: 'correct horse' });
+
+    const { error } = await supabase.auth.updateUser({ password: 'another passphrase' });
+    expect(error).toBeNull();
+    realm.users.get(data.user!.id)!.password = 'correct horse';
+
+    const { error: mine } = await admin.auth.getUser(data.session!.access_token);
+    expect(mine).toBeNull();
+    const { error: gone } = await admin.auth.getUser(elsewhere.session!.access_token);
+    expect(gone).toMatchObject({ status: 401 });
+  });
+
   it('signOut ends the session: the token no longer answers getUser', async () => {
     const { data } = await supabase.auth.signInWithPassword({ email: 'ada@example.com', password: 'correct horse' });
     const token = data.session!.access_token;

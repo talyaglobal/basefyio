@@ -8,7 +8,9 @@ import { resolveEnv } from './lib/env.js';
 import { AuthClient, defaultSessionStorage } from './modules/auth.js';
 import { DatabaseClient, QueryBuilder } from './modules/database.js';
 import { StorageClient } from './modules/storage.js';
-import { CollectionManager, CollectionClient } from './modules/collection.js';
+import { CollectionManager, CollectionClient, createCollectionsProxy, createNamedProxy } from './modules/collection.js';
+import { TableClient } from './modules/table.js';
+import type { CollectionsProxy } from './modules/collection.js';
 import { DataEngineClient, EntityClient } from './modules/data-engine.js';
 import { RealtimeClient } from './modules/realtime.js';
 import { FunctionsClient } from './modules/functions.js';
@@ -22,7 +24,20 @@ export class BasefyioClient {
   /** Call the project's Functions: `bf.functions.invoke('hello', { body })`. */
   readonly functions: FunctionsClient;
 
-  private db: DatabaseClient;
+  /**
+   * NoSQL collections by property name:
+   * `bf.db.users.findOne({ name: 'Batuhan' })`, `bf.db.users.findMany({ company: 'technoplatz' })`.
+   */
+  readonly db: CollectionsProxy;
+
+  /**
+   * PostgreSQL tables by property name, with the same read surface as `db`:
+   * `bf.tables.orders.findOne({ id: 7 })`, `.findMany({ status: 'open' })`, `.on({ company: 'technoplatz' })`.
+   * (`bf.db.<name>` is for NoSQL collections; the client cannot tell a table from a collection by name.)
+   */
+  readonly tables: { [table: string]: TableClient };
+
+  private sqlDb: DatabaseClient;
   private http: BasefyioFetchClient;
   private projectId: string;
 
@@ -57,9 +72,11 @@ export class BasefyioClient {
       options.autoRefreshToken ?? true,
       store ? { storage: store, key: persistOpts?.storageKey || `basefyio.auth.${projectId}` } : null,
     );
-    this.db = new DatabaseClient(this.http, this.projectId);
+    this.sqlDb = new DatabaseClient(this.http, this.projectId);
     this.storage = new StorageClient(this.http, this.projectId, options.cdnUrl);
-    this.collections = new CollectionManager(this.http, this.projectId);
+    this.collections = new CollectionManager(this.http, this.projectId, () => this.realtime);
+    this.db = createCollectionsProxy((name) => this.collections.get(name));
+    this.tables = createNamedProxy((name) => new TableClient(this.sqlDb, name, this.collections.hub));
     this.data = new DataEngineClient(this.http, this.projectId);
     this.functions = new FunctionsClient(baseUrl, apiKey, options.headers ?? {}, () => this.auth.getAccessToken());
     // RealtimeClient appends /api itself, so hand it the origin even when apiUrl already ends in /api.
@@ -116,7 +133,7 @@ export class BasefyioClient {
   }
 
   from<T = Record<string, unknown>>(table: string): QueryBuilder<T> {
-    return this.db.from<T>(table);
+    return this.sqlDb.from<T>(table);
   }
 
   /**
@@ -135,21 +152,21 @@ export class BasefyioClient {
     query: string,
     params?: unknown[],
   ): Promise<BasefyioResponse<T[]>> {
-    return this.db.sql<T>(query, params);
+    return this.sqlDb.sql<T>(query, params);
   }
 
   /**
    * List all tables in the project database.
    */
   async listTables() {
-    return this.db.listTables();
+    return this.sqlDb.listTables();
   }
 
   /**
    * Get column information for a table.
    */
   async getColumns(table: string) {
-    return this.db.getColumns(table);
+    return this.sqlDb.getColumns(table);
   }
 
   /**

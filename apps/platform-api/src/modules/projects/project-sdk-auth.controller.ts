@@ -232,31 +232,41 @@ export class ProjectSdkAuthController {
   @Post('change-email')
   async changeEmail(
     @Req() req: Request,
-    @Body() body: { newEmail: string },
+    @Body() body: { newEmail: string; mfaCode?: string; recoveryCode?: string },
     @Headers('authorization') auth?: string,
   ) {
-    const { projectId } = this.getPayload(req);
+    const { projectId, jwtClaims } = this.getPayload(req);
     const token = auth?.replace('Bearer ', '');
     if (!token) throw new ForbiddenException('Missing Authorization header');
-    return this.sdkAuth.requestChangeEmail(projectId, token, body.newEmail);
+    // A user with MFA also sends a second factor, unless the session is aal2 (SEC-47).
+    return this.sdkAuth.requestChangeEmail(projectId, token, body?.newEmail, {
+      claims: jwtClaims,
+      factor: { mfaCode: body?.mfaCode, recoveryCode: body?.recoveryCode },
+    });
   }
 
+  /** The code from the mail, with the access token of the user who asked for the change. */
   @Post('change-email/verify')
   async confirmChangeEmail(
     @Req() req: Request,
-    @Body() body: { otp: string },
+    @Body() body: { otp?: string; mfaCode?: string; recoveryCode?: string },
   ) {
-    const { projectId } = this.getPayload(req);
-    return this.sdkAuth.confirmChangeEmail(projectId, body.otp);
+    const { projectId, jwtClaims } = this.getPayload(req);
+    return this.sdkAuth.confirmChangeEmail(projectId, body?.otp, jwtClaims, {
+      mfaCode: body?.mfaCode,
+      recoveryCode: body?.recoveryCode,
+    });
   }
 
+  /** Target of the link in the change-email mail; it carries a long random token. */
   @Get('change-email-callback')
   async changeEmailCallback(
     @Req() req: Request,
-    @Query('otp') otp: string,
+    @Query('token') token?: string,
+    @Query('otp') otp?: string,
   ) {
     const { projectId } = this.getPayload(req);
-    return this.sdkAuth.confirmChangeEmail(projectId, otp);
+    return this.sdkAuth.confirmChangeEmailLink(projectId, token, otp);
   }
 
   @Post('reauth')

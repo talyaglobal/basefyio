@@ -16,7 +16,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
-import { createHash, randomInt } from 'crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import * as nodemailer from 'nodemailer';
 import { resolveSafeUrl } from '../flows/flow-url-guard';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -39,6 +39,7 @@ import {
   mapOAuthError,
   withFragmentParams,
 } from './oauth-return.util';
+import { revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
 import {
   installKeycloakGuard,
   optionalKeycloakLookup,
@@ -57,7 +58,36 @@ export function isAllowedSmtpPort(port: number): boolean {
   return [25, 465, 587, 588].includes(port) || (port >= 1024 && port <= 65535);
 }
 
+/**
+ * Kill switches for the credential-change hardening (each `off` restores the earlier behaviour):
+ * - CHANGE_EMAIL_CODE_BINDING: the change-email code is bound to the user and the new address,
+ *   needs the same user's access token and is attempt-limited; the mailed link carries a long
+ *   random token. `off` also accepts the code alone again.
+ * - SESSION_REVOKE_ON_CREDENTIAL_CHANGE: a password change or reset, and a confirmed email change,
+ *   end the user's other sessions.
+ * - UNPROVEN_PASSWORD_DROP: a magic link that is the first proof of an unconfirmed address removes
+ *   the password set before that proof and ends the account's sessions.
+ * - MFA_STEP_UP_FOR_CREDENTIAL_CHANGE: a user with a verified MFA factor changes the password, the
+ *   address or the phone number only with an aal2 session or a fresh second factor
+ *   (SEC-1218-43, SEC-47).
+ */
+export const CHANGE_EMAIL_CODE_BINDING_ENV = 'CHANGE_EMAIL_CODE_BINDING';
+export const MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV = 'MFA_STEP_UP_FOR_CREDENTIAL_CHANGE';
+export const SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV = 'SESSION_REVOKE_ON_CREDENTIAL_CHANGE';
+export const UNPROVEN_PASSWORD_DROP_ENV = 'UNPROVEN_PASSWORD_DROP';
+
+/** A kill switch reads `off` (any case, surrounding blanks ignored); anything else keeps the protection on. */
+export function isSwitchedOff(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().toLowerCase() === 'off';
+}
+
 export type EmailType = 'verify' | 'reset' | 'welcome' | 'invite' | 'magic_link' | 'change_email' | 'reauth';
+
+/** A second factor sent with an address change by a user who has MFA (SEC-47). */
+export interface ChangeFactorInput {
+  mfaCode?: unknown;
+  recoveryCode?: unknown;
+}
 
 /** What a social sign-in started by the GoTrue facade remembers across the provider round trip. */
 export interface OAuthStateExtras {
@@ -681,6 +711,8 @@ export class ProjectSdkAuthService {
     const { userId, realmName } = data;
     await this.keycloak.resetRealmUserPassword(realmName, userId, newPassword);
     await this.redis.del(key);
+    // The reset is done without a session: every session of the account ends.
+    await this.endSessionsAfterCredentialChange(realmName, userId);
 
     return { message: 'Password reset successfully' };
   }
@@ -722,6 +754,7 @@ export class ProjectSdkAuthService {
     if (!user) throw new NotFoundException('User not found');
 
     if (!user.emailVerified) {
+      await this.dropUnprovenPassword(realmName, userId);
       await this.keycloak.setEmailVerified(realmName, userId);
     }
 
@@ -729,39 +762,311 @@ export class ProjectSdkAuthService {
   }
 
   /* ───────── Change Email ───────── */
-  async requestChangeEmail(projectId: string, accessToken: string, newEmail: string) {
+
+  /** Wrong change-email codes allowed per user, and per new address, within an hour. */
+  static readonly CHANGE_EMAIL_ATTEMPTS = 5;
+  static readonly CHANGE_EMAIL_TTL_SECONDS = 3600;
+
+  private switchedOff(env: string): boolean {
+    return isSwitchedOff(this.config?.get?.<string>(env));
+  }
+
+  private sha256(value: string): string {
+    return createHash('sha256').update(value).digest('hex');
+  }
+
+  private sameHash(a: string, b: unknown): boolean {
+    if (typeof b !== 'string' || a.length !== b.length) return false;
+    return timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  }
+
+  private changeEmailPendingKey(projectId: string, userId: string) {
+    return `change_email_pending:${projectId}:${userId}`;
+  }
+  private changeEmailLinkKey(projectId: string, linkHash: string) {
+    return `change_email_link:${projectId}:${linkHash}`;
+  }
+  private changeEmailUserAttemptsKey(projectId: string, userId: string) {
+    return `change_email_attempts:${projectId}:u:${userId}`;
+  }
+  private changeEmailAddressAttemptsKey(projectId: string, newEmail: string) {
+    return `change_email_attempts:${projectId}:a:${this.emailHash(newEmail)}`;
+  }
+
+  /**
+   * One pending change per user: the code and the link are bound to that user and that new
+   * address, and a new request replaces the earlier one (its code and link stop working).
+   */
+  async requestChangeEmail(
+    projectId: string,
+    accessToken: string,
+    newEmail: string,
+    /** The guard-verified claims of `accessToken` (their `aal`), and a second factor if the caller sent one. */
+    stepUp: { claims?: Record<string, unknown>; factor?: ChangeFactorInput } = {},
+  ) {
+    const wanted = typeof newEmail === 'string' ? newEmail.trim() : '';
+    if (!wanted || wanted.length > 320 || !wanted.includes('@')) {
+      throw new BadRequestException('Field "newEmail" is required');
+    }
     const project = await this.getProject(projectId);
     const currentUser = await this.getUserFromToken(project, accessToken);
+    await this.assertStepUpForEmailChange(projectId, currentUser.id, stepUp.claims, stepUp.factor);
+    // Recorded so the confirmation knows this request passed the step-up; a change pending from
+    // before it existed (no marker) must pass it at confirmation.
+    const stepUpDone = !this.switchedOff(MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV);
 
-    const existingNew = await this.keycloak.findUserInRealm(project.keycloakRealm, newEmail);
+    const existingNew = await this.keycloak.findUserInRealm(project.keycloakRealm, wanted);
     if (existingNew) throw new ConflictException('Email already in use');
 
     const otp = this.generateOtp();
-    const tokenData = JSON.stringify({
-      userId: currentUser.id, realmName: project.keycloakRealm, projectId, newEmail,
-    });
-    await this.redis.set(`change_email:${projectId}:${otp}`, tokenData, 3600);
+    const linkToken = randomBytes(32).toString('base64url');
+    const linkHash = this.sha256(linkToken);
+    const ttl = ProjectSdkAuthService.CHANGE_EMAIL_TTL_SECONDS;
+
+    const previous = await this.redis.get(this.changeEmailPendingKey(projectId, currentUser.id));
+    if (previous) {
+      const old = JSON.parse(previous) as { linkHash?: string };
+      if (old.linkHash) await this.redis.del(this.changeEmailLinkKey(projectId, old.linkHash));
+    }
+    await this.redis.set(
+      this.changeEmailPendingKey(projectId, currentUser.id),
+      JSON.stringify({
+        userId: currentUser.id,
+        realmName: project.keycloakRealm,
+        projectId,
+        newEmail: wanted,
+        codeHash: this.sha256(otp),
+        linkHash,
+        stepUp: stepUpDone,
+      }),
+      ttl,
+    );
+    await this.redis.set(this.changeEmailLinkKey(projectId, linkHash), JSON.stringify({ userId: currentUser.id }), ttl);
+    // A fresh code gets fresh tries for this user; the count per new address stays.
+    await this.redis.del(this.changeEmailUserAttemptsKey(projectId, currentUser.id));
+    if (this.switchedOff(CHANGE_EMAIL_CODE_BINDING_ENV)) {
+      // The earlier code-only form, read only while the binding is switched off.
+      await this.redis.set(
+        `change_email:${projectId}:${otp}`,
+        JSON.stringify({ userId: currentUser.id, realmName: project.keycloakRealm, projectId, newEmail: wanted, stepUp: stepUpDone }),
+        ttl,
+      );
+    }
 
     const apiBase = this.getPublicApiBase();
-    const confirmUrl = `${apiBase}/rest/v1/auth/change-email-callback?otp=${otp}&apikey=${project.anonKey}`;
+    const confirmUrl = `${apiBase}/rest/v1/auth/change-email-callback?token=${linkToken}&apikey=${project.anonKey}`;
 
-    this.sendEmail(projectId, newEmail, project.name, 'change_email', {
-      otp, confirm_url: confirmUrl, new_email: newEmail, email: currentUser.email,
+    this.sendEmail(projectId, wanted, project.name, 'change_email', {
+      otp, confirm_url: confirmUrl, new_email: wanted, email: currentUser.email,
     }).catch((err) => this.logger.warn(`Change email failed: ${err.message}`));
 
     return { message: 'Confirmation code sent to new email' };
   }
 
-  async confirmChangeEmail(projectId: string, otp: string) {
-    const key = `change_email:${projectId}:${otp}`;
-    const raw = await this.redis.get(key);
+  /**
+   * The code from the mail, sent by the same signed-in user who asked for the change. Five wrong
+   * codes for the user (or for the new address) within an hour end the pending change.
+   */
+  async confirmChangeEmail(projectId: string, otp: unknown, claims?: Record<string, unknown>, factor?: ChangeFactorInput) {
+    const userId = typeof claims?.sub === 'string' && claims.sub ? claims.sub : null;
+    if (!userId) {
+      if (this.switchedOff(CHANGE_EMAIL_CODE_BINDING_ENV)) return this.confirmChangeEmailLegacy(projectId, otp);
+      throw new UnauthorizedException(
+        "Send the signed-in user's access token as a Bearer token together with the code, or open the link from the email.",
+      );
+    }
+    const code = String(otp ?? '').trim();
+    const limit = ProjectSdkAuthService.CHANGE_EMAIL_ATTEMPTS;
+    const pendingKey = this.changeEmailPendingKey(projectId, userId);
+    const tooMany = async () => {
+      await this.discardPendingChange(projectId, userId);
+      return this.tooManyCodes('Too many wrong codes. Request a new email change.');
+    };
+
+    const userAttemptsKey = this.changeEmailUserAttemptsKey(projectId, userId);
+    if ((await this.countAttempt(userAttemptsKey)) > limit) throw await tooMany();
+
+    const raw = await this.redis.get(pendingKey);
+    const pending = raw
+      ? (JSON.parse(raw) as { userId: string; realmName: string; newEmail: string; codeHash?: string; linkHash?: string; stepUp?: boolean })
+      : null;
+    if (!pending || pending.userId !== userId) throw new BadRequestException('Invalid or expired confirmation code');
+
+    const addressAttemptsKey = this.changeEmailAddressAttemptsKey(projectId, pending.newEmail);
+    if ((await this.countAttempt(addressAttemptsKey)) > limit) throw await tooMany();
+
+    if (!/^\d{6}$/.test(code) || !this.sameHash(this.sha256(code), pending.codeHash)) {
+      throw new BadRequestException('Invalid or expired confirmation code');
+    }
+    // SEC-47: a change requested before the step-up existed passes it here.
+    if (!pending.stepUp) await this.assertStepUpForEmailChange(projectId, userId, claims, factor);
+    await this.discardPendingChange(projectId, userId, pending.linkHash);
+    await this.redis.del(userAttemptsKey);
+    await this.redis.del(addressAttemptsKey);
+
+    const sid = claims ? sessionIdOf(claims) : null;
+    return this.applyEmailChange(pending.realmName, userId, pending.newEmail, sid);
+  }
+
+  /**
+   * The link from the mail: a long random token, bound to the user and the new address of the
+   * latest request. The earlier link form (`otp=`) works only while the binding is switched off.
+   */
+  async confirmChangeEmailLink(projectId: string, token: unknown, legacyOtp?: unknown) {
+    const invalid = () => new BadRequestException('This link is no longer valid. Request a new email change.');
+    if (typeof token !== 'string' || token.length < 32 || token.length > 128) {
+      if (legacyOtp !== undefined && this.switchedOff(CHANGE_EMAIL_CODE_BINDING_ENV)) {
+        return this.confirmChangeEmailLegacy(projectId, legacyOtp);
+      }
+      throw invalid();
+    }
+    const linkHash = this.sha256(token);
+    const ref = await this.redis.get(this.changeEmailLinkKey(projectId, linkHash));
+    if (!ref) throw invalid();
+    const { userId } = JSON.parse(ref) as { userId: string };
+    const raw = await this.redis.get(this.changeEmailPendingKey(projectId, userId));
+    const pending = raw
+      ? (JSON.parse(raw) as { userId: string; realmName: string; newEmail: string; linkHash?: string; stepUp?: boolean })
+      : null;
+    if (!pending || !this.sameHash(linkHash, pending.linkHash)) {
+      await this.redis.del(this.changeEmailLinkKey(projectId, linkHash));
+      throw invalid();
+    }
+    // SEC-47: the link carries no session, so a change requested without the step-up is refused.
+    if (!pending.stepUp && (await this.stepUpRequired(projectId, userId))) {
+      await this.discardPendingChange(projectId, userId, linkHash);
+      throw invalid();
+    }
+    await this.discardPendingChange(projectId, userId, linkHash);
+    return this.applyEmailChange(pending.realmName, userId, pending.newEmail, null);
+  }
+
+  /** The code-only confirmation used before the binding (kill switch only). */
+  private async confirmChangeEmailLegacy(projectId: string, otp: unknown) {
+    const code = String(otp ?? '').trim();
+    const key = `change_email:${projectId}:${code}`;
+    const raw = /^\d{6}$/.test(code) ? await this.redis.get(key) : null;
     if (!raw) throw new BadRequestException('Invalid or expired confirmation code');
-
-    const { userId, realmName, newEmail } = JSON.parse(raw);
-    await this.keycloak.updateRealmUserEmail(realmName, userId, newEmail);
+    const { userId, realmName, newEmail, stepUp } = JSON.parse(raw);
     await this.redis.del(key);
+    await this.discardPendingChange(projectId, userId);
+    if (!stepUp && (await this.stepUpRequired(projectId, userId))) {
+      throw new BadRequestException('Invalid or expired confirmation code');
+    }
+    return this.applyEmailChange(realmName, userId, newEmail, null);
+  }
 
+  /**
+   * Whether a change of this user's address needs the step-up: the switch is on and the user has
+   * a verified MFA factor. A failed lookup counts as no factor, as on `PUT /auth/v1/user`.
+   */
+  private async stepUpRequired(projectId: string, userId: string): Promise<boolean> {
+    if (this.switchedOff(MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV)) return false;
+    const row = await this.mfa.getState(projectId, userId).catch(() => null);
+    return !!row?.verifiedAt;
+  }
+
+  /**
+   * SEC-47: a user with a verified MFA factor changes the address only from an aal2 session (the
+   * guard-verified `aal` claim of the same user) or with a fresh second factor (an authenticator
+   * code or a recovery code). The password alone opens an aal1 session, so it is not enough.
+   */
+  private async assertStepUpForEmailChange(
+    projectId: string,
+    userId: string,
+    claims: Record<string, unknown> | undefined,
+    factor: ChangeFactorInput | undefined,
+  ): Promise<void> {
+    if (!(await this.stepUpRequired(projectId, userId))) return;
+    if (claims?.sub === userId && claims.aal === 'aal2') return;
+    const code = typeof factor?.mfaCode === 'string' ? factor.mfaCode.trim() : '';
+    const recoveryCode = typeof factor?.recoveryCode === 'string' ? factor.recoveryCode.trim() : '';
+    if (code || recoveryCode) {
+      await this.mfa.verifyFactor(projectId, userId, code ? { code } : { recoveryCode });
+      return;
+    }
+    throw new ForbiddenException({
+      message:
+        'This account uses multi-factor authentication. Send the authenticator code as "mfaCode" (or a recovery code as "recoveryCode"), or use an aal2 session.',
+      code: 'insufficient_aal',
+    });
+  }
+
+  private async countAttempt(key: string): Promise<number> {
+    const n = await this.redis.incr(key);
+    if (n === 1) await this.redis.expire(key, ProjectSdkAuthService.CHANGE_EMAIL_TTL_SECONDS);
+    return n;
+  }
+
+  private async discardPendingChange(projectId: string, userId: string, linkHash?: string): Promise<void> {
+    let hash = linkHash;
+    if (!hash) {
+      const raw = await this.redis.get(this.changeEmailPendingKey(projectId, userId));
+      hash = raw ? (JSON.parse(raw) as { linkHash?: string }).linkHash : undefined;
+    }
+    await this.redis.del(this.changeEmailPendingKey(projectId, userId));
+    if (hash) await this.redis.del(this.changeEmailLinkKey(projectId, hash));
+  }
+
+  /**
+   * Writes the confirmed address. It is checked again right before the write: another account
+   * may have taken it since the request. The user's other sessions end (`keepSid` stays).
+   */
+  private async applyEmailChange(realmName: string, userId: string, newEmail: string, keepSid: string | null) {
+    const holder = await this.keycloak.findUserInRealm(realmName, newEmail);
+    if (holder && holder.id !== userId) throw new ConflictException('Email already in use');
+    await this.keycloak.updateRealmUserEmail(realmName, userId, newEmail);
+    await this.endSessionsAfterCredentialChange(realmName, userId, keepSid);
     return { message: 'Email changed successfully', newEmail };
+  }
+
+  /* ───────── Sessions after a credential change ───────── */
+
+  /**
+   * SEC-1218-43: once the password or the address changed, sessions opened before the change end.
+   * `keepSid` is the session that made the change and stays; without one every session ends
+   * (tokens issued up to the start of this second), so a session minted right after, by the
+   * link that made the change, keeps working. Best-effort: the change itself is done.
+   */
+  async endSessionsAfterCredentialChange(realmName: string, userId: string, keepSid?: string | null): Promise<void> {
+    if (this.switchedOff(SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV)) return;
+    await this.endUserSessions(realmName, userId, keepSid);
+  }
+
+  private async endUserSessions(realmName: string, userId: string, keepSid?: string | null): Promise<void> {
+    try {
+      if (keepSid) {
+        const sessions = await this.keycloak.listUserSessions(realmName, userId);
+        const ended: string[] = [];
+        for (const s of sessions ?? []) {
+          if (s?.id && s.id !== keepSid) {
+            await this.keycloak.revokeUserSession(realmName, s.id).catch(() => undefined);
+            ended.push(s.id);
+          }
+        }
+        if (ended.length) await revokeSessions(this.redis.durable(), realmName, ended);
+      } else {
+        await this.keycloak.logoutAllUserSessions(realmName, userId);
+        await revokeUser(this.redis.durable(), realmName, userId, Math.floor(Date.now() / 1000) * 1000 - 1);
+      }
+    } catch (err: any) {
+      this.logger.warn(`Could not end the sessions of ${userId} in realm "${realmName}": ${err?.message ?? err}`);
+    }
+  }
+
+  /**
+   * SEC-1218-44: a magic link that is the first proof of an unconfirmed address. A password set
+   * on the account before anyone proved the address was never shown to belong to its owner: it is
+   * removed and the account's sessions end. An account without a password is untouched.
+   */
+  async dropUnprovenPassword(realmName: string, userId: string): Promise<void> {
+    if (this.switchedOff(UNPROVEN_PASSWORD_DROP_ENV)) return;
+    const creds = await this.keycloak.getUserCredentials(realmName, userId);
+    const passwords = (creds ?? []).filter((c: { type?: string }) => c?.type === 'password');
+    if (!passwords.length) return;
+    for (const c of passwords) await this.keycloak.removeUserCredential(realmName, userId, c.id);
+    await this.endUserSessions(realmName, userId);
+    this.logger.log(`Removed a password set before the address was confirmed (user ${userId}, realm "${realmName}")`);
   }
 
   /* ───────── Reauthentication ───────── */

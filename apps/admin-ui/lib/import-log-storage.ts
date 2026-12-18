@@ -4,6 +4,7 @@ import {
   type ImportProgressData,
   type ProjectSupabaseImportLog,
 } from './types';
+import { redactSecrets } from './migration-console';
 
 const storageKey = (projectId: string) => `basefyio_supabase_import_log:${projectId}`;
 
@@ -13,8 +14,11 @@ export function saveProjectSupabaseImportLog(
   progress: ImportProgressData,
 ): void {
   try {
+    const normalized = normalizeImportProgressData(progress);
     const payload = {
-      ...normalizeImportProgressData(progress),
+      ...normalized,
+      // Never a credential in browser storage, even if a server message echoed one.
+      warnings: normalized.warnings.map((w) => redactSecrets(w)),
       completedAt: new Date().toISOString(),
     };
     localStorage.setItem(storageKey(projectId), JSON.stringify(payload));

@@ -254,10 +254,22 @@ const { data } = await posts.find({ status: 'published', views: { $gte: 100 } })
 const { data: one } = await posts.findById(id);
 await posts.updateById(id, { views: 42 });   await posts.replaceById(id, doc);   await posts.deleteById(id);
 const { data: n } = await posts.count({ status: 'draft' });
+// 2.13.0: one record / many records, also by property name on bf.db
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // Document | null (null = no match, no error)
+const { data: list } = await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0, project: { name: 1 } });
 await bf.collections.create('posts');  await bf.collections.list();  await bf.collections.drop('posts'); // service key
 ```
 
-Filter grammar in [collections-api.md](./collections-api.md).
+```ts
+// realtime (2.13.0): documents and tables, same call
+bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document)); // runs on EVERY matching change
+const sub = bf.tables.orders.on({ company: 'technoplatz' }, (e) => console.log(e.type, e.document));
+sub.unsubscribe();   // also: await sub.ready; await sub.next(); await sub (one event, no loop)
+```
+
+`on()` returns a stream: its `then` is a listener that runs on every matching change until `unsubscribe()`, not a one-shot promise (`.then(a).then(b)` registers both, `.catch(fn)` handles a throwing listener; `await sub` resolves once with the next event). Events seen before the first listener are buffered (last 100). Needs realtime enabled for the collection or table; all calls share one stream. The event is `{ type, document, previous?, eventId, commitTimestamp }` (`previous` is only the key on UPDATE). The stream cannot filter on document fields, so the SDK matches the filter in the client (`$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $and $or`); a document that stops matching after an UPDATE is not reported. `bf.db.<name>` is for collections, `bf.tables.<name>` (with `findOne`, `findMany`, `on`) for PostgreSQL tables.
+
+`bf.db.<name>` equals `bf.collection('<name>')`; reserved property names (`then`, `toJSON`, `constructor`) go through `bf.collection(name)`. Filter grammar in [collections-api.md](./collections-api.md).
 
 ## Data Engine — `bf.data`
 

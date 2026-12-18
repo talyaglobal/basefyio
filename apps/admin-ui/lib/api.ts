@@ -90,6 +90,9 @@ import type {
   StorageObject,
   SupabaseImportRequest,
   SupabaseImportJobResponse,
+  MigrationSourcesAvailability,
+  FirestoreValidateResult,
+  FirestoreImportRequest,
   SupabaseValidateResult,
   RepairImportKeysRequest,
   PrimaryKeyRepairSummary,
@@ -1716,10 +1719,33 @@ export const api = {
       }
       return (await res.json()) as ProjectArchiveImportResponse;
     },
-    validateSupabase(supabaseUrl: string, serviceRoleKey: string) {
+    /** The database password is optional: with it the source catalogue is read once (rows, indexes, keys). */
+    validateSupabase(supabaseUrl: string, serviceRoleKey: string, databasePassword?: string) {
       return request<SupabaseValidateResult>('/projects/import-supabase/validate', {
         method: 'POST',
-        body: JSON.stringify({ supabaseUrl, serviceRoleKey }),
+        body: JSON.stringify({
+          supabaseUrl,
+          serviceRoleKey,
+          ...(databasePassword?.trim() ? { databasePassword: databasePassword.trim() } : {}),
+        }),
+      });
+    },
+    /** Optional migration sources the server offers for this team (Firestore while its switch is off: false). */
+    migrationSources(teamId: string) {
+      return request<MigrationSourcesAvailability>(`/projects/migrate/sources?teamId=${encodeURIComponent(teamId)}`);
+    },
+    /** Check a service-account key file (its text, held in memory only) and get the collections and the proposal. */
+    validateFirestore(serviceAccount: string, teamId: string) {
+      return request<FirestoreValidateResult>('/projects/migrate/firestore/validate', {
+        method: 'POST',
+        body: JSON.stringify({ serviceAccount, teamId }),
+      });
+    },
+    /** Start the copy of an approved proposal; status, events and cancel are the import-job routes. */
+    importFromFirestore(data: FirestoreImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/firestore', {
+        method: 'POST',
+        body: JSON.stringify(data),
       });
     },
     getImportJobStatus(jobId: string) {

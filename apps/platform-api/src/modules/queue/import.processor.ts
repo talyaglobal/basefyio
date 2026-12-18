@@ -1,20 +1,36 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseImportService, ImportProgress } from '../projects/supabase-import.service';
+import { redactorFor } from '../source-migration/redact';
 import { IMPORT_QUEUE } from './queue.module';
+import { decryptRequired, isEncrypted } from '../../common/crypto/field-crypto';
 import {
   ProjectActivityKind,
   ProjectActivityService,
 } from '../projects/project-activity.service';
+import {
+  FIRESTORE_JOB_NAME,
+  FirestoreMigrationService,
+  type FirestoreJobData,
+} from '../source-migration/sources/firestore/firestore-migration.service';
 
 class CancelledError extends Error {
   constructor() {
     super('Import cancelled by user');
     this.name = 'CancelledError';
   }
+}
+
+/**
+ * The source credentials and the new project's database password arrive sealed (AES-256-GCM); a
+ * job queued before sealing existed carries them as they were.
+ */
+function unsealSourceSecret(value: string | undefined): string | undefined {
+  if (!value) return value;
+  return isEncrypted(value) ? decryptRequired(value) : value;
 }
 
 export interface ImportJobData {
@@ -29,6 +45,7 @@ export interface ImportJobData {
   dbHost: string;
   dbPort: number;
   dbUser: string;
+  /** The new project's own database password, sealed like the source's (SEC-49); plain in a job queued before that. */
   dbPassword: string;
   dbName: string;
   keycloakRealm: string;
@@ -45,6 +62,8 @@ export interface ImportJobData {
    * before comparing them, so they can be matched row by row. Opt-in.
    */
   repairKeys?: boolean;
+  /** Picked source tables as "public.table"; absent means every table. */
+  tables?: string[];
 }
 
 export interface ImportJobProgress {
@@ -71,6 +90,8 @@ export class ImportProcessor extends WorkerHost {
     private readonly importService: SupabaseImportService,
     private readonly prisma: PrismaService,
     private readonly activity: ProjectActivityService,
+    // Firestore migrations share this queue and worker, so nothing new runs in the cluster.
+    @Optional() private readonly firestore?: FirestoreMigrationService,
   ) {
     super();
   }
@@ -86,6 +107,12 @@ export class ImportProcessor extends WorkerHost {
   }
 
   async process(job: Job<ImportJobData>): Promise<ImportProgress> {
+    if (job.name === FIRESTORE_JOB_NAME) {
+      if (!this.firestore) throw new Error('Firestore migrations are not available on this worker');
+      // Cancel goes through the same route and flag as a Supabase import.
+      const jobId = String(job.id);
+      return this.firestore.process(job as unknown as Job<FirestoreJobData>, () => this.importService.isJobCancelled(jobId));
+    }
     // A large source (tens of GB of storage, millions of rows) legitimately runs
     // for hours. The previous 45-minute cap aborted healthy imports part-way and
     // left the project half-populated, which is worse than either finishing or
@@ -125,6 +152,13 @@ export class ImportProcessor extends WorkerHost {
       throw err;
     } finally {
       if (timeoutHandle !== undefined) clearTimeout(timeoutHandle);
+      // Whatever the outcome, the source's credentials and the project's database password do not
+      // stay in the queue after the run.
+      try {
+        await job.updateData({ ...job.data, serviceRoleKey: '', supabaseDatabasePassword: undefined, dbPassword: '' });
+      } catch (err: any) {
+        this.logger.warn(`[Job ${String(job.id)}] Could not clear the source credentials from the job: ${err?.message}`);
+      }
     }
   }
 
@@ -168,7 +202,18 @@ export class ImportProcessor extends WorkerHost {
 
   private async runImport(job: Job<ImportJobData>): Promise<ImportProgress> {
     const jobId = String(job.id);
-    const { baseUrl, serviceRoleKey, projectId, projectName } = job.data;
+    const { baseUrl, projectId, projectName } = job.data;
+    // The source's credentials sit encrypted in the job while it waits; they are opened here, in memory only.
+    const serviceRoleKey = unsealSourceSecret(job.data.serviceRoleKey) as string;
+    const supabaseDatabasePassword = unsealSourceSecret(job.data.supabaseDatabasePassword);
+    const dbPassword = unsealSourceSecret(job.data.dbPassword) as string;
+    // Nothing this run writes down (log lines, warnings, the failure reason) may carry these secrets.
+    const clean = redactorFor(serviceRoleKey, supabaseDatabasePassword, dbPassword);
+    const scrubError = (err: any) => {
+      if (err && typeof err.message === 'string') err.message = clean(err.message);
+      if (err && typeof err.stack === 'string') err.stack = clean(err.stack);
+      return err;
+    };
 
     this.logger.log(
       `[Job ${jobId}] Starting import for "${projectName}" (project=${projectId}, db=${job.data.dbName}@${job.data.dbHost}:${job.data.dbPort})`,
@@ -184,10 +229,10 @@ export class ImportProcessor extends WorkerHost {
       dbHost: job.data.dbHost,
       dbPort: job.data.dbPort,
       dbUser: job.data.dbUser,
-      dbPassword: job.data.dbPassword,
+      dbPassword,
       dbName: job.data.dbName,
       keycloakRealm: job.data.keycloakRealm,
-      supabaseDatabasePassword: job.data.supabaseDatabasePassword,
+      supabaseDatabasePassword,
     };
 
     const progress: ImportProgress = {
@@ -205,6 +250,8 @@ export class ImportProcessor extends WorkerHost {
 
     const onProgress = async (update: ImportJobProgress) => {
       checkCancelled();
+      // The panel reads warnings from here while the job runs.
+      if (update.progress) update.progress.warnings = update.progress.warnings.map(clean);
       await job.updateProgress(update);
     };
 
@@ -219,7 +266,7 @@ export class ImportProcessor extends WorkerHost {
           async (detail: string, percent: number, strategy?: string) => {
             await onProgress({ step: 'database', detail, percent, strategy });
           },
-          { repairKeys: !!job.data.repairKeys },
+          { repairKeys: !!job.data.repairKeys, tables: job.data.tables },
         );
 
         checkCancelled();
@@ -244,6 +291,7 @@ export class ImportProcessor extends WorkerHost {
         await onProgress({ step: 'verify', detail: 'Verifying...', percent: 97 });
         await this.importService.verifyImport(project, progress);
 
+        progress.warnings = progress.warnings.map(clean);
         await job.updateProgress({
           step: 'completed',
           detail: `Sync complete: ${progress.database.rows} row(s), ${progress.storage.objects} file(s), ${progress.auth.users} user(s) added`,
@@ -268,6 +316,7 @@ export class ImportProcessor extends WorkerHost {
         return progress;
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.error(`Sync failed: ${err.message}`, err.stack);
         throw err;
       }
@@ -282,6 +331,7 @@ export class ImportProcessor extends WorkerHost {
           async (detail: string, percent: number, strategy?: string) => {
             await onProgress({ step: 'database', detail, percent, strategy });
           },
+          { tables: job.data.tables },
         );
         checkCancelled();
         await onProgress({
@@ -292,6 +342,7 @@ export class ImportProcessor extends WorkerHost {
         });
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.error(`DB import failed: ${err.message}`, err.stack);
         progress.warnings.push(`Database import partially failed: ${err.message}`);
       }
@@ -316,6 +367,7 @@ export class ImportProcessor extends WorkerHost {
         });
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.error(`Auth import failed: ${err.message}`, err.stack);
         progress.warnings.push(`Auth import failed: ${err.message}`);
       }
@@ -340,6 +392,7 @@ export class ImportProcessor extends WorkerHost {
         });
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.error(`Storage import failed: ${err.message}`, err.stack);
         progress.warnings.push(`Storage import failed: ${err.message}`);
       }
@@ -362,6 +415,7 @@ export class ImportProcessor extends WorkerHost {
         });
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.warn(`Import verification failed: ${err.message}`);
         progress.warnings.push(`Verification failed: ${err.message}`);
       }
@@ -379,6 +433,7 @@ export class ImportProcessor extends WorkerHost {
         });
         throw err;
       }
+      scrubError(err);
       this.logger.error(`[Job ${jobId}] Unhandled error: ${err.message}`, err.stack);
       throw err;
     }
@@ -390,6 +445,7 @@ export class ImportProcessor extends WorkerHost {
       `${progress.storage.objects} objects`,
     );
 
+    progress.warnings = progress.warnings.map(clean);
     const logPayload = {
       database: progress.database,
       auth: progress.auth,
@@ -397,6 +453,7 @@ export class ImportProcessor extends WorkerHost {
       warnings: progress.warnings,
       ...(progress.tables ? { tables: progress.tables } : {}),
       ...(progress.verification ? { verification: progress.verification } : {}),
+      ...(progress.notMigrated?.length ? { notMigrated: progress.notMigrated } : {}),
       completedAt: new Date().toISOString(),
     } as unknown as Prisma.InputJsonValue;
 

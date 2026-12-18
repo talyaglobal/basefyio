@@ -1,0 +1,358 @@
+import type { Pool, PoolClient } from 'pg';
+import {
+  isAlreadyPresentError,
+  makeIdempotent,
+  runStatementGroup,
+  sanitizeSchemaDump,
+} from '../../projects/supabase-schema-dump.util';
+import type { ImportProgress } from '../progress';
+
+/**
+ * The relational target's shared steps, lifted out of the Supabase import unchanged (stage 0): apply a schema
+ * dump statement by statement, put the foreign keys and triggers back after the data, advance sequences, and
+ * reconcile what each table holds against what the source reported.
+ */
+
+export interface TargetLogger {
+  log(message: string): void;
+  warn(message: string): void;
+}
+
+type Queryable = Pick<PoolClient, 'query' | 'release'>;
+type Connectable = { connect(): Promise<Queryable> } | Pool;
+
+/**
+ * Settle the per-table report against what the destination holds.
+ *
+ * The copy loop recorded what the source reported and what it believed it
+ * wrote; this adds what is actually there, names every table that differs,
+ * and every table that has no key — the two facts a person needs before
+ * trusting a migration or planning a sync. An estimated source count is
+ * shown but never called a mismatch.
+ */
+export function reconcileTables(
+  progress: ImportProgress,
+  destinationCounts: Map<string, number>,
+  keyedTables: Set<string> | null,
+): void {
+  const entries = (progress.tables ??= []);
+  const byName = new Map(entries.map((e) => [e.table, e]));
+
+  for (const [table, n] of destinationCounts) {
+    let entry = byName.get(table);
+    if (!entry) {
+      entry = {
+        table,
+        sourceRows: null,
+        importedRows: 0,
+        destinationRows: null,
+        rowCountMismatch: false,
+        sourceCountMethod: 'unavailable',
+        primaryKey: 'unknown',
+      };
+      entries.push(entry);
+      byName.set(table, entry);
+    }
+    entry.destinationRows = n;
+    if (entry.primaryKey === 'unknown' && keyedTables) {
+      entry.primaryKey = keyedTables.has(table) ? 'present' : 'missing';
+    }
+    entry.rowCountMismatch =
+      entry.sourceRows != null &&
+      entry.sourceCountMethod !== 'rest-planned' &&
+      entry.sourceRows !== n;
+  }
+
+  const mismatched = entries.filter((e) => e.rowCountMismatch);
+  for (const e of mismatched.slice(0, 10)) {
+    const diff = (e.sourceRows ?? 0) - (e.destinationRows ?? 0);
+    progress.warnings.push(
+      `Reconciliation: "${e.table}" has ${e.sourceRows} row(s) at the source and ${e.destinationRows} here ` +
+        `(${Math.abs(diff)} ${diff > 0 ? 'missing' : 'extra'}).`,
+    );
+  }
+  if (mismatched.length > 10) {
+    progress.warnings.push(
+      `Reconciliation: ${mismatched.length - 10} more table(s) differ from the source.`,
+    );
+  }
+
+  const keyless = entries.filter((e) => e.primaryKey === 'missing');
+  if (keyless.length) {
+    progress.warnings.push(
+      `${keyless.length} table(s) have no primary key, so a later sync cannot match their rows: ` +
+        `${keyless.slice(0, 10).map((e) => e.table).join(', ')}${keyless.length > 10 ? ', …' : ''}. ` +
+        `Use "Add missing primary keys" to repair.`,
+    );
+  }
+}
+
+/**
+ * Split a dump into statements.
+ *
+ * A plain split on ";" would cut through function bodies, which are the one
+ * place a dump legitimately contains semicolons inside a literal, so
+ * dollar-quoted blocks are tracked and passed over whole.
+ */
+export function splitSqlStatements(sql: string): string[] {
+  const statements: string[] = [];
+  let buffer = '';
+  let dollarTag: string | null = null;
+
+  for (const rawLine of sql.split('\n')) {
+    const line = rawLine;
+    if (!dollarTag && /^\s*(--|$)/.test(line)) continue;
+
+    buffer += line + '\n';
+
+    let rest = line;
+    while (true) {
+      if (dollarTag) {
+        const end = rest.indexOf(dollarTag);
+        if (end === -1) break;
+        rest = rest.slice(end + dollarTag.length);
+        dollarTag = null;
+      } else {
+        const open = rest.match(/\$[A-Za-z_]*\$/);
+        if (!open) break;
+        dollarTag = open[0];
+        rest = rest.slice((open.index ?? 0) + dollarTag.length);
+      }
+    }
+
+    if (!dollarTag && /;\s*$/.test(line)) {
+      const statement = buffer.trim();
+      if (statement) statements.push(statement);
+      buffer = '';
+    }
+  }
+
+  const tail = buffer.trim();
+  if (tail) statements.push(tail);
+  return statements;
+}
+
+/** A statement that must wait for the data: a foreign key or a trigger. */
+export function isDeferredStatement(raw: string): boolean {
+  return (
+    /^\s*ALTER TABLE[\s\S]*ADD CONSTRAINT[\s\S]*FOREIGN KEY/i.test(raw) ||
+    /^\s*CREATE(\s+OR\s+REPLACE)?\s+(CONSTRAINT\s+)?TRIGGER/i.test(raw)
+  );
+}
+
+export interface ApplySchemaOptions {
+  logger: TargetLogger;
+  /** Run once on the connection before the first statement (stubs the dump expects to land on). */
+  prepare?: (client: Queryable) => Promise<void>;
+  /** Statements left out on purpose, with the one warning that explains them. */
+  leaveOut?: { test: (raw: string) => boolean; warning: (count: number) => string };
+  /** Narrows the split, cleaned statements before any runs (e.g. to a chosen set of tables). */
+  filter?: (statements: string[]) => string[];
+}
+
+export interface ApplySchemaResult {
+  applied: number;
+  failed: number;
+  skipped: number;
+  deferred: string[];
+  failures: string[];
+}
+
+/**
+ * Apply a dumped schema to the destination, one statement at a time.
+ *
+ * Statement by statement rather than as one script because a dump from a
+ * managed provider always carries a few things this cluster cannot accept —
+ * an extension it does not have, a role that exists only there. Failing the
+ * whole schema over one of those would lose the other several thousand
+ * objects, so each failure is counted and reported and the rest goes in.
+ */
+export async function applySchemaDump(
+  pool: Connectable,
+  sql: string,
+  progress: ImportProgress,
+  opts: ApplySchemaOptions,
+): Promise<ApplySchemaResult> {
+  const client = await pool.connect();
+  let applied = 0;
+  let failed = 0;
+  let skipped = 0;
+  let leftOut = 0;
+  const failures: string[] = [];
+  const deferred: string[] = [];
+
+  try {
+    if (opts.prepare) await opts.prepare(client);
+
+    // Cleaned here as well as where the dump is read: the statements that follow
+    // must never carry a psql meta-command or a setting this server rejects.
+    const statements = splitSqlStatements(sanitizeSchemaDump(sql));
+    for (const raw of opts.filter ? opts.filter(statements) : statements) {
+      if (opts.leaveOut?.test(raw)) {
+        leftOut++;
+        continue;
+      }
+      // Foreign keys and triggers cannot be in place while the rows load:
+      // tables are filled in listing order, which no key ordering respects,
+      // and the source's triggers would fire a second time on data they
+      // already produced. Both go on after the data does.
+      if (isDeferredStatement(raw)) {
+        deferred.push(raw);
+        continue;
+      }
+
+      // Applied so that a second import over the same project leaves every
+      // object as the source defines it, instead of failing on each one that
+      // already exists.
+      // One object's statements run as a unit: a policy or trigger that is dropped
+      // to be created again keeps its old definition if the new one is refused.
+      try {
+        await runStatementGroup(client as any, makeIdempotent(raw));
+        applied++;
+      } catch (err: any) {
+        if (isAlreadyPresentError(err)) {
+          skipped++;
+          continue;
+        }
+        failed++;
+        if (failures.length < 8) {
+          // The statement as the source wrote it, not as it was rewritten to be re-runnable.
+          failures.push(`${raw.slice(0, 70).replace(/\s+/g, ' ')}… — ${err.message}`);
+        }
+      }
+    }
+  } finally {
+    client.release();
+  }
+
+  if (leftOut > 0 && opts.leaveOut) {
+    progress.warnings.push(opts.leaveOut.warning(leftOut));
+  }
+
+  opts.logger.log(
+    `Source schema applied: ${applied} statements, ${skipped} already in place, ${failed} rejected, ${deferred.length} held back until the data is in`,
+  );
+  if (failed > 0) {
+    progress.warnings.push(
+      `${failed} schema statement(s) could not be applied. First few: ${failures.join(' | ')}`,
+    );
+  }
+  return { applied, failed, skipped, deferred, failures };
+}
+
+/**
+ * Put back what the load could not run with: the foreign keys and triggers.
+ *
+ * A key that the copied rows genuinely violate will refuse to attach. That is
+ * worth reporting rather than forcing, since it means the two databases
+ * disagree about the data.
+ */
+export async function applyDeferredSchema(
+  pool: Connectable,
+  statements: string[],
+  progress: ImportProgress,
+  logger: TargetLogger,
+): Promise<void> {
+  if (statements.length === 0) return;
+
+  const client = await pool.connect();
+  let applied = 0;
+  const failures: string[] = [];
+
+  let present = 0;
+  try {
+    for (const raw of statements) {
+      try {
+        await runStatementGroup(client as any, makeIdempotent(raw));
+        applied++;
+      } catch (err: any) {
+        if (isAlreadyPresentError(err)) {
+          present++;
+          applied++;
+          continue;
+        }
+        if (failures.length < 8) {
+          failures.push(`${raw.slice(0, 70).replace(/\s+/g, ' ')}… — ${err.message}`);
+        }
+      }
+    }
+  } finally {
+    client.release();
+  }
+
+  const failed = statements.length - applied;
+  if (present > 0) logger.log(`Deferred schema: ${present} object(s) were already in place`);
+  logger.log(`Deferred schema: ${applied} of ${statements.length} applied`);
+  if (failed > 0) {
+    progress.warnings.push(
+      `${failed} foreign key(s)/trigger(s) could not be restored. First few: ${failures.join(' | ')}`,
+    );
+  }
+}
+
+/**
+ * Leave the database ready to be written to.
+ *
+ * A sequence restored from a dump carries the source's starting point, not
+ * its current position, so the first insert would collide with an existing
+ * row. Materialized views arrive defined but empty. Neither is data loss, but
+ * both look like one the first time the application runs.
+ */
+export async function finalizeSchema(
+  pool: Connectable,
+  progress: ImportProgress,
+  logger: TargetLogger,
+): Promise<void> {
+  const client = await pool.connect();
+  try {
+    const { rows: seqs } = await client.query<{
+      seq: string;
+      tbl: string;
+      col: string;
+    }>(`
+      select quote_ident(ns.nspname) || '.' || quote_ident(s.relname) as seq,
+             quote_ident(tns.nspname) || '.' || quote_ident(t.relname) as tbl,
+             quote_ident(a.attname) as col
+        from pg_class s
+        join pg_namespace ns on ns.oid = s.relnamespace
+        join pg_depend d on d.objid = s.oid and d.classid = 'pg_class'::regclass
+        join pg_class t on t.oid = d.refobjid
+        join pg_namespace tns on tns.oid = t.relnamespace
+        join pg_attribute a on a.attrelid = t.oid and a.attnum = d.refobjsubid
+       where s.relkind = 'S' and ns.nspname = 'public'
+    `);
+
+    for (const { seq, tbl, col } of seqs) {
+      // The sequence name is a value here (setval takes regclass text), so it is bound, never spliced into a
+      // string literal: a quoted identifier may itself hold a quote (SEC-53). Table and column stay identifiers,
+      // already quoted by quote_ident.
+      await client
+        .query(`select setval($1::regclass, coalesce((select max(${col}) from ${tbl}), 0) + 1, false)`, [seq])
+        .catch(() => undefined);
+    }
+
+    const { rows: mviews } = await client.query<{ name: string }>(`
+      select quote_ident(n.nspname) || '.' || quote_ident(c.relname) as name
+        from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where c.relkind = 'm' and n.nspname = 'public'
+    `);
+
+    let refreshed = 0;
+    for (const { name } of mviews) {
+      try {
+        await client.query(`refresh materialized view ${name}`);
+        refreshed++;
+      } catch (err: any) {
+        progress.warnings.push(`Could not populate materialized view ${name}: ${err.message}`);
+      }
+    }
+
+    await client.query('analyze').catch(() => undefined);
+
+    logger.log(
+      `Schema finalised: ${seqs.length} sequence(s) advanced, ${refreshed}/${mviews.length} materialized view(s) populated`,
+    );
+  } finally {
+    client.release();
+  }
+}

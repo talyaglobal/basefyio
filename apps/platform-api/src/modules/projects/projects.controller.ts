@@ -28,7 +28,7 @@ import { ProjectExportService } from './project-export.service';
 import { ProjectPitrService } from './project-pitr.service';
 import { PitrRestoreJobsService } from './pitr-restore-jobs.service';
 import { CreateProjectDto, UpdateDataAccessDto, UpdateRestSchemasDto } from './dto/create-project.dto';
-import { ImportSupabaseDto } from './dto/import-supabase.dto';
+import { ImportSupabaseDto, ValidateSupabaseDto } from './dto/import-supabase.dto';
 import { RepairImportKeysDto } from './dto/repair-import-keys.dto';
 import { JwtOrPlatformTokenGuard } from '../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../api-tokens/scopes.guard';
@@ -94,6 +94,7 @@ export class ProjectsController {
       body.existingProjectId,
       body.mode ?? 'full',
       body.repairKeys ?? false,
+      body.tables,
     );
   }
 
@@ -133,11 +134,14 @@ export class ProjectsController {
   @Scopes('projects:write')
   @Post('import-supabase/validate')
   async validateSupabase(
-    @Body() body: { supabaseUrl: string; serviceRoleKey: string },
+    @Body() body: ValidateSupabaseDto,
+    @CurrentUser() user: JwtPayload,
   ) {
     return this.supabaseImport.validateAndGetInfo(
       body.supabaseUrl,
       body.serviceRoleKey,
+      body.databasePassword,
+      user.sub,
     );
   }
 

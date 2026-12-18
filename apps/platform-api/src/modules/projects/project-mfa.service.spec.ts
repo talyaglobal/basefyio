@@ -357,6 +357,20 @@ describe('ProjectMfaService — management', () => {
     expect(list[0].recoveryCodesLeft).toBe(8);
   });
 
+  it('verifyFactor takes a fresh code once and spends a recovery code (SEC-47)', async () => {
+    const ctx = build();
+    const { secret, recoveryCodes } = await enrolled(ctx);
+    const wrong = ctx.codeAt(secret) === '000000' ? '000001' : '000000';
+    expect(code(await ctx.svc.verifyFactor('p1', 'u1', { code: wrong }).catch((e) => e))).toBe('invalid_code');
+    const fresh = ctx.codeAt(secret);
+    await expect(ctx.svc.verifyFactor('p1', 'u1', { code: fresh })).resolves.toBeUndefined();
+    // The same code is not taken twice.
+    expect(code(await ctx.svc.verifyFactor('p1', 'u1', { code: fresh }).catch((e) => e))).toBe('invalid_code');
+    await ctx.svc.verifyFactor('p1', 'u1', { recoveryCode: recoveryCodes[0] });
+    expect((await ctx.svc.status('p1', 'u1')).recoveryCodesLeft).toBe(7);
+    await expect(ctx.svc.verifyFactor('p1', 'u9', { code: fresh })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it('too many wrong codes on the self-service routes are refused for a while', async () => {
     const ctx = build();
     const { secret } = await enrolled(ctx);

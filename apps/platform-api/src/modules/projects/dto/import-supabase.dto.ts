@@ -1,4 +1,8 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  Matches,
   IsBoolean,
   IsString,
   IsNotEmpty,
@@ -8,6 +12,7 @@ import {
   IsUUID,
   IsIn,
 } from 'class-validator';
+import { MAX_SELECTED_TABLES, TABLE_REF_PATTERN } from '../migration-table-selection.util';
 
 export class ImportSupabaseDto {
   @IsUrl({ require_tld: false }, { message: 'Invalid Supabase URL' })
@@ -52,4 +57,31 @@ export class ImportSupabaseDto {
   @IsOptional()
   @IsBoolean()
   repairKeys?: boolean;
+
+  /**
+   * The source tables to copy, as "schema.table" (only the public schema today).
+   * Absent means every table, so clients that predate the pick keep working.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Select at least one table to migrate' })
+  @ArrayMaxSize(MAX_SELECTED_TABLES)
+  @IsString({ each: true })
+  @Matches(TABLE_REF_PATTERN, { each: true, message: 'Each table must be a schema.table name' })
+  tables?: string[];
+}
+
+/** The connection check before a migration; the database password is optional and only read once. */
+export class ValidateSupabaseDto {
+  @IsString()
+  @IsNotEmpty()
+  supabaseUrl: string;
+
+  @IsString()
+  @IsNotEmpty()
+  serviceRoleKey: string;
+
+  @IsOptional()
+  @IsString()
+  databasePassword?: string;
 }

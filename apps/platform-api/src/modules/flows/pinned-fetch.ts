@@ -12,8 +12,20 @@ const DROPPED_RESPONSE_HEADERS = new Set(['content-encoding', 'content-length', 
  * The whole response body is read into memory, so it suits the bounded JSON pages a REST client
  * reads, not large downloads.
  */
+/**
+ * The buffered body as bytes, without copying it again: in Node axios hands an `arraybuffer` response over as a
+ * Buffer (already a Uint8Array view); only a bare ArrayBuffer needs wrapping, which is a view, not a copy.
+ */
+export function responseBytes(data: unknown): Uint8Array {
+  if (data instanceof Uint8Array) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  return new Uint8Array(0);
+}
+
 export function createPinnedFetch(
   resolve: (url: string) => Promise<SafeAddress> = resolveSafeUrl,
+  opts: { maxResponseBytes?: number; timeoutMs?: number } = {},
 ): typeof fetch {
   const pinnedFetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const req = typeof input === 'object' && 'url' in input && !(input instanceof URL) ? (input as Request) : null;
@@ -34,6 +46,8 @@ export function createPinnedFetch(
       throw new TypeError('unsupported request body');
     }
 
+    const signal = (init?.signal ?? req?.signal ?? undefined) as AbortSignal | undefined;
+    if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
     const pinned = await resolve(url);
     const res = await axios.request({
       url,
@@ -46,7 +60,11 @@ export function createPinnedFetch(
       maxRedirects: 0,
       lookup: pinnedLookup(pinned) as any,
       proxy: false,
-      signal: (init?.signal ?? req?.signal ?? undefined) as any,
+      signal: signal as any,
+      // A cap on the buffered body when the caller asks for one; unlimited otherwise, as before.
+      ...(opts.maxResponseBytes ? { maxContentLength: opts.maxResponseBytes } : {}),
+      // Fails a request whose server goes quiet for this long; none when the caller does not ask (as before).
+      ...(opts.timeoutMs ? { timeout: opts.timeoutMs } : {}),
     } as any);
 
     if (res.status >= 300 && res.status < 400) {
@@ -59,7 +77,7 @@ export function createPinnedFetch(
       out.set(k, Array.isArray(v) ? v.join(', ') : String(v));
     }
     const noBody = method === 'HEAD' || [204, 205, 304].includes(res.status);
-    return new Response(noBody ? null : new Uint8Array(res.data as ArrayBuffer), {
+    return new Response(noBody ? null : (responseBytes(res.data) as unknown as BodyInit), {
       status: res.status,
       statusText: res.statusText,
       headers: out,

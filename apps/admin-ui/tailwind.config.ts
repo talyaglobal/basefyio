@@ -19,6 +19,9 @@ const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // The migration screen's fixed-height three-pane layout (splitters) only when the viewport can hold the
+      // source fields without scrolling; shorter or narrower windows stack the panes and the dialog scrolls.
+      screens: { mig: { raw: '(min-width: 1200px) and (min-height: 880px)' } },
       colors: {
         border: c('border'), input: c('input'), ring: c('ring'),
         background: c('background'), foreground: c('foreground'),

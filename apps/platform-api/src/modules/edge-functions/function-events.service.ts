@@ -29,6 +29,7 @@ import {
   OUTBOX_MAX_ROWS,
   PUMP_BATCH,
   PUMP_IDLE_MS,
+  TRIGGER_CACHE_MS,
   PUMP_PROJECTS_PER_TICK,
   TRIGGER_CAPS,
   TRIGGER_STATE,
@@ -433,8 +434,10 @@ export class FunctionEventsService implements AsyncInvokeSink, OnModuleInit, OnM
     if (await this.gates.platformOpen()) return;
     this.ticking = true;
     try {
-      await this.pump(now).catch((err) => this.logger.warn(`Outbox poll failed: ${(err as Error)?.message ?? err}`));
-      await this.deliverDue(new Date(now)).catch((err) => this.logger.warn(`Event delivery round failed: ${(err as Error)?.message ?? err}`));
+      const moved = await this.pump(now).catch((err) => { this.logger.warn(`Outbox poll failed: ${(err as Error)?.message ?? err}`); return 0; });
+      // Events the pump just created carry the database's clock, later than this tick's `now`: with the old cutoff they
+      // waited for the next tick (a second). A fresh cutoff delivers them in this one.
+      await this.deliverDue(new Date(moved > 0 ? Math.max(now, Date.now()) : now)).catch((err) => this.logger.warn(`Event delivery round failed: ${(err as Error)?.message ?? err}`));
       if (now - this.lastCleanup > 3_600_000) {
         this.lastCleanup = now;
         await this.cleanup(new Date(now)).catch(() => undefined);
@@ -448,7 +451,7 @@ export class FunctionEventsService implements AsyncInvokeSink, OnModuleInit, OnM
 
   /** Database triggers that are switched on (active, paused by the backlog cap, or waiting for a reinstall), by project; cached for 10 s. */
   async dbTriggers(now = Date.now()): Promise<Map<string, DbTriggerRow[]>> {
-    if (this.dbTriggerCache && now - this.dbTriggerCache.at < 10_000) return this.dbTriggerCache.byProject;
+    if (this.dbTriggerCache && now - this.dbTriggerCache.at < TRIGGER_CACHE_MS) return this.dbTriggerCache.byProject;
     const rows = (await this.prisma.edgeFunctionTrigger.findMany({
       where: { source: 'database', enabled: true, state: { in: [TRIGGER_STATE.ACTIVE, TRIGGER_STATE.PAUSED, TRIGGER_STATE.ERROR] } },
       select: { id: true, projectId: true, functionId: true, schemaName: true, tableName: true, events: true, enabled: true, state: true, stateReason: true, maxAttempts: true, keyColumns: true },
