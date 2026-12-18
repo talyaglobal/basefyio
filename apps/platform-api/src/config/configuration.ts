@@ -313,6 +313,8 @@ export default () => {
       .map((z) => z.trim().toLowerCase())
       .filter(Boolean),
     maxPerProject: parseInt(process.env.CUSTOM_DOMAINS_MAX_PER_PROJECT || '5', 10),
+    /** Names under the platform suffix one project may hold (no ownership proof is needed for them). */
+    platformPerProject: parseInt(process.env.CUSTOM_DOMAINS_PLATFORM_PER_PROJECT || '1', 10),
     /**
      * Pilot grant: team ids (comma separated) that may add custom domains whatever their plan. Otherwise only a
      * plan whose `features` says `customDomains: true` may (default deny while the add-on has no price).

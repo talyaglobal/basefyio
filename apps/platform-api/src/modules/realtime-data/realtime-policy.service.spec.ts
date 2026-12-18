@@ -6,7 +6,7 @@ jest.mock('pg', () => ({
 }));
 
 import { Logger } from '@nestjs/common';
-import { RealtimePolicyService, policyGroupOf } from './realtime-policy.service';
+import { RealtimePolicyService, columnAccessOf, keepColumns, policyGroupOf } from './realtime-policy.service';
 import type { DataChangeEvent, PolicySubscriber } from './realtime-data.types';
 
 /**
@@ -226,15 +226,30 @@ describe('RealtimePolicyService.filterByPolicy', () => {
     expect(roles[0][0]).toBe('SET LOCAL ROLE "authenticated"');
   });
 
-  it('in jwt mode with only anon subscribers nothing is read from the project database at all', async () => {
-    const { svc, pool } = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] }, { REALTIME_RLS_FILTER: 'jwt' });
+  it('in jwt mode with only anon subscribers no policy check runs (only the cached catalogue read for grants)', async () => {
+    const { svc, pool, client } = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] }, { REALTIME_RLS_FILTER: 'jwt' });
+    const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon'), sub('b', 'anon')]);
+    expect(ids(r.deliverTo)).toEqual(['a', 'b']);
+    expect(pool.query).toHaveBeenCalledTimes(1);
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+  it('in jwt mode with only anon subscribers and the grant filter off nothing is read at all', async () => {
+    const { svc, pool } = build(
+      { meta: { rls: true, pk: ['id'] }, visible: () => [] },
+      { REALTIME_RLS_FILTER: 'jwt', REALTIME_GRANT_FILTER: 'off' },
+    );
     const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon'), sub('b', 'anon')]);
     expect(ids(r.deliverTo)).toEqual(['a', 'b']);
     expect(pool.query).not.toHaveBeenCalled();
   });
 
-  it('REALTIME_RLS_FILTER=off checks nobody', async () => {
-    const { svc, pool } = build({ meta: { rls: true, pk: ['id'] }, visible: () => [] }, { REALTIME_RLS_FILTER: 'off' });
+  it('REALTIME_RLS_FILTER=off with REALTIME_GRANT_FILTER=off checks nobody', async () => {
+    const { svc, pool } = build(
+      { meta: { rls: true, pk: ['id'] }, visible: () => [] },
+      { REALTIME_RLS_FILTER: 'off', REALTIME_GRANT_FILTER: 'off' },
+    );
+    expect(svc.isGrantFilterOn()).toBe(false);
     const r = await svc.filterByPolicy('p1', insert(), [sub('u', 'authenticated', { sub: 'u1' })]);
     expect(ids(r.deliverTo)).toEqual(['u']);
     expect(pool.query).not.toHaveBeenCalled();
@@ -430,5 +445,103 @@ describe('RealtimePolicyService.filterByPolicy', () => {
     now.mockReturnValue(5_000 + 120_000);
     const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon')]);
     expect(ids(r.deliverTo)).toEqual(['a']);
+  });
+});
+
+describe('RealtimePolicyService table and column grants (SEC-1218-31)', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const noRls = (grants: Record<string, { table: boolean; cols?: string[] | null }>) => ({ rls: false, pk: ['id'], grants }) as any;
+  const update = (): DataChangeEvent =>
+    insert({ type: 'UPDATE', new: { id: 7, owner: 'u1', total: 10 }, old: { id: 7, owner: 'u1', total: 9 }, partial: ['total'] });
+
+  it('withholds a table without SELECT from anon and authenticated, never from the service role', async () => {
+    const { svc } = build({ meta: noRls({ anon: { table: false, cols: [] }, authenticated: { table: false, cols: [] } }), visible: () => [] });
+    const subs = [sub('a', 'anon'), sub('u', 'authenticated', { sub: 'u1' }), sub('s', 'service_role')];
+    const r = await svc.filterByPolicy('p1', insert(), subs);
+    expect(ids(r.deliverTo)).toEqual(['s']);
+  });
+
+  it('checks each role on its own grant', async () => {
+    const { svc } = build({ meta: noRls({ anon: { table: false, cols: [] }, authenticated: { table: true } }), visible: () => [] });
+    const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon'), sub('u', 'authenticated', { sub: 'u1' })]);
+    expect(ids(r.deliverTo)).toEqual(['u']);
+    expect(r.perSubscriber).toBeUndefined();
+  });
+
+  it('a role granted some columns receives only those columns, in new, old and partial', async () => {
+    const { svc } = build({ meta: noRls({ anon: { table: false, cols: ['id', 'owner'] }, authenticated: { table: true } }), visible: () => [] });
+    const a = sub('a', 'anon');
+    const u = sub('u', 'authenticated', { sub: 'u1' });
+    const event = update();
+    const r = await svc.filterByPolicy('p1', event, [a, u]);
+    expect(ids(r.deliverTo)).toEqual(['a', 'u']);
+    const forAnon = r.perSubscriber!.get(a)!;
+    expect(forAnon.new).toEqual({ id: 7, owner: 'u1' });
+    expect(forAnon.old).toEqual({ id: 7, owner: 'u1' });
+    expect(forAnon.partial).toBeUndefined();
+    expect(r.perSubscriber!.has(u)).toBe(false);
+    expect(r.event).toBe(event);
+  });
+
+  it('a row filter on a column the role cannot read withholds the event', async () => {
+    const { svc } = build({ meta: noRls({ anon: { table: false, cols: ['id'] } }), visible: () => [] });
+    const a = { ...sub('a', 'anon'), filters: [{ column: 'total' }] };
+    const b = { ...sub('b', 'anon'), filters: [{ column: 'id' }] };
+    const r = await svc.filterByPolicy('p1', insert(), [a, b]);
+    expect(ids(r.deliverTo)).toEqual(['b']);
+  });
+
+  it('a role that does not exist in the database is delivered to as before', async () => {
+    const { svc } = build({ meta: noRls({}), visible: () => [] });
+    const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon')]);
+    expect(ids(r.deliverTo)).toEqual(['a']);
+  });
+
+  it('applies on a table with row-level security after the policy check', async () => {
+    const { svc } = build({
+      meta: { rls: true, pk: ['id'], grants: { authenticated: { table: false, cols: ['id', 'total'] } } } as any,
+      visible: (_c, _r, tuples) => tuples,
+    });
+    const u = sub('u', 'authenticated', { sub: 'u1' });
+    const r = await svc.filterByPolicy('p1', insert(), [u]);
+    expect(ids(r.deliverTo)).toEqual(['u']);
+    expect(r.perSubscriber!.get(u)!.new).toEqual({ id: 7, total: 10 });
+  });
+
+  it('withholds from anon and authenticated when the catalogue cannot be read', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const { svc } = build({ meta: new Error('down'), visible: () => [] }, { REALTIME_RLS_FILTER: 'jwt' });
+    const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon'), sub('s', 'service_role')]);
+    expect(ids(r.deliverTo)).toEqual(['s']);
+  });
+
+  it('REALTIME_GRANT_FILTER=off restores the former delivery', async () => {
+    const { svc } = build(
+      { meta: noRls({ anon: { table: false, cols: [] } }), visible: () => [] },
+      { REALTIME_GRANT_FILTER: 'off' },
+    );
+    const r = await svc.filterByPolicy('p1', insert(), [sub('a', 'anon')]);
+    expect(ids(r.deliverTo)).toEqual(['a']);
+  });
+
+  it('asks the catalogue for the grants of the API roles', async () => {
+    const { svc, pool } = build({ meta: noRls({}), visible: () => [] });
+    await svc.filterByPolicy('p1', insert(), [sub('a', 'anon')]);
+    const sql = pool.query.mock.calls[0][0] as string;
+    expect(sql).toMatch(/has_table_privilege\(r\.oid, c\.oid, 'SELECT'\)/);
+    expect(sql).toMatch(/has_column_privilege\(r\.oid, c\.oid, a\.attnum, 'SELECT'\)/);
+    expect(sql).toMatch(/rolname IN \('anon', 'authenticated'\)/);
+  });
+});
+
+describe('keepColumns / columnAccessOf', () => {
+  it('returns the same event when nothing is removed', () => {
+    const e = insert();
+    expect(keepColumns(e, ['id', 'owner', 'total'])).toBe(e);
+  });
+  it('reads a missing role as unrestricted and an empty column list as none', () => {
+    expect(columnAccessOf({ rls: false, pk: [] }, 'anon')).toBe('all');
+    expect(columnAccessOf({ rls: false, pk: [], grants: { anon: { table: false, cols: [] } } }, 'anon')).toBe('none');
+    expect(columnAccessOf({ rls: false, pk: [], grants: { anon: { table: false, cols: ['id'] } } }, 'anon')).toEqual(['id']);
   });
 });

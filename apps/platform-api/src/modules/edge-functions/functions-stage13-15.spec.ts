@@ -251,7 +251,7 @@ describe('Gateway: rate limit and shutdown (unit)', () => {
 });
 
 describe('Gateway: a preflight handed to the function (cors.mode "function")', () => {
-  function setup(authMode = 'key', invokeOptions: unknown = { cors: { mode: 'function' } }) {
+  function setup(authMode = 'key', invokeOptions: unknown = { cors: { mode: 'function' } }, env: Record<string, string> = {}) {
     const prisma = fakePrisma();
     Object.assign(prisma.project.rows[0], { anonKey: 'anon-a', serviceKey: 'service-a', supabaseCompat: false, team: { members: [] } });
     prisma.edgeFunction.rows.push({ id: 'fn-a', projectId: 'proj-a', slug: 'hook', deletedAt: null, enabled: true, activeVersionId: 'v1', authMode, invokeOptions });
@@ -261,9 +261,11 @@ describe('Gateway: a preflight handed to the function (cors.mode "function")', (
     const runtime = { kind: 'router', available: () => true, build: jest.fn(), load: jest.fn(), invoke: jest.fn(async () => new Response('own-preflight')) };
     // The key guard must never run for a preflight: it would validate (and the gateway would then trust) a forged key.
     const guard = { canActivate: jest.fn(async () => { throw new Error('the key guard ran for a preflight'); }) };
-    const svc = new FunctionsGatewayService(prisma, { get: () => undefined } as any, gates, {} as any, { forProject: async () => PLAN_FUNCTION_LIMITS.pro } as any, guard as any, runtime as any);
-    return { svc, runtime, guard };
+    const usage = { admit: jest.fn(async () => true), recordCompute: jest.fn(async () => undefined) };
+    const svc = new FunctionsGatewayService(prisma, { get: (k: string) => env[k] } as any, gates, {} as any, { forProject: async () => PLAN_FUNCTION_LIMITS.pro } as any, guard as any, runtime as any, usage as any);
+    return { svc, runtime, guard, usage };
   }
+  const legacy = { FUNCTIONS_PREFLIGHT_PRIVATE: 'function' };
   function res() {
     const r: any = { headers: {} as Record<string, string>, statusCode: 0, body: '' };
     r.status = (s: number) => ((r.statusCode = s), r);
@@ -288,7 +290,7 @@ describe('Gateway: a preflight handed to the function (cors.mode "function")', (
   });
 
   it.each(['key', 'user', 'public'])('%s mode: no credential, cookie or body reaches the code; the call is marked x-bf-preflight', async (mode) => {
-    const { svc, runtime, guard } = setup(mode);
+    const { svc, runtime, guard } = setup(mode, undefined, legacy);
     const r = res();
     await svc.handle(preflightReq(), r, 'hook', '');
     expect(guard.canActivate).not.toHaveBeenCalled();
@@ -311,7 +313,7 @@ describe('Gateway: a preflight handed to the function (cors.mode "function")', (
   });
 
   it('preflights are held to a per-address limit in every auth mode', async () => {
-    const { svc, runtime } = setup('key');
+    const { svc, runtime } = setup('key', undefined, legacy);
     for (let i = 0; i < PREFLIGHT_PER_MINUTE; i++) await svc.handle(preflightReq(), res(), 'hook', '');
     expect(runtime.invoke).toHaveBeenCalledTimes(PREFLIGHT_PER_MINUTE);
     const over = res();
@@ -322,6 +324,25 @@ describe('Gateway: a preflight handed to the function (cors.mode "function")', (
     // Another address has its own count.
     await svc.handle(preflightReq('198.51.100.99'), res(), 'hook', '');
     expect(runtime.invoke).toHaveBeenCalledTimes(PREFLIGHT_PER_MINUTE + 1);
+  });
+
+  it.each(['key', 'user'])('%s mode (SEC-1218-2): the platform answers the preflight and the code never runs', async (mode) => {
+    const { svc, runtime, guard, usage } = setup(mode);
+    const r = res();
+    await svc.handle(preflightReq(), r, 'hook', '');
+    expect(r.statusCode).toBe(204);
+    expect(runtime.invoke).not.toHaveBeenCalled();
+    expect(guard.canActivate).not.toHaveBeenCalled();
+    expect(usage.admit).not.toHaveBeenCalled();
+  });
+
+  it('a preflight handed to a public function never counts against the month (SEC-1218-2)', async () => {
+    const { svc, runtime, usage } = setup('public');
+    await svc.handle(preflightReq(), res(), 'hook', '');
+    expect(runtime.invoke).toHaveBeenCalledTimes(1);
+    expect(usage.admit).not.toHaveBeenCalled();
+    await svc.handle({ method: 'POST', ip: '198.51.100.21', url: '/api/functions/v1/hook', headers: { 'x-bf-project': 'proj-a' }, body: Buffer.from('x'), query: {} }, res(), 'hook', '');
+    expect(usage.admit).toHaveBeenCalledTimes(1);
   });
 
   it('without cors.mode "function" the platform answers the preflight and the code never runs', async () => {

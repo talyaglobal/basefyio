@@ -28,7 +28,8 @@ import {
   type EmbedIntent,
 } from '../embedding/providers/embedding-provider';
 import { PROVIDER_CATALOGUE } from '../embedding/providers/provider-registry';
-import { validateProjectBaseUrl } from '../embedding/providers/provider-http';
+import { addressGuardEnabled, validateProjectBaseUrl } from '../embedding/providers/provider-http';
+import { resolveSafeUrl } from '../flows/flow-url-guard';
 import { ProjectEmbeddingService, aiDisabledError } from '../embedding/project-embedding.service';
 import {
   buildDisclosure,
@@ -654,6 +655,14 @@ export class TenantEmbeddingService {
     }
     const baseUrl = dto.baseUrl?.trim() || null;
     if (baseUrl) validateProjectBaseUrl(baseUrl, settings.allowPrivateBaseUrl);
+    // The name must resolve to public addresses too, not only look like a public host.
+    if (baseUrl && !settings.allowPrivateBaseUrl && addressGuardEnabled()) {
+      try {
+        await resolveSafeUrl(baseUrl);
+      } catch {
+        throw new BadRequestException('Private and plain-http endpoints are not allowed. Use a public https URL.');
+      }
+    }
     if (providerId === null && (model || baseUrl)) {
       throw new BadRequestException('model and baseUrl need a provider; omit them to use the platform default');
     }

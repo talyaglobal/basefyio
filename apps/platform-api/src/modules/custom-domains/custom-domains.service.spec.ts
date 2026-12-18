@@ -33,7 +33,7 @@ function make(opts: { plan?: any; cfg?: Partial<typeof CFG> & { allowedTeams?: s
     subscription: { findUnique: jest.fn().mockResolvedValue({ plan: 'plan' in opts ? opts.plan : GRANTED_PLAN }) },
     projectCustomDomain: {
       findMany: jest.fn(async () => [...rows.values()]),
-      count: jest.fn(async () => rows.size),
+      count: jest.fn(async ({ where }: any = {}) => [...rows.values()].filter((r) => !where?.kind || r.kind === where.kind).length),
       findUnique: jest.fn(async ({ where }: any) => [...rows.values()].find((r) => r.hostname === where.hostname) ?? null),
       findFirst: jest.fn(async ({ where }: any) => {
         const r = rows.get(where.id);
@@ -94,6 +94,22 @@ describe('CustomDomainsService', () => {
   it('hides the price while it is 0 and shows it once set', async () => {
     expect((await make().svc.overview('p1', 'u1')).priceMonthlyCents).toBeNull();
     expect((await make({ cfg: { priceMonthlyCents: 1000 } }).svc.overview('p1', 'u1')).priceMonthlyCents).toBe(1000);
+  });
+
+  it('a project holds one name under the platform suffix (SEC-1218-21)', async () => {
+    const { svc, prisma } = make({ cfg: { platformSuffix: 'basefyio.com', maxPerProject: 5 } });
+    await expect(svc.add('p1', 'u1', { hostname: 'acme.basefyio.com' })).resolves.toMatchObject({ hostname: 'acme.basefyio.com' });
+    await expect(svc.add('p1', 'u1', { hostname: 'other.basefyio.com' })).rejects.toThrow(/one name under basefyio\.com/);
+    expect(prisma.projectCustomDomain.create).toHaveBeenCalledTimes(1);
+    // The project's own domains are not limited by it.
+    await expect(svc.add('p1', 'u1', { hostname: 'api.example.com' })).resolves.toMatchObject({ status: 'pending_dns' });
+  });
+
+  it('the per-project number of platform names is configurable', async () => {
+    const { svc } = make({ cfg: { platformSuffix: 'basefyio.com', maxPerProject: 5, platformPerProject: 2 } as any });
+    await svc.add('p1', 'u1', { hostname: 'acme.basefyio.com' });
+    await expect(svc.add('p1', 'u1', { hostname: 'acme2.basefyio.com' })).resolves.toBeDefined();
+    await expect(svc.add('p1', 'u1', { hostname: 'acme3.basefyio.com' })).rejects.toThrow(/at most 2 names/);
   });
 
   it('refuses a free plan', async () => {

@@ -149,6 +149,14 @@ uses — and delivers the event only to subscribers who may read that row:
 
 A table **without RLS** is delivered to every subscriber, unchanged.
 
+Table and column grants apply as they do on the REST data API, with or without
+RLS: a public-key or user-token subscriber whose role has no SELECT privilege on
+the table receives none of its events, and a role granted SELECT on some columns
+only receives rows with just those columns (a row filter on a column the role
+cannot read withholds the event). Service-key subscribers are not affected.
+`REALTIME_GRANT_FILTER=off` on the server turns this check off. Grants are cached
+per table for `REALTIME_RLS_META_TTL_MS`.
+
 The scope of the check is set by `REALTIME_RLS_FILTER` on the server:
 
 | value | meaning |
@@ -294,6 +302,7 @@ volume, disk and I/O). A DELETE on a table with row level security still reaches
 |----------|---------|---------|
 | `REALTIME_FANOUT` | `redis` | `redis` fans events out across API instances through Redis pub/sub; `off` keeps delivery process-local. Falls back to local delivery when Redis is unreachable. |
 | `REALTIME_RLS_FILTER` | `all` | `all` filters every subscriber, public key included; `jwt` filters only subscribers that presented an access token; `off` disables filtering. |
+| `REALTIME_GRANT_FILTER` | `on` | `on` honours table and column SELECT grants of `anon` / `authenticated` subscribers; `off` delivers regardless of grants. |
 | `REALTIME_RLS_DELETE` | `policy` | `policy` checks a DELETE's old row against the SELECT policies and sends the whole row to those who may read it; `pk` sends the primary key to every subscriber (former behaviour). |
 | `REALTIME_TOKEN_EXPIRY_CLOSE` | on | `off` keeps a signed-in stream open after its access token expires (former behaviour). |
 | `REALTIME_RLS_META_TTL_MS` | `60000` | Cache lifetime of the per-table "RLS enabled + primary key" lookup. |

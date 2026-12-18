@@ -270,7 +270,8 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       }
 
       const { limits, freeTier } = await this.planOf(projectId);
-      if (this.usage && !(await this.usage.admit(projectId, limits))) {
+      // A preflight carries no key, so it never counts against the month's call quota (it has its own per-address limit).
+      if (this.usage && !preflight && !(await this.usage.admit(projectId, limits))) {
         throw new RelayError(429, 'quota_exceeded', `This project has used its ${limits.invocationsMonth} function calls for this month. Upgrade the plan for more.`);
       }
 
@@ -1023,6 +1024,11 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
    * preflight is known only from the URL (`/api/p/<projectId>/...`) or a custom domain; otherwise, and for any
    * function without CORS options, the platform's default answer stands (the CORS middleware has set it).
    */
+  private privatePreflightToFunction(): boolean {
+    const v = this.config.get<string>('FUNCTIONS_PREFLIGHT_PRIVATE') ?? process.env.FUNCTIONS_PREFLIGHT_PRIVATE;
+    return String(v ?? '').trim().toLowerCase() === 'function';
+  }
+
   private async preflight(req: any, res: any, slug: string): Promise<string | false> {
     try {
       if (!FUNCTION_SLUG_RE.test(slug)) return endPreflight(res);
@@ -1038,6 +1044,9 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       const { cors } = invokeOptionsOf(fn.invokeOptions);
       if (!cors) return endPreflight(res);
       if (cors.mode === 'function') {
+        // Only a public function's code may answer its own preflight: one that needs a key is never run without it,
+        // and its preflight gets the platform's default answer (FUNCTIONS_PREFLIGHT_PRIVATE=function restores the former rule).
+        if (fn.authMode !== 'public' && !this.privatePreflightToFunction()) return endPreflight(res);
         if (domainProject) req.customDomainProjectId = domainProject;
         return projectId;
       }

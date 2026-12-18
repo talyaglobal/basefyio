@@ -11,8 +11,9 @@ import { BadRequestException } from '@nestjs/common';
  *             - `{ mode: "custom", origins, headers, methods, exposeHeaders, maxAge }`: the platform answers the
  *               preflight and marks the actual response from this list; an origin not on it gets no
  *               `Access-Control-Allow-Origin`, so the browser refuses to hand the response to the page.
- *             - `{ mode: "function" }`: the preflight reaches the function itself (no key needed for it; it is still
- *               counted as a call) and only the function's own `Access-Control-*` headers are sent.
+ *             - `{ mode: "function" }`: the preflight reaches the function itself (no key needed for it; not counted
+ *               against the month's quota) and only the function's own `Access-Control-*` headers are sent. Only for
+ *               `public` functions: a function that needs a key gets the platform's default preflight answer.
  *             A preflight carries no key, so the platform knows the project of a preflight only when the URL names it
  *             (`/api/p/<projectId>/functions/v1/...`) or on a custom domain; elsewhere the platform's default answer
  *             is used for the preflight, and the list still decides the actual response.

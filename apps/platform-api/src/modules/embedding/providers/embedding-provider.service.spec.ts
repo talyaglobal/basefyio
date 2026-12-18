@@ -1,3 +1,8 @@
+// These cases test endpoint and key handling against a mocked fetch with hostnames that do not
+// resolve here; the address guard for project endpoints has its own spec
+// (provider-http.address-guard.spec.ts), so it is off for this file.
+process.env.EMBEDDING_BASEURL_GUARD = 'off';
+
 import { BadRequestException } from '@nestjs/common';
 import {
   EmbeddingProviderService,

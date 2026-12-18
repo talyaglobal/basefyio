@@ -17,6 +17,7 @@ has an Ingress and a certificate for it.
 | `CUSTOM_DOMAINS_PLATFORM_SUFFIX` | empty | When set (e.g. `basefyio.com`), a project may take `<name>.<suffix>` without a TXT record. Needs a wildcard DNS record `*.<suffix>` to the ingress |
 | `CUSTOM_DOMAINS_RESERVED_ZONES` | `basefyio.com,basefyio.io,nfyio.com,kolaybase.com` | Zones nobody may claim (the platform suffix names are the only exception) |
 | `CUSTOM_DOMAINS_MAX_PER_PROJECT` | 5 | Domains per project |
+| `CUSTOM_DOMAINS_PLATFORM_PER_PROJECT` | 1 | Names under `CUSTOM_DOMAINS_PLATFORM_SUFFIX` per project (they need no ownership proof); counted within `CUSTOM_DOMAINS_MAX_PER_PROJECT` |
 | `CUSTOM_DOMAINS_ALLOWED_TEAMS` | empty | Team ids (comma separated) granted the add-on whatever their plan: the pilot switch |
 | `CUSTOM_DOMAINS_ADDS_PER_DAY` | 10 | Adds per project in 24 hours (removed domains still count); a user may add twice this many across projects |
 | `CUSTOM_DOMAINS_PROVISIONER` | `manual` | `manual`: a verified domain waits for an operator to apply its manifest. `kubernetes`: the API creates the Certificate and Ingress itself |

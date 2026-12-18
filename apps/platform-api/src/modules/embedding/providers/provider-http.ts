@@ -1,4 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
+import { AsyncLocalStorage } from 'async_hooks';
+import axios from 'axios';
+import { pinnedLookup, resolveSafeUrl } from '../../flows/flow-url-guard';
 import {
   EmbeddingProviderError,
   EmbeddingProviderId,
@@ -26,6 +29,65 @@ function retryDelayMs(attempt: number, retryAfterHeader: string | null | undefin
   if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(maxDelayMs, retryAfter * 1000);
   if (baseDelayMs <= 0) return 0;
   return Math.min(maxDelayMs, baseDelayMs * 2 ** attempt) + Math.floor(Math.random() * 100);
+}
+
+/**
+ * Requests made inside `withAddressGuard` go only to public addresses: the host is resolved, every
+ * address must be public, the connection is pinned to the checked address, and redirects are not
+ * followed. Used for an endpoint a project chose itself (its own `baseUrl`), never for the
+ * platform's configured endpoints. EMBEDDING_BASEURL_GUARD=off turns it off.
+ */
+const addressGuard = new AsyncLocalStorage<boolean>();
+
+export function addressGuardEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return String(env.EMBEDDING_BASEURL_GUARD ?? '').trim().toLowerCase() !== 'off';
+}
+
+export function withAddressGuard<T>(fn: () => Promise<T>): Promise<T> {
+  return addressGuard.run(true, fn);
+}
+
+interface MinimalResponse {
+  ok: boolean;
+  status: number;
+  text(): Promise<string>;
+  headers: { get(name: string): string | null };
+}
+
+/** POST through the address guard: resolve and check, pin the connection, no redirects. */
+async function guardedPost(
+  provider: EmbeddingProviderId,
+  url: string,
+  headers: Record<string, string>,
+  body: string,
+  signal: AbortSignal,
+): Promise<MinimalResponse> {
+  let pinned;
+  try {
+    pinned = await resolveSafeUrl(url);
+  } catch {
+    throw new EmbeddingProviderError(provider, undefined, 'input', `The endpoint ${hostOf(url)} must resolve to a public address.`);
+  }
+  const res = await axios.post(url, body, {
+    headers,
+    signal,
+    maxRedirects: 0,
+    proxy: false,
+    lookup: pinnedLookup(pinned) as any,
+    responseType: 'text',
+    transformResponse: (r: unknown) => r,
+    validateStatus: () => true,
+  } as any);
+  const text = typeof res.data === 'string' ? res.data : res.data == null ? '' : String(res.data);
+  return {
+    ok: res.status >= 200 && res.status < 300,
+    status: res.status,
+    text: async () => text,
+    headers: { get: (name: string) => {
+      const v = (res.headers as any)?.[name.toLowerCase()];
+      return v == null ? null : String(v);
+    } },
+  };
 }
 
 export interface JsonResponse<T> {
@@ -76,20 +138,24 @@ async function postJsonOnce<T>(
   const onOuterAbort = () => controller.abort();
   signal?.addEventListener('abort', onOuterAbort, { once: true });
 
-  let res: Response;
+  let res: MinimalResponse;
   try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        ...headers,
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const allHeaders = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...headers,
+    };
+    res = addressGuard.getStore() === true
+      ? await guardedPost(provider, url, allHeaders, JSON.stringify(body), controller.signal)
+      : await fetch(url, {
+          method: 'POST',
+          headers: allHeaders,
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
   } catch (err: any) {
-    const detail = err?.name === 'AbortError' ? 'timed out' : String(err?.cause?.message ?? err?.message ?? err);
+    if (err instanceof EmbeddingProviderError) throw err;
+    const detail = err?.name === 'AbortError' || err?.name === 'CanceledError' ? 'timed out' : String(err?.cause?.message ?? err?.message ?? err);
     throw new EmbeddingProviderError(
       provider,
       undefined,
