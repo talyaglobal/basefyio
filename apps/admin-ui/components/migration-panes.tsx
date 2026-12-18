@@ -16,8 +16,9 @@ const CONSOLE_MAX_SHARE = 0.7;
  * The migration work area: source on the left, target on the right, the start
  * control between them and the console along the bottom. From `lg` up the two
  * splitters drag (or move with the arrow keys; Home resets) within minimum
- * sizes; below `lg` everything stacks in the order source, start, target,
- * console. Sizes live in this component's state only.
+ * sizes; below `lg` everything stacks in normal flow in the order source,
+ * start, target, console (the dialog scrolls as a whole; nothing here may shrink
+ * to the dialog height or the console would overlap the source). Sizes live in this component's state only.
  */
 export function MigrationPanes({
   source,
@@ -87,10 +88,10 @@ export function MigrationPanes({
   return (
     <div
       ref={rootRef}
-      className="flex min-h-0 flex-col gap-3 lg:flex-1 lg:gap-0"
+      className="flex shrink-0 flex-col gap-3 lg:min-h-0 lg:flex-1 lg:shrink lg:gap-0"
       style={{ '--mig-left': `${leftPct}%`, '--mig-console': `${consolePx}px` } as React.CSSProperties}
     >
-      <div ref={rowRef} className="flex min-h-0 flex-col gap-3 lg:flex-1 lg:flex-row lg:gap-0 lg:pb-1">
+      <div ref={rowRef} className="flex shrink-0 flex-col gap-3 lg:min-h-0 lg:flex-1 lg:shrink lg:flex-row lg:gap-0 lg:pb-1">
         <div className="min-w-0 lg:basis-[var(--mig-left)] lg:shrink-0 lg:overflow-y-auto lg:pr-1">{source}</div>
         <div className="relative flex shrink-0 items-center justify-center lg:w-40">
           <div
@@ -139,7 +140,7 @@ export function MigrationPanes({
       >
         <span className="h-px w-full bg-border" aria-hidden />
       </div>
-      <div className="flex h-80 min-h-0 flex-col lg:h-[var(--mig-console)] lg:shrink-0">{consolePane}</div>
+      <div className="flex h-64 min-h-48 max-h-80 shrink-0 flex-col overflow-y-auto lg:h-[var(--mig-console)] lg:max-h-none lg:min-h-0 lg:overflow-visible">{consolePane}</div>
     </div>
   );
 }

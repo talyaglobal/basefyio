@@ -1903,7 +1903,7 @@ export function CreateProjectDialog({
               </Button>
             )}
 
-            <form onSubmit={handleImport} className="flex min-h-0 flex-col lg:flex-1" aria-label="Migration">
+            <form onSubmit={handleImport} className="flex shrink-0 flex-col lg:min-h-0 lg:flex-1 lg:shrink" aria-label="Migration">
               <MigrationPanes
                 source={
                   <section aria-labelledby="mig-source-h" className="space-y-4 rounded-lg border p-4">
