@@ -16,6 +16,7 @@ import {
   DELIVERY_MAX_INFLIGHT,
   MAX_TRIGGERS_PER_FUNCTION,
   OUTBOX_MAX_ROWS,
+  TRIGGER_CACHE_MS,
   TRIGGER_CAPS,
 } from './function-triggers.constants';
 import { asyncCredentials, asyncHeaders, credentialHeaders, eventSignature, FunctionsGatewayService, RelayError, wantsAsync } from './functions-gateway.service';
@@ -648,6 +649,15 @@ describe('FunctionEventsService: the outbox pump', () => {
     jest.spyOn(events, 'pump').mockResolvedValue(0);
     await events.tick(tickStart);
     expect((deliver.mock.calls[0][0] as Date).getTime()).toBe(tickStart);
+  });
+
+  it('a trigger created through another replica is seen within TRIGGER_CACHE_MS (the pump list is not kept for 10 s)', async () => {
+    const { events, prisma } = setup();
+    expect((await events.dbTriggers(1_000)).size).toBe(0);
+    prisma.edgeFunctionTrigger.rows.push({ id: T1, projectId: 'proj-a', functionId: 'fn-a', schemaName: 'public', tableName: 't', events: ['insert'], enabled: true, state: 'active', stateReason: null, maxAttempts: 4, keyColumns: ['id'], source: 'database' });
+    expect((await events.dbTriggers(1_000 + TRIGGER_CACHE_MS - 1)).size).toBe(0); // still the cached list
+    expect((await events.dbTriggers(1_000 + TRIGGER_CACHE_MS)).size).toBe(1);
+    expect(TRIGGER_CACHE_MS).toBeLessThanOrEqual(2_000);
   });
 
   it('the tick does nothing while the triggers switch is off', async () => {

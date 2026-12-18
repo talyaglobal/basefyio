@@ -65,6 +65,8 @@ export const BREAKER_MAX_MS = 30 * 60_000;
 export const PUMP_BATCH = 200;
 export const PUMP_PROJECTS_PER_TICK = 25;
 export const PUMP_IDLE_MS = 1_000;
+/** How long the pump keeps the list of active database triggers. A trigger created through the other API replica is seen after at most this long. */
+export const TRIGGER_CACHE_MS = 2_000;
 /** Rows waiting in one project's outbox before its database triggers pause (the customer's disk is protected). */
 export const OUTBOX_MAX_ROWS = 100_000;
 
