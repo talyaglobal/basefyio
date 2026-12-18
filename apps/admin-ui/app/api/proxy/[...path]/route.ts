@@ -81,8 +81,11 @@ async function proxy(
   const hasBody = !['GET', 'HEAD'].includes(request.method);
   const contentType = request.headers.get('content-type') || '';
   const isMultipart = contentType.includes('multipart/form-data');
-  // Raw binary bodies (resumable upload chunks) must not be read as text.
-  const isBinaryBody = isMultipart || contentType.includes('application/offset+octet-stream');
+  // Raw binary bodies (resumable upload chunks, gzip function archives) must not be read as text:
+  // decoding to UTF-8 corrupts the bytes (#530: function deploys failed with ARCHIVE_NOT_GZIP).
+  const isBinaryBody =
+    isMultipart ||
+    /application\/(offset\+octet-stream|octet-stream|gzip|x-gzip|x-tar|zip)/i.test(contentType);
 
   try {
     let body: BodyInit | null = null;
