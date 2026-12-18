@@ -13,7 +13,15 @@ import { MigrationCancelledError } from './firestore-client';
 import { fv, startFakeFirestore, testServiceAccount, transportTo, type FakeFirestore } from './fake-firestore.testing-spec';
 import { memoryPool, type MemoryPool } from './memory-target.testing-spec';
 import { ImportProcessor } from '../../../queue/import.processor';
-import { RELEASE_IF_OWNER, REPLACE_IF_EQUAL, firestoreCancelKey, firestoreTeamLockKey } from './firestore-run-keys';
+import {
+  EXTEND_IF_OWNER,
+  FIRESTORE_TEAM_LOCK_SETUP_TTL_S,
+  FIRESTORE_TEAM_LOCK_TTL_S,
+  RELEASE_IF_OWNER,
+  REPLACE_IF_EQUAL,
+  firestoreCancelKey,
+  firestoreTeamLockKey,
+} from './firestore-run-keys';
 import { FirestoreEnabledGuard } from './firestore-enabled.guard';
 
 const P = 'demo-project-1';
@@ -44,13 +52,22 @@ interface Built {
   redisHits: Map<string, number>;
   /** Plain keys (locks, cancel flags). */
   store: Map<string, string>;
+  /** TTL (seconds) last set per key. */
+  ttls: Map<string, number>;
 }
 
 /** A Redis with the commands the service uses: the rate-limit script, SET NX EX, GET, and the lock scripts. */
-function fakeRedis(redisHits: Map<string, number>, store: Map<string, string>) {
+function fakeRedis(redisHits: Map<string, number>, store: Map<string, string>, ttls = new Map<string, number>()) {
   return {
     getClient: () => ({
       eval: async (script: string, _n: number, key: string, ...args: Array<string | number>) => {
+        if (script === EXTEND_IF_OWNER) {
+          if (store.get(key)?.startsWith(String(args[0]))) {
+            ttls.set(key, Number(args[1]));
+            return 1;
+          }
+          return 0;
+        }
         if (script === RELEASE_IF_OWNER) {
           const v = store.get(key);
           if (v !== undefined && v.startsWith(String(args[0]))) {
@@ -62,6 +79,7 @@ function fakeRedis(redisHits: Map<string, number>, store: Map<string, string>) {
         if (script === REPLACE_IF_EQUAL) {
           if (store.get(key) === String(args[0])) {
             store.set(key, String(args[1]));
+            ttls.set(key, Number(args[2]));
             return 1;
           }
           return 0;
@@ -74,6 +92,8 @@ function fakeRedis(redisHits: Map<string, number>, store: Map<string, string>) {
       set: async (key: string, value: string, ...opts: Array<string | number>) => {
         if (opts.includes('NX') && store.has(key)) return null;
         store.set(key, value);
+        const ex = opts.indexOf('EX');
+        if (ex >= 0) ttls.set(key, Number(opts[ex + 1]));
         return 'OK';
       },
     }),
@@ -96,7 +116,8 @@ function build(fake: FakeFirestore, opts: { redis?: boolean; member?: boolean } 
   };
   const redisHits = new Map<string, number>();
   const store = new Map<string, string>();
-  const redis = fakeRedis(redisHits, store);
+  const ttls = new Map<string, number>();
+  const redis = fakeRedis(redisHits, store, ttls);
   const svc = new FirestoreMigrationService(
     projects as any,
     prisma as any,
@@ -108,7 +129,7 @@ function build(fake: FakeFirestore, opts: { redis?: boolean; member?: boolean } 
   );
   (svc as any).targetPool = () => pool;
   (svc as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
-  return { svc, pool, projects, queue, activity, realtime, prisma, redisHits, store };
+  return { svc, pool, projects, queue, activity, realtime, prisma, redisHits, store, ttls };
 }
 
 function fakeJob(data: FirestoreJobData) {
@@ -319,6 +340,38 @@ describe('Firestore migration API and run', () => {
       await expect(b.svc.start({ serviceAccount: KEY_FILE, teamId: 't2', name: 'app', proposal: one() }, 'user-1')).resolves.toMatchObject({ jobId: '42' });
     });
 
+    it('holds the lock for 15 minutes while the start runs, 9 hours once the job is named', async () => {
+      const b = build(fake);
+      let ttlDuringSetup: number | undefined;
+      b.projects.create.mockImplementation(async () => {
+        ttlDuringSetup = b.ttls.get(firestoreTeamLockKey('t1'));
+        return { id: 'proj-1', name: 'my-app', slug: 'my-app', teamId: 't1', dbHost: 'h', dbPort: 5432, dbUser: 'u', dbPassword: 'p', dbName: 'd' };
+      });
+      await b.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-1');
+      expect(ttlDuringSetup).toBe(FIRESTORE_TEAM_LOCK_SETUP_TTL_S);
+      expect(FIRESTORE_TEAM_LOCK_SETUP_TTL_S).toBe(15 * 60);
+      expect(b.ttls.get(firestoreTeamLockKey('t1'))).toBe(FIRESTORE_TEAM_LOCK_TTL_S);
+    });
+
+    it('runs at most MAX_CONCURRENT_SESSIONS validations and starts at once in a process', async () => {
+      const saved = FirestoreMigrationService.MAX_CONCURRENT_SESSIONS;
+      FirestoreMigrationService.MAX_CONCURRENT_SESSIONS = 1;
+      try {
+        const b = build(fake);
+        const first = b.svc.validate({ serviceAccount: KEY_FILE, teamId: 't1' }, 'user-s1');
+        await new Promise((r) => setTimeout(r, 5));
+        await expect(b.svc.validate({ serviceAccount: KEY_FILE, teamId: 't1' }, 'user-s2')).rejects.toBeInstanceOf(ServiceUnavailableException);
+        await expect(b.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-s3')).rejects.toBeInstanceOf(ServiceUnavailableException);
+        await first;
+        // The slot is given back, also after a failure.
+        await b.svc.validate({ serviceAccount: '{}', teamId: 't1' }, 'user-s4').catch(() => undefined);
+        await expect(b.svc.validate({ serviceAccount: KEY_FILE, teamId: 't1' }, 'user-s5')).resolves.toMatchObject({ valid: true });
+        expect((FirestoreMigrationService as any).sessionsInFlight).toBe(0);
+      } finally {
+        FirestoreMigrationService.MAX_CONCURRENT_SESSIONS = saved;
+      }
+    });
+
     it('limits starts to 5 per user and 10 per team every 10 minutes, and fails closed without Redis', async () => {
       const b = build(fake);
       b.redisHits.set('rl:firestore-start:user:user-z', 5);
@@ -460,12 +513,71 @@ describe('Firestore migration API and run', () => {
       const saved = FirestoreMigrationService.CANCEL_POLL_MS;
       (FirestoreMigrationService as any).CANCEL_POLL_MS = 10;
       try {
-        const w = (b.svc as any).cancelWatcher('77', () => false);
+        const w = (b.svc as any).cancelWatcher({ id: '77' }, () => false);
         expect(w.isCancelled()).toBe(false);
         b.store.set(firestoreCancelKey('77'), '1');
         await new Promise((r) => setTimeout(r, 60));
         expect(w.isCancelled()).toBe(true);
         w.stop();
+      } finally {
+        (FirestoreMigrationService as any).CANCEL_POLL_MS = saved;
+      }
+    });
+
+    it('gives a job that waited in the queue the full lock TTL again when it starts', async () => {
+      const b = build(fake);
+      const data = await queued(b);
+      b.ttls.set(firestoreTeamLockKey('t1'), 5);
+      let ttlWhileRunning: number | undefined;
+      b.realtime.setBinding.mockImplementation(async () => {
+        ttlWhileRunning = b.ttls.get(firestoreTeamLockKey('t1'));
+      });
+      await b.svc.process(fakeJob(data).job, () => false);
+      expect(ttlWhileRunning).toBe(FIRESTORE_TEAM_LOCK_TTL_S);
+    });
+
+    it('stops the run at the job timeout and waits for it before releasing the lock and the key', async () => {
+      const b = build(fake);
+      const data = await queued(b);
+      const savedTimeout = FirestoreMigrationService.JOB_TIMEOUT_MS;
+      (FirestoreMigrationService as any).JOB_TIMEOUT_MS = 30;
+      const events: string[] = [];
+      (b.svc as any).run = async (_job: any, isCancelled: () => boolean) => {
+        while (!isCancelled()) await new Promise((r) => setTimeout(r, 5));
+        await new Promise((r) => setTimeout(r, 20));
+        events.push(`run stopped, lock held: ${b.store.has(firestoreTeamLockKey('t1'))}`);
+        throw new MigrationCancelledError();
+      };
+      try {
+        const { job } = fakeJob(data);
+        const err: any = await b.svc.process(job, () => false).catch((e) => e);
+        expect(err.message).toMatch(/timed out/);
+        expect(events).toEqual(['run stopped, lock held: true']);
+        expect(b.store.has(firestoreTeamLockKey('t1'))).toBe(false);
+        expect(job.data.serviceAccount).toBe('');
+      } finally {
+        (FirestoreMigrationService as any).JOB_TIMEOUT_MS = savedTimeout;
+      }
+    });
+
+    it('stops when the queue monitor has failed the job elsewhere, and reports it as a failure, not a cancel', async () => {
+      const b = build(fake);
+      const data = await queued(b);
+      const saved = FirestoreMigrationService.CANCEL_POLL_MS;
+      (FirestoreMigrationService as any).CANCEL_POLL_MS = 10;
+      let state = 'active';
+      (b.svc as any).run = async (_job: any, isCancelled: () => boolean) => {
+        setTimeout(() => (state = 'failed'), 20);
+        while (!isCancelled()) await new Promise((r) => setTimeout(r, 5));
+        throw new MigrationCancelledError();
+      };
+      try {
+        const { job } = fakeJob(data);
+        job.getState = async () => state;
+        const err: any = await b.svc.process(job, () => false).catch((e) => e);
+        expect(err).not.toBeInstanceOf(MigrationCancelledError);
+        expect(err.message).toMatch(/no longer active/);
+        expect(b.activity.append).toHaveBeenCalledWith('proj-1', expect.objectContaining({ kind: 'firestore_migration.failed' }));
       } finally {
         (FirestoreMigrationService as any).CANCEL_POLL_MS = saved;
       }

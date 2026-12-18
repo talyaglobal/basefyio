@@ -746,7 +746,10 @@ under up to 5 documents of each collection (documents that only hold subcollecti
 documents that were not looked at; their number is not known, so `count` is 0). A key that does not
 connect answers 400 `could not connect with these credentials`, whatever the reason. Validation is
 limited to 5 calls per user and 10 per team in 10 minutes (429); when the limit cannot be checked
-the call answers 503.
+the call answers 503. Each API process runs at most 2 Firestore validations and starts at once; more
+answer 503 with the same "try again" message. Discovery keeps at most 200 collection paths (each at
+most 1,024 characters); what lies beyond is only counted. A Google answer is read up to 8 MB; a
+bigger page is asked for again at half the size.
 
 ```json
 POST /api/projects/migrate/firestore
@@ -766,7 +769,9 @@ differ is refused (400); the reasons in the report are the server's own text. `e
 created. Starts share the validation limits' shape: 5 per user and 10 per team in 10 minutes (429,
 503 when the limit cannot be checked). One Firestore migration runs per team at a time: a lock is
 taken before anything is created (409 while another one holds it) and released when the job ends,
-is cancelled or is recovered as stale. The answer, the status and event routes, cancel and the
+is cancelled or is recovered as stale. It expires after 15 minutes until the job is queued, and after
+9 hours once it is (renewed when the job starts). A job that reaches the 8-hour limit, or that the
+queue monitor fails, stops its run (requests in flight are aborted) before the lock is released. The answer, the status and event routes, cancel and the
 stored report are those of the Supabase import (`/api/projects/import-supabase/jobs/:jobId/...`).
 Cancel reaches a run on any API replica. Cancelling a migration into a new project deletes that
 project with everything copied into it; a re-run into an existing project keeps what it wrote.

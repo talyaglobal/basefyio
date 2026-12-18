@@ -12,6 +12,17 @@ const DROPPED_RESPONSE_HEADERS = new Set(['content-encoding', 'content-length', 
  * The whole response body is read into memory, so it suits the bounded JSON pages a REST client
  * reads, not large downloads.
  */
+/**
+ * The buffered body as bytes, without copying it again: in Node axios hands an `arraybuffer` response over as a
+ * Buffer (already a Uint8Array view); only a bare ArrayBuffer needs wrapping, which is a view, not a copy.
+ */
+export function responseBytes(data: unknown): Uint8Array {
+  if (data instanceof Uint8Array) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  return new Uint8Array(0);
+}
+
 export function createPinnedFetch(
   resolve: (url: string) => Promise<SafeAddress> = resolveSafeUrl,
   opts: { maxResponseBytes?: number; timeoutMs?: number } = {},
@@ -66,7 +77,7 @@ export function createPinnedFetch(
       out.set(k, Array.isArray(v) ? v.join(', ') : String(v));
     }
     const noBody = method === 'HEAD' || [204, 205, 304].includes(res.status);
-    return new Response(noBody ? null : new Uint8Array(res.data as ArrayBuffer), {
+    return new Response(noBody ? null : (responseBytes(res.data) as unknown as BodyInit), {
       status: res.status,
       statusText: res.statusText,
       headers: out,

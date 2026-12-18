@@ -54,6 +54,8 @@ import {
   FIRESTORE_CANCEL_TTL_S,
   FIRESTORE_JOB_NAME,
   FIRESTORE_TEAM_LOCK_TTL_S,
+  FIRESTORE_TEAM_LOCK_SETUP_TTL_S,
+  EXTEND_IF_OWNER,
   firestoreCancelKey,
   firestoreTeamLockKey,
   releaseFirestoreTeamLock,
@@ -118,6 +120,12 @@ export class FirestoreMigrationService {
   static readonly START_TEAM_MAX = 10;
   static readonly START_LIMITED =
     'Too many Firestore migrations started. Try again in 10 minutes (at most 5 per user and 10 per team every 10 minutes).';
+  /**
+   * Firestore validations and starts running at once in this process (each holds Google responses in memory);
+   * more answer 503 with the generic message instead of queueing.
+   */
+  static MAX_CONCURRENT_SESSIONS = 2;
+  private static sessionsInFlight = 0;
   /** How often a running job looks for a cancel made on another replica. */
   static readonly CANCEL_POLL_MS = 2000;
   /** Least time between two progress reports while a subcollection walk finds nothing to copy. */
@@ -226,7 +234,7 @@ export class FirestoreMigrationService {
     const token = randomUUID();
     let got: unknown;
     try {
-      got = await client.set(key, token, 'EX', FIRESTORE_TEAM_LOCK_TTL_S, 'NX');
+      got = await client.set(key, token, 'EX', FIRESTORE_TEAM_LOCK_SETUP_TTL_S, 'NX');
       if (got === 'OK') return token;
       const held = await client.get(key);
       const jobId = held?.split(':')[1];
@@ -234,7 +242,7 @@ export class FirestoreMigrationService {
         const job = await this.queue.getJob(jobId).catch(() => null);
         const state = job ? await job.getState().catch(() => 'unknown') : 'missing';
         if (!job || state === 'completed' || state === 'failed' || state === 'unknown' || state === 'missing') {
-          const replaced = await client.eval(REPLACE_IF_EQUAL, 1, key, held, token, FIRESTORE_TEAM_LOCK_TTL_S);
+          const replaced = await client.eval(REPLACE_IF_EQUAL, 1, key, held, token, FIRESTORE_TEAM_LOCK_SETUP_TTL_S);
           if (Number(replaced) === 1) return token;
         }
       }
@@ -267,11 +275,34 @@ export class FirestoreMigrationService {
 
   // ── Validate ─────────────────────────────────────────────
 
+  /** Take one of this process's session slots, or refuse with the generic "try again" message. */
+  private takeSessionSlot(message: string): () => void {
+    if (FirestoreMigrationService.sessionsInFlight >= FirestoreMigrationService.MAX_CONCURRENT_SESSIONS) {
+      throw new ServiceUnavailableException(message);
+    }
+    FirestoreMigrationService.sessionsInFlight++;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      FirestoreMigrationService.sessionsInFlight--;
+    };
+  }
+
   async validate(dto: ValidateFirestoreDto, userId: string) {
     if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId);
-    await this.assertValidateBudget(userId);
+    const release = this.takeSessionSlot('The connection cannot be checked right now. Try again shortly.');
+    try {
+      await this.assertValidateBudget(userId);
+      return await this.validateInSlot(dto);
+    } finally {
+      release();
+    }
+  }
+
+  private async validateInSlot(dto: ValidateFirestoreDto) {
     const creds = this.parseKeyFile(dto.serviceAccount);
 
     let session: FirestoreSession | null = null;
@@ -313,14 +344,18 @@ export class FirestoreMigrationService {
       if (err instanceof ProposalError) throw new BadRequestException(err.message);
       throw err;
     }
-    await this.assertStartBudget(userId, dto.teamId);
-
-    const lockToken = await this.acquireTeamLock(dto.teamId);
+    const release = this.takeSessionSlot('The migration cannot be started right now. Try again shortly.');
     try {
-      return await this.startLocked(dto, userId, creds, proposal, lockToken);
-    } catch (err) {
-      await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, dto.teamId, lockToken);
-      throw err;
+      await this.assertStartBudget(userId, dto.teamId);
+      const lockToken = await this.acquireTeamLock(dto.teamId);
+      try {
+        return await this.startLocked(dto, userId, creds, proposal, lockToken);
+      } catch (err) {
+        await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, dto.teamId, lockToken);
+        throw err;
+      }
+    } finally {
+      release();
     }
   }
 
@@ -398,46 +433,87 @@ export class FirestoreMigrationService {
    * A cancel made on any replica: the shared in-memory flag of this process, or the Redis flag the cancel route
    * sets, polled in the background so `isCancelled` stays synchronous.
    */
-  private cancelWatcher(jobId: string, local: () => boolean): { isCancelled: () => boolean; stop: () => void } {
+  private cancelWatcher(
+    job: { id?: string | number | null; getState?: () => Promise<string> },
+    local: () => boolean,
+  ): { isCancelled: () => boolean; ended: () => boolean; stop: () => void } {
     let remote = false;
+    let ended = false;
     let busy = false;
+    const jobId = String(job.id);
     const client = this.redis?.getClient() as unknown as RedisLike | undefined;
-    const timer = client
-      ? setInterval(() => {
-          if (busy || remote) return;
-          busy = true;
-          client
-            .get(firestoreCancelKey(jobId))
-            .then((v) => {
-              if (v) remote = true;
-            })
-            .catch(() => undefined)
-            .finally(() => {
-              busy = false;
-            });
-        }, FirestoreMigrationService.CANCEL_POLL_MS)
-      : null;
+    // Also stops when the job is no longer active: the stale monitor (on any replica) failed it, or it was
+    // removed. The run must not go on writing after its team lock is gone.
+    const check = async () => {
+      if (client && (await client.get(firestoreCancelKey(jobId)))) return true;
+      if (typeof job.getState === 'function') {
+        const state = await job.getState();
+        if (state === 'failed' || state === 'completed' || state === 'unknown') {
+          ended = true;
+          return true;
+        }
+      }
+      return false;
+    };
+    const timer =
+      client || typeof job.getState === 'function'
+        ? setInterval(() => {
+            if (busy || remote) return;
+            busy = true;
+            check()
+              .then((stop) => {
+                if (stop) remote = true;
+              })
+              .catch(() => undefined)
+              .finally(() => {
+                busy = false;
+              });
+          }, FirestoreMigrationService.CANCEL_POLL_MS)
+        : null;
     timer?.unref?.();
-    return { isCancelled: () => remote || local(), stop: () => timer && clearInterval(timer) };
+    return { isCancelled: () => remote || local(), ended: () => ended, stop: () => timer && clearInterval(timer) };
   }
+
+  /** How long the end of a job waits for a stopped run to wind down before its lock and key are released. */
+  static STOP_GRACE_MS = 30_000;
 
   async process(job: Job<FirestoreJobData>, isCancelledLocal: () => boolean): Promise<ImportProgress> {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Set when the job ends for any reason (timeout, failure): the run sees it as a cancel, stops at its next
+    // check and aborts the request in flight.
+    let stopped = false;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Migration timed out after 8 hours')), FirestoreMigrationService.JOB_TIMEOUT_MS);
+      timer = setTimeout(() => {
+        stopped = true;
+        reject(new Error('Migration timed out after 8 hours'));
+      }, FirestoreMigrationService.JOB_TIMEOUT_MS);
     });
     const secrets: string[] = [];
     const clean = (t: string) => redactSecrets(t, secrets);
-    const watcher = this.cancelWatcher(String(job.id), isCancelledLocal);
-    const isCancelled = watcher.isCancelled;
+    const watcher = this.cancelWatcher(job, isCancelledLocal);
+    const isCancelled = () => stopped || watcher.isCancelled();
+    const client = this.redis?.getClient() as unknown as RedisLike | undefined;
+    let running: Promise<ImportProgress> | null = null;
     try {
       if (!(await this.enabled(job.data.teamId, job.data.userId))) throw new Error(FirestoreMigrationService.SWITCHED_OFF);
       // A cancel that arrived while the job waited (possibly on another replica) stops it before anything runs.
-      const early = await (this.redis?.getClient() as unknown as RedisLike | undefined)?.get(firestoreCancelKey(String(job.id))).catch(() => null);
+      const early = await client?.get(firestoreCancelKey(String(job.id))).catch(() => null);
       if (early) throw new MigrationCancelledError();
-      return await Promise.race([this.run(job, isCancelled, secrets), timeout]);
-    } catch (err: any) {
+      // The lock lives as long as the run may: a job that waited in the queue gets the full TTL again.
+      if (job.data.lockToken) {
+        await client
+          ?.eval(EXTEND_IF_OWNER, 1, firestoreTeamLockKey(job.data.teamId), job.data.lockToken, FIRESTORE_TEAM_LOCK_TTL_S)
+          .catch(() => undefined);
+      }
+      running = this.run(job, isCancelled, secrets);
+      return await Promise.race([running, timeout]);
+    } catch (caught: any) {
       const { projectId, userId } = job.data;
+      // Stopped because the job ended elsewhere (the queue monitor failed it): a failure, not a user's cancel.
+      const err =
+        caught instanceof MigrationCancelledError && watcher.ended()
+          ? new Error('The migration was stopped because its job was no longer active (failed by the queue monitor). Start it again.')
+          : caught;
       if (err instanceof MigrationCancelledError) {
         await job.updateProgress({ step: 'failed', detail: 'Migration cancelled by user', percent: 0, error: 'Cancelled' } satisfies ImportJobProgress).catch(() => undefined);
         await this.activity.append(projectId, {
@@ -464,6 +540,18 @@ export class FirestoreMigrationService {
       throw out;
     } finally {
       if (timer !== undefined) clearTimeout(timer);
+      // Wait (bounded) for a stopped run to wind down, so nothing is written after the lock is released.
+      stopped = true;
+      if (running) {
+        let grace: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          running.catch(() => undefined),
+          new Promise<void>((r) => {
+            grace = setTimeout(r, FirestoreMigrationService.STOP_GRACE_MS);
+          }),
+        ]);
+        if (grace !== undefined) clearTimeout(grace);
+      }
       watcher.stop();
       await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, job.data.teamId, job.data.lockToken);
       try {

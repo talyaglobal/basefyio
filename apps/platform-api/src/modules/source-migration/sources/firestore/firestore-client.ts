@@ -24,8 +24,12 @@ export const READ_METHODS: ReadonlySet<string> = new Set([':listCollectionIds', 
 /** Documents per query page. Firestore documents are at most 1 MiB, so a page is at most ~100 MiB in theory; the
  * response cap below halves the page when one is bigger than that. */
 export const DEFAULT_PAGE_SIZE = 100;
-/** Largest response body read into memory; a bigger page is asked for again at half the size. */
-export const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
+/**
+ * Largest response body read into memory; a bigger page is asked for again at half the size. 8 MB: a body this
+ * size costs several times as much while it is buffered, decoded and parsed, and a single document (1 MiB at
+ * most) always fits.
+ */
+export const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 /** Collection ids per listCollectionIds page. */
 const COLLECTION_IDS_PAGE = 300;
 /**

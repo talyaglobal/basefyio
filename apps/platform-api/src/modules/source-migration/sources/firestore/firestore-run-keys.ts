@@ -11,8 +11,12 @@
 /** Job name on the shared import queue. */
 export const FIRESTORE_JOB_NAME = 'firestore-import';
 
-/** Longer than the 8 h job ceiling, so a live job never loses its lock. */
+/** Longer than the 8 h job ceiling, so a live job never loses its lock. Set when the job is named and again
+ * when the worker starts it, so a job that waited in the queue cannot outlive its lock. */
 export const FIRESTORE_TEAM_LOCK_TTL_S = 9 * 60 * 60;
+/** While a start request is still creating the project (bare token): a pod that dies here blocks the team only
+ * this long. */
+export const FIRESTORE_TEAM_LOCK_SETUP_TTL_S = 15 * 60;
 export const FIRESTORE_CANCEL_TTL_S = 60 * 60;
 
 export function firestoreTeamLockKey(teamId: string): string {
@@ -37,6 +41,15 @@ export const REPLACE_IF_EQUAL = `
 if redis.call('GET', KEYS[1]) == ARGV[1] then
   redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3]))
   return 1
+end
+return 0
+`;
+
+/** Sets a new TTL only when the lock still starts with the caller's token. */
+export const EXTEND_IF_OWNER = `
+local v = redis.call('GET', KEYS[1])
+if v and string.sub(v, 1, string.len(ARGV[1])) == ARGV[1] then
+  return redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2]))
 end
 return 0
 `;

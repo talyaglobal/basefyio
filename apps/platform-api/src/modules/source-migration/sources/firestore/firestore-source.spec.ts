@@ -4,7 +4,7 @@ import { SourceError } from '../../source';
 import { FirestoreClient, MigrationCancelledError, READ_METHODS } from './firestore-client';
 import { createServer } from 'http';
 import type { AddressInfo } from 'net';
-import { createPinnedFetch } from '../../../flows/pinned-fetch';
+import { createPinnedFetch, responseBytes } from '../../../flows/pinned-fetch';
 import {
   baseCollectionName,
   collectionNames,
@@ -15,6 +15,7 @@ import {
   FIRESTORE_FIXED_HOSTS,
   FirestoreSource,
   MAX_SAMPLE_SIZE,
+  MAX_UNIT_PATH,
   MAX_UNITS,
   fixedHostFetch,
   inferFields,
@@ -224,7 +225,7 @@ describe('fixed hosts', () => {
     const dialer = new SafeDialer({ resolve: async () => [{ address: '10.0.0.5', family: 4 }], denyCidrs: '' });
     const spy = jest.spyOn(dialer, 'fetch');
     await expect(new FirestoreSource().open(parseServiceAccount(SA.json), dialer)).rejects.toMatchObject({ code: 'unreachable' });
-    expect(spy).toHaveBeenCalledWith({ maxResponseBytes: 32 * 1024 * 1024, timeoutMs: 30_000 });
+    expect(spy).toHaveBeenCalledWith({ maxResponseBytes: 8 * 1024 * 1024, timeoutMs: 30_000 });
   });
 });
 
@@ -512,6 +513,53 @@ describe('the pinned fetch used for Google', () => {
     await expect(slow(`http://127.0.0.1:${port}/z`, { signal: ac.signal })).rejects.toThrow(/abort/i);
     server.closeAllConnections?.();
     await new Promise<void>((r) => server.close(() => r()));
+  });
+});
+
+describe('the pinned fetch body', () => {
+  it('passes the buffered bytes through without another copy', async () => {
+    const buf = Buffer.from('{"a":1}');
+    expect(responseBytes(buf)).toBe(buf);
+    const ab = new ArrayBuffer(4);
+    expect(responseBytes(ab).buffer).toBe(ab);
+    const view = new DataView(ab, 1, 2);
+    const u = responseBytes(view);
+    expect([u.buffer === ab, u.byteOffset, u.byteLength]).toEqual([true, 1, 2]);
+
+    const server = createServer((_req, res) => res.end(Buffer.from([0, 1, 2, 255])));
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const { port } = server.address() as AddressInfo;
+    const res = await createPinnedFetch(async () => ({ address: '127.0.0.1', family: 4 }))(`http://127.0.0.1:${port}/`);
+    expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([0, 1, 2, 255]);
+    await new Promise<void>((r) => server.close(() => r()));
+  });
+});
+
+describe('discovery stays bounded', () => {
+  it('stops queueing at MAX_UNITS, keeps only a count and a few paths of the rest, and does not keep over-long paths', async () => {
+    // 5 probed documents, each holding 60 subcollections of its own (300), plus one with an over-long id.
+    const docs: Record<string, any> = {};
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 60; j++) docs[`r/d${i}/s${i}_${String(j).padStart(2, '0')}/x`] = { fields: {} };
+    }
+    const longId = 'L'.repeat(MAX_UNIT_PATH);
+    docs[`r/d0/${longId}/x`] = { fields: {} };
+    const fake = await startFakeFirestore({ docs, publicKeyPem: SA.publicKeyPem });
+    try {
+      const session = await new FirestoreSource().open(parseServiceAccount(SA.json), new SafeDialer(), { transport: transportTo(fake).fetch, sleep: noSleep });
+      const cat = await session.introspect();
+      expect(cat.units).toHaveLength(MAX_UNITS);
+      const beyond = cat.notMigrated.find((e) => e.code === 'beyond-limit')!;
+      // 301 children of r (300 + the long one); 199 fit next to r itself, the rest is only counted.
+      expect(beyond.count).toBe(301 - (MAX_UNITS - 1));
+      expect(beyond.ids!.length).toBeLessThanOrEqual(20);
+      expect(beyond.ids!.every((p) => p.length <= MAX_UNIT_PATH)).toBe(true);
+      expect(JSON.stringify(cat)).not.toContain(longId);
+      expect(cat.units.every((u) => u.name.length <= MAX_UNIT_PATH)).toBe(true);
+      await session.close();
+    } finally {
+      await fake.close();
+    }
   });
 });
 

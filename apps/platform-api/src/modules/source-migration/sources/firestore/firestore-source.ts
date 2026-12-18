@@ -53,7 +53,12 @@ export const MAX_SAMPLE_SIZE = 50;
  */
 export const SAMPLE_BYTE_BUDGET = 16 * 1024 * 1024;
 /** Root collection ids read to count what lies beyond MAX_UNITS. */
-const MAX_ROOT_LISTING = 10_000;
+const MAX_ROOT_LISTING = 2_000;
+/**
+ * Longest collection path (pattern) discovery keeps. A longer one is counted as not migrated and its text is
+ * not kept, so a source built to hold huge ids cannot make discovery hold huge strings.
+ */
+export const MAX_UNIT_PATH = 1024;
 /** Distinct field paths one collection's statistics keep. */
 const MAX_FIELD_PATHS = 2_000;
 /** Sampled documents per collection whose subcollections are listed. */
@@ -298,11 +303,22 @@ export class FirestoreSession implements SourceSession {
     const sampleSize = Math.min(MAX_SAMPLE_SIZE, Math.max(1, opts.sampleSize ?? DEFAULT_SAMPLE_SIZE));
     const units: SourceUnit[] = [];
     const roots = await this.client.listCollectionIds(undefined, MAX_ROOT_LISTING);
-    const queue: string[] = roots.slice(0, MAX_UNITS);
-    const tooDeep: string[] = [];
+    // The queue never holds more than the units still allowed (units + queue <= MAX_UNITS); what does not fit
+    // is only counted, with a few sample paths, so discovery memory stays bounded whatever the source holds.
+    const queue: string[] = [];
+    const queued = new Set<string>();
+    const beyond = new GapTally();
+    const tooDeep = new GapTally();
+    for (const r of roots) {
+      if (r.length > MAX_UNIT_PATH) beyond.add(null);
+      else if (queue.length < MAX_UNITS) {
+        queue.push(r);
+        queued.add(r);
+      } else beyond.add(r);
+    }
     let probesShort = false;
 
-    while (queue.length && units.length < MAX_UNITS) {
+    while (queue.length) {
       const unit = queue.shift()!;
       const ids = unitCollections(unit);
       if (!ids) continue;
@@ -325,24 +341,33 @@ export class FirestoreSession implements SourceSession {
       }
       for (const sub of [...found].sort()) {
         const child = `${unit}/{}/${sub}`;
-        if (ids.length >= MAX_COLLECTION_LEVELS) {
-          tooDeep.push(child);
+        if (child.length > MAX_UNIT_PATH) {
+          beyond.add(null);
           continue;
         }
-        if (unitCollections(child) && !queue.includes(child) && !this.samples.has(child)) queue.push(child);
+        if (ids.length >= MAX_COLLECTION_LEVELS) {
+          tooDeep.add(child);
+          continue;
+        }
+        if (!unitCollections(child) || queued.has(child)) continue;
+        if (units.length + queue.length >= MAX_UNITS) {
+          beyond.add(child);
+          continue;
+        }
+        queue.push(child);
+        queued.add(child);
       }
     }
 
     const notMigrated: NotMigratedEntry[] = [{ ...SECURITY_RULES_NOT_MIGRATED }];
-    const beyond = [...roots.slice(MAX_UNITS), ...queue];
-    if (beyond.length) {
+    if (beyond.count) {
       const atLeast = roots.length >= MAX_ROOT_LISTING ? 'at least ' : '';
-      this.notes.push(`Only the first ${MAX_UNITS} collections are listed; ${atLeast}${beyond.length} more are not migrated.`);
-      notMigrated.push(gapEntry('beyond-limit', 'collection', beyond));
+      this.notes.push(`Only the first ${MAX_UNITS} collections are listed; ${atLeast}${beyond.count} more are not migrated.`);
+      notMigrated.push(beyond.entry('beyond-limit', 'collection'));
     }
-    if (tooDeep.length) {
+    if (tooDeep.count) {
       this.notes.push(DISCOVERY_GAP_REASONS['too-deep']);
-      notMigrated.push(gapEntry('too-deep', 'subcollection', tooDeep));
+      notMigrated.push(tooDeep.entry('too-deep', 'subcollection'));
     }
     if (probesShort) notMigrated.push({ ...gapEntry('unsampled-parents', 'subcollection', []), count: 0 });
     const skippedForBudget = [...this.samples.values()].filter((x) => x.budgetSkipped).length;
@@ -661,6 +686,19 @@ export function inferFields(docs: FirestoreDocument[]): ProposedField[] {
   const stats = new FieldStats();
   for (const d of docs) stats.add(d);
   return stats.result();
+}
+
+/** A count of paths discovery did not keep, with the first few as a sample. */
+class GapTally {
+  count = 0;
+  readonly sample: string[] = [];
+  add(path: string | null): void {
+    this.count++;
+    if (path !== null && this.sample.length < NOT_MIGRATED_ID_SAMPLE) this.sample.push(path);
+  }
+  entry(code: DiscoveryGapCode, kind: string): NotMigratedEntry {
+    return { ...gapEntry(code, kind, this.sample), count: this.count };
+  }
 }
 
 function gapEntry(code: DiscoveryGapCode, kind: string, units: string[]): NotMigratedEntry {
