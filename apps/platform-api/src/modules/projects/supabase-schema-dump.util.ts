@@ -14,6 +14,8 @@
  * database.
  */
 
+import { foreignKeyReference } from './migration-table-selection.util';
+
 /**
  * Settings a dump may set that older servers reject. A dump from Postgres 17
  * opens with `SET transaction_timeout = 0;`, an unrecognised parameter on 16.
@@ -125,5 +127,6 @@ export async function runStatementGroup(
  * present in table users". These are left out and reported instead.
  */
 export function referencesAuthUsers(statement: string): boolean {
-  return /^\s*ALTER\s+TABLE[\s\S]*?\bFOREIGN\s+KEY[\s\S]*?\bREFERENCES\s+"?auth"?\s*\.\s*"?users"?\b/i.test(statement);
+  const ref = foreignKeyReference(statement);
+  return ref !== null && ref.schema === 'auth' && ref.table === 'users';
 }

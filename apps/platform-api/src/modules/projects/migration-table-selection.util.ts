@@ -45,12 +45,55 @@ export function parseTableSelection(list: readonly string[] | null | undefined):
   return names;
 }
 
-// An identifier as pg_dump writes it: bare, or double quoted with "" for a quote.
-const IDENT = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)`;
+// An identifier as pg_dump writes it: bare, or double quoted with "" for a quote. Bounded (Postgres
+// names are at most 63 bytes), so no pattern built from it can run long.
+const IDENT = String.raw`(?:"(?:[^"]|""){1,128}"|[A-Za-z_][A-Za-z0-9_$]{0,127})`;
 const PUBLIC_REL = String.raw`public\.(${IDENT})`;
 
 function unquote(ident: string): string {
   return ident.startsWith('"') ? ident.slice(1, -1).replace(/""/g, '"') : ident;
+}
+
+/** An identifier as Postgres resolves it: quoted names as written, bare names folded to lower case. */
+function resolveIdent(ident: string): string {
+  return ident.startsWith('"') ? unquote(ident) : ident.toLowerCase();
+}
+
+/**
+ * How much of a statement is classified. Every pattern below is anchored at the
+ * start, and a statement's kind and names (key columns included) always sit in
+ * its first few kilobytes, so reading only this much keeps classification
+ * cheap and linear whatever the statement's size.
+ */
+export const CLASSIFY_HEAD_CHARS = 8192;
+
+/** The part of a statement the classifiers read. */
+export function statementHead(statement: string): string {
+  return statement.length > CLASSIFY_HEAD_CHARS ? statement.slice(0, CLASSIFY_HEAD_CHARS) : statement;
+}
+
+const QUALIFIED = String.raw`${IDENT}(?:\s*\.\s*${IDENT})?`;
+// pg_dump writes every foreign key as its own `ALTER TABLE [ONLY] t ADD CONSTRAINT name FOREIGN KEY (cols) REFERENCES t2(cols)`,
+// the tokens adjacent. A key column list holds at most 32 names.
+const ADD_FOREIGN_KEY_HEAD = String.raw`^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${QUALIFIED}\s+ADD\s+CONSTRAINT\s+(${IDENT})\s+FOREIGN\s+KEY\b`;
+const ADD_FOREIGN_KEY = new RegExp(ADD_FOREIGN_KEY_HEAD, 'i');
+const FOREIGN_KEY_TARGET = new RegExp(
+  ADD_FOREIGN_KEY_HEAD +
+    String.raw`\s*\(\s*${IDENT}(?:\s*,\s*${IDENT}){0,31}\s*\)\s*REFERENCES\s+(?:(${IDENT})\s*\.\s*)?(${IDENT})`,
+  'i',
+);
+
+/** A foreign-key statement's constraint name, or null for any other statement. */
+export function foreignKeyName(statement: string): string | null {
+  const m = statementHead(statement).match(ADD_FOREIGN_KEY);
+  return m ? unquote(m[1]) : null;
+}
+
+/** The table a foreign-key statement points at (schema null when unqualified), or null. */
+export function foreignKeyReference(statement: string): { schema: string | null; table: string; raw: string } | null {
+  const m = statementHead(statement).match(FOREIGN_KEY_TARGET);
+  if (!m) return null;
+  return { schema: m[2] ? resolveIdent(m[2]) : null, table: resolveIdent(m[3]), raw: unquote(m[3]) };
 }
 
 const TABLE_STATEMENT_PATTERNS: RegExp[] = [
@@ -68,19 +111,18 @@ const TABLE_STATEMENT_PATTERNS: RegExp[] = [
  * belong to no single table (functions, types, views, extensions).
  */
 export function schemaStatementTable(statement: string): string | null {
+  const head = statementHead(statement);
   for (const pattern of TABLE_STATEMENT_PATTERNS) {
-    const m = statement.match(pattern);
+    const m = head.match(pattern);
     if (m) return unquote(m[1]);
   }
   return null;
 }
 
-const FK_REFERENCES = new RegExp(String.raw`\bFOREIGN\s+KEY\b[\s\S]*?\bREFERENCES\s+${PUBLIC_REL}`, 'i');
-
 /** The `public` table a foreign-key statement points at, or null. */
 export function foreignKeyTarget(statement: string): string | null {
-  const m = statement.match(FK_REFERENCES);
-  return m ? unquote(m[1]) : null;
+  const ref = foreignKeyReference(statement);
+  return ref && ref.schema === 'public' ? ref.raw : null;
 }
 
 export interface SchemaSelectionResult {
@@ -152,7 +194,6 @@ export interface SchemaObjectsResult {
   skippedForeignKeys: number;
 }
 
-const QUALIFIED = String.raw`${IDENT}(?:\s*\.\s*${IDENT})?`;
 // A plain (non-unique) index; `CREATE UNIQUE INDEX` does not match.
 const PLAIN_INDEX = new RegExp(
   String.raw`^\s*CREATE\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(${IDENT})\s+ON\s`,
@@ -161,11 +202,6 @@ const PLAIN_INDEX = new RegExp(
 // A statement about an existing index by name: a partition attach, a comment, a setting.
 const INDEX_FOLLOW_UP = new RegExp(
   String.raw`^\s*(?:ALTER\s+INDEX\s+(?:IF\s+EXISTS\s+)?|COMMENT\s+ON\s+INDEX\s+)(?:${IDENT}\s*\.\s*)?(${IDENT})`,
-  'i',
-);
-// pg_dump writes every foreign key as its own `ALTER TABLE [ONLY] t ADD CONSTRAINT name FOREIGN KEY ...`.
-const ADD_FOREIGN_KEY = new RegExp(
-  String.raw`^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${QUALIFIED}\s+ADD\s+CONSTRAINT\s+(${IDENT})\s+FOREIGN\s+KEY\b`,
   'i',
 );
 const CONSTRAINT_COMMENT = new RegExp(String.raw`^\s*COMMENT\s+ON\s+CONSTRAINT\s+(${IDENT})\s+ON\s`, 'i');
@@ -187,8 +223,9 @@ export function filterSchemaObjects(statements: readonly string[], options: Sche
   let skippedIndexes = 0;
   let skippedForeignKeys = 0;
   for (const statement of statements) {
+    const head = statementHead(statement);
     if (!options.includeIndexes) {
-      const m = statement.match(PLAIN_INDEX);
+      const m = head.match(PLAIN_INDEX);
       if (m) {
         droppedIndexes.add(unquote(m[1]));
         skippedIndexes++;
@@ -196,9 +233,9 @@ export function filterSchemaObjects(statements: readonly string[], options: Sche
       }
     }
     if (!options.includeForeignKeys) {
-      const m = statement.match(ADD_FOREIGN_KEY);
-      if (m) {
-        droppedKeys.add(unquote(m[1]));
+      const name = foreignKeyName(statement);
+      if (name !== null) {
+        droppedKeys.add(name);
         skippedForeignKeys++;
         continue;
       }
@@ -207,9 +244,9 @@ export function filterSchemaObjects(statements: readonly string[], options: Sche
   }
   // Follow-ups can come before or after their object in a dump, so they are matched once every name is known.
   const kept = firstPass.filter((statement) => {
-    const index = droppedIndexes.size > 0 ? statement.match(INDEX_FOLLOW_UP) : null;
+    const index = droppedIndexes.size > 0 ? statementHead(statement).match(INDEX_FOLLOW_UP) : null;
     if (index && droppedIndexes.has(unquote(index[1]))) return false;
-    const key = droppedKeys.size > 0 ? statement.match(CONSTRAINT_COMMENT) : null;
+    const key = droppedKeys.size > 0 ? statementHead(statement).match(CONSTRAINT_COMMENT) : null;
     if (key && droppedKeys.has(unquote(key[1]))) return false;
     return true;
   });

@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ImportSupabaseDto, ValidateSupabaseDto } from './dto/import-supabase.dto';
+import { isDeferredStatement } from '../source-migration/targets/relational-target';
+import { makeIdempotent, referencesAuthUsers } from './supabase-schema-dump.util';
 import {
   filterSchemaObjects,
   filterSchemaStatements,
@@ -270,5 +272,56 @@ describe('ImportSupabaseDto schema object options', () => {
   it('refuses values that are not booleans', async () => {
     const errors = await validate(dto({ includeIndexes: 'no', includeForeignKeys: 0 }));
     expect(errors.map((e) => e.property).sort()).toEqual(['includeForeignKeys', 'includeIndexes']);
+  });
+});
+
+describe('statement classification cost', () => {
+  const MB = 1024 * 1024;
+  const fill = (unit: string) => unit.repeat(Math.ceil(MB / unit.length));
+  const statements = [
+    `ALTER TABLE ONLY public.t ADD CONSTRAINT c CHECK (x <> '${fill('ADD CONSTRAINT ')}');`,
+    `ALTER TABLE ONLY public.t ADD CONSTRAINT c CHECK (x <> '${fill('FOREIGN KEY REFERENCES ')}');`,
+    `ALTER TABLE ONLY public.t ADD CONSTRAINT c FOREIGN KEY (${fill('a, ')}) REFERENCES auth.users(id);`,
+    `ALTER TABLE "${fill('""')}`,
+    `CREATE INDEX i${fill(' ')}`,
+    `CREATE INDEX i ${fill('ON ')}`,
+    `CREATE TRIGGER t ${fill('ON x ')}`,
+    `COMMENT ON CONSTRAINT ${fill('c ON ')}`,
+    `ALTER INDEX ${fill('x.')}`,
+  ];
+
+  it.each(statements.map((sql, i) => [i, sql]))('classifies adversarial statement %i (1 MB) in well under 50 ms', (_i, sql) => {
+    const started = performance.now();
+    isDeferredStatement(sql);
+    schemaStatementTable(sql);
+    foreignKeyTarget(sql);
+    referencesAuthUsers(sql);
+    filterSchemaObjects([sql], { includeIndexes: false, includeForeignKeys: false });
+    filterSchemaStatements([sql], new Set(['t']));
+    makeIdempotent(sql);
+    expect(performance.now() - started).toBeLessThan(50);
+  });
+
+  it('still classifies statements far longer than the part it reads', () => {
+    const columns = Array.from({ length: 1600 }, (_, i) => `    column_with_a_long_name_${i} text DEFAULT 'x'::text`).join(',\n');
+    const table = `CREATE TABLE public.wide (\n${columns}\n);`;
+    expect(table.length).toBeGreaterThan(64 * 1024);
+    expect(schemaStatementTable(table)).toBe('wide');
+
+    const key = `ALTER TABLE ONLY public.orders\n    ADD CONSTRAINT orders_user_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)${' '.repeat(100_000)};`;
+    expect(isDeferredStatement(key)).toBe(true);
+    expect(foreignKeyTarget(key)).toBe('users');
+    expect(filterSchemaObjects([key], { includeIndexes: true, includeForeignKeys: false })).toEqual({
+      kept: [],
+      skippedIndexes: 0,
+      skippedForeignKeys: 1,
+    });
+  });
+
+  it('resolves the referenced table as Postgres does', () => {
+    expect(referencesAuthUsers('ALTER TABLE ONLY public.p ADD CONSTRAINT k FOREIGN KEY (u) REFERENCES AUTH.USERS(id);')).toBe(true);
+    expect(referencesAuthUsers('ALTER TABLE ONLY public.p ADD CONSTRAINT k FOREIGN KEY (u) REFERENCES "auth"."Users"(id);')).toBe(false);
+    expect(foreignKeyTarget('ALTER TABLE ONLY public.p ADD CONSTRAINT k FOREIGN KEY ("a", b) REFERENCES public."Order Items"(id, x);')).toBe('Order Items');
+    expect(foreignKeyTarget('ALTER TABLE ONLY public.p ADD CONSTRAINT k FOREIGN KEY (a) REFERENCES other.t(id);')).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import {
   sanitizeSchemaDump,
 } from '../../projects/supabase-schema-dump.util';
 import type { ImportProgress } from '../progress';
+import { foreignKeyName, statementHead } from '../../projects/migration-table-selection.util';
 
 /**
  * The relational target's shared steps, lifted out of the Supabase import unchanged (stage 0): apply a schema
@@ -132,18 +133,22 @@ export function splitSqlStatements(sql: string): string[] {
   return statements;
 }
 
+const DEFERRED_HEADS = [
+  /^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\b/i,
+  /^\s*COMMENT\s+ON\s+CONSTRAINT\b/i,
+];
+
 /**
  * A statement that must wait for the data: a foreign key or a trigger, and a
  * constraint comment, which may name a foreign key that is only restored then.
  * (The dumps run with --no-comments today; this keeps a comment from failing
- * if one ever arrives.)
+ * if one ever arrives.) Only the statement's start is read, with anchored,
+ * adjacent-token patterns, so the cost does not grow with the statement.
  */
 export function isDeferredStatement(raw: string): boolean {
-  return (
-    /^\s*ALTER TABLE[\s\S]*ADD CONSTRAINT[\s\S]*FOREIGN KEY/i.test(raw) ||
-    /^\s*CREATE(\s+OR\s+REPLACE)?\s+(CONSTRAINT\s+)?TRIGGER/i.test(raw) ||
-    /^\s*COMMENT\s+ON\s+CONSTRAINT\b/i.test(raw)
-  );
+  if (foreignKeyName(raw) !== null) return true;
+  const head = statementHead(raw);
+  return DEFERRED_HEADS.some((re) => re.test(head));
 }
 
 export interface ApplySchemaOptions {
