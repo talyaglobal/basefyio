@@ -52,7 +52,7 @@ export function ReadOnlyListing({ tab, rows }: { tab: 'schemas' | 'columns' | 'e
                   <td className="px-3 py-2 font-mono text-xs">{r.name}</td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
-                      {(r.values as string[]).map((v) => (
+                      {(Array.isArray(r.values) ? (r.values as string[]) : []).map((v) => (
                         <span key={v} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{v}</span>
                       ))}
                     </div>
