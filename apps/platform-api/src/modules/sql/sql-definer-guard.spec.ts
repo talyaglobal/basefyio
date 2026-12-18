@@ -115,3 +115,15 @@ describe('SqlService.execute — SECURITY DEFINER on the anon key (#534)', () =>
     expect(texts().some((t) => /qa_definer_count\(\)/.test(t) && t !== ANON_DEFINER_FUNCTIONS_SQL)).toBe(true);
   });
 });
+
+describe('referencedNames fail-closed cap (SEC-54)', () => {
+  it('refuses a statement padded past the name cap instead of returning a partial list', () => {
+    const pad = Array.from({ length: 6000 }, (_, i) => `w${i}`).join(', ');
+    expect(() => referencedNames(`select ${pad}, public.secret_fn()`)).toThrow(/too large/);
+  });
+  it('matches a non-ASCII uppercase name with Unicode and with ASCII-only folding (SEC-55)', () => {
+    const names = referencedNames('select "ÉCOLE_Fn"()');
+    expect(names).toContain('école_fn');
+    expect(names).toContain('École_fn');
+  });
+});

@@ -10,6 +10,7 @@ import type { ApiTokenScopeGroup, CreatedApiToken } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { MCP_READ_ONLY_SCOPES, McpSetupBlocks, holdsMcpScope } from '@/components/mcp-setup';
 import { ArrowLeft, KeyRound, Loader2, Copy, Check, ShieldCheck, Bot } from 'lucide-react';
@@ -182,17 +183,17 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
       {!isEdit && teams.length > 0 && (
         <div className="space-y-1.5">
           <Label htmlFor="token-org">Organization</Label>
-          <select
-            id="token-org"
-            value={orgId}
-            onChange={(e) => setOrgChoice(e.target.value)}
-            className="h-9 w-full max-w-md rounded-md border bg-background px-3 text-sm"
-          >
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-            <option value="all">All my organizations</option>
-          </select>
+          <Select value={orgId} onValueChange={setOrgChoice}>
+            <SelectTrigger id="token-org" className="max-w-md">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {teams.map((t) => (
+                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+              ))}
+              <SelectItem value="all">All my organizations</SelectItem>
+            </SelectContent>
+          </Select>
           <p className="max-w-md text-xs text-muted-foreground">
             {orgId === 'all'
               ? 'This token can reach the projects of every organization you belong to.'
