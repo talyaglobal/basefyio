@@ -68,10 +68,17 @@ export function CookieConsent() {
     return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
   }, []);
 
-  // Nothing on the server and on the first render: no script before the choice is known.
-  if (!state) return null;
+  const allowed = state ? analyticsAllowed(state.region, state.choice, state.gpc) : null;
 
-  const allowed = analyticsAllowed(state.region, state.choice, state.gpc);
+  // Whenever analytics are not allowed, drop the cookies an earlier visit or an earlier choice left behind
+  // (not only at the moment of withdrawing: a visitor who denied before this code ran still had them).
+  useEffect(() => {
+    if (allowed === false) clearAnalyticsCookies();
+  }, [allowed]);
+
+  // Nothing on the server and on the first render: no script before the choice is known.
+  if (!state || allowed === null) return null;
+
   const asking = !state.gpc && !state.choice && needsOptIn(state.region);
   const tr = state.region === "tr";
   const text = { ...TEXT, more: tr ? TEXT.moreTr : TEXT.more, href: tr ? TEXT.hrefTr : TEXT.href };

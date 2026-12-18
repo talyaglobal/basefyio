@@ -38,7 +38,7 @@ Restores run in the background, one at a time across the platform, so a restore 
 
 ### Over the API
 
-`POST /api/projects/{id}/pitr/restore` with `{ "targetTime": "2026-11-20T14:31:00Z" }` answers `202` with a job (`jobId`, `status`, `phase`, `message`). Poll `GET /api/projects/{id}/pitr/restore/{jobId}` until `status` is `succeeded` or `failed`; `GET /api/projects/{id}/pitr/status` returns the newest job. A second restore while one is active answers `409` with the active job id; more than three per hour answers `429`. Tokens need `backups:write` to start a restore and `backups:read` to read its status.
+`POST /api/projects/{id}/pitr/restore` with `{ "targetTime": "2026-11-20T14:31:00Z" }` answers `202` with a job (`jobId`, `status`, `phase`, `message`). Poll `GET /api/projects/{id}/pitr/restore/{jobId}` until `status` is `succeeded` or `failed`; `GET /api/projects/{id}/pitr/status` returns the newest job. A second restore while one is active answers `409` with the active job id; more than three per hour answers `429`. Tokens need `backups:write` to start a restore and `backups:read` to read its status. While point-in-time recovery is paused (see the update note at the top), `POST /pitr/restore` answers `503` with `Point-in-time recovery is paused by the platform team`; `GET /pitr/status` keeps working. Nothing is lost: nightly backups continue, and a restore from the Backup page lands on the nearest nightly snapshot.
 
 Exact recovery reaches back to the start of the continuous archive. For an earlier time the database is restored to the nearest snapshot instead, and the panel says so. A new project has no base backup until the first nightly run, so recovery becomes available after that.
 

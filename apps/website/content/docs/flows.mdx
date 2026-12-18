@@ -49,7 +49,8 @@ Open your project and choose **Flows**.
 
 - `name` is required, and there must be at least one action.
 - If an action fails, the run stops — unless that action sets `continueOnError`.
-- An `http.request` URL is checked when it runs: loopback, private and link-local addresses and the platform's own internal hosts are refused, so a flow cannot be used to reach internal services.
+- An `http.request` URL is checked twice: when you save the flow and again when it runs. Loopback, private and link-local addresses (such as `127.0.0.1` or `169.254.169.254`) and the platform's own internal hosts are refused, so a flow cannot be used to reach internal services. At save time the answer is `400` with `url host is not allowed`, or `could not be resolved` when the host name has no address.
+- To run a flow from code, call the `trigger` route below. There is no `/run` route.
 
 ## What runs, and what does not (yet) \{#what-flows-do-not-do\}
 
