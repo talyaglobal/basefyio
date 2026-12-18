@@ -98,11 +98,16 @@ GET /api/realtime/v1/stream
 | service key | `apikey` header only | **Refused in the query string** (a URL reaches access logs, browser history and Referer headers). A server may subscribe with it in the header; it then sees every row. |
 | user access token | `Authorization: Bearer <jwt>` **or** `?access_token=<jwt>` | Verified against the project's own realm, exactly like `rest/v1`. An invalid token is refused (`401`). The stream ends when the token expires (see below). |
 | `ticket` | query | A single-use stream ticket from `POST /api/realtime/v1/ticket` (60 s), instead of the token in the URL. Not together with an access token (`400`); a used, expired or foreign ticket is `401`. |
-| `filter` | query, repeatable (≤ 4) | Server-side row filter on data changes: `<column>=eq.<v>`, `neq.<v>` or `in.(a,b)`. All must match; the row checked is `new` (INSERT/UPDATE) or `old` (DELETE); a collection document matches on its field inside `data`. A malformed filter is a `400`. |
+| `filter` | query, repeatable (≤ 4) | Server-side row filter on data changes: `<column>=eq.<v>`, `neq.<v>` or `in.(a,b)`. All must match; the row checked is `new` (INSERT/UPDATE) or `old` (DELETE); a collection document matches on its field inside `data`. A row that does not carry the column (an event with `partial`, e.g. SQL `DELETE … RETURNING id`) does not match, so write with `RETURNING *` (the SDK builder's default) for filtered subscribers. Filtering happens on the server before the row-level-security check, so the service key receives only the matching rows too. A malformed filter is a `400`. |
 | `channels` | query | Comma list of `table:<name>`, `collection:<name>`, `broadcast:<name>`. Omit for every enabled entity. Anything else is a `400` naming the bad entry. A table/collection whose realtime is off (or that does not exist) is accepted and reported as `inactive` in `ready` plus a `warning` frame; `strict=true` makes it a `404`. |
 | `Last-Event-ID` | header (or `?last_event_id=`) | Resume: replays the data changes and broadcasts after that id (row-level security applied as for live delivery). |
 | `presence` | query | A member key (`^[A-Za-z0-9_.:@-]{1,128}$`) or `auto` for the signed-in user's id. Requires explicit `channels`. |
 | `presence_meta` | query | JSON object (≤ 1 KB) shown to the other members. |
+
+The stream's headers and `ready` frame go out at most about 3 seconds after the
+request is authenticated: when the binding and source lookups are slower than
+that (a loaded server), the stream opens without them (no `inactive` list, no
+`source` in `ready`) instead of waiting in silence.
 
 A project whose Data API is turned off answers `403` with code `DATA_API_DISABLED` to a stream with
 a `table:` or `collection:` channel, or with no `channels`, for every key including the service
@@ -113,8 +118,8 @@ Frames, as SSE `event:` names:
 | event | data |
 |-------|------|
 | `ready` | `{ subscriptionId, channels, role, presence?, inactive?, resumedAfter?, filters?, expiresAt?, source? }` — first frame; `role` is `anon`, `authenticated` or `service_role`; `expiresAt` is when a signed-in stream ends; `source` is where the project's change events come from when the stream opened (`api` or `database_log`, see the status route). |
-| `token_expired` | `{ reason: "token_expired", message }` — the access token of the stream expired; the stream ends. Reconnect with a fresh token (an expired one is `401`). |
-| `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp, upsert? }` — `upsert: true` marks an INSERT written as an upsert (the row may already have existed: replace it by primary key). `old` is the primary key on UPDATE (never the previous values; the whole row on DELETE, `null` on INSERT). Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
+| `token_expired` | `{ reason: "token_expired" \| "session_revoked", message }` — the access token of the stream expired, or its session was signed out or revoked; the stream ends. Reconnect with a fresh token (an expired or signed-out one is `401`). |
+| `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp, upsert?, partial? }` — `upsert: true` marks an INSERT written as an upsert (the row may already have existed: replace it by primary key). `old` is the primary key on UPDATE (never the previous values), the deleted row as the write returned it on DELETE, `null` on INSERT. `partial` lists the table's columns the row (`new`, or `old` on DELETE) does not carry: a SQL write returns only what its `RETURNING` names (`DELETE … RETURNING id` → `old: { id }`, `partial: [...]`); REST, SDK builder, Table editor and collection writes carry the whole row. Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
 | `warning` | `{ code, message, channels? }` — `channel_not_enabled`, or `replay_gap` when the resume id is older than the replay window (reload what you show). |
 | `presence` | `{ type: "join" \| "leave" \| "sync", channel, key?, meta?, members?, at }` |
 | `broadcast` | `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }` |
@@ -142,8 +147,12 @@ uses — and delivers the event only to subscribers who may read that row:
   evaluated against the table's SELECT policies for each subscriber's role and
   claims (permissive policies OR-ed, restrictive ones AND-ed, as Postgres does);
   only a subscriber that could read it receives the event, with the whole
-  deleted row. `REALTIME_RLS_DELETE=pk` restores the former behaviour (primary
-  key only, to every subscriber);
+  deleted row. A DELETE whose old row lacks some of the table's columns
+  (`partial`, e.g. SQL `RETURNING id`, or a collection delete the writer could
+  not read back) cannot be judged (a policy would read NULL where the row had a
+  value), so it reaches service-key subscribers only.
+  `REALTIME_RLS_DELETE=pk` restores the former behaviour (primary key only, to
+  every subscriber);
 - a table with RLS but **no primary key** cannot be checked, so its events reach
   service-key subscribers only (the API logs a warning naming the table).
 
@@ -182,6 +191,12 @@ A stream opened with a user's token (header, query or ticket) ends at the
 token's `exp` with a `token_expired` frame; the SDK reconnects with its
 refreshed token. `REALTIME_TOKEN_EXPIRY_CLOSE=off` on the server keeps streams
 open past expiry (the former behaviour).
+
+A sign-out (local, others or global) or a session revoke from the dashboard
+also ends the open streams of that session within about 30 seconds: they get a
+`token_expired` frame with `reason: "session_revoked"` and end; reconnecting
+with a token of that session is `401`. A Redis outage skips this check (the
+stream then ends at token expiry, as before).
 
 ---
 
@@ -318,7 +333,12 @@ Writes made through `rest/v1`, collections, the dashboard table editor, the
 Codefyio adapter and the SDK query builder (`bf.from(...)`) produce events. A
 single `INSERT`, `UPDATE` or `DELETE` sent to `POST /api/sql/execute` (which is
 what `bf.from(...)` and `bf.sql()` use) publishes one event per row it returns,
-so it must end in `RETURNING` (the builder always adds `RETURNING *`). An upsert
+so it must end in `RETURNING` (the builder always adds `RETURNING *`). The
+`RETURNING` list must be `*` or plain columns of the target table (optionally
+qualified by its name or alias); an expression or an alias (`RETURNING 7 AS id`),
+an `UPDATE … FROM` and a `DELETE … USING` publish nothing, so an event never
+carries values the statement made up. Table editor writes publish only for
+tables in `public`. An upsert
 is reported as `INSERT` with `upsert: true`. Collection REST writes
 (`/api/rest/v1/collections/{name}`) publish too; a collection insert answers
 `{ count, ids }`. Not published: SQL without `RETURNING`, multi-statement

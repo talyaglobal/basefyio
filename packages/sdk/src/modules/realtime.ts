@@ -30,6 +30,11 @@ export interface RealtimeChangePayload<T = Record<string, unknown>> {
   commitTimestamp: string;
   /** Set on an INSERT written as an upsert: the row may already exist, replace it by primary key. */
   upsert?: true;
+  /**
+   * The table's columns the row (`new`, or `old` on a DELETE) does not carry, e.g. a SQL write with
+   * `RETURNING id`. Absent when the row is whole. Merge such a row into what you hold; do not replace it.
+   */
+  partial?: string[];
 }
 
 /**

@@ -261,6 +261,28 @@ describe('RealtimeDataService', () => {
     expect(fanout.publish.mock.calls[1][0].event.old).toBeNull();
   });
 
+  it('names the columns a written row does not carry in partial (#429, #430), after a fresh catalogue read', async () => {
+    const { svc, res, fanout, policy } = build();
+    svc.subscribe('p1', [], res());
+    policy.tableMeta = jest.fn().mockResolvedValue({ rls: true, pk: ['id'], cols: ['id', 'owner', 'total'] });
+    const tick = () => new Promise((r) => setImmediate(r));
+
+    svc.publishChange('p1', { type: 'DELETE', kind: 'table', entity: 'orders', old: { id: 7 } });
+    await tick();
+    expect(fanout.publish.mock.calls[0][0].event).toMatchObject({ old: { id: 7 }, partial: ['owner', 'total'] });
+    expect(policy.tableMeta).toHaveBeenCalledWith('p1', 'public', 'orders', true);
+
+    svc.publishChange('p1', { type: 'INSERT', kind: 'table', entity: 'orders', new: { id: 8, owner: 'u1', total: 1 } });
+    await tick();
+    expect(fanout.publish.mock.calls[1][0].event.partial).toBeUndefined();
+
+    // Unknown columns (catalogue unreadable): nothing is claimed.
+    policy.tableMeta = jest.fn().mockResolvedValue(null);
+    svc.publishChange('p1', { type: 'DELETE', kind: 'table', entity: 'orders', old: { id: 9 } });
+    await tick();
+    expect(fanout.publish.mock.calls[2][0].event.partial).toBeUndefined();
+  });
+
   it('data changes and broadcasts are written with an SSE id; other frames are not', async () => {
     const { svc, res, frames, deliver, flush } = build();
     const r = res();
@@ -410,6 +432,37 @@ describe('token expiry (#436)', () => {
     expect(fanout.onLocalSubscriberRemoved).toHaveBeenCalledWith('p1');
   });
 
+  it('a signed-out session ends its open streams; other users, anon and a Redis failure keep theirs (#436, #445)', async () => {
+    const { prisma, fanout, policy, presence, res, frames } = build();
+    prisma.project = { findMany: jest.fn().mockResolvedValue([{ id: 'p1', keycloakRealm: 'r1' }]) };
+    // sid s1 was signed out; everything else is not.
+    const mget = jest.fn(async (...keys: string[]) => keys.map((k) => (k === 'bf:revoked:sid:r1:s1' ? '1' : null)));
+    const redis = { durable: () => ({ mget, set: jest.fn() }) } as any;
+    const svc = new RealtimeDataService(prisma, fanout, policy, presence, undefined, undefined, undefined, redis);
+    const stream = () => ({ ...res(), end: jest.fn() }) as any;
+    const [tabA, tabB, other, anon] = [stream(), stream(), stream(), stream()];
+    const a = svc.subscribe('p1', ['table:orders'], tabA, { role: 'authenticated', jwtClaims: { sub: 'u1', sid: 's1', iat: 1 } });
+    const b = svc.subscribe('p1', ['table:orders'], tabB, { role: 'authenticated', jwtClaims: { sub: 'u1', sid: 's1', iat: 1 } });
+    const o = svc.subscribe('p1', ['table:orders'], other, { role: 'authenticated', jwtClaims: { sub: 'u2', sid: 's2', iat: 1 } });
+    const n = svc.subscribe('p1', ['table:orders'], anon, { role: 'anon' });
+
+    expect(await svc.sweepRevokedSessions()).toBe(2);
+    expect(mget).toHaveBeenCalledTimes(2); // one lookup per distinct token
+    for (const r of [tabA, tabB]) {
+      expect(frames(r).at(-1)).toMatch(/^event: token_expired\ndata: \{"reason":"session_revoked"/);
+      expect(r.end).toHaveBeenCalled();
+    }
+    expect(svc.getSubscriber(a)).toBeUndefined();
+    expect(svc.getSubscriber(b)).toBeUndefined();
+    expect(svc.getSubscriber(o)).toBeDefined();
+    expect(svc.getSubscriber(n)).toBeDefined();
+
+    mget.mockRejectedValue(new Error('redis down'));
+    svc.subscribe('p1', ['table:orders'], stream(), { role: 'authenticated', jwtClaims: { sub: 'u1', sid: 's1', iat: 1 } });
+    expect(await svc.sweepRevokedSessions()).toBe(0);
+    expect(await build().svc.sweepRevokedSessions()).toBe(0); // no Redis: nothing to check
+  });
+
   it('a stream that closes first leaves no expiry timer behind', () => {
     jest.useFakeTimers();
     const { svc, res } = build();
@@ -420,6 +473,23 @@ describe('token expiry (#436)', () => {
     expect(jest.getTimerCount()).toBeLessThan(before);
     jest.advanceTimersByTime(120_000);
     expect(r.end).not.toHaveBeenCalled();
+  });
+});
+
+describe('binding lookups (#452)', () => {
+  it('concurrent lookups of one project share one query; a binding change is not undone by a stale one', async () => {
+    const { svc, prisma } = build();
+    let release!: (rows: unknown[]) => void;
+    prisma.realtimeBinding.findMany = jest.fn(() => new Promise((r) => (release = r)));
+    prisma.realtimeBinding.upsert = jest.fn().mockResolvedValue({});
+    const all = Promise.all(Array.from({ length: 20 }, () => svc.isEnabled('p1', 'table', 'orders')));
+    expect(prisma.realtimeBinding.findMany).toHaveBeenCalledTimes(1);
+    await svc.setBinding('p1', 'table', 'orders', true);
+    release([]);
+    expect(await all).toEqual(Array(20).fill(false));
+    // The answer from before the change was not cached: the next lookup reads again.
+    prisma.realtimeBinding.findMany = jest.fn().mockResolvedValue([{ kind: 'table', entity: 'orders' }]);
+    expect(await svc.isEnabled('p1', 'table', 'orders')).toBe(true);
   });
 });
 

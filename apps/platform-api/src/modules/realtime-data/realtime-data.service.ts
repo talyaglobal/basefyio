@@ -25,12 +25,14 @@ import { randomUUID } from 'crypto';
 import type { Response } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeFanoutService } from './realtime-fanout.service';
-import { RealtimePolicyService, eventFor, policyGroupOf, type PolicyResult } from './realtime-policy.service';
+import { RealtimePolicyService, eventFor, missingColumns, policyGroupOf, type PolicyResult } from './realtime-policy.service';
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { eventMatchesFilters, type RowFilter } from './realtime-filter';
 import { WalSourceService } from './wal/wal-source.service';
 import { WalPublicationService } from './wal/wal-publication.service';
+import { RedisService } from '../redis/redis.service';
+import { isRevoked } from '../../common/auth/session-revocation';
 import type {
   DataChangeEvent,
   DataChangeType,
@@ -106,6 +108,8 @@ export class RealtimeDataService {
   private readonly subscribers = new Map<string, Subscriber>();
   /** projectId → enabled 'kind:entity' set, with fetch timestamp. */
   private readonly bindingCache = new Map<string, { set: Set<string>; at: number }>();
+  /** projectId → the binding lookup in flight, shared by concurrent callers. */
+  private readonly bindingInflight = new Map<string, Promise<Set<string>>>();
   /** projectId → tail of the ordered write queue for data changes. */
   private readonly writeTail = new Map<string, Promise<void>>();
 
@@ -117,6 +121,8 @@ export class RealtimeDataService {
     @Optional() private readonly replay?: RealtimeReplayService,
     @Optional() private readonly walSource?: WalSourceService,
     @Optional() private readonly walPublications?: WalPublicationService,
+    // Sessions ended by sign-out (#436, #445): open signed-in streams of them are closed by the sweep.
+    @Optional() private readonly redis?: RedisService,
   ) {
     this.fanout.setLocalDeliverer((msg) => this.deliverLocal(msg));
     if (this.replay) {
@@ -285,11 +291,67 @@ export class RealtimeDataService {
     return closed;
   }
 
+  /**
+   * One pass of the signed-out sweep (#436, #445): ends every signed-in stream whose session
+   * was ended by a sign-out or a session revoke since the stream opened. New streams with such a
+   * token are refused by ApiKeyGuard; an open one used to keep receiving rows until its token
+   * expired. The stream gets a `token_expired` frame with reason `session_revoked`, so a client
+   * reconnects as it does on expiry (and is refused there). A Redis failure closes nothing, as the
+   * guard admits the token then.
+   */
+  async sweepRevokedSessions(): Promise<number> {
+    if (!this.redis) return 0;
+    const signedIn = [...this.subscribers.values()].filter((s) => s.role === 'authenticated' && s.jwtClaims);
+    if (signedIn.length === 0) return 0;
+    let realms: Map<string, string>;
+    try {
+      const rows = await this.prisma.project.findMany({
+        where: { id: { in: [...new Set(signedIn.map((s) => s.projectId))] } },
+        select: { id: true, keycloakRealm: true },
+      });
+      realms = new Map(rows.filter((r) => r.keycloakRealm).map((r) => [r.id, r.keycloakRealm as string]));
+    } catch (err: any) {
+      this.logger.warn(`signed-out sweep skipped: ${err?.message ?? err}`);
+      return 0;
+    }
+    const store = this.redis.durable();
+    // One lookup per distinct token, however many tabs share it.
+    const verdicts = new Map<string, Promise<boolean>>();
+    let closed = 0;
+    for (const sub of signedIn) {
+      const realm = realms.get(sub.projectId);
+      if (!realm || !this.subscribers.has(sub.id)) continue;
+      const c = sub.jwtClaims!;
+      const key = `${realm}|${String(c.sid ?? c.session_state ?? '')}|${String(c.sub ?? '')}|${String(c.iat ?? '')}`;
+      let verdict = verdicts.get(key);
+      if (!verdict) {
+        verdict = isRevoked(store, realm, c).catch(() => false);
+        verdicts.set(key, verdict);
+      }
+      if (!(await verdict) || !this.subscribers.has(sub.id)) continue;
+      try {
+        this.write(sub.res, 'token_expired', {
+          reason: 'session_revoked',
+          message: 'The session of this stream was signed out. Sign in again to reconnect.',
+        });
+        sub.res.end();
+      } catch {
+        /* the socket may already be gone */
+      }
+      this.dropSubscriber(sub.id);
+      closed++;
+    }
+    return closed;
+  }
+
   private heldSweep?: NodeJS.Timeout;
 
   private ensureHeldSweep(): void {
     if (this.heldSweep) return;
-    this.heldSweep = setInterval(() => void this.sweepHeldProjects(), HELD_SWEEP_MS);
+    this.heldSweep = setInterval(() => {
+      void this.sweepHeldProjects();
+      void this.sweepRevokedSessions().catch((err) => this.logger.warn(`signed-out sweep failed: ${err?.message ?? err}`));
+    }, HELD_SWEEP_MS);
     this.heldSweep.unref?.();
   }
 
@@ -482,6 +544,8 @@ export class RealtimeDataService {
       old = await this.identifyingFields(projectId, input.kind, input.entity, input.new);
     }
 
+    const partial = await this.absentColumns(projectId, input.kind, input.entity, input.type === 'DELETE' ? old : input.new ?? null);
+
     const event: DataChangeEvent = {
       eventId: randomUUID(),
       type: input.type,
@@ -491,6 +555,7 @@ export class RealtimeDataService {
       old,
       commitTimestamp: new Date().toISOString(),
       ...(input.upsert && input.type === 'INSERT' ? { upsert: true as const } : {}),
+      ...(partial.length ? { partial } : {}),
     };
 
     this.fanout.publish({
@@ -499,6 +564,33 @@ export class RealtimeDataService {
       channel: `${input.kind}:${input.entity}`,
       event,
     });
+  }
+
+  /**
+   * The table's columns the written row does not carry (#429, #430): SQL that
+   * returns some columns (`RETURNING id`), or a collection delete the writer
+   * could not read back. They are named in the event's `partial`, so a client
+   * knows the row is incomplete, and a DELETE marked so reaches policy-checked
+   * subscribers of a row-level-security table no more (its policies cannot be
+   * judged on the missing values). Empty when the columns cannot be read.
+   */
+  private async absentColumns(
+    projectId: string,
+    kind: RealtimeKind,
+    entity: string,
+    row: Record<string, unknown> | null,
+  ): Promise<string[]> {
+    if (!row) return [];
+    try {
+      const schema = kind === 'collection' ? 'nosql' : 'public';
+      const meta = await this.policy.tableMeta(projectId, schema, entity);
+      if (missingColumns(row, meta?.cols).length === 0) return [];
+      // The cached column list may predate a dropped column: ask the catalogue once more.
+      const current = await this.policy.tableMeta(projectId, schema, entity, true);
+      return missingColumns(row, current?.cols);
+    } catch {
+      return [];
+    }
   }
 
   /**
@@ -632,13 +724,25 @@ export class RealtimeDataService {
     if (cached && Date.now() - cached.at < BINDING_CACHE_TTL_MS) {
       return cached.set.has(`${kind}:${entity}`);
     }
-    const rows = await this.prisma.realtimeBinding.findMany({
-      where: { projectId },
-      select: { kind: true, entity: true },
-    });
-    const set = new Set(rows.map((r) => `${r.kind}:${r.entity}`));
-    this.bindingCache.set(projectId, { set, at: Date.now() });
-    return set.has(`${kind}:${entity}`);
+    // Concurrent misses share one query (#452): twenty streams opening at once used to send twenty
+    // identical lookups to the platform database, queueing for its connections.
+    let pending = this.bindingInflight.get(projectId);
+    if (!pending) {
+      const lookup: Promise<Set<string>> = this.prisma.realtimeBinding
+        .findMany({ where: { projectId }, select: { kind: true, entity: true } })
+        .then((rows) => {
+          const set = new Set(rows.map((r) => `${r.kind}:${r.entity}`));
+          // A binding changed while this was in flight (setBinding dropped it): do not cache a stale answer.
+          if (this.bindingInflight.get(projectId) === lookup) this.bindingCache.set(projectId, { set, at: Date.now() });
+          return set;
+        })
+        .finally(() => {
+          if (this.bindingInflight.get(projectId) === lookup) this.bindingInflight.delete(projectId);
+        });
+      this.bindingInflight.set(projectId, lookup);
+      pending = lookup;
+    }
+    return (await pending).has(`${kind}:${entity}`);
   }
 
   async listBindings(projectId: string) {
@@ -672,6 +776,7 @@ export class RealtimeDataService {
       });
     }
     this.bindingCache.delete(projectId);
+    this.bindingInflight.delete(projectId);
     // Publication membership follows the bindings when the project streams from the database log.
     // Background, never fails the request; nothing happens with REALTIME_WAL_MODE=off.
     this.walPublications?.requestReconcile(projectId);

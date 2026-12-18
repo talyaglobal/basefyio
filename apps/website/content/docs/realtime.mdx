@@ -12,7 +12,7 @@ Subscribe to live data changes — every INSERT, UPDATE, and DELETE on an enable
 
 ## 1. Enable realtime per table
 
-Nothing broadcasts by default. Open your project's **Realtime** page (left menu) and switch on the tables or collections your app should broadcast. This is an explicit opt-in: change events carry full row data. On a table with row-level security, every subscriber is checked as its own role: an `anon` or `authenticated` subscriber only receives the changes its SELECT policies allow. A DELETE is checked the same way: the deleted row is evaluated against the table's SELECT policies for each subscriber, and only a subscriber that could read it receives the event, with the whole deleted row. The service key receives every change. A table with row-level security but no primary key cannot be checked, so its changes reach the service key only. A table without row-level security broadcasts to every subscriber holding a project API key. Self-hosting: the `REALTIME_RLS_FILTER` setting on the API decides who is checked (`all`, the default, checks every subscriber including the anon key; `jwt` checks only subscribers that send an access token; `off` turns the check off). Changes made in the SQL editor or by raw SQL from outside the platform are not broadcast; use the REST API, the SDK or the table editor.
+Nothing broadcasts by default. Open your project's **Realtime** page (left menu) and switch on the tables or collections your app should broadcast. This is an explicit opt-in: change events carry the written row (see Change payload). On a table with row-level security, every subscriber is checked as its own role: an `anon` or `authenticated` subscriber only receives the changes its SELECT policies allow. A DELETE is checked the same way: the deleted row is evaluated against the table's SELECT policies for each subscriber, and only a subscriber that could read it receives the event, with the whole deleted row. The service key receives every change. A table with row-level security but no primary key cannot be checked, so its changes reach the service key only. A table without row-level security broadcasts to every subscriber holding a project API key. Self-hosting: the `REALTIME_RLS_FILTER` setting on the API decides who is checked (`all`, the default, checks every subscriber including the anon key; `jwt` checks only subscribers that send an access token; `off` turns the check off). SQL broadcasts only as described in What triggers events (a single write ending in `RETURNING`); raw SQL from outside the platform is not broadcast unless the project reads its events from the database log.
 
 ## 2. Subscribe with the SDK
 
@@ -39,7 +39,7 @@ sub.unsubscribe();
 
 `event` filters by change type (`INSERT`, `UPDATE`, `DELETE`, or `*` for all — the default). Omit `table`/`collection` to receive every enabled entity's events. The SDK reconnects automatically with exponential backoff.
 
-`filter` narrows a subscription on the server, so only matching rows are sent: `bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`. Operators are `eq`, `neq` and `in.(a,b)`; pass an array for several filters (all must match, at most four). On the wire it is the repeatable `filter` query parameter of the stream. A collection document matches on its field inside `data`. Filters only narrow: row-level security still decides what each subscriber may see.
+`filter` narrows a subscription on the server, so only matching rows are sent: `bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`. Operators are `eq`, `neq` and `in.(a,b)`; pass an array for several filters (all must match, at most four). On the wire it is the repeatable `filter` query parameter of the stream. A collection document matches on its field inside `data`. An event whose row does not carry the filtered column (one marked `partial`, such as a SQL `DELETE … RETURNING id`) does not match, so write with `RETURNING *` (the SDK's default) when subscribers filter. Filters apply to every key, the service key included. Filters only narrow: row-level security still decides what each subscriber may see.
 
 ## Change payload
 
@@ -52,11 +52,12 @@ sub.unsubscribe();
   "new": { "id": 42, "status": "paid", … },   // null on DELETE
   "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
   "commitTimestamp": "2026-06-12T15:04:05.000Z",
-  "upsert": true               // only on an INSERT written as an upsert (merge on conflict)
+  "upsert": true,              // only on an INSERT written as an upsert (merge on conflict)
+  "partial": ["status"]        // only when the row lacks some of the table's columns (see below)
 }
 ```
 
-`old` on an `UPDATE` carries only the primary key, never the previous values; on a `DELETE` it is the whole deleted row. Events are published by the platform when it writes the change, not read from the write-ahead log, so a table's `REPLICA IDENTITY` setting does not change them. A `bigint` value written through the REST API arrives as a JSON number; one written in the dashboard's Table editor can arrive as a string (`"1001"`), so compare ids with `String(id)` or parse them.
+`old` on an `UPDATE` carries only the primary key, never the previous values; on a `DELETE` it is the deleted row as the write returned it. REST, SDK builder, Table editor and collection writes return the whole row. A SQL write returns only the columns its `RETURNING` names, so `DELETE … RETURNING id` publishes `old: { "id": 7 }`; the event then lists the columns it lacks in `partial`. Use `RETURNING *` when subscribers need the whole row. On a table with row-level security a `DELETE` marked `partial` reaches the service key only: its policies cannot be judged on missing values. A `RETURNING` list with anything but `*` and plain column names (an expression, an alias such as `RETURNING 7 AS id`), an `UPDATE … FROM` and a `DELETE … USING` publish nothing, so an event always carries the table's own values. Events are published by the platform when it writes the change, not read from the write-ahead log, so a table's `REPLICA IDENTITY` setting does not change them. A `bigint` value written through the REST API arrives as a JSON number; one written in the dashboard's Table editor can arrive as a string (`"1001"`), so compare ids with `String(id)` or parse them.
 
 ## Plain EventSource (no SDK)
 
@@ -92,7 +93,7 @@ const es = new EventSource(
 
 A ticket works once and only for 60 seconds; get a new one for every connection. `?access_token=` still works. The SDK uses tickets on its EventSource transport and sends the token as a header on its fetch transport.
 
-A stream opened with a user's token ends when that token expires: the last frame is `token_expired`, and reconnecting needs a fresh token (an expired one is refused with `401`). The `ready` frame tells you when, as `expiresAt`. The SDK reconnects with the refreshed token on its own.
+A stream opened with a user's token ends when that token expires: the last frame is `token_expired`, and reconnecting needs a fresh token (an expired one is refused with `401`). The `ready` frame tells you when, as `expiresAt`. The SDK reconnects with the refreshed token on its own. Signing out (or revoking the session in the dashboard) ends the session's open streams too, within about 30 seconds, with a `token_expired` frame whose `reason` is `session_revoked`.
 
 ## Channels, warnings and resuming
 
@@ -109,7 +110,7 @@ A stream opened with a user's token ends when that token expires: the last frame
 - Collection REST writes (`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`); an insert answers `{ count, ids }` with the new documents' ids
 - A single `INSERT`, `UPDATE` or `DELETE` sent through the SQL API (`bf.sql()`, the SQL editor) that ends in `RETURNING`: one event per returned row
 
-By default events are produced at the API layer from the rows a write returns, not from the write-ahead log (the opt-in database-log source below changes this). SQL without `RETURNING`, a multi-statement script, a `WITH … INSERT`, a table outside the `public` schema, and writes from an external SQL client (psql, an ORM over the connection string, a trigger) do **not** broadcast. Add `RETURNING *` to a hand-written write that should reach subscribers. Rows written by a database trigger or function are not broadcast either. An upsert is reported as `INSERT` with `upsert: true`: the row may already exist, so replace it by primary key instead of appending it.
+By default events are produced at the API layer from the rows a write returns, not from the write-ahead log (the opt-in database-log source below changes this). SQL without `RETURNING` (or with a `RETURNING` that is not plain columns), a multi-statement script, a `WITH … INSERT`, a table outside the `public` schema (Table editor writes included), and writes from an external SQL client (psql, an ORM over the connection string, a trigger) do **not** broadcast. Add `RETURNING *` to a hand-written write that should reach subscribers. Rows written by a database trigger or function are not broadcast either. An upsert is reported as `INSERT` with `upsert: true`: the row may already exist, so replace it by primary key instead of appending it.
 
 ### Events from the database log (opt-in)
 
