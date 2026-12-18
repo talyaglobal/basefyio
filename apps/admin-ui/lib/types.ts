@@ -1585,6 +1585,28 @@ export interface ImportProgressData {
   };
   /** One line per table: source count, rows sent, rows here, key state. */
   tables?: TableReconciliation[];
+  /** What the source holds that the run did not bring (document sources; absent on older reports). */
+  notMigrated?: NotMigratedEntry[];
+}
+
+/** Something a migration did not bring, by kind ('document', 'field', 'security rules', ...). */
+export interface NotMigratedEntry {
+  kind: string;
+  /** The collection or table it concerns. */
+  name?: string;
+  count: number;
+  reason: string;
+  /** A few source ids (document paths), so they can be found. */
+  ids?: string[];
+}
+
+function normalizeNotMigrated(raw: unknown): NotMigratedEntry[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.filter(
+    (e): e is NotMigratedEntry =>
+      !!e && typeof e === 'object' && typeof (e as NotMigratedEntry).kind === 'string' && typeof (e as NotMigratedEntry).reason === 'string',
+  );
+  return rows.length ? rows : undefined;
 }
 
 function normalizeReconciliation(raw: unknown): TableReconciliation[] | undefined {
@@ -1625,6 +1647,7 @@ export function normalizeImportProgressData(
     // result screen showing the importer's own optimistic tallies.
     verification: raw?.verification,
     tables: normalizeReconciliation(raw?.tables),
+    ...(normalizeNotMigrated(raw?.notMigrated) ? { notMigrated: normalizeNotMigrated(raw?.notMigrated) } : {}),
   };
 }
 
@@ -1719,6 +1742,71 @@ export interface SupabaseValidateResult {
   /** Why the database password did not open a direct connection. */
   directError?: string;
 }
+/* ─────────────────── Firestore migration ─────────────────── */
+
+/** Which optional migration sources the server offers; a source that is off is not shown at all. */
+export interface MigrationSourcesAvailability {
+  firestore: boolean;
+}
+
+/** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
+export interface FirestoreCollectionInfo {
+  unit: string;
+  kind: 'collection' | 'subcollection';
+  parent?: string;
+  estimatedRows: number | null;
+  estimatedBytes: number | null;
+}
+
+export type ProposedFieldType =
+  | 'string' | 'number' | 'integer' | 'boolean' | 'timestamp' | 'binary'
+  | 'reference' | 'geopoint' | 'object' | 'array' | 'null' | 'mixed';
+
+export interface ProposedField {
+  path: string;
+  types: ProposedFieldType[];
+  presence: number;
+  references?: string;
+}
+
+export interface ProposedUnitMapping {
+  source: string;
+  as: 'collection' | 'table' | 'child-table';
+  target: string;
+  parent?: { unit: string; path: string };
+  fields: ProposedField[];
+  skip?: boolean;
+}
+
+/** The mapping a document migration proposes; the user approves it before Start. */
+export interface MigrationProposal {
+  version: 1;
+  source: string;
+  target: 'RELATIONAL' | 'NOSQL';
+  sampled: Record<string, number>;
+  units: ProposedUnitMapping[];
+  notMigrated: NotMigratedEntry[];
+  estimate: { bytes: number | null; rows: number | null; seconds: number | null };
+  createdAt: string;
+  notes?: string[];
+}
+
+export interface FirestoreValidateResult {
+  valid: boolean;
+  sourceProjectId: string;
+  projectName: string;
+  collections: FirestoreCollectionInfo[];
+  proposal: MigrationProposal;
+}
+
+export interface FirestoreImportRequest {
+  serviceAccount: string;
+  teamId: string;
+  name: string;
+  existingProjectId?: string;
+  proposal: MigrationProposal;
+}
+
 /* ─────────────────── Data Import wizard types ─────────────────── */
 
 export type DataImportColumnType =

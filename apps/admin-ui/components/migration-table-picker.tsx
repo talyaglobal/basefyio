@@ -49,12 +49,19 @@ export function MigrationTablePicker({
   onChange,
   databaseName,
   disabled,
+  noun = { one: 'table', many: 'tables', title: 'Tables' },
+  emptyText = 'The source lists no tables. Users and storage can still be migrated.',
+  rowsNoun = 'rows',
 }: {
   tables: readonly SourceTableInfo[];
   selected: ReadonlySet<string>;
   onChange: (next: Set<string>) => void;
   databaseName: string;
   disabled?: boolean;
+  /** What the rows are called (document sources list collections); defaults to tables. */
+  noun?: { one: string; many: string; title: string };
+  emptyText?: string;
+  rowsNoun?: string;
 }) {
   const [filter, setFilter] = useState('');
   const groups = useMemo(() => groupTablesBySchema(tables, filter), [tables, filter]);
@@ -64,7 +71,7 @@ export function MigrationTablePicker({
   if (tables.length === 0) {
     return (
       <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
-        The source lists no tables. Users and storage can still be migrated.
+        {emptyText}
       </p>
     );
   }
@@ -72,7 +79,7 @@ export function MigrationTablePicker({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-medium">Tables</p>
+        <p className="text-sm font-medium">{noun.title}</p>
         <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
           {selected.size} of {tables.length} selected
         </span>
@@ -102,8 +109,8 @@ export function MigrationTablePicker({
         <Input
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Filter tables"
-          aria-label="Filter tables"
+          placeholder={`Filter ${noun.many}`}
+          aria-label={`Filter ${noun.many}`}
           className="h-8 pl-8 text-sm"
           autoComplete="off"
           spellCheck={false}
@@ -114,7 +121,7 @@ export function MigrationTablePicker({
           <Database className="h-3.5 w-3.5" aria-hidden />
           {databaseName}
         </p>
-        {groups.length === 0 && <p className="px-1 py-2 text-xs text-muted-foreground">No table matches the filter.</p>}
+        {groups.length === 0 && <p className="px-1 py-2 text-xs text-muted-foreground">No {noun.one} matches the filter.</p>}
         {groups.map((group) => {
           const keys = group.tables.map(tableKey);
           const state = checkState(keys, selected);
@@ -124,7 +131,7 @@ export function MigrationTablePicker({
                 <TriCheckbox
                   state={state}
                   disabled={disabled}
-                  label={`Select every table in ${group.schema}${filtering ? ' that matches the filter' : ''}`}
+                  label={`Select every ${noun.one} in ${group.schema}${filtering ? ' that matches the filter' : ''}`}
                   onChange={(on) => onChange(setMany(selected, keys, on))}
                 />
                 <ListTree className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
@@ -136,7 +143,7 @@ export function MigrationTablePicker({
                   const key = tableKey(t);
                   const id = `mig-table-${key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
                   const facts: string[] = [];
-                  if (t.rows != null) facts.push(`about ${fmt(t.rows)} rows`);
+                  if (t.rows != null) facts.push(`about ${fmt(t.rows)} ${rowsNoun}`);
                   if (t.indexes != null) facts.push(`${t.indexes} index${t.indexes === 1 ? '' : 'es'}`);
                   if (t.uniques) facts.push(`${t.uniques} unique`);
                   return (

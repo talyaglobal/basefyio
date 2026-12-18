@@ -58,6 +58,7 @@ import {
   type ProjectDataAccess,
   type TeamGitHubStatus,
   type SourceTableInfo,
+  type FirestoreValidateResult,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
@@ -68,6 +69,7 @@ import { projectLimitReached, resolvePlanLimits, type PlanLimits } from '@/lib/p
 import { MigrationPanes } from '@/components/migration-panes';
 import { MigrationConsoleLog } from '@/components/migration-console-log';
 import { MigrationTablePicker } from '@/components/migration-table-picker';
+import { MigrationProposalPanel } from '@/components/migration-proposal';
 import {
   appendConsoleLines,
   progressEventLines,
@@ -88,6 +90,19 @@ import {
   tableKey,
   withReferencedTables,
 } from '@/lib/migration-tables';
+import {
+  MAX_KEY_FILE_BYTES,
+  approvedProposal,
+  collectionsAsTables,
+  dataNotMigrated,
+  firestorePlanLines,
+  firestoreResultLines,
+  firestoreValidationLines,
+  keyFileSecrets,
+  readKeyFile,
+  summarizeProposal,
+  unitKey,
+} from '@/lib/firestore-migration';
 
 export interface ReimportTarget {
   projectId: string;
@@ -112,7 +127,7 @@ interface CreateProjectDialogProps {
  * Sources that connect directly to another server. Supabase works today; the rest follow.
  * Document sources ('document') will get a reviewed mapping proposal between validation and start.
  */
-type MigrationSourceId = 'supabase' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql';
+type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql';
 interface MigrationSource {
   id: MigrationSourceId;
   name: string;
@@ -122,13 +137,15 @@ interface MigrationSource {
 }
 const MIGRATION_SOURCES: MigrationSource[] = [
   { id: 'supabase', name: 'Supabase', hint: 'Project URL and service key: tables, users and storage', kind: 'relational', available: true },
+  // Listed only when the server switches it on for the team (MIGRATION_SOURCE_FIRESTORE); otherwise not shown at all.
+  { id: 'firestore', name: 'Firestore', hint: 'Service account key file: collections and subcollections', kind: 'document', available: true },
   { id: 'postgresql', name: 'PostgreSQL', hint: 'Host, port and credentials of another PostgreSQL server', kind: 'relational', available: false },
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string of a MongoDB deployment', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string and credentials of a Couchbase cluster', kind: 'document', available: false },
   { id: 'mysql', name: 'MySQL', hint: 'Host, port and credentials of a MySQL server', kind: 'relational', available: false },
 ];
-/** The only source that can be chosen today. */
-const ACTIVE_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
+/** The source chosen when the screen opens. */
+const DEFAULT_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
 
 /** 'import', 'importing' and 'result' are the three states of the migration screen (one layout). */
 type DialogView = 'db-type' | 'advisor' | 'create' | 'import' | 'import-zip' | 'importing' | 'result';
@@ -463,6 +480,22 @@ export function CreateProjectDialog({
   const [sourceTables, setSourceTables] = useState<SourceTableInfo[] | null>(null);
   const [sourceCatalog, setSourceCatalog] = useState<'direct' | 'api'>('api');
   const [selectedTables, setSelectedTables] = useState<Set<string>>(() => new Set());
+  const [migrationSource, setMigrationSource] = useState<MigrationSourceId>(DEFAULT_MIGRATION_SOURCE);
+  /** Whether the server offers Firestore to this team; the card is not rendered while this is false. */
+  const [firestoreAvailable, setFirestoreAvailable] = useState(false);
+  /** The key file's text: in memory only, never stored, cleared with the other source credentials. */
+  const [keyText, setKeyText] = useState('');
+  const [keyFileName, setKeyFileName] = useState('');
+  const [keyError, setKeyError] = useState('');
+  const keyInputRef = useRef<HTMLInputElement>(null);
+  const keyFile = useMemo(() => {
+    if (!keyText) return null;
+    const parsed = readKeyFile(keyText);
+    return parsed.ok ? parsed.key : null;
+  }, [keyText]);
+  const [firestoreSource, setFirestoreSource] = useState<FirestoreValidateResult | null>(null);
+  const [selectedUnits, setSelectedUnits] = useState<Set<string>>(() => new Set());
+  const [proposalApproved, setProposalApproved] = useState(false);
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
   /** The console. Lines are redacted when they are added; nothing here is persisted. */
@@ -472,7 +505,7 @@ export function CreateProjectDialog({
   /** The credentials of the run that is streaming, for redaction only; emptied when it ends or the dialog closes. */
   const runSecretsRef = useRef<string[]>([]);
   const secretsRef = useRef<string[]>([]);
-  secretsRef.current = [serviceRoleKey, databasePassword];
+  secretsRef.current = [serviceRoleKey, databasePassword, ...(keyText ? keyFileSecrets(keyText, keyFile) : [])];
   const [importPercent, setImportPercent] = useState(0);
   const importStartRef = useRef<number>(0);
   const importPercentRef = useRef(0);
@@ -535,6 +568,8 @@ export function CreateProjectDialog({
   const clearSourceSecrets = useCallback(() => {
     setServiceRoleKey('');
     setDatabasePassword('');
+    setKeyText('');
+    if (keyInputRef.current) keyInputRef.current.value = '';
     runSecretsRef.current = [];
   }, []);
 
@@ -544,6 +579,55 @@ export function CreateProjectDialog({
     setSourceTables(null);
     setSelectedTables(new Set());
   }
+
+  /** A new key file (or none): the collections, the pick and the approval belong to the old one. */
+  function invalidateFirestore() {
+    setFirestoreSource(null);
+    setSelectedUnits(new Set());
+    setProposalApproved(false);
+  }
+
+  /** Read the chosen key file in the browser. Its text stays in this dialog's memory until the run starts. */
+  async function handleKeyFile(file: File | null) {
+    invalidateFirestore();
+    setKeyError('');
+    setKeyText('');
+    setKeyFileName(file?.name ?? '');
+    if (!file) return;
+    if (file.size > MAX_KEY_FILE_BYTES) {
+      setKeyError('This file is too large to be a service account key.');
+      return;
+    }
+    const text = await file.text();
+    const parsed = readKeyFile(text);
+    if (!parsed.ok) {
+      setKeyError(parsed.error);
+      return;
+    }
+    setKeyText(text);
+    if (!importNameManual) setImportName(parsed.key.projectId);
+  }
+
+  // Optional sources are asked for each time the screen opens; a source the server does not offer is not shown.
+  useEffect(() => {
+    if (!open || view !== 'import' || reimportTarget || !targetTeamId) return;
+    let cancelled = false;
+    api.projects
+      .migrationSources(targetTeamId)
+      .then((r) => {
+        if (!cancelled) setFirestoreAvailable(r?.firestore === true);
+      })
+      .catch(() => {
+        if (!cancelled) setFirestoreAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, view, reimportTarget, targetTeamId]);
+  const firestoreShown = firestoreAvailable && !reimportTarget;
+  useEffect(() => {
+    if (!firestoreShown && migrationSource === 'firestore' && view === 'import') setMigrationSource('supabase');
+  }, [firestoreShown, migrationSource, view]);
 
   const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
@@ -711,7 +795,7 @@ export function CreateProjectDialog({
 
     if (activeImport.status === 'completed' && activeImport.result) {
       const progress = normalizeImportProgressData(activeImport.result);
-      log(resultLines(progress, { sync: reimportMode === 'sync' }));
+      log(migrationSource === 'firestore' ? firestoreResultLines(progress) : resultLines(progress, { sync: reimportMode === 'sync' }));
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
       if (activeImport.projectId) setImportProjectId(activeImport.projectId);
@@ -761,6 +845,13 @@ export function CreateProjectDialog({
     setSourceTables(null);
     setSourceCatalog('api');
     setSelectedTables(new Set());
+    setMigrationSource(DEFAULT_MIGRATION_SOURCE);
+    setKeyText('');
+    setKeyFileName('');
+    setKeyError('');
+    setFirestoreSource(null);
+    setSelectedUnits(new Set());
+    setProposalApproved(false);
     setLastRunFailed(false);
     setConsoleLines([]);
     progressCursorRef.current = null;
@@ -832,6 +923,31 @@ export function CreateProjectDialog({
     }
   }
 
+  async function handleValidateFirestore() {
+    if (!keyFile || !keyText) return;
+    setValidating(true);
+    invalidateFirestore();
+    log([
+      { level: 'step', text: 'Source' },
+      { level: 'info', text: `Connecting to Firestore (project ${keyFile.projectId}) as ${keyFile.clientEmail}` },
+    ]);
+    try {
+      const result = await api.projects.validateFirestore(keyText, targetTeamId);
+      setFirestoreSource(result);
+      // Default: everything, so nothing is left behind unless someone unticks it.
+      setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
+      if (!importNameManual && result.projectName) setImportName(result.projectName);
+      log(firestoreValidationLines(result.collections, result.sourceProjectId));
+      toast.success(`Connected. Found ${result.collections.length} collection${result.collections.length === 1 ? '' : 's'}.`);
+    } catch (err: any) {
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
+    } finally {
+      setValidating(false);
+    }
+  }
+
   function hasUnsavedChanges(): boolean {
     // 'db-type' is included so a name typed on step 2 is not silently lost
     // after navigating back to step 1 and closing.
@@ -845,6 +961,7 @@ export function CreateProjectDialog({
       supabaseUrl.trim() !== '' ||
       serviceRoleKey.trim() !== '' ||
       databasePassword.trim() !== '' ||
+      keyText !== '' ||
       (!reimportTarget && importName.trim() !== '') ||
       zipFile !== null ||
       zipNewName.trim() !== ''
@@ -996,6 +1113,10 @@ export function CreateProjectDialog({
   async function handleImport(e: React.FormEvent) {
     e.preventDefault();
     if (!canStart) return;
+    if (migrationSource === 'firestore') {
+      await handleImportFirestore();
+      return;
+    }
     dismissedDuringImportRef.current = false;
     reimportJobRef.current = !!reimportTarget;
     // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
@@ -1115,6 +1236,102 @@ export function CreateProjectDialog({
         },
       });
 
+      eventSourceRef.current = es;
+    } catch (err: any) {
+      stopEtaAnimation();
+      setImportEta('');
+      importPercentRef.current = 0;
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setLastRunFailed(true);
+      setView('import');
+    }
+  }
+
+  /** Start a Firestore run: the approved proposal and the key file go to the shared import queue. */
+  async function handleImportFirestore() {
+    if (!firestoreSource || !keyFile || !keyText) return;
+    const proposal = approvedProposal(firestoreSource.proposal, selectedUnits);
+    const summary = summarizeProposal(firestoreSource.proposal, firestoreSource.collections, selectedUnits);
+    const serviceAccount = keyText;
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = keyFileSecrets(serviceAccount, keyFile);
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
+    setView('importing');
+    log(firestorePlanLines({ projectId: keyFile.projectId, targetName: importName.trim(), proposal, summary }));
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    try {
+      const result = await api.projects.importFromFirestore({
+        serviceAccount,
+        teamId: targetTeamId,
+        name: importName.trim(),
+        proposal,
+      });
+      // The job holds the key (sealed); this dialog no longer needs its copy.
+      setKeyText('');
+      if (keyInputRef.current) keyInputRef.current.value = '';
+
+      setImportProjectName(result.project.name);
+      setImportProjectId(result.project.id);
+      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
+      if (!dismissedDuringImportRef.current) setModalShowingImport(true);
+      if (dismissedDuringImportRef.current) return;
+
+      const es = api.projects.streamImportProgress(result.jobId, {
+        onState: (state) => {
+          const line = queueStateLine(state);
+          if (line) log([line]);
+        },
+        onProgress: (data) => {
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
+        },
+        onCompleted: (data) => {
+          const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+          if (result.project.id) {
+            try {
+              saveProjectSupabaseImportLog(result.project.id, progress);
+            } catch {}
+          }
+          log(firestoreResultLines(progress));
+          eventSourceRef.current = null;
+          updatePercentAndEta(100);
+          setImportResult(progress);
+          clearSourceSecrets();
+          setView('result');
+          const issues = progress.warnings.length + progress.database.failedTables.length;
+          if (issues > 0 || dataNotMigrated(progress.notMigrated) > 0) {
+            toast.warning('Migration finished; some documents or fields did not come across. See the console.', {
+              duration: 8000,
+            });
+          } else {
+            toast.success(`Project "${result.project.name}" migrated from Firestore`);
+          }
+          onCreated();
+        },
+        onFailed: (error) => {
+          stopEtaAnimation();
+          setImportEta('');
+          importPercentRef.current = 0;
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          clearSourceSecrets();
+          setLastRunFailed(true);
+          setView('import');
+        },
+      });
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
@@ -1273,7 +1490,25 @@ export function CreateProjectDialog({
   }, [cutsKey, view]);
 
   const targetName = (reimportTarget?.projectName ?? importName).trim();
-  const startBlocker =
+  const firestoreSummary = useMemo(
+    () =>
+      firestoreSource ? summarizeProposal(firestoreSource.proposal, firestoreSource.collections, selectedUnits) : null,
+    [firestoreSource, selectedUnits],
+  );
+  const firestoreBlocker = !keyFile
+    ? 'Choose the service account key file.'
+    : validating
+      ? 'Validating the source…'
+      : !firestoreSource
+        ? 'Validate the source first.'
+        : selectedUnits.size === 0
+          ? 'Select at least one collection.'
+          : !proposalApproved
+            ? 'Approve the proposal first.'
+            : targetName.length < 2
+              ? 'Name the target project.'
+              : '';
+  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
       ? 'Enter the source connection.'
       : validating
@@ -1297,8 +1532,8 @@ export function CreateProjectDialog({
         : 'Start migration';
   const teamName = teams.find((t) => t.id === targetTeamId)?.name;
   const runNoun = reimportMode === 'sync' ? 'Sync' : reimportTarget ? 'Re-import' : 'Migration';
-  const activeSourceIsDocument =
-    MIGRATION_SOURCES.find((src) => src.id === ACTIVE_MIGRATION_SOURCE)?.kind === 'document';
+  const activeSourceIsDocument = MIGRATION_SOURCES.find((src) => src.id === migrationSource)?.kind === 'document';
+  const shownSources = MIGRATION_SOURCES.filter((src) => src.id !== 'firestore' || firestoreShown);
   // "N tables, N indexes, N foreign keys": indexes are known from a direct listing, and keys only
   // come across over the direct connection.
   const createdSummary = selectionSummary
@@ -1916,7 +2151,7 @@ export function CreateProjectDialog({
                     <fieldset disabled={view !== 'import'} className="min-w-0 space-y-4">
                       <fieldset className="min-w-0 space-y-1.5">
                         <legend className="mb-1.5 text-sm font-medium">Source type</legend>
-                        {MIGRATION_SOURCES.filter((src) => src.available).map((src) => (
+                        {shownSources.filter((src) => src.available).map((src) => (
                           <label
                             key={src.id}
                             className="flex cursor-pointer items-center gap-2.5 rounded-md border border-border-strong bg-card px-3 py-2 text-left"
@@ -1924,9 +2159,12 @@ export function CreateProjectDialog({
                             <input
                               type="radio"
                               name="migration-source"
+                              value={src.id}
                               className="h-3.5 w-3.5 shrink-0 accent-primary"
-                              checked={src.id === ACTIVE_MIGRATION_SOURCE}
-                              readOnly
+                              checked={src.id === migrationSource}
+                              onChange={() => {
+                                if (src.id !== migrationSource) setMigrationSource(src.id);
+                              }}
                             />
                             {src.id === 'supabase' ? (
                               <SupabaseLogo className="h-4 w-4 shrink-0" />
@@ -1941,196 +2179,286 @@ export function CreateProjectDialog({
                         ))}
                         <p className="text-xs text-muted-foreground">
                           More sources soon:{' '}
-                          {MIGRATION_SOURCES.filter((src) => !src.available).map((src) => src.name).join(', ')}.
+                          {shownSources.filter((src) => !src.available).map((src) => src.name).join(', ')}.
                         </p>
                       </fieldset>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="supabase-url">Supabase project URL</Label>
-                        <Input
-                          id="supabase-url"
-                          value={supabaseUrl}
-                          onChange={(e) => {
-                            setSupabaseUrl(e.target.value);
-                            invalidateSource();
-                            setImportNameManual(false);
-                          }}
-                          placeholder="https://xyzproject.supabase.co"
-                          required
-                          type="url"
-                          autoComplete="off"
-                          aria-invalid={urlInvalid}
-                          aria-describedby={urlInvalid ? 'supabase-url-error' : undefined}
-                        />
-                        {urlInvalid && (
-                          <p id="supabase-url-error" className="text-xs text-danger-text">
-                            Enter the full project URL, for example https://xyzproject.supabase.co
-                          </p>
-                        )}
-                      </div>
+                      {migrationSource === 'firestore' ? (
+                        <>
+                          <div className="space-y-2">
+                            <Label htmlFor="firestore-key">Service account key file (JSON)</Label>
+                            <Input
+                              ref={keyInputRef}
+                              id="firestore-key"
+                              type="file"
+                              accept="application/json,.json"
+                              aria-describedby="firestore-key-hint"
+                              aria-invalid={keyError ? true : undefined}
+                              aria-errormessage={keyError ? 'firestore-key-error' : undefined}
+                              onChange={(e) => {
+                                void handleKeyFile(e.target.files?.[0] ?? null);
+                              }}
+                            />
+                            {keyError && (
+                              <p id="firestore-key-error" className="text-xs text-danger-text">
+                                {keyError}
+                              </p>
+                            )}
+                            {keyFile && (
+                              <p className="text-xs text-success-text">
+                                Project <strong>{keyFile.projectId}</strong> · {keyFile.clientEmail}
+                              </p>
+                            )}
+                            <p id="firestore-key-hint" className="text-xs text-muted-foreground">
+                              Google Cloud console &rarr; IAM &amp; Admin &rarr; Service accounts &rarr; Keys &rarr; Add
+                              key (JSON). Give the account the Cloud Datastore Viewer role so it can only read. The file
+                              is read in this browser and sent once, when you validate and start; it is not saved.
+                            </p>
+                          </div>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="service-key">Service role key</Label>
-                        <PasswordInput
-                          id="service-key"
-                          value={serviceRoleKey}
-                          onChange={(e) => {
-                            setServiceRoleKey(e.target.value);
-                            invalidateSource();
-                            setImportNameManual(false);
-                          }}
-                          placeholder="eyJhbGciOiJIUzI1NiIs..."
-                          required
-                          // These are secrets being pasted, never credentials for this
-                          // site. Left to its heuristics, a password manager fills a
-                          // saved value into the masked field and the import runs with
-                          // a key nobody chose.
-                          name="supabase-service-role"
-                          autoComplete="new-password"
-                          spellCheck={false}
-                          data-1p-ignore
-                          data-lpignore="true"
-                          aria-describedby="service-key-hint"
-                        />
-                        {keyInfo && (
-                          <p className={`text-xs ${keyInfo.ok ? 'text-success-text' : 'text-danger-text'}`}>
-                            Detected: <strong>{keyInfo.role}</strong> key
-                            {keyInfo.ref ? ` · project ${keyInfo.ref}` : ''}
-                            {keyInfo.ref && urlRef && keyInfo.ref !== urlRef
-                              ? ' — this key belongs to a different project than the URL above'
-                              : ''}
-                            {!keyInfo.ok ? ' — a public key cannot read tables protected by row-level security' : ''}
-                          </p>
-                        )}
-                        <p id="service-key-hint" className="text-xs text-muted-foreground">
-                          Supabase Dashboard &rarr; Settings &rarr; API &rarr; service_role key
-                        </p>
-                      </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!keyFile || validating}
+                              title={!keyFile ? 'Choose the key file to validate.' : undefined}
+                              onClick={handleValidateFirestore}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : firestoreSource ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · validate again
+                                </>
+                              ) : (
+                                'Validate connection'
+                              )}
+                            </Button>
+                            {!keyFile && !validating && (
+                              <p className="text-xs text-muted-foreground">Choose the key file to validate.</p>
+                            )}
+                          </div>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="db-password">
-                          Database password {reimportMode === 'sync' ? '(required)' : '(recommended)'}
-                        </Label>
-                        <PasswordInput
-                          id="db-password"
-                          value={databasePassword}
-                          onChange={(e) => setDatabasePassword(e.target.value)}
-                          placeholder="Opens the direct database connection"
-                          name="supabase-db-password"
-                          autoComplete="new-password"
-                          spellCheck={false}
-                          data-1p-ignore
-                          data-lpignore="true"
-                          aria-describedby="db-password-hint"
-                        />
-                        <p id="db-password-hint" className="text-xs text-muted-foreground">
-                          Supabase &rarr; Settings &rarr; Database. Lets basefyio connect to the database directly.
-                        </p>
-                        <details className="text-xs text-muted-foreground">
-                          <summary className="cursor-pointer select-none hover:text-foreground">What does it change?</summary>
-                          <p className="mt-1">
-                            With it, the schema comes across with its indexes, unique constraints and foreign keys,
-                            tables behind row-level security are copied in full, and users keep their passwords. Without
-                            it, tables are rebuilt from the API with their primary keys only and users need a password
-                            reset.
-                          </p>
-                        </details>
-                      </div>
-
-                      {reimportMode === 'sync' && (
-                        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs">
-                          <input
-                            type="checkbox"
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
-                            checked={repairKeys}
-                            onChange={(e) => setRepairKeys(e.target.checked)}
-                          />
-                          <span className="min-w-0">
-                            <span className="font-medium text-foreground">Add missing primary keys before comparing</span>
-                            <span className="mt-0.5 block text-muted-foreground">
-                              Tables imported without a key get the source&apos;s key first, where the rows here are
-                              unique on it. Each repaired table is locked briefly while its index builds.
-                            </span>
-                          </span>
-                        </label>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={!!validateHint || validating}
-                          title={validateHint || undefined}
-                          onClick={handleValidateSupabase}
-                        >
-                          {validating ? (
-                            <>
-                              <Loader2 className="animate-spin" aria-hidden />
-                              Checking…
-                            </>
-                          ) : validated ? (
-                            <>
-                              <CheckCircle2 className="text-success-text" aria-hidden />
-                              Connected · validate again
-                            </>
-                          ) : (
-                            'Validate connection'
-                          )}
-                        </Button>
-                        {validateHint && !validating && (
-                          <p className="text-xs text-muted-foreground">{validateHint}</p>
-                        )}
-                      </div>
-
-                      <div
-                        role="note"
-                        className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
-                      >
-                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                        <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
-                      </div>
-
-                      {validated && (
-                        <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
-                          <p className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
-                            <span>
-                              Connection successful. Found <strong>{tableCount}</strong> tables
-                              {sourceCatalog === 'direct' ? ' over the direct database connection.' : ' through the API.'}
-                            </span>
-                          </p>
-                        </div>
-                      )}
-
-                      {validated && sourceTables && (
-                        <MigrationTablePicker
-                          tables={sourceTables}
-                          selected={selectedTables}
-                          onChange={setSelectedTables}
-                          databaseName="postgres"
-                          disabled={view !== 'import'}
-                        />
-                      )}
-
-                      {validated && sourceTables && cuts.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
-                          <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                          <span className="min-w-0 flex-1">
-                            {cuts.length === 1
-                              ? '1 foreign key points at a table that is not selected and would be left out'
-                              : `${cuts.length} foreign keys point at tables that are not selected and would be left out`}
-                            {cuts.length <= 3 ? `: ${cuts.map((c) => `${c.from} → ${c.to}`).join(', ')}` : ''}.
-                          </span>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            onClick={() => setSelectedTables(withReferencedTables(sourceTables, selectedTables))}
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
-                            Add referenced tables
-                          </Button>
-                        </div>
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {firestoreSource && (
+                            <MigrationTablePicker
+                              tables={collectionsAsTables(firestoreSource.collections)}
+                              selected={selectedUnits}
+                              onChange={(next) => {
+                                setSelectedUnits(next);
+                                // A different pick is a different proposal: approve it again.
+                                setProposalApproved(false);
+                              }}
+                              databaseName={`${firestoreSource.sourceProjectId} (default)`}
+                              disabled={view !== 'import'}
+                              noun={{ one: 'collection', many: 'collections', title: 'Collections' }}
+                              rowsNoun="documents"
+                              emptyText="This Firestore database has no collections the service account can read."
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <div className="space-y-2">
+                            <Label htmlFor="supabase-url">Supabase project URL</Label>
+                            <Input
+                              id="supabase-url"
+                              value={supabaseUrl}
+                              onChange={(e) => {
+                                setSupabaseUrl(e.target.value);
+                                invalidateSource();
+                                setImportNameManual(false);
+                              }}
+                              placeholder="https://xyzproject.supabase.co"
+                              required
+                              type="url"
+                              autoComplete="off"
+                              aria-invalid={urlInvalid}
+                              aria-describedby={urlInvalid ? 'supabase-url-error' : undefined}
+                            />
+                            {urlInvalid && (
+                              <p id="supabase-url-error" className="text-xs text-danger-text">
+                                Enter the full project URL, for example https://xyzproject.supabase.co
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="service-key">Service role key</Label>
+                            <PasswordInput
+                              id="service-key"
+                              value={serviceRoleKey}
+                              onChange={(e) => {
+                                setServiceRoleKey(e.target.value);
+                                invalidateSource();
+                                setImportNameManual(false);
+                              }}
+                              placeholder="eyJhbGciOiJIUzI1NiIs..."
+                              required
+                              // These are secrets being pasted, never credentials for this
+                              // site. Left to its heuristics, a password manager fills a
+                              // saved value into the masked field and the import runs with
+                              // a key nobody chose.
+                              name="supabase-service-role"
+                              autoComplete="new-password"
+                              spellCheck={false}
+                              data-1p-ignore
+                              data-lpignore="true"
+                              aria-describedby="service-key-hint"
+                            />
+                            {keyInfo && (
+                              <p className={`text-xs ${keyInfo.ok ? 'text-success-text' : 'text-danger-text'}`}>
+                                Detected: <strong>{keyInfo.role}</strong> key
+                                {keyInfo.ref ? ` · project ${keyInfo.ref}` : ''}
+                                {keyInfo.ref && urlRef && keyInfo.ref !== urlRef
+                                  ? ' — this key belongs to a different project than the URL above'
+                                  : ''}
+                                {!keyInfo.ok ? ' — a public key cannot read tables protected by row-level security' : ''}
+                              </p>
+                            )}
+                            <p id="service-key-hint" className="text-xs text-muted-foreground">
+                              Supabase Dashboard &rarr; Settings &rarr; API &rarr; service_role key
+                            </p>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="db-password">
+                              Database password {reimportMode === 'sync' ? '(required)' : '(recommended)'}
+                            </Label>
+                            <PasswordInput
+                              id="db-password"
+                              value={databasePassword}
+                              onChange={(e) => setDatabasePassword(e.target.value)}
+                              placeholder="Opens the direct database connection"
+                              name="supabase-db-password"
+                              autoComplete="new-password"
+                              spellCheck={false}
+                              data-1p-ignore
+                              data-lpignore="true"
+                              aria-describedby="db-password-hint"
+                            />
+                            <p id="db-password-hint" className="text-xs text-muted-foreground">
+                              Supabase &rarr; Settings &rarr; Database. Lets basefyio connect to the database directly.
+                            </p>
+                            <details className="text-xs text-muted-foreground">
+                              <summary className="cursor-pointer select-none hover:text-foreground">What does it change?</summary>
+                              <p className="mt-1">
+                                With it, the schema comes across with its indexes, unique constraints and foreign keys,
+                                tables behind row-level security are copied in full, and users keep their passwords. Without
+                                it, tables are rebuilt from the API with their primary keys only and users need a password
+                                reset.
+                              </p>
+                            </details>
+                          </div>
+
+                          {reimportMode === 'sync' && (
+                            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs">
+                              <input
+                                type="checkbox"
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                                checked={repairKeys}
+                                onChange={(e) => setRepairKeys(e.target.checked)}
+                              />
+                              <span className="min-w-0">
+                                <span className="font-medium text-foreground">Add missing primary keys before comparing</span>
+                                <span className="mt-0.5 block text-muted-foreground">
+                                  Tables imported without a key get the source&apos;s key first, where the rows here are
+                                  unique on it. Each repaired table is locked briefly while its index builds.
+                                </span>
+                              </span>
+                            </label>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!validateHint || validating}
+                              title={validateHint || undefined}
+                              onClick={handleValidateSupabase}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : validated ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · validate again
+                                </>
+                              ) : (
+                                'Validate connection'
+                              )}
+                            </Button>
+                            {validateHint && !validating && (
+                              <p className="text-xs text-muted-foreground">{validateHint}</p>
+                            )}
+                          </div>
+
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                          >
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {validated && (
+                            <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                              <p className="flex items-center gap-2">
+                                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                                <span>
+                                  Connection successful. Found <strong>{tableCount}</strong> tables
+                                  {sourceCatalog === 'direct' ? ' over the direct database connection.' : ' through the API.'}
+                                </span>
+                              </p>
+                            </div>
+                          )}
+
+                          {validated && sourceTables && (
+                            <MigrationTablePicker
+                              tables={sourceTables}
+                              selected={selectedTables}
+                              onChange={setSelectedTables}
+                              databaseName="postgres"
+                              disabled={view !== 'import'}
+                            />
+                          )}
+
+                          {validated && sourceTables && cuts.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
+                              <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                              <span className="min-w-0 flex-1">
+                                {cuts.length === 1
+                                  ? '1 foreign key points at a table that is not selected and would be left out'
+                                  : `${cuts.length} foreign keys point at tables that are not selected and would be left out`}
+                                {cuts.length <= 3 ? `: ${cuts.map((c) => `${c.from} → ${c.to}`).join(', ')}` : ''}.
+                              </span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                onClick={() => setSelectedTables(withReferencedTables(sourceTables, selectedTables))}
+                              >
+                                Add referenced tables
+                              </Button>
+                            </div>
+                          )}
+                        </>
                       )}
                     </fieldset>
                   </section>
@@ -2216,7 +2544,11 @@ export function CreateProjectDialog({
                           </div>
                           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                             <dt className="text-muted-foreground">Database</dt>
-                            <dd>Relational (PostgreSQL)</dd>
+                            <dd>
+                              {migrationSource === 'firestore'
+                                ? 'Document collections, with realtime on'
+                                : 'Relational (PostgreSQL)'}
+                            </dd>
                             <dt className="text-muted-foreground">Region</dt>
                             <dd>Default</dd>
                           </dl>
@@ -2224,17 +2556,62 @@ export function CreateProjectDialog({
                       )}
                     </fieldset>
 
-                    {/* Reserved for document sources: a mapping proposal to review between validation and start. */}
-                    {activeSourceIsDocument && (
-                      <details className="rounded-md border px-3 py-2 text-sm">
-                        <summary className="cursor-pointer font-medium">Proposal</summary>
-                        <p className="mt-1.5 text-xs text-muted-foreground">
-                          After validation, the proposed mapping of collections to tables appears here for review.
-                        </p>
-                      </details>
+                    {/* Document sources: the mapping proposal, reviewed and approved between validation and start. */}
+                    {activeSourceIsDocument &&
+                      (firestoreSource ? (
+                        <MigrationProposalPanel
+                          proposal={firestoreSource.proposal}
+                          collections={firestoreSource.collections}
+                          selected={selectedUnits}
+                          approved={proposalApproved}
+                          onApprove={() => {
+                            setProposalApproved(true);
+                            log([{ level: 'info', text: `Proposal approved: ${selectedUnits.size} collection${selectedUnits.size === 1 ? '' : 's'}` }]);
+                          }}
+                          disabled={view !== 'import'}
+                        />
+                      ) : (
+                        <section aria-label="Proposal" className="rounded-md border px-3 py-2 text-sm">
+                          <p className="font-medium">Proposal</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            After validation, the proposed mapping of collections appears here for review. Start is
+                            enabled once you approve it.
+                          </p>
+                        </section>
+                      ))}
+
+                    {view === 'import' && migrationSource === 'firestore' && (
+                      <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                        <p className="text-sm font-medium">What will be created</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with document collections
+                          </li>
+                          {firestoreSummary ? (
+                            <li>
+                              <span className="font-medium text-foreground">
+                                {firestoreSummary.collections} collection{firestoreSummary.collections === 1 ? '' : 's'}
+                              </span>
+                              {firestoreSummary.documents != null
+                                ? `, about ${firestoreSummary.documents.toLocaleString('en-US')} documents`
+                                : ''}
+                              . Each document keeps its Firestore id in <code>_firestoreId</code>; a subcollection
+                              document has its parent&apos;s path in <code>_parent</code>.
+                            </li>
+                          ) : (
+                            <li>Validate the source to see the collections that come across.</li>
+                          )}
+                          <li>Realtime is switched on for every migrated collection.</li>
+                          <li>
+                            Firestore security rules are not migrated. Add access policies to the new collections
+                            before your app uses them.
+                          </li>
+                        </ul>
+                      </div>
                     )}
 
-                    {view === 'import' && (
+                    {view === 'import' && migrationSource !== 'firestore' && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                       <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
@@ -2354,6 +2731,21 @@ export function CreateProjectDialog({
                               <ImportReconciliationTable tables={importResult.tables} compact />
                             </div>
                           )}
+                          {migrationSource === 'firestore' ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary">
+                              <Database className="mr-1 h-3 w-3" aria-hidden />
+                              {importResult.database.tables} collections ·{' '}
+                              {importResult.database.rows.toLocaleString('en-US')} documents
+                            </Badge>
+                            {dataNotMigrated(importResult.notMigrated) > 0 && (
+                              <Badge variant="warning">
+                                {dataNotMigrated(importResult.notMigrated).toLocaleString('en-US')} not migrated (see the
+                                console)
+                              </Badge>
+                            )}
+                          </div>
+                          ) : (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />
@@ -2369,6 +2761,7 @@ export function CreateProjectDialog({
                               {importResult.storage.objects} files
                             </Badge>
                           </div>
+                          )}
                         </div>
                       )}
                     </MigrationConsoleLog>
