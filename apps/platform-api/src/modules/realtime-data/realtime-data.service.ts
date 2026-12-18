@@ -31,6 +31,8 @@ import { RealtimeReplayService } from './realtime-replay.service';
 import { eventMatchesFilters, type RowFilter } from './realtime-filter';
 import { WalSourceService } from './wal/wal-source.service';
 import { WalPublicationService } from './wal/wal-publication.service';
+import { RedisService } from '../redis/redis.service';
+import { isRevoked } from '../../common/auth/session-revocation';
 import type {
   DataChangeEvent,
   DataChangeType,
@@ -117,6 +119,8 @@ export class RealtimeDataService {
     @Optional() private readonly replay?: RealtimeReplayService,
     @Optional() private readonly walSource?: WalSourceService,
     @Optional() private readonly walPublications?: WalPublicationService,
+    // Sessions ended by sign-out (#436, #445): open signed-in streams of them are closed by the sweep.
+    @Optional() private readonly redis?: RedisService,
   ) {
     this.fanout.setLocalDeliverer((msg) => this.deliverLocal(msg));
     if (this.replay) {
@@ -285,11 +289,67 @@ export class RealtimeDataService {
     return closed;
   }
 
+  /**
+   * One pass of the signed-out sweep (#436, #445): ends every signed-in stream whose session
+   * was ended by a sign-out or a session revoke since the stream opened. New streams with such a
+   * token are refused by ApiKeyGuard; an open one used to keep receiving rows until its token
+   * expired. The stream gets a `token_expired` frame with reason `session_revoked`, so a client
+   * reconnects as it does on expiry (and is refused there). A Redis failure closes nothing, as the
+   * guard admits the token then.
+   */
+  async sweepRevokedSessions(): Promise<number> {
+    if (!this.redis) return 0;
+    const signedIn = [...this.subscribers.values()].filter((s) => s.role === 'authenticated' && s.jwtClaims);
+    if (signedIn.length === 0) return 0;
+    let realms: Map<string, string>;
+    try {
+      const rows = await this.prisma.project.findMany({
+        where: { id: { in: [...new Set(signedIn.map((s) => s.projectId))] } },
+        select: { id: true, keycloakRealm: true },
+      });
+      realms = new Map(rows.filter((r) => r.keycloakRealm).map((r) => [r.id, r.keycloakRealm as string]));
+    } catch (err: any) {
+      this.logger.warn(`signed-out sweep skipped: ${err?.message ?? err}`);
+      return 0;
+    }
+    const store = this.redis.durable();
+    // One lookup per distinct token, however many tabs share it.
+    const verdicts = new Map<string, Promise<boolean>>();
+    let closed = 0;
+    for (const sub of signedIn) {
+      const realm = realms.get(sub.projectId);
+      if (!realm || !this.subscribers.has(sub.id)) continue;
+      const c = sub.jwtClaims!;
+      const key = `${realm}|${String(c.sid ?? c.session_state ?? '')}|${String(c.sub ?? '')}|${String(c.iat ?? '')}`;
+      let verdict = verdicts.get(key);
+      if (!verdict) {
+        verdict = isRevoked(store, realm, c).catch(() => false);
+        verdicts.set(key, verdict);
+      }
+      if (!(await verdict) || !this.subscribers.has(sub.id)) continue;
+      try {
+        this.write(sub.res, 'token_expired', {
+          reason: 'session_revoked',
+          message: 'The session of this stream was signed out. Sign in again to reconnect.',
+        });
+        sub.res.end();
+      } catch {
+        /* the socket may already be gone */
+      }
+      this.dropSubscriber(sub.id);
+      closed++;
+    }
+    return closed;
+  }
+
   private heldSweep?: NodeJS.Timeout;
 
   private ensureHeldSweep(): void {
     if (this.heldSweep) return;
-    this.heldSweep = setInterval(() => void this.sweepHeldProjects(), HELD_SWEEP_MS);
+    this.heldSweep = setInterval(() => {
+      void this.sweepHeldProjects();
+      void this.sweepRevokedSessions().catch((err) => this.logger.warn(`signed-out sweep failed: ${err?.message ?? err}`));
+    }, HELD_SWEEP_MS);
     this.heldSweep.unref?.();
   }
 

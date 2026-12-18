@@ -432,6 +432,37 @@ describe('token expiry (#436)', () => {
     expect(fanout.onLocalSubscriberRemoved).toHaveBeenCalledWith('p1');
   });
 
+  it('a signed-out session ends its open streams; other users, anon and a Redis failure keep theirs (#436, #445)', async () => {
+    const { prisma, fanout, policy, presence, res, frames } = build();
+    prisma.project = { findMany: jest.fn().mockResolvedValue([{ id: 'p1', keycloakRealm: 'r1' }]) };
+    // sid s1 was signed out; everything else is not.
+    const mget = jest.fn(async (...keys: string[]) => keys.map((k) => (k === 'bf:revoked:sid:r1:s1' ? '1' : null)));
+    const redis = { durable: () => ({ mget, set: jest.fn() }) } as any;
+    const svc = new RealtimeDataService(prisma, fanout, policy, presence, undefined, undefined, undefined, redis);
+    const stream = () => ({ ...res(), end: jest.fn() }) as any;
+    const [tabA, tabB, other, anon] = [stream(), stream(), stream(), stream()];
+    const a = svc.subscribe('p1', ['table:orders'], tabA, { role: 'authenticated', jwtClaims: { sub: 'u1', sid: 's1', iat: 1 } });
+    const b = svc.subscribe('p1', ['table:orders'], tabB, { role: 'authenticated', jwtClaims: { sub: 'u1', sid: 's1', iat: 1 } });
+    const o = svc.subscribe('p1', ['table:orders'], other, { role: 'authenticated', jwtClaims: { sub: 'u2', sid: 's2', iat: 1 } });
+    const n = svc.subscribe('p1', ['table:orders'], anon, { role: 'anon' });
+
+    expect(await svc.sweepRevokedSessions()).toBe(2);
+    expect(mget).toHaveBeenCalledTimes(2); // one lookup per distinct token
+    for (const r of [tabA, tabB]) {
+      expect(frames(r).at(-1)).toMatch(/^event: token_expired\ndata: \{"reason":"session_revoked"/);
+      expect(r.end).toHaveBeenCalled();
+    }
+    expect(svc.getSubscriber(a)).toBeUndefined();
+    expect(svc.getSubscriber(b)).toBeUndefined();
+    expect(svc.getSubscriber(o)).toBeDefined();
+    expect(svc.getSubscriber(n)).toBeDefined();
+
+    mget.mockRejectedValue(new Error('redis down'));
+    svc.subscribe('p1', ['table:orders'], stream(), { role: 'authenticated', jwtClaims: { sub: 'u1', sid: 's1', iat: 1 } });
+    expect(await svc.sweepRevokedSessions()).toBe(0);
+    expect(await build().svc.sweepRevokedSessions()).toBe(0); // no Redis: nothing to check
+  });
+
   it('a stream that closes first leaves no expiry timer behind', () => {
     jest.useFakeTimers();
     const { svc, res } = build();
