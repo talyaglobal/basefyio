@@ -11,6 +11,7 @@
  *   ts-node --transpile-only scripts/rag-embedding-gc.ts
  *   ts-node --transpile-only scripts/rag-embedding-gc.ts --project=<projectId>
  */
+import '../src/common/pg/install-pg-idle-error-guard';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { RagEmbeddingGcService } from '../src/modules/rag/rag-embedding-gc.service';
