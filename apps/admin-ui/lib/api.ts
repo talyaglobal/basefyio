@@ -3200,7 +3200,7 @@ export const api = {
     },
     /**
      * Finishes a GitHub, Vercel or Buildfyio connection with this session: the provider's callback
-     * passes `code` and `state` to /dashboard/team/connect, which posts them here once.
+     * passes `code` and `state` to /dashboard/team, which posts them here once.
      */
     completeOAuth(provider: 'github' | 'vercel' | 'buildfyio', code: string, state: string) {
       return request<{ provider: string; connected: boolean; error?: string }>('/team-integrations/oauth/complete', {
