@@ -19,7 +19,10 @@ class CancelledError extends Error {
   }
 }
 
-/** The source credentials arrive sealed (AES-256-GCM); a job queued before sealing existed carries them as they were. */
+/**
+ * The source credentials and the new project's database password arrive sealed (AES-256-GCM); a
+ * job queued before sealing existed carries them as they were.
+ */
 function unsealSourceSecret(value: string | undefined): string | undefined {
   if (!value) return value;
   return isEncrypted(value) ? decryptRequired(value) : value;
@@ -37,6 +40,7 @@ export interface ImportJobData {
   dbHost: string;
   dbPort: number;
   dbUser: string;
+  /** The new project's own database password, sealed like the source's (SEC-49); plain in a job queued before that. */
   dbPassword: string;
   dbName: string;
   keycloakRealm: string;
@@ -133,9 +137,10 @@ export class ImportProcessor extends WorkerHost {
       throw err;
     } finally {
       if (timeoutHandle !== undefined) clearTimeout(timeoutHandle);
-      // Whatever the outcome, the source's credentials do not stay in the queue after the run.
+      // Whatever the outcome, the source's credentials and the project's database password do not
+      // stay in the queue after the run.
       try {
-        await job.updateData({ ...job.data, serviceRoleKey: '', supabaseDatabasePassword: undefined });
+        await job.updateData({ ...job.data, serviceRoleKey: '', supabaseDatabasePassword: undefined, dbPassword: '' });
       } catch (err: any) {
         this.logger.warn(`[Job ${String(job.id)}] Could not clear the source credentials from the job: ${err?.message}`);
       }
@@ -186,8 +191,9 @@ export class ImportProcessor extends WorkerHost {
     // The source's credentials sit encrypted in the job while it waits; they are opened here, in memory only.
     const serviceRoleKey = unsealSourceSecret(job.data.serviceRoleKey) as string;
     const supabaseDatabasePassword = unsealSourceSecret(job.data.supabaseDatabasePassword);
-    // Nothing this run writes down (log lines, warnings, the failure reason) may carry the source's secrets.
-    const clean = redactorFor(serviceRoleKey, supabaseDatabasePassword);
+    const dbPassword = unsealSourceSecret(job.data.dbPassword) as string;
+    // Nothing this run writes down (log lines, warnings, the failure reason) may carry these secrets.
+    const clean = redactorFor(serviceRoleKey, supabaseDatabasePassword, dbPassword);
     const scrubError = (err: any) => {
       if (err && typeof err.message === 'string') err.message = clean(err.message);
       if (err && typeof err.stack === 'string') err.stack = clean(err.stack);
@@ -208,7 +214,7 @@ export class ImportProcessor extends WorkerHost {
       dbHost: job.data.dbHost,
       dbPort: job.data.dbPort,
       dbUser: job.data.dbUser,
-      dbPassword: job.data.dbPassword,
+      dbPassword,
       dbName: job.data.dbName,
       keycloakRealm: job.data.keycloakRealm,
       supabaseDatabasePassword,

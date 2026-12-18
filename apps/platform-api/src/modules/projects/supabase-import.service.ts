@@ -534,7 +534,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       dbHost: project.dbHost,
       dbPort: project.dbPort,
       dbUser: project.dbUser,
-      dbPassword: project.dbPassword,
+      // The new project's own password, sealed the same way (SEC-49).
+      dbPassword: encryptRequired(project.dbPassword),
       dbName: project.dbName,
       keycloakRealm: project.keycloakRealm,
       preserveProjectOnCancel,
