@@ -1589,9 +1589,9 @@ export class ProjectSdkAuthService {
 
     const resolvedSubject = this.applyVars(customSubject || DEFAULT_SUBJECTS[type], vars);
     const resolvedBody = customBody
-      ? this.applyVars(customBody, vars)
+      ? this.applyVars(customBody, vars, true)
       : extraVars.default_html
-        ? this.applyVars(extraVars.default_html, vars)
+        ? this.applyVars(extraVars.default_html, vars, true)
         : null;
 
     if ((rawCfg as any).emailProvider === 'tsmartsend' && (rawCfg as any).tsmartsendApiKey) {
@@ -1697,8 +1697,14 @@ export class ProjectSdkAuthService {
     }
   }
 
-  private applyVars(template: string, vars: Record<string, string>): string {
-    return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(k, v), template);
+  /**
+   * Fills `{{…}}` placeholders. Values that go into an HTML body are escaped, so a value that came from a
+   * request (redirect_to, site_url, a name) can never add markup to a mail the platform sends.
+   */
+  private applyVars(template: string, vars: Record<string, string>, html = false): string {
+    const esc = (v: string) =>
+      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(k, html ? esc(v) : v), template);
   }
 
   private generateOtp(): string {

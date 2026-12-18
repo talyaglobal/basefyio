@@ -68,4 +68,11 @@ describe('oauth-redirect.util', () => {
     );
     expect(describeAllowedRedirects([])).toContain('Providers → Redirect URLs');
   });
+
+  it('refuses a relative path that carries markup characters', () => {
+    for (const v of ['/"><a href="https:/evil.example/c?x=', "/x'y", '/a b', '/<script>', '/a`b', '/a{{b}}', '/a\nb']) {
+      expect(resolveOAuthRedirect(v, ALLOWED)).toBeNull();
+    }
+    expect(resolveOAuthRedirect('/auth/cb?x=1&y=2#frag', ALLOWED)).toBe('/auth/cb?x=1&y=2#frag');
+  });
 });
