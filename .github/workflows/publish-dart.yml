@@ -1,0 +1,19 @@
+name: Publish Dart package
+
+# pub.dev trusts this repository for tags that match v{{version}} (automated publishing, no token).
+# Release: raise `version` in packages/sdk-dart/pubspec.yaml and CHANGELOG.md, merge to main, then
+# push the tag, for example `git tag v0.2.1 && git push origin v0.2.1`. The tag must equal the
+# pubspec version. The platform's own release tags (v05.12.04 and so on) do not match v0.* and are ignored.
+# While the package is 0.x this filter is enough; change it when the package reaches 1.0.0.
+
+on:
+  push:
+    tags: ['v0.*']
+
+jobs:
+  publish:
+    permissions:
+      id-token: write
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      working-directory: packages/sdk-dart
