@@ -96,13 +96,18 @@ describe('TeamIntegrationsService GitHub connect flow', () => {
     expect(prisma.team.update).not.toHaveBeenCalled();
   });
 
-  it('stores the token for the signed team and returns to the integrations section', async () => {
-    const post = jest.fn().mockReturnValue(of({ data: { access_token: 'gho_x' } }));
-    const get = jest.fn().mockReturnValue(of({ data: { login: 'octo', avatar_url: 'a' } }));
-    const { svc, prisma } = make({}, post, get);
-    const state = stateOf(await svc.getGitHubConnectUrl('t1'));
-    const target = await svc.handleGitHubCallback('code', state);
-    expect(target).toBe('https://app.example.com/dashboard/team?github_connected=1#integrations');
-    expect(prisma.team.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 't1' } }));
+  it('with TEAM_OAUTH_STATE_BINDING=off, stores the token for the signed team and returns to the integrations section', async () => {
+    process.env.TEAM_OAUTH_STATE_BINDING = 'off';
+    try {
+      const post = jest.fn().mockReturnValue(of({ data: { access_token: 'gho_x' } }));
+      const get = jest.fn().mockReturnValue(of({ data: { login: 'octo', avatar_url: 'a' } }));
+      const { svc, prisma } = make({}, post, get);
+      const state = stateOf(await svc.getGitHubConnectUrl('t1'));
+      const target = await svc.handleGitHubCallback('code', state);
+      expect(target).toBe('https://app.example.com/dashboard/team?github_connected=1#integrations');
+      expect(prisma.team.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 't1' } }));
+    } finally {
+      delete process.env.TEAM_OAUTH_STATE_BINDING;
+    }
   });
 });

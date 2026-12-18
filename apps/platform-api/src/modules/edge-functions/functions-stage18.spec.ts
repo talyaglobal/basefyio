@@ -28,6 +28,7 @@ import {
   errorRateDecision,
   parseAlertEmails,
   signAlert,
+  TESTS_PER_USER_HOUR,
 } from './function-alerts.service';
 import { FunctionsInsightsService } from './functions-insights.service';
 import { FunctionAlertsController } from './function-alerts.controller';
@@ -497,6 +498,26 @@ describe('FunctionAlertsService', () => {
     expect(JSON.parse(axiosRequest.mock.calls[0][0].data)).toMatchObject({ type: 'function.quota', details: { threshold: 100 } });
     await svc.update('proj-a', { quota: false }, 'owner-a');
     expect(await svc.quota('proj-a', 100, 100_000, 100_000)).toBe(0);
+  });
+
+  it('an account cannot spread test alerts over many projects past its own hourly limit (SEC-1218-3)', async () => {
+    const { svc } = alertSetup();
+    const counts = new Map<string, number>();
+    (svc as any).redis = {
+      durable: () => ({
+        expire: jest.fn(async () => 1),
+        incrby: jest.fn(async (k: string) => {
+          const n = (counts.get(k) ?? 0) + 1;
+          counts.set(k, n);
+          return n;
+        }),
+      }),
+    };
+    jest.spyOn(svc as any, 'open').mockResolvedValue(undefined);
+    jest.spyOn(svc as any, 'deliver').mockResolvedValue({ emails: 0, webhook: null });
+    for (let i = 0; i < TESTS_PER_USER_HOUR; i++) await svc.test(`proj-${i}`, 'owner-a');
+    await expect(svc.test('proj-new', 'owner-a')).rejects.toMatchObject({ response: expect.objectContaining({ code: 'TOO_MANY_TESTS' }) });
+    await expect(svc.test('proj-new', 'owner-b')).resolves.toBeDefined();
   });
 
   it('a test alert reports what was delivered', async () => {

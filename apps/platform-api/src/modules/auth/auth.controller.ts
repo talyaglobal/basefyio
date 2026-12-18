@@ -187,7 +187,7 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post('avatar')
-  @UseInterceptors(FileInterceptor('file', { storage: undefined }))
+  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
   async uploadAvatar(
     @CurrentUser() user: JwtPayload,
     @UploadedFile() file: Express.Multer.File,
@@ -515,6 +515,8 @@ export class AuthController {
    * /cli-authorize page (branded login + grant screen, no raw Keycloak UI).
    */
   @Get('cli-login')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 60) // 20 per minute per IP; a login needs one
   async cliLogin(
     @Res() res: Response,
     @Query('port') portStr: string,
@@ -535,10 +537,13 @@ export class AuthController {
    * warnings on the API domain).
    */
   @Post('cli-login-state')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 60) // 20 per minute per IP; a login needs one
   async cliLoginState(
     @Body() body: { port: number; nonce: string },
   ) {
-    const { port, nonce } = body;
+    const port = Number(body?.port);
+    const nonce = body?.nonce;
     if (!nonce || !port || isNaN(port)) {
       throw new BadRequestException('port and nonce are required');
     }

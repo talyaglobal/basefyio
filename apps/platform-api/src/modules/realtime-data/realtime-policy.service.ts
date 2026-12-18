@@ -9,6 +9,7 @@ import type {
   RealtimeKind,
   SubscriberRole,
 } from './realtime-data.types';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export type RlsFilterMode = 'all' | 'jwt' | 'off';
 
@@ -26,7 +27,16 @@ export interface TableMeta {
   rls: boolean;
   /** Primary key columns, in index order; empty when the table has none. */
   pk: string[];
+  /**
+   * SELECT privilege of the API roles that exist in the database: `table` is the
+   * table-level grant; without it, `cols` lists the columns granted one by one.
+   * A role missing here does not exist, so there is no grant to honour.
+   */
+  grants?: Partial<Record<SubscriberRole, { table: boolean; cols?: string[] | null }>>;
 }
+
+/** Which columns of a table a role may read: every one, none, or the listed ones. */
+export type ColumnAccess = 'all' | 'none' | string[];
 
 /** Claims that differ between two tokens of the same user and never carry policy meaning. */
 const VOLATILE_CLAIMS = new Set(['exp', 'iat', 'nbf', 'jti', 'auth_time', 'session_state', 'sid', 'at_hash']);
@@ -109,6 +119,8 @@ export class RealtimePolicyService implements OnModuleDestroy {
   private readonly logger = new Logger(RealtimePolicyService.name);
   private readonly mode: RlsFilterMode;
   private readonly deleteMode: RlsDeleteMode;
+  /** Honour table and column SELECT grants for anon / authenticated (REALTIME_GRANT_FILTER, default on). */
+  private readonly grantFilter: boolean;
   private readonly metaTtlMs: number;
   /** `${projectId}|${schema}.${table}|${role}` -> SELECT policies for the role, with fetch time. */
   private readonly policyCache = new Map<string, { policies: RolePolicies; at: number }>();
@@ -127,6 +139,8 @@ export class RealtimePolicyService implements OnModuleDestroy {
     const raw = (config.get<string>('REALTIME_RLS_FILTER') ?? 'all').toLowerCase();
     this.mode = raw === 'jwt' || raw === 'off' ? raw : 'all';
     this.deleteMode = (config.get<string>('REALTIME_RLS_DELETE') ?? '').toLowerCase() === 'pk' ? 'pk' : 'policy';
+    const grantRaw = String(config.get<string>('REALTIME_GRANT_FILTER') ?? '').trim().toLowerCase();
+    this.grantFilter = !['off', '0', 'false', 'no'].includes(grantRaw);
     const ttl = Number(config.get<string>('REALTIME_RLS_META_TTL_MS'));
     this.metaTtlMs = Number.isFinite(ttl) && ttl > 0 ? ttl : DEFAULT_META_TTL_MS;
     this.evictTimer = setInterval(() => this.evictIdlePools(), 60_000);
@@ -149,6 +163,10 @@ export class RealtimePolicyService implements OnModuleDestroy {
     return this.deleteMode;
   }
 
+  isGrantFilterOn(): boolean {
+    return this.grantFilter;
+  }
+
   /**
    * Decide who among `candidates` may receive `event`.
    *
@@ -158,12 +176,64 @@ export class RealtimePolicyService implements OnModuleDestroy {
    * role and claims; only the groups that could read it receive it, with the
    * whole row. With REALTIME_RLS_DELETE=pk the former behaviour applies: every
    * subscriber receives the primary key only.
+   *
+   * Then the table's SELECT grants apply to anon and authenticated subscribers
+   * (with or without RLS): a role without SELECT on the table receives nothing,
+   * a role granted only some columns receives the row with just those columns
+   * (`perSubscriber`). The service role is never narrowed.
    */
   async filterByPolicy<S extends PolicySubscriber>(
     projectId: string,
     event: DataChangeEvent,
     candidates: S[],
-  ): Promise<{ deliverTo: S[]; event: DataChangeEvent; checkedEvent?: DataChangeEvent; checked?: Set<S> }> {
+  ): Promise<PolicyResult<S>> {
+    const result = await this.filterByRls(projectId, event, candidates);
+    if (!this.grantFilter) return result;
+    return this.filterByGrants(projectId, result);
+  }
+
+  /** Narrow by table and column SELECT privilege; never widens. */
+  private async filterByGrants<S extends PolicySubscriber>(projectId: string, result: PolicyResult<S>): Promise<PolicyResult<S>> {
+    if (!result.deliverTo.some((s) => CHECKABLE_ROLES.has(s.role))) return result;
+    const { event } = result;
+    const schema = schemaFor(event.kind);
+    const meta = await this.tableMeta(projectId, schema, event.entity);
+    if (!meta) {
+      this.warnOnce(`${projectId}|grants|${schema}.${event.entity}`,
+        `could not read the grants of ${schema}.${event.entity} of project ${projectId}; events withheld from anon and authenticated subscribers`);
+      return { ...result, deliverTo: result.deliverTo.filter((s) => !CHECKABLE_ROLES.has(s.role)) };
+    }
+    const deliverTo: S[] = [];
+    let perSubscriber: Map<S, DataChangeEvent> | undefined = result.perSubscriber;
+    for (const sub of result.deliverTo) {
+      if (!CHECKABLE_ROLES.has(sub.role)) {
+        deliverTo.push(sub);
+        continue;
+      }
+      const access = columnAccessOf(meta, sub.role);
+      if (access === 'all') {
+        deliverTo.push(sub);
+        continue;
+      }
+      if (access === 'none') continue;
+      const base = eventFor(result, sub);
+      // A row filter on a column the role cannot read would reveal its values.
+      if (!filtersReadable(sub.filters, base, access)) continue;
+      const reduced = keepColumns(base, access);
+      deliverTo.push(sub);
+      if (reduced !== base) {
+        perSubscriber = perSubscriber ?? new Map<S, DataChangeEvent>();
+        perSubscriber.set(sub, reduced);
+      }
+    }
+    return { ...result, deliverTo, ...(perSubscriber ? { perSubscriber } : {}) };
+  }
+
+  private async filterByRls<S extends PolicySubscriber>(
+    projectId: string,
+    event: DataChangeEvent,
+    candidates: S[],
+  ): Promise<PolicyResult<S>> {
     if (this.mode === 'off' || candidates.length === 0) return { deliverTo: candidates, event };
 
     const passThrough: S[] = [];
@@ -468,14 +538,24 @@ export class RealtimePolicyService implements OnModuleDestroy {
                             FROM pg_index i
                             JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord) ON true
                             JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.attnum
-                           WHERE i.indrelid = c.oid AND i.indisprimary), '{}'::text[]) AS pk
+                           WHERE i.indrelid = c.oid AND i.indisprimary), '{}'::text[]) AS pk,
+                COALESCE((SELECT json_object_agg(r.rolname, json_build_object(
+                                   'table', has_table_privilege(r.oid, c.oid, 'SELECT'),
+                                   'cols', CASE WHEN has_table_privilege(r.oid, c.oid, 'SELECT') THEN NULL ELSE
+                                     (SELECT COALESCE(json_agg(a.attname::text ORDER BY a.attnum), '[]'::json)
+                                        FROM pg_attribute a
+                                       WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+                                         AND has_column_privilege(r.oid, c.oid, a.attnum, 'SELECT')) END))
+                            FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated')), '{}'::json) AS grants
            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
           WHERE n.nspname = $1 AND c.relname = $2`,
         [schema, table],
       );
-      const row = res.rows[0] as { rls: boolean; pk: string[] } | undefined;
+      const row = res.rows[0] as { rls: boolean; pk: string[]; grants?: TableMeta['grants'] } | undefined;
       // A table that no longer exists cannot have policies; deliver as before.
-      const meta: TableMeta = row ? { rls: !!row.rls, pk: row.pk ?? [] } : { rls: false, pk: [] };
+      const meta: TableMeta = row
+        ? { rls: !!row.rls, pk: row.pk ?? [], ...(row.grants && typeof row.grants === 'object' ? { grants: row.grants } : {}) }
+        : { rls: false, pk: [] };
       this.metaCache.set(key, { meta, at: now });
       return meta;
     } catch (err: any) {
@@ -514,6 +594,7 @@ export class RealtimePolicyService implements OnModuleDestroy {
     if (!project) throw new Error('project not found or inactive');
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
@@ -546,6 +627,63 @@ export class RealtimePolicyService implements OnModuleDestroy {
     this.warnedAt.set(key, now);
     this.logger.warn(message);
   }
+}
+
+/** What filterByPolicy decides: who receives the event, and which copy. */
+export interface PolicyResult<S> {
+  deliverTo: S[];
+  event: DataChangeEvent;
+  /** The copy for the subscribers in `checked` (UPDATE `old` reduced to the key). */
+  checkedEvent?: DataChangeEvent;
+  checked?: Set<S>;
+  /** A copy for one subscriber (columns its role may not read removed); wins over `checkedEvent`. */
+  perSubscriber?: Map<S, DataChangeEvent>;
+}
+
+/** The event a subscriber receives from a policy result. */
+export function eventFor<S>(result: PolicyResult<S>, sub: S): DataChangeEvent {
+  const own = result.perSubscriber?.get(sub);
+  if (own) return own;
+  return result.checkedEvent && result.checked?.has(sub) ? result.checkedEvent : result.event;
+}
+
+/** The columns `role` may read, from the cached catalogue facts. */
+export function columnAccessOf(meta: TableMeta, role: SubscriberRole): ColumnAccess {
+  const g = meta.grants?.[role];
+  if (!g) return 'all';
+  if (g.table) return 'all';
+  const cols = Array.isArray(g.cols) ? g.cols.filter((c) => typeof c === 'string') : [];
+  return cols.length > 0 ? cols : 'none';
+}
+
+function pickColumns(row: Record<string, unknown> | null, cols: string[]): Record<string, unknown> | null {
+  if (!row) return row;
+  const out: Record<string, unknown> = {};
+  for (const c of cols) if (c in row) out[c] = row[c];
+  return out;
+}
+
+/** The event with only `cols` left in `new`, `old` and `partial`; the same object when nothing is removed. */
+export function keepColumns(event: DataChangeEvent, cols: string[]): DataChangeEvent {
+  const allowed = new Set(cols);
+  const extra = (row: Record<string, unknown> | null) => !!row && Object.keys(row).some((k) => !allowed.has(k));
+  const partialExtra = event.partial?.some((c) => !allowed.has(c)) ?? false;
+  if (!extra(event.new) && !extra(event.old) && !partialExtra) return event;
+  const out: DataChangeEvent = { ...event, new: pickColumns(event.new, cols), old: pickColumns(event.old, cols) };
+  if (event.partial) {
+    const partial = event.partial.filter((c) => allowed.has(c));
+    if (partial.length > 0) out.partial = partial;
+    else delete out.partial;
+  }
+  return out;
+}
+
+/** Every column a subscriber's row filters read is one its role may read. */
+function filtersReadable(filters: ReadonlyArray<{ column: string }> | undefined, event: DataChangeEvent, cols: string[]): boolean {
+  if (!filters?.length) return true;
+  const row = event.new ?? event.old ?? {};
+  // A filter on a name the row does not carry reads the document column of a collection.
+  return filters.every((f) => cols.includes(f.column in row ? f.column : 'data'));
 }
 
 function schemaFor(kind: RealtimeKind): string {

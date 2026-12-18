@@ -13,6 +13,17 @@ describe('standbyProblems', () => {
     expect(standbyProblems(['bf_standby_1'], [{ ...ok, wal_status: 'lost' }])[0]).toContain('rebuilt');
     expect(standbyProblems(['bf_standby_1'], [{ ...ok, retained_bytes: String(9 * 1024 ** 3) }])[0]).toContain('9.0 GB');
   });
+  it('accepts either name of a standby whose slot is renamed by a failover', () => {
+    const either = ['_cnpg_pg_1|_cnpg_pg_2'];
+    const one = { ...ok, slot_name: '_cnpg_pg_1' };
+    const two = { ...ok, slot_name: '_cnpg_pg_2' };
+    expect(standbyProblems(either, [one])).toEqual([]);
+    expect(standbyProblems(either, [two])).toEqual([]);
+    // A leftover slot of the former standby does not hide the connected one.
+    expect(standbyProblems(either, [{ ...one, active: false }, two])).toEqual([]);
+    expect(standbyProblems(either, [{ ...one, active: false }])[0]).toContain('not connected');
+    expect(standbyProblems(either, [ok])[0]).toContain('slot is missing');
+  });
 });
 
 describe('StandbyProbeService', () => {
@@ -26,6 +37,11 @@ describe('StandbyProbeService', () => {
     const { svc, prisma } = build([], '');
     expect(await svc.run()).toEqual([]);
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+  it('reads a name with alternatives from PG_STANDBY_SLOTS', async () => {
+    const row = { slot_name: '_cnpg_pg_1', active: false, wal_status: 'reserved', retained_bytes: '0' };
+    expect(await build([row], '_cnpg_pg_1|_cnpg_pg_2').svc.run()).toHaveLength(1);
+    expect(await build([{ ...row, active: true }], '_cnpg_pg_1|_cnpg_pg_2').svc.run()).toEqual([]);
   });
   it('alerts on the second failing run, not the first', async () => {
     const { svc, alerts } = build([{ slot_name: 'bf_standby_1', active: false, wal_status: 'reserved', retained_bytes: '0' }]);

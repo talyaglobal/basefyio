@@ -11,6 +11,7 @@ import {
   countPermanentlyDeletedProjects,
   displayProjectName,
 } from '../projects/project-deletion-records';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /** Cost figures for one project, ours and the customer's, for the current calendar month. */
 export interface ConsoleProjectCost {
@@ -678,6 +679,7 @@ export class RootConsoleService {
   private async tableSizes(dbName: string): Promise<{ items: ConsoleTableSize[]; error: string | null }> {
     const pool = new Pool({
       host: this.config.get('database.host'),
+      ssl: platformPgSsl(this.config.get('database.host')),
       port: this.config.get('database.port'),
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),

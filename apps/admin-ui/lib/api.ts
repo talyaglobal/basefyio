@@ -400,6 +400,19 @@ function notifyPlanLimit(path: string, message: string): void {
   });
 }
 
+/**
+ * The answer of a Vercel or Buildfyio variable sync. `skipped` lists the credential variables left
+ * out because the caller's role cannot reveal the project's credentials; `notice` says so.
+ */
+export interface EnvSyncResult {
+  synced: boolean;
+  created: number;
+  updated: number;
+  keys: string[];
+  skipped?: string[];
+  notice?: string;
+}
+
 /** What the assistant is told about where the person is (POST /ai/chat and /ai/chat/stream). */
 export interface AiChatContext {
   projectId?: string;
@@ -3075,7 +3088,7 @@ export const api = {
       return request<VercelDeployment[]>(`/projects/${projectId}/integrations/vercel/deployments`);
     },
     syncVercelEnv(projectId: string) {
-      return request<{ synced: boolean; created: number; updated: number; keys: string[] }>(
+      return request<EnvSyncResult>(
         `/projects/${projectId}/integrations/vercel/sync-env`,
         { method: 'POST' },
       );
@@ -3109,7 +3122,7 @@ export const api = {
       return request<BuildfyioDeployment[]>(`/projects/${projectId}/integrations/buildfyio/deployments`);
     },
     syncBuildfyioEnv(projectId: string) {
-      return request<{ synced: boolean; created: number; updated: number; keys: string[] }>(
+      return request<EnvSyncResult>(
         `/projects/${projectId}/integrations/buildfyio/sync-env`,
         { method: 'POST' },
       );
@@ -3184,6 +3197,16 @@ export const api = {
     listBuildfyioProjects(teamId: string, orgId?: string) {
       const qs = orgId ? `?orgId=${encodeURIComponent(orgId)}` : '';
       return request<BuildfyioProjectList>(`/team-integrations/${teamId}/buildfyio/projects${qs}`);
+    },
+    /**
+     * Finishes a GitHub, Vercel or Buildfyio connection with this session: the provider's callback
+     * passes `code` and `state` to /dashboard/team, which posts them here once.
+     */
+    completeOAuth(provider: 'github' | 'vercel' | 'buildfyio', code: string, state: string) {
+      return request<{ provider: string; connected: boolean; error?: string }>('/team-integrations/oauth/complete', {
+        method: 'POST',
+        body: JSON.stringify({ provider, code, state }),
+      });
     },
   },
 

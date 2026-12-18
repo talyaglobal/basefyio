@@ -11,6 +11,12 @@ import {
   keycloakResilienceSettings,
   rememberKeyFetchFailure,
 } from './keycloak-resilience';
+import {
+  AAL2_CLIENT_HARDENING_ENV,
+  aal2HardeningMode,
+  projectTokenClients,
+  screenProjectToken,
+} from './project-token-client';
 
 /**
  * Verifies the access tokens a project's realm issues, and serves that realm's
@@ -26,7 +32,8 @@ import {
  * `Bearer` (a refresh or ID token signed by the same realm is not a credential
  * here) and `azp` one of the realm's public clients, so a token any other realm
  * on the same server signed is refused even when the issuer check is somehow
- * satisfied.
+ * satisfied. An aal2 token counts as aal2 only when the API minted it (SEC-1218-22, see
+ * project-token-client.ts); otherwise its claims come back as aal1.
  */
 @Injectable()
 export class ProjectJwtVerifier {
@@ -46,8 +53,11 @@ export class ProjectJwtVerifier {
 
   /** The clients whose tokens count as a user of the realm. */
   static allowedClients(realm: string): string[] {
-    return [`${realm}-anon`, `${realm}-anon-aal2`];
+    return projectTokenClients(realm);
   }
+
+  /** At most one log line per realm and kind every ten minutes. */
+  private readonly notedAt = new Map<string, number>();
 
   /**
    * The verified claims, or null for anything that does not verify: bad
@@ -84,16 +94,29 @@ export class ProjectJwtVerifier {
       if (payload.typ !== undefined && payload.typ !== 'Bearer') {
         throw new Error(`not an access token (typ=${String(payload.typ)})`);
       }
-      const azp = typeof payload.azp === 'string' ? payload.azp : undefined;
-      if (azp && !ProjectJwtVerifier.allowedClients(realm).includes(azp)) {
-        throw new Error(`issued to an unexpected client (${azp})`);
-      }
-      return payload;
+      // SEC-1218-22: only the realm's two public clients (always enforced here, as before; a
+      // token without `azp` is no longer let through), and aal2 only for a minted session.
+      const screened = screenProjectToken(
+        realm,
+        payload,
+        { azp: 'enforce', aal2: aal2HardeningMode(this.config?.get<string>(AAL2_CLIENT_HARDENING_ENV)) },
+        (what, detail) => this.note(realm, what, detail),
+      );
+      if (screened.verdict === 'reject') throw new Error(`issued to an unexpected client (${screened.reason})`);
+      return screened.claims;
     } catch (err: any) {
       keyFetch.rethrow();
       this.logger.debug(`JWT verification failed (realm=${realm}): ${err?.message ?? err}`);
       return null;
     }
+  }
+
+  private note(realm: string, what: string, detail: string): void {
+    const key = `${realm}/${what}`;
+    if (Date.now() - (this.notedAt.get(key) ?? 0) < 10 * 60_000) return;
+    if (this.notedAt.size > 10_000) this.notedAt.clear();
+    this.notedAt.set(key, Date.now());
+    this.logger.warn(`Project token screened (realm=${realm}, SEC-1218-22): ${detail}`);
   }
 
   /** The claims without verification — for routing decisions only, never for identity. */

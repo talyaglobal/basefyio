@@ -27,26 +27,40 @@ A pooler-level allowlist therefore cannot be enforced on that path. The fix is a
 pooler:
 
 ```
-client --TLS--> load balancer (PROXY protocol v2) --> pg-gate :6433 --loopback TLS--> pgbouncer :6432
+client --TLS--> load balancer (PROXY protocol v2) --> pg-gate :6433 --unix socket (or loopback TLS)--> pgbouncer :6432
 ```
 
 `pg-gate` (`node dist/pg-gate`, the API image as a second sidecar) does the following:
 
-1. reads the client's address from the PROXY header, and refuses a connection that has none. A header is believed
-   only from a peer in `PG_GATE_PROXY_TRUSTED_CIDRS` (the balancer's and the nodes' addresses). Unset, no peer is
+1. reads the client's address from the PROXY header (v1 or v2). A header is believed
+   only from a peer in `PG_GATE_PROXY_TRUSTED_CIDRS` (the balancer's private address; see stage 4 below for why not
+   the nodes' range); one from anyone else is refused. Without a header the address is unknown: refused with
+   `PG_GATE_REQUIRE_PROXY=true`, accepted with `false`. A LOCAL header (the balancer's own health check) carries no
+   address and is not logged. Unset, no peer is
    trusted: a connection that starts with a PROXY header is refused, and `PG_GATE_REQUIRE_PROXY=true` refuses to
    start. **The NodePorts must be reachable only from the balancer**: anyone who reaches a NodePort from inside a
    trusted range can name any client address;
 2. answers the client's SSLRequest and terminates TLS with the pooler's own certificate (`pgbouncer-tls`).
-   `sslnegotiation=direct` (PostgreSQL 17, opt-in) is refused. GSSAPI encryption is declined with `N`, as the pooler does;
+   `sslnegotiation=direct` (libpq 17+: the TLS ClientHello first) is served too, on every listener, and, as in
+   PostgreSQL, only with ALPN `postgresql`. GSSAPI encryption is declined with `N`, as the pooler does;
 3. reads the StartupMessage to learn the database, and applies the project's rules from `gate-rules.json`:
    plaintext refused when TLS is required, then only the listed ranges, and an unknown address is refused
    for a restricted database;
-4. replays the startup to the pooler over loopback TLS and joins the two streams. The pooler checks the
-   password exactly as before. It sees 127.0.0.1, which its rules always let through.
+4. replays the startup (with the protocol version the client asked for: 3.0, or 3.2 from libpq 18 with
+   `max_protocol_version=latest`) to the pooler and joins the two streams. The pooler checks the password exactly
+   as before. With `PG_GATE_UPSTREAM_SOCKET` the hop is the pooler's unix socket in the shared `/etc/pgbouncer`
+   volume (`PGBOUNCER_UNIX_SOCKET_DIR=/etc/pgbouncer` on the API): no second TLS layer, and PgBouncer does not
+   apply `client_tls_sslmode` to unix-socket clients, so the gate refuses plaintext itself from `gate-rules.json`
+   (`tlsRequiredEverywhere`). Without it the hop is loopback TLS to 127.0.0.1:6432, as before.
 
 A refused client gets a normal PostgreSQL error (`28000`) that says which address was refused. CancelRequests
-are passed on unchanged. With no rules file loaded yet, the gate refuses connections (fail closed) instead
+are passed on unchanged, with a 4-byte key (protocol 3.0) or a longer one (3.2, up to 256 bytes).
+
+`PG_GATE_POOLED_ADDRESS_RULES=report` (pooled listener only) logs `would refuse <address> -> <database>` and lets
+the client through instead of refusing it for its address; the TLS requirement and the project-host check still
+apply. It is how the public pooled port moves behind the gate without refusing anyone the pooler let in before
+(the pooler never saw addresses), and how an operator sees who a list would refuse before it is enforced.
+`enforce` is the default. The direct listener always enforces. With no rules file loaded yet, the gate refuses connections (fail closed) instead
 of letting everyone in.
 
 Each client connection owns every socket opened for it. Whichever one closes or fails first, and in whatever order
@@ -117,7 +131,9 @@ client's channel binding would fail. PostgreSQL offers SCRAM-SHA-256; `channel_b
 `prefer` works. CNPG's `host all all all scram-sha-256` lets the gate's pod address in, which is why the gate itself
 restricts who may try:
 
-1. TLS only (`sslmode=disable` gets `28000`); `sslnegotiation=direct` is refused, GSSAPI declined;
+1. TLS only (`sslmode=disable` gets `28000`); `sslnegotiation=direct` is served (ALPN `postgresql` required),
+   GSSAPI declined; protocol 3.2 and its longer cancel keys are passed on (the mock answers protocol negotiation as
+   PostgreSQL does, and learns PostgreSQL's newest protocol from real sign-ins);
 2. the SNI must be a known project host;
 3. `replication` is refused;
 4. the project's network rules from `gate-rules.json`, exactly as on the pooled listener;
@@ -269,11 +285,12 @@ with it: Prisma users write `?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=
   as its own team.
 - `pgbouncer-public` Service: port 5432 to target port 6434. Every gate listens, so the balancer's TCP health check on
   that port keeps every pod in the pool; a pod off PostgreSQL's node passes connections on. PROXY protocol per the
-  balancer's setting: the gate believes a header only from `PG_GATE_PROXY_TRUSTED_CIDRS` (set it to the balancer's
-  private address and the nodes' range before turning PROXY on); with `PG_GATE_REQUIRE_PROXY=false` it also accepts
-  connections without one. A connection passed on to the peer port arrives from the other pod's address, with the
-  balancer's header (if any) unchanged; turning PROXY on is a later stage that must decide how the peer port trusts
-  that header.
+  balancer's setting: the gate believes a header only from `PG_GATE_PROXY_TRUSTED_CIDRS`; with
+  `PG_GATE_REQUIRE_PROXY=false` it also accepts connections without one. A gate that passes a connection on to the
+  peer port checks the balancer's header itself and sends the client's address on in a header of its own, signed
+  with a key derived from `PG_GATE_MOCK_SECRET` (time-limited, single use). The peer port believes only such a
+  header, never the network a connection came from (other pods in the project's namespaces can reach 6435). See
+  stage 4 below.
 - The NodePorts of both public gate ports reachable only from the balancer (Hetzner Cloud firewall on the nodes: the
   NodePort range from the balancer's private network only). Port 6435 gets no Service and no NodePort.
 - NetworkPolicy for the api pods: ingress on 6434 (and 6433) from the balancer path (with `externalTrafficPolicy:
@@ -286,17 +303,162 @@ with it: Prisma users write `?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=
 
 Production already refuses plaintext on the public pooler endpoint (`PGBOUNCER_CLIENT_TLS_MODE=require`, certificate from the `pgbouncer-tls` Secret), and the dashboard says so (**TLS: Enforced**, not switchable). The per-project TLS switch matters where the platform-wide mode is `allow`, for example self-hosted installs. Its rule applies whether or not the address list is on, but only while `PGBOUNCER_NETWORK_RESTRICTIONS` or `PGBOUNCER_GATE_RULES` is on.
 
-## Rolling it out
+## Stage 4: the public pooled port behind the gate (runbook)
 
-1. Deploy the release with every switch off (nothing changes).
-2. Set `PGBOUNCER_GATE_RULES=true` on the API and check that `/etc/pgbouncer/gate-rules.json` appears in the pod.
-3. Add the `pg-gate` container (port 6433) and a second load-balancer Service with
-   `load-balancer.hetzner.cloud/uses-proxyprotocol: "true"`, port 6432 to target port 6433. Keep the existing
-   balancer as it is. Test the new one by IP from an allowed and from a refused address. The gate logs each refusal.
-4. Move `db.basefyio.com` to the new balancer. Then set `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED=true`; the
-   dashboard stops calling the allowlist unverified.
-5. Rollback: point `db.basefyio.com` back at the old balancer. The gate is then out of the path. Remove the
-   sidecar later.
+**State on the hosted service (2026-12-18):** steps 1 to 4 are done. Port 6432 of `pgbouncer-public` goes to the
+gate's pooled listener since 00:37 UTC (1,718 new pooled connections in the 15 minutes after the switch, none
+failed; sessions opened before it stayed on PgBouncer), and the dashboard offers the verified pooler string. The
+7-day wait in the preconditions was waived by the owner; the throughput check was done with paced queries instead of a
+saturating `pgbench` (median 1.05 ms directly, 1.39 ms through the gate; customer traffic was about 30 queries/s).
+Steps 5 to 7 (client addresses, enforced address lists) are **not** done: address rules run in `report` mode and
+the dashboard still says address lists are not applied. Blocker for step 5: `externalTrafficPolicy: Local` needs the
+balancer to target every node that runs an api pod, and the second basefyio node is excluded from all load
+balancers (`node.kubernetes.io/exclude-from-external-load-balancers`); lifting that also adds it to the balancers of
+other products. Also still open: the NodePorts are reachable from the internet through the shared node firewall.
+
+Before stage 4 `db.basefyio.com:6432` went straight to PgBouncer, which serves one shared certificate and never sees a
+client address. Stage 4 moves port 6432 of `pgbouncer-public` to the gate's pooled listener (6433), so
+`<projectId>.db.basefyio.com:6432` verifies with `verify-full` and each project's address list is really applied on
+both public ports. Clients that use `db.basefyio.com`, or send no SNI, keep getting today's certificate unchanged.
+Everything below is off until an operator changes the manifests. The release alone changes one thing: on the direct
+port, clients that use `sslnegotiation=direct` or `max_protocol_version=latest` (libpq 17/18), refused until now,
+connect. Nothing changes for any other client, and nothing at all on 6432.
+
+### Off by default (what the release alone does)
+
+| Setting | Default | Effect while unset |
+|---|---|---|
+| `PG_GATE_UPSTREAM_SOCKET` (pg-gate) | unset | pooled listener uses loopback TLS, as before |
+| `PG_GATE_POOLED_ADDRESS_RULES` (pg-gate) | `enforce` | as before (the pooled listener is not exposed anyway) |
+| `PG_GATE_PROXY_TRUSTED_CIDRS` (pg-gate) | unset | PROXY headers refused; tunnels pass bytes on unread, exactly as before |
+| `PGBOUNCER_UNIX_SOCKET_DIR` (API) | unset | `pgbouncer.ini` byte-identical |
+| `DB_TLS_POOLER_SNI_LIVE` (API) | unset | no verified pooler URI in the dashboard |
+| `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED` (API) | unset | dashboard says address lists cannot tell clients apart |
+
+The gate already listens on 6433 in every pod, but no Service, NodePort or containerPort points at it.
+
+### Measured (local Docker, PostgreSQL 16, PgBouncer 1.25.2, 2026-12-17)
+
+`pgbench -S -c 50 -j 4 -T 30`, sslmode=require, three interleaved runs per target, median tps. The host was shared
+with other workloads, so single runs scattered by up to ±30 %; read the medians, and repeat on the production node.
+
+| Target | Production CPU limits (pgbouncer 200m, pg-gate 500m) | pgbouncer unlimited, pg-gate 1 CPU |
+|---|---|---|
+| PgBouncer directly (today's 6432) | 9 566 | 50 727 |
+| gate, loopback TLS (the gate before this change) | 9 344 (−2 %) | 27 880 (−45 %) |
+| gate, loopback TLS (this change) | 8 940 | 29 720 |
+| gate, unix socket (`PG_GATE_UPSTREAM_SOCKET`) | 15 023 (+57 %) | 36 350 (−28 %) |
+
+With the production limits PgBouncer's own TLS is the bottleneck today; over the unix socket it does no TLS and the
+gate's 500m carries it. Without limits the gate (one Node process) is the bottleneck. One client, one connection:
+0.17–0.22 ms per select directly, 0.23–0.25 ms through the old gate, 0.20–0.24 ms through the unix socket.
+Connection setup (TLS handshake included): `pgbench -C` 365–431 connections/s through the gate against 149–163
+directly (PgBouncer's handshakes are single-threaded).
+
+Real clients through the gate (pooled over the unix socket, and the direct listener to PostgreSQL 16 and 18), all
+passing: psql 14, 16 and 18 (connect, 20 MiB row, `\copy` 200 000 rows in and out, Ctrl-C cancel, pgbench pipeline
+mode, short connections); psql 18 and psycopg 3.3 (libpq 18) with `sslnegotiation=direct`, `max_protocol_version=latest`
+and both, verify-full with the project CA, pipeline, COPY and cancel (psycopg's encrypted cancel included);
+node-postgres 8 and postgres.js 3 (300 pipelined queries on one connection, 4–8 MiB rows). Protocol 3.2 is used end
+to end with PostgreSQL 18 on the direct listener (32-byte cancel keys); PgBouncer 1.25 and PostgreSQL 16 negotiate
+3.0. HAProxy 3.0 as the balancer (`send-proxy-v2`, health checks with `check-send-proxy`): both settings served at
+once with `PG_GATE_REQUIRE_PROXY=false`, real addresses enforced on both listeners after the switch, health checks
+silent.
+
+### What the balancer can and cannot do
+
+- **PROXY is per Service, not per port.** hcloud-cloud-controller-manager (HCCM) has one annotation,
+  `load-balancer.hetzner.cloud/uses-proxyprotocol`, applied to every port of the Service, and it reconciles the
+  balancer, so a per-port change in the Hetzner console does not last. Port 5432 (Direct, gate 6434) and port 6432
+  therefore switch together. Consequences: (1) 6432 must reach the gate *before* PROXY is turned on, because
+  PgBouncer does not read PROXY headers; (2) the direct listener and its tunnels handle the switch too (they do:
+  same header rules, signed headers to the peer port); (3) no second balancer is needed.
+- **Trust needs `externalTrafficPolicy: Local`.** With `Cluster`, kube-proxy SNATs the balancer's connection to a
+  node address, and any pod that connects to a NodePort is SNATed the same way, so trusting node addresses would
+  let a pod in the cluster name any client address. With `Local` the gate sees the balancer's own private address
+  (`use-private-ip: "true"`), which nothing else can use for a TCP connection. `PG_GATE_PROXY_TRUSTED_CIDRS` is that
+  one address (`/32`); pin it with `load-balancer.hetzner.cloud/private-ipv4` so it cannot change.
+- With `Local`, a node without an api pod fails the balancer's health check and leaves the pool after
+  interval × retries (5 s × 3). Connections sent there before that fail. Restrict the targets to nodes that run api
+  pods (`load-balancer.hetzner.cloud/node-selector`, HCCM release with node-selector support) and keep at least one
+  api pod on each of them (pod anti-affinity / topology spread), or accept and measure the blip in the window.
+- HCCM ≥ v1.21 sets `ipMode: Proxy` on the Service's ingress when PROXY is on, so in-cluster clients that dial the
+  balancer's public address leave the cluster and come back with a header. With an older HCCM, kube-proxy short-cuts
+  them to the pods without a header; they are then refused once a header is required.
+- `gate-status.json` lists, every 30 seconds, the addresses public connections came from and whether they carried
+  a header (`recentPeers`: `none`, `trusted`, `untrusted`, `signed`). Use it to confirm the balancer's source address
+  before trusting it, and to confirm that no connection arrives without a header before requiring one.
+
+### Preconditions (go / no-go)
+
+- Direct has run clean for at least 7 days (no `db_direct_unavailable`, no customer report), payment probe green.
+- NodePorts of `pgbouncer-public` (today 30219 and 31483) reachable only from the balancer's private network
+  (Hetzner Cloud firewall), checked from outside: `nc -vz <node public IP> <nodeport>` must time out.
+- Throughput on the production node: `pgbench -S -c 50 -j 4 -T 60` from a pod on another node, against
+  PgBouncer (6432) and against the gate (6433, unix socket), three interleaved runs each. Go: the gate's median is
+  within 10 % of PgBouncer's and the pg-gate container stays under its CPU limit (else raise the limit first).
+- Capacity check per the release rules (Keycloak/Postgres connections, node CPU); the window is 03:30 TR.
+- Projects with an address list: `select count(*) from project_network_restrictions where enabled and cardinality(allowed_cidrs) > 0;`
+  their owners are told before step 6 (owner decision on wording).
+
+### Steps
+
+Every step is one change in `ts_cluster/projects/basefyio` (pull `origin/main` first), applied on its own, with a
+continuous probe running from outside for the whole step: a loop that opens a new connection every 200 ms to
+`db.basefyio.com:6432`, `<e2e project>.db.basefyio.com:6432` (verify-full) and `<e2e project>.db.basefyio.com:5432`,
+runs `select 1`, and keeps one long session per endpoint running `select 1` every second. Go after each step: zero
+failed probes, no new error lines in `pg-gate` and `pgbouncer` logs, `gate-status.json` as expected.
+Pod-template changes roll the api Deployment (each old pod drains for up to 190 s; its open sessions end at the
+latest then, as with PgBouncer today).
+
+1. **Release** the code with no manifest change. Check `gate-status.json` in a pod: `pooled.listening: true`,
+   `pooled.addressRules: "enforce"`, `proxy.required: false`. Nothing else changes.
+2. **Prepare the pod** (one roll). `apps/api/configmap.yaml`: `PGBOUNCER_UNIX_SOCKET_DIR: /etc/pgbouncer`.
+   `apps/api/deployment.yaml`, container `pg-gate`:
+   ```yaml
+            - name: PG_GATE_LISTEN_PORT
+              value: "6433"
+            - name: PG_GATE_UPSTREAM_SOCKET
+              value: /etc/pgbouncer/.s.PGSQL.6432
+            - name: PG_GATE_POOLED_ADDRESS_RULES
+              value: report
+            - name: PG_GATE_MOCK_SECRET            # if not set yet: a long random value, the same for every replica
+              valueFrom: { secretKeyRef: { name: api-secrets, key: PG_GATE_MOCK_SECRET } }
+   ```
+   and under its `ports`: `- name: pg-pooled` / `containerPort: 6433`. Container `pgbouncer`: preStop
+   `sleep 30` (it must outlive the gate's 20 s, so a session the gate accepts last still finds the pooler).
+   `networkpolicy.yaml`, `allow-pgbouncer-public-lb`: add `port: 6433`.
+   Check: `/etc/pgbouncer/.s.PGSQL.6432` exists; `gate-status.json` shows `pooled.upstream: "socket"`;
+   `kubectl port-forward pod/<api pod> 16433:6433` and connect with psql (sslmode=require) and with verify-full on the
+   project host: both work; `SHOW CLIENTS` in the admin console shows them as `unix`.
+3. **Move 6432 to the gate.** `apps/api/service-pgbouncer-lb.yaml`, port `pgbouncer`: `targetPort: 6433`. Sessions
+   already open stay on PgBouncer until they close; new ones go through the gate. Go: probes clean for 24 h, pooled
+   `pgbench` from outside within 10 % of the step-0 numbers, `would refuse` lines only with address `unknown`.
+   **Rollback**: `targetPort: 6432` (instant; the gate is out of the path for new connections).
+4. **Advertise the verified pooler**: API `DB_TLS_POOLER_SNI_LIVE: "true"` (configmap). Rollback: remove it.
+5. **Client addresses.** In this order, each on its own:
+   a. `service-pgbouncer-lb.yaml`: `externalTrafficPolicy: Local`, annotations
+      `load-balancer.hetzner.cloud/private-ipv4: "<current private address>"` and the node selector (see above).
+      Go: probes clean; `recentPeers` in every pod's `gate-status.json` shows only the balancer's private address.
+   b. `pg-gate` env `PG_GATE_PROXY_TRUSTED_CIDRS: "<that address>/32"` (one roll). With `PG_GATE_REQUIRE_PROXY=false`
+      (unchanged) the gate now accepts both the current balancer setting (no header) and the next one (a header).
+   c. `uses-proxyprotocol: "true"` on the Service. HCCM applies it to 5432 and 6432 within its sync. New connections
+      carry a header from then on; open ones are not touched. Go: `recentPeers` shows `trusted` and no `none` or
+      `untrusted`; `would refuse` lines now name real addresses; Direct logs real addresses.
+   **Rollback** (reverse order): `uses-proxyprotocol: "false"` first, then remove the trusted range if wanted, then
+   `externalTrafficPolicy: Cluster`. Never remove the trusted range while the balancer still sends headers: a header
+   from an untrusted peer is refused.
+6. **Report period** (at least 7 days): collect `would refuse` lines per project. Owners whose real clients would be
+   refused are told before the next step (owner decision).
+7. **Enforce** (one roll): `PG_GATE_POOLED_ADDRESS_RULES: enforce` and `PG_GATE_REQUIRE_PROXY: "true"` on `pg-gate`;
+   then API `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED: "true"`. The dashboard calls address lists verified only while the
+   pod's gate reports `proxy.required`, a trusted range and `pooled.addressRules: "enforce"`. Close the remaining
+   NodePort exposure check again. **Rollback**: `PG_GATE_POOLED_ADDRESS_RULES: report`, `PG_GATE_REQUIRE_PROXY: "false"`.
+
+Mixed pods during a roll are safe at every step: a gate that requires no header accepts both kinds of connection,
+a tunnel signs only when it saw a trusted header, and every gate shares the same peer key (from
+`PG_GATE_MOCK_SECRET`, or the shared server key while that is unset). Change `PG_GATE_MOCK_SECRET` only while PROXY is
+off (step 2 at the latest): while it is on, pods with different secrets refuse each other's tunnels.
 
 `PGBOUNCER_NETWORK_RESTRICTIONS` (the pooler's own hba rules) stays off on the cluster: behind the gate every
 client arrives from loopback, so those rules would never refuse anyone. It is for installs where clients

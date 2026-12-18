@@ -25,7 +25,7 @@ import { randomUUID } from 'crypto';
 import type { Response } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeFanoutService } from './realtime-fanout.service';
-import { RealtimePolicyService, policyGroupOf } from './realtime-policy.service';
+import { RealtimePolicyService, eventFor, policyGroupOf, type PolicyResult } from './realtime-policy.service';
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { eventMatchesFilters, type RowFilter } from './realtime-filter';
@@ -563,7 +563,17 @@ export class RealtimeDataService {
       .then(() => check)
       .then((result) => {
         if (!result) return;
-        if (result.checkedEvent && result.checked?.size) {
+        if (result.perSubscriber?.size) {
+          // Group by the copy each subscriber receives, so shared copies are serialised once.
+          const byEvent = new Map<DataChangeEvent, Subscriber[]>();
+          for (const s of result.deliverTo) {
+            const ev = eventForSubscriber(result, s);
+            const list = byEvent.get(ev);
+            if (list) list.push(s);
+            else byEvent.set(ev, [s]);
+          }
+          for (const [ev, subs] of byEvent) this.writeAll(subs, 'data_change', ev);
+        } else if (result.checkedEvent && result.checked?.size) {
           const checked = result.checked;
           this.writeAll(result.deliverTo.filter((s) => !checked.has(s)), 'data_change', result.event);
           this.writeAll(result.deliverTo.filter((s) => checked.has(s)), 'data_change', result.checkedEvent);
@@ -669,10 +679,10 @@ export class RealtimeDataService {
   }
 }
 
-/** The event a subscriber receives: policy-checked subscribers may get a reduced copy (UPDATE `old` = key). */
-function eventForSubscriber<S>(
-  result: { event: DataChangeEvent; checkedEvent?: DataChangeEvent; checked?: Set<S> },
-  sub: S,
-): DataChangeEvent {
-  return result.checkedEvent && result.checked?.has(sub) ? result.checkedEvent : result.event;
+/**
+ * The event a subscriber receives: policy-checked subscribers may get a reduced copy (UPDATE `old` = key),
+ * and a role granted only some columns gets a copy with just those columns.
+ */
+function eventForSubscriber<S>(result: PolicyResult<S>, sub: S): DataChangeEvent {
+  return eventFor(result, sub);
 }

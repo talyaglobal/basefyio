@@ -29,6 +29,20 @@ import { RedisService } from '../../modules/redis/redis.service';
 import { isRevoked } from '../auth/session-revocation';
 import { postgrestTypesEnabled } from '../../modules/projects/postgrest/value-format';
 import { keycloakJwksFetcher, rememberKeyFetchFailure } from '../auth/keycloak-resilience';
+import {
+  EMAIL_VERIFIED_TOKEN_CHECK_ENV,
+  claimsCarryUnverifiedEmail,
+  emailVerifiedTokenCheckMode,
+  isOwnAccountAuthRoute,
+  requireEmailVerifyMemo,
+} from '../auth/unverified-email-token';
+import {
+  AAL2_CLIENT_HARDENING_ENV,
+  PROJECT_TOKEN_AZP_CHECK_ENV,
+  aal2HardeningMode,
+  azpCheckMode,
+  screenProjectToken,
+} from '../auth/project-token-client';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -186,6 +200,12 @@ export class ApiKeyGuard implements CanActivate {
         const verified = await this.verifyProjectJwt(token, project.keycloakRealm);
         // A token of a session the user signed out of is refused like an expired one (#445).
         const claims = verified && !(await this.tokenRevoked(project.keycloakRealm, verified)) ? verified : null;
+        if (claims && (await this.unconfirmedAddressCountsAsAnon(request, project.id, claims))) {
+          // SEC-1218-7: an address its holder never confirmed is no identity on a project that
+          // requires confirmation. The request goes on as the anon key alone, which anyone
+          // holding that public key already is.
+          return this.admit(context, request, { projectId: project.id, role: 'anon', dbRole, jwtClaims: undefined });
+        }
         if (claims) {
           // Keycloak tokens carry no `role` claim (an anonymous session's
           // neither), so auth.jwt() ->> 'role' read NULL where policies
@@ -210,6 +230,38 @@ export class ApiKeyGuard implements CanActivate {
       dbRole,
       jwtClaims,
     });
+  }
+
+  /** When each project last logged a token with an unconfirmed address (one line per 10 minutes). */
+  private readonly unconfirmedLoggedAt = new Map<string, number>();
+
+  /**
+   * SEC-1218-7: whether a verified user token must count as no user token, because it names an
+   * address that is not confirmed while the project requires confirmation. The project setting
+   * is read only for such a token. The native SDK's own-account routes keep the token (see
+   * isOwnAccountAuthRoute); EMAIL_VERIFIED_TOKEN_CHECK=log admits it and only logs.
+   */
+  private async unconfirmedAddressCountsAsAnon(
+    request: any,
+    projectId: string,
+    claims: Record<string, unknown>,
+  ): Promise<boolean> {
+    if (!claimsCarryUnverifiedEmail(claims)) return false;
+    if (isOwnAccountAuthRoute(request.url ?? request.originalUrl)) return false;
+    if (!(await requireEmailVerifyMemo.get(this.prisma as any, projectId))) return false;
+    const logOnly = emailVerifiedTokenCheckMode(this.config.get<string>(EMAIL_VERIFIED_TOKEN_CHECK_ENV)) === 'log';
+    const last = this.unconfirmedLoggedAt.get(projectId) ?? 0;
+    if (Date.now() - last > 10 * 60_000) {
+      if (this.unconfirmedLoggedAt.size > 10_000) this.unconfirmedLoggedAt.clear();
+      this.unconfirmedLoggedAt.set(projectId, Date.now());
+      const route = `${request.method} ${request.originalUrl ?? request.url ?? ''}`.split('?')[0];
+      this.logger.warn(
+        logOnly
+          ? `UNCONFIRMED EMAIL TOKEN: project ${projectId} admitted a user token with an unconfirmed address on ${route} — allowed because ${EMAIL_VERIFIED_TOKEN_CHECK_ENV}=log`
+          : `Project ${projectId} requires a confirmed email: a user token with an unconfirmed address was treated as the anon key (${route})`,
+      );
+    }
+    return !logOnly;
   }
 
   /** The key's project and, for a secret key, the key row: one query, as before the cache. */
@@ -448,6 +500,17 @@ export class ApiKeyGuard implements CanActivate {
       dataPlane ? undefined : request.query?.projectId,
     ].filter((v): v is string => typeof v === 'string' && v.length > 0);
 
+    // A projectId that is present but not a text (`?projectId[equals]=...`, a JSON object) names no
+    // project the check could compare, and it must not slip past it (SEC-1218-25).
+    const present = [
+      request.params?.projectId,
+      dataPlane ? undefined : request.body && typeof request.body === 'object' ? request.body.projectId : undefined,
+      dataPlane ? undefined : request.query?.projectId,
+    ].filter((v) => v !== undefined && v !== null);
+    if (present.some((v) => typeof v !== 'string')) {
+      throw new ForbiddenException('projectId must be a text');
+    }
+
     const foreign = named.find((id) => id !== keyProjectId);
     if (!foreign) return;
 
@@ -481,6 +544,10 @@ export class ApiKeyGuard implements CanActivate {
    * We verify rather than just decode because RLS policies read claims like
    * `auth.uid()` straight from the token — an attacker with a leaked anon key
    * could otherwise mint `{sub: "victim-user-id"}` and impersonate anyone.
+   *
+   * Signature and issuer are not enough either (SEC-1218-22): the token must come from the
+   * realm's `-anon` or `-anon-aal2` client, and an aal2 token counts as aal2 only when the API
+   * minted it (see common/auth/project-token-client.ts).
    */
   private async verifyProjectJwt(
     token: string,
@@ -523,12 +590,39 @@ export class ApiKeyGuard implements CanActivate {
         );
       });
 
-      return payload;
+      // SEC-1218-22: a token of any other client of the realm (admin-cli, account-console, …)
+      // is no user token, and an aal2 token counts as aal2 only when the API minted it.
+      const screened = screenProjectToken(
+        realm,
+        payload,
+        {
+          azp: azpCheckMode(this.config.get<string>(PROJECT_TOKEN_AZP_CHECK_ENV)),
+          aal2: aal2HardeningMode(this.config.get<string>(AAL2_CLIENT_HARDENING_ENV)),
+        },
+        (what, detail) => this.noteScreened(realm, what, detail),
+      );
+      if (screened.verdict === 'reject') throw new Error(`issued to an unexpected client (${screened.reason})`);
+      return screened.claims;
     } catch (err: any) {
       keyFetch.rethrow();
       this.logger.debug(`JWT verification failed (realm=${realm}): ${err.message}`);
       return null;
     }
+  }
+
+  /** When each realm last logged a screened token, per kind (one line per 10 minutes). */
+  private readonly screenedLoggedAt = new Map<string, number>();
+
+  private noteScreened(realm: string, what: string, detail: string): void {
+    const key = `${realm}/${what}`;
+    if (Date.now() - (this.screenedLoggedAt.get(key) ?? 0) < 10 * 60_000) return;
+    if (this.screenedLoggedAt.size > 10_000) this.screenedLoggedAt.clear();
+    this.screenedLoggedAt.set(key, Date.now());
+    const mode =
+      what === 'foreign-client'
+        ? `${PROJECT_TOKEN_AZP_CHECK_ENV}=${azpCheckMode(this.config.get<string>(PROJECT_TOKEN_AZP_CHECK_ENV))}`
+        : `${AAL2_CLIENT_HARDENING_ENV}=${aal2HardeningMode(this.config.get<string>(AAL2_CLIENT_HARDENING_ENV))}`;
+    this.logger.warn(`Project token screened (realm=${realm}, SEC-1218-22, ${mode}): ${detail}`);
   }
 
   private getJwksClient(realm: string): JwksClient {

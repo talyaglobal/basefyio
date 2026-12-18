@@ -1,5 +1,7 @@
 import { EventEmitter } from 'events';
 import { Client } from 'pg';
+import type { ConnectionOptions } from 'tls';
+import { platformPgSsl } from '../../../common/pg/pg-ssl';
 import { lsnFromString, lsnToString, standbyStatusUpdate, type Lsn } from './pgoutput-parser';
 import { WAL_SLOT_PREFIX } from './wal.constants';
 
@@ -15,7 +17,7 @@ export interface ReplicationTarget {
   user: string;
   password: string;
   database: string;
-  ssl?: boolean | Record<string, unknown>;
+  ssl?: boolean | ConnectionOptions | Record<string, unknown>;
 }
 
 export interface IdentifySystem {
@@ -76,7 +78,7 @@ export class ReplicationConnection extends EventEmitter {
       user: this.target.user,
       password: this.target.password,
       database: this.target.database,
-      ssl: this.target.ssl as any,
+      ssl: (this.target.ssl ?? platformPgSsl(this.target.host)) as any,
       replication: 'database',
       application_name: this.applicationName,
       ...(options ? { options } : {}),

@@ -17,6 +17,8 @@ export function integrationErrorMessage(
   code: string,
 ): { message: string; cancelled: boolean } {
   switch (code) {
+    case 'wrong_user':
+      return { message: `This ${provider} connection was started by another account. Sign in as that account, or press Connect again.`, cancelled: false };
     case 'forbidden':
       return { message: `You no longer have permission to manage this team's integrations, so ${provider} was not connected.`, cancelled: false };
     case 'not_configured':

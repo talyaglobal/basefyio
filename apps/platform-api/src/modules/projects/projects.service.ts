@@ -114,6 +114,7 @@ import {
   type ProvisioningStepState,
 } from './project-provisioning-state';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH';
 
@@ -287,6 +288,16 @@ export class ProjectsService implements OnApplicationBootstrap {
       select: { userId: true },
     });
     return members.map((m) => m.userId);
+  }
+
+  /** The project's allowSignup for a rebuilt realm's registration page (SEC-1218-7); true by default. */
+  private async allowSignupOf(projectId: string): Promise<boolean> {
+    try {
+      const row = await this.prisma.projectAuthConfig.findUnique({ where: { projectId }, select: { allowSignup: true } });
+      return row?.allowSignup !== false;
+    } catch {
+      return true;
+    }
   }
 
   /**
@@ -1364,7 +1375,28 @@ export class ProjectsService implements OnApplicationBootstrap {
     await this.assertTeamMember(project.teamId, userId);
 
     const updateData: any = {};
-    if (data.folderId !== undefined) updateData.folderId = data.folderId;
+    if (data.folderId !== undefined) {
+      // A folder and its tags belong to one team; a project may only use its own team's (SEC-1218-17).
+      if (data.folderId !== null) {
+        if (typeof data.folderId !== 'string') throw new BadRequestException('folderId must be an id or null');
+        const folder = await this.prisma.projectFolder.findFirst({
+          where: { id: data.folderId, teamId: project.teamId },
+          select: { id: true },
+        });
+        if (!folder) throw new BadRequestException('Folder not found in this project\'s team');
+      }
+      updateData.folderId = data.folderId;
+    }
+    if (data.tags !== undefined) {
+      if (!Array.isArray(data.tags) || data.tags.some((t) => typeof t !== 'string')) {
+        throw new BadRequestException('tags must be a list of tag ids');
+      }
+      const unique = [...new Set(data.tags)];
+      const owned = unique.length
+        ? await this.prisma.projectTag.count({ where: { id: { in: unique }, teamId: project.teamId } })
+        : 0;
+      if (owned !== unique.length) throw new BadRequestException('A tag does not belong to this project\'s team');
+    }
     if (data.name !== undefined && data.name.trim()) {
       updateData.name = data.name.trim();
       // Slug follows the name so the UI never shows a stale identifier.
@@ -2454,6 +2486,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       const owner = project.dbUser.replace(/[^a-z0-9_]/g, '');
       const pool = new Pool({
         host: target.host,
+        ssl: platformPgSsl(target.host),
         port: target.port,
         user: target.user,
         password: target.password,
@@ -2520,6 +2553,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const owner = project.dbUser.replace(/[^a-z0-9_]/g, '');
     const pool = new Pool({
       host: target.host,
+      ssl: platformPgSsl(target.host),
       port: target.port,
       user: target.user,
       password: target.password,
@@ -2955,7 +2989,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       if (state === 'missing') {
         // Legacy case: the realm is really gone. Rebuild it with the same
         // bootstrap project creation uses (createRealm + createClients).
-        await this.keycloak.createRealm(realmName);
+        await this.keycloak.createRealm(realmName, { registrationAllowed: await this.allowSignupOf(id) });
         const clients = await this.keycloak.createClients(realmName);
         await this.prisma.project.update({
           where: { id },
@@ -3674,6 +3708,7 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     const projectPool = new Pool({
       host: this.config.get('database.host'),
+      ssl: platformPgSsl(this.config.get('database.host')),
       port: this.config.get('database.port'),
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
@@ -3739,7 +3774,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     adminUser: string,
     adminPassword: string,
   ) {
-    const pool = new Pool({ host, port, user: adminUser, password: adminPassword, database: 'postgres' });
+    const pool = new Pool({ host, port, ssl: platformPgSsl(host), user: adminUser, password: adminPassword, database: 'postgres' });
     const client = await pool.connect();
     try {
       const sanitized = dbName.replace(/[^a-z0-9_]/g, '');
@@ -3770,7 +3805,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     adminUser: string,
     adminPassword: string,
   ) {
-    const pool = new Pool({ host, port, user: adminUser, password: adminPassword, database: 'postgres' });
+    const pool = new Pool({ host, port, ssl: platformPgSsl(host), user: adminUser, password: adminPassword, database: 'postgres' });
     const client = await pool.connect();
     const sanitizedUser = username.replace(/[^a-z0-9_]/g, '');
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
@@ -3790,7 +3825,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       await pool.end();
     }
 
-    const projectPool = new Pool({ host, port, user: adminUser, password: adminPassword, database: sanitizedDb });
+    const projectPool = new Pool({ host, port, ssl: platformPgSsl(host), user: adminUser, password: adminPassword, database: sanitizedDb });
     const projectClient = await projectPool.connect();
     try {
       await projectClient.query(`GRANT ALL PRIVILEGES ON SCHEMA public TO "${sanitizedUser}"`);
@@ -3853,6 +3888,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   private getAdminPool(): Pool {
     return new Pool({
       host: this.config.get('database.host'),
+      ssl: platformPgSsl(this.config.get('database.host')),
       port: this.config.get('database.port'),
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
@@ -3902,7 +3938,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   private async applyNewRoleTimeouts(target: AdminTarget, roles: Array<string | null | undefined>): Promise<void> {
     const names = roles.filter((r): r is string => !!r);
     if (!names.length) return;
-    const pool = new Pool({ ...target, database: 'postgres', max: 1, connectionTimeoutMillis: 10_000 });
+    const pool = new Pool({ ...target, ssl: platformPgSsl(target.host), database: 'postgres', max: 1, connectionTimeoutMillis: 10_000 });
     try {
       for (const role of names) {
         for (const sql of roleTimeoutStatements(role)) await pool.query(sql);
@@ -3960,6 +3996,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const owner = dbUser.replace(/[^a-z0-9_]/g, '');
     const pool = new Pool({
       host: target.host,
+      ssl: platformPgSsl(target.host),
       port: target.port,
       user: target.user,
       password: target.password,
@@ -4010,6 +4047,7 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     const pool = new Pool({
       host: this.config.get('database.host'),
+      ssl: platformPgSsl(this.config.get('database.host')),
       port: this.config.get('database.port'),
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
@@ -4046,6 +4084,7 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     const pool = new Pool({
       host,
+      ssl: platformPgSsl(host),
       port,
       user: adminUser,
       password: adminPassword,
@@ -4140,7 +4179,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (project.keycloakRealm) {
       const realmThere = await this.keycloak.realmExists(project.keycloakRealm).catch(() => true);
       if (!realmThere) {
-        await this.keycloak.createRealm(project.keycloakRealm);
+        await this.keycloak.createRealm(project.keycloakRealm, { registrationAllowed: await this.allowSignupOf(project.id) });
         const clients = await this.keycloak.createClients(project.keycloakRealm);
         await this.prisma.project.update({
           where: { id: project.id },
@@ -4269,6 +4308,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (onSharedHost) {
       const adminPool = new Pool({
         host: cfgHost,
+        ssl: platformPgSsl(cfgHost),
         port: cfgPort,
         user: this.config.get('database.user'),
         password: this.config.get('database.password'),
@@ -4312,6 +4352,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const failedRoles: string[] = [];
     const projectPool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

@@ -179,6 +179,7 @@ export async function getStatusSummary(): Promise<PublicStatus | null> {
     { next: { revalidate: 60 } },
     UPSTREAM_BUDGET_MS,
     (v) => Array.isArray(v?.components) && v.components.length > 0,
+    0, // Status is never shown from an old answer.
   );
 }
 

@@ -49,14 +49,33 @@ export function authSaslContinue(text: string): Buffer {
 }
 
 /**
- * NegotiateProtocolVersion, which PostgreSQL sends before the authentication request when the startup names
- * protocol options (`_pq_.*`) it does not know: it knows none. Null when there are none.
+ * NegotiateProtocolVersion, which PostgreSQL sends before the authentication request when the client asks for a
+ * protocol minor newer than its own (libpq 18 with `max_protocol_version=latest` asks for 3.2) or names protocol
+ * options (`_pq_.*`): it knows none. It names min(requested, newest) as a whole protocol number. Null when there is
+ * nothing to negotiate. `newestMinor` is the server's newest 3.x minor (0 for PostgreSQL 16 and 17, 2 for 18).
  */
-export function negotiateProtocol(params: Record<string, string>): Buffer | null {
+export function negotiateProtocol(params: Record<string, string>, version = 196608, newestMinor = 0): Buffer | null {
   const names = Object.keys(params).filter((k) => k.startsWith('_pq_.'));
-  if (!names.length) return null;
-  // The newest version it speaks as a whole protocol number (3.0), as PostgreSQL 16 sends it.
-  return frame('v', Buffer.concat([int32(196608), int32(names.length), ...names.map((n) => Buffer.from(`${n}\0`, 'utf8'))]));
+  const requestedMinor = version & 0xffff;
+  if (!names.length && requestedMinor <= newestMinor) return null;
+  const answer = (3 << 16) | Math.min(requestedMinor, newestMinor);
+  return frame('v', Buffer.concat([int32(answer), int32(names.length), ...names.map((n) => Buffer.from(`${n}\0`, 'utf8'))]));
+}
+
+/**
+ * The newest protocol minor PostgreSQL speaks, learned from real sign-ins so the mock negotiates as it does: a
+ * NegotiateProtocolVersion names it, and a sign-in that asked for a newer minor and got none proves at least that
+ * one. Starts at 0 (PostgreSQL 16 and 17).
+ */
+export class ProtocolVersions {
+  newestMinor = 0;
+
+  /** After PostgreSQL's first answer to a startup that asked for `requestedVersion` (`negotiated`: its 'v', if any). */
+  observe(requestedVersion: number, negotiated: number | null): void {
+    const requested = requestedVersion & 0xffff;
+    if (negotiated !== null && negotiated >>> 16 === 3 && (negotiated & 0xffff) < requested) this.newestMinor = negotiated & 0xffff;
+    else if (requested > this.newestMinor) this.newestMinor = requested;
+  }
 }
 
 /** A name cut to 63 bytes on a character boundary, as PostgreSQL cuts the startup user name. */

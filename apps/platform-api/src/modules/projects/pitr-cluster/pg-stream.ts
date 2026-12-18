@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import { Readable } from 'stream';
 import { Client } from 'pg';
+import { platformPgChildEnv, platformPgSsl } from '../../../common/pg/pg-ssl';
 
 /**
  * pg_dump / pg_restore streamed through object storage, never through the
@@ -97,6 +98,8 @@ const pgEnv = (l: PgLogin): NodeJS.ProcessEnv => ({
   PGPASSWORD: l.password,
   PGCONNECT_TIMEOUT: '10',
   ...(l.sslmode ? { PGSSLMODE: l.sslmode } : {}),
+  // A platform-owned host gets TLS from POSTGRES_TLS_MODE, whatever the login asked for.
+  ...platformPgChildEnv(l.host),
 });
 
 export class PitrPgTools {
@@ -190,7 +193,7 @@ export class PitrPgTools {
       database: dbName,
       connectionTimeoutMillis: 5_000,
       statement_timeout: 30_000,
-      ssl: login.sslmode === 'require' ? { rejectUnauthorized: false } : undefined,
+      ssl: platformPgSsl(login.host) ?? (login.sslmode === 'require' ? { rejectUnauthorized: false } : undefined),
     });
     await client.connect();
     try {

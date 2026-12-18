@@ -8,14 +8,24 @@ export const GSSENC_REQUEST_CODE = 80877104;
 export const CANCEL_REQUEST_CODE = 80877102;
 export const PROTOCOL_3 = 196608; // 3 << 16
 
+/**
+ * The longest cancel key PostgreSQL 18 accepts (protocol 3.2 lets the server choose a key of up to 256 bytes; 3.0 keys
+ * are 4 bytes). A CancelRequest is 12 bytes plus the key.
+ */
+export const MAX_CANCEL_KEY_LENGTH = 256;
+
 /** A startup packet larger than this is refused (PostgreSQL itself allows 10000). */
 export const MAX_STARTUP_LENGTH = 10000;
 
 export type StartupPacket =
   | { kind: 'ssl'; length: 8 }
   | { kind: 'gssenc'; length: 8 }
-  | { kind: 'cancel'; length: 16 }
-  | { kind: 'startup'; length: number; params: Record<string, string>; database: string; user: string }
+  | { kind: 'cancel'; length: number }
+  /**
+   * `version` is the protocol the client asked for: 3.0 (196608) or a later 3.x minor (libpq 18 with
+   * `max_protocol_version=latest` sends 3.2). The gate passes it on unchanged and the server negotiates.
+   */
+  | { kind: 'startup'; length: number; version: number; params: Record<string, string>; database: string; user: string }
   /** The first byte of a TLS ClientHello: a client using `sslnegotiation=direct` (PostgreSQL 17+). */
   | { kind: 'direct_tls' };
 
@@ -34,10 +44,12 @@ export function parseStartupPacket(buf: Buffer): StartupParse {
   if (code === SSL_REQUEST_CODE) return length === 8 ? { ok: true, packet: { kind: 'ssl', length: 8 } } : bad('invalid SSLRequest');
   if (code === GSSENC_REQUEST_CODE) return length === 8 ? { ok: true, packet: { kind: 'gssenc', length: 8 } } : bad('invalid GSSENCRequest');
   if (code === CANCEL_REQUEST_CODE) {
-    if (length !== 16) return bad('invalid CancelRequest');
-    return buf.length < 16 ? need() : { ok: true, packet: { kind: 'cancel', length: 16 } };
+    // 4-byte process id plus a key of 4 (protocol 3.0) to 256 bytes (3.2).
+    if (length < 16 || length > 12 + MAX_CANCEL_KEY_LENGTH) return bad('invalid CancelRequest');
+    return buf.length < length ? need() : { ok: true, packet: { kind: 'cancel', length } };
   }
-  if (code !== PROTOCOL_3) return bad('unsupported protocol version');
+  // Major version 3, any minor: the server decides (a minor newer than its own gets NegotiateProtocolVersion).
+  if (code >>> 16 !== 3) return bad('unsupported protocol version');
   if (buf.length < length) return need();
 
   // Pairs of NUL-terminated strings, ended by one extra NUL.
@@ -62,7 +74,7 @@ export function parseStartupPacket(buf: Buffer): StartupParse {
   if (!user) return bad('no user in the startup packet');
   // As in PostgreSQL: the database defaults to the user name.
   const database = params.database || user;
-  return { ok: true, packet: { kind: 'startup', length, params, database, user } };
+  return { ok: true, packet: { kind: 'startup', length, version: code, params, database, user } };
 }
 
 /** A FATAL ErrorResponse the client shows as the connection error. */

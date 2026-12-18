@@ -352,6 +352,12 @@ d('direct listener against PostgreSQL 16', () => {
         const realPq = await withPq(U1, 'wrong');
         expect(realPq.messages[0].type).toBe('v');
         expect(shape(await withPq('nobody', 'x'), 'nobody')).toEqual(shape(realPq, U1));
+        // Protocol 3.2 (libpq 18, max_protocol_version=latest): PostgreSQL 16 negotiates down to 3.0, the mock alike.
+        const v32 = async (user: string, password: string) =>
+          scramExchange((await tlsTo(g.port, H1, ca1)).t, { user, database: DB1, password, version: (3 << 16) | 2 });
+        const real32 = await v32(U1, 'wrong');
+        expect(real32.messages[0].type).toBe('v');
+        expect(shape(await v32('nobody', 'x'), 'nobody')).toEqual(shape(real32, U1));
       } finally {
         g.server.close();
       }

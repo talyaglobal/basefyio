@@ -102,6 +102,29 @@ are off unless set to exactly `true`.
 | `POSTGRES_DB` | `kolaybase` | fixed `kolaybase` / fixed `kolaybase` | Name of the platform database. `kolaybase` is an internal identifier both compose files hard-code; keep it. |
 | `POSTGRES_PUBLIC_HOST` | unset → the pooler's external host | yes (`localhost`) / no | Host printed in a project's **direct** (non-pooled) connection string. |
 | `POSTGRES_PUBLIC_PORT` | unset → the pooler's external port | yes (`5433`) / no | Port printed in that string. |
+| `POSTGRES_TLS_MODE` | `off` | no / no | TLS for the API's own node-postgres connections (project roles, admin pools, the realtime WAL client) and the `psql`/`pg_dump`/`pg_restore`/`pg_basebackup` it runs, to the platform's own PostgreSQL. `off`: nothing changes. `require`: encrypt, no certificate check (what Prisma's `sslmode=require` does). `verify-ca` / `verify-full`: also check the certificate against `POSTGRES_TLS_CA_FILE` (`verify-full` checks the host name too). Once on, a server without TLS is an error, never a plaintext fallback. Any other value stops the API at start-up. See below. |
+| `POSTGRES_TLS_CA_FILE` | unset | no / no | PEM file with the CA of the server certificate. Required by `verify-ca` and `verify-full`; the API does not start when it cannot read it. |
+| `POSTGRES_TLS_HOSTS` | unset | no / no | More host names, comma separated, that count as the platform's own PostgreSQL (for example a dedicated project database that serves TLS). `POSTGRES_HOST` always counts. |
+
+#### TLS to the platform PostgreSQL
+
+The switch only applies to hosts in `POSTGRES_HOST` and `POSTGRES_TLS_HOSTS`, compared case-insensitively.
+Connections to anything else keep their old behaviour: Supabase imports and other customer databases,
+the throwaway PITR recovery server, and the PgBouncer admin console (that one follows
+`PGBOUNCER_CLIENT_TLS_MODE`). For a platform host, an `sslmode` inside a connection string
+(`DATABASE_URL` for the Drizzle pool and the audit-index build) is replaced by the switch; other
+hosts keep it. Child processes get `PGSSLMODE` (and `PGSSLROOTCERT`) in their own environment only;
+the API never sets `PGSSLMODE` for the whole process, since node-postgres would then apply it to
+foreign hosts as well. Without the switch, `psql` and `pg_dump` use libpq's default `prefer`
+(TLS when the server offers it, plaintext otherwise) and node-postgres uses plaintext.
+
+Dedicated project databases started by `DEDICATED_DB_ENABLED` (`bf-pg-<slug>` containers) do not
+serve TLS; leave them out of `POSTGRES_TLS_HOSTS`. Prisma is not covered by this switch: it takes
+TLS from `sslmode` in `DATABASE_URL`.
+
+A TLS session costs about 1.5–2 ms more per new connection (measured against PostgreSQL 16 on the
+same machine: about 4.5–5 ms plaintext, 6.7 ms with `require` or `verify-full`, connect plus
+`SELECT 1` plus close). Pools that stay open pay it once; one-off connections pay it each time.
 
 ### Platform database load
 
@@ -153,11 +176,12 @@ Postgres. See [image pinning](../ops/image-pinning.md).
 | `PLATFORM_KEYCLOAK_CLIENT_ID` | `kolaybase-platform` | no / no | Client id of the dashboard's OAuth client in the master realm; the API creates or updates it at start-up. Change it only on a fresh install — a new value creates a second client. (`.env.example` shows `basefyio-platform`; compose does not pass it, so the code default is what runs.) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty | yes / yes | Google sign-in for the **dashboard** (configured as an identity provider in the master realm). Project end-user providers are set per project, not here. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | empty | yes / yes | GitHub sign-in for the dashboard. |
-| `GITHUB_TEAMS_CLIENT_ID` / `GITHUB_TEAMS_CLIENT_SECRET` | empty | yes / yes | OAuth app for the team-level GitHub integration (connecting repositories), separate from sign-in. Use the app's **client ID** (`Ov23…` or `Iv1.…`), never its numeric App ID: GitHub answers an authorize link with an unknown client ID with a "Page not found" page, and a numeric value counts as not configured. The app's callback URL must be `<PUBLIC_API_URL>/api/team-integrations/github/callback`. The secret also signs the connect link's `state` (valid one hour), so the callback accepts only links this API issued. |
+| `GITHUB_TEAMS_CLIENT_ID` / `GITHUB_TEAMS_CLIENT_SECRET` | empty | yes / yes | OAuth app for the team-level GitHub integration (connecting repositories), separate from sign-in. Use the app's **client ID** (`Ov23…` or `Iv1.…`), never its numeric App ID: GitHub answers an authorize link with an unknown client ID with a "Page not found" page, and a numeric value counts as not configured. The app's callback URL must be `<PUBLIC_API_URL>/api/team-integrations/github/callback`. The secret also signs the connect link's `state` (valid 15 minutes, one use), so the callback accepts only links this API issued. |
 | `VERCEL_CLIENT_ID` / `VERCEL_CLIENT_SECRET` | empty | yes / yes | OAuth app for the team-level Vercel integration; the integration is unavailable without it. |
 | `BUILDFYIO_API_URL` | `https://api.buildfyio.com/v1` | no / no | Base URL of the Buildfyio REST API used by the project Buildfyio integration. Server configuration only; a request can never choose the host. |
 | `BUILDFYIO_APP_URL` | `https://buildfyio.com` | no / no | Buildfyio dashboard origin, used for the integration's "View" link. |
 | `BUILDFYIO_OAUTH_CLIENT_ID` | empty | no / no | Public OAuth client registered on Buildfyio (PKCE, no secret) for the team "Connect with Buildfyio" button; redirect URI `${PUBLIC_API_URL}/api/team-integrations/buildfyio/callback`. Empty: only the API token option is offered. |
+| `TEAM_OAUTH_STATE_BINDING` | `enforce` | no / no | Team GitHub, Vercel and Buildfyio connections are completed by the dashboard user who started them: the provider's callback only checks the signed `state` and forwards the code to `<APP_URL>/dashboard/team` (in the URL fragment), which posts it with the user's session to `POST /api/team-integrations/oauth/complete`; that route checks the state names the same user, that the user still has "manage integrations" on the team and that the link was not used before (Redis), then exchanges the code. `off` is an emergency rollback to the old flow, where the callback stores the token itself. |
 
 ## Object storage
 
@@ -222,6 +246,7 @@ off unless switched on below) TCP by exact `host:port` grant on a safe port set 
 | `EDGE_ROUTER_KEY` | empty | no / no | Shared HMAC key between the API and the router (at least 16 characters; `openssl rand -hex 32`). Signs every call to the router and every log batch the router sends back. Without it the runtime is treated as absent. Same value as the router's `FN_ROUTER_KEY`. |
 | `EDGE_EGRESS_KEY` | empty | no / no | HMAC key of egress grants, shared with the egress proxy's `FN_EGRESS_KEY`. Without it (or without `EDGE_EGRESS_PROXY_URL`) function code gets no proxy and therefore no outbound network. It also verifies the proxy's host reports (`POST /api/internal/functions/egress`, sent only when the proxy has `FN_EGRESS_REPORT_URL`; they feed the root console's egress host log). |
 | `EDGE_EGRESS_PROXY_URL` | empty | no / no | URL of the egress proxy as the runtime reaches it, e.g. `http://fn-egress:3128`. |
+| `FUNCTIONS_PREFLIGHT_PRIVATE` | unset | no / no | `function` lets a function that needs a key answer its own browser preflight (`cors.mode: "function"`), as before v05.12.12. Unset, only `public` functions do; the platform answers the others. |
 | `EDGE_FUNCTIONS_REGION` | `eu-central` | no / no | Value of `BASEFYIO_REGION` inside functions. |
 | `EDGE_FUNCTIONS_TCP_EGRESS` | off | no / no | `true` lets projects add exact `host:port` grants (safe ports only; mail ports never) to their egress list. Off, such an entry is refused and stored ones are not sent to the proxy. |
 | `EDGE_FUNCTIONS_DB_PATH` | off | no / no | `true` lets a project turn on the direct database path of its functions (`BASEFYIO_DB_URL`). Needs the egress proxy's database route (`FN_EGRESS_DB_UPSTREAM`). |
@@ -305,10 +330,10 @@ Customer connections go through PgBouncer; the API writes its `pgbouncer.ini` an
 | `PGBOUNCER_CLIENT_TLS_MODE` | `allow` | optional / optional | `require` makes the pooler refuse unencrypted client connections for every project (the API's own admin-console connections then use TLS too); the project's Network access card then shows **TLS: Enforced** in place of the per-project switch. Anything else keeps `allow`. |
 | `PGBOUNCER_NETWORK_RESTRICTIONS` | `false` | no / no | Applies each project's address list and TLS requirement (independent of each other) at the pooler (`auth_type = hba`). Off: `pgbouncer.ini` is exactly as before and no rule file exists. The platform's own access is always allowed (see `PGBOUNCER_PLATFORM_CIDRS`). Only meaningful when the pooler sees real client addresses; see [Network restrictions](../ops/network-restrictions.md). |
 | `PGBOUNCER_GATE_RULES` | `false` | no / no | Writes `gate-rules.json` next to `pgbouncer.ini` for the database gate (`pg-gate`), a small proxy in front of the pooler that reads the real client address from the PROXY protocol and applies each project's address list and TLS requirement. Off: nothing is written. See `docs/ops/network-restrictions.md`. |
-| `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED` | `false` | no / no | Set to `true` once the gate is in the path; until then the dashboard says an address list cannot tell clients apart. |
+| `PGBOUNCER_UNIX_SOCKET_DIR` | unset | no / no | Writes `unix_socket_dir` into `pgbouncer.ini`, e.g. `/etc/pgbouncer` (the volume the pooler shares with the gate), so the gate reaches the pooler over its unix socket (`PG_GATE_UPSTREAM_SOCKET`) without a second TLS layer. Unset: no line, `pgbouncer.ini` is as before. |
 | `CUSTOM_DOMAINS_ENABLED` | off | no / no | Turns on per-project custom domains: the Custom domains card in project Settings appears and the routes work. Off: the card is hidden and the write routes answer 404. Other `CUSTOM_DOMAINS_*` settings are in `docs/ops/custom-domains.md`. |
 | `PGBOUNCER_PLATFORM_CIDRS` | `127.0.0.0/8,::1/128` | no / no | Comma-separated source ranges that always reach every database, TLS or not (the API's own pooler sidecar). Used only with `PGBOUNCER_NETWORK_RESTRICTIONS`. |
-| `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED` | `false` | no / no | Set to `true` only once the pooler is known to see real client addresses (PROXY protocol or a direct load balancer). The dashboard shows an allowlist as unverified until then. |
+| `PGBOUNCER_CLIENT_ADDRESSES_VERIFIED` | `false` | no / no | Set to `true` only once the pooler is known to see real client addresses (PROXY protocol or a direct load balancer). The dashboard shows an allowlist as unverified until then. With `PGBOUNCER_GATE_RULES` on, the gate in the same pod must also report (in `gate-status.json`, under 5 minutes old) that it requires a PROXY header, trusts configured balancer addresses and enforces address lists on the pooled port; otherwise the dashboard still says unverified. |
 | `PGBOUNCER_RECONCILE_SECONDS` | `0` (off) | optional / optional | With more than one API replica, each with its own pooler: every N seconds (minimum 15) a replica rebuilds the pooler configuration from the database and reloads it only when it changed. |
 | `PGBOUNCER_ADMIN_PASSWORD` | random per process, with a warning | no / yes | Pooler admin credential. Set it so the value survives a restart; required before running more than one API replica. |
 | `PGBOUNCER_MAX_CLIENT_CONN` | `1000` | no / no | `max_client_conn` in the generated ini. |
@@ -339,7 +364,10 @@ With `DB_TLS_HOST_SUFFIX` and `PGBOUNCER_GATE_RULES` both on, the pooler's recon
 
 The gate sidecar (`node dist/pg-gate`) reads its own variables: `PG_GATE_LISTEN_PORT` (6433), `PG_GATE_UPSTREAM`,
 `PG_GATE_CERT`/`PG_GATE_KEY`, `PG_GATE_RULES_FILE`, `PG_GATE_TLS_FILE` (`gate-tls.json` beside the rules),
-`PG_GATE_STATUS_FILE` (`gate-status.json` beside the rules), `PG_GATE_REQUIRE_PROXY` (`true`; `false` accepts
+`PG_GATE_STATUS_FILE` (`gate-status.json` beside the rules), `PG_GATE_UPSTREAM_SOCKET` (the pooler's unix socket,
+e.g. `/etc/pgbouncer/.s.PGSQL.6432`, instead of loopback TLS to `PG_GATE_UPSTREAM`; needs `PGBOUNCER_UNIX_SOCKET_DIR`),
+`PG_GATE_POOLED_ADDRESS_RULES` (`enforce`; `report` logs who a project's address list would refuse on the pooled port
+and lets them through, TLS still enforced), `PG_GATE_REQUIRE_PROXY` (`true`; `false` accepts
 connections with and without a PROXY header), `PG_GATE_PROXY_TRUSTED_CIDRS` (the peers whose PROXY header is
 believed; unset: none, so a PROXY header is refused and `PG_GATE_REQUIRE_PROXY=true` will not start),
 `PG_GATE_DENY_ROLES` / `PG_GATE_DENY_DATABASES` (more platform names no project host may reach, besides the built-in
@@ -349,7 +377,7 @@ list and `POSTGRES_USER` / `POSTGRES_DB`), and for the direct listener `PG_GATE_
 `PG_GATE_DIRECT_MAX_PENDING_PER_TEAM` (4), `PG_GATE_DIRECT_MAX_PENDING` (12),
 `PG_GATE_DIRECT_MAX_PENDING_PER_ADDRESS` (2), `PG_GATE_DIRECT_MAX_MOCK` (1024), `PG_GATE_DIRECT_AUTH_TIMEOUT_MS`
 (5000, 2000–15000), `PG_GATE_DIRECT_MAX_HANDSHAKES` (256, unfinished TLS handshakes on the direct and peer ports),
-`PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS` (3000, 1000–10000), `PG_GATE_MOCK_SECRET` (the secret the mock sign-in's salts derive from, the same on every replica;
+`PG_GATE_DIRECT_HANDSHAKE_TIMEOUT_MS` (3000, 1000–10000), `PG_GATE_MOCK_SECRET` (the secret the mock sign-in's salts and the signed PROXY headers between gates derive from, the same on every replica;
 unset: derived from the shared server key), `PG_GATE_SCRAM_ITERATIONS` (4096), `PG_GATE_DIRECT_CONNECTION_CHECK_MS` (5000, `client_connection_check_interval` set at
 sign-in; 0: not set), `PG_GATE_DIRECT_NODE_CHECK` (`kubernetes`, or `off` for a
 single host), `PG_GATE_NODE_NAME`, `PG_GATE_PG_NAMESPACE`, `PG_GATE_PG_SELECTOR`, `PG_GATE_DIRECT_PEER_PORT` (unset: off;
@@ -378,6 +406,11 @@ pool global takes effect on the next API restart.
 | `DB_CRED_ENC_KEY` | unset | yes / yes | **Required to create projects.** Encrypts project database passwords (and second-factor secrets) at rest with AES-256-GCM: 32 random bytes as base64 or 64 hex characters (`openssl rand -base64 32`). Without it the API refuses to store a project credential. Losing it makes stored credentials unreadable; rotating it needs a re-encryption, not a swap. |
 | `SERVICE_KEY_PROJECT_BINDING` | refuse | no / yes | A service key aimed at another project is refused (403). `log` records the call and lets it through instead. |
 | `ANON_WRITE_BINDING` | refuse | no / yes | A bare anon key on a route that needs a signed-in user is refused. `log` records and allows it. |
+| `EMAIL_VERIFIED_TOKEN_CHECK` | enforce | no / yes | On a project that requires email confirmation, a user token whose address is not confirmed (`email_verified` not true) counts as the anon key alone on the data API, storage, realtime, functions and `/auth/v1`; the server-side `getUser(jwt)` answers 403 `email_not_confirmed`. The native SDK's own-account routes (`/rest/v1/auth/*`: verify-email, resend, sign-out) still see the session. Anonymous users and tokens without an address are not affected. `log` records and allows such tokens instead. |
+| `JWT_EMAIL_FALLBACK` | verified | no / no | A dashboard token whose subject is not a known account is matched to an existing account by address only when its `email` claim is verified. `any` restores the former rule (any `email`, or an address-shaped username); `off` disables the match. |
+| `PROJECT_TOKEN_AZP_CHECK` | enforce | no / no | A project user token is accepted (data API, storage, realtime, functions, `/auth/v1`) only when its `azp` is the realm's `<realm>-anon` or `<realm>-anon-aal2` client. A token another client of the realm issued (`admin-cli`, `account-console`, …) or one without `azp` is refused as an invalid access token (401). `log` records and admits such tokens on the API-key routes instead. |
+| `AAL2_CLIENT_HARDENING` | on | no / no | An `aal2` claim counts only for a session the API minted after a second factor: tokens of `<realm>-anon-aal2` must carry the `bf_mint` claim (from Keycloak's impersonation session note), otherwise they are read as `aal1` (`amr` dropped) by the data API and the MFA routes. The realm's aal2 client gets no password grant and the `bf_mint` mapper: new realms at creation, existing ones on their first aal2 mint or refresh and on `POST /api/projects/:projectId/auth/repair` (no sweep). `log` keeps unmarked tokens at aal2 and logs them (realms are still hardened); `off` restores the earlier behaviour and leaves realms untouched. |
+| `SOCIAL_AUTO_LINK_UNVERIFIED` | refuse | no / yes | A Google or GitHub sign-in that Keycloak auto-linked to an existing account whose address is not confirmed and that has another way in (password, passkey, another provider) is refused with `email_not_confirmed`; the link is removed and the account's sessions end. `allow` restores the earlier behaviour (the address is marked confirmed). |
 | `METRICS_TOKEN` | unset | no / no | Bearer token that unlocks `GET /api/metrics`; without it the route answers 401. See [health-and-metrics.md](../guides/health-and-metrics.md). |
 | `PROJECT_RATE_LIMIT` | off | no / no | `on`: per-project, per-client-IP limits on the REST data API (`/rest/v1`, `/rest/v1/collections`) and the project auth routes (`/rest/v1/auth`, `/auth/v1`), counted in Redis in fixed windows. The service key and secret keys are never counted. Over the limit: `429` `rate_limited` with `Retry-After`; every limited response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. `X-RateLimit-*` headers on the same responses belong to the platform-wide limiter, not to this one (see errors.md, "Two header families"). Redis unreachable: requests pass. |
 | `PROJECT_RATE_LIMIT_REST` | `1200/60` | no / no | Requests / seconds per project and IP on the data API. |
@@ -405,7 +438,8 @@ Anonymous sign-in itself is switched on per project in the dashboard, not here. 
 |---|---|---|---|
 | `REALTIME_FANOUT` | `redis` | no / no | `redis` delivers events through Redis pub/sub to every API process; `off` keeps delivery process-local. |
 | `REALTIME_RLS_FILTER` | `all` | no / no | Row-level security on the stream: `all` filters every subscriber, public key included; `jwt` filters only subscribers that sent a user token; `off` disables filtering. |
-| `REALTIME_RLS_META_TTL_MS` | `60000` | no / no | Cache lifetime of the per-table "RLS enabled + primary key" lookup. |
+| `REALTIME_GRANT_FILTER` | `on` | no / no | Table and column SELECT grants on the stream for `anon` / `authenticated` subscribers; `off` delivers regardless of grants. |
+| `REALTIME_RLS_META_TTL_MS` | `60000` | no / no | Cache lifetime of the per-table "RLS enabled + primary key + grants" lookup. |
 | `REALTIME_PRESENCE_TTL_SEC` | `90` | no / no | A presence member expires this long after its last heartbeat (heartbeats every 25 s). |
 | `REALTIME_BROADCAST_MAX_BYTES` | `65536` | no / no | Largest broadcast payload. |
 | `REALTIME_BROADCAST_RATE_PER_MIN` | `600` | no / no | Broadcasts per sender per minute (the service key is exempt). |
@@ -553,6 +587,7 @@ the provider defaults to `disabled`; start the stack with explicit service names
 | `EMBEDDING_FALLBACK_DIMENSIONS` | unset | no / no | Output width for the fallback provider. |
 | `EMBEDDING_FAILOVER_COOLDOWN_SEC` | `60` | yes / yes | How long a failed primary is skipped. |
 | `EMBEDDING_ALLOW_PRIVATE_BASE_URL` | off | yes / yes | Allow per-project endpoints on private or plain-HTTP hosts (a LAN Ollama). |
+| `EMBEDDING_BASEURL_GUARD` | on | no / no | While private endpoints are not allowed, a per-project endpoint is resolved and must answer at a public address; the connection is pinned to that address and redirects are not followed. `off` keeps only the host-name check. |
 | `EMBEDDING_REEMBED_MAX_ROWS` | `200000` | yes / yes | Largest store a project may re-embed in place after a model change. |
 | `PLATFORM_REGION` | unset → "not specified" | yes / yes | ISO country code of this server, shown to customers as the data and storage region in the AI disclosure. |
 | `OLLAMA_BASE_URL` | unset (agent runner: `http://localhost:11434/v1`) | yes / yes | Ollama host; a trailing `/v1` is tolerated. |
@@ -621,7 +656,7 @@ Point-in-time recovery uses volumes only the production file defines; see
 | `PITR_POSTGRES_IMAGE` | `pgvector/pgvector:pg16` | no / derived `ghcr.io/${GHCR_OWNER}/basefyio-postgres:latest` | Image of the throwaway Postgres that replays WAL. It must match the running cluster, extensions included. |
 | `PITR_SCRATCH_VOLUME` | `kolaybase_pitr_scratch` | no / no | Docker volume handed to that container (and to the schema-dump step of Supabase imports). Compose names the volume `<project>_pitr_scratch`; the default matches a checkout in a directory named `kolaybase`, so set it (through an override) when your compose project has another name. |
 | `PITR_RESTORE_ENABLED` | `true` | no / yes | `false` refuses new point-in-time restores with a 503 (running ones finish). |
-| `PG_STANDBY_SLOTS` | empty | no / yes | Physical replication slots of a Postgres standby, comma separated (e.g. `bf_standby_1`). Every 5 minutes the API checks each slot exists, is connected and holds back less than 8 GB of WAL; two failing checks raise the critical alert `pg_standby_unhealthy`. Empty = no check. |
+| `PG_STANDBY_SLOTS` | empty | no / yes | Physical replication slots of a Postgres standby, comma separated (e.g. `bf_standby_1`). Write `a\|b` for one standby whose slot can have either name, as with CloudNativePG after a failover (`_cnpg_pg_1\|_cnpg_pg_2`; the backslash is only for this table). Every 5 minutes the API checks each slot exists, is connected and holds back less than 8 GB of WAL; two failing checks raise the critical alert `pg_standby_unhealthy`. When set, the API also reads the primary's timeline and start time every minute: a new timeline (a standby was promoted) raises the critical alert `pg_primary_changed`, a new start time on the same timeline the warning `pg_restarted`; both are also mailed once to every ROOT user (`[ROOT Alert] …`); the last reading is kept in `system_settings` (`platform_alerts.pg_primary`). Empty = no check. |
 | `PITR_RESTORE_MAX_CONCURRENT` | `1` | no / yes | Restores running at once, cluster-wide. Each one unpacks a full copy of the cluster. |
 | `PITR_RESTORE_MAX_QUEUED` | `5` | no / no | Restores waiting for a slot, cluster-wide; more answer 503. |
 | `PITR_RESTORE_MAX_PER_HOUR` | `3` | no / no | Restores one project may request per hour; more answer 429. |

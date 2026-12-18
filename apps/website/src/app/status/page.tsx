@@ -78,6 +78,7 @@ async function loadJson<T>(path: string, accept: (v: T) => boolean): Promise<{ d
     { next: { revalidate: 30 }, headers: { "User-Agent": "basefyio-website/1.0 (+status page)" } },
     UPSTREAM_BUDGET_MS,
     accept,
+    0, // No old answer passed off as current: the snapshot below says that it is one.
   );
   if (data) {
     remember(path, data);

@@ -114,7 +114,7 @@ export class ProjectsController {
 
   @Scopes('projects:write')
   @Post('import-export-zip')
-  @UseInterceptors(FileInterceptor('file', { storage: undefined }))
+  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 256 * 1024 * 1024, files: 1 } }))
   async importExportZip(
     @CurrentUser() user: JwtPayload,
     @Body()

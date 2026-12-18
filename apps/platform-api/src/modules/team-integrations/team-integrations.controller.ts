@@ -11,10 +11,11 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { TeamIntegrationsService } from './team-integrations.service';
+import { CompleteTeamOAuthDto } from './dto/complete-oauth.dto';
 import { TeamsService } from '../teams/teams.service';
 import { JwtOrPlatformTokenGuard } from '../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../api-tokens/scopes.guard';
-import { Scopes } from '../api-tokens/scopes.decorator';
+import { JwtOnly, Scopes } from '../api-tokens/scopes.decorator';
 import {
   CurrentUser,
   JwtPayload,
@@ -28,6 +29,30 @@ export class TeamIntegrationsController {
     private readonly service: TeamIntegrationsService,
     private readonly teams: TeamsService,
   ) {}
+
+  /**
+   * Finishes a GitHub, Vercel or Buildfyio connection. The provider sends the browser to the unauthenticated
+   * callback, which only checks the state and passes the code on to the dashboard; the dashboard
+   * posts it here with the user's session. The state must name this same user, and the user must
+   * still be allowed to manage the team's integrations.
+   */
+  @Post('oauth/complete')
+
+  @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+
+  @JwtOnly()
+  async completeOAuth(
+    @Body() body: CompleteTeamOAuthDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.completeOAuth(
+      body?.provider,
+      body?.code,
+      body?.state,
+      user.sub,
+      (teamId, userId) => this.teams.assertPermission(teamId, userId, 'canManageIntegrations').then(() => undefined),
+    );
+  }
 
   // ── GitHub ──────────────────────────────────────────────────
 
@@ -51,7 +76,7 @@ export class TeamIntegrationsController {
     @CurrentUser() user: JwtPayload,
   ) {
     await this.teams.assertPermission(teamId, user.sub, 'canManageIntegrations');
-    const url = await this.service.getGitHubConnectUrl(teamId);
+    const url = await this.service.getGitHubConnectUrl(teamId, user.sub);
     return { url };
   }
 
@@ -142,7 +167,7 @@ export class TeamIntegrationsController {
     @CurrentUser() user: JwtPayload,
   ) {
     await this.teams.assertPermission(teamId, user.sub, 'canManageIntegrations');
-    const url = await this.service.getVercelConnectUrl(teamId);
+    const url = await this.service.getVercelConnectUrl(teamId, user.sub);
     return { url };
   }
 

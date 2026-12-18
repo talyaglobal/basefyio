@@ -612,7 +612,7 @@ export async function buildFunction(input: BuildInput): Promise<BuildOutput> {
     if (!result) return fail(denoLock !== null && res.lockOutOfDate ? LOCK_MESSAGE : "The bundler stopped without a result.");
     if (!result.ok) {
       const lines = ["The bundle step failed:", ...result.errors.map((e) => errorLine(e, dir, made))];
-      if (denoLock !== null && res.lockOutOfDate) lines.push(LOCK_MESSAGE);
+      if (denoLock !== null && (res.lockOutOfDate || result.errors.some((e) => /Prepare module load error/i.test(e)))) lines.push(LOCK_MESSAGE);
       return fail(cap(lines.join("\n")));
     }
     const code = new TextDecoder().decode(await Deno.readFile(`${dir}/out/_bf_entry.js`));

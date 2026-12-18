@@ -37,3 +37,10 @@ describe('export redaction', () => {
     expect(redactSecrets({ smtpPass: null, resendApiKey: '' }).redacted).toEqual([]);
   });
 });
+
+describe('auth config in an export (SEC-1218-29)', () => {
+  it('redacts mail provider keys and OAuth client secrets', () => {
+    const { value } = redactSecrets({ smtpHost: 'h', smtpPass: 'p', resendApiKey: 'k', sesSecretKey: 's', googleClientSecret: 'g', googleClientId: 'id' });
+    expect(value).toMatchObject({ smtpHost: 'h', googleClientId: 'id', smtpPass: null, resendApiKey: null, sesSecretKey: null, googleClientSecret: null });
+  });
+});

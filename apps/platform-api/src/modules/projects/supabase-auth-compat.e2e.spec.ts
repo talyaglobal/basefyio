@@ -78,7 +78,8 @@ interface RealmUser {
 /** The in-memory realm: users, sessions and the tokens it signs. */
 class FakeRealm {
   users = new Map<string, RealmUser>();
-  sessions = new Map<string, { userId: string; alive: boolean }>();
+  // `minted`: the session began with an admin impersonation (Keycloak's IMPERSONATOR_ID note).
+  sessions = new Map<string, { userId: string; alive: boolean; minted?: boolean }>();
   codes = new Map<string, { userId: string; clientId: string }>();
   mappers = new Map<string, Set<string>>();
   redirectUris = new Map<string, Set<string>>();
@@ -108,6 +109,8 @@ class FakeRealm {
       role: 'authenticated',
       aal,
       ...(aal === 'aal2' ? { amr: [{ method: 'totp' }] } : {}),
+      // The aal2 client's session-note mapper (SEC-1218-22): only a minted session carries it.
+      ...(aal === 'aal2' && this.sessions.get(sid)?.minted ? { bf_mint: 'admin-user-id' } : {}),
       app_metadata: json('app_metadata'),
       user_metadata: json('user_metadata'),
       ...(user.attributes.phoneNumber?.[0] ? { phone: user.attributes.phoneNumber[0] } : {}),
@@ -115,8 +118,8 @@ class FakeRealm {
     };
   }
 
-  tokens(user: RealmUser, clientId: string, sid = randomBytes(8).toString('hex')) {
-    if (!this.sessions.has(sid)) this.sessions.set(sid, { userId: user.id, alive: true });
+  tokens(user: RealmUser, clientId: string, sid = randomBytes(8).toString('hex'), minted = false) {
+    if (!this.sessions.has(sid)) this.sessions.set(sid, { userId: user.id, alive: true, minted });
     const claims = this.claimsFor(user, clientId, sid);
     const sign = (payload: Record<string, unknown>, expiresIn: number) =>
       jwt.sign(payload, privateKey, { algorithm: 'RS256', keyid: 'k1', issuer: ISSUER, audience: ['authenticated', 'account'], expiresIn });
@@ -157,6 +160,8 @@ const http = {
       const clientId = params.get('client_id') ?? '';
       switch (params.get('grant_type')) {
         case 'password': {
+          // A hardened realm (SEC-1218-22): the aal2 client takes no password grant.
+          if (clientId.endsWith('-anon-aal2')) return kcFailure(400, 'unauthorized_client', 'Client not allowed for direct access grants');
           const user = realm.findByEmail(params.get('username') ?? '');
           if (!user || !user.password || user.password !== params.get('password')) {
             return kcFailure(401, 'invalid_grant', 'Invalid user credentials');
@@ -307,7 +312,7 @@ const keycloak = {
     void redirectUri;
     const u = realm.users.get(id);
     if (!u) throw new Error('User not found');
-    const t = realm.tokens(u, clientId);
+    const t = realm.tokens(u, clientId, undefined, true);
     return { accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in, tokenType: 'Bearer' };
   }),
 };
@@ -877,11 +882,59 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
     expect(verify2).toBeNull();
     const claims = JSON.parse(Buffer.from(stepped2!.access_token.split('.')[1], 'base64url').toString());
     expect(claims.aal).toBe('aal2');
+    // SEC-1218-22: the parked aal2 session was minted (impersonation), not a password grant.
+    expect(claims.azp).toBe(`${REALM}-anon-aal2`);
+    expect(claims.bf_mint).toEqual(expect.any(String));
+    const aal2PasswordGrants = http.post.mock.calls.filter(([url, body]) => {
+      const p = new URLSearchParams(String(body));
+      return String(url).endsWith('/token') && p.get('grant_type') === 'password' && p.get('client_id') === `${REALM}-anon-aal2`;
+    });
+    expect(aal2PasswordGrants).toEqual([]);
+
+    // A refreshed aal2 session stays aal2 (the marker lives on the Keycloak session).
+    const { data: refreshed, error: refreshError } = await again.auth.refreshSession();
+    expect(refreshError).toBeNull();
+    expect(JSON.parse(Buffer.from(refreshed.session!.access_token.split('.')[1], 'base64url').toString())).toMatchObject({ aal: 'aal2', bf_mint: expect.any(String) });
 
     const { error: unenrollError } = await again.auth.mfa.unenroll({ factorId: factor!.id });
     expect(unenrollError).toBeNull();
     const { data: after } = await again.auth.getUser();
     expect(after.user!.factors).toEqual([]);
+  });
+
+  it('SEC-1218-22: an aal2 token that skipped the second factor cannot unenroll it; other realm clients are refused', async () => {
+    const mfaClient = client(PROJECT.anonKey);
+    await mfaClient.auth.signInWithPassword({ email: 'bob@example.com', password: 'bob passphrase' });
+    const { data: factor } = await mfaClient.auth.mfa.enroll({ factorType: 'totp' });
+    const { data: ch } = await mfaClient.auth.mfa.challenge({ factorId: factor!.id });
+    const { error: verifyError } = await mfaClient.auth.mfa.verify({
+      factorId: factor!.id, challengeId: ch!.id, code: totpCode(factor!.totp.secret, totpStep()),
+    });
+    expect(verifyError).toBeNull();
+
+    const bob = realm.findByEmail('bob@example.com')!;
+    const call = (token: string, method = 'DELETE', path = `/auth/v1/factors/${factor!.id}`) =>
+      fetch(`${base}${path}`, { method, headers: { apikey: PROJECT.anonKey, Authorization: `Bearer ${token}` } });
+
+    // What a password grant or a browser sign-in on the public aal2 client hands out: aal2
+    // claims from the client's mappers, but no minted session behind them.
+    const forged = realm.tokens(bob, `${REALM}-anon-aal2`).access_token;
+    expect(JSON.parse(Buffer.from(forged.split('.')[1], 'base64url').toString())).toMatchObject({ aal: 'aal2' });
+    const refused = await call(forged);
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ error_code: 'insufficient_aal' });
+
+    // The realm's own admin-cli (password grant on by default) is not a project client.
+    const adminCli = realm.tokens(bob, 'admin-cli').access_token;
+    expect((await call(adminCli, 'GET', '/auth/v1/user')).status).toBe(401);
+
+    // The factor is still there; a real step-up removes it.
+    const { data: stillThere } = await mfaClient.auth.getUser();
+    expect(stillThere.user!.factors).toEqual([expect.objectContaining({ status: 'verified' })]);
+    const { data: ch2 } = await mfaClient.auth.mfa.challenge({ factorId: factor!.id });
+    await mfaClient.auth.mfa.verify({ factorId: factor!.id, challengeId: ch2!.id, code: totpCode(factor!.totp.secret, totpStep() + 1) });
+    const { error: unenrollError } = await mfaClient.auth.mfa.unenroll({ factorId: factor!.id });
+    expect(unenrollError).toBeNull();
   });
 
   it('CAPTCHA: with the project switch on, supabase-js options.captchaToken is verified and a missing one is captcha_failed', async () => {

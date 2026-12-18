@@ -23,6 +23,8 @@ const FIRING_TTL_SECONDS = 7 * 86_400;
 const FIRING_SET = 'fn:alert:err:firing';
 /** Test alerts one project may send per hour. */
 const TESTS_PER_HOUR = 10;
+/** Test alerts one account may send per hour, across all its projects. */
+export const TESTS_PER_USER_HOUR = 20;
 
 export type FunctionAlertType = 'function.error_rate' | 'function.error_rate_resolved' | 'function.schedule_failed' | 'function.quota' | 'test';
 
@@ -254,10 +256,19 @@ export class FunctionAlertsService {
   async test(projectId: string, userId: string | undefined): Promise<{ emails: number; webhook: { status: number | null; error: string | null } | null }> {
     await this.open(projectId, userId, true);
     if (this.redis) {
-      const key = `fn:alert:test:${projectId}:${new Date().toISOString().slice(0, 13)}`;
-      const n = await this.redis.durable().incrby(key, 1).catch(() => 1);
-      if (n === 1) await this.redis.durable().expire(key, 3600).catch(() => undefined);
-      if (n > TESTS_PER_HOUR) throw new HttpException({ statusCode: 429, code: 'TOO_MANY_TESTS', message: `At most ${TESTS_PER_HOUR} test alerts an hour.` }, 429);
+      const hour = new Date().toISOString().slice(0, 13);
+      const count = async (key: string) => {
+        const n = await this.redis!.durable().incrby(key, 1).catch(() => 1);
+        if (n === 1) await this.redis!.durable().expire(key, 3600).catch(() => undefined);
+        return n;
+      };
+      if ((await count(`fn:alert:test:${projectId}:${hour}`)) > TESTS_PER_HOUR) {
+        throw new HttpException({ statusCode: 429, code: 'TOO_MANY_TESTS', message: `At most ${TESTS_PER_HOUR} test alerts an hour.` }, 429);
+      }
+      // The same account cannot multiply the hourly limit by spreading tests over many projects.
+      if (userId && (await count(`fn:alert:test:user:${userId}:${hour}`)) > TESTS_PER_USER_HOUR) {
+        throw new HttpException({ statusCode: 429, code: 'TOO_MANY_TESTS', message: `At most ${TESTS_PER_USER_HOUR} test alerts an hour for one account.` }, 429);
+      }
     }
     const settings = await this.row(projectId);
     return this.deliver(

@@ -13,7 +13,9 @@ import { HttpService } from '@nestjs/axios';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, from, switchMap } from 'rxjs';
+import { resolveSafeUrl, pinnedLookup } from '../flows/flow-url-guard';
+import { createPinnedFetch } from '../flows/pinned-fetch';
 import { Pool } from 'pg';
 import { randomUUID } from 'crypto';
 import { Readable } from 'stream';
@@ -69,6 +71,7 @@ import { sourceSelectList, withTransientRetry } from './supabase-copy.util';
 import { describeKeycloakError, isTransientUserError } from './supabase-user-error.util';
 import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /** Known built-in PostgreSQL base type identifiers (without [] suffix).
  *  Anything NOT in this set is treated as a custom/enum type and falls back
@@ -294,6 +297,33 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   /** Which host and user actually reached a given source project. */
   private readonly sourceConnByRef = new Map<string, { host: string; user: string }>();
 
+  /**
+   * Every request to the source project goes through here (SEC-1218-23). The source URL is typed in by
+   * the user, so it is resolved on each call, must be a public address, and the request connects to
+   * that address; a redirect is never followed (a public server answering 302 to an internal URL).
+   */
+  private get safeHttp() {
+    return {
+      get: (url: string, config?: any) =>
+        from(resolveSafeUrl(url)).pipe(
+          switchMap((pinned) =>
+            this.http.get(url, { ...(config ?? {}), maxRedirects: 0, lookup: pinnedLookup(pinned) as any, proxy: false } as any),
+          ),
+        ),
+      post: (url: string, data?: any, config?: any) =>
+        from(resolveSafeUrl(url)).pipe(
+          switchMap((pinned) =>
+            this.http.post(url, data, { ...(config ?? {}), maxRedirects: 0, lookup: pinnedLookup(pinned) as any, proxy: false } as any),
+          ),
+        ),
+    };
+  }
+
+  /** The source URL a user typed: a public http(s) address, checked before any client is built from it. */
+  private async assertPublicSourceUrl(url: string): Promise<void> {
+    await resolveSafeUrl(url);
+  }
+
   constructor(
     private readonly http: HttpService,
     private readonly config: ConfigService,
@@ -495,6 +525,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     mode: 'full' | 'sync' = 'full',
     repairKeys = false,
   ) {
+    if (typeof supabaseUrl !== 'string') throw new BadRequestException('supabaseUrl must be a text');
+    await this.assertPublicSourceUrl(supabaseUrl);
     const baseUrl = supabaseUrl.replace(/\/+$/, '');
     const headers = {
       apikey: serviceRoleKey,
@@ -618,7 +650,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // Try fetching project name from Supabase auth settings
     try {
       const { data } = await firstValueFrom(
-        this.http.get(`${baseUrl}/auth/v1/settings`, {
+        this.safeHttp.get(`${baseUrl}/auth/v1/settings`, {
           headers: { ...headers, Accept: 'application/json' },
           timeout: 10000,
         }),
@@ -669,6 +701,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     supabaseUrl: string,
     serviceRoleKey: string,
   ): Promise<{ valid: boolean; projectName: string; tableCount: number }> {
+    if (typeof supabaseUrl !== 'string' || typeof serviceRoleKey !== 'string') {
+      throw new BadRequestException('supabaseUrl and serviceRoleKey must be text');
+    }
+    try {
+      await this.assertPublicSourceUrl(supabaseUrl);
+    } catch {
+      throw new BadRequestException('The Supabase URL must be a public http(s) address');
+    }
     const baseUrl = supabaseUrl.replace(/\/+$/, '');
     const headers = {
       apikey: serviceRoleKey,
@@ -817,6 +857,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   async verifyImport(project: any, progress: ImportProgress): Promise<void> {
     const pool = new Pool({
       host: project.dbHost || 'postgres',
+      ssl: platformPgSsl(project.dbHost || 'postgres'),
       port: project.dbPort || 5432,
       database: project.dbName,
       user: project.dbUser,
@@ -1017,6 +1058,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     dto: RepairImportKeysDto,
   ): Promise<PrimaryKeyRepairSummary> {
     const project = await this.projectsService.getProjectForSupabaseImport(projectId, userId);
+    await this.assertPublicSourceUrl(dto.supabaseUrl);
     const baseUrl = dto.supabaseUrl.replace(/\/+$/, '');
     const headers = {
       apikey: dto.serviceRoleKey,
@@ -1056,6 +1098,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       database: project.dbName,
       user: project.dbUser,
@@ -1169,6 +1212,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
@@ -1490,7 +1534,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     let buckets: SupabaseBucket[] = [];
     try {
       const { data } = await firstValueFrom(
-        this.http.get(`${baseUrl}/storage/v1/bucket`, { headers, timeout: 60000 }),
+        this.safeHttp.get(`${baseUrl}/storage/v1/bucket`, { headers, timeout: 60000 }),
       );
       buckets = data || [];
     } catch (err: any) {
@@ -1636,7 +1680,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     try {
       await firstValueFrom(
-        this.http.get(`${baseUrl}/rest/v1/`, {
+        this.safeHttp.get(`${baseUrl}/rest/v1/`, {
           headers: { ...headers, Accept: 'application/json' },
           timeout: 60000,
         }),
@@ -1649,7 +1693,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         );
       }
       throw new BadRequestException(
-        `Cannot connect to Supabase at ${baseUrl}: ${err.message}`,
+        `Cannot connect to the Supabase project (${status ?? 'no answer'})`,
       );
     }
   }
@@ -1661,7 +1705,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     headers: Record<string, string>,
   ): Promise<any> {
     const { data } = await firstValueFrom(
-      this.http.get(`${baseUrl}/rest/v1/`, {
+      this.safeHttp.get(`${baseUrl}/rest/v1/`, {
         headers: { ...headers, Accept: 'application/openapi+json' },
         timeout: 30000,
       }),
@@ -2470,6 +2514,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
@@ -2785,6 +2830,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
@@ -2804,7 +2850,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
           // Use Accept-Profile to request a non-public schema from PostgREST
           const response = await firstValueFrom(
-            this.http.get(`${baseUrl}/rest/v1/${encodeURIComponent(table)}`, {
+            this.safeHttp.get(`${baseUrl}/rest/v1/${encodeURIComponent(table)}`, {
               headers: {
                 ...headers,
                 'Accept-Profile': schema,
@@ -2882,7 +2928,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           while (rows.length === 1000) {
             try {
               const nextResp = await firstValueFrom(
-                this.http.get(
+                this.safeHttp.get(
                   `${baseUrl}/rest/v1/${encodeURIComponent(table)}`,
                   {
                     headers: {
@@ -3185,7 +3231,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** A PostgREST client for the source, built from the headers the import uses. */
+  /**
+   * A PostgREST client for the source, built from the headers the import uses. Its requests go
+   * through the same guard as safeHttp (SEC-1218-37): public address only, connected to the
+   * address that was checked, no redirects.
+   */
   private restClient(baseUrl: string, headers: Record<string, string>): SupabaseClient {
     const serviceKey =
       headers['Authorization']?.replace(/^Bearer\s+/i, '').trim() ||
@@ -3194,6 +3244,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return createClient(baseUrl.replace(/\/+$/, ''), serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       db: { schema: 'public' },
+      global: { fetch: createPinnedFetch() },
     });
   }
 
@@ -3335,7 +3386,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pageSize: number,
   ): Promise<any[] | null | undefined> {
     const resp = await firstValueFrom(
-      this.http.get(
+      this.safeHttp.get(
         `${baseUrl}/rest/v1/${encodeURIComponent(tableName)}`,
         {
           headers: { ...headers, Accept: 'application/json', Prefer: 'count=exact' },
@@ -3376,7 +3427,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pageSize: number,
   ): Promise<any[] | null | undefined> {
     const resp = await firstValueFrom(
-      this.http.get(
+      this.safeHttp.get(
         `${baseUrl}/rest/v1/${encodeURIComponent(tableName)}`,
         {
           headers: {
@@ -3410,7 +3461,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pageSize: number,
   ): Promise<any[] | null | undefined> {
     const resp = await firstValueFrom(
-      this.http.get(
+      this.safeHttp.get(
         `${baseUrl}/rest/v1/${encodeURIComponent(tableName)}`,
         {
           headers: { ...headers, Accept: 'text/csv' },
@@ -3705,14 +3756,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tableName: string,
     columns: SupabaseColumn[],
   ): Promise<{ rowCount: number; strategyLabel: string }> {
-    const serviceKey =
-      headers['Authorization']?.replace(/^Bearer\s+/i, '').trim() ||
-      headers['apikey']?.trim() ||
-      '';
-    const sb = createClient(baseUrl.replace(/\/+$/, ''), serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-      db: { schema: 'public' },
-    });
+    const sb = this.restClient(baseUrl, headers);
 
     const sanitized = tableName.replace(/[^a-zA-Z0-9_]/g, '');
     const columnNames = columns.map((c) =>
@@ -3980,7 +4024,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     while (true) {
       try {
         const { data } = await firstValueFrom(
-          this.http.get(`${baseUrl}/auth/v1/admin/users`, {
+          this.safeHttp.get(`${baseUrl}/auth/v1/admin/users`, {
             headers,
             params: { page, per_page: perPage },
             timeout: 30000,
@@ -4302,7 +4346,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     try {
       const { data } = await firstValueFrom(
-        this.http.get(`${baseUrl}/storage/v1/bucket`, {
+        this.safeHttp.get(`${baseUrl}/storage/v1/bucket`, {
           headers,
           timeout: 60000,
         }),
@@ -4557,6 +4601,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost || 'postgres',
+      ssl: platformPgSsl(project.dbHost || 'postgres'),
       port: project.dbPort || 5432,
       database: project.dbName,
       user: project.dbUser,
@@ -4664,7 +4709,7 @@ ${statement.create}`);
         for (let attempt = 1; attempt <= 4; attempt++) {
           try {
             ({ data } = await firstValueFrom(
-              this.http.post(
+              this.safeHttp.post(
                 `${baseUrl}/storage/v1/object/list/${encodeURIComponent(bucketId)}`,
                 { prefix, limit, offset },
                 { headers, timeout: 60000 },
@@ -4754,7 +4799,7 @@ ${statement.create}`);
       .join('/');
 
     const response = await firstValueFrom(
-      this.http.get(
+      this.safeHttp.get(
         `${baseUrl}/storage/v1/object/${encodeURIComponent(bucketId)}/${encodedPath}`,
         {
           headers,

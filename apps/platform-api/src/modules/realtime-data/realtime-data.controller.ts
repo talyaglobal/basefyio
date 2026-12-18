@@ -615,10 +615,11 @@ export class RealtimeBindingsController {
    * The dashboard's live inspector: the project's change events, broadcasts
    * and presence as they happen, read as the service role (a team member sees
    * every row, as in the table editor). `channels` as for the public stream;
-   * omitted = every enabled table and collection.
+   * omitted = every enabled table and collection. Because it streams row
+   * data, a platform token needs data:read as well as realtime:read.
    */
   @Get('inspect')
-  @Scopes('realtime:read')
+  @Scopes('realtime:read', 'data:read')
   async inspect(
     @Param('projectId') projectId: string,
     @Query('channels') channelsRaw: string | undefined,

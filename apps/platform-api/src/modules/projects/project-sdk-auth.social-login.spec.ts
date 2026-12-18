@@ -17,7 +17,7 @@ const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const jwt = (claims: Record<string, unknown>) => `${b64({ alg: 'none' })}.${b64(claims)}.sig`;
 const state = (o: Record<string, unknown>) => b64(o);
 
-function build(opts: { claims?: Record<string, unknown>; tokenFails?: boolean } = {}) {
+function build(opts: { claims?: Record<string, unknown>; tokenFails?: boolean; env?: Record<string, string> } = {}) {
   const store = new Map<string, string>();
   const redis = {
     get: jest.fn(async (k: string) => store.get(k) ?? null),
@@ -57,8 +57,12 @@ function build(opts: { claims?: Record<string, unknown>; tokenFails?: boolean } 
     setEmailVerified: jest.fn(async () => undefined),
     findUserInRealm: jest.fn(async () => null as any),
     isAnonymousUser: jest.fn(() => false),
+    getUserCredentials: jest.fn(async () => [] as Array<{ type: string }>),
+    removeUserFederatedIdentity: jest.fn(async () => undefined),
+    logoutAllUserSessions: jest.fn(async () => undefined),
   };
   const cfg: Record<string, string> = {
+    ...(opts.env ?? {}),
     'keycloak.url': 'http://keycloak:8080',
     'keycloak.publicUrl': 'https://auth.example.com',
     publicApiUrl: 'https://api.example.com',
@@ -201,6 +205,90 @@ describe('OAuth callback', () => {
     b.keycloak.listUserFederatedIdentityLinks.mockResolvedValue([{ identityProvider: 'google', userName: 'Ada@Example.com' }]);
     await b.svc.handleOAuthCallback('p1', 'google', 'code', state({ redirectTo: APP }));
     expect(b.keycloak.setEmailVerified).toHaveBeenCalledWith(REALM, 'u1');
+  });
+
+  describe('SEC-1218-8: auto-link into an account whose address is not confirmed', () => {
+    const claims = { sub: 'u1', email: 'ada@example.com', email_verified: false };
+
+    it('refuses when the account has a password: link removed, sessions ended, nothing marked', async () => {
+      const { svc, keycloak } = build({ claims });
+      keycloak.getUserCredentials.mockResolvedValue([{ type: 'password' }]);
+      const r = await svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP, appState: 's1' }));
+      expect(r).toEqual({ ok: false, error: 'email_not_confirmed', redirectTo: APP, appState: 's1' });
+      expect(keycloak.removeUserFederatedIdentity).toHaveBeenCalledWith(REALM, 'u1', 'github');
+      expect(keycloak.logoutAllUserSessions).toHaveBeenCalledWith(REALM, 'u1');
+      expect(svc.revokeRefreshToken).toHaveBeenCalledWith(REALM, `${REALM}-anon`, 'rt-1');
+      expect(keycloak.setEmailVerified).not.toHaveBeenCalled();
+    });
+
+    it('refuses when the account is also linked to another provider', async () => {
+      const { svc, keycloak } = build({ claims });
+      keycloak.listUserFederatedIdentityLinks.mockResolvedValue([
+        { identityProvider: 'google', userName: 'ada@example.com' },
+        { identityProvider: 'microsoft', userName: 'ada' },
+      ]);
+      const r = await svc.handleOAuthCallback('p1', 'google', 'code', state({ redirectTo: APP }));
+      expect(r).toMatchObject({ ok: false, error: 'email_not_confirmed' });
+      expect(keycloak.removeUserFederatedIdentity).toHaveBeenCalledWith(REALM, 'u1', 'google');
+      expect(keycloak.setEmailVerified).not.toHaveBeenCalled();
+    });
+
+    it('refuses when the sign-in methods cannot be read', async () => {
+      const { svc, keycloak } = build({ claims });
+      keycloak.getUserCredentials.mockRejectedValue(new Error('down'));
+      await expect(svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }))).resolves.toMatchObject({
+        ok: false,
+        error: 'email_not_confirmed',
+      });
+    });
+
+    it('refuses, without touching the account, when the link cannot be checked', async () => {
+      const { svc, keycloak } = build({ claims });
+      keycloak.listUserFederatedIdentityLinks.mockRejectedValue(new Error('down'));
+      await expect(svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }))).resolves.toMatchObject({
+        ok: false,
+        error: 'email_not_confirmed',
+      });
+      expect(keycloak.removeUserFederatedIdentity).not.toHaveBeenCalled();
+      expect(keycloak.setEmailVerified).not.toHaveBeenCalled();
+    });
+
+    it('an OTP alone is not another way in: the provider-only account is marked verified', async () => {
+      const { svc, keycloak } = build({ claims });
+      keycloak.getUserCredentials.mockResolvedValue([{ type: 'otp' }]);
+      await expect(svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }))).resolves.toMatchObject({ ok: true });
+      expect(keycloak.setEmailVerified).toHaveBeenCalledWith(REALM, 'u1');
+      expect(keycloak.removeUserFederatedIdentity).not.toHaveBeenCalled();
+    });
+
+    it('a confirmed account signs in as before, whatever else it has', async () => {
+      const { svc, keycloak } = build({ claims: { ...claims, email_verified: true } });
+      keycloak.getUserCredentials.mockResolvedValue([{ type: 'password' }]);
+      await expect(svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }))).resolves.toMatchObject({ ok: true });
+      expect(keycloak.getUserCredentials).not.toHaveBeenCalled();
+      expect(keycloak.removeUserFederatedIdentity).not.toHaveBeenCalled();
+    });
+
+    it('SOCIAL_AUTO_LINK_UNVERIFIED=allow restores marking it verified', async () => {
+      const { svc, keycloak } = build({ claims, env: { SOCIAL_AUTO_LINK_UNVERIFIED: 'allow' } });
+      keycloak.getUserCredentials.mockResolvedValue([{ type: 'password' }]);
+      await expect(svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }))).resolves.toMatchObject({ ok: true });
+      expect(keycloak.setEmailVerified).toHaveBeenCalledWith(REALM, 'u1');
+      expect(keycloak.removeUserFederatedIdentity).not.toHaveBeenCalled();
+    });
+
+    it('the callback controller sends email_not_confirmed back to the app', async () => {
+      const sdkAuth = {
+        handleOAuthCallback: jest.fn(async () => ({ ok: false, error: 'email_not_confirmed', redirectTo: APP, appState: 's1' })),
+      };
+      const controller = new ProjectOAuthCallbackController(sdkAuth as any, {} as any);
+      const res: any = { redirect: jest.fn() };
+      await controller.oauthCallback(res, 'p1', 'github', 'code', 'st');
+      const fragment = new URLSearchParams((res.redirect.mock.calls[0][0] as string).split('#')[1]);
+      expect(fragment.get('error')).toBe('email_not_confirmed');
+      expect(fragment.get('error_description')).toMatch(/not confirmed/);
+      expect(fragment.get('access_token')).toBeNull();
+    });
   });
 
   it('answers missing_profile and ends the session when GitHub gave no address', async () => {

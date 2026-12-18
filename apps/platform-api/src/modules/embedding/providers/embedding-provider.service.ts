@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { addressGuardEnabled, withAddressGuard } from './provider-http';
 import {
   EmbedIntent,
   EmbedResult,
@@ -347,7 +348,12 @@ export class EmbeddingProviderService {
   // ── internals ─────────────────────────────────────────────
 
   private materialize(desc: ProviderDescription): ResolvedProvider {
-    return { ...desc, provider: createProvider(desc.config) };
+    const provider = createProvider(desc.config);
+    // An endpoint the project chose itself is reached only at public addresses, pinned, without redirects.
+    if (desc.source === 'project' && !desc.endpointIsPlatformHost && !this.settings().allowPrivateBaseUrl && addressGuardEnabled()) {
+      return { ...desc, provider: guardedProvider(provider) };
+    }
+    return { ...desc, provider };
   }
 
   private fallbackProvider(cfg: EmbeddingProviderConfig): EmbeddingProvider | null {
@@ -375,4 +381,11 @@ export class EmbeddingProviderService {
   endpointOf(desc: ProviderDescription): string {
     return endpointFor(desc.config);
   }
+}
+
+/** The provider with every request made through the address guard (see provider-http.ts). */
+export function guardedProvider(p: EmbeddingProvider): EmbeddingProvider {
+  const g = Object.create(p) as EmbeddingProvider;
+  (g as { embed: EmbeddingProvider['embed'] }).embed = (texts, opts) => withAddressGuard(() => p.embed(texts, opts));
+  return g;
 }

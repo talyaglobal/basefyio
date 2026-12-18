@@ -3,6 +3,11 @@
 jest.mock('./projects.service', () => ({ ProjectsService: class {} }));
 jest.mock('../auth/keycloak-admin.service', () => ({ KeycloakAdminService: class {} }));
 jest.mock('pg', () => ({ Pool: jest.fn() }));
+// The source URLs in these tests are made up; the real guard resolves names (it has its own tests).
+jest.mock('../flows/flow-url-guard', () => ({
+  resolveSafeUrl: jest.fn(async () => ({ address: '203.0.113.10', family: 4 })),
+  pinnedLookup: jest.fn(() => () => undefined),
+}));
 // The schema dump drives Docker and the scratch volume; both are stand-ins here.
 const mockDocker = {
   pull: jest.fn(),

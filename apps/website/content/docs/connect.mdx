@@ -99,12 +99,14 @@ The CA is only valid for your project's own address, `YOUR_PROJECT_ID.db.basefyi
 
 ### Which connections can be verified
 
-On the hosted service the verified string is a **Direct** connection, on port `5432`. The pooler on port `6432` is encrypted as well, but it still presents one certificate shared by all projects, so it cannot be checked against your project's CA: keep `sslmode=require` there. If the Connection page also offers a **Pooler** choice under **Verified connection**, that string can be verified too.
+On the hosted service both connections can be verified with your project's CA, each on your project's own address: the **Pooler** on port `6432` and **Direct** on port `5432`. Choose one under **Verified connection**.
+
+The older address `db.basefyio.com:6432` keeps working. It presents one certificate shared by all projects, so a connection to it is encrypted (`sslmode=require`) but cannot be checked against your project's CA. To verify the pooler, change the host to your project's address and use `sslmode=verify-full`; port, user, password and database stay the same.
 
 | | Pooler | Direct |
 | --- | --- | --- |
 | Port | `6432` | `5432` |
-| Verified with the project's CA | Only where the page offers it | Yes |
+| Verified with the project's CA | Yes, on the project's address | Yes |
 | Connections | Pooled, transaction mode | One session straight to PostgreSQL |
 | Use it for | Application traffic | Migrations, `LISTEN`/`NOTIFY`, advisory locks, session-level prepared statements |
 | Limit | Your plan's pooler limit | A cap on concurrent sessions per project, shown on the page |
@@ -113,7 +115,7 @@ Keep application traffic on the pooler: direct sessions are limited so one proje
 
 ### Client examples
 
-The examples use the Direct connection. They read the string from `DIRECT_URL` and expect `basefyio-ca.crt` in the folder you start from. Replace `[YOUR-PASSWORD]` with the password from the Connection page.
+The examples use the Direct connection; for the pooler only the port changes (`6432`). They read the string from `DIRECT_URL` and expect `basefyio-ca.crt` in the folder you start from. Replace `[YOUR-PASSWORD]` with the password from the Connection page.
 
 ```bash
 # psql
@@ -169,12 +171,14 @@ Pass the user and password as driver properties. `sslrootcert` is read from the 
 
 Do not set `channel_binding=require` (`channelBinding=require` in pgjdbc); it does not work with these endpoints, and the default does.
 
+Both addresses also accept `sslnegotiation=direct` (psql and libpq 17 and later) and `max_protocol_version=latest` (psql and libpq 18). Both options are optional.
+
 ## Prisma, Drizzle, and ORMs
 
 Use the connection strings from the **Raw Editor** tab on the Connection page. Two environment variables are provided:
 
 - `DATABASE_URL` — Connection pooler (for queries at runtime)
-- `DIRECT_URL` — The connection for migrations and schema pushes. On the hosted service it is the same pooler address as `DATABASE_URL`; these two variables are not changed by the verified connection. For a Direct string that verifies the server, see [Verify the server](#verify-full)
+- `DIRECT_URL` — The connection for migrations and schema pushes. On the hosted service it is the same pooler address as `DATABASE_URL`; these two variables are not changed by the verified connection. For strings that verify the server, pooled or Direct, see [Verify the server](#verify-full)
 
 ```text
 # .env

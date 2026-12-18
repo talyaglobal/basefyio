@@ -21,6 +21,24 @@ import {
   getPgbouncerClientEndpoints,
   getPostgresDirectClientEndpoints,
 } from '../projects/postgres-uri.util';
+import { roleAllows, roleMayRevealCredentials } from '../teams/role-permissions';
+
+/** Synced variables that carry a credential: pushed only by callers who may reveal credentials. */
+const CREDENTIAL_ENV_KEYS = new Set(['BASEFYIO_SERVICE_ROLE_KEY', 'DATABASE_URL', 'DIRECT_URL']);
+
+/** The project columns the synced variables are built from. */
+type EnvVarSource = {
+  id: string;
+  dbUser: string;
+  dbPassword: string;
+  dbName: string;
+  anonKey: string;
+  serviceKey: string;
+};
+
+/** What a sync without the credentials permission tells the caller. */
+const SKIPPED_NOTICE =
+  'The service role key and database URLs were not synced: your role cannot reveal this project\'s credentials.';
 
 @Injectable()
 export class IntegrationsService {
@@ -48,6 +66,61 @@ export class IntegrationsService {
     if (!member) throw new ForbiddenException('Not a member of this team');
 
     return project;
+  }
+
+  /**
+   * Linking a project to a Vercel or Buildfyio project decides where its variables are pushed,
+   * so it needs the team's "manage integrations" permission, as the team connections do.
+   */
+  private async assertCanManageIntegrations(teamId: string, userId: string): Promise<void> {
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId } },
+      select: { role: true },
+    });
+    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!(await roleAllows(this.prisma, teamId, member.role, 'canManageIntegrations'))) {
+      throw new ForbiddenException(
+        'Your role cannot connect deployment integrations in this organization. Ask an owner or admin, or for the "manage integrations" permission.',
+      );
+    }
+  }
+
+  /**
+   * May this caller push the project's credentials (service key, database URLs) to a deployment
+   * target? The same rule as revealing them in the dashboard; an API token also needs the
+   * secrets:read scope. `tokenScopes` is undefined for a dashboard session.
+   */
+  private async mayPushCredentials(teamId: string, userId: string, tokenScopes?: string[]): Promise<boolean> {
+    if (tokenScopes && !tokenScopes.includes('secrets:read')) return false;
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId } },
+      select: { role: true },
+    });
+    if (!member) return false;
+    return roleMayRevealCredentials(this.prisma, teamId, member.role);
+  }
+
+  /**
+   * The variables a sync pushes: all of them when the caller may push credentials, otherwise the
+   * public ones only (URL, anon key, project id); the rest are listed as skipped and left as they
+   * are on the target.
+   */
+  private async varsForSync(
+    project: EnvVarSource & { teamId: string },
+    userId: string,
+    tokenScopes?: string[],
+  ): Promise<{ vars: Record<string, string>; skipped: string[] }> {
+    const all = this.projectEnvVars(project);
+    if (await this.mayPushCredentials(project.teamId, userId, tokenScopes)) {
+      return { vars: all, skipped: [] };
+    }
+    const vars: Record<string, string> = {};
+    const skipped: string[] = [];
+    for (const [key, value] of Object.entries(all)) {
+      if (CREDENTIAL_ENV_KEYS.has(key)) skipped.push(key);
+      else vars[key] = value;
+    }
+    return { vars, skipped };
   }
 
   /**
@@ -196,14 +269,7 @@ export class IntegrationsService {
   }
 
   /** The variables an app needs to talk to this project; pushed by the Vercel and Buildfyio syncs. */
-  private projectEnvVars(project: {
-    id: string;
-    dbUser: string;
-    dbPassword: string;
-    dbName: string;
-    anonKey: string;
-    serviceKey: string;
-  }): Record<string, string> {
+  private projectEnvVars(project: EnvVarSource): Record<string, string> {
     const projectId = project.id;
     const publicApiUrl =
       this.config.get<string>('publicApiUrl') || 'http://localhost:4000';
@@ -251,6 +317,7 @@ export class IntegrationsService {
     data: { token?: string; projectId: string; teamId?: string; useTeamToken?: boolean; sourceTeamId?: string },
   ) {
     const project = await this.getProjectWithAccess(projectId, userId);
+    await this.assertCanManageIntegrations(project.teamId, userId);
 
     let resolvedToken = data.token || '';
     let resolvedTeamId = data.teamId;
@@ -359,14 +426,14 @@ export class IntegrationsService {
     );
   }
 
-  async syncEnvToVercel(projectId: string, userId: string) {
+  async syncEnvToVercel(projectId: string, userId: string, tokenScopes?: string[]) {
     const project = await this.getProjectWithAccess(projectId, userId);
 
     if (!project.vercelToken || !project.vercelProjectId) {
       throw new BadRequestException('Vercel is not connected for this project');
     }
 
-    const vars = this.projectEnvVars(project);
+    const { vars, skipped } = await this.varsForSync(project, userId, tokenScopes);
 
     const result = await this.vercel.upsertEnvVars(
       project.vercelToken,
@@ -379,10 +446,14 @@ export class IntegrationsService {
       userId,
       kind: ProjectActivityKind.INTEGRATION_VERCEL_CONNECTED,
       title: 'Vercel env vars synced',
-      detail: `${result.created} created, ${result.updated} updated`,
+      detail: `${result.created} created, ${result.updated} updated${skipped.length ? `, ${skipped.length} credential(s) skipped` : ''}`,
     });
 
-    return { synced: true, ...result, keys: Object.keys(vars) };
+    return { synced: true, ...result, keys: Object.keys(vars), ...this.skippedInfo(skipped) };
+  }
+
+  private skippedInfo(skipped: string[]): { skipped: string[]; notice?: string } {
+    return skipped.length ? { skipped, notice: SKIPPED_NOTICE } : { skipped };
   }
 
   // ── Buildfyio ───────────────────────────────────────
@@ -430,6 +501,7 @@ export class IntegrationsService {
     data: { token?: string; orgId: string; projectId: string },
   ) {
     const project = await this.getProjectWithAccess(projectId, userId);
+    await this.assertCanManageIntegrations(project.teamId, userId);
 
     // A typed token becomes the project's own; without one the stored project token is
     // kept, and failing that the team connection is used (no token copied to the project).
@@ -583,7 +655,7 @@ export class IntegrationsService {
     });
   }
 
-  async syncEnvToBuildfyio(projectId: string, userId: string) {
+  async syncEnvToBuildfyio(projectId: string, userId: string, tokenScopes?: string[]) {
     const project = await this.getProjectWithAccess(projectId, userId);
     const resolved =
       project.buildfyioOrgId && project.buildfyioProjectId
@@ -595,12 +667,11 @@ export class IntegrationsService {
     }
     const { buildfyioOrgId: orgId, buildfyioProjectId: bfProjectId } = project;
 
-    const vars = this.projectEnvVars(project);
-    const secretKeys = new Set(['BASEFYIO_SERVICE_ROLE_KEY', 'DATABASE_URL', 'DIRECT_URL']);
+    const { vars, skipped } = await this.varsForSync(project, userId, tokenScopes);
     const list: BuildfyioEnvVar[] = Object.entries(vars).map(([key, value]) => ({
       key,
       value,
-      secret: secretKeys.has(key),
+      secret: CREDENTIAL_ENV_KEYS.has(key),
     }));
 
     // Upserting is idempotent, so a retry after a 401 refresh writes the same values again.
@@ -612,9 +683,9 @@ export class IntegrationsService {
       userId,
       kind: ProjectActivityKind.INTEGRATION_BUILDFYIO_ENV_SYNCED,
       title: 'Buildfyio env vars synced',
-      detail: `${result.created} created, ${result.updated} updated`,
+      detail: `${result.created} created, ${result.updated} updated${skipped.length ? `, ${skipped.length} credential(s) skipped` : ''}`,
     });
 
-    return { synced: true, ...result, keys: Object.keys(vars) };
+    return { synced: true, ...result, keys: Object.keys(vars), ...this.skippedInfo(skipped) };
   }
 }

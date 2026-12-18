@@ -82,7 +82,7 @@ everywhere it has not been explicitly allowed:
 | Exports, backups, recovery | `/api/projects/:id/export*`, `/api/projects/:id/backups*`, `/api/projects/:id/pitr/*` | `backups:read` / `backups:write` |
 | Activity | `GET /api/projects/:id/activity` | `logs:read` |
 | Embeddings | `/api/projects/:projectId/embeddings/*` | `embeddings:read` / `embeddings:write` |
-| Realtime | `/api/projects/:projectId/realtime-bindings*` | `realtime:read` / `realtime:write` |
+| Realtime | `/api/projects/:projectId/realtime-bindings*` | `realtime:read` / `realtime:write` (the live inspector `.../realtime-bindings/inspect` also needs `data:read`) |
 | Integrations | `/api/projects/:projectId/integrations/*`, `/api/team-integrations/:teamId/*` | `integrations:read` / `integrations:write` |
 | Sheet to App | `/api/blueprints*`, `/api/migrations/:runId*` | `blueprints:read` / `blueprints:write` |
 | Teams | `GET /api/teams`, `/api/teams/:id` (rename), members, roles, invitations, role and security settings (read) | `team:read` / `team:write` |

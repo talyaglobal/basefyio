@@ -496,6 +496,10 @@ export class AuthClient {
         method: 'POST',
         body: JSON.stringify(options?.email ? { otp, email: options.email } : { otp }),
       });
+      // The session's access token still says email_verified: false, and a project that requires
+      // confirmation treats such a token as the anon key outside the auth routes. Refresh it now
+      // rather than at its next scheduled refresh.
+      if (this.session?.refreshToken) await this.refreshSession();
       this.emit('EMAIL_VERIFIED');
       return { data, error: null };
     } catch (err: any) {

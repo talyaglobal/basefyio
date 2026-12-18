@@ -1,6 +1,9 @@
 // Must precede every other import: the mail SDK reads its API base from the
 // environment once, when it is first required.
 import './mail-provider-env';
+// Before anything can open a PostgreSQL connection: an idle pg Pool/Client whose server restarts must
+// log, not end the process (2026-12-18). See common/pg/pg-idle-error-guard.ts.
+import './common/pg/install-pg-idle-error-guard';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';

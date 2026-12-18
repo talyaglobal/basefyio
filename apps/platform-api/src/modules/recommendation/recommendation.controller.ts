@@ -1,4 +1,5 @@
 import {
+  ParseUUIDPipe,
   Controller,
   Get,
   Query,
@@ -22,7 +23,7 @@ export class RecommendationController {
   @Get('similar-queries')
   getSimilarQueries(
     @CurrentUser() user: JwtPayload,
-    @Query('projectId') projectId: string,
+    @Query('projectId', new ParseUUIDPipe()) projectId: string,
     @Query('query') query: string,
     @Query('limit') limit?: string,
   ) {
@@ -61,7 +62,7 @@ export class RecommendationController {
   @Get('index-session')
   indexSession(
     @CurrentUser() user: JwtPayload,
-    @Query('projectId') projectId: string,
+    @Query('projectId', new ParseUUIDPipe()) projectId: string,
   ) {
     // Non-blocking — client does not need to wait for this
     this.recommendationService

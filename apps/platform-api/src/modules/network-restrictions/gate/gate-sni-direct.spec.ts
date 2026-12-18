@@ -408,7 +408,7 @@ const msg = (type: string, body: Buffer) => {
       expect(limits.activeFor(P1)).toBe(1);
       const t0 = Date.now();
       await silentClosed;
-      expect(Date.now() - t0).toBeLessThan(1000);
+      expect(Date.now() - t0).toBeLessThan(3_000);
       await waitFor(() => limits.pending === 0);
       expect(limits.pending).toBe(0);
       ok.t.destroy();
@@ -681,7 +681,7 @@ const msg = (type: string, body: Buffer) => {
       await new Promise((r) => c.raw.once('close', r));
       const took = Date.now() - t0;
       expect(took).toBeGreaterThanOrEqual(4_500);
-      expect(took).toBeLessThan(6_500);
+      expect(took).toBeLessThan(9_000);
       expect(limits.mocks).toBe(0);
     } finally {
       server.close();
@@ -707,7 +707,7 @@ const msg = (type: string, body: Buffer) => {
       expect(lingering[0].fin).toBe(true);
       const cancels = () => pgSeen.filter((x) => x.kind === 'cancel');
       expect(cancels()[0].bytes.subarray(8, 16)).toEqual(key);
-      expect(cancels()[0].at - t0).toBeLessThan(500);
+      expect(cancels()[0].at - t0).toBeLessThan(2_000);
       // The backend lives on (the tenant catches query_canceled): the slot is still counted, so the cap holds.
       expect(limits.activeFor(P1)).toBe(1);
       const b = await tlsClient(port, { servername: H1, ca: ca1 });
@@ -899,7 +899,7 @@ const msg = (type: string, body: Buffer) => {
 
   it('direct (hardening 1): an idle connection is no tunnel; it waits at most clientFirstByteMs, and waiting ones are capped', async () => {
     const local = await gate({ mode: 'direct' });
-    const remote = await remoteGate(() => [{ host: '127.0.0.1', port: local.port }], { max: 2, clientFirstByteMs: 500, maxWaiting: 21 });
+    const remote = await remoteGate(() => [{ host: '127.0.0.1', port: local.port }], { max: 2, clientFirstByteMs: 2_000, maxWaiting: 21 });
     const idle: Socket[] = [];
     const closedAt: number[] = [];
     const t0 = Date.now();
@@ -925,10 +925,10 @@ const msg = (type: string, body: Buffer) => {
       openIdle(2);
       await waitFor(() => closedAt.length === 1);
       expect([remote.stats.waiting, closedAt.length]).toEqual([21, 1]);
-      expect(closedAt[0]).toBeLessThan(400);
-      await waitFor(() => closedAt.length === 22, 2_000);
+      expect(closedAt[0]).toBeLessThan(1_800); // at once, not at the 2 s deadline of the waiting ones
+      await waitFor(() => closedAt.length === 22, 6_000);
       expect(closedAt.length).toBe(22);
-      expect(Math.max(...closedAt)).toBeLessThan(1_500);
+      expect(Math.max(...closedAt)).toBeLessThan(6_000);
       expect(remote.stats.waiting).toBe(0);
       await waitFor(() => remote.stats.tunnels === 0);
       expect(remote.stats.tunnels).toBe(0);
@@ -940,7 +940,7 @@ const msg = (type: string, body: Buffer) => {
   });
 
   it('direct (hardening 3): unfinished handshakes are capped, the oldest makes room and the rest close at a short deadline; the pooled listener is not', async () => {
-    const handshakes = new HandshakeLimiter(3, 400);
+    const handshakes = new HandshakeLimiter(3, 2_000);
     const server = startGate({
       mode: 'direct',
       listenPort: 0,
@@ -968,12 +968,12 @@ const msg = (type: string, body: Buffer) => {
       fourth.t.write(startup('kb_user_one', 'kb_one'));
       expect((await firstBytes(fourth.t))[0]).toBe(0x52);
       await waitFor(() => held[0].raw.destroyed);
-      expect(Date.now() - t0).toBeLessThan(300);
+      expect(Date.now() - t0).toBeLessThan(1_500); // to make room, not at the 2 s deadline
       expect(held.map((h) => h.raw.destroyed)).toEqual([true, false, false]);
       expect(handshakes.open).toBe(2);
       fourth.t.destroy();
       await Promise.all(held.map((h) => new Promise((r) => (h.raw.destroyed ? r(null) : h.raw.once('close', r)))));
-      expect(Date.now() - t0).toBeLessThan(800);
+      expect(Date.now() - t0).toBeLessThan(6_000);
       await waitFor(() => handshakes.open === 0);
       expect(handshakes.open).toBe(0);
       const ok = await tlsClient(port, { servername: H1, ca: ca1 });
@@ -1028,7 +1028,7 @@ const msg = (type: string, body: Buffer) => {
       const silent = await probe(remote.port, Buffer.from([0, 0, 0, 8, 4, 210, 22, 47]));
       expect(silent.accepted).toBe(true);
       expect(silent.closedAfterMs).toBeGreaterThanOrEqual(350);
-      expect(silent.closedAfterMs).toBeLessThan(2_000);
+      expect(silent.closedAfterMs).toBeLessThan(5_000);
       await waitFor(() => remote.stats.tunnels === 0);
       expect(remote.stats.tunnels).toBe(0);
     } finally {

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Post,
@@ -16,6 +17,11 @@ import {
   Delete,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+
+const BILLING_ACCOUNT_FIELDS = [
+  'companyName', 'taxId', 'vatNumber', 'addressLine1', 'addressLine2', 'city',
+  'state', 'postalCode', 'country', 'billingEmail', 'phone',
+] as const;
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { JwtOrPlatformTokenGuard } from '../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../api-tokens/scopes.guard';
@@ -223,8 +229,19 @@ export class BillingController {
       phone?: string;
     },
   ) {
-    const { teamId, ...data } = body;
-    return this.billing.upsertBillingAccount(teamId, req.user.sub, data);
+    const { teamId, ...rest } = body;
+    // Only the billing-address fields, and only text: the body is free-form and `data` reaches
+    // prisma.billingAccount.upsert (SEC-1218-18).
+    const data: Record<string, string> = {};
+    for (const key of BILLING_ACCOUNT_FIELDS) {
+      const v = (rest as Record<string, unknown>)[key];
+      if (v === undefined) continue;
+      if (typeof v !== 'string' || v.length > 300) throw new BadRequestException(`${key} must be a text of at most 300 characters`);
+      data[key] = v;
+    }
+    const extra = Object.keys(rest).filter((k) => !(BILLING_ACCOUNT_FIELDS as readonly string[]).includes(k));
+    if (extra.length) throw new BadRequestException(`Unknown field "${extra[0].slice(0, 40)}"`);
+    return this.billing.upsertBillingAccount(teamId, req.user.sub, data as any);
   }
 
   @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)

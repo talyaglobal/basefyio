@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, Logger, OnModuleDestroy } from '@nestjs
 import { Pool, PoolClient } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
+import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export type ProjectDbRole = 'anon' | 'authenticated' | 'service_role';
 
@@ -157,6 +158,7 @@ export class ProjectRlsRunner implements OnModuleDestroy {
 
     const pool = new Pool({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,

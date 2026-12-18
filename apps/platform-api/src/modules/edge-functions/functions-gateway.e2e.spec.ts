@@ -414,7 +414,7 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     expect(await own.text()).toBe('own-preflight');
     expect(own.headers.get('access-control-allow-origin')).toBe('*');
     // A preflight handed to the code carries no credential, cookie or body of the caller, and is marked as one.
-    await deploy('corsecho', `export default { async fetch(req: Request) { const h: Record<string, string> = {}; req.headers.forEach((v, k) => (h[k] = v)); return Response.json({ method: req.method, headers: h, body: await req.text() }); } };`, 'key');
+    await deploy('corsecho', `export default { async fetch(req: Request) { const h: Record<string, string> = {}; req.headers.forEach((v, k) => (h[k] = v)); return Response.json({ method: req.method, headers: h, body: await req.text() }); } };`, 'public');
     prisma.edgeFunction.rows.find((x: any) => x.slug === 'corsecho').invokeOptions = { cors: { mode: 'function' } };
     const forged = await fetch(`${base}/api/p/proj-a/functions/v1/corsecho`, {
       method: 'OPTIONS',
@@ -429,6 +429,14 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     expect(seen.headers.cookie).toBeUndefined();
     expect(seen.headers['x-bf-preflight']).toBe('1');
     expect(seen.body).toBe('');
+    // A function that needs a key never runs for a preflight: the platform answers it.
+    prisma.edgeFunction.rows.find((x: any) => x.slug === 'corsecho').authMode = 'key';
+    const keyed = await fetch(`${base}/api/p/proj-a/functions/v1/corsecho`, {
+      method: 'OPTIONS',
+      headers: { origin: 'https://anything.test', 'access-control-request-method': 'POST' },
+    });
+    expect(keyed.status).toBe(204);
+    expect(await keyed.text()).toBe('');
     // Without options the platform answers the preflight and the code never runs.
     row.invokeOptions = null;
     const plain = await pre('https://anything.test');

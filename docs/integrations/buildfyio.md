@@ -94,7 +94,7 @@ Under `/api/projects/:projectId/integrations`, dashboard session or platform tok
 | DELETE | `/buildfyio` | Clears the token, workspace and project ids |
 | GET | `/buildfyio/projects` | `{ orgs, orgId, projects }`; `?orgId=` picks the workspace |
 | GET | `/buildfyio/deployments` | Latest 20: `{ id, status, env, url, commitMessage, commitSha, branch, createdAt }` |
-| POST | `/buildfyio/sync-env` | `{ synced, created, updated, keys }` |
+| POST | `/buildfyio/sync-env` | `{ synced, created, updated, keys, skipped, notice? }`; `skipped` lists the credential variables left out for a caller who may not reveal credentials |
 
 ## Env sync
 
@@ -105,6 +105,11 @@ custom environment, no component) is updated in place with `PATCH .../env/:envId
 is created with `POST .../env` (`{ key, value, target, secret }`). The service key and both
 database URLs are created with `secret: true`. Failures are collected per variable and target
 and answered as one 502 naming each of them.
+
+The service key and both database URLs are pushed only for a caller who may reveal the project's
+credentials (owner, admin, or a role with `canResetDbPassword`; a platform API token also needs
+`secrets:read`); anyone else syncs the three public variables. Linking a project (`PUT /buildfyio`)
+needs `canManageIntegrations`.
 
 Activity kinds: `integration.buildfyio_connected`, `integration.buildfyio_disconnected`,
 `integration.buildfyio_env_synced`.

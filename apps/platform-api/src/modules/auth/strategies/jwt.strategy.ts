@@ -21,8 +21,28 @@ export function queryAccessToken(req: any): string | null {
   return /\/(stream|events)$/.test(path) ? v : null;
 }
 
+/**
+ * The address a token may be matched to an existing account by, when its `sub` is not a known
+ * user (cross-provider social sign-in): only the `email` claim, and only when the token says the
+ * address is verified. `JWT_EMAIL_FALLBACK=any` restores the former rule (any address in `email`
+ * or an address-shaped `preferred_username`); `off` disables the match.
+ */
+export function fallbackEmailOf(payload: Record<string, any>, mode: string | undefined): string {
+  const m = String(mode ?? '').trim().toLowerCase();
+  if (m === 'off') return '';
+  const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+  if (m === 'any') {
+    const preferred = typeof payload.preferred_username === 'string' ? payload.preferred_username.trim().toLowerCase() : '';
+    return email || (preferred.includes('@') ? preferred : '');
+  }
+  const verified = payload.email_verified === true || payload.email_verified === 'true';
+  return verified ? email : '';
+}
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
+  private readonly emailFallbackMode: string | undefined;
+
   constructor(
     config: ConfigService,
     private readonly prisma: PrismaService,
@@ -44,6 +64,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       }),
       algorithms: ['RS256'],
     });
+    this.emailFallbackMode = config.get<string>('JWT_EMAIL_FALLBACK') ?? process.env.JWT_EMAIL_FALLBACK;
   }
 
   async validate(payload: Record<string, any>): Promise<JwtPayload> {
@@ -52,9 +73,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       typeof payload.preferred_username === 'string'
         ? payload.preferred_username.trim().toLowerCase()
         : '';
-    const tokenEmail =
-      (typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '') ||
-      (preferredUsername.includes('@') ? preferredUsername : '');
+    const tokenEmail = fallbackEmailOf(payload, this.emailFallbackMode);
 
     let resolvedSub = tokenSub;
     if (tokenSub && tokenEmail) {

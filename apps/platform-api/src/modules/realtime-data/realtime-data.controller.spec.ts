@@ -290,3 +290,23 @@ describe('assertDataApiAllowsChannels', () => {
     expect(() => assertDataApiAllowsChannels({ dataApiEnabled: false }, ['collection:posts'])).toThrow(ForbiddenException);
   });
 });
+
+describe('RealtimeBindingsController inspect scopes (SEC-1218-33)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { RealtimeBindingsController } = require('./realtime-data.controller');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { assertTokenScopes } = require('../api-tokens/scopes.guard');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { Reflector } = require('@nestjs/core');
+  const ctx = {
+    getHandler: () => RealtimeBindingsController.prototype.inspect,
+    getClass: () => RealtimeBindingsController,
+  } as any;
+
+  it('needs data:read as well as realtime:read, since it streams rows as the service role', () => {
+    const reflector = new Reflector();
+    expect(() => assertTokenScopes(reflector, ctx, ['realtime:read'])).toThrow(ForbiddenException);
+    expect(() => assertTokenScopes(reflector, ctx, ['data:read'])).toThrow(ForbiddenException);
+    expect(() => assertTokenScopes(reflector, ctx, ['realtime:read', 'data:read'])).not.toThrow();
+  });
+});

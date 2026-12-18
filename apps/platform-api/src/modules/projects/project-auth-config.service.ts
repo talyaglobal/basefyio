@@ -1,5 +1,6 @@
 import { encryptField } from '../../common/crypto/field-crypto';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { assertPasswordMinLength } from './project-auth-limits';
 
 const CAPTCHA_PROVIDER_NAMES = ['turnstile', 'hcaptcha'];
@@ -9,13 +10,42 @@ const MASK = '••••••••';
 const READ_ONLY_FIELDS = ['captchaSecretKeySet'];
 
 /**
+ * Columns of the auth config a client may write: every scalar column of the model except its keys
+ * and timestamps. The route takes a free-form body, and `data` goes straight into Prisma, so an
+ * unchecked key is a write operator: {"project":{"update":{"keycloakRealm":"master"}}} is a nested
+ * update of the Project row and pointed a project at another realm (SEC-1218-6). Only these names,
+ * and only plain values (string, number, boolean, null, or a list of strings), get through.
+ */
+const NOT_WRITABLE = new Set(['id', 'projectId', 'createdAt', 'updatedAt']);
+const WRITABLE_FIELDS = new Set(
+  (Object.values(Prisma.ProjectAuthConfigScalarFieldEnum) as string[]).filter((f) => !NOT_WRITABLE.has(f)),
+);
+
+export function assertWritableAuthConfig(data: Record<string, any>): void {
+  for (const [k, v] of Object.entries(data ?? {})) {
+    if (!WRITABLE_FIELDS.has(k)) {
+      throw new BadRequestException(`Unknown or read-only auth setting "${k.slice(0, 60)}"`);
+    }
+    const plain =
+      v === null ||
+      ['string', 'number', 'boolean'].includes(typeof v) ||
+      (Array.isArray(v) && v.every((x) => typeof x === 'string'));
+    if (!plain) {
+      throw new BadRequestException(`Auth setting "${k}" must be a plain value`);
+    }
+  }
+}
+
+/**
  * A client may send back what it read: computed fields are dropped (they made Prisma fail with a
- * 500), and a masked secret means "unchanged", so it must never overwrite the stored value.
+ * 500), and a masked secret means "unchanged", so it must never overwrite the stored value. An
+ * undefined value means "not sent" (Prisma would skip it too), so it is dropped before the writable
+ * check (SEC-1218-39); any other value still has to pass that check.
  */
 export function stripReadOnlyAndMasked(data: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = {};
   for (const [k, v] of Object.entries(data ?? {})) {
-    if (READ_ONLY_FIELDS.includes(k) || v === MASK) continue;
+    if (v === undefined || READ_ONLY_FIELDS.includes(k) || v === MASK) continue;
     out[k] = v;
   }
   return out;
@@ -86,6 +116,7 @@ export class ProjectAuthConfigService {
   ) {
     await this.getOrCreate(projectId);
     data = stripReadOnlyAndMasked(data);
+    assertWritableAuthConfig(data);
 
     if (data.minPasswordLength !== undefined) {
       data = { ...data, minPasswordLength: assertPasswordMinLength(data.minPasswordLength) };

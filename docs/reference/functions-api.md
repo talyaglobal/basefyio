@@ -204,8 +204,12 @@ Three optional settings per function, set with `PATCH`. Leave a key out to keep 
   `apikey` and `Cookie` are removed, the body is never read or passed, and the request carries
   `x-bf-preflight: 1` (which a caller cannot set). Treat it as a preflight only: answer with
   `Access-Control-*` headers and no data, never act on it. Preflights handed to a function are
-  limited to 120 a minute per caller address in every auth mode (429 `rate_limited` with
-  `Retry-After` past it) and count toward the month's quota like any call.
+  limited to 120 a minute per caller address (429 `rate_limited` with `Retry-After` past it)
+  and do not count toward the month's call quota. Only a `public` function answers its own
+  preflight: for a function that needs a key (`key` or `user`), the platform answers the
+  preflight with its default (any origin, any requested header) and your code does not run;
+  your own `Access-Control-*` headers still apply to the actual response. Self-hosted
+  installs can set `FUNCTIONS_PREFLIGHT_PRIVATE=function` to restore the former rule.
 
 A preflight carries no key, so the platform knows the function only on the project-scoped URL
 (`/api/p/<projectId>/functions/v1/<name>`) or a custom domain; on the bare path the default

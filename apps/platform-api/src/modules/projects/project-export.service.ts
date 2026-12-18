@@ -287,7 +287,7 @@ export class ProjectExportService {
   ) {
     await this.projectsService.findOne(projectId, userId);
     const objectKey = body.objectKey?.trim();
-    if (!objectKey?.startsWith(`${projectId}/`)) {
+    if (!objectKey?.startsWith(`${projectId}/`) || objectKey.includes('..')) {
       throw new ForbiddenException('Backup does not belong to this project');
     }
     const bucket = body.kind === 'auto' ? AUTO_BACKUP_BUCKET : EXPORT_BUCKET;

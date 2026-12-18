@@ -189,6 +189,7 @@ export { validateAggregation } from './query/aggregation-validator';
 
 export {
   compileFilterObject,
+  sanitizeFilterAst,
   compileSortObject,
   assertSafePath,
 } from './query/filter-object';

@@ -120,6 +120,10 @@ export class CodefyioService {
     if (!projectId) {
       return { ok: false, error: 'resourceId (project id) is required' };
     }
+    // The body is free-form: an object here is a Prisma operator ({"in":[...]}), not an id (SEC-1218-24).
+    if (typeof projectId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId)) {
+      return { ok: false, error: 'resourceId must be a project id' };
+    }
     try {
       switch (req.action) {
         case 'project.status': {

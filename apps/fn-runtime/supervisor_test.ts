@@ -567,6 +567,16 @@ Deno.test({ name: "M2: fetch to the project's own API goes to the egress proxy's
   }
 } });
 
+Deno.test({ name: "a frozen deno.lock that does not match the imports fails the build with the lockfile message", ...opts, fn: async () => {
+  const lock = JSON.stringify({ version: "5", specifiers: { "npm:ms@2.1.3": "2.1.3" }, npm: { "ms@2.1.3": { integrity: "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==" } } });
+  const src = (v: string) => `import ms from "npm:ms@${v}"; export default { fetch: () => new Response(String(ms("1s"))) };`;
+  const good = await buildRaw({ "index.ts": src("2.1.3"), "deno.lock": lock });
+  const bad = await buildRaw({ "index.ts": src("2.1.2"), "deno.lock": lock });
+  if (good.status !== "READY") return; // the registry is not reachable from this machine: nothing to compare against
+  assertEquals(bad.status, "FAILED");
+  assert(bad.log.includes("deno.lock does not match the function's imports"), bad.log);
+} });
+
 Deno.test({ name: "teardown", ...opts, fn: async () => {
   await s.stop();
 } });

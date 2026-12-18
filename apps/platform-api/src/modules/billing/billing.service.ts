@@ -71,6 +71,9 @@ function subscriptionPeriod(stripeSub: any): { start: number | null; end: number
 }
 
 
+/** Wrong guesses allowed per emailed student verification code before it is void. */
+export const STUDENT_OTP_MAX_ATTEMPTS = 5;
+
 @Injectable()
 export class BillingService implements OnModuleInit {
   private readonly logger = new Logger(BillingService.name);
@@ -537,6 +540,8 @@ export class BillingService implements OnModuleInit {
     // difference here was an oversight rather than a decision.
     const otp = String(randomInt(100000, 1000000));
     await this.redis.set(this.studentOtpKey(teamId, clean), otp, 600); // 10 min
+    // A new code starts a fresh attempt budget.
+    await this.redis.del(`${this.studentOtpKey(teamId, clean)}:fails`);
     await this.redis.set(rateKey, '1', 60);
     await this.email.sendStudentVerifyEmail(clean, otp).catch((err) => {
       this.logger.error(`Failed to send student OTP to ${clean}: ${err.message}`);
@@ -559,10 +564,20 @@ export class BillingService implements OnModuleInit {
       return { verified: false, discountPercent: 0, message: 'Code expired. Please request a new one.' };
     }
     if (stored !== (code || '').trim()) {
+      // A code allows a few wrong guesses only; after that it is void and a new one must be requested.
+      const failsKey = `${key}:fails`;
+      const fails = await this.redis.incr(failsKey);
+      if (fails === 1) await this.redis.expire(failsKey, 600);
+      if (fails >= STUDENT_OTP_MAX_ATTEMPTS) {
+        await this.redis.del(key);
+        await this.redis.del(failsKey);
+        return { verified: false, discountPercent: 0, message: 'Too many wrong codes. Please request a new one.' };
+      }
       return { verified: false, discountPercent: 0, message: 'Invalid code. Please try again.' };
     }
 
     await this.redis.del(key);
+    await this.redis.del(`${key}:fails`);
     const DISCOUNT = 90;
     await this.prisma.subscription.update({
       where: { teamId },

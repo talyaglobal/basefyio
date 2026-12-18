@@ -36,6 +36,7 @@ import {
 } from './backups/archive-restore-sql';
 import { replayDump } from './backups/dump-replay';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
+import { platformPgChildEnv, platformPgSsl } from '../../common/pg/pg-ssl';
 
 const execFileAsync = promisify(execFile);
 
@@ -137,6 +138,13 @@ export class ProjectArchiveImportService {
         zip = new AdmZip(zipBuffer);
       } catch {
         throw new BadRequestException('The uploaded file is not a valid ZIP archive.');
+      }
+      // A small archive can inflate to gigabytes: refuse by the sizes its headers declare, before extracting.
+      const entries = zip.getEntries();
+      let declared = 0;
+      for (const e of entries) declared += e.header.size;
+      if (entries.length > 50_000 || declared > 4 * 1024 * 1024 * 1024) {
+        throw new BadRequestException('The archive is too large to import.');
       }
       zip.extractAllTo(extractDir, true);
 
@@ -308,6 +316,7 @@ export class ProjectArchiveImportService {
     const rewriter = new DumpAclRewriter({ sourceOwner: opts.sourceOwner, targetOwner: owner });
     const client = new Client({
       host: project.dbHost,
+      ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
       password: project.dbPassword,
@@ -356,7 +365,7 @@ export class ProjectArchiveImportService {
     const login = resolveDumpLogin(project, adminLoginFromEnv());
     try {
       await execFileAsync('pg_dump', buildExportDumpArgs(login, project.dbName, dumpOut), {
-        env: { ...process.env, PGPASSWORD: login.password, PGCONNECT_TIMEOUT: '10' },
+        env: { ...process.env, PGPASSWORD: login.password, PGCONNECT_TIMEOUT: '10', ...platformPgChildEnv(login.host) },
         maxBuffer: 16 * 1024 * 1024,
       });
     } catch (err: any) {

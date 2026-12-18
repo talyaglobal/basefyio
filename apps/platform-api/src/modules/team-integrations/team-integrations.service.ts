@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   BadGatewayException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -14,6 +15,28 @@ import { BuildfyioService } from '../integrations/buildfyio.service';
 import { openBuildfyioToken, sealBuildfyioToken } from '../integrations/buildfyio-token';
 import { BuildfyioTeamTokenService } from '../integrations/buildfyio-team-token.service';
 import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
+import { RedisService } from '../redis/redis.service';
+
+/** The team OAuth connections whose callback is completed from the dashboard. */
+export type TeamOAuthProvider = 'github' | 'vercel' | 'buildfyio';
+
+/** What completing a GitHub or Vercel connection from the dashboard answers. */
+export interface TeamOAuthCompletion {
+  provider: TeamOAuthProvider;
+  connected: boolean;
+  /** The same codes the callback puts in `github_error=` / `vercel_error=`. */
+  error?: string;
+}
+
+/**
+ * TEAM_OAUTH_STATE_BINDING: whether a GitHub, Vercel or Buildfyio connection must be completed by the same
+ * dashboard user who started it. Default `enforce`: the provider's callback only checks the state
+ * and hands the code to the dashboard, which completes it with the user's session. `off` restores
+ * the old flow (the callback stores the token itself) for an emergency rollback.
+ */
+export function teamOAuthStateBinding(): 'enforce' | 'off' {
+  return String(process.env.TEAM_OAUTH_STATE_BINDING ?? '').trim().toLowerCase() === 'off' ? 'off' : 'enforce';
+}
 
 export interface TeamGitHubStatus {
   connected: boolean;
@@ -61,6 +84,7 @@ export class TeamIntegrationsService {
     private readonly http: HttpService,
     private readonly buildfyio: BuildfyioService,
     private readonly buildfyioTokens: BuildfyioTeamTokenService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   // ── Helpers ──────────────────────────────────────────────────
@@ -74,16 +98,52 @@ export class TeamIntegrationsService {
   }
 
   /** How long a connect link's state is accepted: the GitHub / Vercel consent screen, not a day. */
-  private static readonly STATE_TTL_MS = 60 * 60_000;
+  private static readonly STATE_TTL_MS = 15 * 60_000;
 
   /**
-   * The OAuth `state`: the team and return address, signed with the provider's client secret.
-   * The callback is unauthenticated, so an unsigned state let anyone who completed an OAuth
-   * flow write their token into another team by naming it, and send the browser anywhere.
+   * The OAuth `state`: the provider, team, the user who started the connection, a one-time nonce
+   * and the return address, signed with the provider's client secret. The callback is
+   * unauthenticated, so an unsigned state let anyone who completed an OAuth flow write their token
+   * into another team by naming it, and send the browser anywhere; the user and nonce let the
+   * dashboard completion check that the person finishing the connection is the one who started it.
    */
   private encodeState(data: Record<string, string>, key: string): string {
-    const payload = Buffer.from(JSON.stringify({ ...data, iat: String(Date.now()) })).toString('base64url');
+    const payload = Buffer.from(
+      JSON.stringify({ ...data, nonce: randomBytes(16).toString('base64url'), iat: String(Date.now()) }),
+    ).toString('base64url');
     return `${payload}.${this.sign(payload, key)}`;
+  }
+
+  private githubStateKey(): string {
+    return this.githubClientSecret();
+  }
+
+  private vercelStateKey(): string {
+    return this.config.get<string>('oauth.vercelClientSecret') || this.config.get<string>('oauth.vercelClientId') || '';
+  }
+
+  /** Where the callback sends the browser to finish a connection with the dashboard session. */
+  private completionUrl(provider: TeamOAuthProvider, code: string, state: string): string {
+    // A fragment, so the code never reaches a server log or a Referer header.
+    const fragment = new URLSearchParams({ provider, code, state }).toString();
+    return `${this.appUrl.replace(/\/+$/, '')}/dashboard/team#${fragment}`;
+  }
+
+  /**
+   * Marks a state's nonce as used, so a connect link completes once. True when this is the first
+   * use. Without Redis (or when it does not answer) the user binding still holds: allowed.
+   */
+  private async claimStateNonce(nonce: string): Promise<boolean> {
+    if (!this.redis) return true;
+    try {
+      const res = await this.redis
+        .getDurableClient()
+        .set(`team-oauth-state:${nonce}`, '1', 'PX', TeamIntegrationsService.STATE_TTL_MS, 'NX');
+      return res === 'OK';
+    } catch (err: any) {
+      this.logger.warn(`Team OAuth state nonce not recorded (Redis): ${err?.message ?? err}`);
+      return true;
+    }
   }
 
   private decodeState(state: string, key: string): Record<string, string> {
@@ -172,7 +232,7 @@ export class TeamIntegrationsService {
     return !!this.githubClientId() && !!this.githubClientSecret();
   }
 
-  async getGitHubConnectUrl(teamId: string): Promise<string> {
+  async getGitHubConnectUrl(teamId: string, userId = ''): Promise<string> {
     const clientId = this.githubClientId();
     const clientSecret = this.githubClientSecret();
     if (!clientId || !clientSecret) {
@@ -186,7 +246,7 @@ export class TeamIntegrationsService {
     await this.getTeamOrThrow(teamId);
 
     const state = this.encodeState(
-      { teamId, returnUrl: `${this.appUrl}/dashboard/team#integrations` },
+      { p: 'github', teamId, uid: userId, returnUrl: `${this.appUrl}/dashboard/team#integrations` },
       clientSecret,
     );
     const callbackUrl = `${this.publicApiUrl}/api/team-integrations/github/callback`;
@@ -201,9 +261,7 @@ export class TeamIntegrationsService {
 
   async handleGitHubCallback(code: string, state: string, error?: string): Promise<string> {
     const fallbackUrl = `${this.appUrl}/dashboard/team`;
-    const clientId = this.githubClientId();
-    const clientSecret = this.githubClientSecret();
-    const decoded = this.decodeState(state, clientSecret);
+    const decoded = this.decodeState(state, this.githubStateKey());
     const back = (query: string) => this.withQuery(this.safeReturn(decoded.returnUrl, fallbackUrl), query);
 
     // Cancel on GitHub's screen comes back as error=access_denied and no code: say so, no
@@ -212,12 +270,22 @@ export class TeamIntegrationsService {
       return back(`github_error=${error === 'access_denied' ? 'cancelled' : 'oauth_failed'}`);
     }
     const teamId = decoded.teamId;
-    if (!teamId) {
+    if (!teamId || (decoded.p && decoded.p !== 'github')) {
       this.logger.error('GitHub callback: missing, expired or unsigned state');
       return `${fallbackUrl}?github_error=invalid_state`;
     }
     if (!code) return back('github_error=no_code');
 
+    // The browser arriving here is not authenticated: the dashboard completes the connection
+    // with the session of the user who started it (TEAM_OAUTH_STATE_BINDING).
+    if (teamOAuthStateBinding() === 'enforce') return this.completionUrl('github', code, state);
+    return back(await this.exchangeGitHubCode(teamId, code));
+  }
+
+  /** Exchanges a GitHub code and stores the token on the team. Returns the result query. */
+  private async exchangeGitHubCode(teamId: string, code: string): Promise<string> {
+    const clientId = this.githubClientId();
+    const clientSecret = this.githubClientSecret();
     try {
       // Exchange code for access token
       const tokenRes = await firstValueFrom(
@@ -231,7 +299,7 @@ export class TeamIntegrationsService {
       const accessToken: string = tokenRes.data.access_token;
       if (!accessToken) {
         this.logger.error('GitHub callback: no access_token in response', tokenRes.data);
-        return back('github_error=no_token');
+        return 'github_error=no_token';
       }
 
       // Fetch user info
@@ -255,13 +323,13 @@ export class TeamIntegrationsService {
       });
 
       this.logger.log(`GitHub connected for team ${teamId} as ${userRes.data.login}`);
-      return back('github_connected=1');
+      return 'github_connected=1';
     } catch (err: any) {
       const detail = err?.response?.data
         ? JSON.stringify(err.response.data)
         : err?.message;
       this.logger.error(`GitHub OAuth callback error: ${detail}`);
-      return back('github_error=oauth_failed');
+      return 'github_error=oauth_failed';
     }
   }
 
@@ -426,7 +494,7 @@ export class TeamIntegrationsService {
     return !!clientId;
   }
 
-  async getVercelConnectUrl(teamId: string): Promise<string> {
+  async getVercelConnectUrl(teamId: string, userId = ''): Promise<string> {
     if (!this.config.get<string>('oauth.vercelClientId')) {
       throw new BadRequestException(
         'Vercel OAuth is not configured. Set VERCEL_CLIENT_ID and VERCEL_CLIENT_SECRET.',
@@ -435,26 +503,32 @@ export class TeamIntegrationsService {
     await this.getTeamOrThrow(teamId);
 
     const state = this.encodeState(
-      { teamId, returnUrl: `${this.appUrl}/dashboard/team#integrations` },
-      this.config.get<string>('oauth.vercelClientSecret') || this.config.get<string>('oauth.vercelClientId') || '',
+      { p: 'vercel', teamId, uid: userId, returnUrl: `${this.appUrl}/dashboard/team#integrations` },
+      this.vercelStateKey(),
     );
     return `https://vercel.com/integrations/basefyio/new?state=${encodeURIComponent(state)}`;
   }
 
   async handleVercelCallback(code: string, state: string): Promise<string> {
-    const decoded = this.decodeState(
-      state,
-      this.config.get<string>('oauth.vercelClientSecret') || this.config.get<string>('oauth.vercelClientId') || '',
-    );
+    const decoded = this.decodeState(state, this.vercelStateKey());
     const teamId = decoded.teamId;
     const fallbackUrl = `${this.appUrl}/dashboard/team`;
     const returnUrl = this.safeReturn(decoded.returnUrl, fallbackUrl);
 
-    if (!teamId) {
+    if (!teamId || (decoded.p && decoded.p !== 'vercel')) {
       this.logger.error('Vercel callback: missing teamId in state');
       return `${fallbackUrl}?vercel_error=invalid_state`;
     }
 
+    if (teamOAuthStateBinding() === 'enforce') {
+      if (!code) return this.withQuery(returnUrl, 'vercel_error=no_code');
+      return this.completionUrl('vercel', code, state);
+    }
+    return this.withQuery(returnUrl, await this.exchangeVercelCode(teamId, code));
+  }
+
+  /** Exchanges a Vercel code and stores the token on the team. Returns the result query. */
+  private async exchangeVercelCode(teamId: string, code: string): Promise<string> {
     const clientId = this.config.get<string>('oauth.vercelClientId');
     const clientSecret = this.config.get<string>('oauth.vercelClientSecret');
     const callbackUrl = `${this.publicApiUrl}/api/team-integrations/vercel/callback`;
@@ -481,7 +555,7 @@ export class TeamIntegrationsService {
 
       if (!accessToken) {
         this.logger.error('Vercel callback: no access_token in response', tokenRes.data);
-        return this.withQuery(returnUrl, `vercel_error=no_token`);
+        return 'vercel_error=no_token';
       }
 
       let username = 'unknown';
@@ -511,14 +585,74 @@ export class TeamIntegrationsService {
       });
 
       this.logger.log(`Vercel connected for team ${teamId} as ${username}`);
-      return this.withQuery(returnUrl, `vercel_connected=1`);
+      return 'vercel_connected=1';
     } catch (err: any) {
       const detail = err?.response?.data
         ? JSON.stringify(err.response.data)
         : err?.message;
       this.logger.error(`Vercel OAuth callback error: ${detail}`);
-      return this.withQuery(returnUrl, `vercel_error=oauth_failed`);
+      return 'vercel_error=oauth_failed';
     }
+  }
+
+  /**
+   * Completes a GitHub, Vercel or Buildfyio connection from the dashboard (POST, with the user's session).
+   * The state must be one this server signed for that provider, not expired, started by this same
+   * user, and not used before; the user must still be allowed to manage the team's integrations
+   * (`authorize`). Only then is the code exchanged and the token stored on the team.
+   */
+  async completeOAuth(
+    provider: TeamOAuthProvider,
+    code: string | undefined,
+    state: string | undefined,
+    userId: string,
+    authorize: (teamId: string, userId: string) => Promise<void>,
+  ): Promise<TeamOAuthCompletion> {
+    if (provider !== 'github' && provider !== 'vercel' && provider !== 'buildfyio') {
+      throw new BadRequestException('Unknown provider');
+    }
+    const fail = (error: string): TeamOAuthCompletion => ({ provider, connected: false, error });
+    if (typeof state !== 'string' || !state || state.length > 4096) return fail('invalid_state');
+    if (typeof code !== 'string' || !code || code.length > 1024) return fail('no_code');
+    const done = (query: string): TeamOAuthCompletion => {
+      const [key, value] = query.split('=');
+      return key.endsWith('_connected') ? { provider, connected: true } : fail(value || 'oauth_failed');
+    };
+
+    if (provider === 'buildfyio') {
+      const sealed = this.decodeBuildfyioState(state);
+      if (!sealed) return fail('invalid_state');
+      if (sealed.userId !== userId) {
+        this.logger.warn(`buildfyio connect for team ${sealed.teamId} refused: completed by another user than the one who started it`);
+        return fail('wrong_user');
+      }
+      if (!this.buildfyioTokens.oauthConfigured) return fail('not_configured');
+      const nonce = createHash('sha256').update(state).digest('base64url');
+      if (!(await this.claimStateNonce(nonce))) return fail('invalid_state');
+      return done(await this.finishBuildfyio(sealed, code, authorize));
+    }
+
+    const decoded = this.decodeState(state, provider === 'github' ? this.githubStateKey() : this.vercelStateKey());
+    if (!decoded.teamId || decoded.p !== provider || !decoded.nonce || !decoded.uid) {
+      return fail('invalid_state');
+    }
+    if (decoded.uid !== userId) {
+      this.logger.warn(`${provider} connect for team ${decoded.teamId} refused: completed by another user than the one who started it`);
+      return fail('wrong_user');
+    }
+    try {
+      await this.getTeamOrThrow(decoded.teamId);
+      await authorize(decoded.teamId, userId);
+    } catch {
+      return fail('forbidden');
+    }
+    if (!(await this.claimStateNonce(decoded.nonce))) return fail('invalid_state');
+
+    return done(
+      provider === 'github'
+        ? await this.exchangeGitHubCode(decoded.teamId, code)
+        : await this.exchangeVercelCode(decoded.teamId, code),
+    );
   }
 
   async connectVercelWithToken(teamId: string, token: string): Promise<{ connected: boolean; user: string }> {
@@ -724,6 +858,22 @@ export class TeamIntegrationsService {
     if (!code) return back('buildfyio_error=no_code');
     if (!this.buildfyioTokens.oauthConfigured) return back('buildfyio_error=not_configured');
 
+    // As for GitHub and Vercel: the dashboard completes it with the starting user's session.
+    if (teamOAuthStateBinding() === 'enforce') return this.completionUrl('buildfyio', code, state as string);
+    return back(await this.finishBuildfyio(decoded, code, authorize));
+  }
+
+  /**
+   * Checks the starting user may still manage the team's integrations, exchanges the code (PKCE)
+   * and stores the grant on the team. Returns the result query (`buildfyio_connected=1` or
+   * `buildfyio_error=<reason>`).
+   */
+  private async finishBuildfyio(
+    decoded: BuildfyioOAuthState,
+    code: string,
+    authorize: (teamId: string, userId: string) => Promise<void>,
+  ): Promise<string> {
+    const back = (query: string) => query;
     const { teamId, userId } = decoded;
     try {
       await this.getTeamOrThrow(teamId);

@@ -55,7 +55,7 @@ export class DataImportController {
 
   @Scopes('data:write')
   @Post('inspect')
-  @UseInterceptors(FileInterceptor('file', { storage: undefined }))
+  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 100 * 1024 * 1024, files: 1 } }))
   async inspect(
     @Param('projectId') projectId: string,
     @UploadedFile() file: Express.Multer.File | undefined,

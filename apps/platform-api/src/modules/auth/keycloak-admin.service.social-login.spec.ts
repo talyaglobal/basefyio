@@ -7,9 +7,14 @@ jest.mock('axios');
 
 import axios from 'axios';
 import {
+  AUTO_LINK_FLOW_ALIAS,
+  AUTO_LINK_FLOW_EXECUTIONS,
+  CONFIRM_LINK_FLOW_ALIAS,
   KeycloakAdminService,
   TRUST_EMAIL_CHOICE_KEY,
+  VERIFIED_EMAIL_PROVIDERS,
   healIdentityProviderRepresentation,
+  identityProviderLinkPolicy,
   relaxUserProfileNames,
   socialNameMappers,
 } from './keycloak-admin.service';
@@ -63,7 +68,15 @@ function legacyRealm() {
       alias: 'review profile config',
       config: { 'update.profile.on.first.login': 'missing' },
     },
-    [`${BASE}/identity-provider/instances`]: [{ alias: 'github' }, { alias: 'google' }],
+    [`${BASE}/identity-provider/instances`]: [{ alias: 'github' }, { alias: 'google' }, { alias: 'microsoft' }],
+    // A provider made before SEC-1218-8: trusted and auto-linking.
+    [`${BASE}/identity-provider/instances/microsoft`]: {
+      alias: 'microsoft',
+      providerId: 'microsoft',
+      trustEmail: true,
+      firstBrokerLoginFlowAlias: 'auto-link-broker',
+      config: { clientId: 'ms', clientSecret: 's' },
+    },
     [`${BASE}/identity-provider/instances/github`]: {
       alias: 'github',
       providerId: 'github',
@@ -122,29 +135,100 @@ describe('relaxUserProfileNames', () => {
 
 describe('healIdentityProviderRepresentation', () => {
   it('sets the auto-link flow, trusts GitHub/Google addresses and removes the fixed prompt', () => {
-    const { changed, idp } = healIdentityProviderRepresentation(
-      legacyRealm()[`${BASE}/identity-provider/instances/github`],
-      'auto-link-broker',
-    );
+    const { changed, idp } = healIdentityProviderRepresentation(legacyRealm()[`${BASE}/identity-provider/instances/github`]);
     expect(changed).toBe(true);
     expect(idp).toMatchObject({ trustEmail: true, firstBrokerLoginFlowAlias: 'auto-link-broker' });
     expect(idp.config).toEqual({ clientId: 'gh', clientSecret: 's' });
   });
 
-  it('keeps "trust email" off when the project chose that', () => {
-    const { idp } = healIdentityProviderRepresentation(
-      { alias: 'google', trustEmail: false, firstBrokerLoginFlowAlias: 'auto-link-broker', config: { [TRUST_EMAIL_CHOICE_KEY]: 'false' } },
-      'auto-link-broker',
-    );
+  it('keeps "trust email" off when the project chose that, and then never auto-links (SEC-1218-8)', () => {
+    const { idp } = healIdentityProviderRepresentation({
+      alias: 'google',
+      trustEmail: false,
+      firstBrokerLoginFlowAlias: 'auto-link-broker',
+      config: { [TRUST_EMAIL_CHOICE_KEY]: 'false' },
+    });
     expect(idp.trustEmail).toBe(false);
+    expect(idp.firstBrokerLoginFlowAlias).toBe('first broker login');
   });
 
-  it('leaves the e-mail trust of other providers alone', () => {
-    const { changed } = healIdentityProviderRepresentation(
-      { alias: 'twitter', trustEmail: false, firstBrokerLoginFlowAlias: 'auto-link-broker', config: { prompt: 'x' } },
-      'auto-link-broker',
-    );
+  it('turns trust off and auto-link off for a provider that does not verify addresses (SEC-1218-8)', () => {
+    const { changed, idp } = healIdentityProviderRepresentation({
+      alias: 'microsoft',
+      trustEmail: true,
+      firstBrokerLoginFlowAlias: 'auto-link-broker',
+      config: { clientId: 'ms', prompt: 'x' },
+    });
+    expect(changed).toBe(true);
+    expect(idp).toMatchObject({ trustEmail: false, firstBrokerLoginFlowAlias: 'first broker login' });
+    // Only Google/GitHub lose a fixed prompt; nothing else in the config is touched.
+    expect(idp.config).toEqual({ clientId: 'ms', prompt: 'x' });
+  });
+
+  it('changes nothing on a provider already in line', () => {
+    const { changed } = healIdentityProviderRepresentation({
+      alias: 'twitter',
+      trustEmail: false,
+      firstBrokerLoginFlowAlias: 'first broker login',
+      config: { prompt: 'x' },
+    });
     expect(changed).toBe(false);
+  });
+});
+
+describe('SEC-1218-8: per-provider link policy', () => {
+  it.each([
+    ['google', true, 'auto-link-broker'],
+    ['github', true, 'auto-link-broker'],
+    ['microsoft', false, 'first broker login'],
+    ['apple', false, 'first broker login'],
+    ['gitlab', false, 'first broker login'],
+    ['linkedin', false, 'first broker login'],
+    ['facebook', false, 'first broker login'],
+    ['twitter', false, 'first broker login'],
+  ])('%s: trustEmail=%s, first-login flow "%s"', (alias, trustEmail, flow) => {
+    expect(identityProviderLinkPolicy(alias)).toEqual({ trustEmail, firstBrokerLoginFlowAlias: flow });
+    // A project that turned trust off never auto-links, whatever the provider.
+    expect(identityProviderLinkPolicy(alias, 'false')).toEqual({
+      trustEmail: false,
+      firstBrokerLoginFlowAlias: CONFIRM_LINK_FLOW_ALIAS,
+    });
+  });
+
+  it('only Google and GitHub count as verifying the address', () => {
+    expect([...VERIFIED_EMAIL_PROVIDERS]).toEqual(['google', 'github']);
+  });
+
+  it('pins the auto-link flow: create-if-unique then auto-link, both ALTERNATIVE', async () => {
+    expect(AUTO_LINK_FLOW_ALIAS).toBe('auto-link-broker');
+    expect([...AUTO_LINK_FLOW_EXECUTIONS]).toEqual(['idp-create-user-if-unique', 'idp-auto-link']);
+
+    // The flow as ensureAutoLinkFlow builds it in a realm that has none.
+    const executions: any[] = [];
+    const base = `${BASE}/authentication`;
+    mockedAxios.get.mockImplementation(async (url: string) => {
+      if (url === `${base}/flows`) return { data: [] };
+      if (url === `${base}/flows/auto-link-broker/executions`) return { data: JSON.parse(JSON.stringify(executions)) };
+      throw new Error(`unexpected GET ${url}`);
+    });
+    mockedAxios.post.mockImplementation(async (url: string, body: any) => {
+      if (url === `${base}/flows/auto-link-broker/executions/execution`) {
+        executions.push({ id: `e${executions.length}`, providerId: body.provider, requirement: 'DISABLED' });
+      }
+      return { data: undefined };
+    });
+    mockedAxios.put.mockImplementation(async (url: string, body: any) => {
+      const e = executions.find((x) => x.id === body.id);
+      if (e) e.requirement = body.requirement;
+      return { data: undefined };
+    });
+    const svc = new KeycloakAdminService(config as any);
+    jest.spyOn(svc as any, 'getAdminAccessToken').mockResolvedValue('admin-token');
+    await svc.ensureAutoLinkFlow('r1');
+    expect(executions.map((e) => `${e.providerId}=${e.requirement}`)).toEqual([
+      'idp-create-user-if-unique=ALTERNATIVE',
+      'idp-auto-link=ALTERNATIVE',
+    ]);
   });
 });
 
@@ -176,6 +260,11 @@ describe('ensureSocialLoginProfile', () => {
       config: { clientId: 'gh', clientSecret: 's' },
     });
     expect(store[`${BASE}/identity-provider/instances/google`].config.prompt).toBeUndefined();
+    expect(store[`${BASE}/identity-provider/instances/microsoft`]).toMatchObject({
+      trustEmail: false,
+      firstBrokerLoginFlowAlias: 'first broker login',
+      config: { clientId: 'ms', clientSecret: 's' },
+    });
     expect(store[`${BASE}/identity-provider/instances/google/mappers`].map((m: any) => m.name)).toEqual([
       'given_name-to-firstName',
       'family_name-to-lastName',
@@ -213,6 +302,39 @@ describe('upsertIdentityProvider', () => {
     expect(svc.ensureSocialLoginProfile).toHaveBeenCalledWith('r1');
   });
 
+  it.each(['microsoft', 'apple', 'gitlab', 'linkedin', 'facebook', 'twitter'] as const)(
+    'creates %s without trusting the address and without auto-link, even when asked to trust (SEC-1218-8)',
+    async (provider) => {
+      const store: Record<string, any> = {};
+      fakeKeycloak(store);
+      const svc = service();
+      jest.spyOn(svc, 'ensureSocialLoginProfile').mockResolvedValue([]);
+      await svc.upsertIdentityProvider('r1', provider, 'id', 'secret', 'unused', { trustEmail: true });
+      const body = mockedAxios.post.mock.calls[0][1] as any;
+      expect(body).toMatchObject({ alias: provider, trustEmail: false, firstBrokerLoginFlowAlias: 'first broker login' });
+      // Not recorded as the project's own choice.
+      expect(body.config[TRUST_EMAIL_CHOICE_KEY]).toBeUndefined();
+    },
+  );
+
+  it('moves an existing Microsoft provider off trust and auto-link on its next save (SEC-1218-8)', async () => {
+    const store: Record<string, any> = {
+      [`${BASE}/identity-provider/instances/microsoft`]: {
+        alias: 'microsoft',
+        providerId: 'microsoft',
+        trustEmail: true,
+        firstBrokerLoginFlowAlias: 'auto-link-broker',
+        config: { clientId: 'ms', clientSecret: 's' },
+      },
+    };
+    fakeKeycloak(store);
+    const svc = service();
+    jest.spyOn(svc, 'ensureSocialLoginProfile').mockResolvedValue([]);
+    await svc.upsertIdentityProvider('r1', 'microsoft', 'ms', 'secret', 'unused');
+    const updated = mockedAxios.put.mock.calls[0][1] as any;
+    expect(updated).toMatchObject({ trustEmail: false, firstBrokerLoginFlowAlias: 'first broker login' });
+  });
+
   it('records trustEmail=false and keeps it on a later save that does not say', async () => {
     const store: Record<string, any> = {};
     fakeKeycloak(store);
@@ -227,6 +349,7 @@ describe('upsertIdentityProvider', () => {
     await svc.upsertIdentityProvider('r1', 'google', 'go', 'secret', 'unused');
     const updated = mockedAxios.put.mock.calls[0][1] as any;
     expect(updated.trustEmail).toBe(false);
+    expect(updated.firstBrokerLoginFlowAlias).toBe('first broker login');
   });
 });
 

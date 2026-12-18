@@ -27,6 +27,8 @@ export interface CustomDomainConfig {
   platformSuffix: string;
   reservedZones: string[];
   maxPerProject: number;
+  /** Names under the platform suffix one project may hold (they need no proof of ownership). Default 1. */
+  platformPerProject?: number;
   /** Pilot grant: team ids that may add domains whatever their plan. */
   allowedTeams?: string[];
   /** Adds per project per 24 h (a user may add twice this many across projects). */
@@ -216,6 +218,18 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
     const count = await this.prisma.projectCustomDomain.count({ where: { projectId } });
     if (count >= this.cfg.maxPerProject) {
       throw new BadRequestException(`A project can have at most ${this.cfg.maxPerProject} custom domains.`);
+    }
+    if (parsed.kind === 'platform') {
+      // A platform name needs no proof of ownership, so a project holds only a few of them.
+      const cap = Math.max(1, Number(this.cfg.platformPerProject) || 1);
+      const held = await this.prisma.projectCustomDomain.count({ where: { projectId, kind: 'platform' } });
+      if (held >= cap) {
+        throw new BadRequestException(
+          cap === 1
+            ? `A project can have one name under ${this.cfg.platformSuffix}. Remove the current one to choose another.`
+            : `A project can have at most ${cap} names under ${this.cfg.platformSuffix}.`,
+        );
+      }
     }
     await this.assertAddRate(projectId, userId);
     const taken = (await this.prisma.projectCustomDomain.findUnique({ where: { hostname: parsed.hostname } })) as Row | null;

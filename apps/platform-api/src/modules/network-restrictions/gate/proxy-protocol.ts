@@ -1,3 +1,5 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+
 /**
  * The PROXY protocol header (HAProxy spec, versions 1 and 2) that a load balancer puts in front of a TCP
  * stream to say who the client is. The Hetzner load balancer sends it when
@@ -92,4 +94,90 @@ export function parseProxyHeader(buf: Buffer): ProxyParse {
   }
 
   return bad('connection did not start with a PROXY protocol header');
+}
+
+/*
+ * The header one gate puts in front of a connection it passes on to another gate's peer port (the direct listener off
+ * PostgreSQL's node, see gate-server.ts `tunnel`). The balancer's header cannot be passed on as it came: the peer port
+ * sees the other pod's address, which no list of trusted balancer addresses may contain. So the first gate checks the
+ * balancer's header itself and sends its own: a PROXY v2 LOCAL header (no address block) with one application TLV
+ * (type 0xE0) that carries the client's address, a time, a nonce and an HMAC under a secret every replica shares
+ * (derived from PG_GATE_MOCK_SECRET). The peer port believes only such a header, never the network it came from.
+ */
+
+export const PEER_TLV_TYPE = 0xe0;
+const PEER_TLV_VERSION = 1;
+const MAC_BYTES = 32;
+/** How far a signed header's time may be from the receiving gate's clock. */
+export const PEER_HEADER_MAX_SKEW_MS = 30_000;
+
+/** The signing key for peer headers, derived from the shared secret so it is the same on every replica. */
+export function peerHeaderKey(secret: Buffer): Buffer {
+  return createHmac('sha256', secret).update('pg-gate peer proxy header v1').digest();
+}
+
+/** A signed header for `client` (null: the balancer's own connection, no client address). */
+export function signedPeerHeader(key: Buffer, client: { ip: string; port: number } | null, now = Date.now(), nonce = randomBytes(16)): Buffer {
+  const ip = Buffer.from(client?.ip ?? '', 'ascii');
+  if (ip.length > 64) throw new Error('client address too long');
+  const head = Buffer.alloc(1 + 8 + 16 + 1 + 2 + 1);
+  let at = head.writeUInt8(PEER_TLV_VERSION, 0);
+  at = head.writeBigUInt64BE(BigInt(now), at);
+  at += nonce.copy(head, at, 0, 16);
+  at = head.writeUInt8(client ? 1 : 0, at);
+  at = head.writeUInt16BE(client?.port ?? 0, at);
+  head.writeUInt8(ip.length, at);
+  const valueLen = head.length + ip.length + MAC_BYTES;
+  const prefix = Buffer.alloc(16 + 3);
+  V2_SIGNATURE.copy(prefix, 0);
+  prefix[12] = 0x20; // version 2, LOCAL
+  prefix[13] = 0x00; // AF_UNSPEC
+  prefix.writeUInt16BE(3 + valueLen, 14);
+  prefix[16] = PEER_TLV_TYPE;
+  prefix.writeUInt16BE(valueLen, 17);
+  const unsigned = Buffer.concat([prefix, head, ip]);
+  const mac = createHmac('sha256', key).update(unsigned).digest();
+  return Buffer.concat([unsigned, mac]);
+}
+
+/** Nonces of the signed headers seen recently, so one cannot be used twice within its time window. */
+export class PeerNonces {
+  private readonly seen = new Map<string, number>();
+  constructor(private readonly max = 100_000) {}
+
+  /** False when the nonce was already used (or too many are outstanding). */
+  use(nonce: Buffer, now: number): boolean {
+    const k = nonce.toString('hex');
+    if (this.seen.has(k)) return false;
+    if (this.seen.size >= this.max) {
+      for (const [n, until] of this.seen) if (until <= now) this.seen.delete(n);
+      if (this.seen.size >= this.max) return false;
+    }
+    this.seen.set(k, now + 2 * PEER_HEADER_MAX_SKEW_MS);
+    return true;
+  }
+}
+
+export type PeerHeaderCheck = { ok: true; client: { ip: string; port: number } | null } | { ok: false; error: string };
+
+/** Checks a complete PROXY header (exactly the header's bytes) as a signed peer header. */
+export function verifyPeerHeader(header: Buffer, key: Buffer, nonces: PeerNonces, now = Date.now()): PeerHeaderCheck {
+  const fail = (error: string): PeerHeaderCheck => ({ ok: false, error });
+  if (header.length < 16 + 3 + 29 + MAC_BYTES || !header.subarray(0, 12).equals(V2_SIGNATURE)) return fail('not a signed peer header');
+  if (header[12] !== 0x20 || header[13] !== 0x00 || header.readUInt16BE(14) !== header.length - 16) return fail('not a signed peer header');
+  if (header[16] !== PEER_TLV_TYPE || header.readUInt16BE(17) !== header.length - 19) return fail('not a signed peer header');
+  const macAt = header.length - MAC_BYTES;
+  const expected = createHmac('sha256', key).update(header.subarray(0, macAt)).digest();
+  if (!timingSafeEqual(expected, header.subarray(macAt))) return fail('peer header signature does not match');
+  const v = header.subarray(19, macAt);
+  if (v[0] !== PEER_TLV_VERSION) return fail('unknown peer header version');
+  const ts = Number(v.readBigUInt64BE(1));
+  if (Math.abs(now - ts) > PEER_HEADER_MAX_SKEW_MS) return fail('peer header too old');
+  const ipLen = v[28];
+  if (v.length !== 29 + ipLen) return fail('malformed peer header');
+  if (!nonces.use(v.subarray(9, 25), now)) return fail('peer header replayed');
+  if (v[25] === 0) return { ok: true, client: null };
+  const ip = v.subarray(29).toString('ascii');
+  if (!/^[0-9a-fA-F:.]{2,64}$/.test(ip)) return fail('malformed peer header address');
+  return { ok: true, client: { ip, port: v.readUInt16BE(26) } };
 }

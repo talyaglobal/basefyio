@@ -50,6 +50,8 @@ function makeService() {
 
 const SESSION = { userId: 'u1', teamId: 't1', email: 'user@example.com' };
 
+const P1 = '11111111-1111-4111-8111-111111111111';
+
 describe('CodefyioService', () => {
   it('exchanges a valid Codefyio token for a working session', async () => {
     const { service, jwtSvc } = makeService();
@@ -78,34 +80,43 @@ describe('CodefyioService', () => {
     expect(r.items[0]).toMatchObject({ id: 'p1', kind: 'project' });
   });
 
+  it('refuses a resourceId that is not a plain project id (an operator object, SEC-1218-24)', async () => {
+    const { service, projects } = makeService();
+    for (const bad of [{ in: [P1, 'x'] }, ['a'], 'not-a-uuid']) {
+      const r = await service.executeAction(SESSION, { action: 'project.status', resourceId: bad as any });
+      expect(r.ok).toBe(false);
+    }
+    expect(projects.findOne).not.toHaveBeenCalled();
+  });
+
   it('executes a whitelisted action (sql.run) against the project', async () => {
     const { service, sql } = makeService();
     const r = await service.executeAction(SESSION, {
       action: 'sql.run',
-      resourceId: 'p1',
+      resourceId: P1,
       params: { query: 'select 1' },
     });
     expect(r.ok).toBe(true);
-    expect(sql.execute).toHaveBeenCalledWith('p1', 'select 1', 'u1');
+    expect(sql.execute).toHaveBeenCalledWith(P1, 'select 1', 'u1');
   });
 
   it('toggles a realtime binding (realtime.set) after verifying project ownership', async () => {
     const { service, realtime, projects } = makeService();
     const r = await service.executeAction(SESSION, {
       action: 'realtime.set',
-      resourceId: 'p1',
+      resourceId: P1,
       params: { kind: 'table', entity: 'orders', enabled: true },
     });
     expect(r.ok).toBe(true);
-    expect(projects.findOne).toHaveBeenCalledWith('p1', 'u1');
-    expect(realtime.setBinding).toHaveBeenCalledWith('p1', 'table', 'orders', true);
+    expect(projects.findOne).toHaveBeenCalledWith(P1, 'u1');
+    expect(realtime.setBinding).toHaveBeenCalledWith(P1, 'table', 'orders', true);
   });
 
   it('validates realtime.set params (bad kind → not ok)', async () => {
     const { service } = makeService();
     const r = await service.executeAction(SESSION, {
       action: 'realtime.set',
-      resourceId: 'p1',
+      resourceId: P1,
       params: { kind: 'bogus', entity: 'orders', enabled: true },
     });
     expect(r.ok).toBe(false);
@@ -114,7 +125,7 @@ describe('CodefyioService', () => {
   it('rejects an action not on the manifest allow-list', async () => {
     const { service } = makeService();
     await expect(
-      service.executeAction(SESSION, { action: 'db.drop', resourceId: 'p1' }),
+      service.executeAction(SESSION, { action: 'db.drop', resourceId: P1 }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

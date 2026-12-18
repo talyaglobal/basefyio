@@ -8,6 +8,7 @@ import {
   Body,
   Query,
   Headers,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { IntegrationsService } from './integrations.service';
@@ -24,6 +25,14 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
+
+/**
+ * The scopes of the platform API token behind a request; undefined for a dashboard session. A sync
+ * pushes the project's credentials only for a token that also holds secrets:read.
+ */
+function tokenScopes(req: { platformToken?: { scopes: string[] } }): string[] | undefined {
+  return req?.platformToken ? req.platformToken.scopes ?? [] : undefined;
+}
 
 @Controller('projects/:projectId/integrations')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
@@ -208,8 +217,9 @@ export class IntegrationsController {
   async syncEnvToVercel(
     @Param('projectId') projectId: string,
     @CurrentUser() user: JwtPayload,
+    @Req() req: { platformToken?: { scopes: string[] } },
   ) {
-    return this.service.syncEnvToVercel(projectId, user.sub);
+    return this.service.syncEnvToVercel(projectId, user.sub, tokenScopes(req));
   }
 
   // ── Buildfyio ───────────────────────────────────────
@@ -272,7 +282,8 @@ export class IntegrationsController {
   async syncEnvToBuildfyio(
     @Param('projectId') projectId: string,
     @CurrentUser() user: JwtPayload,
+    @Req() req: { platformToken?: { scopes: string[] } },
   ) {
-    return this.service.syncEnvToBuildfyio(projectId, user.sub);
+    return this.service.syncEnvToBuildfyio(projectId, user.sub, tokenScopes(req));
   }
 }

@@ -1,4 +1,4 @@
-import { queryAccessToken } from './jwt.strategy';
+import { JwtStrategy, fallbackEmailOf, queryAccessToken } from './jwt.strategy';
 
 describe('queryAccessToken: ?access_token= only on GET event streams (#15)', () => {
   const req = (method: string, path: string, token: unknown = 'jwt') => ({
@@ -36,5 +36,37 @@ describe('queryAccessToken: ?access_token= only on GET event streams (#15)', () 
 
   it('falls back to originalUrl when the request has no path', () => {
     expect(queryAccessToken({ method: 'GET', originalUrl: '/api/realtime/stream?access_token=x', query: { access_token: 'x' } })).toBe('x');
+  });
+});
+
+describe('matching an unknown sub to an account by address (SEC-1218-26)', () => {
+  function strategy(mode?: string) {
+    const users: Record<string, { id: string }> = { 'victim@x.com': { id: 'victim-id' } };
+    const prisma = {
+      user: {
+        findUnique: jest.fn(async ({ where }: any) => (where.id ? null : users[where.email] ?? null)),
+      },
+    };
+    const s = Object.create(JwtStrategy.prototype) as any;
+    s.prisma = prisma;
+    s.emailFallbackMode = mode;
+    return s as JwtStrategy;
+  }
+
+  it('matches only a verified email claim', async () => {
+    await expect(strategy().validate({ sub: 'kc-new', email: 'Victim@x.com', email_verified: true })).resolves.toMatchObject({ sub: 'victim-id' });
+    await expect(strategy().validate({ sub: 'kc-new', email: 'victim@x.com', email_verified: false })).resolves.toMatchObject({ sub: 'kc-new' });
+    await expect(strategy().validate({ sub: 'kc-new', email: 'victim@x.com' })).resolves.toMatchObject({ sub: 'kc-new' });
+  });
+
+  it('never matches by an address-shaped username', async () => {
+    await expect(strategy().validate({ sub: 'kc-new', preferred_username: 'victim@x.com', email_verified: true })).resolves.toMatchObject({ sub: 'kc-new' });
+  });
+
+  it('JWT_EMAIL_FALLBACK=any restores the former rule, off disables it', () => {
+    expect(fallbackEmailOf({ email: 'a@b.c' }, 'any')).toBe('a@b.c');
+    expect(fallbackEmailOf({ preferred_username: 'a@b.c' }, 'any')).toBe('a@b.c');
+    expect(fallbackEmailOf({ email: 'a@b.c', email_verified: true }, 'off')).toBe('');
+    expect(fallbackEmailOf({ email: 'a@b.c', email_verified: 'true' }, undefined)).toBe('a@b.c');
   });
 });

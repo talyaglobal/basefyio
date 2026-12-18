@@ -14,6 +14,7 @@
 import { v4 as uuid } from 'uuid';
 import type { Pool, PoolClient } from 'pg';
 import type { DataEngine, EntityCollection } from '../../interfaces/data-engine';
+import { assertSafePath } from '../../query/filter-object';
 import {
   DocumentNotFoundError,
   ConcurrencyError,
@@ -474,6 +475,7 @@ class PgEntityCollection implements EntityCollection {
 
   private fieldFilterToSql(filter: FieldFilter, startIdx: number, params: unknown[]): string {
     const path = filter.path.path;
+    assertSafePath(path, 'filter');
     // Map to JSONB operator
     const jsonPath = `data->>'${path.replace(/\./g, "'->'")}'`;
     const currentIdx = startIdx + params.length;
@@ -530,6 +532,7 @@ class PgEntityCollection implements EntityCollection {
 
   private sortPathToSql(sort: SortClause): string {
     const path = sort.path.path;
+    assertSafePath(path, 'sort');
     if (path.startsWith('_')) {
       // Envelope fields are real columns
       const colMap: Record<string, string> = {

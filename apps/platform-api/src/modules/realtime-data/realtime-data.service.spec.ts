@@ -92,6 +92,26 @@ describe('RealtimeDataService', () => {
     expect(last(rSvc).old).toEqual({ id: 1, body: 'secret' });
   });
 
+  it('a subscriber with its own copy (columns its role may not read removed) receives that copy', async () => {
+    const { svc, res, frames, deliver, flush, policy } = build();
+    const rAnon = res();
+    const rSvc = res();
+    const anonId = svc.subscribe('p1', [], rAnon, { role: 'anon' });
+    svc.subscribe('p1', [], rSvc, { role: 'service_role' });
+    const anonSub = svc.getSubscriber(anonId)!;
+    policy.filterByPolicy.mockImplementationOnce(async (_p: string, event: any, candidates: any[]) => ({
+      deliverTo: candidates,
+      event,
+      perSubscriber: new Map([[anonSub, { ...event, new: { id: 1 } }]]),
+    }));
+    deliver({ ...change(), event: { ...change().event, new: { id: 1, body: 'secret' } } } as any);
+    await flush();
+    await flush();
+    const last = (r: any) => JSON.parse(frames(r).at(-1).split('data: ')[1]);
+    expect(last(rAnon).new).toEqual({ id: 1 });
+    expect(last(rSvc).new).toEqual({ id: 1, body: 'secret' });
+  });
+
   it('defaults to the anon role', () => {
     const { svc, res } = build();
     const id = svc.subscribe('p1', ['table:orders'], res());

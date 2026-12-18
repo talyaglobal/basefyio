@@ -755,6 +755,10 @@ export class ProjectAuthController {
           logger.warn(`Token lifetime not applied to realm "${project.keycloakRealm}": ${err?.message ?? err}`),
         );
     }
+    // SEC-1218-7: Keycloak's own sign-up page follows the setting.
+    if (body?.allowSignup !== undefined && project.keycloakRealm) {
+      await this.applyRegistrationAllowed(project.keycloakRealm, updated.allowSignup !== false);
+    }
     return updated;
   }
 
@@ -871,6 +875,10 @@ export class ProjectAuthController {
       // trusting Google/GitHub addresses (idempotent).
       for (const p of await this.keycloak.ensureSocialLoginProfile(realmName)) problems.push(`social sign-in: ${p}`);
       await this.applyTokenLifespan(projectId, realmName);
+      const cfg = await this.authConfigService.getOrCreate(projectId);
+      if (!(await this.applyRegistrationAllowed(realmName, cfg.allowSignup !== false))) {
+        problems.push('registration page: not brought in line with the sign-up setting');
+      }
       return {
         message: problems.length
           ? `Realm is healthy; GoTrue compatibility repaired with problems: ${problems.join('; ')}`
@@ -887,7 +895,8 @@ export class ProjectAuthController {
     // (SDK signup/signin identities) are reset.
     const base = realmName.replace(/-r[a-z0-9]+$/, '');
     const newRealm = `${base}-r${Date.now().toString(36)}`;
-    await this.keycloak.createRealm(newRealm);
+    const signup = await this.authConfigService.getOrCreate(projectId);
+    await this.keycloak.createRealm(newRealm, { registrationAllowed: signup.allowSignup !== false });
     await this.keycloak.createClients(newRealm);
     await this.keycloak.ensureRealmGoTrueCompat(newRealm);
     await this.applyTokenLifespan(projectId, newRealm);
@@ -901,6 +910,17 @@ export class ProjectAuthController {
     });
 
     return { message: 'Realm re-provisioned', realm: newRealm, previousRealm: realmName };
+  }
+
+  /** The realm's registration page set to the project's allowSignup (SEC-1218-7). Best-effort: false when it failed. */
+  private async applyRegistrationAllowed(realmName: string, allowed: boolean): Promise<boolean> {
+    try {
+      await this.keycloak.setRealmRegistrationAllowed(realmName, allowed);
+      return true;
+    } catch (err: any) {
+      logger.warn(`Registration page not set to ${allowed} on realm "${realmName}": ${err?.message ?? err}`);
+      return false;
+    }
   }
 
   /** The stored tokenExpirySeconds, written to the realm. Best-effort. */

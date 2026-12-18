@@ -27,11 +27,11 @@ const frame = (type: string, body: Buffer) => {
   return Buffer.concat([head, body]);
 };
 
-export function startupPacket(params: Record<string, string>): Buffer {
+export function startupPacket(params: Record<string, string>, version = 196608): Buffer {
   const body = Buffer.concat([...Object.entries(params).map(([k, v]) => Buffer.from(`${k}\0${v}\0`)), Buffer.from([0])]);
   const head = Buffer.alloc(8);
   head.writeUInt32BE(body.length + 8, 0);
-  head.writeUInt32BE(196608, 4);
+  head.writeUInt32BE(version, 4);
   return Buffer.concat([head, body]);
 }
 
@@ -65,7 +65,7 @@ export function errorFields(body: Buffer): string[] {
  */
 export function scramExchange(
   s: Socket | TLSSocket,
-  opts: { user: string; database: string; password: string; variant?: ScramVariant; params?: Record<string, string>; timeoutMs?: number },
+  opts: { user: string; database: string; password: string; variant?: ScramVariant; params?: Record<string, string>; timeoutMs?: number; version?: number },
 ): Promise<ScramRun> {
   const variant = opts.variant ?? 'ok';
   return new Promise((resolve) => {
@@ -129,7 +129,7 @@ export function scramExchange(
     });
     s.on('close', () => finish(true));
     s.on('error', () => undefined);
-    send(startupPacket({ user: opts.user, database: opts.database, ...(opts.params ?? {}) }));
+    send(startupPacket({ user: opts.user, database: opts.database, ...(opts.params ?? {}) }, opts.version));
   });
 }
 

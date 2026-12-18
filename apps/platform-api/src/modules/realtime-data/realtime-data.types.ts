@@ -43,6 +43,8 @@ export interface PolicySubscriber {
   jwtClaims?: Record<string, unknown>;
   /** Hash of (role, stable claims) — subscribers in one group share a policy verdict. */
   policyGroup: string;
+  /** Server-side row filters; the columns they name must be readable by the role. */
+  filters?: ReadonlyArray<{ column: string }>;
 }
 
 /** Events a subscriber can receive besides the SSE `ready` and `ping` frames. */

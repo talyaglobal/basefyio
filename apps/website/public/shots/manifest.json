@@ -29,9 +29,9 @@
       "file": "rest-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 77186,
-      "capturedAt": "2026-12-16T09:16:15.698Z",
-      "platformVersion": "5.7.35"
+      "bytes": 15970,
+      "capturedAt": "2026-12-18T15:08:49.397Z",
+      "platformVersion": "5.12.15"
     },
     {
       "name": "sql",

@@ -75,6 +75,9 @@ type RolePermissionKey =
 
 type RolePermissionMatrix = Record<RolePermissionKey, boolean>;
 
+/** Shape of the CLI login nonce: 32 random bytes, hex. */
+export const CLI_NONCE_RE = /^[a-f0-9]{64}$/;
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -1165,8 +1168,12 @@ return 0
    * grants or denies access — no Keycloak page is shown.
    */
   async startCliLogin(port: number, nonce: string): Promise<string> {
-    if (port < 1024 || port > 65535) {
+    if (!Number.isInteger(port) || port < 1024 || port > 65535) {
       throw new BadRequestException('Invalid port');
+    }
+    // The CLI sends 32 random bytes as hex; nothing else is stored.
+    if (typeof nonce !== 'string' || !CLI_NONCE_RE.test(nonce)) {
+      throw new BadRequestException('Invalid nonce');
     }
 
     const stateId = randomBytes(16).toString('hex');

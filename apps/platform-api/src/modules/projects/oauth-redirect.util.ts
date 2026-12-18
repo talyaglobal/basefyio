@@ -19,7 +19,10 @@ function isRelativePath(value: string): boolean {
     value.startsWith('/') &&
     !value.startsWith('//') &&
     !value.includes('\\') &&
-    !value.includes('://')
+    !value.includes('://') &&
+    // The value is also written into links in mails and pages: no quotes, angle brackets, spaces,
+    // backticks, braces or control characters.
+    !/[\s"'<>`{}|^\u0000-\u001f\u007f]/.test(value)
   );
 }
 

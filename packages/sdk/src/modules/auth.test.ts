@@ -278,6 +278,31 @@ describe('codes carry the address (2.6.0)', () => {
   });
 });
 
+describe('verifyEmail refreshes the session (SEC-1218-7)', () => {
+  it('swaps the token that still says email_verified: false for a fresh one', async () => {
+    const fresh = { ...TOKENS, accessToken: jwt({ sub: 'u1', email_verified: true }), refreshToken: 'r2' };
+    const { http, sent } = fakeHttp({
+      '/rest/v1/auth/signin': TOKENS,
+      '/rest/v1/auth/me': { sub: 'u1' },
+      '/rest/v1/auth/verify-email': { message: 'Email verified successfully' },
+      '/rest/v1/auth/refresh': fresh,
+    });
+    const auth = new AuthClient(http, false);
+    await auth.signIn({ email: 'a@b.c', password: 'pw' });
+    const res = await auth.verifyEmail('654321', { email: 'a@b.c' });
+    expect(res.error).toBeNull();
+    expect(sent.map((s) => s.path)).toContain('/rest/v1/auth/refresh');
+    expect(auth.getAccessToken()).toBe(fresh.accessToken);
+  });
+
+  it('without a session it only verifies', async () => {
+    const { http, sent } = fakeHttp({ '/rest/v1/auth/verify-email': { message: 'ok' } });
+    const auth = new AuthClient(http, false);
+    await expect(auth.verifyEmail('654321')).resolves.toMatchObject({ error: null });
+    expect(sent.map((s) => s.path)).toEqual(['/rest/v1/auth/verify-email']);
+  });
+});
+
 describe('social sign-in options and sign-out URL', () => {
   it('sends prompt and state with signInWithProvider', async () => {
     const { http, sent } = fakeHttp({
