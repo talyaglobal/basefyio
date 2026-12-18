@@ -1,7 +1,7 @@
 name: Publish client libraries
 
-# Manual release of the Kotlin client to Maven Central and (optionally) a dry run of the Dart
-# package. Nothing publishes on a push. Secrets are read from repository secrets and never printed.
+# Manual release of the Kotlin client to Maven Central, the npm packages basefyio-js and basefyio-cli,
+# and a dry run of the Dart package. Nothing publishes on a push. Secrets are read from repository secrets and never printed.
 # The Dart package is published once by hand (pub.dev needs a first upload before automated
 # publishing can be enabled for it); see packages/sdk-dart/README.md.
 
@@ -11,7 +11,7 @@ on:
       target:
         description: 'What to run'
         type: choice
-        options: [kotlin-dry-run, kotlin-publish, dart-dry-run]
+        options: [kotlin-dry-run, kotlin-publish, dart-dry-run, npm-dry-run, npm-publish]
         default: kotlin-dry-run
 
 permissions:
@@ -62,7 +62,7 @@ jobs:
           ./gradlew publishAllPublicationsToCentralRepository
           auth="$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 -w0)"
           curl -fsS -X POST -H "Authorization: Bearer $auth" \
-            "https://ossrh-staging-api.central.sonatype.com/manual/upload/defaultRepository/com.basefyio"
+            "https://ossrh-staging-api.central.sonatype.com/manual/upload/defaultRepository/com.basefyio?publishing_type=automatic"
 
   dart:
     if: inputs.target == 'dart-dry-run'
@@ -76,3 +76,34 @@ jobs:
       - run: dart pub get
       - run: dart test
       - run: dart pub publish --dry-run
+
+  npm:
+    if: startsWith(inputs.target, 'npm')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [sdk, cli]
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+          cache-dependency-path: packages/${{ matrix.package }}/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publish (dry run unless target is npm-publish)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY: ${{ inputs.target == 'npm-publish' && ' ' || '--dry-run' }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo "NPM_TOKEN missing"; exit 1; }
+          name=$(node -p "require('./package.json').name"); ver=$(node -p "require('./package.json').version")
+          if npm view "$name@$ver" version >/dev/null 2>&1; then echo "$name@$ver is already on npm, nothing to publish"; exit 0; fi
+          npm publish --access public $DRY
