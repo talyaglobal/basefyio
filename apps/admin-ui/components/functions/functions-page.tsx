@@ -160,6 +160,7 @@ function CreateFunctionDialog({
   const [busy, setBusy] = useState(false);
   const [templateId, setTemplateId] = useState('hello');
   const [touched, setTouched] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const problem = slugProblem(slug) ?? (existing.includes(slug) ? `A function named "${slug}" already exists.` : null);
 
   useEffect(() => {
@@ -167,6 +168,7 @@ function CreateFunctionDialog({
       setSlug('');
       setTemplateId('hello');
       setTouched(false);
+      setCreateError(null);
     }
   }, [open]);
 
@@ -175,6 +177,7 @@ function CreateFunctionDialog({
     setTouched(true);
     if (problem) return;
     setBusy(true);
+    setCreateError(null);
     try {
       const template = getTemplate(templateId);
       // Created with the access the template is written for (a webhook is public, a user-facing one needs sign-in).
@@ -185,7 +188,10 @@ function CreateFunctionDialog({
       toast.success(`Function ${slug} created`);
       router.push(`/dashboard/projects/${projectId}/functions/${encodeURIComponent(slug)}`);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not create the function.');
+      // Shown inside the dialog: a toast alone can sit behind the overlay or other popups and go unseen.
+      const message = err?.message || 'Could not create the function.';
+      setCreateError(message);
+      toast.error(message);
       setBusy(false);
     }
   }
@@ -218,6 +224,11 @@ function CreateFunctionDialog({
             </p>
           </div>
           <TemplatePicker id="fn-template" value={templateId} onChange={setTemplateId} />
+          {createError && (
+            <Alert variant="danger" title="Could not create the function.">
+              {createError}
+            </Alert>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
               Cancel
