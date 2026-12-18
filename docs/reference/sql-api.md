@@ -9,7 +9,7 @@ query builder and `sql()` use, and the route the dashboard SQL editor uses.
 | Credential | How the statement runs |
 |---|---|
 | service key (`apikey`) | as the Postgres role `service_role`, which bypasses row-level security |
-| anon key (`apikey`) | as `anon`: reads only what policies allow; the default grants give it `SELECT` on tables and nothing else |
+| anon key (`apikey`) | as `anon`: reads only what policies allow; the default grants give it `SELECT` on tables and nothing else. A statement that names a `SECURITY DEFINER` function is refused with 403 unless the owner opened that function to `anon` (`REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon`), the same rule as `/rest/v1/rpc` (`ANON_SQL_DEFINER_CHECK=log` only logs) |
 | anon key + `Authorization: Bearer <end-user token>` | as `authenticated`, with the user's claims available to policies through `auth.uid()`, `auth.jwt()`, `auth.email()` |
 | dashboard session (Bearer Keycloak JWT, no `apikey`) | as the project's owner database user — the SQL editor path; DDL is allowed |
 
