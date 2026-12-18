@@ -1,0 +1,78 @@
+name: Publish client libraries
+
+# Manual release of the Kotlin client to Maven Central and (optionally) a dry run of the Dart
+# package. Nothing publishes on a push. Secrets are read from repository secrets and never printed.
+# The Dart package is published once by hand (pub.dev needs a first upload before automated
+# publishing can be enabled for it); see packages/sdk-dart/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'What to run'
+        type: choice
+        options: [kotlin-dry-run, kotlin-publish, dart-dry-run]
+        default: kotlin-dry-run
+
+permissions:
+  contents: read
+
+jobs:
+  secrets-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report which secrets exist (names only)
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          for n in CENTRAL_USERNAME CENTRAL_PASSWORD SIGNING_KEY SIGNING_PASSWORD; do
+            if [ -n "${!n}" ]; then echo "$n: set"; else echo "$n: MISSING"; fi
+          done
+
+  kotlin:
+    if: startsWith(inputs.target, 'kotlin')
+    needs: secrets-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/sdk-kotlin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test and build a signed local Maven layout
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: ./gradlew check publishAllPublicationsToStagingRepository
+      - name: Upload to Maven Central
+        if: inputs.target == 'kotlin-publish'
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+        run: |
+          test -n "$SIGNING_KEY" || { echo "SIGNING_KEY missing: Central refuses unsigned artifacts"; exit 1; }
+          ./gradlew publishAllPublicationsToCentralRepository
+          auth="$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 -w0)"
+          curl -fsS -X POST -H "Authorization: Bearer $auth" \
+            "https://ossrh-staging-api.central.sonatype.com/manual/upload/defaultRepository/com.basefyio"
+
+  dart:
+    if: inputs.target == 'dart-dry-run'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/sdk-dart
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart test
+      - run: dart pub publish --dry-run
