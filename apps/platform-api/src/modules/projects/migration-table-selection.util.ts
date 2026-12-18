@@ -1,0 +1,204 @@
+/**
+ * Which source tables a migration copies.
+ *
+ * The dashboard lets the person pick tables instead of moving everything. The
+ * pick arrives as "schema.table" strings; no list means every table, which is
+ * what clients that predate the pick still get. The import reads the `public`
+ * schema only, so that is the only schema a pick may name.
+ */
+
+/** Upper bound on one pick: far above any real project, low enough to bound the work. */
+export const MAX_SELECTED_TABLES = 5000;
+
+/**
+ * One "schema.table" entry. Each half is a Postgres identifier of at most 63
+ * characters: a letter or underscore first, then letters, digits, `_`, `$` or
+ * `-` (a dash appears in names created through the Supabase table editor).
+ */
+export const TABLE_REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_$-]{0,62}\.[A-Za-z_][A-Za-z0-9_$-]{0,62}$/;
+
+export const SUPPORTED_SOURCE_SCHEMA = 'public';
+
+/**
+ * The picked table names (within `public`), or null for "every table".
+ * Throws on an entry the import cannot honour, so a pick is never half applied.
+ */
+export function parseTableSelection(list: readonly string[] | null | undefined): Set<string> | null {
+  if (list == null) return null;
+  if (!Array.isArray(list)) throw new Error('tables must be a list of "schema.table" names');
+  if (list.length === 0) throw new Error('Select at least one table to migrate');
+  if (list.length > MAX_SELECTED_TABLES) {
+    throw new Error(`At most ${MAX_SELECTED_TABLES} tables can be selected`);
+  }
+  const names = new Set<string>();
+  for (const entry of list) {
+    if (typeof entry !== 'string' || !TABLE_REF_PATTERN.test(entry)) {
+      throw new Error(`"${String(entry).slice(0, 80)}" is not a schema.table name`);
+    }
+    const dot = entry.indexOf('.');
+    const schema = entry.slice(0, dot);
+    if (schema !== SUPPORTED_SOURCE_SCHEMA) {
+      throw new Error(`Only tables in the ${SUPPORTED_SOURCE_SCHEMA} schema can be migrated (got "${entry}")`);
+    }
+    names.add(entry.slice(dot + 1));
+  }
+  return names;
+}
+
+// An identifier as pg_dump writes it: bare, or double quoted with "" for a quote.
+const IDENT = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)`;
+const PUBLIC_REL = String.raw`public\.(${IDENT})`;
+
+function unquote(ident: string): string {
+  return ident.startsWith('"') ? ident.slice(1, -1).replace(/""/g, '"') : ident;
+}
+
+const TABLE_STATEMENT_PATTERNS: RegExp[] = [
+  new RegExp(String.raw`^\s*CREATE\s+(?:UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?${PUBLIC_REL}`, 'i'),
+  new RegExp(String.raw`^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${PUBLIC_REL}`, 'i'),
+  new RegExp(String.raw`^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\s+[\s\S]*?\bON\s+(?:ONLY\s+)?${PUBLIC_REL}`, 'i'),
+  new RegExp(String.raw`^\s*CREATE\s+POLICY\s+${IDENT}\s+ON\s+${PUBLIC_REL}`, 'i'),
+  new RegExp(String.raw`^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+[\s\S]*?\bON\s+${PUBLIC_REL}`, 'i'),
+  new RegExp(String.raw`^\s*ALTER\s+SEQUENCE\s+[\s\S]*?\bOWNED\s+BY\s+${PUBLIC_REL}\.`, 'i'),
+];
+
+/**
+ * The `public` table a dumped statement belongs to (its definition, a key, an
+ * index, a policy, a trigger, a sequence it owns), or null for statements that
+ * belong to no single table (functions, types, views, extensions).
+ */
+export function schemaStatementTable(statement: string): string | null {
+  for (const pattern of TABLE_STATEMENT_PATTERNS) {
+    const m = statement.match(pattern);
+    if (m) return unquote(m[1]);
+  }
+  return null;
+}
+
+const FK_REFERENCES = new RegExp(String.raw`\bFOREIGN\s+KEY\b[\s\S]*?\bREFERENCES\s+${PUBLIC_REL}`, 'i');
+
+/** The `public` table a foreign-key statement points at, or null. */
+export function foreignKeyTarget(statement: string): string | null {
+  const m = statement.match(FK_REFERENCES);
+  return m ? unquote(m[1]) : null;
+}
+
+export interface SchemaSelectionResult {
+  kept: string[];
+  /** Statements of tables that were not picked. */
+  skipped: number;
+  /** Keys from a picked table to one that was not picked: left out rather than failing. */
+  droppedForeignKeys: Array<{ from: string; to: string }>;
+}
+
+/**
+ * Keep the statements a pick needs: everything that belongs to no single table,
+ * and every statement of a picked table, except a foreign key whose target was
+ * not picked (it could never attach, and the reason is reported instead).
+ */
+export function filterSchemaStatements(
+  statements: readonly string[],
+  selected: ReadonlySet<string> | null,
+): SchemaSelectionResult {
+  if (!selected) return { kept: [...statements], skipped: 0, droppedForeignKeys: [] };
+  const kept: string[] = [];
+  const droppedForeignKeys: Array<{ from: string; to: string }> = [];
+  let skipped = 0;
+  for (const statement of statements) {
+    const table = schemaStatementTable(statement);
+    if (table === null) {
+      kept.push(statement);
+      continue;
+    }
+    if (!selected.has(table)) {
+      skipped++;
+      continue;
+    }
+    const target = foreignKeyTarget(statement);
+    if (target !== null && !selected.has(target)) {
+      droppedForeignKeys.push({ from: table, to: target });
+      continue;
+    }
+    kept.push(statement);
+  }
+  return { kept, skipped, droppedForeignKeys };
+}
+
+/** One source table as the migration screen lists it. */
+export interface SourceTableInfo {
+  schema: string;
+  name: string;
+  /** Estimated rows from the catalogue; null when unknown (no direct connection, or never analysed). */
+  rows: number | null;
+  /** Indexes on the table, the primary key's included; null when unknown. */
+  indexes: number | null;
+  primaryKey: boolean | null;
+  /** Unique constraints; null when unknown. */
+  uniques: number | null;
+  /** Tables this one references ("schema.table"), one entry per foreign key. */
+  references: string[];
+}
+
+const FK_TAG_RE = /<fk\s+table='([^']+)'/i;
+const FK_NOTE_RE = /Foreign Key to `([^`.]+)\.[^`]+`/i;
+
+/**
+ * Tables from the PostgREST schema description, for a source reached through
+ * its API only: names, primary keys and the foreign keys the description notes.
+ * Indexes and row counts are not in the description, so they stay unknown.
+ */
+export function sourceTablesFromOpenApi(
+  openApi: any,
+  isPrimaryKeyNote: (description: unknown) => boolean,
+): SourceTableInfo[] {
+  const paths = openApi?.paths && typeof openApi.paths === 'object' ? openApi.paths : {};
+  const definitions = openApi?.definitions && typeof openApi.definitions === 'object' ? openApi.definitions : {};
+  const out: SourceTableInfo[] = [];
+  for (const path of Object.keys(paths)) {
+    const name = path.replace(/^\//, '');
+    if (!name || name.startsWith('rpc/') || !paths[path]?.post) continue;
+    const properties = definitions[name]?.properties ?? {};
+    let primaryKey = false;
+    const references: string[] = [];
+    for (const spec of Object.values<any>(properties)) {
+      const description = typeof spec?.description === 'string' ? spec.description : '';
+      if (isPrimaryKeyNote(description)) primaryKey = true;
+      const fk = description.match(FK_TAG_RE) ?? description.match(FK_NOTE_RE);
+      if (fk) references.push(`public.${fk[1]}`);
+    }
+    out.push({ schema: 'public', name, rows: null, indexes: null, primaryKey, uniques: null, references });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Read the source catalogue over a direct connection: every base table of `public` with its keys and indexes. */
+export const SOURCE_CATALOG_SQL = `
+  select n.nspname as schema,
+         c.relname as name,
+         case when c.reltuples < 0 then null else c.reltuples::bigint end as rows,
+         (select count(*) from pg_index i where i.indrelid = c.oid)::int as indexes,
+         exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'p') as primary_key,
+         (select count(*) from pg_constraint k where k.conrelid = c.oid and k.contype = 'u')::int as uniques,
+         coalesce((
+           select array_agg(fn.nspname || '.' || fc.relname order by k.conname)
+             from pg_constraint k
+             join pg_class fc on fc.oid = k.confrelid
+             join pg_namespace fn on fn.oid = fc.relnamespace
+            where k.conrelid = c.oid and k.contype = 'f'
+         ), '{}') as "references"
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
+   order by c.relname`;
+
+export function sourceTablesFromCatalogRows(rows: any[]): SourceTableInfo[] {
+  return rows.map((r) => ({
+    schema: String(r.schema),
+    name: String(r.name),
+    rows: r.rows == null ? null : Number(r.rows),
+    indexes: Number(r.indexes ?? 0),
+    primaryKey: !!r.primary_key,
+    uniques: Number(r.uniques ?? 0),
+    references: Array.isArray(r.references) ? r.references.map(String) : [],
+  }));
+}

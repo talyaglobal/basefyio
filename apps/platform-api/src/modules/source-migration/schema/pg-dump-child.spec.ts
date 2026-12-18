@@ -1,6 +1,12 @@
 import { EventEmitter } from 'events';
 import { PassThrough } from 'stream';
-import { dumpSchemaWithChild, pgDumpChildEnabled, pgDumpConnInfo, type PgDumpTarget } from './pg-dump-child';
+import {
+  dumpSchemaWithChild,
+  excludeTableArgs,
+  pgDumpChildEnabled,
+  pgDumpConnInfo,
+  type PgDumpTarget,
+} from './pg-dump-child';
 
 const PASSWORD = 'canary-Pa55word-7f3c';
 const target: PgDumpTarget = {
@@ -71,6 +77,21 @@ describe('dumpSchemaWithChild', () => {
     expect(opts.env.PGPASSWORD).toBe(PASSWORD);
   });
 
+  it('leaves out the tables it is told to, each as one quoted --exclude-table argument', async () => {
+    const spawn = fakeSpawn({ stdout: 'x' });
+    await run(spawn, { excludeTables: ['public.logs', 'public.Audit-Log'] });
+    const { args } = spawn.calls[0];
+    expect(args).toEqual(expect.arrayContaining(['--exclude-table="public"."logs"', '--exclude-table="public"."Audit-Log"']));
+    expect(args.indexOf('--exclude-table="public"."logs"')).toBeLessThan(args.findIndex((a) => a.startsWith('--dbname=')));
+  });
+
+  it('does not start pg_dump when a table to leave out is not a plain schema.table name', async () => {
+    const spawn = fakeSpawn({ stdout: 'x' });
+    const out = await run(spawn, { excludeTables: ['public.x" --file=/etc/passwd'] });
+    expect(out.sql).toBeNull();
+    expect(spawn.fn).not.toHaveBeenCalled();
+  });
+
   it('uses require (encrypted, unverified) only for an explicit trustCertificate', async () => {
     const spawn = fakeSpawn({ stdout: 'x' });
     await run(spawn, { tls: { trustCertificate: true } });
@@ -133,4 +154,18 @@ describe('MIGRATION_PGDUMP_CHILD', () => {
     expect(pgDumpChildEnabled({})).toBe(true);
     expect(pgDumpChildEnabled({ MIGRATION_PGDUMP_CHILD: 'off' })).toBe(false);
   });
+});
+
+describe('excludeTableArgs', () => {
+  it('quotes both halves so pg_dump matches them literally', () => {
+    expect(excludeTableArgs(['public.users'])).toEqual(['--exclude-table="public"."users"']);
+    expect(excludeTableArgs()).toEqual([]);
+  });
+
+  it.each([['public.*'], ['public.a b'], ['users'], ['public.a;drop'], ['public."x"'], ['-public.x']])(
+    'refuses %s',
+    (name) => {
+      expect(() => excludeTableArgs([name])).toThrow(/not a schema\.table name/);
+    },
+  );
 });

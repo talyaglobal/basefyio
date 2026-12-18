@@ -146,6 +146,8 @@ export interface ApplySchemaOptions {
   prepare?: (client: Queryable) => Promise<void>;
   /** Statements left out on purpose, with the one warning that explains them. */
   leaveOut?: { test: (raw: string) => boolean; warning: (count: number) => string };
+  /** Narrows the split, cleaned statements before any runs (e.g. to a chosen set of tables). */
+  filter?: (statements: string[]) => string[];
 }
 
 export interface ApplySchemaResult {
@@ -184,7 +186,8 @@ export async function applySchemaDump(
 
     // Cleaned here as well as where the dump is read: the statements that follow
     // must never carry a psql meta-command or a setting this server rejects.
-    for (const raw of splitSqlStatements(sanitizeSchemaDump(sql))) {
+    const statements = splitSqlStatements(sanitizeSchemaDump(sql));
+    for (const raw of opts.filter ? opts.filter(statements) : statements) {
       if (opts.leaveOut?.test(raw)) {
         leftOut++;
         continue;

@@ -1319,3 +1319,161 @@ describe('SupabaseImportService.resolveSupabaseProjectRef', () => {
     expect(name).not.toBe('evil.example.com');
   });
 });
+
+describe('SupabaseImportService — migrating a pick of tables', () => {
+  function importing(sourceTables: string[]) {
+    const svc = service();
+    const fakePool = {
+      query: jest.fn(async (sql: string) => {
+        if (/count\(\*\)::int as n from information_schema\.tables/.test(sql)) return { rows: [{ n: 0 }] };
+        return { rows: [] };
+      }),
+      connect: jest.fn(async () => ({ query: jest.fn(async () => ({ rows: [] })), release: jest.fn() })),
+      end: jest.fn(async () => undefined),
+    };
+    (Pool as unknown as jest.Mock).mockImplementation(() => fakePool);
+    svc.fetchOpenApiSpec = jest.fn(async () => ({}));
+    svc.extractTablesFromOpenApi = jest.fn(() => sourceTables.map((table_name) => ({ table_name })));
+    svc.connectPoolWithRetry = jest.fn(async () => undefined);
+    svc.localTableExists = jest.fn(async () => false);
+    svc.extractColumnsFromOpenApi = jest.fn(() => [{ column_name: 'id', data_type: 'uuid' }]);
+    svc.createLocalTable = jest.fn(async () => ({}));
+    svc.copyTableDataFromRest = jest.fn(async () => ({ rowCount: 2, strategyLabel: 'PostgREST' }));
+    svc.countSourceRows = jest.fn(async () => ({ rows: 2, method: 'rest' }));
+    svc.restClient = jest.fn(() => ({}));
+    svc.finalizeSchema = jest.fn(async () => undefined);
+    svc.importNonPublicSchemaTables = jest.fn(async () => undefined);
+    const progress = progressOf();
+    const project = { dbHost: 'h', dbPort: 5432, dbUser: 'u', dbPassword: 'p', dbName: 'd' };
+    return { svc, progress, project };
+  }
+
+  it('copies only the picked tables and reports picked names the source lacks', async () => {
+    const { svc, progress, project } = importing(['users', 'orders', 'logs']);
+    await svc.runDatabaseImport('https://x.supabase.co', { apikey: 'k' }, project, progress, undefined, {
+      tables: ['public.users', 'public.orders', 'public.gone'],
+    });
+    const copied = (svc.copyTableDataFromRest as jest.Mock).mock.calls.map((c) => c[3]);
+    expect(copied).toEqual(['users', 'orders']);
+    expect(progress.database.tables).toBe(2);
+    expect(progress.warnings.join('\n')).toMatch(/1 selected table\(s\) were not found in the source and were skipped: gone/);
+    // A pick names exactly what to copy: the migration history table is not added to it.
+    expect(svc.importNonPublicSchemaTables).not.toHaveBeenCalled();
+  });
+
+  it('copies every table, as before, when no pick is sent', async () => {
+    const { svc, progress, project } = importing(['users', 'orders']);
+    await svc.runDatabaseImport('https://x.supabase.co', { apikey: 'k' }, project, progress);
+    expect((svc.copyTableDataFromRest as jest.Mock).mock.calls.map((c) => c[3])).toEqual(['users', 'orders']);
+    expect(svc.importNonPublicSchemaTables).toHaveBeenCalled();
+  });
+
+  it('applies only the picked tables\' schema and reports a key whose target was not picked', async () => {
+    const svc = service();
+    svc.prepareDestinationForSchema = jest.fn(async () => undefined);
+    const seen: string[] = [];
+    const client = { query: jest.fn(async (sql: string) => { seen.push(sql); }), release: jest.fn() };
+    const progress = progressOf();
+    const dump = [
+      'CREATE TABLE public.users (id integer);',
+      'CREATE TABLE public.orders (id integer, user_id integer);',
+      'CREATE INDEX orders_user ON public.orders USING btree (user_id);',
+      'ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id);',
+    ].join('\n');
+
+    const result = await svc.applySourceSchema({ connect: jest.fn(async () => client) }, dump, progress, new Set(['orders']));
+
+    expect(seen.join('\n')).toMatch(/public\.orders/);
+    expect(seen.join('\n')).toMatch(/CREATE INDEX/);
+    expect(seen.join('\n')).not.toMatch(/public\.users \(/);
+    expect(result.deferred).toEqual([]);
+    expect(progress.warnings.join('\n')).toMatch(/1 foreign key\(s\) were left out because the table they reference was not selected: orders → users/);
+  });
+
+  it('narrows the schema dump to the pick, listing only plain names to leave out', async () => {
+    const svc = service();
+    const source = {
+      query: jest.fn(async () => ({ rows: [{ table_name: 'users' }, { table_name: 'logs' }, { table_name: 'odd name' }] })),
+    };
+    await expect(svc.unselectedSourceTables(source, new Set(['users']))).resolves.toEqual(['public.logs']);
+    // A failed read excludes nothing: the statement filter still drops what was not picked.
+    source.query.mockRejectedValueOnce(new Error('gone'));
+    await expect(svc.unselectedSourceTables(source, new Set(['users']))).resolves.toEqual([]);
+  });
+
+  it('syncs only the picked tables', async () => {
+    const svc = service();
+    const destination = { query: jest.fn(), end: jest.fn(async () => undefined), connect: jest.fn() };
+    (Pool as unknown as jest.Mock).mockImplementation(() => destination);
+    svc.resolveSupabaseProjectRef = jest.fn(() => 'ref');
+    svc.openSupabaseSourcePool = jest.fn(async () => ({ query: jest.fn(), end: jest.fn(async () => undefined) }));
+    svc.connectPoolWithRetry = jest.fn(async () => undefined);
+    svc.tablesInDependencyOrder = jest.fn(async () => ['users', 'orders', 'logs']);
+    svc.syncTable = jest.fn(async () => ({ copied: 0, sourceRows: 1, destinationRows: 1 }));
+    await svc.runSyncImport(
+      'https://ref.supabase.co',
+      { apikey: 'k', Authorization: 'Bearer k' },
+      { supabaseDatabasePassword: 'pw', dbHost: 'h', dbPort: 5432, dbUser: 'u', dbPassword: 'p', dbName: 'db' },
+      progressOf(),
+      'job',
+      undefined,
+      { tables: ['public.logs', 'public.users'] },
+    );
+    expect((svc.syncTable as jest.Mock).mock.calls.map((c) => c[2])).toEqual(['users', 'logs']);
+  });
+});
+
+describe('SupabaseImportService.validateAndGetInfo — the source table list', () => {
+  const openApi = {
+    paths: { '/users': { post: {} } },
+    definitions: { users: { properties: { id: { description: '<pk/>' } } } },
+  };
+  function validating() {
+    const svc = service();
+    svc.assertPublicSourceUrl = jest.fn(async () => undefined);
+    svc.validateConnection = jest.fn(async () => undefined);
+    svc.fetchOpenApiSpec = jest.fn(async () => openApi);
+    svc.fetchProjectName = jest.fn(async () => 'proj');
+    return svc;
+  }
+
+  it('lists the tables from the API description when no database password is given', async () => {
+    const svc = validating();
+    svc.openSupabaseSourceRoute = jest.fn();
+    const out = await svc.validateAndGetInfo('https://abcdefghijklmnopqrst.supabase.co', 'key');
+    expect(out.catalog).toBe('api');
+    expect(out.tables).toEqual([
+      { schema: 'public', name: 'users', rows: null, indexes: null, primaryKey: true, uniques: null, references: [] },
+    ]);
+    expect(svc.openSupabaseSourceRoute).not.toHaveBeenCalled();
+  });
+
+  it('reads the source catalogue with the database password, and closes the connection', async () => {
+    const svc = validating();
+    const pool = {
+      query: jest.fn(async () => ({
+        rows: [{ schema: 'public', name: 'users', rows: 40, indexes: 2, primary_key: true, uniques: 1, references: [] },
+               { schema: 'public', name: 'hidden', rows: 3, indexes: 1, primary_key: true, uniques: 0, references: ['public.users'] }],
+      })),
+      end: jest.fn(async () => undefined),
+    };
+    svc.openSupabaseSourceRoute = jest.fn(async () => ({ pool, failure: null }));
+    const out = await svc.validateAndGetInfo('https://abcdefghijklmnopqrst.supabase.co', 'key', 'pw');
+    expect(out.catalog).toBe('direct');
+    expect(out.tableCount).toBe(2);
+    expect(out.tables[1]).toMatchObject({ name: 'hidden', rows: 3, indexes: 1, references: ['public.users'] });
+    expect(pool.end).toHaveBeenCalled();
+  });
+
+  it('falls back to the API list and says why when the password does not open a connection', async () => {
+    const svc = validating();
+    svc.openSupabaseSourceRoute = jest.fn(async () => ({
+      pool: null,
+      failure: { summary: 'direct: 28P01 password authentication failed', passwordRejected: true },
+    }));
+    const out = await svc.validateAndGetInfo('https://abcdefghijklmnopqrst.supabase.co', 'key', 'wrong');
+    expect(out.catalog).toBe('api');
+    expect(out.directError).toMatch(/password was rejected/);
+    expect(out.directError).not.toContain('wrong');
+  });
+});

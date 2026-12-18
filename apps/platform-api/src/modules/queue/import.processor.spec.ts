@@ -76,3 +76,45 @@ describe('ImportProcessor.persistSyncLog', () => {
     expect(processor.logger.warn).toHaveBeenCalled();
   });
 });
+
+describe('ImportProcessor.runImport — the table pick', () => {
+  function running(tables?: string[], mode?: 'sync') {
+    const processor: any = Object.create(ImportProcessor.prototype);
+    processor.logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    processor.activity = { append: jest.fn(async () => undefined) };
+    processor.prisma = { project: { update: jest.fn(async () => undefined), findUnique: jest.fn(async () => null) } };
+    processor.importService = {
+      isJobCancelled: jest.fn(() => false),
+      runDatabaseImport: jest.fn(async () => undefined),
+      runSyncImport: jest.fn(async () => undefined),
+      runAuthImport: jest.fn(async () => undefined),
+      runStorageImport: jest.fn(async () => undefined),
+      runStorageSync: jest.fn(async () => undefined),
+      verifyImport: jest.fn(async () => undefined),
+    };
+    const job: any = {
+      id: '9',
+      data: { projectId: 'p1', projectName: 'n', baseUrl: 'https://x.supabase.co', serviceRoleKey: 'k', mode, ...(tables ? { tables } : {}) },
+      updateProgress: jest.fn(async () => undefined),
+    };
+    return { processor, job };
+  }
+
+  it('hands the pick to the database step', async () => {
+    const { processor, job } = running(['public.users']);
+    await processor.runImport(job);
+    expect(processor.importService.runDatabaseImport.mock.calls[0][5]).toEqual({ tables: ['public.users'] });
+  });
+
+  it('hands no pick (every table) for a job that has none', async () => {
+    const { processor, job } = running();
+    await processor.runImport(job);
+    expect(processor.importService.runDatabaseImport.mock.calls[0][5]).toEqual({ tables: undefined });
+  });
+
+  it('hands the pick to a sync too', async () => {
+    const { processor, job } = running(['public.users'], 'sync');
+    await processor.runImport(job);
+    expect(processor.importService.runSyncImport.mock.calls[0][6]).toEqual({ repairKeys: false, tables: ['public.users'] });
+  });
+});

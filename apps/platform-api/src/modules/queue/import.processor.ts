@@ -57,6 +57,8 @@ export interface ImportJobData {
    * before comparing them, so they can be matched row by row. Opt-in.
    */
   repairKeys?: boolean;
+  /** Picked source tables as "public.table"; absent means every table. */
+  tables?: string[];
 }
 
 export interface ImportJobProgress {
@@ -251,7 +253,7 @@ export class ImportProcessor extends WorkerHost {
           async (detail: string, percent: number, strategy?: string) => {
             await onProgress({ step: 'database', detail, percent, strategy });
           },
-          { repairKeys: !!job.data.repairKeys },
+          { repairKeys: !!job.data.repairKeys, tables: job.data.tables },
         );
 
         checkCancelled();
@@ -316,6 +318,7 @@ export class ImportProcessor extends WorkerHost {
           async (detail: string, percent: number, strategy?: string) => {
             await onProgress({ step: 'database', detail, percent, strategy });
           },
+          { tables: job.data.tables },
         );
         checkCancelled();
         await onProgress({

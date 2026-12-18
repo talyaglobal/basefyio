@@ -89,8 +89,23 @@ import {
   splitSqlStatements as splitDumpStatements,
 } from '../source-migration/targets/relational-target';
 import { SafeDialer, safeDialEnabled, type SourceTls } from '../source-migration/net/safe-dial';
-import { dumpSchemaWithChild, pgDumpChildEnabled, pgDumpConnInfo } from '../source-migration/schema/pg-dump-child';
+import {
+  dumpSchemaWithChild,
+  excludeTableArgs,
+  pgDumpChildEnabled,
+  pgDumpConnInfo,
+} from '../source-migration/schema/pg-dump-child';
 import { SUPABASE_ROOT_CA_2021, isSupabaseProjectRef } from '../source-migration/sources/supabase/supabase-source';
+import {
+  filterSchemaStatements,
+  parseTableSelection,
+  SUPPORTED_SOURCE_SCHEMA,
+  TABLE_REF_PATTERN,
+  SOURCE_CATALOG_SQL,
+  sourceTablesFromCatalogRows,
+  sourceTablesFromOpenApi,
+  type SourceTableInfo,
+} from './migration-table-selection.util';
 
 /** Known built-in PostgreSQL base type identifiers (without [] suffix).
  *  Anything NOT in this set is treated as a custom/enum type and falls back
@@ -447,8 +462,16 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     existingProjectId?: string,
     mode: 'full' | 'sync' = 'full',
     repairKeys = false,
+    tables?: string[],
   ) {
     if (typeof supabaseUrl !== 'string') throw new BadRequestException('supabaseUrl must be a text');
+    // Checked before anything is created, so a pick the import cannot honour never leaves a project behind.
+    let selection: Set<string> | null;
+    try {
+      selection = parseTableSelection(tables);
+    } catch (err: any) {
+      throw new BadRequestException(err.message);
+    }
     await this.assertPublicSourceUrl(supabaseUrl);
     const baseUrl = supabaseUrl.replace(/\/+$/, '');
     const headers = {
@@ -541,6 +564,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       preserveProjectOnCancel,
       mode,
       repairKeys: mode === 'sync' && repairKeys,
+      // Absent means every table, as for clients that predate the pick.
+      ...(selection ? { tables: [...selection] } : {}),
     };
 
     // Managed Redis/BullMQ deployments may leave queues paused after restarts.
@@ -626,7 +651,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   async validateAndGetInfo(
     supabaseUrl: string,
     serviceRoleKey: string,
-  ): Promise<{ valid: boolean; projectName: string; tableCount: number }> {
+    databasePassword?: string,
+  ): Promise<{
+    valid: boolean;
+    projectName: string;
+    tableCount: number;
+    /** Every table the import can copy, with what the source says about it. */
+    tables: SourceTableInfo[];
+    /** 'direct' when the list came from the source catalogue, 'api' when only the API answered. */
+    catalog: 'direct' | 'api';
+    /** Why a database password that was given did not open a direct connection. */
+    directError?: string;
+  }> {
     if (typeof supabaseUrl !== 'string' || typeof serviceRoleKey !== 'string') {
       throw new BadRequestException('supabaseUrl and serviceRoleKey must be text');
     }
@@ -645,6 +681,35 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     const openApi = await this.fetchOpenApiSpec(baseUrl, headers);
     const tables = this.extractTablesFromOpenApi(openApi);
 
+    // With the database password, the source's own catalogue lists the tables
+    // with their row estimates, indexes and keys; the API description has
+    // names and keys only. The password is used for this read and not kept.
+    let listed = sourceTablesFromOpenApi(openApi, (d) => this.keys.isPrimaryKeyNote(d));
+    let catalog: 'direct' | 'api' = 'api';
+    let directError: string | undefined;
+    const pwd = typeof databasePassword === 'string' ? databasePassword.trim() : '';
+    if (pwd) {
+      const ref = this.resolveSupabaseProjectRef(baseUrl, serviceRoleKey);
+      if (!ref) {
+        directError = 'the project reference could not be read from the URL or the key';
+      } else {
+        const route = await this.openSupabaseSourceRoute(ref, pwd);
+        if (!route.pool) {
+          directError = SupabaseImportService.unreachableSourceWarning(route.failure);
+        } else {
+          try {
+            const { rows } = await route.pool.query(SOURCE_CATALOG_SQL);
+            listed = sourceTablesFromCatalogRows(rows);
+            catalog = 'direct';
+          } catch (err: any) {
+            directError = SupabaseImportService.describeConnectionError(err, pwd);
+          } finally {
+            await route.pool.end().catch(() => undefined);
+          }
+        }
+      }
+    }
+
     const genericTitles = ['standard public schema', 'postgrest api', 'public', 'postgres'];
     const openApiTitle = openApi?.info?.title?.trim();
     const isGenericTitle = !openApiTitle || genericTitles.includes(openApiTitle.toLowerCase());
@@ -655,7 +720,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return {
       valid: true,
       projectName,
-      tableCount: tables.length,
+      tableCount: catalog === 'direct' ? listed.length : tables.length,
+      tables: listed,
+      catalog,
+      ...(directError ? { directError } : {}),
     };
   }
 
@@ -724,9 +792,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     project: any,
     progress: ImportProgress,
     onProgress?: (detail: string, percent: number, strategy?: string) => Promise<void>,
+    options?: { tables?: string[] },
   ) {
-    await this.importDatabase(baseUrl, headers, project, progress, onProgress);
-    await this.importNonPublicSchemaTables(baseUrl, headers, project, progress, onProgress);
+    const selection = parseTableSelection(options?.tables);
+    await this.importDatabase(baseUrl, headers, project, progress, onProgress, selection);
+    // A pick names exactly what to copy; the migration history table is not part of it.
+    if (!selection) {
+      await this.importNonPublicSchemaTables(baseUrl, headers, project, progress, onProgress);
+    }
   }
 
   async runAuthImport(
@@ -1037,8 +1110,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     progress: ImportProgress,
     jobId = '',
     onProgress?: (detail: string, percent: number, strategy?: string) => Promise<void>,
-    options?: { repairKeys?: boolean },
+    options?: { repairKeys?: boolean; tables?: string[] },
   ): Promise<void> {
+    const selection = parseTableSelection(options?.tables);
     const pwd: string | undefined = project.supabaseDatabasePassword;
     const jwt = headers['Authorization']?.replace(/^Bearer\s+/i, '') || headers['apikey'];
     const ref = this.resolveSupabaseProjectRef(baseUrl, jwt || '');
@@ -1070,7 +1144,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.connectPoolWithRetry(pool, project.dbName);
 
-      const tables = await this.tablesInDependencyOrder(pool);
+      const ordered = await this.tablesInDependencyOrder(pool);
+      const tables = selection ? ordered.filter((name) => selection.has(name)) : ordered;
       const entries = (progress.tables ??= []);
       const repaired = new Set<string>();
 
@@ -1916,6 +1991,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     ref: string,
     password: string,
     majorVersion: number,
+    excludeTables: readonly string[] = [],
   ): Promise<{ sql: string | null; reason?: string }> {
     // In this process first (MIGRATION_PGDUMP_CHILD): the cluster has no Docker socket, so the container route
     // below can only fail there. The container route stays for hosts that have Docker and for a source newer
@@ -1923,14 +1999,35 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     let childReason: string | undefined;
     const conn = this.sourceConnByRef.get(ref);
     if (conn && pgDumpChildEnabled()) {
-      const child = await this.dumpSourceSchemaInProcess(conn, password, majorVersion);
+      const child = await this.dumpSourceSchemaInProcess(conn, password, majorVersion, excludeTables);
       if (child.sql) return { sql: sanitizeSchemaDump(child.sql) };
       childReason = child.reason ?? 'pg_dump produced nothing';
       this.logger.warn(`Schema dump in this process did not run (${childReason}); trying the Docker route`);
     }
-    const docker = await this.dumpSourceSchemaInContainer(ref, password, majorVersion);
+    const docker = await this.dumpSourceSchemaInContainer(ref, password, majorVersion, excludeTables);
     if (docker.sql || !childReason) return docker;
     return { sql: null, reason: `${childReason}; then ${docker.reason ?? 'the Docker route produced nothing'}` };
+  }
+
+  /**
+   * The source's `public` tables outside a pick, as "public.name", for the dump to leave out. Only names the
+   * strict table pattern accepts are listed; any other table still arrives in the dump and is dropped statement
+   * by statement in applySourceSchema. On a failed read nothing is excluded, for the same reason.
+   */
+  private async unselectedSourceTables(sourcePool: Pool, selection: Set<string>): Promise<string[]> {
+    try {
+      const { rows } = await sourcePool.query<{ table_name: string }>(
+        `select table_name from information_schema.tables
+          where table_schema = $1 and table_type = 'BASE TABLE'`,
+        [SUPPORTED_SOURCE_SCHEMA],
+      );
+      return rows
+        .map((r) => `${SUPPORTED_SOURCE_SCHEMA}.${r.table_name}`)
+        .filter((ref) => TABLE_REF_PATTERN.test(ref) && !selection.has(ref.slice(SUPPORTED_SOURCE_SCHEMA.length + 1)));
+    } catch (err: any) {
+      this.logger.warn(`Could not list the source tables to narrow the schema dump: ${err.message}`);
+      return [];
+    }
   }
 
   /** `pg_dump` as a child process, pinned to the checked address, TLS verified (see pg-dump-child.ts). */
@@ -1938,6 +2035,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     conn: { host: string; user: string },
     password: string,
     majorVersion: number,
+    excludeTables: readonly string[] = [],
   ): Promise<{ sql: string | null; reason?: string }> {
     let target;
     try {
@@ -1950,6 +2048,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       {
         password,
         sourceMajor: majorVersion,
+        excludeTables,
         // With the kill switch on, the dump follows the earlier route's TLS: encrypted, not verified.
         tls: safeDialEnabled() ? SupabaseImportService.SOURCE_TLS : { trustCertificate: true },
       },
@@ -1965,6 +2064,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     ref: string,
     password: string,
     majorVersion: number,
+    excludeTables: readonly string[] = [],
   ): Promise<{ sql: string | null; reason?: string }> {
     const runId = randomUUID().slice(0, 8);
     const fileName = `schema-${runId}.sql`;
@@ -2021,8 +2121,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         Cmd: [
           'sh',
           '-c',
-          `pg_dump "$0" --schema-only --schema=public --no-owner --no-privileges --no-comments -f ${hostPath}`,
+          // The table exclusions arrive as positional parameters ("$@"), never spliced into the script.
+          `pg_dump "$0" --schema-only --schema=public --no-owner --no-privileges --no-comments -f ${hostPath} "$@"`,
           url,
+          ...excludeTableArgs(excludeTables),
         ],
         HostConfig: {
           Binds: [
@@ -2199,6 +2301,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pool: Pool,
     sql: string,
     progress: ImportProgress,
+    selection: Set<string> | null = null,
   ): Promise<{ applied: number; failed: number; skipped: number; deferred: string[]; failures: string[] }> {
     return applySchemaDump(pool, sql, progress, {
       logger: this.logger,
@@ -2210,6 +2313,20 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         warning: (n) =>
           `${n} foreign key(s) to auth.users were left out: this project's users live in its identity service, not in a table, so such a key would refuse every user created after the import.`,
       },
+      // With a pick, only the picked tables' statements (and those of no single table) run.
+      filter: selection
+        ? (statements) => {
+            const picked = filterSchemaStatements(statements, selection);
+            const dropped = picked.droppedForeignKeys;
+            if (dropped.length > 0) {
+              const pairs = dropped.slice(0, 10).map((k) => `${k.from} → ${k.to}`);
+              progress.warnings.push(
+                `${dropped.length} foreign key(s) were left out because the table they reference was not selected: ${pairs.join(', ')}${dropped.length > 10 ? ', …' : ''}`,
+              );
+            }
+            return picked.kept;
+          }
+        : undefined,
     });
   }
 
@@ -2279,6 +2396,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     project: any,
     progress: ImportProgress,
     onProgress?: (detail: string, percent: number, strategy?: string) => Promise<void>,
+    selection: Set<string> | null = null,
   ) {
     this.logger.log(`Fetching OpenAPI spec from ${baseUrl}...`);
     if (onProgress) {
@@ -2359,7 +2477,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           schemaReason = `the source reported an unreadable server version "${raw}"`;
         } else if (ref && pwd) {
           if (onProgress) await onProgress('Copying the source schema...', 8);
-          const dump = await this.dumpSourceSchema(ref, pwd, major);
+          const excluded = selection ? await this.unselectedSourceTables(sourcePool, selection) : [];
+          const dump = await this.dumpSourceSchema(ref, pwd, major, excluded);
           const sql = dump.sql;
           if (!sql) {
             schemaReason = dump.reason ?? 'pg_dump produced nothing';
@@ -2368,6 +2487,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
               pool,
               sql,
               progress,
+              selection,
             );
             // Objects that were already in place count: only a schema that applied
             // nothing and found nothing falls back to rebuilding tables from column types.
@@ -2415,6 +2535,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       } catch (err: any) {
         this.logger.warn(`Could not list source tables directly: ${err.message}`);
       }
+    }
+
+    if (selection) {
+      const available = new Set(tables.map((t) => t.table_name));
+      const missing = [...selection].filter((name) => !available.has(name));
+      if (missing.length > 0) {
+        progress.warnings.push(
+          `${missing.length} selected table(s) were not found in the source and were skipped: ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ', …' : ''}`,
+        );
+      }
+      tables = tables.filter((t) => selection.has(t.table_name));
+      this.logger.log(`Copying the ${tables.length} selected table(s)`);
     }
 
     // Counting the source over the API needs a client; the copy loop makes its

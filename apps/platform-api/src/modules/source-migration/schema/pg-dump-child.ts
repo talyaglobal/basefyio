@@ -5,6 +5,7 @@ import { join } from 'path';
 import { rootCertificates } from 'tls';
 import type { CheckedAddress, SourceTls } from '../net/safe-dial';
 import { redactSecrets } from '../redact';
+import { TABLE_REF_PATTERN } from '../../projects/migration-table-selection.util';
 
 /**
  * `pg_dump --schema-only` as a child process of this process (plan, finding on `dumpSourceSchema`).
@@ -31,6 +32,12 @@ export interface PgDumpOptions {
   /** The source server's major version; pg_dump refuses a server newer than itself. */
   sourceMajor: number;
   schemas?: string[];
+  /**
+   * "schema.table" names left out of the dump (the tables a migration was not asked to copy). Exclusion rather
+   * than `--table`: with `--table`, pg_dump drops every non-table object (types, functions, extensions) that the
+   * kept tables may need.
+   */
+  excludeTables?: readonly string[];
   timeoutMs?: number;
   maxBytes?: number;
   /** The binary (default `pg_dump` on PATH). */
@@ -70,6 +77,22 @@ export function pgDumpConnInfo(
   ];
   if (tls.sslrootcert) parts.push(kv('sslrootcert', tls.sslrootcert));
   return parts.join(' ');
+}
+
+/**
+ * `--exclude-table` arguments for "schema.table" names. Each name must pass the strict table pattern (throws
+ * otherwise); both halves are double quoted so pg_dump matches them literally (no pattern characters, no case
+ * folding). Each is one argv entry for a child started without a shell.
+ */
+export function excludeTableArgs(tables: readonly string[] = []): string[] {
+  return tables.map((entry) => {
+    if (typeof entry !== 'string' || !TABLE_REF_PATTERN.test(entry)) {
+      throw new Error(`"${String(entry).slice(0, 80)}" is not a schema.table name`);
+    }
+    const dot = entry.indexOf('.');
+    const quote = (ident: string) => `"${ident.replace(/"/g, '""')}"`;
+    return `--exclude-table=${quote(entry.slice(0, dot))}.${quote(entry.slice(dot + 1))}`;
+  });
 }
 
 let cachedClientMajor: Promise<number | null> | null = null;
@@ -119,6 +142,7 @@ export async function dumpSchemaWithChild(target: PgDumpTarget, opts: PgDumpOpti
     const args = [
       '--schema-only',
       ...(opts.schemas ?? ['public']).map((s) => `--schema=${s}`),
+      ...excludeTableArgs(opts.excludeTables),
       '--no-owner',
       '--no-privileges',
       '--no-comments',
