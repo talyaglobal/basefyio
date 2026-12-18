@@ -119,6 +119,9 @@ describe('collections and the approved proposal', () => {
       ['products', false],
     ]);
     expect(proposal.units.some((u) => u.skip)).toBe(false);
+    // What discovery could not reach goes back with its codes, so the run can report it.
+    const withGaps = { ...proposal, notMigrated: [...proposal.notMigrated, { kind: 'subcollection', code: 'too-deep', count: 1, reason: 'x' }] };
+    expect(approvedProposal(withGaps, selected).notMigrated).toEqual(withGaps.notMigrated);
   });
 
   it('sums the selected units and scales the time estimate', () => {
@@ -160,6 +163,9 @@ describe('console lines', () => {
     expect(lines[1].level).toBe('warn');
     expect(lines[1].text).toContain('users: document, 7: larger than 1 MB (users/a, users/b, …)');
     expect(notMigratedLines([])).toEqual([]);
+    // An unknown count (0) is not printed as "0".
+    const unknown = notMigratedLines([{ kind: 'subcollection', code: 'unsampled-parents', count: 0, reason: 'not found' }]);
+    expect(unknown[1].text).toBe('subcollection: not found');
   });
 
   it('counts lost data but not the security rules entry', () => {

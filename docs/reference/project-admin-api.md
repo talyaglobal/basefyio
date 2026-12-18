@@ -712,8 +712,10 @@ same report is stored on the project and shown on its import log.
 ### Firestore migration
 
 Behind a feature flag (`MIGRATION_SOURCE_FIRESTORE`, off by default), not yet generally available. While
-the flag is off, both Firestore routes answer 404 and `GET /api/projects/migrate/sources` reports
-`{ "firestore": false }`, so the dashboard does not show the source at all.
+the flag is off, both Firestore routes answer 404 whatever the body holds (the switch is checked before the
+body is validated) and `GET /api/projects/migrate/sources` reports `{ "firestore": false }`, so the
+dashboard does not show the source at all. A job queued before the flag was switched off refuses to start
+and fails with a message saying nothing was copied.
 
 ```json
 POST /api/projects/migrate/firestore/validate
@@ -727,17 +729,24 @@ others) is ignored. The server signs a JWT with the key (RS256) and exchanges it
 `https://www.googleapis.com/auth/datastore`, the narrowest one Firestore accepts (there is no
 read-only scope). Give the service account the **Cloud Datastore Viewer** role so the key can only
 read. Every request goes only to `oauth2.googleapis.com` and `firestore.googleapis.com` over
-verified TLS, redirects are refused, and only read methods of the Firestore REST API are called
+verified TLS, redirects are refused, a request that stays silent for 30 seconds (or runs past two
+minutes) is retried, and only read methods of the Firestore REST API are called
 (`listCollectionIds`, `runQuery`, document lists and aggregation counts) on the `(default)` database.
 
 The answer lists `collections[]` (`unit` is the collection path with `{}` for a document id, for
 example `users` or `users/{}/orders`; `estimatedRows`, `estimatedBytes`) and a `proposal`: each
-unit's target collection, the fields seen in `sampleSize` documents (1 to 100, default 20) with
-their types, what will not be migrated, and an estimate of size and time. Subcollections are found
-under up to 5 documents of each collection, at most 4 collection levels deep and 200 collections in
-all. A key that does not connect answers 400 `could not connect with these credentials`, whatever
-the reason. Validation is limited to 5 calls per user and 10 per team in 10 minutes (429); when the
-limit cannot be checked the call answers 503.
+unit's target collection, the fields seen in `sampleSize` documents (1 to 50, default 20) with
+their types, what will not be migrated, and an estimate of size and time. Sampling reads at most 16 MB
+of documents in all and keeps only field types, sizes and counts; collections past that budget are
+listed without their fields (a note says so) and are still migrated in full. Subcollections are found
+under up to 5 documents of each collection (documents that only hold subcollections included), at most
+4 collection levels deep and 200 collections in all. What discovery cannot reach is listed under
+`notMigrated` with a `code`: `beyond-limit` (collections past the first 200), `too-deep`
+(subcollections below 4 levels) and `unsampled-parents` (subcollections that only exist under
+documents that were not looked at; their number is not known, so `count` is 0). A key that does not
+connect answers 400 `could not connect with these credentials`, whatever the reason. Validation is
+limited to 5 calls per user and 10 per team in 10 minutes (429); when the limit cannot be checked
+the call answers 503.
 
 ```json
 POST /api/projects/migrate/firestore
@@ -750,11 +759,17 @@ POST /api/projects/migrate/firestore
 }
 ```
 
-Only the proposal's units and their `skip` flags are used; target names are worked out again on
-the server. `existingProjectId` (optional) runs the migration again into a project of the same team;
-without it a new project is created. One Firestore migration runs per team at a time (409 while
-one is running). The answer, the status and event routes, cancel and the stored report are those of
-the Supabase import (`/api/projects/import-supabase/jobs/:jobId/...`).
+Only the proposal's units, their `skip` flags and the `code` of its `notMigrated` entries are used.
+Target names are worked out again on the server with the naming rule below, and a proposal whose names
+differ is refused (400); the reasons in the report are the server's own text. `existingProjectId`
+(optional) runs the migration again into a project of the same team; without it a new project is
+created. Starts share the validation limits' shape: 5 per user and 10 per team in 10 minutes (429,
+503 when the limit cannot be checked). One Firestore migration runs per team at a time: a lock is
+taken before anything is created (409 while another one holds it) and released when the job ends,
+is cancelled or is recovered as stale. The answer, the status and event routes, cancel and the
+stored report are those of the Supabase import (`/api/projects/import-supabase/jobs/:jobId/...`).
+Cancel reaches a run on any API replica. Cancelling a migration into a new project deletes that
+project with everything copied into it; a re-run into an existing project keeps what it wrote.
 
 What the run writes:
 
@@ -763,7 +778,10 @@ What the run writes:
   collection named after the path without the document ids (`users/{}/orders` → `users_orders`);
   characters other than letters, digits and `_` become `_`, a name that starts with a digit gets a
   leading `_`, names longer than 63 characters are shortened with a hash, and names that would clash
-  (ignoring case) get `_2`, `_3`, ….
+  (ignoring case, so `Users` and `users`) get `_2`, `_3`, … in sorted order, root collections first.
+  A collection whose index name would pass Postgres's 63-character limit gets a hashed index name,
+  so two long names never collide. A collection the database refuses to create is reported and the
+  run goes on with the others; a lost database connection stops the run.
 - Every document keeps its Firestore id in `_firestoreId`; a subcollection document carries the
   path of its parent document in `_parent`. The row id is derived from the Firestore project and
   the document path, so running again updates the same documents instead of adding copies.
@@ -775,9 +793,11 @@ What the run writes:
   document path inside the database (`users/u1`); geopoints as `{ "lat", "lng" }`. A value of an
   unknown type is left out of its document and reported; the rest of the document is kept.
 - Limits are those of a document collection: a document over 1 MB, nested deeper than 8 levels or
-  with an array over 1,000 items, or with a key containing `.` or starting with `$`, is skipped and
+  with an array over 1,000 items, with a key containing `.` or starting with `$`, or with the NUL
+  character (U+0000, which jsonb cannot hold; the text `\u0000` itself is fine), is skipped and
   listed under `notMigrated` with its collection and a sample of document ids; nothing is cut down
-  to fit.
+  to fit. Collections left unticked are listed there too. A field named `__proto__`,
+  `constructor` or `prototype` is kept as an ordinary field.
 - Realtime is switched on for every migrated collection. Firestore security rules are not read or
   migrated: the report lists them under `notMigrated` (`security rules`), and the new collections
   allow only the service role until you add access policies.

@@ -173,7 +173,8 @@ export function notMigratedLines(entries: readonly NotMigratedEntry[] | undefine
   for (const e of entries) {
     const where = e.name ? `${e.name}: ` : '';
     const ids = e.ids?.length ? ` (${e.ids.slice(0, 5).join(', ')}${e.ids.length > 5 || e.count > e.ids.length ? ', …' : ''})` : '';
-    out.push({ level: 'warn', text: `${where}${e.kind}, ${n(e.count)}: ${e.reason}${ids}` });
+    // A count of 0 means "not known" (subcollections under documents that were not sampled).
+    out.push({ level: 'warn', text: `${where}${e.kind}${e.count > 0 ? `, ${n(e.count)}` : ''}: ${e.reason}${ids}` });
   }
   return out;
 }

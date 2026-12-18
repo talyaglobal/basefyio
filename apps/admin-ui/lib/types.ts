@@ -1598,6 +1598,8 @@ export interface NotMigratedEntry {
   reason: string;
   /** A few source ids (document paths), so they can be found. */
   ids?: string[];
+  /** A machine-readable reason (Firestore discovery gaps); sent back with the approved proposal. */
+  code?: string;
 }
 
 function normalizeNotMigrated(raw: unknown): NotMigratedEntry[] | undefined {
