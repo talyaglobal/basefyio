@@ -18,6 +18,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { createHash, randomInt } from 'crypto';
 import * as nodemailer from 'nodemailer';
+import { resolveSafeUrl } from '../flows/flow-url-guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService, VERIFIED_EMAIL_PROVIDERS } from '../auth/keycloak-admin.service';
 import { EmailService } from '../email/email.service';
@@ -1641,10 +1642,18 @@ export class ProjectSdkAuthService {
     to: string, projectName: string,
     subject: string, htmlBody: string | null, type: EmailType, vars: Record<string, string>,
   ) {
+    // The host and port come from the project's own settings (SEC-1218-13): a mail server on a public
+    // address and a mail port, resolved once and connected to by address, with the name kept for TLS.
+    const port = Number(smtp.port);
+    if (![25, 465, 587, 2525].includes(port)) throw new Error('SMTP port must be 25, 465, 587 or 2525');
+    const pinned = await resolveSafeUrl(`https://${String(smtp.host).trim()}`).catch(() => {
+      throw new Error('SMTP host must be a public address');
+    });
     const transporter = nodemailer.createTransport({
-      host: smtp.host,
-      port: smtp.port,
-      secure: smtp.port === 465,
+      host: pinned.address,
+      port,
+      secure: port === 465,
+      tls: { servername: String(smtp.host).trim() },
       auth: smtp.pass ? { user: smtp.user, pass: smtp.pass } : undefined,
     } as nodemailer.TransportOptions);
 

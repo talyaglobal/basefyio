@@ -493,6 +493,17 @@ export class ApiKeyGuard implements CanActivate {
       dataPlane ? undefined : request.query?.projectId,
     ].filter((v): v is string => typeof v === 'string' && v.length > 0);
 
+    // A projectId that is present but not a text (`?projectId[equals]=...`, a JSON object) names no
+    // project the check could compare, and it must not slip past it (SEC-1218-25).
+    const present = [
+      request.params?.projectId,
+      dataPlane ? undefined : request.body && typeof request.body === 'object' ? request.body.projectId : undefined,
+      dataPlane ? undefined : request.query?.projectId,
+    ].filter((v) => v !== undefined && v !== null);
+    if (present.some((v) => typeof v !== 'string')) {
+      throw new ForbiddenException('projectId must be a text');
+    }
+
     const foreign = named.find((id) => id !== keyProjectId);
     if (!foreign) return;
 
