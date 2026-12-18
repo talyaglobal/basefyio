@@ -476,6 +476,23 @@ describe('token expiry (#436)', () => {
   });
 });
 
+describe('binding lookups (#452)', () => {
+  it('concurrent lookups of one project share one query; a binding change is not undone by a stale one', async () => {
+    const { svc, prisma } = build();
+    let release!: (rows: unknown[]) => void;
+    prisma.realtimeBinding.findMany = jest.fn(() => new Promise((r) => (release = r)));
+    prisma.realtimeBinding.upsert = jest.fn().mockResolvedValue({});
+    const all = Promise.all(Array.from({ length: 20 }, () => svc.isEnabled('p1', 'table', 'orders')));
+    expect(prisma.realtimeBinding.findMany).toHaveBeenCalledTimes(1);
+    await svc.setBinding('p1', 'table', 'orders', true);
+    release([]);
+    expect(await all).toEqual(Array(20).fill(false));
+    // The answer from before the change was not cached: the next lookup reads again.
+    prisma.realtimeBinding.findMany = jest.fn().mockResolvedValue([{ kind: 'table', entity: 'orders' }]);
+    expect(await svc.isEnabled('p1', 'table', 'orders')).toBe(true);
+  });
+});
+
 describe('upsert events (#434)', () => {
   it('an INSERT written as an upsert carries upsert: true; a plain one does not', async () => {
     const { svc, res, fanout } = build();

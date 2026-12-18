@@ -9,6 +9,8 @@ import {
   requireValidChannels,
   parsePresence,
   tokenExpiryOf,
+  within,
+  PREFLIGHT_LOOKUP_MS,
 } from './realtime-data.controller';
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { QueryAccessTokenGuard } from './query-access-token.guard';
@@ -308,5 +310,40 @@ describe('RealtimeBindingsController inspect scopes (SEC-1218-33)', () => {
     expect(() => assertTokenScopes(reflector, ctx, ['realtime:read'])).toThrow(ForbiddenException);
     expect(() => assertTokenScopes(reflector, ctx, ['data:read'])).toThrow(ForbiddenException);
     expect(() => assertTokenScopes(reflector, ctx, ['realtime:read', 'data:read'])).not.toThrow();
+  });
+});
+
+describe('stream opening under load (#452)', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('within answers the promise, or the fallback on failure or after the bound', async () => {
+    expect(await within(Promise.resolve(1), 50, 0)).toBe(1);
+    expect(await within(Promise.reject(new Error('x')), 50, 0)).toBe(0);
+    jest.useFakeTimers();
+    const slow = within(new Promise<number>(() => undefined), 50, 0);
+    jest.advanceTimersByTime(50);
+    expect(await slow).toBe(0);
+  });
+
+  it('a stream whose binding and source lookups hang opens after the bound instead of waiting in silence', async () => {
+    jest.useFakeTimers();
+    const never = () => new Promise<never>(() => undefined);
+    const realtime = {
+      isEnabled: jest.fn(never),
+      currentSource: jest.fn(never),
+      subscribe: jest.fn().mockReturnValue('sub-1'),
+      heartbeat: jest.fn(),
+      unsubscribe: jest.fn(),
+    };
+    const ctl = new RealtimeDataStreamController(realtime as any, {} as any);
+    const req: any = { apiKeyPayload: anon, headers: {}, query: {}, on: jest.fn() };
+    const res: any = { setHeader: jest.fn(), flushHeaders: jest.fn(), end: jest.fn() };
+    const opening = ctl.stream('table:orders', undefined, undefined, req, res);
+    await Promise.resolve();
+    expect(res.flushHeaders).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(PREFLIGHT_LOOKUP_MS);
+    await opening;
+    expect(res.flushHeaders).toHaveBeenCalled();
+    expect(realtime.subscribe).toHaveBeenCalledWith('p1', ['table:orders'], res, { role: 'anon', jwtClaims: undefined });
   });
 });
