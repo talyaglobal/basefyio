@@ -126,7 +126,7 @@ export class TeamIntegrationsService {
   private completionUrl(provider: TeamOAuthProvider, code: string, state: string): string {
     // A fragment, so the code never reaches a server log or a Referer header.
     const fragment = new URLSearchParams({ provider, code, state }).toString();
-    return `${this.appUrl.replace(/\/+$/, '')}/dashboard/team/connect#${fragment}`;
+    return `${this.appUrl.replace(/\/+$/, '')}/dashboard/team#${fragment}`;
   }
 
   /**

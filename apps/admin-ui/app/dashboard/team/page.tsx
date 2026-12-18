@@ -8,6 +8,7 @@ import { integrationErrorMessage } from '@/lib/oauth-errors';
 import { PageHeader } from '@/components/ui/page-header';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
+import { TeamOAuthCompletion } from '@/components/team-oauth-completion';
 import { getDisplayName } from '@/lib/display-name';
 import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, TeamBuildfyioStatus, ProjectListItem } from '@/lib/types';
 import { useActiveTeam, useOrgNoun, orgPath, billingPlansPath } from '../layout';
@@ -807,6 +808,7 @@ function TeamSettingsContent() {
 
   return (
     <div className="space-y-6">
+      <TeamOAuthCompletion />
       <PageHeader
         title={orgUi ? 'Members & roles' : 'Team Settings'}
         description={<ActiveTeamNote noun={noun} />}

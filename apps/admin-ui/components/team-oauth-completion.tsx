@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 
@@ -8,21 +8,25 @@ type Provider = 'github' | 'vercel' | 'buildfyio';
 const PROVIDERS: Provider[] = ['github', 'vercel', 'buildfyio'];
 
 /**
- * Where GitHub, Vercel and Buildfyio connections finish. The provider sends the browser to the
- * API's callback, which checks the state and forwards `provider`, `code` and `state` here in the
- * URL fragment (never sent to a server). This page posts them once with the signed-in session, so
+ * Where GitHub, Vercel and Buildfyio connections finish (rendered on the team page). The provider sends the browser to the
+ * API's callback, which checks the state and forwards `provider`, `code` and `state` to the team page in the
+ * URL fragment (never sent to a server). This component posts them once with the signed-in session, so
  * only the person who pressed Connect can complete the connection, then returns to the team page
  * with the usual `<provider>_connected` / `<provider>_error` result.
  */
-export default function TeamConnectPage() {
+export function TeamOAuthCompletion() {
   const router = useRouter();
   const started = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
 
-    const params = new URLSearchParams(window.location.hash.slice(1));
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    // Only a hash that carries a provider is a returning OAuth redirect; any other hash (#integrations) is left alone.
+    if (!hash.get('provider')) return;
+    const params = hash;
     // The code leaves the address bar and the history entry at once.
     window.history.replaceState(null, '', window.location.pathname);
 
@@ -35,6 +39,7 @@ export default function TeamConnectPage() {
       router.replace('/dashboard/team#integrations');
       return;
     }
+    setBusy(true);
     if (!code || !state) {
       finish(`${provider}_error=invalid_state`);
       return;
@@ -47,8 +52,9 @@ export default function TeamConnectPage() {
       .catch(() => finish(`${provider}_error=oauth_failed`));
   }, [router]);
 
+  if (!busy) return null;
   return (
-    <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground" role="status">
+    <div className="mb-4 rounded-md border px-3 py-2 text-sm text-muted-foreground" role="status">
       Finishing the connection…
     </div>
   );

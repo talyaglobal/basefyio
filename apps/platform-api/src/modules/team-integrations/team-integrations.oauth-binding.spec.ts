@@ -58,7 +58,7 @@ describe('team GitHub / Vercel OAuth is bound to the user who started it (SEC-12
     const state = stateOf(await svc.getGitHubConnectUrl('t1', 'alice'));
     const target = await svc.handleGitHubCallback('the-code', state);
     const url = new URL(target);
-    expect(url.origin + url.pathname).toBe('https://app.example.com/dashboard/team/connect');
+    expect(url.origin + url.pathname).toBe('https://app.example.com/dashboard/team');
     expect(url.search).toBe('');
     const frag = new URLSearchParams(url.hash.slice(1));
     expect(frag.get('provider')).toBe('github');
@@ -72,7 +72,7 @@ describe('team GitHub / Vercel OAuth is bound to the user who started it (SEC-12
     const { svc, post } = make();
     const state = decodeURIComponent(new URL(await svc.getVercelConnectUrl('t1', 'alice')).searchParams.get('state')!);
     const target = await svc.handleVercelCallback('vc-code', state);
-    expect(target.startsWith('https://app.example.com/dashboard/team/connect#')).toBe(true);
+    expect(target.startsWith('https://app.example.com/dashboard/team#')).toBe(true);
     expect(new URLSearchParams(new URL(target).hash.slice(1)).get('provider')).toBe('vercel');
     expect(post).not.toHaveBeenCalled();
   });
@@ -202,7 +202,7 @@ describe('Buildfyio team OAuth is bound the same way (SEC-1218-36)', () => {
     const state = new URL(await svc.getBuildfyioConnectUrl('t1', 'alice')).searchParams.get('state')!;
 
     const target = await svc.handleBuildfyioCallback('bf-code', state, undefined, allow);
-    expect(target.startsWith(`${APP}/dashboard/team/connect#`)).toBe(true);
+    expect(target.startsWith(`${APP}/dashboard/team#`)).toBe(true);
     expect(tokens.exchangeCode).not.toHaveBeenCalled();
 
     await expect(svc.completeOAuth('buildfyio', 'bf-code', state, 'mallory', allow)).resolves.toMatchObject({
