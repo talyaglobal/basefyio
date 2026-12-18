@@ -209,7 +209,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "Can I migrate my existing database to basefyio?",
         answer:
-          "Yes. Create a new project and choose Migration from other databases: you connect directly to the server your data lives on, and basefyio copies the schema and the data into the new project while the source stays untouched. Supabase is supported today; PostgreSQL, MongoDB, MySQL and Firebase are next. The credentials you enter for the source are sent over TLS, kept encrypted only while the migration runs, and cleared when it finishes; they are never stored with your project.",
+          "Yes. Create a new project and choose Migration from other databases: you connect directly to the server your data lives on, and basefyio copies the schema and the data into the new project while the source stays untouched. Supabase is supported today; more sources are on the way. The credentials you enter for the source are sent over TLS, kept encrypted only while the migration runs, and cleared when it finishes; they are never stored with your project.",
       },
       {
         question: "What is basefyio?",
