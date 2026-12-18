@@ -673,7 +673,7 @@ export class ProjectDataService {
         `INSERT INTO ${qualified} (${cols}) VALUES (${placeholders}) RETURNING *`,
         values,
       );
-      this.realtimeData.publishChange(projectId, {
+      this.publishRowChange(schema, projectId, {
         type: 'INSERT', kind: 'table', entity: tableName, new: result.rows[0],
       });
       return result.rows[0];
@@ -758,7 +758,7 @@ export class ProjectDataService {
         }
         throw new NotFoundException('Row not found');
       }
-      this.realtimeData.publishChange(projectId, {
+      this.publishRowChange(schema, projectId, {
         type: 'UPDATE', kind: 'table', entity: tableName, new: result.rows[0], old: pkWhere,
       });
       return result.rows[0];
@@ -816,7 +816,7 @@ export class ProjectDataService {
       }
 
       if (result.rowCount === 0) throw new NotFoundException('Row not found');
-      this.realtimeData.publishChange(projectId, {
+      this.publishRowChange(schema, projectId, {
         type: 'DELETE', kind: 'table', entity: tableName, old: result.rows?.[0] ?? pkWhere,
       });
       return { message: 'Row deleted' };
@@ -966,6 +966,21 @@ export class ProjectDataService {
       client.release();
       await pool.end();
     }
+  }
+
+  /**
+   * Realtime channels name `public` tables only (`table:<name>`), and the
+   * delivery checks read `public`. A Table editor write in another schema is
+   * not published: subscribers of `items` must never receive rows of
+   * `private.items` (#429).
+   */
+  private publishRowChange(
+    schema: string,
+    projectId: string,
+    input: Parameters<RealtimeDataService['publishChange']>[1],
+  ): void {
+    if (schema !== 'public') return;
+    this.realtimeData.publishChange(projectId, input);
   }
 
   /**

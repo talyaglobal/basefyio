@@ -16,7 +16,10 @@
  *   DELETE FROM [ONLY] [public.]name …
  *
  * A WITH in front, MERGE, a schema other than `public`, or anything this does
- * not read with certainty returns null: no event rather than a wrong one.
+ * not read with certainty returns null: no event rather than a wrong one. So
+ * does a `RETURNING` with anything but `*` and plain columns, an UPDATE with
+ * `FROM` and a DELETE with `USING` (see returnsOwnRowsOnly): an event must
+ * carry the table's own values, never ones the statement made up.
  */
 import { splitStatements, tokenize, type Token } from './sql-lexer';
 
@@ -56,6 +59,74 @@ function identName(t: Token | undefined): string | null {
   return null;
 }
 
+/** Words that end the target table name; anything else in that place is its alias. */
+const AFTER_TARGET = new Set(['SET', 'WHERE', 'USING', 'RETURNING', 'VALUES', 'DEFAULT', 'SELECT', 'OVERRIDING', 'ON', 'WITH', 'TABLE']);
+
+/** The alias the statement gives its target table (`orders AS o`, `orders o`), or null. */
+function aliasAt(tokens: Token[], i: number): string | null {
+  if (isWord(tokens[i], 'AS')) return identName(tokens[i + 1]);
+  const t = tokens[i];
+  if (t?.type === 'qident') return t.value;
+  if (t?.type === 'word' && !AFTER_TARGET.has(t.upper)) return t.value.toLowerCase();
+  return null;
+}
+
+/**
+ * The returned rows are rows of the target table and nothing else (#429): the
+ * `RETURNING` list (outside parentheses) is only `*` and plain columns, bare
+ * or qualified by the table's name or alias. An expression or an alias
+ * (`RETURNING 7 AS id, 'x' AS owner_id`) would let a writer put any values
+ * into an event that subscribers receive as a row of the table, and the
+ * `FROM` of an UPDATE or the `USING` of a DELETE brings other tables' columns
+ * into `RETURNING *` under the same names. Those statements publish nothing.
+ */
+function returnsOwnRowsOnly(tokens: Token[], type: WriteType, names: Set<string>): boolean {
+  let depth = 0;
+  let at = -1;
+  for (let k = 0; k < tokens.length; k++) {
+    const t = tokens[k];
+    if (t.type === 'punct' && (t.value === '(' || t.value === '[')) depth++;
+    else if (t.type === 'punct' && (t.value === ')' || t.value === ']')) depth--;
+    else if (depth === 0 && t.type === 'word') {
+      if (t.upper === 'RETURNING') {
+        at = k;
+        break;
+      }
+      if ((type === 'UPDATE' && t.upper === 'FROM') || (type === 'DELETE' && t.upper === 'USING')) return false;
+    }
+  }
+  // No RETURNING: the statement returns no rows and publishes nothing anyway.
+  if (at < 0) return true;
+  const isStar = (t: Token | undefined) => t?.type === 'op' && t.value === '*';
+  const isDot = (t: Token | undefined) => t?.type === 'punct' && t.value === '.';
+  let k = at + 1;
+  for (;;) {
+    const first = tokens[k];
+    if (isStar(first)) {
+      k += 1;
+    } else if (first && (first.type === 'word' || first.type === 'qident')) {
+      if (isDot(tokens[k + 1])) {
+        const qualifier = identName(first);
+        if (!qualifier || !names.has(qualifier)) return false;
+        const col = tokens[k + 2];
+        if (!isStar(col) && !(col && (col.type === 'word' || col.type === 'qident'))) return false;
+        k += 3;
+      } else {
+        k += 1;
+      }
+    } else {
+      return false;
+    }
+    const sep = tokens[k];
+    if (!sep || (sep.type === 'punct' && sep.value === ';')) return true;
+    if (sep.type === 'punct' && sep.value === ',') {
+      k += 1;
+      continue;
+    }
+    return false;
+  }
+}
+
 /** The target of the one write statement in `query`, or null. */
 export function writeTargetOf(query: string): WriteTarget | null {
   let statements;
@@ -92,13 +163,20 @@ export function writeTargetOf(query: string): WriteTarget | null {
 
   const first = identName(tokens[i]);
   if (!first) return null;
+  let table = first;
+  let next = i + 1;
   const dot = tokens[i + 1];
   if (dot && dot.type === 'punct' && dot.value === '.') {
     const second = identName(tokens[i + 2]);
     if (!second) return null;
     // Realtime bindings name public tables; another schema is not published.
     if (first !== 'public') return null;
-    return withUpsert({ type, table: second }, tokens);
+    table = second;
+    next = i + 3;
   }
-  return withUpsert({ type, table: first }, tokens);
+  const names = new Set([table]);
+  const alias = aliasAt(tokens, next);
+  if (alias) names.add(alias);
+  if (!returnsOwnRowsOnly(tokens, type, names)) return null;
+  return withUpsert({ type, table }, tokens);
 }

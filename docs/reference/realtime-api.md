@@ -114,7 +114,7 @@ Frames, as SSE `event:` names:
 |-------|------|
 | `ready` | `{ subscriptionId, channels, role, presence?, inactive?, resumedAfter?, filters?, expiresAt?, source? }` — first frame; `role` is `anon`, `authenticated` or `service_role`; `expiresAt` is when a signed-in stream ends; `source` is where the project's change events come from when the stream opened (`api` or `database_log`, see the status route). |
 | `token_expired` | `{ reason: "token_expired", message }` — the access token of the stream expired; the stream ends. Reconnect with a fresh token (an expired one is `401`). |
-| `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp, upsert? }` — `upsert: true` marks an INSERT written as an upsert (the row may already have existed: replace it by primary key). `old` is the primary key on UPDATE (never the previous values; the whole row on DELETE, `null` on INSERT). Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
+| `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp, upsert?, partial? }` — `upsert: true` marks an INSERT written as an upsert (the row may already have existed: replace it by primary key). `old` is the primary key on UPDATE (never the previous values), the deleted row as the write returned it on DELETE, `null` on INSERT. `partial` lists the table's columns the row (`new`, or `old` on DELETE) does not carry: a SQL write returns only what its `RETURNING` names (`DELETE … RETURNING id` → `old: { id }`, `partial: [...]`); REST, SDK builder, Table editor and collection writes carry the whole row. Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
 | `warning` | `{ code, message, channels? }` — `channel_not_enabled`, or `replay_gap` when the resume id is older than the replay window (reload what you show). |
 | `presence` | `{ type: "join" \| "leave" \| "sync", channel, key?, meta?, members?, at }` |
 | `broadcast` | `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }` |
@@ -142,8 +142,12 @@ uses — and delivers the event only to subscribers who may read that row:
   evaluated against the table's SELECT policies for each subscriber's role and
   claims (permissive policies OR-ed, restrictive ones AND-ed, as Postgres does);
   only a subscriber that could read it receives the event, with the whole
-  deleted row. `REALTIME_RLS_DELETE=pk` restores the former behaviour (primary
-  key only, to every subscriber);
+  deleted row. A DELETE whose old row lacks some of the table's columns
+  (`partial`, e.g. SQL `RETURNING id`, or a collection delete the writer could
+  not read back) cannot be judged (a policy would read NULL where the row had a
+  value), so it reaches service-key subscribers only.
+  `REALTIME_RLS_DELETE=pk` restores the former behaviour (primary key only, to
+  every subscriber);
 - a table with RLS but **no primary key** cannot be checked, so its events reach
   service-key subscribers only (the API logs a warning naming the table).
 
@@ -318,7 +322,12 @@ Writes made through `rest/v1`, collections, the dashboard table editor, the
 Codefyio adapter and the SDK query builder (`bf.from(...)`) produce events. A
 single `INSERT`, `UPDATE` or `DELETE` sent to `POST /api/sql/execute` (which is
 what `bf.from(...)` and `bf.sql()` use) publishes one event per row it returns,
-so it must end in `RETURNING` (the builder always adds `RETURNING *`). An upsert
+so it must end in `RETURNING` (the builder always adds `RETURNING *`). The
+`RETURNING` list must be `*` or plain columns of the target table (optionally
+qualified by its name or alias); an expression or an alias (`RETURNING 7 AS id`),
+an `UPDATE … FROM` and a `DELETE … USING` publish nothing, so an event never
+carries values the statement made up. Table editor writes publish only for
+tables in `public`. An upsert
 is reported as `INSERT` with `upsert: true`. Collection REST writes
 (`/api/rest/v1/collections/{name}`) publish too; a collection insert answers
 `{ count, ids }`. Not published: SQL without `RETURNING`, multi-statement

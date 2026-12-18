@@ -22,8 +22,11 @@ export interface DataChangeEvent {
    */
   upsert?: true;
   /**
+   * `partial` names the table's columns the row (`new`, or `old` on a DELETE) does not carry: a
+   * write that returned some columns only (SQL `RETURNING id`), or, from the database log, large
+   * unchanged values. A DELETE marked so is not delivered to policy-checked subscribers of a
+   * row-level-security table (#429).
    * Events read from the database log only (all optional, so older consumers are unaffected):
-   * `partial` names columns whose value the log did not carry (large unchanged values);
    * `truncated` marks a row larger than the event limit, sent as its key only;
    * `oldKeyOnly` marks a DELETE whose `old` holds only the key (the table keeps no previous values),
    * which policy-checked subscribers of a row-level-security table do not receive.

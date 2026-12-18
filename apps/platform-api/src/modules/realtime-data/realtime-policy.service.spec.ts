@@ -17,7 +17,7 @@ import type { DataChangeEvent, PolicySubscriber } from './realtime-data.types';
  * and delivered only where the row comes back. The filter never widens.
  */
 interface FakeDb {
-  meta: { rls: boolean; pk: string[] } | null | Error;
+  meta: { rls: boolean; pk: string[]; cols?: string[] } | null | Error;
   /** Decide visibility from the claims JSON the check set and the pk values asked for. */
   visible: (claimsJson: string, role: string, pkValues: unknown[][]) => unknown[][];
   roleError?: Error;
@@ -298,6 +298,32 @@ describe('RealtimePolicyService.filterByPolicy', () => {
       const r = await svc.filterByPolicy('p1', { ...del, old: { id: 7 }, oldKeyOnly: true }, subs);
       expect(ids(r.deliverTo)).toEqual(['s']);
       expect(client.query.mock.calls.some(([sql]) => /__bf_ord/.test(sql))).toBe(false);
+    });
+
+    it('a DELETE whose old row lacks columns (SQL RETURNING id) is never judged on NULLs: service subscribers only', async () => {
+      // A policy such as `hidden IS NOT TRUE` passes on a NULL that the real row would not have.
+      const { svc, client, pool } = build(
+        { meta: { rls: true, pk: ['id'], cols: ['id', 'owner', 'total'] }, visible: () => [], policies, deletedVisible: () => [1] },
+        { REALTIME_RLS_FILTER: 'all' },
+      );
+      const subs = [sub('a', 'anon'), sub('owner', 'authenticated', { sub: 'u1' }), sub('s', 'service_role')];
+      const r = await svc.filterByPolicy('p1', { ...del, old: { id: 7 } }, subs);
+      expect(ids(r.deliverTo)).toEqual(['s']);
+      expect(client.query.mock.calls.some(([sql]) => /__bf_ord/.test(sql))).toBe(false);
+      // The column list was asked for, and asked again before withholding (a dropped column).
+      expect(pool.query.mock.calls.filter(([sql]) => /AS cols/.test(sql)).length).toBeGreaterThanOrEqual(1);
+
+      const marked = await svc.filterByPolicy('p1', { ...del, partial: ['total'] }, subs);
+      expect(ids(marked.deliverTo)).toEqual(['s']);
+    });
+
+    it('a DELETE carrying every column of the table is checked as before', async () => {
+      const { svc } = build(
+        { meta: { rls: true, pk: ['id'], cols: ['id', 'owner', 'total'] }, visible: () => [], policies, deletedVisible: ownerOnly },
+        { REALTIME_RLS_FILTER: 'all' },
+      );
+      const r = await svc.filterByPolicy('p1', del, [sub('owner', 'authenticated', { sub: 'u1' }), sub('x', 'authenticated', { sub: 'u2' })]);
+      expect(ids(r.deliverTo)).toEqual(['owner']);
     });
 
     it('reaches only the subscribers whose policies admit the deleted row, with the whole row', async () => {
