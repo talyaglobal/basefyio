@@ -205,11 +205,12 @@ export default function ProjectExportPage() {
     let knownIds: Set<string> | null = null;
     try {
       ({ teamId } = await api.teams.getActive());
+      const baselineImportId = mode === 'existing' ? await latestRestoreLogId() : null;
       if (mode === 'new') {
         // The projects that exist now, so a restore that outlives the request can still be found (#412).
         knownIds = new Set((await api.projects.list(teamId).catch(() => [])).map((p) => p.id));
       }
-      const result = await api.projects.restoreCloudBackup(id, {
+      const request = api.projects.restoreCloudBackup(id, {
         objectKey,
         teamId,
         nameMode: mode,
@@ -217,6 +218,26 @@ export default function ProjectExportPage() {
         existingProjectId: mode === 'existing' ? id : undefined,
         kind,
       });
+      let result: { project: { id: string; name: string }; rollbackCopy?: string | null; warnings?: string[] };
+      if (mode === 'existing') {
+        // The answer of a long request can be lost on its way back (gateway, proxy), which left this toast
+        // spinning for good (#529). The server logs "project.zip_imported" as its last step, so that entry
+        // ends the wait too.
+        const stop = { done: false };
+        const finished = await Promise.race([
+          request.then((r) => ({ result: r })),
+          waitForRestoreLogged(baselineImportId, progress, stop).then((logged) => (logged ? { result: null } : new Promise<never>(() => {}))),
+        ]).finally(() => {
+          stop.done = true;
+        });
+        request.catch(() => {});
+        result = finished.result ?? { project: { id, name: 'this project' }, rollbackCopy: null, warnings: [] };
+        if (!finished.result) {
+          result.warnings = ['Open the project activity log to see any warnings from the restore.'];
+        }
+      } else {
+        result = await request;
+      }
       toast.success(`Backup restored: ${result.project.name}`, {
         id: progress,
         description: [
@@ -259,6 +280,41 @@ export default function ProjectExportPage() {
     } finally {
       setRestoringKey(null);
     }
+  }
+
+  /** The newest "project.zip_imported" activity entry of this project (a finished restore), or null. */
+  async function latestRestoreLogId(): Promise<string | null> {
+    try {
+      const page = await api.projects.listActivity(id, { kind: 'project.zip_imported', limit: 1 });
+      return page.items[0]?.id ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Resolves true once a restore finished after `baselineId` shows in the activity log (checked every 10 s,
+   * up to 20 minutes), false when `stop.done` is set first. Tells the person it is still running meanwhile.
+   */
+  async function waitForRestoreLogged(
+    baselineId: string | null,
+    toastId: string | number,
+    stop: { done: boolean },
+  ): Promise<boolean> {
+    const startedAt = Date.now();
+    const deadline = startedAt + 20 * 60_000;
+    while (!stop.done && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10_000));
+      if (stop.done) return false;
+      const latest = await latestRestoreLogId();
+      if (latest && latest !== baselineId) return true;
+      if (Date.now() - startedAt > 60_000) {
+        toast.loading('Still restoring the backup. Large backups take several minutes: keep this page open and do not start it again.', {
+          id: toastId,
+        });
+      }
+    }
+    return false;
   }
 
   /** Polls the team's projects for one that was not there before, for up to 15 minutes. */
