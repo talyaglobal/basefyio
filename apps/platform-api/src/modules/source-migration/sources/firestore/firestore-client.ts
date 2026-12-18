@@ -28,6 +28,12 @@ export const DEFAULT_PAGE_SIZE = 100;
 export const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 /** Collection ids per listCollectionIds page. */
 const COLLECTION_IDS_PAGE = 300;
+/**
+ * Longest one request may take, end to end, before it is aborted and retried (the transport also has an idle
+ * timeout). A cancelled run aborts the request in flight within CANCEL_POLL_MS.
+ */
+export const REQUEST_DEADLINE_MS = 120_000;
+const CANCEL_POLL_MS = 250;
 
 export interface FirestoreDocument {
   /** Full resource name: projects/{p}/databases/(default)/documents/{path}. */
@@ -52,6 +58,8 @@ export interface FirestoreClientOptions {
   maxAttempts?: number;
   baseDelayMs?: number;
   sleep?: (ms: number) => Promise<void>;
+  /** End-to-end deadline of one request (default REQUEST_DEADLINE_MS). */
+  requestDeadlineMs?: number;
 }
 
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
@@ -72,6 +80,11 @@ export class FirestoreClient {
   private readonly sleep: (ms: number) => Promise<void>;
   /** Requests made, for tests and the log. */
   requests = 0;
+  /**
+   * The page size a collection was last refused at, halved: once a page of a collection was over the response
+   * cap, later pages of that collection are asked for at the smaller size instead of failing again first.
+   */
+  private readonly pageCaps = new Map<string, number>();
 
   constructor(
     private readonly fetchFn: typeof fetch,
@@ -87,6 +100,33 @@ export class FirestoreClient {
 
   private checkCancelled(): void {
     if (this.opts.isCancelled?.()) throw new MigrationCancelledError();
+  }
+
+  /** Resolves when the run is cancelled (polled); `stop` ends the polling. */
+  private cancelWatch(onCancel: () => void): () => void {
+    if (!this.opts.isCancelled) return () => undefined;
+    const timer = setInterval(() => {
+      if (this.opts.isCancelled?.()) onCancel();
+    }, CANCEL_POLL_MS);
+    return () => clearInterval(timer);
+  }
+
+  /** A backoff wait that a cancel cuts short. */
+  private async pause(ms: number): Promise<void> {
+    let stop = () => undefined as void;
+    const cancelled = new Promise<void>((resolve) => {
+      stop = this.cancelWatch(resolve);
+    });
+    try {
+      await Promise.race([this.sleep(ms), cancelled]);
+    } finally {
+      stop();
+    }
+    this.checkCancelled();
+  }
+
+  private pageSizeFor(key: string, wanted: number): number {
+    return Math.max(1, Math.min(wanted, this.pageCaps.get(key) ?? wanted));
   }
 
   /** The resource path of a parent: the database root, or a document path relative to it ("users/u1"). */
@@ -110,6 +150,15 @@ export class FirestoreClient {
       const token = await this.tokens.get();
       let res: Response | null = null;
       let failure: 'network' | 'too_large' | null = null;
+      // One controller per request: a cancel or the deadline aborts the request in flight.
+      const controller = new AbortController();
+      let cancelledNow = false;
+      const stopWatch = this.cancelWatch(() => {
+        cancelledNow = true;
+        controller.abort();
+      });
+      const deadline = setTimeout(() => controller.abort(), this.opts.requestDeadlineMs ?? REQUEST_DEADLINE_MS);
+      let parsed: { ok: true; json: any } | { ok: false } | null = null;
       try {
         this.requests++;
         res = await this.fetchFn(url, {
@@ -121,18 +170,26 @@ export class FirestoreClient {
           },
           body: body !== undefined ? JSON.stringify(body) : undefined,
           redirect: 'manual',
+          signal: controller.signal,
         });
+        if (res.status >= 200 && res.status < 300) {
+          try {
+            parsed = { ok: true, json: await res.json() };
+          } catch {
+            parsed = controller.signal.aborted ? null : { ok: false };
+            if (!parsed) failure = 'network';
+          }
+        }
       } catch (err: any) {
         failure = /maxContentLength/i.test(String(err?.message ?? '')) ? 'too_large' : 'network';
+      } finally {
+        stopWatch();
+        clearTimeout(deadline);
       }
+      if (cancelledNow) throw new MigrationCancelledError();
       if (failure === 'too_large') throw new ResponseTooLargeError();
-      if (res && res.status >= 200 && res.status < 300) {
-        try {
-          return await res.json();
-        } catch {
-          throw new SourceError('unreachable', 'Firestore sent an answer that could not be read.');
-        }
-      }
+      if (parsed?.ok) return parsed.json;
+      if (parsed && !parsed.ok) throw new SourceError('unreachable', 'Firestore sent an answer that could not be read.');
       if (res && res.status >= 300 && res.status < 400) {
         throw new SourceError('not_allowed', 'Firestore answered with a redirect, which is not followed.');
       }
@@ -141,6 +198,7 @@ export class FirestoreClient {
         this.tokens.invalidate();
         continue;
       }
+      if (failure === 'network') res = null;
       const retryable = failure === 'network' || (res !== null && RETRYABLE.has(res.status));
       if (!retryable || attempt >= this.maxAttempts) {
         if (failure === 'network') throw new SourceError('unreachable', 'Firestore could not be reached.');
@@ -154,7 +212,7 @@ export class FirestoreClient {
       const retryAfter = Number(res?.headers.get('retry-after'));
       const backoff = Math.min(30_000, this.baseDelayMs * 2 ** (attempt - 1));
       const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(60_000, retryAfter * 1000) : backoff;
-      await this.sleep(Math.round(wait * (0.75 + Math.random() * 0.5)));
+      await this.pause(Math.round(wait * (0.75 + Math.random() * 0.5)));
     }
   }
 
@@ -184,7 +242,8 @@ export class FirestoreClient {
     collectionId: string,
     opts: { pageSize?: number; startAfterName?: string } = {},
   ): Promise<{ documents: FirestoreDocument[]; pageSize: number }> {
-    let pageSize = Math.max(1, opts.pageSize ?? DEFAULT_PAGE_SIZE);
+    const capKey = `query:${collectionId}`;
+    let pageSize = this.pageSizeFor(capKey, Math.max(1, opts.pageSize ?? DEFAULT_PAGE_SIZE));
     for (;;) {
       const structuredQuery: Record<string, unknown> = {
         from: [{ collectionId }],
@@ -205,6 +264,7 @@ export class FirestoreClient {
       } catch (err) {
         if (err instanceof ResponseTooLargeError && pageSize > 1) {
           pageSize = Math.floor(pageSize / 2);
+          this.pageCaps.set(capKey, pageSize);
           continue;
         }
         if (err instanceof ResponseTooLargeError) {
@@ -225,10 +285,30 @@ export class FirestoreClient {
     pageToken?: string,
     pageSize = DEFAULT_PAGE_SIZE,
   ): Promise<{ names: string[]; nextPageToken?: string }> {
-    const query = new URLSearchParams({ pageSize: String(pageSize), showMissing: 'true' });
-    if (pageToken) query.set('pageToken', pageToken);
+    // (A page token stays valid when the page size changes, so a halved size can continue the same listing.)
+    const capKey = `list:${collectionId}`;
+    let size = this.pageSizeFor(capKey, Math.max(1, pageSize));
     const resource = `${this.parentResource(parentDocPath)}/${collectionId}`;
-    const json = await this.call(resource, null, undefined, query);
+    let json: any;
+    for (;;) {
+      // Names only: the mask asks for no fields, so a page of large documents stays small.
+      const query = new URLSearchParams({ pageSize: String(size), showMissing: 'true', 'mask.fieldPaths': '__name__' });
+      if (pageToken) query.set('pageToken', pageToken);
+      try {
+        json = await this.call(resource, null, undefined, query);
+        break;
+      } catch (err) {
+        if (err instanceof ResponseTooLargeError && size > 1) {
+          size = Math.floor(size / 2);
+          this.pageCaps.set(capKey, size);
+          continue;
+        }
+        if (err instanceof ResponseTooLargeError) {
+          throw new SourceError('not_supported', 'A Firestore answer was larger than the migration reads at once.');
+        }
+        throw err;
+      }
+    }
     const names = (Array.isArray(json?.documents) ? json.documents : [])
       .map((d: any) => d?.name)
       .filter((n: unknown): n is string => typeof n === 'string');

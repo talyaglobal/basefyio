@@ -295,9 +295,10 @@ export class SafeDialer {
 
   /**
    * `fetch` for HTTPS sources: https only, checked on every request, redirects refused, no proxy. The body is
-   * buffered; `maxResponseBytes` caps it (the request fails above it).
+   * buffered; `maxResponseBytes` caps it (the request fails above it); `timeoutMs` fails a request whose server
+   * stays silent that long; the caller's AbortSignal (init.signal) aborts a request in flight.
    */
-  fetch(opts: { maxResponseBytes?: number } = {}): typeof fetch {
+  fetch(opts: { maxResponseBytes?: number; timeoutMs?: number } = {}): typeof fetch {
     return createPinnedFetch(async (url: string) => {
       let u: URL;
       try {

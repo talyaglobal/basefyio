@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import type { SafeDialer } from '../../net/safe-dial';
-import type { NotMigratedEntry } from '../../progress';
+import { NOT_MIGRATED_ID_SAMPLE, type NotMigratedEntry } from '../../progress';
 import {
   SourceError,
   type Batch,
@@ -45,9 +45,21 @@ export const FIRESTORE_PARENT_FIELD = '_parent';
 
 /** Proposal sampling bounds. */
 export const DEFAULT_SAMPLE_SIZE = 20;
-export const MAX_SAMPLE_SIZE = 100;
+export const MAX_SAMPLE_SIZE = 50;
+/**
+ * Bytes of sampled documents one validation reads in all. Only field types, sizes and counts are kept from a
+ * sample (never the documents), and once this much has been read the rest of the collections are listed without
+ * a field sample, which the proposal says.
+ */
+export const SAMPLE_BYTE_BUDGET = 16 * 1024 * 1024;
+/** Root collection ids read to count what lies beyond MAX_UNITS. */
+const MAX_ROOT_LISTING = 10_000;
+/** Distinct field paths one collection's statistics keep. */
+const MAX_FIELD_PATHS = 2_000;
 /** Sampled documents per collection whose subcollections are listed. */
 const SUBCOLLECTION_PROBES = 5;
+/** A Google request that stays silent this long fails and is retried. */
+export const TRANSPORT_IDLE_TIMEOUT_MS = 30_000;
 /** Most collections one migration lists. */
 export const MAX_UNITS = 200;
 /** Most field paths a proposal lists per collection. */
@@ -72,6 +84,8 @@ export interface FirestoreOpenOptions {
   sleep?: (ms: number) => Promise<void>;
   maxAttempts?: number;
   baseDelayMs?: number;
+  /** Sample budget override (tests); production uses SAMPLE_BYTE_BUDGET. */
+  sampleBudgetBytes?: number;
 }
 
 /**
@@ -141,27 +155,125 @@ export interface FirestorePage {
   documents: FirestoreDocument[];
   /** Set on the last page of a parent document's subcollection: what Firestore counts there. */
   parentCount?: { parent: string; count: number | null };
+  /** Subcollections: parent documents looked at so far, sent after each parent (a heartbeat, documents empty). */
+  parentsWalked?: number;
+}
+
+/**
+ * Codes of what discovery could not reach. They travel in the proposal so the run can report them; the run
+ * writes its own reason text for each code (approved-proposal.ts), never the client's.
+ */
+export type DiscoveryGapCode = 'beyond-limit' | 'too-deep' | 'unsampled-parents';
+
+export const DISCOVERY_GAP_REASONS: Record<DiscoveryGapCode, string> = {
+  'beyond-limit': `Only the first ${MAX_UNITS} collections are listed and migrated; these were not.`,
+  'too-deep': `Subcollections more than ${MAX_COLLECTION_LEVELS} levels deep are not migrated.`,
+  'unsampled-parents':
+    'Subcollections are found under a few sampled documents of each collection. A subcollection that only exists under other documents is not found, so it is not migrated; the count is not known.',
+};
+
+/** What the sample showed will not map, counted as the documents go by. */
+interface SampleFindings {
+  limits: number;
+  keys: number;
+  unknown: Set<string>;
+  bigIntegers: number;
 }
 
 interface UnitSample {
-  docs: FirestoreDocument[];
+  /** Documents whose fields were looked at. */
+  sampled: number;
+  /** Their JSON size in all. */
+  bytes: number;
+  /** Relative paths of up to SUBCOLLECTION_PROBES documents, where subcollections are looked for. */
+  probes: string[];
+  /** Field statistics until the proposal is built; then only `fieldList` is kept. */
+  stats: FieldStats | null;
+  fieldList?: ProposedField[];
+  findings: SampleFindings;
   estimatedRows: number | null;
   countMethod: SourceCount['method'];
   /** Parent documents probed for this subcollection, and how many of them held it. */
   probedParents?: number;
+  /** No field sample: the session's sample budget was used up first. */
+  budgetSkipped?: boolean;
+}
+
+/** Field paths, their types and in how many documents they occur, added one document at a time. */
+export class FieldStats {
+  private readonly seen = new Map<string, { types: Set<ProposedFieldType>; docs: number; references?: string }>();
+  private docs = 0;
+
+  add(doc: FirestoreDocument): void {
+    const inThisDoc = new Set<string>();
+    const visit = (v: FirestoreValue, path: string, depth: number) => {
+      if (depth > 8) return;
+      let e = this.seen.get(path);
+      if (!e) {
+        if (this.seen.size >= MAX_FIELD_PATHS) return;
+        e = { types: new Set(), docs: 0 };
+        this.seen.set(path, e);
+      }
+      const t = proposedType(v);
+      e.types.add(t);
+      if (!inThisDoc.has(path)) {
+        inThisDoc.add(path);
+        e.docs++;
+      }
+      if (t === 'reference' && typeof v.referenceValue === 'string') {
+        const rel = relativeDocumentPath(v.referenceValue).split('/');
+        e.references = rel.slice(0, -1).map((s, i) => (i % 2 === 1 ? '{}' : s)).join('/');
+      }
+      if (t === 'object') {
+        for (const [k, child] of Object.entries(v.mapValue?.fields ?? {})) visit(child as FirestoreValue, `${path}.${k}`, depth + 1);
+      } else if (t === 'array') {
+        for (const item of v.arrayValue?.values ?? []) visit(item, `${path}[]`, depth + 1);
+      }
+    };
+    for (const [k, v] of Object.entries(doc.fields ?? {})) visit(v, k, 2);
+    this.docs++;
+  }
+
+  result(): ProposedField[] {
+    const n = this.docs;
+    return [...this.seen.entries()]
+      .map(([path, e]) => ({
+        path,
+        types: [...e.types].sort(),
+        presence: n ? Math.round((e.docs / n) * 100) / 100 : 0,
+        ...(e.references ? { references: e.references } : {}),
+      }))
+      .sort((a, b) => b.presence - a.presence || (a.path < b.path ? -1 : 1))
+      .slice(0, MAX_PROPOSED_FIELDS);
+  }
 }
 
 export class FirestoreSession implements SourceSession {
   private catalog: SourceCatalog | null = null;
   private readonly samples = new Map<string, UnitSample>();
   private readonly notes: string[] = [];
+  /** Bytes of sampled documents read so far (see SAMPLE_BYTE_BUDGET). */
+  private sampledBytes = 0;
+  private readonly sampleBudget: number;
 
   constructor(
     readonly projectId: string,
     readonly client: FirestoreClient,
     private readonly tokens: GoogleTokenProvider,
     private readonly privateKey: string,
-  ) {}
+    opts: { sampleBudgetBytes?: number } = {},
+  ) {
+    this.sampleBudget = opts.sampleBudgetBytes ?? SAMPLE_BYTE_BUDGET;
+  }
+
+  /** Bytes of sampled documents this session has read (for tests and the log). */
+  get sampleBytesRead(): number {
+    return this.sampledBytes;
+  }
+
+  private get budgetLeft(): boolean {
+    return this.sampledBytes < this.sampleBudget;
+  }
 
   /** Everything a redactor must hide for this session: the key, and the token in use. */
   secrets(): string[] {
@@ -185,10 +297,10 @@ export class FirestoreSession implements SourceSession {
     if (this.catalog) return this.catalog;
     const sampleSize = Math.min(MAX_SAMPLE_SIZE, Math.max(1, opts.sampleSize ?? DEFAULT_SAMPLE_SIZE));
     const units: SourceUnit[] = [];
-    const roots = await this.client.listCollectionIds(undefined, MAX_UNITS + 1);
-    if (roots.length > MAX_UNITS) this.notes.push(`Only the first ${MAX_UNITS} collections are listed.`);
+    const roots = await this.client.listCollectionIds(undefined, MAX_ROOT_LISTING);
     const queue: string[] = roots.slice(0, MAX_UNITS);
-    let deeperSkipped = false;
+    const tooDeep: string[] = [];
+    let probesShort = false;
 
     while (queue.length && units.length < MAX_UNITS) {
       const unit = queue.shift()!;
@@ -196,53 +308,113 @@ export class FirestoreSession implements SourceSession {
       if (!ids) continue;
       const sample = ids.length === 1 ? await this.sampleRoot(ids[0], sampleSize) : await this.sampleSub(unit, sampleSize);
       this.samples.set(unit, sample);
-      const bytes = sample.docs.length
-        ? Math.round(sample.docs.reduce((n, d) => n + Buffer.byteLength(JSON.stringify(d.fields ?? {})), 0) / sample.docs.length)
-        : null;
+      const avg = sample.sampled ? Math.round(sample.bytes / sample.sampled) : null;
       units.push({
         name: unit,
         ...(parentUnit(unit) ? { namespace: parentUnit(unit)! } : {}),
         kind: ids.length === 1 ? 'collection' : 'subcollection',
         estimatedRows: sample.estimatedRows,
-        estimatedBytes: bytes !== null && sample.estimatedRows !== null ? bytes * sample.estimatedRows : null,
+        estimatedBytes: avg !== null && sample.estimatedRows !== null ? avg * sample.estimatedRows : null,
       });
+      if (sample.estimatedRows === null || sample.estimatedRows > sample.probes.length) probesShort = true;
 
       // Subcollections: listed under a few sampled documents of this collection.
-      const probes = sample.docs.slice(0, SUBCOLLECTION_PROBES);
       const found = new Set<string>();
-      for (const d of probes) {
-        for (const sub of await this.client.listCollectionIds(relativeDocumentPath(d.name), MAX_UNITS)) found.add(sub);
-      }
-      if (found.size && ids.length >= MAX_COLLECTION_LEVELS) {
-        deeperSkipped = true;
-        continue;
+      for (const path of sample.probes) {
+        for (const sub of await this.client.listCollectionIds(path, MAX_UNITS)) found.add(sub);
       }
       for (const sub of [...found].sort()) {
         const child = `${unit}/{}/${sub}`;
+        if (ids.length >= MAX_COLLECTION_LEVELS) {
+          tooDeep.push(child);
+          continue;
+        }
         if (unitCollections(child) && !queue.includes(child) && !this.samples.has(child)) queue.push(child);
       }
     }
 
+    const notMigrated: NotMigratedEntry[] = [{ ...SECURITY_RULES_NOT_MIGRATED }];
+    const beyond = [...roots.slice(MAX_UNITS), ...queue];
+    if (beyond.length) {
+      const atLeast = roots.length >= MAX_ROOT_LISTING ? 'at least ' : '';
+      this.notes.push(`Only the first ${MAX_UNITS} collections are listed; ${atLeast}${beyond.length} more are not migrated.`);
+      notMigrated.push(gapEntry('beyond-limit', 'collection', beyond));
+    }
+    if (tooDeep.length) {
+      this.notes.push(DISCOVERY_GAP_REASONS['too-deep']);
+      notMigrated.push(gapEntry('too-deep', 'subcollection', tooDeep));
+    }
+    if (probesShort) notMigrated.push({ ...gapEntry('unsampled-parents', 'subcollection', []), count: 0 });
+    const skippedForBudget = [...this.samples.values()].filter((x) => x.budgetSkipped).length;
+    if (skippedForBudget) {
+      this.notes.push(
+        `Field samples stop after ${Math.round(this.sampleBudget / 1024 / 1024)} MB of documents; ${skippedForBudget} collection(s) are listed without their fields. They are still migrated in full.`,
+      );
+    }
     this.notes.push(
       `Subcollections are found by looking under up to ${SUBCOLLECTION_PROBES} sampled documents of each collection; a subcollection that only exists under other documents is not listed.`,
     );
-    if (deeperSkipped) {
-      this.notes.push(`Subcollections more than ${MAX_COLLECTION_LEVELS} levels deep are not migrated.`);
-    }
-    const notMigrated: NotMigratedEntry[] = [{ ...SECURITY_RULES_NOT_MIGRATED }];
-    if (deeperSkipped) {
-      notMigrated.push({
-        kind: 'subcollection',
-        count: 1,
-        reason: `Subcollections more than ${MAX_COLLECTION_LEVELS} levels deep are not migrated.`,
-      });
-    }
     this.catalog = { units, notMigrated };
     return this.catalog;
   }
 
+  private emptySample(): Omit<UnitSample, 'estimatedRows' | 'countMethod'> {
+    return { sampled: 0, bytes: 0, probes: [], stats: new FieldStats(), findings: { limits: 0, keys: 0, unknown: new Set(), bigIntegers: 0 } };
+  }
+
+  /** Fold sampled documents into the statistics and drop them; past the budget only their names are kept. */
+  private absorb(sample: Omit<UnitSample, 'estimatedRows' | 'countMethod'>, docs: FirestoreDocument[], sampleSize: number): void {
+    for (const d of docs) {
+      if (sample.probes.length < SUBCOLLECTION_PROBES) sample.probes.push(relativeDocumentPath(d.name));
+      if (sample.sampled >= sampleSize || !this.budgetLeft) continue;
+      const size = Buffer.byteLength(JSON.stringify(d.fields ?? {}));
+      this.sampledBytes += size;
+      sample.bytes += size;
+      sample.sampled++;
+      sample.stats?.add(d);
+      const m = mapDocument(this.projectId, d);
+      if (documentLimitViolation(m.record.data)) sample.findings.limits++;
+      else if (findUnsafeKey(m.record.data) !== null) sample.findings.keys++;
+      for (const i of m.issues) {
+        if (i.kind === 'unknown-type') sample.findings.unknown.add(i.type ?? 'unknown');
+        if (i.kind === 'integer') sample.findings.bigIntegers++;
+      }
+    }
+  }
+
+  /**
+   * Names of the first few documents only (no fields), for a collection sampled after the budget ran out.
+   * Missing documents count too: they can hold subcollections.
+   */
+  private async probeNames(parent: string | undefined, collectionId: string): Promise<string[]> {
+    const page = await this.client.listDocumentNames(parent, collectionId, undefined, SUBCOLLECTION_PROBES);
+    return page.names.map(relativeDocumentPath).slice(0, SUBCOLLECTION_PROBES);
+  }
+
+  /**
+   * Fewer probe documents than wanted: add "missing" documents by name (they have no fields, so queries never
+   * return them, but they often hold the subcollections).
+   */
+  private async fillProbes(sample: { probes: string[] }, parents: Array<string | undefined>, collectionId: string): Promise<void> {
+    for (const p of parents) {
+      if (sample.probes.length >= SUBCOLLECTION_PROBES) return;
+      for (const name of await this.probeNames(p, collectionId)) {
+        if (sample.probes.length >= SUBCOLLECTION_PROBES) return;
+        if (!sample.probes.includes(name)) sample.probes.push(name);
+      }
+    }
+  }
+
   private async sampleRoot(collectionId: string, sampleSize: number): Promise<UnitSample> {
-    const { documents: docs } = await this.client.queryPage(undefined, collectionId, { pageSize: sampleSize });
+    const sample = this.emptySample();
+    if (this.budgetLeft) {
+      const { documents } = await this.client.queryPage(undefined, collectionId, { pageSize: sampleSize });
+      this.absorb(sample, documents, sampleSize);
+    } else {
+      sample.probes = await this.probeNames(undefined, collectionId);
+      (sample as UnitSample).budgetSkipped = true;
+    }
+    await this.fillProbes(sample, [undefined], collectionId);
     let estimatedRows: number | null = null;
     let countMethod: SourceCount['method'] = 'unavailable';
     try {
@@ -251,26 +423,36 @@ export class FirestoreSession implements SourceSession {
     } catch (err) {
       if (!(err instanceof SourceError)) throw err;
     }
-    return { docs, estimatedRows, countMethod };
+    return { ...sample, estimatedRows, countMethod };
   }
 
-  /** A subcollection sampled under the parent documents that were sampled for its parent unit. */
+  /** A subcollection sampled under the parent documents that were probed for its parent unit. */
   private async sampleSub(unit: string, sampleSize: number): Promise<UnitSample> {
     const parent = parentUnit(unit)!;
     const collectionId = unit.split('/').pop()!;
     const parentSample = this.samples.get(parent);
-    const parents = (parentSample?.docs ?? []).slice(0, SUBCOLLECTION_PROBES);
-    const docs: FirestoreDocument[] = [];
+    const parents = (parentSample?.probes ?? []).slice(0, SUBCOLLECTION_PROBES);
+    const sample = this.emptySample();
+    let budgetSkipped = false;
     let holders = 0;
     let counted = 0;
     let countable = true;
     for (const p of parents) {
-      const { documents: under } = await this.client.queryPage(relativeDocumentPath(p.name), collectionId, { pageSize: sampleSize });
-      if (under.length) holders++;
-      docs.push(...under.slice(0, Math.max(0, sampleSize - docs.length)));
+      if (this.budgetLeft && sample.sampled < sampleSize) {
+        const { documents: under } = await this.client.queryPage(p, collectionId, { pageSize: sampleSize - sample.sampled });
+        if (under.length) holders++;
+        this.absorb(sample, under, sampleSize);
+      } else {
+        if (!this.budgetLeft && sample.sampled === 0) budgetSkipped = true;
+        if (sample.probes.length < SUBCOLLECTION_PROBES) {
+          const names = await this.probeNames(p, collectionId);
+          if (names.length) holders++;
+          sample.probes.push(...names.slice(0, SUBCOLLECTION_PROBES - sample.probes.length));
+        }
+      }
       if (countable) {
         try {
-          const n = await this.client.count(relativeDocumentPath(p.name), collectionId);
+          const n = await this.client.count(p, collectionId);
           if (n === null) countable = false;
           else counted += n;
         } catch (err) {
@@ -279,11 +461,18 @@ export class FirestoreSession implements SourceSession {
         }
       }
     }
+    await this.fillProbes(sample, parents, collectionId);
     // Average per probed parent, times the parents the parent unit is thought to hold.
     const parentRows = parentSample?.estimatedRows ?? null;
     const estimatedRows =
       countable && parents.length && parentRows !== null ? Math.round((counted / parents.length) * parentRows) : null;
-    return { docs, estimatedRows, countMethod: estimatedRows === null ? 'unavailable' : 'estimated', probedParents: holders };
+    return {
+      ...sample,
+      ...(budgetSkipped ? { budgetSkipped } : {}),
+      estimatedRows,
+      countMethod: estimatedRows === null ? 'unavailable' : 'estimated',
+      probedParents: holders,
+    };
   }
 
   /**
@@ -304,8 +493,7 @@ export class FirestoreSession implements SourceSession {
 
     const mapped = units.map((u) => {
       const sample = this.samples.get(u.name);
-      const docs = sample?.docs ?? [];
-      sampled[u.name] = docs.length;
+      sampled[u.name] = sample?.sampled ?? 0;
       if (u.estimatedRows !== null) {
         rows += u.estimatedRows;
         rowsKnown = true;
@@ -315,14 +503,19 @@ export class FirestoreSession implements SourceSession {
         bytesKnown = true;
       }
       const target = names.get(u.name)!;
-      this.sampleFindings(u.name, target, docs, notMigrated);
+      if (sample) this.sampleFindings(u.name, target, sample, notMigrated);
       const parent = parentUnit(u.name);
+      // The statistics are folded into a short field list once; the per-path maps are freed.
+      if (sample && sample.stats) {
+        sample.fieldList = sample.stats.result();
+        sample.stats = null;
+      }
       return {
         source: u.name,
         as: 'collection' as const,
         target,
         ...(parent ? { parent: { unit: parent, path: FIRESTORE_PARENT_FIELD } } : {}),
-        fields: inferFields(docs),
+        fields: sample?.fieldList ?? [],
       };
     });
 
@@ -349,21 +542,9 @@ export class FirestoreSession implements SourceSession {
   }
 
   /** What the sample shows will not come across, by collection (counts are of the sample, said so in the reason). */
-  private sampleFindings(unit: string, target: string, docs: FirestoreDocument[], out: NotMigratedEntry[]): void {
-    let limits = 0;
-    let keys = 0;
-    const unknown = new Set<string>();
-    let bigIntegers = 0;
-    for (const d of docs) {
-      const m = mapDocument(this.projectId, d);
-      if (documentLimitViolation(m.record.data)) limits++;
-      else if (findUnsafeKey(m.record.data) !== null) keys++;
-      for (const i of m.issues) {
-        if (i.kind === 'unknown-type') unknown.add(i.type ?? 'unknown');
-        if (i.kind === 'integer') bigIntegers++;
-      }
-    }
-    const of = `of ${docs.length} sampled`;
+  private sampleFindings(unit: string, target: string, sample: UnitSample, out: NotMigratedEntry[]): void {
+    const { limits, keys, unknown, bigIntegers } = sample.findings;
+    const of = `of ${sample.sampled} sampled`;
     if (limits) {
       out.push({ kind: 'document', name: target, count: limits, reason: `${limits} ${of} documents in ${unit} break the document size, nesting (8) or array (1000) limits and would be skipped.` });
     }
@@ -393,6 +574,7 @@ export class FirestoreSession implements SourceSession {
         after = page[page.length - 1].name;
       }
     }
+    let parentsWalked = 0;
     for await (const parent of this.documentPaths(parentUnit(unit)!)) {
       let after: string | undefined;
       let read = 0;
@@ -415,6 +597,8 @@ export class FirestoreSession implements SourceSession {
         if (last) break;
         after = page[page.length - 1].name;
       }
+      parentsWalked++;
+      yield { unit, documents: [], parentsWalked };
     }
   }
 
@@ -468,41 +652,25 @@ export class FirestoreSession implements SourceSession {
 
   async close(): Promise<void> {
     this.tokens.invalidate();
+    this.samples.clear();
   }
 }
 
 /** Field paths, their types and how often they occur, from a sample (depth ≤ 8, at most MAX_PROPOSED_FIELDS). */
 export function inferFields(docs: FirestoreDocument[]): ProposedField[] {
-  const seen = new Map<string, { types: Set<ProposedFieldType>; docs: Set<number>; references?: string }>();
-  const visit = (v: FirestoreValue, path: string, docIndex: number, depth: number) => {
-    if (depth > 8) return;
-    const t = proposedType(v);
-    const e = seen.get(path) ?? { types: new Set(), docs: new Set() };
-    e.types.add(t);
-    e.docs.add(docIndex);
-    if (t === 'reference' && typeof v.referenceValue === 'string') {
-      const rel = relativeDocumentPath(v.referenceValue).split('/');
-      e.references = rel.slice(0, -1).map((s, i) => (i % 2 === 1 ? '{}' : s)).join('/');
-    }
-    seen.set(path, e);
-    if (t === 'object') {
-      for (const [k, child] of Object.entries(v.mapValue?.fields ?? {})) visit(child as FirestoreValue, `${path}.${k}`, docIndex, depth + 1);
-    } else if (t === 'array') {
-      for (const item of v.arrayValue?.values ?? []) visit(item, `${path}[]`, docIndex, depth + 1);
-    }
+  const stats = new FieldStats();
+  for (const d of docs) stats.add(d);
+  return stats.result();
+}
+
+function gapEntry(code: DiscoveryGapCode, kind: string, units: string[]): NotMigratedEntry {
+  return {
+    kind,
+    code,
+    count: units.length,
+    reason: DISCOVERY_GAP_REASONS[code],
+    ...(units.length ? { ids: units.slice(0, NOT_MIGRATED_ID_SAMPLE) } : {}),
   };
-  docs.forEach((d, i) => {
-    for (const [k, v] of Object.entries(d.fields ?? {})) visit(v, k, i, 2);
-  });
-  return [...seen.entries()]
-    .map(([path, e]) => ({
-      path,
-      types: [...e.types].sort(),
-      presence: docs.length ? Math.round((e.docs.size / docs.length) * 100) / 100 : 0,
-      ...(e.references ? { references: e.references } : {}),
-    }))
-    .sort((a, b) => b.presence - a.presence || (a.path < b.path ? -1 : 1))
-    .slice(0, MAX_PROPOSED_FIELDS);
 }
 
 /** The Firestore source kind: a service account in, a read-only session out. */
@@ -513,7 +681,9 @@ export class FirestoreSource implements MigrationSource<ServiceAccountCredential
 
   /** Opens a session: a token is fetched right away, so bad credentials fail here. */
   async open(creds: ServiceAccountCredentials, dial: SafeDialer, opts: FirestoreOpenOptions = {}): Promise<FirestoreSession> {
-    const fetchFn = fixedHostFetch(opts.transport ?? dial.fetch({ maxResponseBytes: MAX_RESPONSE_BYTES }));
+    const fetchFn = fixedHostFetch(
+      opts.transport ?? dial.fetch({ maxResponseBytes: MAX_RESPONSE_BYTES, timeoutMs: TRANSPORT_IDLE_TIMEOUT_MS }),
+    );
     const tokens = new GoogleTokenProvider(creds, fetchFn);
     await tokens.get();
     const client = new FirestoreClient(fetchFn, tokens, creds.projectId, {
@@ -522,6 +692,6 @@ export class FirestoreSource implements MigrationSource<ServiceAccountCredential
       maxAttempts: opts.maxAttempts,
       baseDelayMs: opts.baseDelayMs,
     });
-    return new FirestoreSession(creds.projectId, client, tokens, creds.privateKey);
+    return new FirestoreSession(creds.projectId, client, tokens, creds.privateKey, { sampleBudgetBytes: opts.sampleBudgetBytes });
   }
 }

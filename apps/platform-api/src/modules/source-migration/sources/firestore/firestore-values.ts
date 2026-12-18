@@ -96,7 +96,9 @@ export function fromFirestoreFields(
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields ?? {})) {
     const mapped = fromFirestoreValue(value, child(path, key), issues);
-    if (mapped !== undefined) out[key] = mapped;
+    // defineProperty, not assignment: a field named "__proto__" stays an ordinary field instead of being
+    // swallowed by the prototype setter (and "constructor" / "prototype" are plain fields either way).
+    if (mapped !== undefined) Object.defineProperty(out, key, { value: mapped, enumerable: true, writable: true, configurable: true });
   }
   return out;
 }

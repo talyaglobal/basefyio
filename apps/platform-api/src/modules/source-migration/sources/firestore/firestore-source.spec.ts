@@ -2,6 +2,9 @@ import { createPublicKey, generateKeyPairSync, verify } from 'crypto';
 import { SafeDialer } from '../../net/safe-dial';
 import { SourceError } from '../../source';
 import { FirestoreClient, MigrationCancelledError, READ_METHODS } from './firestore-client';
+import { createServer } from 'http';
+import type { AddressInfo } from 'net';
+import { createPinnedFetch } from '../../../flows/pinned-fetch';
 import {
   baseCollectionName,
   collectionNames,
@@ -11,6 +14,8 @@ import {
 import {
   FIRESTORE_FIXED_HOSTS,
   FirestoreSource,
+  MAX_SAMPLE_SIZE,
+  MAX_UNITS,
   fixedHostFetch,
   inferFields,
   mapDocument,
@@ -70,6 +75,17 @@ describe('Firestore value mapping', () => {
       { kind: 'unknown-type', path: 'a[2]', type: 'futureValue' },
       { kind: 'unknown-type', path: 'weird', type: 'vectorValueX' },
     ]);
+  });
+
+  it('keeps fields named __proto__, constructor and prototype as ordinary fields', () => {
+    const fields = JSON.parse('{"__proto__":{"stringValue":"p"},"constructor":{"stringValue":"c"},"prototype":{"mapValue":{"fields":{"__proto__":{"integerValue":"1"}}}}}');
+    const out = fromFirestoreFields(fields, '', []);
+    expect(Object.keys(out).sort()).toEqual(['__proto__', 'constructor', 'prototype']);
+    expect(JSON.parse(JSON.stringify(out))).toEqual(JSON.parse('{"__proto__":"p","constructor":"c","prototype":{"__proto__":1}}'));
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+    expect(({} as any).p).toBeUndefined();
+    const doc = mapDocument(P, { name: `projects/${P}/databases/(default)/documents/x/1`, fields });
+    expect(JSON.stringify(doc.record.data)).toContain('"__proto__":"p"');
   });
 
   it('keeps the document id and parent, with a stable uuid per path', () => {
@@ -208,7 +224,7 @@ describe('fixed hosts', () => {
     const dialer = new SafeDialer({ resolve: async () => [{ address: '10.0.0.5', family: 4 }], denyCidrs: '' });
     const spy = jest.spyOn(dialer, 'fetch');
     await expect(new FirestoreSource().open(parseServiceAccount(SA.json), dialer)).rejects.toMatchObject({ code: 'unreachable' });
-    expect(spy).toHaveBeenCalledWith({ maxResponseBytes: 32 * 1024 * 1024 });
+    expect(spy).toHaveBeenCalledWith({ maxResponseBytes: 32 * 1024 * 1024, timeoutMs: 30_000 });
   });
 });
 
@@ -276,6 +292,93 @@ describe('FirestoreClient', () => {
     const page = await new FirestoreClient(f as any, tokens(), P, { sleep: noSleep }).queryPage(undefined, 'a', { pageSize: 100 });
     expect(sizes).toEqual([100, 50, 25]);
     expect(page.pageSize).toBe(25);
+  });
+
+  it('keeps the smaller page size for later pages of the same collection', async () => {
+    const sizes: number[] = [];
+    const f = jest.fn(async (_url: string, init: any) => {
+      const limit = JSON.parse(init.body).structuredQuery.limit;
+      sizes.push(limit);
+      if (limit > 25) throw new Error('maxContentLength size of 33554432 exceeded');
+      return ok([{ document: { name: `projects/${P}/databases/(default)/documents/a/1` } }]);
+    });
+    const c = new FirestoreClient(f as any, tokens(), P, { sleep: noSleep });
+    await c.queryPage(undefined, 'a', { pageSize: 100 });
+    sizes.length = 0;
+    const next = await c.queryPage(undefined, 'a', { pageSize: 100, startAfterName: 'x' });
+    expect(sizes).toEqual([25]);
+    expect(next.pageSize).toBe(25);
+  });
+
+  it('lists document names only (field mask), halving a page that is too large and keeping it smaller', async () => {
+    const urls: URL[] = [];
+    const f = jest.fn(async (url: string) => {
+      const u = new URL(url);
+      urls.push(u);
+      if (Number(u.searchParams.get('pageSize')) > 10) throw new Error('maxContentLength size of 33554432 exceeded');
+      return ok({ documents: [{ name: `projects/${P}/databases/(default)/documents/a/1` }], nextPageToken: 'n' });
+    });
+    const c = new FirestoreClient(f as any, tokens(), P, { sleep: noSleep });
+    const page = await c.listDocumentNames(undefined, 'a', undefined, 40);
+    expect(page.names).toHaveLength(1);
+    expect(urls.map((u) => u.searchParams.get('pageSize'))).toEqual(['40', '20', '10']);
+    expect(urls.every((u) => u.searchParams.get('mask.fieldPaths') === '__name__' && u.searchParams.get('showMissing') === 'true')).toBe(true);
+    urls.length = 0;
+    await c.listDocumentNames(undefined, 'a', 'n', 40);
+    expect(urls.map((u) => [u.searchParams.get('pageSize'), u.searchParams.get('pageToken')])).toEqual([['10', 'n']]);
+  });
+
+  it('aborts a request in flight when the run is cancelled', async () => {
+    let cancelled = false;
+    let aborted = false;
+    const f = jest.fn(
+      (_url: string, init: any) =>
+        new Promise<Response>((_, reject) => {
+          init.signal.addEventListener('abort', () => {
+            aborted = true;
+            reject(new Error('aborted'));
+          });
+        }),
+    );
+    const c = new FirestoreClient(f as any, tokens(), P, { isCancelled: () => cancelled, sleep: noSleep });
+    setTimeout(() => (cancelled = true), 50);
+    const started = Date.now();
+    await expect(c.listCollectionIds()).rejects.toBeInstanceOf(MigrationCancelledError);
+    expect(aborted).toBe(true);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  it('gives up a silent request at its deadline and retries it', async () => {
+    let calls = 0;
+    const f = jest.fn(
+      (_url: string, init: any) =>
+        new Promise<Response>((resolve, reject) => {
+          calls++;
+          if (calls === 3) return resolve(ok({ collectionIds: ['a'] }));
+          init.signal.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+    const c = new FirestoreClient(f as any, tokens(), P, { sleep: noSleep, requestDeadlineMs: 30 });
+    expect(await c.listCollectionIds()).toEqual(['a']);
+    expect(calls).toBe(3);
+    const never = new FirestoreClient(((_u: string, init: any) => new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(new Error('x'))))) as any, tokens(), P, {
+      sleep: noSleep,
+      requestDeadlineMs: 20,
+      maxAttempts: 2,
+    });
+    await expect(never.listCollectionIds()).rejects.toMatchObject({ code: 'unreachable' });
+  });
+
+  it('cuts a backoff wait short on cancel', async () => {
+    let cancelled = false;
+    const c = new FirestoreClient((async () => new Response('{}', { status: 503, headers: { 'retry-after': '60' } })) as any, tokens(), P, {
+      isCancelled: () => cancelled,
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    });
+    setTimeout(() => (cancelled = true), 50);
+    const started = Date.now();
+    await expect(c.listCollectionIds()).rejects.toBeInstanceOf(MigrationCancelledError);
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 
   it('only knows read methods', () => {
@@ -389,6 +492,92 @@ describe('FirestoreSession against a local fake Firestore', () => {
     const s = session.secrets();
     expect(s[0]).toContain('PRIVATE KEY');
     expect(s[1]).toMatch(/^ya29\.fake-/);
+  });
+});
+
+describe('the pinned fetch used for Google', () => {
+  it('fails a request whose server goes silent, and honours an AbortSignal', async () => {
+    const server = createServer(() => undefined); // never answers
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const { port } = server.address() as AddressInfo;
+    const pinned = createPinnedFetch(async () => ({ address: '127.0.0.1', family: 4 }), { timeoutMs: 100 });
+    const started = Date.now();
+    await expect(pinned(`http://127.0.0.1:${port}/x`)).rejects.toThrow();
+    expect(Date.now() - started).toBeLessThan(3000);
+
+    const slow = createPinnedFetch(async () => ({ address: '127.0.0.1', family: 4 }));
+    const ac = new AbortController();
+    setTimeout(() => ac.abort(), 50);
+    await expect(slow(`http://127.0.0.1:${port}/y`, { signal: ac.signal })).rejects.toThrow();
+    await expect(slow(`http://127.0.0.1:${port}/z`, { signal: ac.signal })).rejects.toThrow(/abort/i);
+    server.closeAllConnections?.();
+    await new Promise<void>((r) => server.close(() => r()));
+  });
+});
+
+describe('sampling for the proposal', () => {
+  const big = (n: number) => ({ fields: { blob: fv.s('x'.repeat(n)) } });
+
+  it('stops sampling at the byte budget, keeps no documents, and still lists every collection', async () => {
+    const docs: Record<string, any> = {};
+    for (const c of ['a', 'b', 'c', 'd']) for (let i = 0; i < 5; i++) docs[`${c}/${c}${i}`] = big(100_000);
+    docs['d/d0/sub/s1'] = { fields: { t: fv.s('x') } };
+    const fake = await startFakeFirestore({ docs, publicKeyPem: SA.publicKeyPem });
+    try {
+      const session = await new FirestoreSource().open(parseServiceAccount(SA.json), new SafeDialer(), {
+        transport: transportTo(fake).fetch,
+        sleep: noSleep,
+        sampleBudgetBytes: 700_000,
+      });
+      const p = await session.propose({ sampleSize: 1000 });
+      expect(p.units.map((u) => u.source)).toEqual(['a', 'b', 'c', 'd', 'd/{}/sub']);
+      // At most one document past the budget is read before it stops.
+      expect(session.sampleBytesRead).toBeLessThanOrEqual(700_000 + 100_100);
+      expect(p.sampled.a).toBe(5);
+      expect(p.sampled.d).toBe(0);
+      expect(p.units.find((u) => u.source === 'd')!.fields).toEqual([]);
+      expect(p.notes!.join(' ')).toMatch(/Field samples stop after/);
+      // A subcollection under a collection sampled by name only is still found.
+      expect(p.units.some((u) => u.source === 'd/{}/sub')).toBe(true);
+      // Only statistics are kept: no sampled document stays in memory.
+      for (const sample of (session as any).samples.values()) {
+        expect(sample.docs).toBeUndefined();
+        expect(sample.stats).toBeNull();
+        expect(sample.probes.length).toBeLessThanOrEqual(5);
+      }
+      const asked = fake.requests.filter((r) => /:runQuery$/.test(r.path)).map((r) => r.body.structuredQuery.limit);
+      expect(Math.max(...asked)).toBeLessThanOrEqual(MAX_SAMPLE_SIZE);
+      await session.close();
+      expect((session as any).samples.size).toBe(0);
+    } finally {
+      await fake.close();
+    }
+  });
+
+  it('reports collections past the limit, subcollections too deep, and the ones under unsampled documents', async () => {
+    const docs: Record<string, any> = { 'l1/a/l2/b/l3/c/l4/d/l5/e': { fields: { x: fv.s('deep') } } };
+    for (let i = 0; i < MAX_UNITS + 3; i++) docs[`c${String(i).padStart(3, '0')}/d`] = { fields: {} };
+    // More documents than are probed: a subcollection under the others would not be found, which is reported.
+    for (let i = 0; i < 7; i++) docs[`c000/e${i}`] = { fields: {} };
+    const fake = await startFakeFirestore({ docs, publicKeyPem: SA.publicKeyPem });
+    try {
+      const session = await new FirestoreSource().open(parseServiceAccount(SA.json), new SafeDialer(), { transport: transportTo(fake).fetch, sleep: noSleep });
+      const cat = await session.introspect();
+      expect(cat.units).toHaveLength(MAX_UNITS);
+      const byCode = Object.fromEntries(cat.notMigrated.filter((e) => e.code).map((e) => [e.code, e]));
+      expect(byCode['beyond-limit']).toMatchObject({ kind: 'collection', count: 4 });
+      expect(byCode['beyond-limit'].ids).toEqual(expect.arrayContaining(['c200', 'c201', 'c202']));
+      expect(byCode['unsampled-parents']).toMatchObject({ kind: 'subcollection', count: 0 });
+      await session.close();
+
+      const deepFake = await startFakeFirestore({ docs: { 'l1/a/l2/b/l3/c/l4/d/l5/e': { fields: {} } }, publicKeyPem: SA.publicKeyPem });
+      const deep = await new FirestoreSource().open(parseServiceAccount(SA.json), new SafeDialer(), { transport: transportTo(deepFake).fetch, sleep: noSleep });
+      const deepCat = await deep.introspect();
+      await deepFake.close();
+      expect(deepCat.notMigrated.find((e) => e.code === 'too-deep')).toMatchObject({ count: 1, ids: ['l1/{}/l2/{}/l3/{}/l4/{}/l5'] });
+    } finally {
+      await fake.close();
+    }
   });
 });
 

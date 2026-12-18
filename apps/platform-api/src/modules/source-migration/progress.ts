@@ -16,6 +16,8 @@ export interface NotMigratedEntry {
   reason: string;
   /** A few of the affected source ids (documents), so the user can find them; capped at NOT_MIGRATED_ID_SAMPLE. */
   ids?: string[];
+  /** A machine-readable reason where the source defines one (Firestore discovery gaps). */
+  code?: string;
 }
 
 /** Most ids one not-migrated entry keeps. */

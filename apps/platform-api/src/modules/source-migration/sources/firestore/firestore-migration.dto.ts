@@ -13,11 +13,11 @@ export class ValidateFirestoreDto {
   @IsNotEmpty()
   teamId: string;
 
-  /** Documents sampled per collection for the proposal (default 20, at most 100). */
+  /** Documents sampled per collection for the proposal (default 20, at most 50; 16 MB of samples in all). */
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(50)
   sampleSize?: number;
 }
 

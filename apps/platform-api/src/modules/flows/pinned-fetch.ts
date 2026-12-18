@@ -14,7 +14,7 @@ const DROPPED_RESPONSE_HEADERS = new Set(['content-encoding', 'content-length', 
  */
 export function createPinnedFetch(
   resolve: (url: string) => Promise<SafeAddress> = resolveSafeUrl,
-  opts: { maxResponseBytes?: number } = {},
+  opts: { maxResponseBytes?: number; timeoutMs?: number } = {},
 ): typeof fetch {
   const pinnedFetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const req = typeof input === 'object' && 'url' in input && !(input instanceof URL) ? (input as Request) : null;
@@ -35,6 +35,8 @@ export function createPinnedFetch(
       throw new TypeError('unsupported request body');
     }
 
+    const signal = (init?.signal ?? req?.signal ?? undefined) as AbortSignal | undefined;
+    if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
     const pinned = await resolve(url);
     const res = await axios.request({
       url,
@@ -47,9 +49,11 @@ export function createPinnedFetch(
       maxRedirects: 0,
       lookup: pinnedLookup(pinned) as any,
       proxy: false,
-      signal: (init?.signal ?? req?.signal ?? undefined) as any,
+      signal: signal as any,
       // A cap on the buffered body when the caller asks for one; unlimited otherwise, as before.
       ...(opts.maxResponseBytes ? { maxContentLength: opts.maxResponseBytes } : {}),
+      // Fails a request whose server goes quiet for this long; none when the caller does not ask (as before).
+      ...(opts.timeoutMs ? { timeout: opts.timeoutMs } : {}),
     } as any);
 
     if (res.status >= 300 && res.status < 400) {
