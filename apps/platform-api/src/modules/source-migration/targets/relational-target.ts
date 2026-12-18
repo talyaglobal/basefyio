@@ -320,10 +320,11 @@ export async function finalizeSchema(
     `);
 
     for (const { seq, tbl, col } of seqs) {
+      // The sequence name is a value here (setval takes regclass text), so it is bound, never spliced into a
+      // string literal: a quoted identifier may itself hold a quote (SEC-53). Table and column stay identifiers,
+      // already quoted by quote_ident.
       await client
-        .query(
-          `select setval('${seq}', coalesce((select max(${col}) from ${tbl}), 0) + 1, false)`,
-        )
+        .query(`select setval($1::regclass, coalesce((select max(${col}) from ${tbl}), 0) + 1, false)`, [seq])
         .catch(() => undefined);
     }
 
