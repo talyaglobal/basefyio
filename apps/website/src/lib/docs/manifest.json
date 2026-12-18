@@ -283,7 +283,7 @@
         "difference"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-18"
     },
     "auth": {
       "title": "Authentication",
@@ -865,7 +865,7 @@
         "query"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-19"
     },
     "sdk": {
       "title": "SDK Reference",
