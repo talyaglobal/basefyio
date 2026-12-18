@@ -13,7 +13,7 @@ import { createPinnedFetch } from '../../flows/pinned-fetch';
  *  - resolves the name itself and checks EVERY answer: each must be a public unicast address
  *    (`isPublicAddress`, which also judges IPv4-mapped, NAT64 and 6to4 forms by the IPv4 they carry) and must not
  *    sit in MIGRATION_DENY_CIDRS (our own node and load-balancer addresses, which skip the cloud firewall when
- *    dialled from inside);
+ *    dialled from inside), neither as itself nor as the IPv4 address an IPv6 form carries;
  *  - connects to the address it checked; the name travels only as the TLS server name, so a second lookup can
  *    never send the connection elsewhere;
  *  - does all of that again on every connection and reconnect, so a name that answers with a public address at
@@ -90,14 +90,20 @@ async function lookup(host: string): Promise<ResolvedAddress[]> {
   return dnsLookup(host, { all: true, verbatim: true });
 }
 
-/** The IPv4 address an IPv4-mapped or IPv4-compatible IPv6 address carries, else the address itself. */
-function unwrapMapped(address: string): { address: string; type: 'ipv4' | 'ipv6' } {
-  if (isIP(address) === 4) return { address, type: 'ipv4' };
+/**
+ * The IPv4 address an IPv6 address carries, if it is a form that reaches that IPv4 host: IPv4-mapped
+ * (::ffff:0:0/96), IPv4-compatible (::/96), NAT64 (64:ff9b::/96) and 6to4 (2002::/16). Teredo and the
+ * NAT64 local-use prefix are never public (`isPublicAddress`), so they need no unwrapping (SEC-50).
+ */
+function embeddedIPv4(address: string): string | null {
   const b = parseIPv6(address);
-  if (b && b.slice(0, 10).every((x) => x === 0) && ((b[10] === 0xff && b[11] === 0xff) || (b[10] === 0 && b[11] === 0))) {
-    return { address: `${b[12]}.${b[13]}.${b[14]}.${b[15]}`, type: 'ipv4' };
-  }
-  return { address: address.replace(/^\[|\]$/g, '').split('%')[0], type: 'ipv6' };
+  if (!b) return null;
+  const zeros = (from: number, to: number) => b.slice(from, to).every((x) => x === 0);
+  const v4 = (i: number) => `${b[i]}.${b[i + 1]}.${b[i + 2]}.${b[i + 3]}`;
+  if (zeros(0, 10) && ((b[10] === 0xff && b[11] === 0xff) || (b[10] === 0 && b[11] === 0))) return v4(12);
+  if (b[0] === 0x00 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b && zeros(4, 12)) return v4(12);
+  if (b[0] === 0x20 && b[1] === 0x02) return v4(2);
+  return null;
 }
 
 /** A block list from `a.b.c.d/n, x:y::/n, a.b.c.d` (a bare address is a /32 or /128). Throws on a bad entry. */
@@ -145,9 +151,14 @@ export class SafeDialer {
   isAllowedAddress(address: string): boolean {
     if (this.deny instanceof SafeDialError) return false;
     const bare = String(address ?? '').replace(/^\[|\]$/g, '').split('%')[0];
-    if (!isIP(bare) || !isPublicAddress(bare)) return false;
-    const { address: a, type } = unwrapMapped(bare);
-    return !this.deny.check(a, type);
+    const family = isIP(bare);
+    if (!family || !isPublicAddress(bare)) return false;
+    if (family === 4) return !this.deny.check(bare, 'ipv4');
+    // An IPv6 address is checked as itself and, when it carries one, as the IPv4 address it reaches: a deny
+    // entry for our node must hold for its NAT64 and 6to4 spellings too (SEC-50).
+    if (this.deny.check(bare, 'ipv6')) return false;
+    const inner = embeddedIPv4(bare);
+    return !(inner && this.deny.check(inner, 'ipv4'));
   }
 
   /**

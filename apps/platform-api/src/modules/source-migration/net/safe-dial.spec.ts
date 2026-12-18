@@ -198,6 +198,58 @@ describe('MIGRATION_DENY_CIDRS', () => {
     await expect(d.check('ok.example.com', 5432)).resolves.toMatchObject({ address: PUBLIC_V4 });
   });
 
+  describe('IPv6 forms that carry an IPv4 address (SEC-50)', () => {
+    // 203.0.114.20 = cb00:7214; 10.0.0.1 = a00:1; 93.184.215.14 (PUBLIC_V4) = 5db8:d70e.
+    const deny = '203.0.114.0/24';
+
+    it.each([
+      ['IPv4-mapped', '::ffff:cb00:7214'],
+      ['IPv4-compatible, hex', '::cb00:7214'],
+      ['IPv4-compatible, dotted', '::203.0.114.20'],
+      ['NAT64 (64:ff9b::/96), hex', '64:ff9b::cb00:7214'],
+      ['NAT64 (64:ff9b::/96), dotted', '64:ff9b::203.0.114.20'],
+      ['NAT64, long form', '0064:ff9b:0000:0000:0000:0000:cb00:7214'],
+      ['6to4 (2002::/16)', '2002:cb00:7214::1'],
+      ['6to4, other interface id', '2002:cb00:7214:5:6:7:8:9'],
+    ])('refuses a denied IPv4 address inside %s (%s)', async (_what, address) => {
+      const { d } = dialer({ 'db.example.com': [[v6(address)]] }, deny);
+      expect(d.isAllowedAddress(address)).toBe(false);
+      await expect(d.check('db.example.com', 5432)).rejects.toMatchObject({ code: 'not_allowed' });
+      await expect(d.check(`[${address}]`, 5432)).rejects.toMatchObject({ code: 'not_allowed' });
+    });
+
+    it.each([
+      ['IPv4-compatible, hex', '::a00:1'],
+      ['IPv4-compatible, dotted', '::10.0.0.1'],
+      ['IPv4-compatible loopback', '::127.0.0.1'],
+      ['NAT64 (64:ff9b::/96)', '64:ff9b::10.0.0.1'],
+      ['NAT64 of the metadata address', '64:ff9b::a9fe:a9fe'],
+      ['NAT64 local-use (64:ff9b:1::/48), public IPv4', '64:ff9b:1::5db8:d70e'],
+      ['NAT64 local-use (64:ff9b:1::/48), private IPv4', '64:ff9b:1:0:0:0:a00:1'],
+      ['6to4 of a private address', '2002:a00:1::1'],
+      ['6to4 of loopback', '2002:7f00:1::1'],
+      ['Teredo (2001::/32)', '2001:0:4136:e378:8000:63bf:3fff:fdd2'],
+      ['Teredo carrying a public address', '2001:0:5db8:d70e::1'],
+    ])('refuses a private or non-routable %s (%s), with or without a deny list', (_what, address) => {
+      expect(dialer({}).d.isAllowedAddress(address)).toBe(false);
+      expect(dialer({}, deny).d.isAllowedAddress(address)).toBe(false);
+    });
+
+    it('accepts the same forms when they carry a public address outside the deny list', () => {
+      const { d } = dialer({}, deny);
+      for (const address of ['64:ff9b::5db8:d70e', '2002:5db8:d70e::1', '::ffff:5db8:d70e']) {
+        expect(d.isAllowedAddress(address)).toBe(true);
+      }
+    });
+
+    it('an IPv6 deny entry still matches the IPv6 form', () => {
+      const { d } = dialer({}, '2002:cb00:7214::/48, 64:ff9b::/96');
+      expect(d.isAllowedAddress('2002:cb00:7214::1')).toBe(false);
+      expect(d.isAllowedAddress('64:ff9b::5db8:d70e')).toBe(false);
+      expect(d.isAllowedAddress('2002:5db8:d70e::1')).toBe(true);
+    });
+  });
+
   it('a bare address is a single host', () => {
     const list = parseDenyCidrs('203.0.114.20');
     expect(list.check('203.0.114.20', 'ipv4')).toBe(true);
