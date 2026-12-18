@@ -2026,6 +2026,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0" data-tour="project-tables-grid-toolbar">
                     <Input
                       placeholder="Filter rows..."
+                      aria-label="Filter rows"
                       className="h-8 w-full text-xs sm:w-48"
                       value={filterText}
                       onChange={(e) => setFilterText(e.target.value)}

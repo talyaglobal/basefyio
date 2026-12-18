@@ -744,6 +744,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           }
           onKeyDown={handleKeyDown}
           className="h-[38vh] min-h-[260px] w-full resize-y rounded-md border bg-muted/30 p-4 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          aria-label="SQL query"
           placeholder="SELECT * FROM ..."
           data-tour="project-sql-editor"
           spellCheck={false}

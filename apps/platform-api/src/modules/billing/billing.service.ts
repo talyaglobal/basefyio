@@ -34,6 +34,8 @@ import {
 } from './billing-plan-rules';
 import { grantedByRole, requireRolePermission } from '../teams/role-permissions';
 import PDFDocument = require('pdfkit');
+import { limitsForPlan } from '../edge-functions/function-limits';
+import { EMBEDDING_PLAN_NAMES } from '../entitlement/entitlement.service';
 import { PLAN_SLOT_WHERE } from '../../common/project-hold';
 import {
   RENEWAL_CATCH_UP_DAYS,
@@ -232,9 +234,25 @@ export class BillingService implements OnModuleInit {
 
   /** List all publicly available plans */
   async listPlans() {
-    return this.prisma.plan.findMany({
+    const plans = await this.prisma.plan.findMany({
       where: { isPublic: true },
       orderBy: { priceMonthly: 'asc' },
+    });
+    // The pricing page states what the server enforces: the same code tables, never copies of them.
+    return plans.map((p) => {
+      const f = limitsForPlan(p.name, p.features as Record<string, unknown> | null);
+      return {
+        ...p,
+        functionLimits: {
+          functionsPerProject: f.functions,
+          callsPerMonth: f.invocationsMonth,
+          wallClockSeconds: Math.round(f.wallClockMs / 1000),
+          memoryMb: f.memoryMb,
+          concurrency: f.concurrency,
+          scheduleMinMinutes: f.scheduleMinMinutes,
+        },
+        embeddingsWithPlatformKey: EMBEDDING_PLAN_NAMES.includes(String(p.name).toLowerCase()),
+      };
     });
   }
 
