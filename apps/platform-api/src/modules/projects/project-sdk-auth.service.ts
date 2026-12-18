@@ -46,6 +46,17 @@ import {
   withKeycloakDeadline,
 } from '../../common/auth/keycloak-resilience';
 
+/**
+ * Ports a project's own mail server may use (SEC-1218-38): the standard mail ports and any
+ * unprivileged port (providers use 2525, 2587, 2465 and others). The address itself is resolved and
+ * pinned to a public IP before connecting, so the port is not what keeps the platform's own
+ * services out of reach; the low ports other than mail stay closed.
+ */
+export function isAllowedSmtpPort(port: number): boolean {
+  if (!Number.isInteger(port)) return false;
+  return [25, 465, 587, 588].includes(port) || (port >= 1024 && port <= 65535);
+}
+
 export type EmailType = 'verify' | 'reset' | 'welcome' | 'invite' | 'magic_link' | 'change_email' | 'reauth';
 
 /** What a social sign-in started by the GoTrue facade remembers across the provider round trip. */
@@ -1645,7 +1656,7 @@ export class ProjectSdkAuthService {
     // The host and port come from the project's own settings (SEC-1218-13): a mail server on a public
     // address and a mail port, resolved once and connected to by address, with the name kept for TLS.
     const port = Number(smtp.port);
-    if (![25, 465, 587, 2525].includes(port)) throw new Error('SMTP port must be 25, 465, 587 or 2525');
+    if (!isAllowedSmtpPort(port)) throw new Error('SMTP port must be 25, 465, 587, 588 or 1024 and above');
     const pinned = await resolveSafeUrl(`https://${String(smtp.host).trim()}`).catch(() => {
       throw new Error('SMTP host must be a public address');
     });

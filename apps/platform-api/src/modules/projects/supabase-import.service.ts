@@ -15,6 +15,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { firstValueFrom, from, switchMap } from 'rxjs';
 import { resolveSafeUrl, pinnedLookup } from '../flows/flow-url-guard';
+import { createPinnedFetch } from '../flows/pinned-fetch';
 import { Pool } from 'pg';
 import { randomUUID } from 'crypto';
 import { Readable } from 'stream';
@@ -3230,7 +3231,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** A PostgREST client for the source, built from the headers the import uses. */
+  /**
+   * A PostgREST client for the source, built from the headers the import uses. Its requests go
+   * through the same guard as safeHttp (SEC-1218-37): public address only, connected to the
+   * address that was checked, no redirects.
+   */
   private restClient(baseUrl: string, headers: Record<string, string>): SupabaseClient {
     const serviceKey =
       headers['Authorization']?.replace(/^Bearer\s+/i, '').trim() ||
@@ -3239,6 +3244,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return createClient(baseUrl.replace(/\/+$/, ''), serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       db: { schema: 'public' },
+      global: { fetch: createPinnedFetch() },
     });
   }
 
@@ -3750,14 +3756,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tableName: string,
     columns: SupabaseColumn[],
   ): Promise<{ rowCount: number; strategyLabel: string }> {
-    const serviceKey =
-      headers['Authorization']?.replace(/^Bearer\s+/i, '').trim() ||
-      headers['apikey']?.trim() ||
-      '';
-    const sb = createClient(baseUrl.replace(/\/+$/, ''), serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-      db: { schema: 'public' },
-    });
+    const sb = this.restClient(baseUrl, headers);
 
     const sanitized = tableName.replace(/[^a-zA-Z0-9_]/g, '');
     const columnNames = columns.map((c) =>

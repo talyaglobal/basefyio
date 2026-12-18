@@ -38,12 +38,14 @@ export function assertWritableAuthConfig(data: Record<string, any>): void {
 
 /**
  * A client may send back what it read: computed fields are dropped (they made Prisma fail with a
- * 500), and a masked secret means "unchanged", so it must never overwrite the stored value.
+ * 500), and a masked secret means "unchanged", so it must never overwrite the stored value. An
+ * undefined value means "not sent" (Prisma would skip it too), so it is dropped before the writable
+ * check (SEC-1218-39); any other value still has to pass that check.
  */
 export function stripReadOnlyAndMasked(data: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = {};
   for (const [k, v] of Object.entries(data ?? {})) {
-    if (READ_ONLY_FIELDS.includes(k) || v === MASK) continue;
+    if (v === undefined || READ_ONLY_FIELDS.includes(k) || v === MASK) continue;
     out[k] = v;
   }
   return out;

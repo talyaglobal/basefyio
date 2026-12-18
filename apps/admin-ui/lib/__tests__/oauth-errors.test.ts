@@ -24,4 +24,10 @@ describe('oauth error messages (#309)', () => {
     expect(integrationErrorMessage('Buildfyio', 'not_configured').message).toMatch(/API token instead/);
     expect(integrationErrorMessage('Buildfyio', 'forbidden').message).toMatch(/permission/);
   });
+
+  it('explains a connection completed by another account than the one that started it', () => {
+    const r = integrationErrorMessage('GitHub', 'wrong_user');
+    expect(r.cancelled).toBe(false);
+    expect(r.message).toMatch(/another account/);
+  });
 });

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17",
+  "generatedAt": "2026-12-18",
   "dashboard": [
     "/",
     "/%5Fmd",
@@ -56,6 +56,7 @@
     "/dashboard/projects/[id]/storage",
     "/dashboard/projects/[id]/tables",
     "/dashboard/team",
+    "/dashboard/team/connect",
     "/dashboard/usage",
     "/forgot-password",
     "/login",

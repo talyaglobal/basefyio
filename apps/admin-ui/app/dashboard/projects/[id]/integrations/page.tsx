@@ -657,6 +657,7 @@ function VercelCard({
       toast.success(
         `Environment variables synced: ${result.created} created, ${result.updated} updated`,
       );
+      if (result.notice) toast.info(result.notice);
       setShowEnvModal(false);
     } catch (err: any) {
       toast.error(err.message || 'Failed to sync environment variables');
@@ -1071,6 +1072,7 @@ function BuildfyioCard({
       toast.success(
         `Environment variables synced: ${result.created} created, ${result.updated} updated`,
       );
+      if (result.notice) toast.info(result.notice);
       setShowEnvModal(false);
     } catch (err: any) {
       toast.error(err.message || 'Failed to sync environment variables');

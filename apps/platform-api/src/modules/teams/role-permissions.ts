@@ -55,6 +55,17 @@ export async function roleAllows(db: RolePermissionStore, teamId: string, role: 
 }
 
 /**
+ * May this role see (or hand out) a project's credentials in clear: the database password, the
+ * service key and the connection strings built from them? Owners and admins always; any other
+ * role only with the credentials permission (`canResetDbPassword`, the one that gates rotating
+ * them). One rule for revealing them in the dashboard and for pushing them to another service.
+ */
+export async function roleMayRevealCredentials(db: RolePermissionStore, teamId: string, role: TeamMemberRole): Promise<boolean> {
+  if (role === 'OWNER' || role === 'ADMIN') return true;
+  return roleAllows(db, teamId, role, 'canResetDbPassword');
+}
+
+/**
  * ORG_PERMISSIONS_ENFORCED decides how far the stored flags reach for the
  * actions that ignored them until now (creating, deleting, restoring and
  * moving projects; viewing and managing billing).

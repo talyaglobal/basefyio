@@ -19,6 +19,9 @@ function build(projectTeamId = 'own') {
   svc.prisma = {
     team: { findUnique: jest.fn(async ({ where }: any) => TEAMS[where.id] ?? null) },
     project: { update: jest.fn(async () => ({})) },
+
+    // The caller owns the team: connecting and syncing everything works as it always did.
+    teamMember: { findUnique: jest.fn(async () => ({ role: 'OWNER' })) },
   };
   svc.github = { validateToken: jest.fn(async () => undefined) };
   svc.vercel = { validateToken: jest.fn(async () => undefined) };

@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { ConfigService } from '@nestjs/config';
 import type { TeamMemberRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { roleAllows } from '../teams/role-permissions';
+import { roleMayRevealCredentials } from '../teams/role-permissions';
 import { ProjectActivityKind } from './project-activity.service';
 import { buildConnectionDetails } from './project-secrets';
 
@@ -65,8 +65,7 @@ export class ProjectSecretsService {
 
   /** May this role see the project's credentials in clear? */
   async roleMayReveal(teamId: string, role: TeamMemberRole): Promise<boolean> {
-    if (role === 'OWNER' || role === 'ADMIN') return true;
-    return roleAllows(this.prisma, teamId, role, 'canResetDbPassword');
+    return roleMayRevealCredentials(this.prisma, teamId, role);
   }
 
   /** The caller's role in the project's team, or null when they are not a member. */

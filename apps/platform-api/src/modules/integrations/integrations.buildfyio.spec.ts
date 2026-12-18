@@ -28,6 +28,9 @@ function build(project: Partial<typeof PROJECT> = {}, teamToken: string | null =
   svc.prisma = {
     project: { update: jest.fn(async () => ({})) },
     team: { findUnique: jest.fn(async () => ({ buildfyioToken: teamToken })) },
+
+    // The caller owns the team: connecting and syncing everything works as it always did.
+    teamMember: { findUnique: jest.fn(async () => ({ role: 'OWNER' })) },
   };
   svc.activity = { append: jest.fn(async () => undefined) };
   svc.config = { get: (k: string) => ({ publicApiUrl: 'https://api.example.com' } as any)[k] };

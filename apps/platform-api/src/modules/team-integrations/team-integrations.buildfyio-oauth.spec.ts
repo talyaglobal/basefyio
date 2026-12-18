@@ -94,6 +94,16 @@ describe('Buildfyio OAuth: connect-url', () => {
 });
 
 describe('Buildfyio OAuth: callback', () => {
+  // The callback that exchanges the code itself is the TEAM_OAUTH_STATE_BINDING=off path; by
+  // default the dashboard completes it through completeOAuth (team-integrations.oauth-binding.spec),
+  // which runs the same checks and exchange.
+  beforeEach(() => {
+    process.env.TEAM_OAUTH_STATE_BINDING = 'off';
+  });
+  afterEach(() => {
+    delete process.env.TEAM_OAUTH_STATE_BINDING;
+  });
+
   it('exchanges the code with the PKCE verifier and stores both tokens encrypted', async () => {
     const { svc, row, post, buildfyio } = makeService();
     const url = await connectUrl(svc);

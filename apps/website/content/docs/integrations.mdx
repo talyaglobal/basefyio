@@ -39,7 +39,7 @@ Open your project and choose **Integrations**.
 | `DIRECT_URL` | The connection string for migrations; on the hosted service it is the same pooler address |
 | `PROJECT_ID` | The project id |
 
-Existing variables with the same name are updated; the response reports how many were created and updated. On Buildfyio each variable is written to the production, preview and development targets, and the service key and both database URLs are saved as secret variables.
+Existing variables with the same name are updated; the response reports how many were created and updated. The service key and both database URLs are synced only by members who may see the project's credentials (owners, admins, and roles with the credentials permission; an API token also needs the `secrets:read` scope). Anyone else syncs the other three variables, and the response lists the left-out ones under `skipped`. On Buildfyio each variable is written to the production, preview and development targets, and the service key and both database URLs are saved as secret variables.
 
 ## REST API
 
@@ -78,5 +78,7 @@ curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
 ## Notes
 
 - Connecting needs a token with access to the repository or Vercel project, or a team connection that already has one.
+- Linking a project to Vercel or Buildfyio needs the **manage integrations** permission (owners and admins by default).
+- A team GitHub, Vercel or Buildfyio connection is completed by the person who pressed **Connect**: after the provider's screen you return to the dashboard, which finishes the connection with your session.
 - Syncing writes your **service key** into Vercel or Buildfyio; only link a project you trust with it.
 - Integrations are managed from the dashboard session; they are not available with a project API key.
