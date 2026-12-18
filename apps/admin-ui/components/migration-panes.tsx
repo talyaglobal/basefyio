@@ -13,9 +13,9 @@ const CONSOLE_MAX_SHARE = 0.7;
 
 /**
  * The migration work area: source on the left, target on the right, the start
- * control between them and the console along the bottom. From `lg` up the two
+ * control between them and the console along the bottom. From `mig` up the two
  * splitters drag (or move with the arrow keys; Home resets) within minimum
- * sizes; below `lg` everything stacks in normal flow in the order source,
+ * sizes; below the `mig` screen (tailwind.config.ts: wide and tall viewports) everything stacks in normal flow in the order source,
  * start, target, console (the dialog scrolls as a whole; nothing here may shrink
  * to the dialog height or the console would overlap the source). Sizes live in this component's state only.
  * The console starts at a quarter of the work area until the user drags it.
@@ -99,17 +99,17 @@ export function MigrationPanes({
   }
 
   const separatorClass =
-    'hidden touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex';
+    'hidden touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mig:flex';
 
   return (
     <div
       ref={rootRef}
-      className="flex shrink-0 flex-col gap-3 lg:min-h-0 lg:flex-1 lg:shrink lg:gap-0"
+      className="flex shrink-0 flex-col gap-3 mig:min-h-0 mig:flex-1 mig:shrink mig:gap-0"
       style={{ '--mig-left': `${leftPct}%`, '--mig-console': `${consolePx}px` } as React.CSSProperties}
     >
-      <div ref={rowRef} className="flex shrink-0 flex-col gap-3 lg:min-h-0 lg:flex-1 lg:shrink lg:flex-row lg:gap-0 lg:pb-1">
-        <div className="min-w-0 lg:basis-[var(--mig-left)] lg:shrink-0 lg:overflow-y-auto lg:pr-1">{source}</div>
-        <div className="relative flex shrink-0 items-center justify-center lg:w-40">
+      <div ref={rowRef} className="flex shrink-0 flex-col gap-3 mig:min-h-0 mig:flex-1 mig:shrink mig:flex-row mig:gap-0 mig:pb-1">
+        <div className="min-w-0 mig:basis-[var(--mig-left)] mig:shrink-0 mig:overflow-y-auto mig:pr-1">{source}</div>
+        <div className="relative flex shrink-0 items-center justify-center mig:w-40">
           <div
             role="separator"
             aria-orientation="vertical"
@@ -131,9 +131,9 @@ export function MigrationPanes({
           >
             <span className="h-full w-px bg-border" aria-hidden />
           </div>
-          <div className="relative z-10 w-full lg:w-auto">{start}</div>
+          <div className="relative z-10 w-full mig:w-auto">{start}</div>
         </div>
-        <div className="min-w-0 lg:flex-1 lg:overflow-y-auto lg:pl-1">{target}</div>
+        <div className="min-w-0 mig:flex-1 mig:overflow-y-auto mig:pl-1">{target}</div>
       </div>
       <div
         role="separator"
@@ -156,7 +156,7 @@ export function MigrationPanes({
       >
         <span className="h-px w-full bg-border" aria-hidden />
       </div>
-      <div className="flex h-64 min-h-48 max-h-80 shrink-0 flex-col overflow-y-auto lg:h-[var(--mig-console)] lg:max-h-none lg:min-h-0 lg:overflow-visible">{consolePane}</div>
+      <div className="flex h-64 min-h-48 max-h-80 shrink-0 flex-col overflow-y-auto mig:h-[var(--mig-console)] mig:max-h-none mig:min-h-0 mig:overflow-visible">{consolePane}</div>
     </div>
   );
 }

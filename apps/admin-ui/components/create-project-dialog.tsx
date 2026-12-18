@@ -1320,7 +1320,7 @@ export function CreateProjectDialog({
         className={
           migrationView
             ? // The migration screen: source, target and console side by side; from lg up it fills the viewport.
-              'flex flex-col gap-3 sm:max-w-7xl lg:h-[94dvh] lg:max-h-[1100px] lg:overflow-hidden'
+              'flex flex-col gap-3 sm:max-w-7xl mig:h-[94dvh] mig:max-h-[1100px] mig:overflow-hidden'
             : view === 'create'
               ? 'max-h-[90dvh] overflow-y-auto sm:max-w-2xl'
               : 'sm:max-w-md'
@@ -1903,7 +1903,7 @@ export function CreateProjectDialog({
               </Button>
             )}
 
-            <form onSubmit={handleImport} className="flex shrink-0 flex-col lg:min-h-0 lg:flex-1 lg:shrink" aria-label="Migration">
+            <form onSubmit={handleImport} className="flex shrink-0 flex-col mig:min-h-0 mig:flex-1 mig:shrink" aria-label="Migration">
               <MigrationPanes
                 source={
                   <section aria-labelledby="mig-source-h" className="space-y-4 rounded-lg border p-4">
@@ -1939,36 +1939,10 @@ export function CreateProjectDialog({
                             </span>
                           </label>
                         ))}
-                        <details className="group">
-                          <summary className="cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground">
-                            More sources soon
-                          </summary>
-                          <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
-                            {MIGRATION_SOURCES.filter((src) => !src.available).map((src) => (
-                              <label
-                                key={src.id}
-                                title={src.hint}
-                                className="flex cursor-not-allowed items-center gap-2 rounded-md border border-dashed px-3 py-1.5 text-left opacity-60"
-                              >
-                                <input
-                                  type="radio"
-                                  name="migration-source"
-                                  className="h-3.5 w-3.5 shrink-0 accent-primary"
-                                  checked={false}
-                                  disabled
-                                  readOnly
-                                />
-                                <Database className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                                <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium">
-                                  {src.name}
-                                  <Badge variant="neutral" icon={false}>
-                                    Coming soon
-                                  </Badge>
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                        </details>
+                        <p className="text-xs text-muted-foreground">
+                          More sources soon:{' '}
+                          {MIGRATION_SOURCES.filter((src) => !src.available).map((src) => src.name).join(', ')}.
+                        </p>
                       </fieldset>
 
                       <div className="space-y-2">
@@ -2162,14 +2136,14 @@ export function CreateProjectDialog({
                   </section>
                 }
                 start={
-                  <div className="flex flex-col items-center gap-1.5 rounded-lg border bg-md-surface-container-low p-3 text-center lg:border-0 lg:px-0 lg:py-3">
+                  <div className="flex flex-col items-center gap-1.5 rounded-lg border bg-md-surface-container-low p-3 text-center mig:border-0 mig:px-0 mig:py-3">
                     {view === 'import' && (
                       <Button
                         type="submit"
                         size="lg"
                         disabled={!canStart}
                         aria-describedby="mig-start-hint"
-                        className="w-full lg:w-auto"
+                        className="w-full mig:w-auto"
                       >
                         <Play aria-hidden />
                         {startLabel}
@@ -2183,19 +2157,19 @@ export function CreateProjectDialog({
                         disabled={cancelling}
                         onClick={handleCancelRun}
                         aria-describedby="mig-start-hint"
-                        className="w-full lg:w-auto"
+                        className="w-full mig:w-auto"
                       >
                         {cancelling ? <Loader2 className="animate-spin" aria-hidden /> : <Square aria-hidden />}
                         {cancelling ? 'Cancelling…' : 'Cancel'}
                       </Button>
                     )}
                     {view === 'result' && (
-                      <Button type="button" size="lg" onClick={handleResultDone} className="w-full lg:w-auto">
+                      <Button type="button" size="lg" onClick={handleResultDone} className="w-full mig:w-auto">
                         <ExternalLink aria-hidden />
                         Open project
                       </Button>
                     )}
-                    <p id="mig-start-hint" className="text-xs text-muted-foreground lg:max-w-36">
+                    <p id="mig-start-hint" className="text-xs text-muted-foreground mig:max-w-36">
                       {view === 'import'
                         ? startBlocker || 'Ready to start.'
                         : view === 'importing'
