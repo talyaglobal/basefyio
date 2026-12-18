@@ -1320,7 +1320,7 @@ export function CreateProjectDialog({
         className={
           migrationView
             ? // The migration screen: source, target and console side by side; from lg up it fills the viewport.
-              'flex flex-col gap-3 sm:max-w-7xl lg:h-[92dvh] lg:overflow-hidden'
+              'flex flex-col gap-3 sm:max-w-7xl lg:h-[94dvh] lg:max-h-[1100px] lg:overflow-hidden'
             : view === 'create'
               ? 'max-h-[90dvh] overflow-y-auto sm:max-w-2xl'
               : 'sm:max-w-md'
@@ -1885,7 +1885,7 @@ export function CreateProjectDialog({
                     imported tables are replaced when names match; auth and storage are synced again.
                   </>
                 ) : (
-                  'A migration connects directly to the server your data lives on. Pick the source and its tables on the left, check the new project on the right, then start. The source is only read, never changed.'
+                  'A migration connects directly to the server your data lives on. Pick the source and its tables, check the new project, then start. The source is only read, never changed.'
                 )}
               </DialogDescription>
             </DialogHeader>
@@ -1916,52 +1916,60 @@ export function CreateProjectDialog({
                     <fieldset disabled={view !== 'import'} className="min-w-0 space-y-4">
                       <fieldset className="min-w-0 space-y-1.5">
                         <legend className="mb-1.5 text-sm font-medium">Source type</legend>
-                        <div className="grid gap-1.5 sm:grid-cols-2">
-                          {MIGRATION_SOURCES.map((src) => (
-                            <label
-                              key={src.id}
-                              className={`flex items-start gap-2.5 rounded-md border px-3 py-2 text-left ${
-                                src.available
-                                  ? 'cursor-pointer border-border-strong bg-card'
-                                  : 'cursor-not-allowed border-dashed opacity-60'
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name="migration-source"
-                                className="mt-1 h-3.5 w-3.5 shrink-0 accent-primary"
-                                checked={src.id === ACTIVE_MIGRATION_SOURCE}
-                                disabled={!src.available}
-                                readOnly
-                              />
-                              {src.id === 'supabase' ? (
-                                <SupabaseLogo className="mt-0.5 h-4 w-4 shrink-0" />
-                              ) : (
-                                <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                              )}
-                              <span className="min-w-0 flex-1">
-                                <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                        {MIGRATION_SOURCES.filter((src) => src.available).map((src) => (
+                          <label
+                            key={src.id}
+                            className="flex cursor-pointer items-center gap-2.5 rounded-md border border-border-strong bg-card px-3 py-2 text-left"
+                          >
+                            <input
+                              type="radio"
+                              name="migration-source"
+                              className="h-3.5 w-3.5 shrink-0 accent-primary"
+                              checked={src.id === ACTIVE_MIGRATION_SOURCE}
+                              readOnly
+                            />
+                            {src.id === 'supabase' ? (
+                              <SupabaseLogo className="h-4 w-4 shrink-0" />
+                            ) : (
+                              <Database className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                            )}
+                            <span className="min-w-0 flex-1">
+                              <span className="text-sm font-medium">{src.name}</span>
+                              <span className="ml-2 text-xs text-muted-foreground">{src.hint}</span>
+                            </span>
+                          </label>
+                        ))}
+                        <details className="group">
+                          <summary className="cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground">
+                            More sources soon
+                          </summary>
+                          <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+                            {MIGRATION_SOURCES.filter((src) => !src.available).map((src) => (
+                              <label
+                                key={src.id}
+                                title={src.hint}
+                                className="flex cursor-not-allowed items-center gap-2 rounded-md border border-dashed px-3 py-1.5 text-left opacity-60"
+                              >
+                                <input
+                                  type="radio"
+                                  name="migration-source"
+                                  className="h-3.5 w-3.5 shrink-0 accent-primary"
+                                  checked={false}
+                                  disabled
+                                  readOnly
+                                />
+                                <Database className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                                <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium">
                                   {src.name}
-                                  {!src.available && (
-                                    <Badge variant="neutral" icon={false}>
-                                      Coming soon
-                                    </Badge>
-                                  )}
+                                  <Badge variant="neutral" icon={false}>
+                                    Coming soon
+                                  </Badge>
                                 </span>
-                                <span className="block text-xs text-muted-foreground">{src.hint}</span>
-                              </span>
-                            </label>
-                          ))}
-                        </div>
+                              </label>
+                            ))}
+                          </div>
+                        </details>
                       </fieldset>
-
-                      <div
-                        role="note"
-                        className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
-                      >
-                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                        <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
-                      </div>
 
                       <div className="space-y-2">
                         <Label htmlFor="supabase-url">Supabase project URL</Label>
@@ -2042,11 +2050,17 @@ export function CreateProjectDialog({
                           aria-describedby="db-password-hint"
                         />
                         <p id="db-password-hint" className="text-xs text-muted-foreground">
-                          Supabase &rarr; Settings &rarr; Database. With it, basefyio connects to the database directly:
-                          the schema comes across with its indexes, unique constraints and foreign keys, tables behind
-                          row-level security are copied in full, and users keep their passwords. Without it, tables are
-                          rebuilt from the API with their primary keys only and users need a password reset.
+                          Supabase &rarr; Settings &rarr; Database. Lets basefyio connect to the database directly.
                         </p>
+                        <details className="text-xs text-muted-foreground">
+                          <summary className="cursor-pointer select-none hover:text-foreground">What does it change?</summary>
+                          <p className="mt-1">
+                            With it, the schema comes across with its indexes, unique constraints and foreign keys,
+                            tables behind row-level security are copied in full, and users keep their passwords. Without
+                            it, tables are rebuilt from the API with their primary keys only and users need a password
+                            reset.
+                          </p>
+                        </details>
                       </div>
 
                       {reimportMode === 'sync' && (
@@ -2093,6 +2107,14 @@ export function CreateProjectDialog({
                         {validateHint && !validating && (
                           <p className="text-xs text-muted-foreground">{validateHint}</p>
                         )}
+                      </div>
+
+                      <div
+                        role="note"
+                        className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                      >
+                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                        <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
                       </div>
 
                       {validated && (

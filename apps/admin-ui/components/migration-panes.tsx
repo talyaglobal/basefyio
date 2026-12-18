@@ -1,13 +1,12 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { clampPaneSize, nudgePaneSize } from '@/lib/migration-panes';
+import { clampPaneSize, defaultConsoleSize, nudgePaneSize } from '@/lib/migration-panes';
 
 const LEFT_DEFAULT = 50;
 const LEFT_MIN = 28;
 const LEFT_MAX = 72;
-const CONSOLE_DEFAULT = 260;
 const CONSOLE_MIN = 140;
 /** The console never takes more than this share of the work area, so the panes above stay usable. */
 const CONSOLE_MAX_SHARE = 0.7;
@@ -19,6 +18,7 @@ const CONSOLE_MAX_SHARE = 0.7;
  * sizes; below `lg` everything stacks in normal flow in the order source,
  * start, target, console (the dialog scrolls as a whole; nothing here may shrink
  * to the dialog height or the console would overlap the source). Sizes live in this component's state only.
+ * The console starts at a quarter of the work area until the user drags it.
  */
 export function MigrationPanes({
   source,
@@ -34,7 +34,23 @@ export function MigrationPanes({
   const rootRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const [leftPct, setLeftPct] = useState(LEFT_DEFAULT);
-  const [consolePx, setConsolePx] = useState(CONSOLE_DEFAULT);
+  /** null = not dragged yet: the console follows its default share of the work area. */
+  const [consoleDragged, setConsoleDragged] = useState<number | null>(null);
+  const [areaH, setAreaH] = useState(0);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setAreaH(el.clientHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const defaultConsole = defaultConsoleSize(areaH, CONSOLE_MIN, CONSOLE_MAX_SHARE);
+  const consolePx = consoleDragged ?? defaultConsole;
+  const setConsolePx = setConsoleDragged;
 
   const consoleMax = useCallback(() => {
     const h = rootRef.current?.clientHeight ?? 0;
@@ -128,9 +144,9 @@ export function MigrationPanes({
         aria-valuenow={consolePx}
         tabIndex={0}
         onPointerDown={dragHorizontal}
-        onDoubleClick={() => setConsolePx(CONSOLE_DEFAULT)}
+        onDoubleClick={() => setConsolePx(null)}
         onKeyDown={(e) => {
-          const next = nudgePaneSize(e.key, consolePx, { step: 24, min: CONSOLE_MIN, max: consoleMax(), reset: CONSOLE_DEFAULT, decrease: 'ArrowDown', increase: 'ArrowUp' });
+          const next = nudgePaneSize(e.key, consolePx, { step: 24, min: CONSOLE_MIN, max: consoleMax(), reset: defaultConsole, decrease: 'ArrowDown', increase: 'ArrowUp' });
           if (next !== null) {
             e.preventDefault();
             setConsolePx(next);
