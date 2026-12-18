@@ -80,7 +80,7 @@ const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
 
 ## Email verification
 
-If **Require email verification** is on (project → **Auth → Settings**), users who sign up through the SDK or the API receive a code by email. Users who register on the hosted login page do not get one automatically: mail it with `resendVerification`. Unless the project holds sign-in until the address is confirmed, users can sign in before they verify, with `emailVerified: false`. Confirm the code they enter:
+If **Send an email verification code at sign-up** is on (project → **Auth → Settings**), users who sign up through the SDK or the API receive a code by email. Users who register on the hosted login page (the identity server's own Register form) do not get one automatically: mail it with `resendVerification`. Unless the project holds sign-in until the address is confirmed, users can sign in before they verify, with `emailVerified: false`. Confirm the code they enter:
 
 ```ts
 const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })

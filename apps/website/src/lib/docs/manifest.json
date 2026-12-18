@@ -283,7 +283,7 @@
         "difference"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-19"
     },
     "auth": {
       "title": "Authentication",
@@ -306,7 +306,7 @@
         "session"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-18"
     },
     "storage": {
       "title": "Storage",
