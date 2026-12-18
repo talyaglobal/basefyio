@@ -635,6 +635,21 @@ describe('FunctionEventsService: the outbox pump', () => {
     expect(r.queries.some((q) => /FOR UPDATE SKIP LOCKED/.test(q.sql))).toBe(false);
   });
 
+  it('the tick delivers events the pump just created in the same tick (fresh cutoff, not the tick start)', async () => {
+    const { events } = setup();
+    jest.spyOn(events as any, 'enabled').mockReturnValue(true);
+    (events as any).gates = { platformOpen: async () => false };
+    jest.spyOn(events, 'pump').mockResolvedValue(3);
+    const deliver = jest.spyOn(events, 'deliverDue').mockResolvedValue(0);
+    const tickStart = Date.now() - 500;
+    await events.tick(tickStart);
+    expect((deliver.mock.calls[0][0] as Date).getTime()).toBeGreaterThan(tickStart + 400);
+    deliver.mockClear();
+    jest.spyOn(events, 'pump').mockResolvedValue(0);
+    await events.tick(tickStart);
+    expect((deliver.mock.calls[0][0] as Date).getTime()).toBe(tickStart);
+  });
+
   it('the tick does nothing while the triggers switch is off', async () => {
     const { events, config } = setup();
     config.get.mockImplementation((k: string) => (k === 'edgeFunctions.enabled' ? true : undefined));

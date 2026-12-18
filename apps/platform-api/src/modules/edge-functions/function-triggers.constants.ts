@@ -64,7 +64,7 @@ export const BREAKER_MAX_MS = 30 * 60_000;
 /** Outbox in the project database: rows moved per poll, projects polled per second, idle poll interval. */
 export const PUMP_BATCH = 200;
 export const PUMP_PROJECTS_PER_TICK = 25;
-export const PUMP_IDLE_MS = 2_000;
+export const PUMP_IDLE_MS = 1_000;
 /** Rows waiting in one project's outbox before its database triggers pause (the customer's disk is protected). */
 export const OUTBOX_MAX_ROWS = 100_000;
 
