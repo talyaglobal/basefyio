@@ -3,10 +3,15 @@ import {
   Logger,
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   OnModuleInit,
   OnModuleDestroy,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { RedisService } from '../redis/redis.service';
+import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -136,6 +141,9 @@ export type {
 
 /** Longest a single source count may take before it is given up on. */
 const SOURCE_COUNT_CEILING_MS = 15_000;
+
+/** Postgres's answer to a wrong password: definitive, never worth another try. */
+const isPasswordRejected = (err: unknown): boolean => (err as { code?: unknown })?.code === '28P01';
 
 /** A serial default as the API describes it: `nextval('items_id_seq'::regclass)`. */
 const SEQUENCE_DEFAULT_RE = /^nextval\('(?:public\.)?"?([A-Za-z_][A-Za-z0-9_]*)"?'::regclass\)$/;
@@ -305,6 +313,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     @InjectQueue(IMPORT_QUEUE) private readonly importQueue: Queue,
     // Optional so a hand-built instance in a test needs no cluster module.
     @Optional() private readonly bootTasks?: BootTaskService,
+    // Counts password checks; without it they are refused (fails closed).
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   private async notifyAutoCancelledJob(
@@ -652,6 +662,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     supabaseUrl: string,
     serviceRoleKey: string,
     databasePassword?: string,
+    userId?: string,
   ): Promise<{
     valid: boolean;
     projectName: string;
@@ -660,11 +671,29 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tables: SourceTableInfo[];
     /** 'direct' when the list came from the source catalogue, 'api' when only the API answered. */
     catalog: 'direct' | 'api';
-    /** Why a database password that was given did not open a direct connection. */
+    /** Set when a database password was given and did not open a direct connection; never says why. */
     directError?: string;
   }> {
     if (typeof supabaseUrl !== 'string' || typeof serviceRoleKey !== 'string') {
       throw new BadRequestException('supabaseUrl and serviceRoleKey must be text');
+    }
+    const pwd = typeof databasePassword === 'string' ? databasePassword.trim() : '';
+    // A password is only ever tried on the database the URL names, and only
+    // when the key does not claim another project. Checked before anything
+    // goes over the network, then counted against the user and their teams.
+    let ref: string | null = null;
+    if (pwd) {
+      ref = SupabaseImportService.supabaseRefFromUrl(supabaseUrl);
+      if (!ref) {
+        throw new BadRequestException(
+          'A database password can only be used with a project URL of the form https://<project-ref>.supabase.co',
+        );
+      }
+      const claim = SupabaseImportService.supabaseRefClaim(serviceRoleKey);
+      if (claim !== undefined && claim !== ref) {
+        throw new BadRequestException('The service role key belongs to a different project than the URL');
+      }
+      await this.assertPasswordCheckBudget(userId);
     }
     try {
       await this.assertPublicSourceUrl(supabaseUrl);
@@ -687,25 +716,25 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     let listed = sourceTablesFromOpenApi(openApi, (d) => this.keys.isPrimaryKeyNote(d));
     let catalog: 'direct' | 'api' = 'api';
     let directError: string | undefined;
-    const pwd = typeof databasePassword === 'string' ? databasePassword.trim() : '';
-    if (pwd) {
-      const ref = this.resolveSupabaseProjectRef(baseUrl, serviceRoleKey);
-      if (!ref) {
-        directError = 'the project reference could not be read from the URL or the key';
+    if (pwd && ref) {
+      // The reason stays in our log. The caller learns only that these
+      // credentials did not connect, not whether the password was wrong,
+      // the project unknown or the route down.
+      const route = await this.openSupabaseSourceRoute(ref, pwd);
+      if (!route.pool) {
+        directError = SupabaseImportService.CREDENTIALS_DID_NOT_CONNECT;
       } else {
-        const route = await this.openSupabaseSourceRoute(ref, pwd);
-        if (!route.pool) {
-          directError = SupabaseImportService.unreachableSourceWarning(route.failure);
-        } else {
-          try {
-            const { rows } = await route.pool.query(SOURCE_CATALOG_SQL);
-            listed = sourceTablesFromCatalogRows(rows);
-            catalog = 'direct';
-          } catch (err: any) {
-            directError = SupabaseImportService.describeConnectionError(err, pwd);
-          } finally {
-            await route.pool.end().catch(() => undefined);
-          }
+        try {
+          const { rows } = await route.pool.query(SOURCE_CATALOG_SQL);
+          listed = sourceTablesFromCatalogRows(rows);
+          catalog = 'direct';
+        } catch (err: any) {
+          this.logger.warn(
+            `Source catalogue read failed for "${ref}": ${SupabaseImportService.describeConnectionError(err, pwd)}`,
+          );
+          directError = SupabaseImportService.CREDENTIALS_DID_NOT_CONNECT;
+        } finally {
+          await route.pool.end().catch(() => undefined);
         }
       }
     }
@@ -1695,35 +1724,98 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
   // ── Database Import ───────────────────────────────────
 
-  /** Project ref for db.<ref>.supabase.co — from hostname or JWT payload. */
+  /** The ref a `https://<ref>.supabase.co` URL names (a well-formed ref only), or null for any other host. */
+  static supabaseRefFromUrl(url: string): string | null {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      const m = host.match(/^([^.]+)\.supabase\.co$/);
+      return m && isSupabaseProjectRef(m[1]) ? m[1] : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The `ref` claim of a JWT-shaped key, or undefined when the key is not a
+   * JWT or carries no claim. Read only to compare with the URL: the claim is
+   * whatever the caller wrote, nothing has verified it.
+   */
+  static supabaseRefClaim(key: string): unknown {
+    try {
+      const parts = String(key).split('.');
+      if (parts.length < 2) return undefined;
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
+      return payload && typeof payload === 'object' ? payload.ref : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Project ref for db.<ref>.supabase.co, taken only from a `<ref>.supabase.co`
+   * URL. The key's own claim used to fill in for other hosts, which let anyone
+   * point the URL at a server of their own, name somebody else's project in a
+   * forged key and have us try passwords against it. The URL is what
+   * `validateConnection` proved the key against, so only the URL may name the
+   * database; a key whose claim names another project yields no ref at all.
+   */
   private resolveSupabaseProjectRef(
     baseUrl: string,
     serviceRoleKey: string,
   ): string | null {
-    try {
-      const host = new URL(baseUrl).hostname.toLowerCase();
-      const m = host.match(/^([a-z0-9]{15,})\.supabase\.co$/);
-      if (m && isSupabaseProjectRef(m[1])) return m[1];
-    } catch {
-      // ignore
+    const ref = SupabaseImportService.supabaseRefFromUrl(baseUrl);
+    if (!ref) return null;
+    const claim = SupabaseImportService.supabaseRefClaim(serviceRoleKey);
+    if (claim !== undefined && claim !== ref) return null;
+    return ref;
+  }
+
+  /** Password-bearing validate calls allowed per window, per user and per team. */
+  static readonly PASSWORD_CHECK_WINDOW_S = 600;
+  static readonly PASSWORD_CHECK_USER_MAX = 5;
+  static readonly PASSWORD_CHECK_TEAM_MAX = 10;
+  /** All a validate call says about a database password that did not open a connection. */
+  static readonly CREDENTIALS_DID_NOT_CONNECT = 'could not connect with these credentials';
+  static readonly PASSWORD_CHECK_LIMITED =
+    'Too many database password checks. Try again in 10 minutes (at most 5 per user and 10 per team every 10 minutes).';
+
+  /**
+   * Count one password-bearing validate call against the user and every team
+   * they belong to, and refuse it past the limit. Each call tries the password
+   * on the provider's database, and a run of failures there can get our
+   * outbound address banned, which would break every customer's import.
+   * Without Redis the check fails closed.
+   */
+  private async assertPasswordCheckBudget(userId: string | undefined): Promise<void> {
+    if (!userId) {
+      throw new ForbiddenException('A database password can only be checked by a signed-in user');
     }
-    try {
-      const parts = serviceRoleKey.split('.');
-      if (parts.length >= 2) {
-        const payload = JSON.parse(
-          Buffer.from(parts[1], 'base64').toString('utf8'),
+    const window = String(SupabaseImportService.PASSWORD_CHECK_WINDOW_S);
+    const count = async (key: string): Promise<number> => {
+      try {
+        if (!this.redis) throw new Error('no redis');
+        return Number(await this.redis.getClient().eval(COUNT_HIT, 1, key, window));
+      } catch {
+        throw new ServiceUnavailableException(
+          'The database password cannot be checked right now. Try again shortly.',
         );
-        // The ref becomes part of a host name and a login, so it must be exactly a ref: a crafted key
-        // payload ("ref": "x.attacker.example#") is refused, not dialled.
-        if (isSupabaseProjectRef(payload.ref)) return payload.ref;
-        if (payload.ref !== undefined) {
-          this.logger.warn('The API key carries a project ref in an unexpected format; ignoring it');
-        }
       }
-    } catch {
-      // ignore
+    };
+    const limited = () =>
+      new HttpException(SupabaseImportService.PASSWORD_CHECK_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+
+    if ((await count(`rl:supabase-pw-check:user:${userId}`)) > SupabaseImportService.PASSWORD_CHECK_USER_MAX) {
+      throw limited();
     }
-    return null;
+    const teams = await this.prisma.teamMember.findMany({
+      where: { userId },
+      select: { teamId: true },
+    });
+    for (const { teamId } of teams) {
+      if ((await count(`rl:supabase-pw-check:team:${teamId}`)) > SupabaseImportService.PASSWORD_CHECK_TEAM_MAX) {
+        throw limited();
+      }
+    }
   }
 
   /**
@@ -1808,7 +1900,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     let directReason = '';
     try {
-      await this.connectPoolWithRetry(direct, `supabase-direct-${ref}`, 2);
+      // A rejected password is not retried: the answer will not change, and
+      // repeated failures can get our address banned by the provider.
+      await this.connectPoolWithRetry(direct, `supabase-direct-${ref}`, 2, isPasswordRejected);
       this.sourceConnByRef.set(ref, { host: `db.${ref}.supabase.co`, user: 'postgres' });
       this.logger.log(
         `Direct Postgres copy enabled (db.${ref}.supabase.co) — bypasses PostgREST row-level grants`,
@@ -1817,6 +1911,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     } catch (err: any) {
       await direct.end().catch(() => undefined);
       directReason = SupabaseImportService.describeConnectionError(err, password);
+      if (isPasswordRejected(err)) {
+        const failure = SupabaseImportService.summariseRouteFailure(directReason, new Map(), 0);
+        this.logger.warn(
+          `Direct Postgres connection to "${ref}" rejected the password; the pooler is not tried`,
+        );
+        return { pool: null, failure };
+      }
       this.logger.warn(
         `Direct Postgres connection failed (${directReason}); trying the IPv4 connection pooler`,
       );
@@ -1855,23 +1956,40 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
     };
 
-    const results = await Promise.all(candidates.map(probe));
-    let winner: Pool | null = null;
-    let winnerHost = '';
+    // The round ends at the first definitive answer: a region that opens, or
+    // one that rejects the password. Nothing is tried after that; probes still
+    // in flight are closed as they come back.
+    const won: { pool: Pool | null; host: string } = { pool: null, host: '' };
     const poolerReasons = new Map<string, number>();
-    for (let i = 0; i < results.length; i++) {
-      const { pool, reason } = results[i];
-      if (!pool) {
-        poolerReasons.set(reason, (poolerReasons.get(reason) ?? 0) + 1);
-        continue;
+    await new Promise<void>((resolve) => {
+      let pending = candidates.length;
+      let settled = pending === 0;
+      if (settled) resolve();
+      const settle = async ({ pool, reason }: { pool: Pool | null; reason: string }, host: string) => {
+        pending--;
+        if (settled) {
+          if (pool) await pool.end().catch(() => undefined);
+          return;
+        }
+        if (pool) {
+          won.pool = pool;
+          won.host = host;
+        } else {
+          poolerReasons.set(reason, (poolerReasons.get(reason) ?? 0) + 1);
+        }
+        if (pool || reason.startsWith('28P01') || pending === 0) {
+          settled = true;
+          resolve();
+        }
+      };
+      for (const host of candidates) {
+        void probe(host)
+          .catch((err) => ({ pool: null, reason: SupabaseImportService.describeConnectionError(err, password) }))
+          .then((result) => settle(result, host));
       }
-      if (!winner) {
-        winner = pool;
-        winnerHost = candidates[i];
-      } else {
-        await pool.end().catch(() => undefined);
-      }
-    }
+    });
+    const winner = won.pool;
+    const winnerHost = won.host;
 
     if (winner) {
       this.sourceConnByRef.set(ref, { host: winnerHost, user: `postgres.${ref}` });
@@ -1959,7 +2077,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       Boolean(rejected) || directReason.startsWith('28P01');
     const pooler = top
       ? `${top}, ${topCount} of ${candidates} candidates`
-      : `no answer, ${candidates} candidates`;
+      : candidates === 0
+        ? 'not tried'
+        : `no answer, ${candidates} candidates`;
     const summary = `direct: ${directReason || 'not attempted'}; pooler: ${pooler}`;
     return { summary, passwordRejected };
   }
@@ -2368,15 +2488,21 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return splitDumpStatements(sql);
   }
 
-  private async connectPoolWithRetry(pool: Pool, label: string, maxRetries = 5): Promise<void> {
+  private async connectPoolWithRetry(
+    pool: Pool,
+    label: string,
+    maxRetries = 5,
+    isFinal: (err: unknown) => boolean = () => false,
+  ): Promise<void> {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         this.logger.log(`DB pool "${label}" connect attempt ${attempt}/${maxRetries}...`);
         const connectPromise = pool.connect();
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`Connection to "${label}" timed out after 20s`)), 20_000),
-        );
-        const client = await Promise.race([connectPromise, timeoutPromise]);
+        let timer: NodeJS.Timeout | undefined;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`Connection to "${label}" timed out after 20s`)), 20_000);
+        });
+        const client = await Promise.race([connectPromise, timeoutPromise]).finally(() => clearTimeout(timer));
         client.release();
         this.logger.log(`DB pool "${label}" connected (attempt ${attempt})`);
         return;
@@ -2384,7 +2510,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         this.logger.warn(
           `DB pool "${label}" connect attempt ${attempt}/${maxRetries} failed: ${err.message}`,
         );
-        if (attempt === maxRetries) throw err;
+        if (attempt === maxRetries || isFinal(err)) throw err;
         await new Promise((r) => setTimeout(r, attempt * 2000));
       }
     }

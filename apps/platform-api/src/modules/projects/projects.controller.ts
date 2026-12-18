@@ -135,11 +135,13 @@ export class ProjectsController {
   @Post('import-supabase/validate')
   async validateSupabase(
     @Body() body: ValidateSupabaseDto,
+    @CurrentUser() user: JwtPayload,
   ) {
     return this.supabaseImport.validateAndGetInfo(
       body.supabaseUrl,
       body.serviceRoleKey,
       body.databasePassword,
+      user.sub,
     );
   }
 
