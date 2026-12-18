@@ -305,8 +305,19 @@ Production already refuses plaintext on the public pooler endpoint (`PGBOUNCER_C
 
 ## Stage 4: the public pooled port behind the gate (runbook)
 
-Today `db.basefyio.com:6432` goes straight to PgBouncer, which serves one shared certificate and never sees a client
-address. Stage 4 moves port 6432 of `pgbouncer-public` to the gate's pooled listener (6433), so
+**State on the hosted service (2026-12-18):** steps 1 to 4 are done. Port 6432 of `pgbouncer-public` goes to the
+gate's pooled listener since 00:37 UTC (1,718 new pooled connections in the 15 minutes after the switch, none
+failed; sessions opened before it stayed on PgBouncer), and the dashboard offers the verified pooler string. The
+7-day wait in the preconditions was waived by the owner; the throughput check was done with paced queries instead of a
+saturating `pgbench` (median 1.05 ms directly, 1.39 ms through the gate; customer traffic was about 30 queries/s).
+Steps 5 to 7 (client addresses, enforced address lists) are **not** done: address rules run in `report` mode and
+the dashboard still says address lists are not applied. Blocker for step 5: `externalTrafficPolicy: Local` needs the
+balancer to target every node that runs an api pod, and the second basefyio node is excluded from all load
+balancers (`node.kubernetes.io/exclude-from-external-load-balancers`); lifting that also adds it to the balancers of
+other products. Also still open: the NodePorts are reachable from the internet through the shared node firewall.
+
+Before stage 4 `db.basefyio.com:6432` went straight to PgBouncer, which serves one shared certificate and never sees a
+client address. Stage 4 moves port 6432 of `pgbouncer-public` to the gate's pooled listener (6433), so
 `<projectId>.db.basefyio.com:6432` verifies with `verify-full` and each project's address list is really applied on
 both public ports. Clients that use `db.basefyio.com`, or send no SNI, keep getting today's certificate unchanged.
 Everything below is off until an operator changes the manifests. The release alone changes one thing: on the direct
