@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseImportService, ImportProgress } from '../projects/supabase-import.service';
 import { IMPORT_QUEUE } from './queue.module';
+import { decryptRequired, isEncrypted } from '../../common/crypto/field-crypto';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -15,6 +16,12 @@ class CancelledError extends Error {
     super('Import cancelled by user');
     this.name = 'CancelledError';
   }
+}
+
+/** The source credentials arrive sealed (AES-256-GCM); a job queued before sealing existed carries them as they were. */
+function unsealSourceSecret(value: string | undefined): string | undefined {
+  if (!value) return value;
+  return isEncrypted(value) ? decryptRequired(value) : value;
 }
 
 export interface ImportJobData {
@@ -125,6 +132,12 @@ export class ImportProcessor extends WorkerHost {
       throw err;
     } finally {
       if (timeoutHandle !== undefined) clearTimeout(timeoutHandle);
+      // Whatever the outcome, the source's credentials do not stay in the queue after the run.
+      try {
+        await job.updateData({ ...job.data, serviceRoleKey: '', supabaseDatabasePassword: undefined });
+      } catch (err: any) {
+        this.logger.warn(`[Job ${String(job.id)}] Could not clear the source credentials from the job: ${err?.message}`);
+      }
     }
   }
 
@@ -168,7 +181,10 @@ export class ImportProcessor extends WorkerHost {
 
   private async runImport(job: Job<ImportJobData>): Promise<ImportProgress> {
     const jobId = String(job.id);
-    const { baseUrl, serviceRoleKey, projectId, projectName } = job.data;
+    const { baseUrl, projectId, projectName } = job.data;
+    // The source's credentials sit encrypted in the job while it waits; they are opened here, in memory only.
+    const serviceRoleKey = unsealSourceSecret(job.data.serviceRoleKey) as string;
+    const supabaseDatabasePassword = unsealSourceSecret(job.data.supabaseDatabasePassword);
 
     this.logger.log(
       `[Job ${jobId}] Starting import for "${projectName}" (project=${projectId}, db=${job.data.dbName}@${job.data.dbHost}:${job.data.dbPort})`,
@@ -187,7 +203,7 @@ export class ImportProcessor extends WorkerHost {
       dbPassword: job.data.dbPassword,
       dbName: job.data.dbName,
       keycloakRealm: job.data.keycloakRealm,
-      supabaseDatabasePassword: job.data.supabaseDatabasePassword,
+      supabaseDatabasePassword,
     };
 
     const progress: ImportProgress = {

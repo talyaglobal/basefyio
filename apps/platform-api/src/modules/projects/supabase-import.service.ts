@@ -72,6 +72,7 @@ import { describeKeycloakError, isTransientUserError } from './supabase-user-err
 import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { encryptRequired } from '../../common/crypto/field-crypto';
 
 /** Known built-in PostgreSQL base type identifiers (without [] suffix).
  *  Anything NOT in this set is treated as a custom/enum type and falls back
@@ -605,8 +606,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       projectName: project.name,
       userId,
       baseUrl,
-      serviceRoleKey,
-      supabaseDatabasePassword: supabaseDatabasePassword?.trim() || undefined,
+      // Sealed while the job waits in the queue; the worker opens it in memory and clears it afterwards.
+      serviceRoleKey: encryptRequired(serviceRoleKey),
+      supabaseDatabasePassword: supabaseDatabasePassword?.trim() ? encryptRequired(supabaseDatabasePassword.trim()) : undefined,
       dbHost: project.dbHost,
       dbPort: project.dbPort,
       dbUser: project.dbUser,

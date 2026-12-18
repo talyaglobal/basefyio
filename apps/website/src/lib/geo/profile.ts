@@ -207,6 +207,11 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
           "For day-to-day task tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable fits best. basefyio fits when you want to build your own tracker on a SQL database: you can import a CSV, Excel or JSON file into a table, and the REST API lets your tool read and write it.",
       },
       {
+        question: "Can I migrate my existing database to basefyio?",
+        answer:
+          "Yes. Create a new project and choose Migration from other databases: you connect directly to the server your data lives on, and basefyio copies the schema and the data into the new project while the source stays untouched. Supabase is supported today; PostgreSQL, MongoDB, MySQL and Firebase are next. The credentials you enter for the source are sent over TLS, kept encrypted only while the migration runs, and cleared when it finishes; they are never stored with your project.",
+      },
+      {
         question: "What is basefyio?",
         answer:
           "basefyio is a backend platform for developers. Each project gets its own SQL database and login role on a shared database server, its own sign-in realm, file storage, realtime and an auto-generated REST API, plus a JavaScript SDK and a CLI. Use the hosted service, or run it on your own servers.",
