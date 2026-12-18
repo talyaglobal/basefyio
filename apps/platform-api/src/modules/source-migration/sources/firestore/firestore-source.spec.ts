@@ -226,6 +226,8 @@ describe('fixed hosts', () => {
     const spy = jest.spyOn(dialer, 'fetch');
     await expect(new FirestoreSource().open(parseServiceAccount(SA.json), dialer)).rejects.toMatchObject({ code: 'unreachable' });
     expect(spy).toHaveBeenCalledWith({ maxResponseBytes: 8 * 1024 * 1024, timeoutMs: 30_000 });
+    // A page of one document gets the larger cap (REST JSON is bigger than Firestore's 1 MiB document limit).
+    expect(spy).toHaveBeenCalledWith({ maxResponseBytes: 32 * 1024 * 1024, timeoutMs: 30_000 });
   });
 });
 
@@ -293,6 +295,35 @@ describe('FirestoreClient', () => {
     const page = await new FirestoreClient(f as any, tokens(), P, { sleep: noSleep }).queryPage(undefined, 'a', { pageSize: 100 });
     expect(sizes).toEqual([100, 50, 25]);
     expect(page.pageSize).toBe(25);
+  });
+
+  it('reads a page of one with the single-document cap, and names a document over even that instead of failing', async () => {
+    const doc = (id: string, fields?: unknown) => ({ document: { name: `projects/${P}/databases/(default)/documents/a/${id}`, ...(fields ? { fields } : {}) } });
+    const small = jest.fn(async (_url: string, init: any) => {
+      const q = JSON.parse(init.body).structuredQuery;
+      if (q.select) return ok([doc('big')]);
+      throw new Error('maxContentLength size of 8388608 exceeded');
+    });
+    let largeFits = true;
+    const large = jest.fn(async (_url: string, init: any) => {
+      expect(JSON.parse(init.body).structuredQuery.limit).toBe(1);
+      if (largeFits) return ok([doc('big', { x: { stringValue: 'y' } })]);
+      throw new Error('maxContentLength size of 33554432 exceeded');
+    });
+    const c = new FirestoreClient(small as any, tokens(), P, { sleep: noSleep, largeFetch: large as any });
+    const fits = await c.queryPage(undefined, 'a', { pageSize: 4 });
+    expect(fits).toMatchObject({ pageSize: 1, documents: [{ fields: { x: { stringValue: 'y' } } }] });
+    expect(fits.oversized).toBeUndefined();
+
+    largeFits = false;
+    const over = await c.queryPage(undefined, 'a', { pageSize: 4 });
+    expect(over).toEqual({ documents: [], pageSize: 1, oversized: [`projects/${P}/databases/(default)/documents/a/big`] });
+    // The name was read with a names-only query on the normal cap.
+    const last = small.mock.calls[small.mock.calls.length - 1] as any[];
+    expect(JSON.parse(last[1].body).structuredQuery).toMatchObject({ limit: 1, select: { fields: [{ fieldPath: '__name__' }] } });
+    for (const call of [...small.mock.calls, ...large.mock.calls] as any[][]) {
+      expect(new URL(call[0]).searchParams.get('prettyPrint')).toBe('false');
+    }
   });
 
   it('keeps the smaller page size for later pages of the same collection', async () => {
@@ -476,7 +507,9 @@ describe('FirestoreSession against a local fake Firestore', () => {
   it('called read methods only', () => {
     for (const r of fake.requests) {
       if (r.path === '/token') continue;
-      expect(r.method === 'GET' || /:(listCollectionIds|runQuery|runAggregationQuery)$/.test(r.path)).toBe(true);
+      expect(r.method === 'GET' || /:(listCollectionIds|runQuery|runAggregationQuery)\?/.test(r.path)).toBe(true);
+        // Compact JSON on every request (Google pretty-prints by default).
+        expect(new URL(`http://x${r.path}`).searchParams.get('prettyPrint')).toBe('false');
     }
   });
 
@@ -593,7 +626,8 @@ describe('sampling for the proposal', () => {
         expect(sample.stats).toBeNull();
         expect(sample.probes.length).toBeLessThanOrEqual(5);
       }
-      const asked = fake.requests.filter((r) => /:runQuery$/.test(r.path)).map((r) => r.body.structuredQuery.limit);
+      const asked = fake.requests.filter((r) => /:runQuery\?/.test(r.path)).map((r) => r.body.structuredQuery.limit);
+      expect(asked.length).toBeGreaterThan(0);
       expect(Math.max(...asked)).toBeLessThanOrEqual(MAX_SAMPLE_SIZE);
       await session.close();
       expect((session as any).samples.size).toBe(0);

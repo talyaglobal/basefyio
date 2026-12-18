@@ -122,12 +122,13 @@ export async function readJobStatus(
 
 /**
  * Stop a job the user cancelled: a waiting one is removed, an active one gets `graceMs` to notice the
- * cancellation flag and is then failed.
+ * cancellation flag and is then failed. Returns what was done.
  */
-export async function stopJob(job: Job, graceMs = 3000): Promise<void> {
+export async function stopJob(job: Job, graceMs = 3000): Promise<'removed' | 'failed' | 'none'> {
   const state = await job.getState();
   if (state === 'waiting' || state === 'delayed') {
     await job.remove();
+    return 'removed';
   } else if (state === 'active') {
     await new Promise((r) => setTimeout(r, graceMs));
     try {
@@ -135,5 +136,7 @@ export async function stopJob(job: Job, graceMs = 3000): Promise<void> {
     } catch {
       // Job may have already finished or been moved
     }
+    return 'failed';
   }
+  return 'none';
 }

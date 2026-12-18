@@ -40,6 +40,28 @@ describe('SupabaseImportService.cancelImport', () => {
     expect(b.projects.forceDelete).toHaveBeenCalledWith('p1');
   });
 
+  it('keeps the team lock of a Firestore job that was running: it may still be stopping, and frees the lock itself', async () => {
+    const b = build('firestore-import', { projectId: 'p1', teamId: 't1', lockToken: 'tok', preserveProjectOnCancel: true });
+    b.store.set(firestoreTeamLockKey('t1'), 'tok:42');
+    b.job.getState.mockResolvedValue('active');
+    (b.job as any).moveToFailed = jest.fn(async () => undefined);
+    await b.svc.cancelImport('42', 'u1');
+    expect((b.job as any).moveToFailed).toHaveBeenCalled();
+    expect(b.store.get(firestoreTeamLockKey('t1'))).toBe('tok:42');
+    expect(b.store.get(firestoreCancelKey('42'))).toBe('1');
+  }, 10_000);
+
+  it('frees the lock of an auto-cancelled Firestore job only when the job never ran', async () => {
+    const b = build('firestore-import', {});
+    (b.svc as any).activity = { append: jest.fn(async () => undefined) };
+    const notify = (job: unknown) => (b.svc as any).notifyAutoCancelledJob(job, 'stale');
+    b.store.set(firestoreTeamLockKey('t1'), 'tok:42');
+    await notify({ id: '42', name: 'firestore-import', processedOn: Date.now() - 60_000, data: { projectId: 'p1', teamId: 't1', lockToken: 'tok' } });
+    expect(b.store.get(firestoreTeamLockKey('t1'))).toBe('tok:42');
+    await notify({ id: '42', name: 'firestore-import', data: { projectId: 'p1', teamId: 't1', lockToken: 'tok' } });
+    expect(b.store.has(firestoreTeamLockKey('t1'))).toBe(false);
+  });
+
   it('leaves a Supabase import as it was: in-memory flag only, no Redis keys', async () => {
     const b = build('supabase-import', { projectId: 'p1', preserveProjectOnCancel: false });
     await b.svc.cancelImport('42', 'u1');

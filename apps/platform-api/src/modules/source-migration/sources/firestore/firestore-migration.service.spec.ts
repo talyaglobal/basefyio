@@ -340,6 +340,71 @@ describe('Firestore migration API and run', () => {
       await expect(b.svc.start({ serviceAccount: KEY_FILE, teamId: 't2', name: 'app', proposal: one() }, 'user-1')).resolves.toMatchObject({ jobId: '42' });
     });
 
+    it('keeps a lock busy while the run of a job that just ended may still be stopping', async () => {
+      const b = build(fake);
+      b.store.set(firestoreTeamLockKey('t1'), 'dead-token:40');
+      // Failed a moment ago (the stale monitor or a cancel): its run may still be winding down.
+      b.queue.getJob.mockResolvedValue({ getState: async () => 'failed', finishedOn: Date.now() - 1000 });
+      await expect(b.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-1')).rejects.toMatchObject({ status: 409 });
+      b.queue.getJob.mockResolvedValue({ getState: async () => 'completed', finishedOn: Date.now() - 1000 });
+      await expect(b.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-1')).rejects.toMatchObject({ status: 409 });
+      expect(b.projects.create).not.toHaveBeenCalled();
+      // Past the cancel poll plus the stop grace, it is stale.
+      b.queue.getJob.mockResolvedValue({ getState: async () => 'failed', finishedOn: Date.now() - FirestoreMigrationService.recentFinishMs() - 1 });
+      await expect(b.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-1')).resolves.toMatchObject({ jobId: '42' });
+    });
+
+    it('answers 503 and keeps the lock when the queue cannot be read', async () => {
+      const b = build(fake);
+      b.store.set(firestoreTeamLockKey('t1'), 'live-token:40');
+      b.queue.getJob.mockRejectedValue(new Error('redis down'));
+      await expect(b.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+      b.queue.getJob.mockResolvedValue({ getState: async () => Promise.reject(new Error('redis down')) });
+      await expect(b.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+      expect(b.store.get(firestoreTeamLockKey('t1'))).toBe('live-token:40');
+      expect(b.projects.create).not.toHaveBeenCalled();
+    });
+
+    it('does not go ahead when the lock was lost while the project was created', async () => {
+      const b = build(fake);
+      const remove = jest.fn(async () => undefined);
+      b.queue.add.mockResolvedValue({ id: '42', remove } as any);
+      (b.projects as any).forceDelete = jest.fn(async () => undefined);
+      b.projects.create.mockImplementation(async () => {
+        // The setup lock expired and another start took the team.
+        b.store.set(firestoreTeamLockKey('t1'), 'other-token');
+        return { id: 'proj-1', name: 'my-app', slug: 'my-app', teamId: 't1', dbHost: 'h', dbPort: 5432, dbUser: 'u', dbPassword: 'p', dbName: 'd' };
+      });
+      const err = await b.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-1').catch((e) => e);
+      expect(err).toMatchObject({ status: 409 });
+      expect(err.message).toMatch(/Start it again/);
+      expect(remove).toHaveBeenCalled();
+      expect((b.projects as any).forceDelete).toHaveBeenCalledWith('proj-1');
+      // The other start's lock is untouched.
+      expect(b.store.get(firestoreTeamLockKey('t1'))).toBe('other-token');
+    });
+
+    it('runs one connection check per user at a time, and stops a check after its overall deadline', async () => {
+      const b = build(fake);
+      const first = b.svc.validate({ serviceAccount: KEY_FILE, teamId: 't1' }, 'user-v');
+      const err = await b.svc.validate({ serviceAccount: KEY_FILE, teamId: 't1' }, 'user-v').catch((e) => e);
+      expect(err.getStatus()).toBe(429);
+      expect(err.message).toBe(FirestoreMigrationService.VALIDATE_BUSY);
+      await expect(first).resolves.toMatchObject({ valid: true });
+      // Another user is not held up, and the user's slot is free again.
+      await expect(b.svc.validate({ serviceAccount: KEY_FILE, teamId: 't1' }, 'user-v')).resolves.toMatchObject({ valid: true });
+
+      const saved = FirestoreMigrationService.VALIDATE_DEADLINE_MS;
+      FirestoreMigrationService.VALIDATE_DEADLINE_MS = -1;
+      try {
+        const slow = await b.svc.validate({ serviceAccount: KEY_FILE, teamId: 't1' }, 'user-w').catch((e) => e);
+        expect(slow.getStatus()).toBe(504);
+        expect(slow.message).toBe(FirestoreMigrationService.VALIDATE_TOO_SLOW);
+      } finally {
+        FirestoreMigrationService.VALIDATE_DEADLINE_MS = saved;
+      }
+    });
+
     it('holds the lock for 15 minutes while the start runs, 9 hours once the job is named', async () => {
       const b = build(fake);
       let ttlDuringSetup: number | undefined;
@@ -483,6 +548,8 @@ describe('Firestore migration API and run', () => {
       const data = await queued(b);
       await b.svc.process(fakeJob(data).job, () => false);
       const before = b.pool.collections.get('users')!.size;
+      // The first run released its lock; a re-run holds a lock of its own.
+      b.store.set(firestoreTeamLockKey('t1'), `${data.lockToken}:42`);
       const second = await b.svc.process(fakeJob(data).job, () => false);
       expect(b.pool.collections.get('users')!.size).toBe(before);
       expect(second.tables![0]).toMatchObject({ destinationRows: 2 });
@@ -500,6 +567,47 @@ describe('Firestore migration API and run', () => {
       );
       expect(job.data.serviceAccount).toBe('');
       expect(b.store.has(firestoreTeamLockKey('t1'))).toBe(false);
+    });
+
+    it('fails before copying anything when its team lock was taken over while it waited', async () => {
+      const b = build(fake);
+      const data = await queued(b);
+      b.store.set(firestoreTeamLockKey('t1'), 'other-token:43');
+      const err = await b.svc.process(fakeJob(data).job, () => false).catch((e) => e);
+      expect(err.message).toBe(FirestoreMigrationService.LOCK_LOST);
+      expect(b.pool.collections.size).toBe(0);
+      expect(b.store.get(firestoreTeamLockKey('t1'))).toBe('other-token:43');
+    });
+
+    it('skips a document too large to read, reports it, and copies the rest', async () => {
+      const bigFake = await startFakeFirestore({
+        docs: {
+          'users/u1': { fields: { name: fv.s('Ada') } },
+          'users/u2': { fields: { blob: fv.s('HUGE-DOCUMENT') } },
+          'users/u3': { fields: { name: fv.s('Grace') } },
+        },
+        publicKeyPem: SA.publicKeyPem,
+      });
+      try {
+        const b = build(bigFake);
+        const inner = transportTo(bigFake).fetch;
+        // Any answer that carries the big document is over every cap; its name alone is not.
+        (b.svc as any).transport = async (url: any, init: any) => {
+          const res = await inner(url, init);
+          const text = await res.text();
+          if (text.includes('HUGE-DOCUMENT')) throw new Error('maxContentLength size of 33554432 exceeded');
+          return new Response(text, { status: res.status, headers: res.headers });
+        };
+        const { job } = fakeJob(await queued(b, [{ source: 'users', target: 'users' }]));
+        const result = await b.svc.process(job, () => false);
+        expect([...b.pool.collections.get('users')!.values()].map((r) => r.data._firestoreId).sort()).toEqual(['u1', 'u3']);
+        expect(result.notMigrated).toEqual(
+          expect.arrayContaining([expect.objectContaining({ kind: 'document', name: 'users', ids: ['users/u2'], reason: expect.stringMatching(/larger than the 32 MB/) })]),
+        );
+        expect(result.tables![0]).toMatchObject({ importedRows: 2 });
+      } finally {
+        await bigFake.close();
+      }
     });
 
     it('sees a cancel made on another replica (the Redis flag)', async () => {
@@ -711,7 +819,9 @@ describe('Firestore migration API and run', () => {
     it('only ever reached the two fixed Google hosts, with read methods', () => {
       for (const r of fake.requests) {
         if (r.path === '/token') continue;
-        expect(r.method === 'GET' || /:(listCollectionIds|runQuery|runAggregationQuery)$/.test(r.path)).toBe(true);
+        expect(r.method === 'GET' || /:(listCollectionIds|runQuery|runAggregationQuery)\?/.test(r.path)).toBe(true);
+        // Compact JSON on every request (Google pretty-prints by default).
+        expect(new URL(`http://x${r.path}`).searchParams.get('prettyPrint')).toBe('false');
       }
     });
   });

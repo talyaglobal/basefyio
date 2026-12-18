@@ -19,7 +19,13 @@ import {
 import { documentLimitViolation } from '../../../data-engine/document-validation';
 import { findUnsafeKey } from '../../../projects/collection-key-policy';
 import type { DocumentRecord } from '../../targets/document-target';
-import { FIRESTORE_HOST, FirestoreClient, MAX_RESPONSE_BYTES, type FirestoreDocument } from './firestore-client';
+import {
+  FIRESTORE_HOST,
+  FirestoreClient,
+  MAX_RESPONSE_BYTES,
+  MAX_SINGLE_DOCUMENT_BYTES,
+  type FirestoreDocument,
+} from './firestore-client';
 import { GOOGLE_TOKEN_URL, GoogleTokenProvider } from './google-token';
 import {
   collectionNames,
@@ -154,6 +160,10 @@ export function mapDocument(projectId: string, doc: FirestoreDocument): MappedDo
   };
 }
 
+function oversizedOf(names: string[]): Pick<FirestorePage, 'oversized'> {
+  return names.length ? { oversized: names.map(relativeDocumentPath) } : {};
+}
+
 /** A page of one unit's documents, with the source count of the parent it finished (subcollections). */
 export interface FirestorePage {
   unit: string;
@@ -162,6 +172,8 @@ export interface FirestorePage {
   parentCount?: { parent: string; count: number | null };
   /** Subcollections: parent documents looked at so far, sent after each parent (a heartbeat, documents empty). */
   parentsWalked?: number;
+  /** Relative paths of documents too large to read at all; they are skipped and must be reported. */
+  oversized?: string[];
 }
 
 /**
@@ -594,9 +606,10 @@ export class FirestoreSession implements SourceSession {
       for (;;) {
         const res = await this.client.queryPage(undefined, collectionId, { pageSize: opts.pageSize, startAfterName: after });
         const page = res.documents;
-        if (page.length) yield { unit, documents: page };
-        if (page.length < res.pageSize) return;
-        after = page[page.length - 1].name;
+        const oversized = res.oversized ?? [];
+        if (page.length || oversized.length) yield { unit, documents: page, ...oversizedOf(oversized) };
+        if (page.length + oversized.length < res.pageSize) return;
+        after = oversized.length ? oversized[oversized.length - 1] : page[page.length - 1].name;
       }
     }
     let parentsWalked = 0;
@@ -606,8 +619,9 @@ export class FirestoreSession implements SourceSession {
       for (;;) {
         const res = await this.client.queryPage(parent, collectionId, { pageSize: opts.pageSize, startAfterName: after });
         const page = res.documents;
-        read += page.length;
-        const last = page.length < res.pageSize;
+        const oversized = res.oversized ?? [];
+        read += page.length + oversized.length;
+        const last = page.length + oversized.length < res.pageSize;
         let parentCount: FirestorePage['parentCount'];
         if (last && read > 0) {
           let count: number | null = null;
@@ -618,9 +632,11 @@ export class FirestoreSession implements SourceSession {
           }
           parentCount = { parent, count };
         }
-        if (page.length || parentCount) yield { unit, documents: page, ...(parentCount ? { parentCount } : {}) };
+        if (page.length || oversized.length || parentCount) {
+          yield { unit, documents: page, ...oversizedOf(oversized), ...(parentCount ? { parentCount } : {}) };
+        }
         if (last) break;
-        after = page[page.length - 1].name;
+        after = oversized.length ? oversized[oversized.length - 1] : page[page.length - 1].name;
       }
       parentsWalked++;
       yield { unit, documents: [], parentsWalked };
@@ -722,6 +738,10 @@ export class FirestoreSource implements MigrationSource<ServiceAccountCredential
     const fetchFn = fixedHostFetch(
       opts.transport ?? dial.fetch({ maxResponseBytes: MAX_RESPONSE_BYTES, timeoutMs: TRANSPORT_IDLE_TIMEOUT_MS }),
     );
+    // Only for a page of one document (see MAX_SINGLE_DOCUMENT_BYTES).
+    const largeFetch = fixedHostFetch(
+      opts.transport ?? dial.fetch({ maxResponseBytes: MAX_SINGLE_DOCUMENT_BYTES, timeoutMs: TRANSPORT_IDLE_TIMEOUT_MS }),
+    );
     const tokens = new GoogleTokenProvider(creds, fetchFn);
     await tokens.get();
     const client = new FirestoreClient(fetchFn, tokens, creds.projectId, {
@@ -729,6 +749,7 @@ export class FirestoreSource implements MigrationSource<ServiceAccountCredential
       sleep: opts.sleep,
       maxAttempts: opts.maxAttempts,
       baseDelayMs: opts.baseDelayMs,
+      largeFetch,
     });
     return new FirestoreSession(creds.projectId, client, tokens, creds.privateKey, { sampleBudgetBytes: opts.sampleBudgetBytes });
   }

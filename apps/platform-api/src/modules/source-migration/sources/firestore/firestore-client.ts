@@ -26,10 +26,13 @@ export const READ_METHODS: ReadonlySet<string> = new Set([':listCollectionIds', 
 export const DEFAULT_PAGE_SIZE = 100;
 /**
  * Largest response body read into memory; a bigger page is asked for again at half the size. 8 MB: a body this
- * size costs several times as much while it is buffered, decoded and parsed, and a single document (1 MiB at
- * most) always fits.
+ * size costs several times as much while it is buffered, decoded and parsed. A document is at most 1 MiB in
+ * Firestore's own accounting, but its REST JSON wraps every value in a type object and can be much larger, so
+ * one document is not assumed to fit: a page of one is read with MAX_SINGLE_DOCUMENT_BYTES, and a document
+ * larger still is skipped and reported (see `oversized`).
  */
 export const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+export const MAX_SINGLE_DOCUMENT_BYTES = 32 * 1024 * 1024;
 /** Collection ids per listCollectionIds page. */
 const COLLECTION_IDS_PAGE = 300;
 /**
@@ -64,6 +67,8 @@ export interface FirestoreClientOptions {
   sleep?: (ms: number) => Promise<void>;
   /** End-to-end deadline of one request (default REQUEST_DEADLINE_MS). */
   requestDeadlineMs?: number;
+  /** The same transport with the MAX_SINGLE_DOCUMENT_BYTES cap, for a page of one document. */
+  largeFetch?: typeof fetch;
 }
 
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
@@ -138,16 +143,25 @@ export class FirestoreClient {
     return parentDocPath ? `${this.documentsRoot}/${parentDocPath}` : this.documentsRoot;
   }
 
+  /** Every request asks for compact JSON (Google pretty-prints by default, which inflates large answers). */
   private url(resource: string, method?: string, query?: URLSearchParams): string {
-    const q = query && [...query.keys()].length ? `?${query.toString()}` : '';
-    return `${API_ROOT}${encodePath(resource)}${method ?? ''}${q}`;
+    const q = new URLSearchParams(query);
+    q.set('prettyPrint', 'false');
+    return `${API_ROOT}${encodePath(resource)}${method ?? ''}?${q.toString()}`;
   }
 
   /** One request with retries; returns the parsed JSON body. */
-  private async call(resource: string, method: string | null, body?: unknown, query?: URLSearchParams): Promise<any> {
+  private async call(
+    resource: string,
+    method: string | null,
+    body?: unknown,
+    query?: URLSearchParams,
+    opts: { large?: boolean } = {},
+  ): Promise<any> {
     const verb = method ? 'POST' : 'GET';
     if (!READ_METHODS.has(method ?? 'GET')) throw new SourceError('not_supported', 'Only read methods are allowed.');
     const url = this.url(resource, method ?? undefined, query);
+    const fetchFn = opts.large && this.opts.largeFetch ? this.opts.largeFetch : this.fetchFn;
     let renewed = false;
     for (let attempt = 1; ; attempt++) {
       this.checkCancelled();
@@ -165,7 +179,7 @@ export class FirestoreClient {
       let parsed: { ok: true; json: any } | { ok: false } | null = null;
       try {
         this.requests++;
-        res = await this.fetchFn(url, {
+        res = await fetchFn(url, {
           method: verb,
           headers: {
             authorization: `Bearer ${token}`,
@@ -240,31 +254,39 @@ export class FirestoreClient {
   /**
    * One page of a collection in document-name order, after `startAfterName` (a full resource name). Pages that
    * come back larger than the response cap are asked for again at half the size; `pageSize` is the size used.
+   * A page of one is read with the larger single-document cap; a document over even that is not read: its name
+   * comes back in `oversized` (the page then counts it as its one row), so the caller can report it and go on.
    */
   async queryPage(
     parentDocPath: string | undefined,
     collectionId: string,
     opts: { pageSize?: number; startAfterName?: string } = {},
-  ): Promise<{ documents: FirestoreDocument[]; pageSize: number }> {
+  ): Promise<{ documents: FirestoreDocument[]; pageSize: number; oversized?: string[] }> {
     const capKey = `query:${collectionId}`;
     let pageSize = this.pageSizeFor(capKey, Math.max(1, opts.pageSize ?? DEFAULT_PAGE_SIZE));
-    for (;;) {
+    const query = (limit: number, namesOnly = false) => {
       const structuredQuery: Record<string, unknown> = {
         from: [{ collectionId }],
         orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
-        limit: pageSize,
+        limit,
+        ...(namesOnly ? { select: { fields: [{ fieldPath: '__name__' }] } } : {}),
       };
       if (opts.startAfterName) {
         structuredQuery.startAt = { values: [{ referenceValue: opts.startAfterName }], before: false };
       }
+      return { structuredQuery };
+    };
+    const documentsOf = (json: any): FirestoreDocument[] =>
+      (Array.isArray(json) ? json : [])
+        .map((r: any) => r?.document)
+        .filter((d: any): d is FirestoreDocument => !!d && typeof d.name === 'string');
+    for (;;) {
       try {
-        const json = await this.call(this.parentResource(parentDocPath), ':runQuery', { structuredQuery });
-        const rows: any[] = Array.isArray(json) ? json : [];
-        const documents = rows
-          .map((r) => r?.document)
-          .filter((d): d is FirestoreDocument => !!d && typeof d.name === 'string');
+        const json = await this.call(this.parentResource(parentDocPath), ':runQuery', query(pageSize), undefined, {
+          large: pageSize === 1,
+        });
         // The size actually asked for: a page shorter than it is the last one.
-        return { documents, pageSize };
+        return { documents: documentsOf(json), pageSize };
       } catch (err) {
         if (err instanceof ResponseTooLargeError && pageSize > 1) {
           pageSize = Math.floor(pageSize / 2);
@@ -272,7 +294,10 @@ export class FirestoreClient {
           continue;
         }
         if (err instanceof ResponseTooLargeError) {
-          throw new SourceError('not_supported', 'A Firestore answer was larger than the migration reads at once.');
+          // One document over the single-document cap: read only its name, and let the caller skip it.
+          const names = documentsOf(await this.call(this.parentResource(parentDocPath), ':runQuery', query(1, true)));
+          if (!names.length) throw new SourceError('not_supported', 'A Firestore answer was larger than the migration reads at once.');
+          return { documents: [], pageSize: 1, oversized: [names[0].name] };
         }
         throw err;
       }

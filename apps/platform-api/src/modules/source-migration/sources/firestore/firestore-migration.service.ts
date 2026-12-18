@@ -33,7 +33,7 @@ import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
 import { DocumentTarget, isDatabaseUnavailable, type PoolLike } from '../../targets/document-target';
 import { parseApprovedProposal, ProposalError, type ApprovedProposal } from './approved-proposal';
-import { MigrationCancelledError } from './firestore-client';
+import { MAX_SINGLE_DOCUMENT_BYTES, MigrationCancelledError } from './firestore-client';
 import { unitCollections } from './firestore-naming';
 import {
   FIRESTORE_ID_FIELD,
@@ -126,6 +126,15 @@ export class FirestoreMigrationService {
    */
   static MAX_CONCURRENT_SESSIONS = 2;
   private static sessionsInFlight = 0;
+  /** One connection check per user at a time (in this process). */
+  private static validatingUsers = new Set<string>();
+  static readonly VALIDATE_BUSY = 'A connection check is already running for you. Wait for it to finish, then try again.';
+  /** Overall time a connection check (or a start's sign-in) may take before it is stopped. */
+  static VALIDATE_DEADLINE_MS = 90_000;
+  static readonly VALIDATE_TOO_SLOW =
+    'The Firestore check took longer than 90 seconds and was stopped. Try again, or sample fewer documents per collection.';
+  static readonly LOCK_LOST =
+    'The migration lost its team lock (it was taken over by another start), so it stopped before copying anything. Start it again.';
   /** How often a running job looks for a cancel made on another replica. */
   static readonly CANCEL_POLL_MS = 2000;
   /** Least time between two progress reports while a subcollection walk finds nothing to copy. */
@@ -225,7 +234,9 @@ export class FirestoreMigrationService {
 
   /**
    * One Firestore migration per team (owner decision 3), atomically: SET NX on the team's lock. A lock whose job
-   * has ended (or is gone) is stale and taken over; one still being set up by another start request is not.
+   * has ended (or is gone) is stale and taken over; one still being set up by another start request is not, and
+   * neither is one whose job ended so recently that its run may still be stopping (it is failed first and stops
+   * within a cancel poll plus the stop grace). If the queue cannot be read the answer is 503, never a takeover.
    */
   private async acquireTeamLock(teamId: string): Promise<string> {
     const busy = () => new ConflictException('A Firestore migration is already running for this team. Wait for it to finish.');
@@ -239,9 +250,11 @@ export class FirestoreMigrationService {
       const held = await client.get(key);
       const jobId = held?.split(':')[1];
       if (held && jobId) {
-        const job = await this.queue.getJob(jobId).catch(() => null);
-        const state = job ? await job.getState().catch(() => 'unknown') : 'missing';
-        if (!job || state === 'completed' || state === 'failed' || state === 'unknown' || state === 'missing') {
+        const job = await this.queue.getJob(jobId);
+        const state = job ? await job.getState() : 'missing';
+        const finished = state === 'completed' || state === 'failed';
+        const stopping = finished && Date.now() - Number(job?.finishedOn ?? 0) < FirestoreMigrationService.recentFinishMs();
+        if ((finished && !stopping) || state === 'unknown' || state === 'missing') {
           const replaced = await client.eval(REPLACE_IF_EQUAL, 1, key, held, token, FIRESTORE_TEAM_LOCK_SETUP_TTL_S);
           if (Number(replaced) === 1) return token;
         }
@@ -251,6 +264,11 @@ export class FirestoreMigrationService {
       throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
     }
     throw busy();
+  }
+
+  /** A job that finished less than this long ago may still be stopping: its lock stays busy. */
+  static recentFinishMs(): number {
+    return FirestoreMigrationService.STOP_GRACE_MS + FirestoreMigrationService.CANCEL_POLL_MS + 5_000;
   }
 
   private parseKeyFile(text: string): ServiceAccountCredentials {
@@ -293,21 +311,27 @@ export class FirestoreMigrationService {
     if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId);
+    const users = FirestoreMigrationService.validatingUsers;
+    if (users.has(userId)) throw new HttpException(FirestoreMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot('The connection cannot be checked right now. Try again shortly.');
+    users.add(userId);
     try {
       await this.assertValidateBudget(userId);
       return await this.validateInSlot(dto);
     } finally {
+      users.delete(userId);
       release();
     }
   }
 
   private async validateInSlot(dto: ValidateFirestoreDto) {
     const creds = this.parseKeyFile(dto.serviceAccount);
+    const deadline = Date.now() + FirestoreMigrationService.VALIDATE_DEADLINE_MS;
+    const tooSlow = () => Date.now() > deadline;
 
     let session: FirestoreSession | null = null;
     try {
-      session = await this.openSession(creds);
+      session = await this.openSession(creds, tooSlow);
       const proposal = await session.propose({ sampleSize: dto.sampleSize });
       const catalog = await session.introspect();
       return {
@@ -325,6 +349,10 @@ export class FirestoreMigrationService {
       };
     } catch (err) {
       this.logFailure(`Firestore validate for "${creds.projectId}"`, err, [creds.privateKey, ...(session?.secrets() ?? [])]);
+      // Only a key that signed in can run this long; the caller uploaded it, so saying so tells them nothing new.
+      if (err instanceof MigrationCancelledError && tooSlow()) {
+        throw new HttpException(FirestoreMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT);
+      }
       throw new BadRequestException(CREDENTIALS_DID_NOT_CONNECT);
     } finally {
       await session?.close().catch(() => undefined);
@@ -368,8 +396,9 @@ export class FirestoreMigrationService {
   ) {
     // The key must still sign in before anything is created, so a bad key leaves no project behind.
     let session: FirestoreSession | null = null;
+    const deadline = Date.now() + FirestoreMigrationService.VALIDATE_DEADLINE_MS;
     try {
-      session = await this.openSession(creds);
+      session = await this.openSession(creds, () => Date.now() > deadline);
     } catch (err) {
       this.logFailure(`Firestore start for "${creds.projectId}"`, err, [creds.privateKey]);
       throw new BadRequestException(CREDENTIALS_DID_NOT_CONNECT);
@@ -412,9 +441,29 @@ export class FirestoreMigrationService {
       removeOnFail: { age: 7200 },
     });
     // The lock now names its job, so a later start can tell a live lock from one a dead worker left.
-    await this.redisClient()
-      .eval(REPLACE_IF_EQUAL, 1, firestoreTeamLockKey(dto.teamId), lockToken, `${lockToken}:${String(job.id)}`, FIRESTORE_TEAM_LOCK_TTL_S)
-      .catch(() => undefined);
+    let named: unknown;
+    try {
+      named = await this.redisClient().eval(
+        REPLACE_IF_EQUAL,
+        1,
+        firestoreTeamLockKey(dto.teamId),
+        lockToken,
+        `${lockToken}:${String(job.id)}`,
+        FIRESTORE_TEAM_LOCK_TTL_S,
+      );
+    } catch {
+      named = null; // Redis did not answer: the job checks the lock again when it starts.
+    }
+    if (named !== null && Number(named) === 0) {
+      // The setup lock expired or was taken over while the project was created: this run must not go ahead.
+      await job.remove().catch(() => undefined);
+      if (!preserveProjectOnCancel) {
+        await this.projectsService.forceDelete(project.id).catch((err: any) => {
+          this.logger.error(`Could not remove project ${project.id} after its Firestore start lost the team lock: ${err?.message}`);
+        });
+      }
+      throw new ConflictException('The migration could not hold its team lock, so it was not started. Start it again.');
+    }
     this.logger.log(`Firestore migration job ${job.id} enqueued for project ${project.id} (${proposal.units.length} collection(s))`);
     return {
       jobId: job.id,
@@ -500,10 +549,12 @@ export class FirestoreMigrationService {
       const early = await client?.get(firestoreCancelKey(String(job.id))).catch(() => null);
       if (early) throw new MigrationCancelledError();
       // The lock lives as long as the run may: a job that waited in the queue gets the full TTL again.
-      if (job.data.lockToken) {
-        await client
-          ?.eval(EXTEND_IF_OWNER, 1, firestoreTeamLockKey(job.data.teamId), job.data.lockToken, FIRESTORE_TEAM_LOCK_TTL_S)
-          .catch(() => undefined);
+      if (job.data.lockToken && client) {
+        const extended = await client
+          .eval(EXTEND_IF_OWNER, 1, firestoreTeamLockKey(job.data.teamId), job.data.lockToken, FIRESTORE_TEAM_LOCK_TTL_S)
+          .catch(() => null); // Redis did not answer: the TTL set at start still covers the run.
+        // Another start holds the team now (this job's lock expired or was taken over): two runs must not overlap.
+        if (extended !== null && Number(extended) === 0) throw new Error(FirestoreMigrationService.LOCK_LOST);
       }
       running = this.run(job, isCancelled, secrets);
       return await Promise.race([running, timeout]);
@@ -675,6 +726,17 @@ export class FirestoreMigrationService {
             subTotal = page.parentCount.count === null ? null : subTotal + page.parentCount.count;
           } else if (page.parentCount) {
             subTotal = null;
+          }
+          for (const path of page.oversized ?? []) {
+            skipped++;
+            done++;
+            recordNotMigrated(progress, {
+              kind: 'document',
+              name: unit.target,
+              count: 1,
+              reason: `The document is larger than the ${MAX_SINGLE_DOCUMENT_BYTES / (1024 * 1024)} MB the migration reads at once; skipped.`,
+              ids: [path],
+            });
           }
           if (!page.documents.length) continue;
           const mapped = page.documents.map((doc) => mapDocument(d.sourceProjectId, doc));

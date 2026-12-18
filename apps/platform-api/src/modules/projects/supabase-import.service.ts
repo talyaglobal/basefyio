@@ -15,6 +15,7 @@ import {
   FIRESTORE_CANCEL_TTL_S,
   FIRESTORE_JOB_NAME,
   firestoreCancelKey,
+  firestoreJobNeverRan,
   releaseFirestoreTeamLock,
   type RedisLike,
 } from '../source-migration/sources/firestore/firestore-run-keys';
@@ -330,9 +331,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   ) {
     const projectId = job.data?.projectId;
     if (!projectId) return;
-    // The queue also carries Firestore migrations; their notice names them, and their team lock is freed.
+    // The queue also carries Firestore migrations; their notice names them. Their team lock is freed here only
+    // for a job that never ran: one that ran may still be stopping, and frees its lock itself when it has.
     const firestore = (job as { name?: string }).name === FIRESTORE_JOB_NAME;
-    if (firestore) {
+    if (firestore && firestoreJobNeverRan(job as { processedOn?: number })) {
       const d = job.data as { teamId?: string; lockToken?: string } | undefined;
       await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d?.teamId, d?.lockToken);
     }
@@ -810,9 +812,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     }
 
     // A waiting job is removed; an active one gets 3 s to notice the flag, then is failed.
-    await stopJob(job, 3000);
-    if (firestoreJob) {
-      // A job removed before it ran never releases its team lock itself.
+    const stopped = await stopJob(job, 3000);
+    if (firestoreJob && stopped === 'removed') {
+      // A job removed before it ran never releases its team lock itself. One that was running may still be
+      // stopping after it is failed; it releases its own lock once it has.
       const d = job.data as { teamId?: string; lockToken?: string };
       await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
     }

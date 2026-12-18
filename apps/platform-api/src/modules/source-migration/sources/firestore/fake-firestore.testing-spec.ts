@@ -190,7 +190,9 @@ export async function startFakeFirestore(opts: FakeFirestoreOptions): Promise<Fa
       const after = q.startAt?.values?.[0]?.referenceValue;
       if (after) list = list.filter((p) => compareKeys(`${root}/${p}`, after) > 0);
       list = list.slice(0, Number(q.limit ?? 1e9));
-      const out = list.map((p) => ({ document: asDoc(p), readTime: '2024-06-01T00:00:00Z' }));
+      // A projection of __name__ only answers names (as Firestore does).
+      const namesOnly = (q.select?.fields ?? []).every((f: any) => f?.fieldPath === '__name__') && !!q.select;
+      const out = list.map((p) => ({ document: namesOnly ? { name: `${root}/${p}` } : asDoc(p), readTime: '2024-06-01T00:00:00Z' }));
       return send(res, 200, out.length ? out : [{ readTime: '2024-06-01T00:00:00Z' }]);
     }
     if (req.method === 'POST' && method === ':runAggregationQuery') {
@@ -207,7 +209,9 @@ export async function startFakeFirestore(opts: FakeFirestoreOptions): Promise<Fa
       const start = Number(url.searchParams.get('pageToken') ?? 0);
       const page = all.slice(start, start + size);
       return send(res, 200, {
-        documents: page.map((d) => (d.missing ? { name: `${root}/${d.path}` } : asDoc(d.path))),
+        documents: page.map((d) =>
+          d.missing || url.searchParams.getAll('mask.fieldPaths').join() === '__name__' ? { name: `${root}/${d.path}` } : asDoc(d.path),
+        ),
         ...(start + size < all.length ? { nextPageToken: String(start + size) } : {}),
       });
     }

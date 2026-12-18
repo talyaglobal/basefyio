@@ -54,6 +54,14 @@ end
 return 0
 `;
 
+/**
+ * Whether a queued job never started (BullMQ sets processedOn when a worker takes it). Only then may someone
+ * other than the job release its team lock: a job that ran may still be winding down after it was failed.
+ */
+export function firestoreJobNeverRan(job: { processedOn?: number | null } | null | undefined): boolean {
+  return !job?.processedOn;
+}
+
 export interface RedisLike {
   get(key: string): Promise<string | null>;
   set(...args: any[]): Promise<unknown>;
