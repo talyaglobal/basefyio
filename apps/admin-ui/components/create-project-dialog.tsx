@@ -79,7 +79,15 @@ interface CreateProjectDialogProps {
   reimportMode?: 'full' | 'sync';
 }
 
-type DialogView = 'db-type' | 'advisor' | 'create' | 'import' | 'import-zip' | 'importing' | 'result';
+/** Sources that connect directly to another server; Supabase works today, these follow. */
+const MIGRATION_SOURCES_SOON: { name: string; hint: string }[] = [
+  { name: 'PostgreSQL', hint: 'Host, port and credentials of another PostgreSQL server' },
+  { name: 'MongoDB', hint: 'Connection string of a MongoDB deployment' },
+  { name: 'MySQL', hint: 'Host, port and credentials of a MySQL server' },
+  { name: 'Firebase', hint: 'Service account of a Firebase project: Firestore and users' },
+];
+
+type DialogView = 'db-type' | 'advisor' | 'create' | 'migrate' | 'import' | 'import-zip' | 'importing' | 'result';
 
 type ProjectDatabaseType = 'RELATIONAL' | 'NOSQL';
 
@@ -1284,11 +1292,11 @@ export function CreateProjectDialog({
 
             <button
               type="button"
-              onClick={() => setView('import')}
+              onClick={() => setView('migrate')}
               className="w-full flex items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-success-border bg-success-subtle px-4 py-3 text-sm font-medium text-success-text transition-colors hover:border-success-border hover:bg-success-subtle"
             >
-              <SupabaseLogo className="h-5 w-5" />
-              Import from Supabase
+              <Database className="h-5 w-5" />
+              Migration from other databases
             </button>
             <button
               type="button"
@@ -1624,6 +1632,62 @@ export function CreateProjectDialog({
           </>
         )}
 
+        {view === 'migrate' && (
+          <>
+            <DialogHeader>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setView('db-type')}
+                  className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  aria-label="Back"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <DialogTitle>Migration from other databases</DialogTitle>
+              </div>
+              <DialogDescription>
+                Connect directly to the server your data lives on. basefyio copies the schema and the data into a new
+                project and leaves the source untouched. Choose where you are migrating from.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setView('import')}
+                className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left transition-colors hover:border-border-strong hover:bg-hover"
+              >
+                <SupabaseLogo className="h-6 w-6 shrink-0" />
+                <span className="flex-1">
+                  <span className="block text-sm font-medium">Supabase</span>
+                  <span className="block text-xs text-muted-foreground">Project URL and service key: tables, users and storage</span>
+                </span>
+              </button>
+              {MIGRATION_SOURCES_SOON.map((src) => (
+                <div
+                  key={src.name}
+                  aria-disabled="true"
+                  className="flex w-full items-center gap-3 rounded-lg border border-dashed border-border px-4 py-3 opacity-60"
+                >
+                  <Database className="h-6 w-6 shrink-0 text-muted-foreground" />
+                  <span className="flex-1">
+                    <span className="block text-sm font-medium">{src.name}</span>
+                    <span className="block text-xs text-muted-foreground">{src.hint}</span>
+                  </span>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Coming soon</span>
+                </div>
+              ))}
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setView('db-type')}>
+                Back
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+
         {view === 'import' && (
           <>
             <DialogHeader>
@@ -1631,7 +1695,7 @@ export function CreateProjectDialog({
                 <button
                   type="button"
                   onClick={() =>
-                    reimportTarget ? handleOpenChange(false) : setView('db-type')
+                    reimportTarget ? handleOpenChange(false) : setView('migrate')
                   }
                   className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                   aria-label={reimportTarget ? 'Close' : 'Back'}
@@ -1905,7 +1969,7 @@ export function CreateProjectDialog({
                   type="button"
                   variant="outline"
                   onClick={() =>
-                    reimportTarget ? handleOpenChange(false) : setView('db-type')
+                    reimportTarget ? handleOpenChange(false) : setView('migrate')
                   }
                 >
                   {reimportTarget ? 'Cancel' : 'Back'}
