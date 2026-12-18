@@ -29,6 +29,13 @@ import { RedisService } from '../../modules/redis/redis.service';
 import { isRevoked } from '../auth/session-revocation';
 import { postgrestTypesEnabled } from '../../modules/projects/postgrest/value-format';
 import { keycloakJwksFetcher, rememberKeyFetchFailure } from '../auth/keycloak-resilience';
+import {
+  EMAIL_VERIFIED_TOKEN_CHECK_ENV,
+  claimsCarryUnverifiedEmail,
+  emailVerifiedTokenCheckMode,
+  isOwnAccountAuthRoute,
+  requireEmailVerifyMemo,
+} from '../auth/unverified-email-token';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -186,6 +193,12 @@ export class ApiKeyGuard implements CanActivate {
         const verified = await this.verifyProjectJwt(token, project.keycloakRealm);
         // A token of a session the user signed out of is refused like an expired one (#445).
         const claims = verified && !(await this.tokenRevoked(project.keycloakRealm, verified)) ? verified : null;
+        if (claims && (await this.unconfirmedAddressCountsAsAnon(request, project.id, claims))) {
+          // SEC-1218-7: an address its holder never confirmed is no identity on a project that
+          // requires confirmation. The request goes on as the anon key alone, which anyone
+          // holding that public key already is.
+          return this.admit(context, request, { projectId: project.id, role: 'anon', dbRole, jwtClaims: undefined });
+        }
         if (claims) {
           // Keycloak tokens carry no `role` claim (an anonymous session's
           // neither), so auth.jwt() ->> 'role' read NULL where policies
@@ -210,6 +223,38 @@ export class ApiKeyGuard implements CanActivate {
       dbRole,
       jwtClaims,
     });
+  }
+
+  /** When each project last logged a token with an unconfirmed address (one line per 10 minutes). */
+  private readonly unconfirmedLoggedAt = new Map<string, number>();
+
+  /**
+   * SEC-1218-7: whether a verified user token must count as no user token, because it names an
+   * address that is not confirmed while the project requires confirmation. The project setting
+   * is read only for such a token. The native SDK's own-account routes keep the token (see
+   * isOwnAccountAuthRoute); EMAIL_VERIFIED_TOKEN_CHECK=log admits it and only logs.
+   */
+  private async unconfirmedAddressCountsAsAnon(
+    request: any,
+    projectId: string,
+    claims: Record<string, unknown>,
+  ): Promise<boolean> {
+    if (!claimsCarryUnverifiedEmail(claims)) return false;
+    if (isOwnAccountAuthRoute(request.url ?? request.originalUrl)) return false;
+    if (!(await requireEmailVerifyMemo.get(this.prisma as any, projectId))) return false;
+    const logOnly = emailVerifiedTokenCheckMode(this.config.get<string>(EMAIL_VERIFIED_TOKEN_CHECK_ENV)) === 'log';
+    const last = this.unconfirmedLoggedAt.get(projectId) ?? 0;
+    if (Date.now() - last > 10 * 60_000) {
+      if (this.unconfirmedLoggedAt.size > 10_000) this.unconfirmedLoggedAt.clear();
+      this.unconfirmedLoggedAt.set(projectId, Date.now());
+      const route = `${request.method} ${request.originalUrl ?? request.url ?? ''}`.split('?')[0];
+      this.logger.warn(
+        logOnly
+          ? `UNCONFIRMED EMAIL TOKEN: project ${projectId} admitted a user token with an unconfirmed address on ${route} — allowed because ${EMAIL_VERIFIED_TOKEN_CHECK_ENV}=log`
+          : `Project ${projectId} requires a confirmed email: a user token with an unconfirmed address was treated as the anon key (${route})`,
+      );
+    }
+    return !logOnly;
   }
 
   /** The key's project and, for a secret key, the key row: one query, as before the cache. */

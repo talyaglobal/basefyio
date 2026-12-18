@@ -143,6 +143,42 @@ test('project realm: create, clients, users, tokens carry the claims the API rea
   assert.ok(info.clientCount >= 2);
 });
 
+// SEC-1218-7: the API refuses a user token whose address is not confirmed (on projects that
+// require confirmation) by reading `email_verified`; it must be in every anon-client token.
+test('project realm: email_verified in tokens, registration page follows allowSignup', async () => {
+  const anonClient = `${REALM}-anon`;
+  const verified = claims((await passwordGrant(REALM, anonClient, USER_EMAIL, 'Compat-pass-2!')).access_token);
+  assert.equal(verified.email_verified, true, 'confirmed user: email_verified true');
+
+  const unconfirmedEmail = `unconfirmed-${RUN}@example.test`;
+  await kc.createProjectUser(REALM, { email: unconfirmedEmail, password: 'Compat-pass-3!', firstName: 'Un', lastName: 'Confirmed' }, false);
+  // The attack shape: a direct password grant on the public client still answers (the realm
+  // does not require verification), and the token says so.
+  const unconfirmed = claims((await passwordGrant(REALM, anonClient, unconfirmedEmail, 'Compat-pass-3!')).access_token);
+  assert.equal(unconfirmed.email, unconfirmedEmail);
+  assert.equal(unconfirmed.email_verified, false, 'unconfirmed user: email_verified false');
+
+  await kc.ensureAnonClientRedirectUri(REALM, 'http://localhost:4000/api/rest/v1/auth/callback/compat/*');
+  const registrationPage = async () => {
+    const res = await fetch(`${URL_BASE}/realms/${REALM}/protocol/openid-connect/registrations?client_id=${anonClient}&response_type=code&scope=openid&redirect_uri=${encodeURIComponent('http://localhost:4000/api/rest/v1/auth/callback/compat/x')}`);
+    return /id="kc-register-form"/.test(await res.text());
+  };
+  assert.equal(await registrationPage(), true, 'the hosted sign-up form is served while sign-up is on');
+  const before = await adminGet(`/${REALM}`);
+  assert.equal(before.registrationAllowed, true, 'a realm starts with the page open (allowSignup defaults to true)');
+  assert.equal(await kc.setRealmRegistrationAllowed(REALM, false), true);
+  const after = await adminGet(`/${REALM}`);
+  assert.equal(after.registrationAllowed, false);
+  for (const k of ['accessTokenLifespan', 'bruteForceProtected', 'failureFactor', 'loginWithEmailAllowed', 'verifyEmail', 'enabled']) {
+    assert.deepEqual(after[k], before[k], `${k} unchanged by the registration write`);
+  }
+  assert.equal(after.smtpServer?.host, before.smtpServer?.host, 'SMTP settings unchanged');
+  assert.equal(await kc.setRealmRegistrationAllowed(REALM, false), false, 'no write when already in line');
+  assert.equal(await registrationPage(), false, 'no hosted sign-up form while sign-up is off');
+  await kc.setRealmRegistrationAllowed(REALM, true);
+  assert.equal((await adminGet(`/${REALM}`)).registrationAllowed, true);
+});
+
 test('project realm: GoTrue claims, metadata and a session minted without a password', async () => {
   const anonClient = `${REALM}-anon`;
   const aal2Client = `${REALM}-anon-aal2`;
@@ -200,6 +236,35 @@ test('project realm: identity providers and anonymous users', async () => {
   await kc.upsertIdentityProvider(REALM, 'google', 'compat-client-id', 'compat-secret', `http://localhost:4000/api/rest/v1/auth/callback/google`);
   const idps = await kc.listIdentityProviders(REALM);
   assert.ok(JSON.stringify(idps).includes('google'), 'google provider listed');
+
+  // SEC-1218-8: Google trusts the address and auto-links; Microsoft does neither and uses the
+  // built-in confirm-link flow, even when asked to trust.
+  await kc.upsertIdentityProvider(REALM, 'microsoft', 'compat-ms', 'compat-secret', `http://localhost:4000/api/rest/v1/auth/callback/microsoft`, { trustEmail: true });
+  const google = await adminGet(`/${REALM}/identity-provider/instances/google`);
+  const microsoft = await adminGet(`/${REALM}/identity-provider/instances/microsoft`);
+  assert.equal(google.trustEmail, true);
+  assert.equal(google.firstBrokerLoginFlowAlias, 'auto-link-broker');
+  assert.equal(microsoft.trustEmail, false);
+  assert.equal(microsoft.firstBrokerLoginFlowAlias, 'first broker login');
+  const autoLink = await adminGet(`/${REALM}/authentication/flows/auto-link-broker/executions`);
+  assert.deepEqual(
+    autoLink.map((e) => `${e.providerId}=${e.requirement}`),
+    ['idp-create-user-if-unique=ALTERNATIVE', 'idp-auto-link=ALTERNATIVE'],
+  );
+  // The built-in flow links an existing account only after confirmation and proof.
+  const confirm = await adminGet(`/${REALM}/authentication/flows/${encodeURIComponent('first broker login')}/executions`);
+  const byProvider = Object.fromEntries(confirm.filter((e) => e.providerId).map((e) => [e.providerId, e]));
+  assert.ok(byProvider['idp-create-user-if-unique'], 'creates a new account for a new address');
+  assert.equal(byProvider['idp-confirm-link']?.requirement, 'REQUIRED', 'asks before linking an existing account');
+  assert.ok(byProvider['idp-email-verification'], 'proof by a link mailed to the existing account');
+  assert.ok(byProvider['idp-username-password-form'], 'or by the existing account\'s password');
+  assert.ok(!byProvider['idp-auto-link'], 'never links silently');
+  assert.equal(
+    (await adminGet(`/${REALM}/authentication/config/${byProvider['idp-review-profile'].authenticationConfig}`)).config['update.profile.on.first.login'],
+    'off',
+    'no review page for a new account',
+  );
+  await kc.deleteIdentityProvider(REALM, 'microsoft');
   await kc.deleteIdentityProvider(REALM, 'google');
 
   const anonClient = `${REALM}-anon`;

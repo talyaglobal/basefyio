@@ -19,6 +19,11 @@ import {
 } from '../auth/keycloak-admin.service';
 import { RedisService } from '../redis/redis.service';
 import { ProjectJwtVerifier } from '../../common/auth/project-jwt-verifier';
+import {
+  EMAIL_VERIFIED_TOKEN_CHECK_ENV,
+  claimsCarryUnverifiedEmail,
+  emailVerifiedTokenCheckMode,
+} from '../../common/auth/unverified-email-token';
 import { ProjectAuthConfigService } from './project-auth-config.service';
 import {
   ProjectSdkAuthService,
@@ -1309,7 +1314,22 @@ export class SupabaseAuthCompatService {
     const token = authorization?.replace(/^bearer /i, '').trim();
     if (!token || token.split('.').length !== 3) return null;
     const project = await this.getProject(projectId);
-    return this.verifier.verify(token, project.keycloakRealm);
+    const claims = await this.verifier.verify(token, project.keycloakRealm);
+    // SEC-1218-7, as in the API-key guard: a server asking "who is this?" must not be told an
+    // address the holder never confirmed when the project requires confirmation.
+    if (claims && claimsCarryUnverifiedEmail(claims)) {
+      const cfg = await this.authConfig.getOrCreate(projectId);
+      if (cfg.requireEmailVerify !== false) {
+        if (emailVerifiedTokenCheckMode(this.config.get<string>(EMAIL_VERIFIED_TOKEN_CHECK_ENV)) === 'log') {
+          this.logger.warn(
+            `UNCONFIRMED EMAIL TOKEN: project ${projectId} accepted a user token with an unconfirmed address — allowed because ${EMAIL_VERIFIED_TOKEN_CHECK_ENV}=log`,
+          );
+        } else {
+          throw new GoTrueError(403, 'email_not_confirmed', 'Email not confirmed');
+        }
+      }
+    }
+    return claims;
   }
 }
 

@@ -290,6 +290,16 @@ export class ProjectsService implements OnApplicationBootstrap {
     return members.map((m) => m.userId);
   }
 
+  /** The project's allowSignup for a rebuilt realm's registration page (SEC-1218-7); true by default. */
+  private async allowSignupOf(projectId: string): Promise<boolean> {
+    try {
+      const row = await this.prisma.projectAuthConfig.findUnique({ where: { projectId }, select: { allowSignup: true } });
+      return row?.allowSignup !== false;
+    } catch {
+      return true;
+    }
+  }
+
   /**
    * Resolve "First Last" (or email) for the Realtime payload so the toast
    * can say "Alice created project X" without a follow-up HTTP call.
@@ -2958,7 +2968,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       if (state === 'missing') {
         // Legacy case: the realm is really gone. Rebuild it with the same
         // bootstrap project creation uses (createRealm + createClients).
-        await this.keycloak.createRealm(realmName);
+        await this.keycloak.createRealm(realmName, { registrationAllowed: await this.allowSignupOf(id) });
         const clients = await this.keycloak.createClients(realmName);
         await this.prisma.project.update({
           where: { id },
@@ -4148,7 +4158,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (project.keycloakRealm) {
       const realmThere = await this.keycloak.realmExists(project.keycloakRealm).catch(() => true);
       if (!realmThere) {
-        await this.keycloak.createRealm(project.keycloakRealm);
+        await this.keycloak.createRealm(project.keycloakRealm, { registrationAllowed: await this.allowSignupOf(project.id) });
         const clients = await this.keycloak.createClients(project.keycloakRealm);
         await this.prisma.project.update({
           where: { id: project.id },

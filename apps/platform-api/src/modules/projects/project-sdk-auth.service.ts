@@ -1013,7 +1013,12 @@ export class ProjectSdkAuthService {
         await this.revokeRefreshToken(project.keycloakRealm, kcClientId, tokens.refreshToken);
         return { ok: false, error: 'missing_profile', redirectTo, appState, ...extras };
       }
-      if (await this.trustProviderEmail(project.keycloakRealm, provider, claims)) {
+      const settled = await this.settleProviderAddress(project.keycloakRealm, provider, claims);
+      if (settled === 'refused') {
+        await this.revokeRefreshToken(project.keycloakRealm, kcClientId, tokens.refreshToken).catch(() => undefined);
+        return { ok: false, error: 'email_not_confirmed', redirectTo, appState, ...extras };
+      }
+      if (settled === 'verified') {
         // Once, so the token the app receives already says email_verified: true.
         const refreshed = await this.refreshInRealm(project.keycloakRealm, kcClientId, tokens.refreshToken).catch(() => null);
         if (refreshed) tokens = { ...tokens, ...refreshed, idToken: refreshed.idToken ?? tokens.idToken };
@@ -1029,32 +1034,80 @@ export class ProjectSdkAuthService {
   }
 
   /**
-   * An address Google or GitHub handed over is verified by them (Google sends only verified
-   * addresses, Keycloak takes GitHub's primary one). Keycloak marks it verified when it creates
-   * the user from a provider that trusts email, but not when it links the provider to an
-   * account that already existed with that address (auto-link), so such users kept
-   * `email_verified: false`. Marked here, after a sign-in through that very provider, when:
-   * the provider is set to trust email, the user is linked to it, and — for Google, whose
-   * linked username is the address — the address is still the one Google gave. A GitHub link
-   * was made by Keycloak from the same address (created from it, or matched to it), and the
-   * address can only change afterwards through a confirmed change-email or an administrator.
+   * After a Google or GitHub sign-in whose account says `email_verified: false`.
+   *
+   * Such a provider trusts the address and auto-links (identityProviderLinkPolicy), and Keycloak
+   * marks a user it creates from it verified at once. So an unconfirmed account linked to it is
+   * one that existed before the link: Keycloak matched it by address and linked it without
+   * asking (it cannot look at the existing account's emailVerified itself).
+   *
+   * SEC-1218-8: if that account has any other way in, a password or passkey or another
+   * provider's link, somebody may have registered the address before its owner did (account
+   * pre-hijacking): the owner's Google sign-in would land in, and confirm, an account a stranger
+   * can open. The link just made is removed, the account's sessions are ended and the sign-in is
+   * refused ('refused'); the owner confirms the address (or resets the password) and signs in
+   * with the provider again. SOCIAL_AUTO_LINK_UNVERIFIED=allow restores the earlier behaviour
+   * (mark verified) for an emergency; the default is to refuse.
+   *
+   * An account with no other way in is the provider's own (only its holder can open it): the
+   * address is marked verified as before ('verified') — for Google, whose linked username is the
+   * address, only while it is still the one Google gave.
    */
-  private async trustProviderEmail(realm: string, provider: string, claims: Record<string, unknown>): Promise<boolean> {
-    if (claims.email_verified === true) return false;
+  private async settleProviderAddress(
+    realm: string,
+    provider: string,
+    claims: Record<string, unknown>,
+  ): Promise<'unchanged' | 'verified' | 'refused'> {
+    if (claims.email_verified === true) return 'unchanged';
     const sub = typeof claims.sub === 'string' ? claims.sub : '';
     const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : '';
-    if (!sub || !email) return false;
+    if (!sub || !email) return 'unchanged';
+    let links: Array<{ identityProvider: string; userName?: string }>;
     try {
-      if (!(await this.keycloak.identityProviderTrustsEmail(realm, provider))) return false;
-      const links = await this.keycloak.listUserFederatedIdentityLinks(realm, sub);
-      const link = links.find((l) => l.identityProvider === provider);
-      if (!link) return false;
-      if (provider === 'google' && link.userName && link.userName.trim().toLowerCase() !== email) return false;
+      if (!(await this.keycloak.identityProviderTrustsEmail(realm, provider))) return 'unchanged';
+      links = await this.keycloak.listUserFederatedIdentityLinks(realm, sub);
+    } catch (err: any) {
+      // An unconfirmed account signing in through Google/GitHub is the rare case this exists for;
+      // when it cannot be checked, the sign-in is refused (nothing is changed) rather than let in.
+      this.logger.warn(`Could not check the ${provider} link of ${sub}: ${err?.message ?? err}`);
+      return 'refused';
+    }
+    const link = links.find((l) => l.identityProvider === provider);
+    if (!link) return 'unchanged';
+
+    const allowLegacy = String(this.config.get<string>('SOCIAL_AUTO_LINK_UNVERIFIED') ?? '').trim().toLowerCase() === 'allow';
+    if (!allowLegacy) {
+      let otherWayIn: boolean;
+      try {
+        const credentials = await this.keycloak.getUserCredentials(realm, sub);
+        otherWayIn =
+          credentials.some((c) => c.type !== 'otp') || links.some((l) => l.identityProvider !== provider);
+      } catch (err: any) {
+        // Unknown is treated as "there may be": refusing costs the owner one confirmation.
+        this.logger.warn(`Could not read the sign-in methods of ${sub}: ${err?.message ?? err}`);
+        otherWayIn = true;
+      }
+      if (otherWayIn) {
+        this.logger.warn(
+          `SEC-1218-8: ${provider} sign-in refused for ${sub} in realm "${realm}": linked to an existing account whose address is not confirmed`,
+        );
+        await this.keycloak
+          .removeUserFederatedIdentity(realm, sub, provider)
+          .catch((err: any) => this.logger.error(`Could not remove the ${provider} link of ${sub}: ${err?.message ?? err}`));
+        await this.keycloak
+          .logoutAllUserSessions(realm, sub)
+          .catch((err: any) => this.logger.warn(`Could not end the sessions of ${sub}: ${err?.message ?? err}`));
+        return 'refused';
+      }
+    }
+
+    if (provider === 'google' && link.userName && link.userName.trim().toLowerCase() !== email) return 'unchanged';
+    try {
       await this.keycloak.setEmailVerified(realm, sub);
-      return true;
+      return 'verified';
     } catch (err: any) {
       this.logger.warn(`Could not mark the ${provider} address verified for ${sub}: ${err?.message ?? err}`);
-      return false;
+      return 'unchanged';
     }
   }
 

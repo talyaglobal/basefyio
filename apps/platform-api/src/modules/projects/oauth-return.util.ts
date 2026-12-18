@@ -53,6 +53,8 @@ export const OAUTH_RETURN_ERRORS = {
   interaction_required: 'The provider needs the user to interact; sign in without prompt=none.',
   consent_required: 'The provider needs the user to consent; sign in without prompt=none.',
   missing_profile: 'The provider did not share an e-mail address for this account.',
+  email_not_confirmed:
+    'An account with this e-mail address already exists and its address is not confirmed. Confirm it (or reset the password) first, then sign in with this provider.',
   temporarily_unavailable: 'The sign-in service is temporarily unavailable. Try again.',
   oauth_failed: 'The sign-in could not be completed. Try again.',
 } as const;

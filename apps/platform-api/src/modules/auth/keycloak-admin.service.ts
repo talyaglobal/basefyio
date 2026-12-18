@@ -6,6 +6,7 @@ import {
   InternalServerErrorException,
   ConflictException,
   BadRequestException,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -78,6 +79,43 @@ export const VERIFIED_EMAIL_PROVIDERS = ['google', 'github'] as const;
 export const TRUST_EMAIL_CHOICE_KEY = 'basefyioTrustEmail';
 
 /**
+ * First-login flow that links a provider to an existing account with the same address without
+ * asking (idp-create-user-if-unique, then idp-auto-link, both ALTERNATIVE). SEC-1218-8: only
+ * providers that hand over an address they verified use it (identityProviderLinkPolicy), and the
+ * OAuth callback refuses a link it made into an account whose address was never confirmed.
+ */
+export const AUTO_LINK_FLOW_ALIAS = 'auto-link-broker';
+
+/** The executions of AUTO_LINK_FLOW_ALIAS, in order, each ALTERNATIVE. */
+export const AUTO_LINK_FLOW_EXECUTIONS = ['idp-create-user-if-unique', 'idp-auto-link'] as const;
+
+/**
+ * Keycloak's built-in first-login flow (present in every realm, 24 and 26). A new address gets a
+ * new account without any page; an address that already has an account is linked only after the
+ * person proves it is theirs: "add to existing account", then the link Keycloak mails to that
+ * account's address or that account's password (and its OTP, if it has one). Its Review Profile
+ * step is turned off by ensureSocialLoginProfile.
+ */
+export const CONFIRM_LINK_FLOW_ALIAS = 'first broker login';
+
+/**
+ * SEC-1218-8: how a project provider treats the address it hands over. Google and GitHub verify
+ * it (Google sends only verified addresses, Keycloak takes GitHub's primary one): "trust email"
+ * on and auto-link, unless the project turned trust off. Every other provider lets its users set
+ * an address they never proved (Microsoft Entra, Facebook, X, GitLab, LinkedIn; Apple is kept
+ * with them for now), so trust is off and an existing account is never linked without proof.
+ */
+export function identityProviderLinkPolicy(
+  alias: string,
+  trustChoice?: string | null,
+): { trustEmail: boolean; firstBrokerLoginFlowAlias: string } {
+  const verifiedByProvider = (VERIFIED_EMAIL_PROVIDERS as readonly string[]).includes(alias);
+  return verifiedByProvider && trustChoice !== 'false'
+    ? { trustEmail: true, firstBrokerLoginFlowAlias: AUTO_LINK_FLOW_ALIAS }
+    : { trustEmail: false, firstBrokerLoginFlowAlias: CONFIRM_LINK_FLOW_ALIAS };
+}
+
+/**
  * The User Profile document with firstName/lastName no longer required. `changed` is false when
  * nothing had to change, so the caller can skip the write.
  */
@@ -95,31 +133,31 @@ export function relaxUserProfileNames(profile: any): { changed: boolean; profile
 }
 
 /**
- * An identity provider representation brought up to date: the auto-link first-login flow (no
- * review page), "trust email" for Google/GitHub unless the project turned it off, and no fixed
- * `prompt`/`max_age` in its config — Keycloak forwards the app's own `prompt` to the provider
- * only when the provider config sets none, so the default now rides on each authorization URL.
+ * An identity provider representation brought up to date: the first-login flow and "trust
+ * email" of identityProviderLinkPolicy (Google/GitHub: auto-link and trust unless the project
+ * turned trust off; every other provider: trust off and the confirm-link flow, SEC-1218-8), and
+ * for Google/GitHub no fixed `prompt`/`max_age` in its config — Keycloak forwards the app's own
+ * `prompt` to the provider only when the provider config sets none, so the default now rides on
+ * each authorization URL. Per realm and idempotent: ensureSocialLoginProfile applies it to every
+ * provider of a realm (realm creation, provider save, POST /projects/:id/auth/repair).
  */
-export function healIdentityProviderRepresentation(
-  idp: any,
-  firstBrokerLoginFlowAlias: string,
-): { changed: boolean; idp: any } {
+export function healIdentityProviderRepresentation(idp: any): { changed: boolean; idp: any } {
   if (!idp || typeof idp !== 'object') return { changed: false, idp };
   const alias = String(idp.alias ?? '');
   const verifiedEmail = (VERIFIED_EMAIL_PROVIDERS as readonly string[]).includes(alias);
   const config: Record<string, string> = { ...(idp.config ?? {}) };
   const next: any = { ...idp, config };
   let changed = false;
-  if (next.firstBrokerLoginFlowAlias !== firstBrokerLoginFlowAlias) {
-    next.firstBrokerLoginFlowAlias = firstBrokerLoginFlowAlias;
+  const policy = identityProviderLinkPolicy(alias, config[TRUST_EMAIL_CHOICE_KEY]);
+  if (next.firstBrokerLoginFlowAlias !== policy.firstBrokerLoginFlowAlias) {
+    next.firstBrokerLoginFlowAlias = policy.firstBrokerLoginFlowAlias;
+    changed = true;
+  }
+  if (next.trustEmail !== policy.trustEmail) {
+    next.trustEmail = policy.trustEmail;
     changed = true;
   }
   if (verifiedEmail) {
-    const wantTrust = config[TRUST_EMAIL_CHOICE_KEY] !== 'false';
-    if (next.trustEmail !== wantTrust) {
-      next.trustEmail = wantTrust;
-      changed = true;
-    }
     for (const key of ['prompt', 'max_age']) {
       if (key in config) {
         delete config[key];
@@ -514,8 +552,12 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private static AUTO_LINK_FLOW_ALIAS = 'auto-link-broker';
+  private static AUTO_LINK_FLOW_ALIAS = AUTO_LINK_FLOW_ALIAS;
 
+  /**
+   * The auto-link first-login flow (AUTO_LINK_FLOW_EXECUTIONS, each ALTERNATIVE). The platform
+   * realm's providers and the project providers identityProviderLinkPolicy gives it use it.
+   */
   async ensureAutoLinkFlow(realmName: string): Promise<string> {
     const alias = KeycloakAdminService.AUTO_LINK_FLOW_ALIAS;
     try {
@@ -531,10 +573,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         const { data: executions } = await axios.get(
           `${authBase}/flows/${alias}/executions`, { headers },
         );
-        const hasCreateUnique = executions.some((e: any) => e.providerId === 'idp-create-user-if-unique');
-        const hasAutoLink = executions.some((e: any) => e.providerId === 'idp-auto-link');
+        const complete = AUTO_LINK_FLOW_EXECUTIONS.every((p) => executions.some((e: any) => e.providerId === p));
 
-        if (hasCreateUnique && hasAutoLink) {
+        if (complete) {
           this.logger.log(`Flow "${alias}" already correct`);
           return alias;
         }
@@ -556,13 +597,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         }, { headers });
       }
 
-      await axios.post(`${authBase}/flows/${alias}/executions/execution`, {
-        provider: 'idp-create-user-if-unique',
-      }, { headers });
-
-      await axios.post(`${authBase}/flows/${alias}/executions/execution`, {
-        provider: 'idp-auto-link',
-      }, { headers });
+      for (const provider of AUTO_LINK_FLOW_EXECUTIONS) {
+        await axios.post(`${authBase}/flows/${alias}/executions/execution`, { provider }, { headers });
+      }
 
       const { data: executions } = await axios.get(
         `${authBase}/flows/${alias}/executions`, { headers },
@@ -945,7 +982,18 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * `deferSetup` skips the best-effort steps of finishRealmSetup so the caller can run them
    * beside createClients instead of one after another.
    */
-  async createRealm(realmName: string, opts: { newProject?: boolean; deferSetup?: boolean } = {}): Promise<void> {
+  async createRealm(
+    realmName: string,
+    opts: {
+      newProject?: boolean;
+      deferSetup?: boolean;
+      /**
+       * Keycloak's own sign-up page (SEC-1218-7): the project's allowSignup. Defaults to true,
+       * the default of allowSignup, so a new project's realm is what it always was.
+       */
+      registrationAllowed?: boolean;
+    } = {},
+  ): Promise<void> {
     await this.ensureAuth();
     // If a disabled (archived) realm with this name exists, remove it first
     // so we can create a fresh one without conflict.
@@ -963,7 +1011,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       withLongKeycloakTimeout(() => this.client.realms.create({
         realm: realmName,
         enabled: true,
-        registrationAllowed: true,
+        registrationAllowed: opts.registrationAllowed !== false,
         loginWithEmailAllowed: true,
         duplicateEmailsAllowed: false,
         verifyEmail: false,
@@ -987,6 +1035,21 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     if (!opts.deferSetup) await this.finishRealmSetup(realmName);
 
     this.logger.log(`Realm "${realmName}" created`);
+  }
+
+  /**
+   * SEC-1218-7: Keycloak's own registration page follows the project's allowSignup, so a project
+   * that turned sign-up off cannot be joined through the realm's hosted page either. Reads first
+   * and writes only `registrationAllowed` when it differs; true when it wrote.
+   */
+  async setRealmRegistrationAllowed(realmName: string, allowed: boolean): Promise<boolean> {
+    await this.ensureAuth();
+    const realm = await this.client.realms.findOne({ realm: realmName });
+    if (!realm) throw new NotFoundException(`Realm "${realmName}" not found`);
+    if (realm.registrationAllowed === allowed) return false;
+    await this.client.realms.update({ realm: realmName }, { registrationAllowed: allowed });
+    this.logger.log(`Realm "${realmName}": registrationAllowed=${allowed}`);
+    return true;
   }
 
   /**
@@ -1441,6 +1504,13 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         identityProvider: f.identityProvider as string,
         userName: typeof f.userName === 'string' ? f.userName : undefined,
       }));
+  }
+
+  /** Remove the user's link to one identity provider (the account itself stays). */
+  async removeUserFederatedIdentity(realmName: string, userId: string, provider: string): Promise<void> {
+    await this.ensureAuth();
+    await this.client.users.delFromFederatedIdentity({ realm: realmName, id: userId, federatedIdentityId: provider });
+    this.logger.log(`Removed the ${provider} link of user ${userId} in realm "${realmName}"`);
   }
 
   /** Send a lifecycle email (UPDATE_PASSWORD = recovery, VERIFY_EMAIL = confirm). */
@@ -3079,9 +3149,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   // ── Identity provider operations ──
 
   /**
-   * Create or update a project's identity provider. `opts.trustEmail` defaults to true; when a
-   * project turns it off the choice is kept in the provider config so the social-login heal
-   * does not turn it back on. Afterwards the realm is brought up to date for social sign-in
+   * Create or update a project's identity provider. Trust and first-login flow follow
+   * identityProviderLinkPolicy (SEC-1218-8): Google/GitHub trust the address and auto-link unless
+   * the project turns trust off (`opts.trustEmail: false`, kept in the provider config so the
+   * social-login heal does not turn it back on); every other provider never trusts it and links
+   * an existing account only after proof, whatever `opts.trustEmail` says. Afterwards the realm is brought up to date for social sign-in
    * (ensureSocialLoginProfile) — "the next time a provider is configured" is one of the moments
    * an existing realm gets healed.
    */
@@ -3114,7 +3186,6 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       twitter: { providerId: 'twitter', scope: 'users.read tweet.read offline.access' },
     };
     const resolved = map[provider];
-    const flowAlias = KeycloakAdminService.AUTO_LINK_FLOW_ALIAS;
     const baseUrl = this.config.get<string>('keycloak.url');
     const adminToken = await this.getAdminAccessToken();
     const headers = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' };
@@ -3126,21 +3197,23 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       return null;
     });
     const previousChoice = existing?.data?.config?.[TRUST_EMAIL_CHOICE_KEY];
-    const trustEmail =
-      opts.trustEmail !== undefined ? opts.trustEmail : previousChoice === 'false' ? false : true;
+    // The project's own "trust off" is recorded; a provider that never trusts (SEC-1218-8) is not
+    // marked, so the record keeps meaning "the project chose this".
+    const choseTrustOff = opts.trustEmail !== undefined ? opts.trustEmail === false : previousChoice === 'false';
+    const policy = identityProviderLinkPolicy(alias, choseTrustOff ? 'false' : undefined);
 
     const idpBody = {
       alias,
       providerId: resolved.providerId,
       enabled: true,
-      trustEmail,
-      firstBrokerLoginFlowAlias: flowAlias,
+      trustEmail: policy.trustEmail,
+      firstBrokerLoginFlowAlias: policy.firstBrokerLoginFlowAlias,
       config: {
         clientId,
         clientSecret,
         defaultScope: resolved.scope,
         ...(resolved.extraConfig || {}),
-        ...(trustEmail ? {} : { [TRUST_EMAIL_CHOICE_KEY]: 'false' }),
+        ...(choseTrustOff ? { [TRUST_EMAIL_CHOICE_KEY]: 'false' } : {}),
       },
     };
 
@@ -3165,11 +3238,13 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    *
    * 1. User Profile: firstName/lastName not required (email is left as declared).
    * 2. VERIFY_PROFILE required action disabled.
-   * 3. The built-in "first broker login" flow's Review Profile set to off (our providers use
-   *    the auto-link flow, which has no review step, but a provider pointed at the built-in
-   *    flow by hand would still show it).
-   * 4. Every identity provider: auto-link first-login flow; Google/GitHub trust the address
-   *    unless the project turned that off, and carry no fixed prompt/max_age.
+   * 3. The built-in "first broker login" flow's Review Profile set to off (the providers that
+   *    do not auto-link use that flow, CONFIRM_LINK_FLOW_ALIAS; a new address still gets its
+   *    account without a page).
+   * 4. Every identity provider: identityProviderLinkPolicy (Google/GitHub trust the address and
+   *    auto-link unless the project turned trust off; the others never trust it and use the
+   *    confirm-link flow, SEC-1218-8); Google/GitHub carry no fixed prompt/max_age. This is the
+   *    per-realm function to bring an existing realm's providers in line; it is not run in bulk.
    * 5. Google: given_name/family_name attribute importers.
    *
    * Runs on realm creation, on every provider save, and from POST /projects/:id/auth/repair.
@@ -3255,7 +3330,6 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       problems.push(`identity providers: ${describe(err)}`);
     }
     if (idps.length > 0) {
-      const flowAlias = KeycloakAdminService.AUTO_LINK_FLOW_ALIAS;
       await this.ensureAutoLinkFlow(realmName);
       for (const listed of idps) {
         const alias = String(listed?.alias ?? '');
@@ -3263,7 +3337,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         try {
           // The list answer may mask the secret; the single read is what we write back.
           const { data: full } = await axios.get(`${realmBase}/identity-provider/instances/${alias}`, { headers });
-          const healed = healIdentityProviderRepresentation(full, flowAlias);
+          const healed = healIdentityProviderRepresentation(full);
           if (healed.changed) {
             await axios.put(`${realmBase}/identity-provider/instances/${alias}`, healed.idp, { headers });
             this.logger.log(`Realm "${realmName}": identity provider "${alias}" healed`);

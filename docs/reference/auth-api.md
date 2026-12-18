@@ -85,9 +85,14 @@ Project settings that apply (defaults in brackets, changed under Authentication 
 `Self-signup is disabled for this project`; `minPasswordLength` [8 for new projects, 6 for older ones] — otherwise 400;
 `requireEmailVerify` [true] — a code valid for 24 hours is mailed and the response says
 `verificationRequired: true`. Usually it still carries tokens, with `emailVerified: false`.
-When the project's realm holds sign-in until the address is confirmed, it carries **no
-tokens**: `{ userId, emailVerified: false, verificationRequired: true }` — call `verify-email`,
-then `signin`. 409 `Email already registered`.
+Until the address is confirmed those tokens work on the auth routes here (`verify-email`,
+`verify-email/resend`, `me`, `signout`, …) but are no signed-in user anywhere else: the REST
+API, storage, realtime and functions treat them as the anon key alone, and routes that need a
+signed-in user answer 403. After `verify-email`, sign in again (or refresh) for tokens that say
+`email_verified: true`. When the project's realm holds sign-in until the address is confirmed, it
+carries **no tokens**: `{ userId, emailVerified: false, verificationRequired: true }` — call
+`verify-email`, then `signin`. 409 `Email already registered`. With `allowSignup` off, the
+identity server's own sign-up page is closed too.
 
 Sign-up input errors are 400 with `code: "validation_failed"` and `details.field` naming the
 field: `email is required`, `email is not a valid address`, `email is too long (254 characters
@@ -266,15 +271,27 @@ Then:
    with `#error=<code>&error_description=…&provider=…&state=…`. Codes: `access_denied` (the user
    cancelled), `login_required`, `interaction_required`, `consent_required` (with
    `prompt=none`), `missing_profile` (the provider shared no e-mail address),
-   `temporarily_unavailable`, `oauth_failed`. Your users never see an identity-server page:
+   `email_not_confirmed` (see below), `temporarily_unavailable`, `oauth_failed`. Your users never see an identity-server page:
    first and last name are optional, there is no "update your profile" step, Google's
    `given_name`/`family_name` and GitHub's `name` fill them in when present.
 
 Google and GitHub providers **trust the e-mail address** by default (Google only shares
 verified addresses; GitHub's is the account's primary address), so these users get
-`email_verified: true` — also when the provider is linked to an account that signed up with a
-password first. Turn it off per provider under Authentication → Providers ("Trust the e-mail
-address", or `trustEmail: false` in `PUT /api/projects/:projectId/auth/providers/:provider`).
+`email_verified: true`, and a first sign-in joins an existing account with the same address
+without asking. That account's address must be confirmed: if it is not, and the account can be
+opened another way (a password, a passkey or another provider), the sign-in comes back with
+`email_not_confirmed` and nothing is linked, because somebody else may have registered the address
+first. Confirm the address (or reset the password) and sign in with the provider again. An account
+that only the provider can open is joined and confirmed as before. Turn trust off per provider
+under Authentication → Providers ("Trust the e-mail address", or `trustEmail: false` in
+`PUT /api/projects/:projectId/auth/providers/:provider`); the provider then never joins an
+existing account without asking.
+
+Every other provider (Microsoft, Apple, GitLab, LinkedIn, Facebook, X) lets its users set an
+address they never proved, so it is never trusted: its new users start with
+`email_verified: false`, and when the address already has an account the identity server asks the
+person to link it and proves it is theirs (a link mailed to that account's address, or its
+password) before joining them.
 
 ### Signing out of the browser session
 

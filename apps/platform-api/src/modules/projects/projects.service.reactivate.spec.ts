@@ -107,7 +107,7 @@ describe('ProjectsService.reactivate', () => {
     const { svc, prisma, keycloak, activity } = build('DEACTIVATED');
     keycloak.getRealmState.mockResolvedValueOnce('missing');
     const res = await svc.reactivate('p1', 'u1');
-    expect(keycloak.createRealm).toHaveBeenCalledWith('bf-camp');
+    expect(keycloak.createRealm).toHaveBeenCalledWith('bf-camp', { registrationAllowed: true });
     expect(keycloak.createClients).toHaveBeenCalledWith('bf-camp');
     expect(prisma.project.update).toHaveBeenCalledWith({
       where: { id: 'p1' },
