@@ -132,11 +132,17 @@ export function splitSqlStatements(sql: string): string[] {
   return statements;
 }
 
-/** A statement that must wait for the data: a foreign key or a trigger. */
+/**
+ * A statement that must wait for the data: a foreign key or a trigger, and a
+ * constraint comment, which may name a foreign key that is only restored then.
+ * (The dumps run with --no-comments today; this keeps a comment from failing
+ * if one ever arrives.)
+ */
 export function isDeferredStatement(raw: string): boolean {
   return (
     /^\s*ALTER TABLE[\s\S]*ADD CONSTRAINT[\s\S]*FOREIGN KEY/i.test(raw) ||
-    /^\s*CREATE(\s+OR\s+REPLACE)?\s+(CONSTRAINT\s+)?TRIGGER/i.test(raw)
+    /^\s*CREATE(\s+OR\s+REPLACE)?\s+(CONSTRAINT\s+)?TRIGGER/i.test(raw) ||
+    /^\s*COMMENT\s+ON\s+CONSTRAINT\b/i.test(raw)
   );
 }
 
