@@ -605,6 +605,8 @@ export interface ManagementTeam {
   isPersonal?: boolean;
   plan?: { name: string; displayName: string } | null;
   organizationMigratedAt?: string | null;
+  /** Marked internal by the owner: left out of the customer KPIs. */
+  isInternal?: boolean;
   projectsAwake?: number;
   projectsDeactivated?: number;
 }
@@ -2307,6 +2309,10 @@ export interface PlatformCostReport {
     recoveryRatio: number;
     tierEstimateRawUsd: number;
     billShare: number;
+    /** Every figure covers customer teams only. */
+    scope?: 'customer teams only';
+    /** Organizations marked internal: not in the figures above. */
+    internal?: { teams: number; projects: number; payingSubscriptions: number };
   };
   teams: PlatformTeamCost[];
   storagePending: boolean;

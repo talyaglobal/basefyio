@@ -92,6 +92,20 @@ export class RootConsoleController {
     return this.console.setSupabaseCompat(id, body.enabled, user.sub);
   }
 
+  /**
+   * Mark an organization as internal (the owner's own teams) so it is left out of the customer KPIs, or
+   * put it back. Console aggregates only; billing is untouched. ROOT only, recorded in the audit log.
+   */
+  @Patch('teams/:id/internal')
+  setTeamInternal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { isInternal?: unknown },
+    @CurrentUser() user: JwtPayload,
+  ) {
+    if (typeof body?.isInternal !== 'boolean') throw new BadRequestException('isInternal must be true or false');
+    return this.console.setTeamInternal(id, body.isInternal, user.sub);
+  }
+
   @Get('idle-projects')
   idleProjects() {
     return this.sleep.preview();
