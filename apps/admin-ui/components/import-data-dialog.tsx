@@ -1155,8 +1155,8 @@ function ConfigureStep(props: {
         )}
         {props.targetMode === 'new' && (
           <p className="text-xs text-muted-foreground">
-            Column names are ASCII: letters with accents are converted (<code>şehir</code> becomes{' '}
-            <code>sehir</code>) and anything else becomes an underscore. Unicode column names are
+            Column names are ASCII: letters with accents are converted (<code>café</code> becomes{' '}
+            <code>cafe</code>) and anything else becomes an underscore. Unicode column names are
             not supported.
           </p>
         )}
