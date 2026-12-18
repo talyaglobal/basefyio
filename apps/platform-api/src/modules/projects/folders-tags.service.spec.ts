@@ -3,7 +3,7 @@ import { FoldersTagsService } from './folders-tags.service';
 
 function build(existing: { id: string } | null) {
   const prisma: any = {
-    teamMember: { findFirst: jest.fn().mockResolvedValue({ id: 'm' }), findMany: jest.fn().mockResolvedValue([{ userId: 'u1' }]) },
+    teamMember: { findUnique: jest.fn().mockResolvedValue({ id: 'm' }), findMany: jest.fn().mockResolvedValue([{ userId: 'u1' }]), findFirst: jest.fn().mockResolvedValue({ id: 'm' }), findMany: jest.fn().mockResolvedValue([{ userId: 'u1' }]) },
     projectFolder: {
       findFirst: jest.fn().mockResolvedValue(existing),
       create: jest.fn(async ({ data }: any) => ({ id: 'f1', ...data })),

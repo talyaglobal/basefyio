@@ -1375,7 +1375,28 @@ export class ProjectsService implements OnApplicationBootstrap {
     await this.assertTeamMember(project.teamId, userId);
 
     const updateData: any = {};
-    if (data.folderId !== undefined) updateData.folderId = data.folderId;
+    if (data.folderId !== undefined) {
+      // A folder and its tags belong to one team; a project may only use its own team's (SEC-1218-17).
+      if (data.folderId !== null) {
+        if (typeof data.folderId !== 'string') throw new BadRequestException('folderId must be an id or null');
+        const folder = await this.prisma.projectFolder.findFirst({
+          where: { id: data.folderId, teamId: project.teamId },
+          select: { id: true },
+        });
+        if (!folder) throw new BadRequestException('Folder not found in this project\'s team');
+      }
+      updateData.folderId = data.folderId;
+    }
+    if (data.tags !== undefined) {
+      if (!Array.isArray(data.tags) || data.tags.some((t) => typeof t !== 'string')) {
+        throw new BadRequestException('tags must be a list of tag ids');
+      }
+      const unique = [...new Set(data.tags)];
+      const owned = unique.length
+        ? await this.prisma.projectTag.count({ where: { id: { in: unique }, teamId: project.teamId } })
+        : 0;
+      if (owned !== unique.length) throw new BadRequestException('A tag does not belong to this project\'s team');
+    }
     if (data.name !== undefined && data.name.trim()) {
       updateData.name = data.name.trim();
       // Slug follows the name so the UI never shows a stale identifier.

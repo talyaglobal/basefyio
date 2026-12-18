@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom, timeout } from 'rxjs';
+import { resolveSafeUrl, pinnedLookup } from '../../flows/flow-url-guard';
 import type {
   ToolAdapter,
   ToolAdapterContext,
@@ -9,10 +10,6 @@ import type {
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_BODY_BYTES = 64 * 1024; // 64 KB response cap
-
-// Block requests to RFC-1918 private ranges and localhost.
-const BLOCKED_HOST_PATTERN =
-  /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|0\.0\.0\.0)/i;
 
 @Injectable()
 export class HttpCallerAdapter implements ToolAdapter {
@@ -41,7 +38,13 @@ export class HttpCallerAdapter implements ToolAdapter {
       return { output: { error: 'Only http/https URLs are allowed.' } };
     }
 
-    if (BLOCKED_HOST_PATTERN.test(parsed.hostname)) {
+    // SEC-1218-11: the name is resolved once, every address must be public (no metadata address,
+    // cluster names, loopback or private ranges, any spelling), and the request connects to that
+    // address; redirects are never followed.
+    let pinned;
+    try {
+      pinned = await resolveSafeUrl(url);
+    } catch {
       return {
         output: { error: 'Requests to private/internal addresses are blocked.' },
       };
@@ -65,7 +68,16 @@ export class HttpCallerAdapter implements ToolAdapter {
 
     try {
       const obs = this.http
-        .request({ method, url, headers, data: body, maxContentLength: MAX_BODY_BYTES })
+        .request({
+          method,
+          url,
+          headers,
+          data: body,
+          maxContentLength: MAX_BODY_BYTES,
+          maxRedirects: 0,
+          lookup: pinnedLookup(pinned) as any,
+          proxy: false,
+        } as any)
         .pipe(timeout(REQUEST_TIMEOUT_MS));
 
       const response = await firstValueFrom(obs);

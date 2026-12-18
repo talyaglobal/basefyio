@@ -24,10 +24,39 @@ export class FoldersTagsService {
   }
 
   private async assertTeamMember(teamId: string, userId: string) {
-    const member = await this.prisma.teamMember.findFirst({
-      where: { teamId, userId },
+    // The id arrives from a query string or a body: Express (qs) turns `?teamId[not]=x` into an
+    // object, and an object here is a Prisma operator (SEC-1218-12). Only a string is an id.
+    if (typeof teamId !== 'string' || !teamId) throw new BadRequestException('teamId is required');
+    const member = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId, userId } },
     });
     if (!member) throw new ForbiddenException('Not a team member');
+  }
+
+  /**
+   * The only fields a rename may write. The body is a free-form object and was handed to Prisma as
+   * `data`, so a key such as `team` was a nested write on the team, its members, its plan and its
+   * projects (SEC-1218-10). Names and colours are plain short strings, nothing else gets through.
+   */
+  private cleanPatch(data: unknown): { name?: string; color?: string } {
+    const out: { name?: string; color?: string } = {};
+    const src = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+    for (const key of Object.keys(src)) {
+      if (key !== 'name' && key !== 'color') throw new BadRequestException(`Unknown field "${key.slice(0, 40)}"`);
+    }
+    if (src.name !== undefined) {
+      if (typeof src.name !== 'string' || !src.name.trim() || src.name.length > 100) {
+        throw new BadRequestException('name must be a non-empty text of at most 100 characters');
+      }
+      out.name = src.name.trim();
+    }
+    if (src.color !== undefined) {
+      if (typeof src.color !== 'string' || src.color.length > 32) {
+        throw new BadRequestException('color must be a text of at most 32 characters');
+      }
+      out.color = src.color;
+    }
+    return out;
   }
 
   // ── Folders ──────────────────────────────────────────────
@@ -48,6 +77,7 @@ export class FoldersTagsService {
     color = '#6366f1',
   ) {
     await this.assertTeamMember(teamId, userId);
+    if (typeof color !== 'string' || color.length > 32) throw new BadRequestException('color must be a text of at most 32 characters');
     const clean = typeof name === 'string' ? name.trim() : '';
     if (!clean) throw new BadRequestException('Folder name is required');
     // A second request with the same name (a double click) is refused rather than
@@ -81,7 +111,7 @@ export class FoldersTagsService {
     const folder = await this.prisma.projectFolder.findUnique({ where: { id } });
     if (!folder) throw new NotFoundException('Folder not found');
     await this.assertTeamMember(folder.teamId, userId);
-    const updated = await this.prisma.projectFolder.update({ where: { id }, data });
+    const updated = await this.prisma.projectFolder.update({ where: { id }, data: this.cleanPatch(data) });
     const memberIds = await this.teamMemberUserIds(folder.teamId);
     await this.realtime.publish({
       entityType: 'project_folder',
@@ -131,6 +161,10 @@ export class FoldersTagsService {
     color = '#8b5cf6',
   ) {
     await this.assertTeamMember(teamId, userId);
+    if (typeof name !== 'string' || !name.trim() || name.length > 100) {
+      throw new BadRequestException('name must be a non-empty text of at most 100 characters');
+    }
+    if (typeof color !== 'string' || color.length > 32) throw new BadRequestException('color must be a text of at most 32 characters');
     const tag = await this.prisma.projectTag.upsert({
       where: { teamId_name: { teamId, name } },
       update: {},
@@ -157,7 +191,7 @@ export class FoldersTagsService {
     const tag = await this.prisma.projectTag.findUnique({ where: { id } });
     if (!tag) throw new NotFoundException('Tag not found');
     await this.assertTeamMember(tag.teamId, userId);
-    const updated = await this.prisma.projectTag.update({ where: { id }, data });
+    const updated = await this.prisma.projectTag.update({ where: { id }, data: this.cleanPatch(data) });
     const memberIds = await this.teamMemberUserIds(tag.teamId);
     await this.realtime.publish({
       entityType: 'project_tag',
