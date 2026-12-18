@@ -181,7 +181,13 @@ function DatabasePageInner() {
       key={t}
       type="button"
       data-tour={tourAnchor}
-      onClick={() => setTab(t)}
+      onClick={() => {
+        if (t === tab) return;
+        // Drop the previous tab's rows in the same render, so a tab never draws another tab's rows.
+        setRows([]);
+        setLoading(true);
+        setTab(t);
+      }}
       className={`whitespace-nowrap shrink-0 rounded px-3 py-1.5 text-sm ${tab === t ? 'bg-background font-medium' : 'text-muted-foreground hover:text-foreground'}`}
     >
       {label}

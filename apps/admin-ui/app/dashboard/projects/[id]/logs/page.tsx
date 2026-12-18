@@ -31,6 +31,7 @@ const KIND_FILTERS: { value: string; label: string }[] = [
   { value: 'auth', label: 'Auth' },
   { value: 'storage.', label: 'Storage' },
   { value: 'flow.', label: 'Flows' },
+  { value: 'functions.', label: 'Functions' },
   { value: 'embeddings.', label: 'Embeddings' },
   { value: 'project', label: 'Project and backups' },
   { value: 'collection.', label: 'Collections' },
