@@ -113,7 +113,7 @@ Frames, as SSE `event:` names:
 | event | data |
 |-------|------|
 | `ready` | `{ subscriptionId, channels, role, presence?, inactive?, resumedAfter?, filters?, expiresAt?, source? }` — first frame; `role` is `anon`, `authenticated` or `service_role`; `expiresAt` is when a signed-in stream ends; `source` is where the project's change events come from when the stream opened (`api` or `database_log`, see the status route). |
-| `token_expired` | `{ reason: "token_expired", message }` — the access token of the stream expired; the stream ends. Reconnect with a fresh token (an expired one is `401`). |
+| `token_expired` | `{ reason: "token_expired" \| "session_revoked", message }` — the access token of the stream expired, or its session was signed out or revoked; the stream ends. Reconnect with a fresh token (an expired or signed-out one is `401`). |
 | `data_change` | `{ eventId, type, kind, entity, new, old, commitTimestamp, upsert?, partial? }` — `upsert: true` marks an INSERT written as an upsert (the row may already have existed: replace it by primary key). `old` is the primary key on UPDATE (never the previous values), the deleted row as the write returned it on DELETE, `null` on INSERT. `partial` lists the table's columns the row (`new`, or `old` on DELETE) does not carry: a SQL write returns only what its `RETURNING` names (`DELETE … RETURNING id` → `old: { id }`, `partial: [...]`); REST, SDK builder, Table editor and collection writes carry the whole row. Events are published by the platform when it writes the change, not decoded from the WAL, so `REPLICA IDENTITY` does not affect them. A `bigint` written through the REST API arrives as a number, one written in the dashboard Table editor can arrive as a string. Carries the SSE `id:` field. |
 | `warning` | `{ code, message, channels? }` — `channel_not_enabled`, or `replay_gap` when the resume id is older than the replay window (reload what you show). |
 | `presence` | `{ type: "join" \| "leave" \| "sync", channel, key?, meta?, members?, at }` |
@@ -186,6 +186,12 @@ A stream opened with a user's token (header, query or ticket) ends at the
 token's `exp` with a `token_expired` frame; the SDK reconnects with its
 refreshed token. `REALTIME_TOKEN_EXPIRY_CLOSE=off` on the server keeps streams
 open past expiry (the former behaviour).
+
+A sign-out (local, others or global) or a session revoke from the dashboard
+also ends the open streams of that session within about 30 seconds: they get a
+`token_expired` frame with `reason: "session_revoked"` and end; reconnecting
+with a token of that session is `401`. A Redis outage skips this check (the
+stream then ends at token expiry, as before).
 
 ---
 

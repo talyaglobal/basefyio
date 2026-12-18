@@ -93,7 +93,7 @@ const es = new EventSource(
 
 A ticket works once and only for 60 seconds; get a new one for every connection. `?access_token=` still works. The SDK uses tickets on its EventSource transport and sends the token as a header on its fetch transport.
 
-A stream opened with a user's token ends when that token expires: the last frame is `token_expired`, and reconnecting needs a fresh token (an expired one is refused with `401`). The `ready` frame tells you when, as `expiresAt`. The SDK reconnects with the refreshed token on its own.
+A stream opened with a user's token ends when that token expires: the last frame is `token_expired`, and reconnecting needs a fresh token (an expired one is refused with `401`). The `ready` frame tells you when, as `expiresAt`. The SDK reconnects with the refreshed token on its own. Signing out (or revoking the session in the dashboard) ends the session's open streams too, within about 30 seconds, with a `token_expired` frame whose `reason` is `session_revoked`.
 
 ## Channels, warnings and resuming
 
