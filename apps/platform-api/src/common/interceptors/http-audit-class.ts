@@ -52,6 +52,16 @@ const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchPa
   { method: 'POST', match: (p) => p[0] === 'auth' && (p[1] === 'change-password' || p[1] === 'reset-password'), event: 'user.password.changed', severity: 'HIGH', resourceType: 'user' },
   { method: 'PUT', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
   { method: 'POST', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
+  // Teams: invitations, roles, membership and ownership are the events an admin looks for (#428).
+  { method: 'POST', match: (p) => p[0] === 'teams' && p[2] === 'invites' && p.length === 3, event: 'team.invite.created', severity: 'MEDIUM', resourceType: 'team' },
+  { method: 'POST', match: (p) => p[0] === 'teams' && p[1] === 'invites' && p[3] === 'accept', event: 'team.invite.accepted', severity: 'MEDIUM', resourceType: 'team' },
+  { method: 'POST', match: (p) => p[0] === 'teams' && p[1] === 'invites' && p[3] === 'decline', event: 'team.invite.declined', severity: 'MEDIUM', resourceType: 'team' },
+  { method: 'DELETE', match: (p) => p[0] === 'teams' && p[2] === 'invites' && p.length === 4, event: 'team.invite.cancelled', severity: 'MEDIUM', resourceType: 'team' },
+  { method: 'POST', match: (p) => p[0] === 'teams' && p[2] === 'invites' && p[4] === 'reinvite', event: 'team.invite.resent', severity: 'MEDIUM', resourceType: 'team' },
+  { method: 'PATCH', match: (p) => p[0] === 'teams' && p[2] === 'members' && p[4] === 'role', event: 'team.member.role_changed', severity: 'HIGH', resourceType: 'team' },
+  { method: 'DELETE', match: (p) => p[0] === 'teams' && p[2] === 'members' && p.length === 4, event: 'team.member.removed', severity: 'HIGH', resourceType: 'team' },
+  { method: 'POST', match: (p) => p[0] === 'teams' && p[2] === 'transfer-ownership', event: 'team.ownership.transferred', severity: 'HIGH', resourceType: 'team' },
+  { method: 'PUT', match: (p) => p[0] === 'teams' && p[2] === 'role-permissions', event: 'team.role_permissions.changed', severity: 'HIGH', resourceType: 'team' },
   // Careers (root console): erasing an applicant's data, purging expired applications, publishing a role.
   { method: 'DELETE', match: (p) => p[0] === 'admin' && p[1] === 'careers' && p[2] === 'applications' && p.length === 4, event: 'careers.application.deleted', severity: 'HIGH', resourceType: 'job_application' },
   { method: 'POST', match: (p) => p[0] === 'admin' && p[1] === 'careers' && p[2] === 'applications' && p[3] === 'purge-expired', event: 'careers.applications.purged', severity: 'HIGH', resourceType: 'job_application' },
