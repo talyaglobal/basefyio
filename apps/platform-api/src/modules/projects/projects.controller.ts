@@ -30,6 +30,7 @@ import { PitrRestoreJobsService } from './pitr-restore-jobs.service';
 import { CreateProjectDto, UpdateDataAccessDto, UpdateRestSchemasDto } from './dto/create-project.dto';
 import { ImportSupabaseDto, ValidateSupabaseDto } from './dto/import-supabase.dto';
 import { RepairImportKeysDto } from './dto/repair-import-keys.dto';
+import { schemaObjectOptions } from './migration-table-selection.util';
 import { JwtOrPlatformTokenGuard } from '../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../api-tokens/scopes.guard';
 import { JwtOnly, Scopes } from '../api-tokens/scopes.decorator';
@@ -95,6 +96,7 @@ export class ProjectsController {
       body.mode ?? 'full',
       body.repairKeys ?? false,
       body.tables,
+      schemaObjectOptions(body),
     );
   }
 

@@ -107,26 +107,45 @@ export interface SelectionSummary {
   rows: number;
   /** Picked tables whose row count is not known. */
   rowsUnknown: number;
-  /** Null when the source listing does not include indexes (API only). */
-  indexes: number | null;
-  /** Keys between picked tables: these are created. */
-  foreignKeys: number;
+  /** Null when the source listing does not include indexes (API only); 'skipped' when the person chose not to copy them. */
+  indexes: number | null | 'skipped';
+  /** Keys between picked tables: these are created; 'skipped' when the person chose not to copy them. */
+  foreignKeys: number | 'skipped';
   primaryKeys: number;
 }
 
-export function summarizeSelection(tables: readonly SourceTableInfo[], selected: ReadonlySet<string>): SelectionSummary {
+/** Which schema objects the run carries; both default to on (primary keys and unique constraints always come). */
+export interface SchemaObjectChoice {
+  indexes?: boolean;
+  foreignKeys?: boolean;
+}
+
+export function summarizeSelection(
+  tables: readonly SourceTableInfo[],
+  selected: ReadonlySet<string>,
+  choice: SchemaObjectChoice = {},
+): SelectionSummary {
+  let indexes: number | null = 0;
+  let foreignKeys = 0;
   const s: SelectionSummary = { tables: 0, rows: 0, rowsUnknown: 0, indexes: 0, foreignKeys: 0, primaryKeys: 0 };
   for (const t of tables) {
     if (!selected.has(tableKey(t))) continue;
     s.tables++;
     if (t.rows == null) s.rowsUnknown++;
     else s.rows += t.rows;
-    if (t.indexes == null) s.indexes = null;
-    else if (s.indexes != null) s.indexes += t.indexes;
+    if (t.indexes == null) indexes = null;
+    else if (indexes != null) indexes += t.indexes;
     if (t.primaryKey) s.primaryKeys++;
-    s.foreignKeys += t.references.filter((to) => selected.has(to)).length;
+    foreignKeys += t.references.filter((to) => selected.has(to)).length;
   }
+  s.indexes = choice.indexes === false ? 'skipped' : indexes;
+  s.foreignKeys = choice.foreignKeys === false ? 'skipped' : foreignKeys;
   return s;
+}
+
+/** "3 indexes", or "indexes skipped" when the person chose not to copy them. */
+export function countOrSkipped(value: number | 'skipped', one: string, many: string): string {
+  return value === 'skipped' ? `${many} skipped` : `${value} ${value === 1 ? one : many}`;
 }
 
 /**

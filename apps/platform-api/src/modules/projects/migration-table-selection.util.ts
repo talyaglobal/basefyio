@@ -124,6 +124,98 @@ export function filterSchemaStatements(
   return { kept, skipped, droppedForeignKeys };
 }
 
+/**
+ * Which schema objects the person chose to carry. Primary keys and unique
+ * constraints (and unique indexes) are not optional: they define the data.
+ */
+export interface SchemaObjectOptions {
+  includeIndexes: boolean;
+  includeForeignKeys: boolean;
+}
+
+/** The options a request asked for; an absent field means "copy it", as clients that predate the choice expect. */
+export function schemaObjectOptions(body: { includeIndexes?: boolean; includeForeignKeys?: boolean } | null | undefined): SchemaObjectOptions {
+  return {
+    includeIndexes: body?.includeIndexes !== false,
+    includeForeignKeys: body?.includeForeignKeys !== false,
+  };
+}
+
+/** The `notMigrated` reason for an object the person chose not to carry (the console reads "12 indexes not copied (by choice)"). */
+export const NOT_COPIED_BY_CHOICE = 'not copied (by choice)';
+
+export interface SchemaObjectsResult {
+  kept: string[];
+  /** Non-unique indexes left out by choice. */
+  skippedIndexes: number;
+  /** Foreign keys left out by choice. */
+  skippedForeignKeys: number;
+}
+
+const QUALIFIED = String.raw`${IDENT}(?:\s*\.\s*${IDENT})?`;
+// A plain (non-unique) index; `CREATE UNIQUE INDEX` does not match.
+const PLAIN_INDEX = new RegExp(
+  String.raw`^\s*CREATE\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(${IDENT})\s+ON\s`,
+  'i',
+);
+// A statement about an existing index by name: a partition attach, a comment, a setting.
+const INDEX_FOLLOW_UP = new RegExp(
+  String.raw`^\s*(?:ALTER\s+INDEX\s+(?:IF\s+EXISTS\s+)?|COMMENT\s+ON\s+INDEX\s+)(?:${IDENT}\s*\.\s*)?(${IDENT})`,
+  'i',
+);
+// pg_dump writes every foreign key as its own `ALTER TABLE [ONLY] t ADD CONSTRAINT name FOREIGN KEY ...`.
+const ADD_FOREIGN_KEY = new RegExp(
+  String.raw`^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${QUALIFIED}\s+ADD\s+CONSTRAINT\s+(${IDENT})\s+FOREIGN\s+KEY\b`,
+  'i',
+);
+const CONSTRAINT_COMMENT = new RegExp(String.raw`^\s*COMMENT\s+ON\s+CONSTRAINT\s+(${IDENT})\s+ON\s`, 'i');
+
+/**
+ * Leave out the schema objects the person chose not to carry: non-unique
+ * indexes, foreign keys, or both. Statements that only make sense with a
+ * left-out object (an index's partition attach or comment, a key's comment)
+ * go with it, so they are not reported as failures. Primary keys, unique
+ * constraints and unique indexes always stay.
+ */
+export function filterSchemaObjects(statements: readonly string[], options: SchemaObjectOptions): SchemaObjectsResult {
+  if (options.includeIndexes && options.includeForeignKeys) {
+    return { kept: [...statements], skippedIndexes: 0, skippedForeignKeys: 0 };
+  }
+  const droppedIndexes = new Set<string>();
+  const droppedKeys = new Set<string>();
+  const firstPass: string[] = [];
+  let skippedIndexes = 0;
+  let skippedForeignKeys = 0;
+  for (const statement of statements) {
+    if (!options.includeIndexes) {
+      const m = statement.match(PLAIN_INDEX);
+      if (m) {
+        droppedIndexes.add(unquote(m[1]));
+        skippedIndexes++;
+        continue;
+      }
+    }
+    if (!options.includeForeignKeys) {
+      const m = statement.match(ADD_FOREIGN_KEY);
+      if (m) {
+        droppedKeys.add(unquote(m[1]));
+        skippedForeignKeys++;
+        continue;
+      }
+    }
+    firstPass.push(statement);
+  }
+  // Follow-ups can come before or after their object in a dump, so they are matched once every name is known.
+  const kept = firstPass.filter((statement) => {
+    const index = droppedIndexes.size > 0 ? statement.match(INDEX_FOLLOW_UP) : null;
+    if (index && droppedIndexes.has(unquote(index[1]))) return false;
+    const key = droppedKeys.size > 0 ? statement.match(CONSTRAINT_COMMENT) : null;
+    if (key && droppedKeys.has(unquote(key[1]))) return false;
+    return true;
+  });
+  return { kept, skippedIndexes, skippedForeignKeys };
+}
+
 /** One source table as the migration screen lists it. */
 export interface SourceTableInfo {
   schema: string;

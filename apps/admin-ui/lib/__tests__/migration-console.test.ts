@@ -7,6 +7,7 @@ import {
   queueStateLine,
   redactSecrets,
   resultLines,
+  schemaPlanLines,
   sourceHost,
   validationLines,
   type ProgressCursor,
@@ -145,8 +146,37 @@ describe('resultLines', () => {
     });
   });
 
+  it('lists what was not copied by choice, without counting it as an issue', () => {
+    const progress = normalizeImportProgressData({
+      notMigrated: [
+        { kind: 'index', count: 12, reason: 'not copied (by choice)' },
+        { kind: 'foreign key', count: 1, reason: 'not copied (by choice)' },
+      ],
+    });
+    const text = resultLines(progress).map((l) => `${l.level}:${l.text}`);
+    expect(text).toContain('info:12 indexes not copied (by choice)');
+    expect(text).toContain('info:1 foreign key not copied (by choice)');
+    expect(text[text.length - 1]).toMatch(/^success:Migration finished:/);
+  });
+
   it('ends with a success line for a clean sync', () => {
     const lines = resultLines(normalizeImportProgressData({}), { sync: true });
     expect(lines[lines.length - 1]).toEqual({ level: 'success', text: 'Sync finished: 0 tables, 0 rows, 0 users, 0 files' });
+  });
+});
+
+describe('schemaPlanLines', () => {
+  it('gives counts, or skipped with the always-copied note', () => {
+    expect(schemaPlanLines({ indexes: 6, foreignKeys: 2 })).toEqual([
+      { level: 'info', text: 'Indexes: 6; foreign keys between the selected tables: 2' },
+    ]);
+    expect(schemaPlanLines({ indexes: null, foreignKeys: 2 })).toEqual([
+      { level: 'info', text: 'Foreign keys between the selected tables: 2' },
+    ]);
+    expect(schemaPlanLines({ indexes: 'skipped', foreignKeys: 'skipped' })).toEqual([
+      { level: 'info', text: 'Indexes: skipped (by choice); foreign keys: skipped (by choice)' },
+      { level: 'info', text: 'Primary keys and unique constraints are always copied.' },
+    ]);
+    expect(schemaPlanLines({ indexes: 3, foreignKeys: 'skipped' })[0].text).toBe('Indexes: 3; foreign keys: skipped (by choice)');
   });
 });

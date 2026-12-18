@@ -87,7 +87,12 @@ import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/au
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { encryptRequired } from '../../common/crypto/field-crypto';
-import type { ImportProgress, SourceCountMethod, TableReconciliation } from '../source-migration/progress';
+import {
+  recordNotMigrated,
+  type ImportProgress,
+  type SourceCountMethod,
+  type TableReconciliation,
+} from '../source-migration/progress';
 import {
   cleanStaleActiveJobs as sweepStaleJobs,
   mayReadJob as mayReadMigrationJob,
@@ -110,8 +115,12 @@ import {
 } from '../source-migration/schema/pg-dump-child';
 import { SUPABASE_ROOT_CA_2021, isSupabaseProjectRef } from '../source-migration/sources/supabase/supabase-source';
 import {
+  filterSchemaObjects,
   filterSchemaStatements,
+  NOT_COPIED_BY_CHOICE,
   parseTableSelection,
+  schemaObjectOptions,
+  type SchemaObjectOptions,
   SUPPORTED_SOURCE_SCHEMA,
   TABLE_REF_PATTERN,
   SOURCE_CATALOG_SQL,
@@ -488,6 +497,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     mode: 'full' | 'sync' = 'full',
     repairKeys = false,
     tables?: string[],
+    schemaObjects: SchemaObjectOptions = { includeIndexes: true, includeForeignKeys: true },
   ) {
     if (typeof supabaseUrl !== 'string') throw new BadRequestException('supabaseUrl must be a text');
     // Checked before anything is created, so a pick the import cannot honour never leaves a project behind.
@@ -591,6 +601,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       repairKeys: mode === 'sync' && repairKeys,
       // Absent means every table, as for clients that predate the pick.
       ...(selection ? { tables: [...selection] } : {}),
+      // Only a direct connection copies the schema; without one these are moot (primary keys only).
+      includeIndexes: schemaObjects.includeIndexes,
+      includeForeignKeys: schemaObjects.includeForeignKeys,
     };
 
     // Managed Redis/BullMQ deployments may leave queues paused after restarts.
@@ -850,10 +863,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     project: any,
     progress: ImportProgress,
     onProgress?: (detail: string, percent: number, strategy?: string) => Promise<void>,
-    options?: { tables?: string[] },
+    options?: { tables?: string[]; includeIndexes?: boolean; includeForeignKeys?: boolean },
   ) {
     const selection = parseTableSelection(options?.tables);
-    await this.importDatabase(baseUrl, headers, project, progress, onProgress, selection);
+    await this.importDatabase(baseUrl, headers, project, progress, onProgress, selection, schemaObjectOptions(options));
     // A pick names exactly what to copy; the migration history table is not part of it.
     if (!selection) {
       await this.importNonPublicSchemaTables(baseUrl, headers, project, progress, onProgress);
@@ -2451,6 +2464,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     sql: string,
     progress: ImportProgress,
     selection: Set<string> | null = null,
+    schemaObjects: SchemaObjectOptions = { includeIndexes: true, includeForeignKeys: true },
   ): Promise<{ applied: number; failed: number; skipped: number; deferred: string[]; failures: string[] }> {
     return applySchemaDump(pool, sql, progress, {
       logger: this.logger,
@@ -2462,20 +2476,29 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         warning: (n) =>
           `${n} foreign key(s) to auth.users were left out: this project's users live in its identity service, not in a table, so such a key would refuse every user created after the import.`,
       },
-      // With a pick, only the picked tables' statements (and those of no single table) run.
-      filter: selection
-        ? (statements) => {
-            const picked = filterSchemaStatements(statements, selection);
-            const dropped = picked.droppedForeignKeys;
-            if (dropped.length > 0) {
-              const pairs = dropped.slice(0, 10).map((k) => `${k.from} → ${k.to}`);
-              progress.warnings.push(
-                `${dropped.length} foreign key(s) were left out because the table they reference was not selected: ${pairs.join(', ')}${dropped.length > 10 ? ', …' : ''}`,
-              );
-            }
-            return picked.kept;
-          }
-        : undefined,
+      // With a pick, only the picked tables' statements (and those of no single table) run; then the
+      // indexes and foreign keys the person chose not to carry are left out. Foreign keys are held back
+      // until after the data from what survives here, so a key left out never comes back later.
+      filter: (statements) => {
+        const picked = filterSchemaStatements(statements, selection);
+        const dropped = picked.droppedForeignKeys;
+        if (dropped.length > 0 && schemaObjects.includeForeignKeys) {
+          const pairs = dropped.slice(0, 10).map((k) => `${k.from} → ${k.to}`);
+          progress.warnings.push(
+            `${dropped.length} foreign key(s) were left out because the table they reference was not selected: ${pairs.join(', ')}${dropped.length > 10 ? ', …' : ''}`,
+          );
+        }
+        const chosen = filterSchemaObjects(picked.kept, schemaObjects);
+        // A key cut by the pick would have been left out by the choice anyway: counted with it.
+        const foreignKeys = chosen.skippedForeignKeys + (schemaObjects.includeForeignKeys ? 0 : dropped.length);
+        if (chosen.skippedIndexes > 0) {
+          recordNotMigrated(progress, { kind: 'index', count: chosen.skippedIndexes, reason: NOT_COPIED_BY_CHOICE });
+        }
+        if (foreignKeys > 0) {
+          recordNotMigrated(progress, { kind: 'foreign key', count: foreignKeys, reason: NOT_COPIED_BY_CHOICE });
+        }
+        return chosen.kept;
+      },
     });
   }
 
@@ -2552,6 +2575,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     progress: ImportProgress,
     onProgress?: (detail: string, percent: number, strategy?: string) => Promise<void>,
     selection: Set<string> | null = null,
+    schemaObjects: SchemaObjectOptions = { includeIndexes: true, includeForeignKeys: true },
   ) {
     this.logger.log(`Fetching OpenAPI spec from ${baseUrl}...`);
     if (onProgress) {
@@ -2643,6 +2667,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
               sql,
               progress,
               selection,
+              schemaObjects,
             );
             // Objects that were already in place count: only a schema that applied
             // nothing and found nothing falls back to rebuilding tables from column types.

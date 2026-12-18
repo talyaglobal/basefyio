@@ -12,6 +12,7 @@ import type {
   ImportProgressData,
   SupabaseValidateResult,
 } from './types';
+import type { SelectionSummary } from './migration-tables';
 
 export type ConsoleLevel = 'info' | 'step' | 'success' | 'warn' | 'error';
 
@@ -187,6 +188,27 @@ export function validationLines(
 
 const n = (v: number) => v.toLocaleString('en-US');
 
+/** The plan's line about indexes and foreign keys: a count, or "skipped" for what the person chose not to copy. */
+export function schemaPlanLines(sum: Pick<SelectionSummary, 'indexes' | 'foreignKeys'>): ConsoleEntry[] {
+  const keys =
+    sum.foreignKeys === 'skipped'
+      ? 'foreign keys: skipped (by choice)'
+      : `foreign keys between the selected tables: ${sum.foreignKeys}`;
+  const text =
+    sum.indexes === 'skipped'
+      ? `Indexes: skipped (by choice); ${keys}`
+      : sum.indexes != null
+        ? `Indexes: ${sum.indexes}; ${keys}`
+        : keys.charAt(0).toUpperCase() + keys.slice(1);
+  const out: ConsoleEntry[] = [{ level: 'info', text }];
+  if (sum.indexes === 'skipped' || sum.foreignKeys === 'skipped') {
+    out.push({ level: 'info', text: 'Primary keys and unique constraints are always copied.' });
+  }
+  return out;
+}
+
+const plural = (kind: string, count: number) => (count === 1 ? kind : /(x|s|ch|sh)$/.test(kind) ? `${kind}es` : `${kind}s`);
+
 /** The run's report as console lines: each table, users, storage, reconciliation, issues and a summary. */
 export function resultLines(progress: ImportProgressData, opts: { sync?: boolean } = {}): ConsoleEntry[] {
   const out: ConsoleEntry[] = [];
@@ -233,6 +255,11 @@ export function resultLines(progress: ImportProgressData, opts: { sync?: boolean
     if (v.emptyTables.length > 0) {
       out.push({ level: 'warn', text: `Empty after the copy: ${v.emptyTables.slice(0, 20).join(', ')}${v.emptyTables.length > 20 ? ', …' : ''}` });
     }
+  }
+
+  // What the run left out, such as indexes the person chose not to copy: "12 indexes not copied (by choice)".
+  for (const e of progress.notMigrated ?? []) {
+    out.push({ level: 'info', text: `${e.name ? `${e.name}: ` : ''}${n(e.count)} ${plural(e.kind, e.count)} ${e.reason}` });
   }
 
   for (const w of progress.warnings) out.push({ level: 'warn', text: w });

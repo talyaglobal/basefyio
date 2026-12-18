@@ -696,7 +696,10 @@ POST /api/projects/import-supabase
   "databasePassword": "…",
   "existingProjectId": "<project id>",
   "mode": "full",
-  "repairKeys": false
+  "repairKeys": false,
+  "tables": ["public.orders", "public.customers"],
+  "includeIndexes": true,
+  "includeForeignKeys": true
 }
 ```
 
@@ -710,7 +713,14 @@ hashes can only be read from the source database: with `databasePassword` they a
 project's identity provider; without it users must reset their password. The result's
 `auth.passwords` counts the users whose password is waiting for that first sign-in. `existingProjectId` re-imports into a project of the
 same team instead of creating one. `mode: "sync"` requires `existingProjectId` and fetches only
-what the source has gained; with `repairKeys: true` a sync first adds missing primary keys. The
+what the source has gained; with `repairKeys: true` a sync first adds missing primary keys.
+`tables` (optional) limits the copy to the listed `public` tables; absent means every table.
+`includeIndexes` and `includeForeignKeys` (optional booleans, absent means `true`) choose whether
+the schema copy carries the source's non-unique indexes and its foreign keys. Primary keys, unique
+constraints and unique indexes are always copied. Both apply only to the schema copy over
+`databasePassword` (the REST route builds primary keys only, so they are ignored there) and are
+ignored by a sync. What was left out by choice is listed in the result's `notMigrated`
+(`{ kind: "index" | "foreign key", count, reason: "not copied (by choice)" }`). The
 answer is `{ jobId, project: { id, name, slug }, reimport }`.
 
 For an unknown job id the status route answers 200 `{ "error": "Job not found" }`. The event

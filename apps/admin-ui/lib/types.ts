@@ -1314,6 +1314,14 @@ export interface SupabaseImportRequest {
   repairKeys?: boolean;
   /** Picked source tables as "schema.table"; absent means every table. */
   tables?: string[];
+  /**
+   * Copy the source's non-unique indexes; absent means true. Primary keys and
+   * unique constraints are always copied. Only the schema copy (with the
+   * database password) reads it.
+   */
+  includeIndexes?: boolean;
+  /** Copy the source's foreign keys (referential integrity); absent means true. */
+  includeForeignKeys?: boolean;
 }
 
 /** Add the source's primary keys to imported tables that arrived without one. */

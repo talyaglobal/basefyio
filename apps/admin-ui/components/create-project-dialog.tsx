@@ -66,6 +66,7 @@ import { projectLimitReached, resolvePlanLimits, type PlanLimits } from '@/lib/p
 import { MigrationPanes } from '@/components/migration-panes';
 import { MigrationConsoleLog } from '@/components/migration-console-log';
 import { MigrationTablePicker } from '@/components/migration-table-picker';
+import { MigrationSchemaOptions } from '@/components/migration-schema-options';
 import { MigrationProposalPanel } from '@/components/migration-proposal';
 import {
   appendConsoleLines,
@@ -73,6 +74,7 @@ import {
   queueStateLine,
   redactSecrets,
   resultLines,
+  schemaPlanLines,
   sourceHost,
   validationLines,
   type ConsoleEntry,
@@ -80,12 +82,14 @@ import {
   type ProgressCursor,
 } from '@/lib/migration-console';
 import {
+  countOrSkipped,
   cutReferences,
   externalReferences,
   selectionForApi,
   summarizeSelection,
   tableKey,
   withReferencedTables,
+  type SchemaObjectChoice,
 } from '@/lib/migration-tables';
 import {
   MAX_KEY_FILE_BYTES,
@@ -442,6 +446,16 @@ export function CreateProjectDialog({
   const [databasePassword, setDatabasePassword] = useState('');
   /** Sync only: key tables that arrived without a primary key before comparing them. */
   const [repairKeys, setRepairKeys] = useState(false);
+  /** Whether the schema copy carries indexes and foreign keys; it needs the database password, so they count only with it. */
+  const [schemaChoice, setSchemaChoice] = useState<SchemaObjectChoice>({ indexes: true, foreignKeys: true });
+  const passwordGiven = !!databasePassword.trim();
+  // A sync copies rows only, so the choice does not apply to it.
+  const schemaChoiceApplies = passwordGiven && reimportMode !== 'sync';
+  const activeSchemaChoice = useMemo<SchemaObjectChoice>(
+    () => (schemaChoiceApplies ? schemaChoice : {}),
+    [schemaChoiceApplies, schemaChoice],
+  );
+  const foreignKeysOn = passwordGiven && (reimportMode === 'sync' || schemaChoice.foreignKeys !== false);
   const [importName, setImportName] = useState('');
   const [importNameManual, setImportNameManual] = useState(false);
   const [validating, setValidating] = useState(false);
@@ -841,6 +855,7 @@ export function CreateProjectDialog({
     setSourceTables(null);
     setSourceCatalog('api');
     setSelectedTables(new Set());
+    setSchemaChoice({ indexes: true, foreignKeys: true });
     setMigrationSource(DEFAULT_MIGRATION_SOURCE);
     setKeyText('');
     setKeyFileName('');
@@ -1077,18 +1092,14 @@ export function CreateProjectDialog({
         : `Target: new project "${importName.trim()}" with a relational database (PostgreSQL)`,
     });
     if (sourceTables) {
-      const sum = summarizeSelection(sourceTables, selectedTables);
+      const sum = summarizeSelection(sourceTables, selectedTables, activeSchemaChoice);
       const rows = sum.rowsUnknown === sum.tables ? '' : `, about ${sum.rows.toLocaleString('en-US')} rows${sum.rowsUnknown ? ` (${sum.rowsUnknown} not counted)` : ''}`;
       out.push({ level: 'info', text: `Tables: ${sum.tables} of ${sourceTables.length} selected${rows}` });
-      if (sum.indexes != null) {
-        out.push({ level: 'info', text: `Indexes: ${sum.indexes}; foreign keys between the selected tables: ${sum.foreignKeys}` });
-      } else {
-        out.push({ level: 'info', text: `Foreign keys between the selected tables: ${sum.foreignKeys}` });
-      }
-      for (const cut of cutReferences(sourceTables, selectedTables).slice(0, 20)) {
+      out.push(...schemaPlanLines(sum));
+      for (const cut of (foreignKeysOn ? cutReferences(sourceTables, selectedTables) : []).slice(0, 20)) {
         out.push({ level: 'warn', text: `Foreign key ${cut.from} → ${cut.to} will be left out: ${cut.to} is not selected` });
       }
-      const external = externalReferences(sourceTables, selectedTables);
+      const external = foreignKeysOn ? externalReferences(sourceTables, selectedTables) : [];
       if (external.length > 0) {
         out.push({
           level: 'info',
@@ -1141,6 +1152,10 @@ export function CreateProjectDialog({
           ? { mode: 'sync' as const, ...(repairKeys ? { repairKeys: true } : {}) }
           : {}),
         ...(tables ? { tables } : {}),
+        // Only the schema copy (with the password) reads these; a sync copies rows only.
+        ...(schemaChoiceApplies
+          ? { includeIndexes: schemaChoice.indexes !== false, includeForeignKeys: schemaChoice.foreignKeys !== false }
+          : {}),
       });
 
       setImportProjectName(result.project.name);
@@ -1467,12 +1482,13 @@ export function CreateProjectDialog({
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [view]);
   const selectionSummary = useMemo(
-    () => (sourceTables ? summarizeSelection(sourceTables, selectedTables) : null),
-    [sourceTables, selectedTables],
+    () => (sourceTables ? summarizeSelection(sourceTables, selectedTables, activeSchemaChoice) : null),
+    [sourceTables, selectedTables, activeSchemaChoice],
   );
+  // A key cut by the pick matters only while foreign keys are copied.
   const cuts = useMemo(
-    () => (sourceTables ? cutReferences(sourceTables, selectedTables) : []),
-    [sourceTables, selectedTables],
+    () => (sourceTables && foreignKeysOn ? cutReferences(sourceTables, selectedTables) : []),
+    [sourceTables, selectedTables, foreignKeysOn],
   );
   const cutsKey = cuts.map((c) => `${c.from}>${c.to}`).join('|');
   // A pick that cuts a foreign key is reported in the console once it settles, not on every click.
@@ -1543,12 +1559,8 @@ export function CreateProjectDialog({
   const createdSummary = selectionSummary
     ? [
         `${selectionSummary.tables} table${selectionSummary.tables === 1 ? '' : 's'}`,
-        ...(selectionSummary.indexes != null
-          ? [`${selectionSummary.indexes} index${selectionSummary.indexes === 1 ? '' : 'es'}`]
-          : []),
-        ...(databasePassword.trim()
-          ? [`${selectionSummary.foreignKeys} foreign key${selectionSummary.foreignKeys === 1 ? '' : 's'}`]
-          : []),
+        ...(selectionSummary.indexes != null ? [countOrSkipped(selectionSummary.indexes, 'index', 'indexes')] : []),
+        ...(databasePassword.trim() ? [countOrSkipped(selectionSummary.foreignKeys, 'foreign key', 'foreign keys')] : []),
       ].join(', ')
     : '';
 
@@ -2338,6 +2350,15 @@ export function CreateProjectDialog({
                                 Add referenced tables
                               </Button>
                             </div>
+                          )}
+
+                          {validated && sourceTables && reimportMode !== 'sync' && (
+                            <MigrationSchemaOptions
+                              value={schemaChoice}
+                              onChange={setSchemaChoice}
+                              passwordGiven={passwordGiven}
+                              disabled={view !== 'import'}
+                            />
                           )}
                         </>
                       )}

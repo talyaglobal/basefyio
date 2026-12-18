@@ -64,6 +64,10 @@ export interface ImportJobData {
   repairKeys?: boolean;
   /** Picked source tables as "public.table"; absent means every table. */
   tables?: string[];
+  /** Copy the source's non-unique indexes (schema copy only). Absent (a job queued before the choice) means true. */
+  includeIndexes?: boolean;
+  /** Copy the source's foreign keys (schema copy only). Absent means true. */
+  includeForeignKeys?: boolean;
 }
 
 export interface ImportJobProgress {
@@ -331,7 +335,11 @@ export class ImportProcessor extends WorkerHost {
           async (detail: string, percent: number, strategy?: string) => {
             await onProgress({ step: 'database', detail, percent, strategy });
           },
-          { tables: job.data.tables },
+          {
+            tables: job.data.tables,
+            includeIndexes: job.data.includeIndexes,
+            includeForeignKeys: job.data.includeForeignKeys,
+          },
         );
         checkCancelled();
         await onProgress({

@@ -1402,6 +1402,57 @@ describe('SupabaseImportService — migrating a pick of tables', () => {
     expect(progress.warnings.join('\n')).toMatch(/1 foreign key\(s\) were left out because the table they reference was not selected: orders → users/);
   });
 
+  it('leaves out the indexes and foreign keys the person chose not to copy, and reports them as by choice', async () => {
+    const svc = service();
+    svc.prepareDestinationForSchema = jest.fn(async () => undefined);
+    const seen: string[] = [];
+    const client = { query: jest.fn(async (sql: string) => { seen.push(sql); }), release: jest.fn() };
+    const progress = progressOf();
+    const dump = [
+      'CREATE TABLE public.users (id integer);',
+      'CREATE TABLE public.orders (id integer, user_id integer, ref text);',
+      'ALTER TABLE ONLY public.orders\n    ADD CONSTRAINT orders_pkey PRIMARY KEY (id);',
+      'CREATE UNIQUE INDEX orders_ref_key ON public.orders USING btree (ref);',
+      'CREATE INDEX orders_user ON public.orders USING btree (user_id);',
+      'ALTER TABLE ONLY public.orders\n    ADD CONSTRAINT orders_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id);',
+    ].join('\n');
+
+    const result = await svc.applySourceSchema({ connect: jest.fn(async () => client) }, dump, progress, null, {
+      includeIndexes: false,
+      includeForeignKeys: false,
+    });
+
+    const ran = seen.join('\n');
+    expect(ran).toMatch(/PRIMARY KEY/);
+    expect(ran).toMatch(/CREATE UNIQUE INDEX/);
+    expect(ran).not.toMatch(/orders_user\b/);
+    // Held back for after the data only if it survived the choice: nothing comes back later.
+    expect(result.deferred).toEqual([]);
+    expect(progress.notMigrated).toEqual([
+      { kind: 'index', count: 1, reason: 'not copied (by choice)' },
+      { kind: 'foreign key', count: 1, reason: 'not copied (by choice)' },
+    ]);
+  });
+
+  it('counts a key cut by the pick as by choice, without the pick warning, when foreign keys are off', async () => {
+    const svc = service();
+    svc.prepareDestinationForSchema = jest.fn(async () => undefined);
+    const client = { query: jest.fn(async () => undefined), release: jest.fn() };
+    const progress = progressOf();
+    const dump = [
+      'CREATE TABLE public.orders (id integer, user_id integer);',
+      'ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id);',
+    ].join('\n');
+
+    await svc.applySourceSchema({ connect: jest.fn(async () => client) }, dump, progress, new Set(['orders']), {
+      includeIndexes: true,
+      includeForeignKeys: false,
+    });
+
+    expect(progress.warnings.join('\n')).not.toMatch(/left out because the table they reference/);
+    expect(progress.notMigrated).toEqual([{ kind: 'foreign key', count: 1, reason: 'not copied (by choice)' }]);
+  });
+
   it('narrows the schema dump to the pick, listing only plain names to leave out', async () => {
     const svc = service();
     const source = {

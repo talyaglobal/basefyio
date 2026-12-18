@@ -6,6 +6,7 @@ import {
   groupTablesBySchema,
   selectionForApi,
   setMany,
+  countOrSkipped,
   summarizeSelection,
   tableKey,
   withReferencedTables,
@@ -86,6 +87,27 @@ describe('summarizeSelection', () => {
 
   it('leaves indexes unknown when the listing has none (API only)', () => {
     expect(summarizeSelection([t('a'), t('b', { indexes: 1 })], new Set(['public.a', 'public.b'])).indexes).toBeNull();
+  });
+
+  it('says skipped instead of a count for what the person chose not to copy', () => {
+    const picked = new Set(['public.users', 'public.orders', 'public.order_items']);
+    const both = summarizeSelection(TABLES, picked, { indexes: true, foreignKeys: true });
+    expect([both.indexes, both.foreignKeys]).toEqual([6, 2]);
+    const noIndexes = summarizeSelection(TABLES, picked, { indexes: false, foreignKeys: true });
+    expect([noIndexes.indexes, noIndexes.foreignKeys]).toEqual(['skipped', 2]);
+    const noKeys = summarizeSelection(TABLES, picked, { indexes: true, foreignKeys: false });
+    expect([noKeys.indexes, noKeys.foreignKeys]).toEqual([6, 'skipped']);
+    const neither = summarizeSelection(TABLES, picked, { indexes: false, foreignKeys: false });
+    expect([neither.indexes, neither.foreignKeys]).toEqual(['skipped', 'skipped']);
+    expect(neither).toMatchObject({ tables: 3, rows: 110, primaryKeys: 3 });
+  });
+});
+
+describe('countOrSkipped', () => {
+  it('words a count or a skip', () => {
+    expect(countOrSkipped(1, 'index', 'indexes')).toBe('1 index');
+    expect(countOrSkipped(4, 'foreign key', 'foreign keys')).toBe('4 foreign keys');
+    expect(countOrSkipped('skipped', 'index', 'indexes')).toBe('indexes skipped');
   });
 });
 
