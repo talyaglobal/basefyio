@@ -131,6 +131,9 @@ function sharedDatabase() {
         return {};
       }),
     },
+    user: {
+      findMany: jest.fn(async () => [{ email: 'root1@example.com' }, { email: 'root2@example.com' }]),
+    },
     platformAlert: {
       createMany: jest.fn(async ({ data, skipDuplicates }: any) => {
         let count = 0;
@@ -151,9 +154,19 @@ function sharedDatabase() {
 
 describe('PgPrimaryProbeService', () => {
   const config = (slots = '_cnpg_pg_1|_cnpg_pg_2') => ({ get: () => slots }) as any;
+  /** One mail service for every replica, so a test sees the mail of all of them. */
+  let email: { sendRawHtml: jest.Mock };
+  beforeEach(() => {
+    email = { sendRawHtml: jest.fn(async () => ({ id: 'm' })) };
+  });
   function replica(db: ReturnType<typeof sharedDatabase>, slots?: string) {
     const alerts = new PlatformAlertsService(db as any, config(slots));
-    return new PgPrimaryProbeService(db as any, config(slots), alerts);
+    return new PgPrimaryProbeService(db as any, config(slots), alerts, email as any);
+  }
+  async function runAndMail(probe: PgPrimaryProbeService) {
+    const d = await probe.run();
+    await probe.lastMail;
+    return d;
   }
 
   it('checks nothing without PG_STANDBY_SLOTS', async () => {
@@ -253,5 +266,95 @@ describe('PgPrimaryProbeService', () => {
     db.settings.set(PG_PRIMARY_SETTING_KEY, { garbage: true });
     expect((await replica(db).run())?.outcome).toBe('first');
     expect(db.alertRows.size).toBe(0);
+  });
+  describe('mail to the ROOT users', () => {
+    it('mails each ROOT user once on a new primary, with the title as subject and the detail escaped', async () => {
+      const db = sharedDatabase();
+      const probe = replica(db);
+      await runAndMail(probe);
+      db.setRead(row('00000002', new Date(T0), '<b>10.42.2.9</b>'));
+      await runAndMail(probe);
+      expect(email.sendRawHtml).toHaveBeenCalledTimes(2);
+      const [to, subject, html] = email.sendRawHtml.mock.calls[0];
+      expect(to).toBe('root1@example.com');
+      expect(subject).toBe('[ROOT Alert] PostgreSQL has a new primary');
+      expect(html).toContain('&lt;b&gt;10.42.2.9&lt;/b&gt;');
+      expect(html).not.toContain('<b>10.42.2.9</b>');
+      expect(html).toContain('the runbook &quot;the primary changed&quot;');
+      expect(email.sendRawHtml.mock.calls[1][0]).toBe('root2@example.com');
+    });
+
+    it('mails a restart with its own subject', async () => {
+      const db = sharedDatabase();
+      const probe = replica(db);
+      await runAndMail(probe);
+      db.setRead(row('00000001', new Date(T1)));
+      await runAndMail(probe);
+      expect(email.sendRawHtml.mock.calls.map((c) => c[1])).toEqual([
+        '[ROOT Alert] PostgreSQL restarted',
+        '[ROOT Alert] PostgreSQL restarted',
+      ]);
+    });
+
+    it('sends nothing for a first run, an unchanged read or a failed read', async () => {
+      const db = sharedDatabase();
+      const probe = replica(db);
+      expect((await runAndMail(probe))?.outcome).toBe('first');
+      expect((await runAndMail(probe))?.outcome).toBe('unchanged');
+      db.setRead(new Error('recovery is in progress'));
+      expect((await runAndMail(probe))?.outcome).toBe('failed');
+      db.setRead(row('', new Date(T0)));
+      expect((await runAndMail(probe))?.outcome).toBe('failed');
+      expect(email.sendRawHtml).not.toHaveBeenCalled();
+      expect(db.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('only the replica whose insert created the alert mails; the duplicate event sends nothing', async () => {
+      const db = sharedDatabase();
+      await runAndMail(replica(db));
+      db.setRead(row('00000002', new Date(T0)));
+      const a = replica(db);
+      const b = replica(db);
+      await Promise.all([a.run(), b.run()]);
+      await Promise.all([a.lastMail, b.lastMail]);
+      expect(db.alertRows.size).toBe(1);
+      expect([a.lastMail, b.lastMail].filter(Boolean)).toHaveLength(1);
+      expect(email.sendRawHtml).toHaveBeenCalledTimes(2); // one per ROOT user, from one replica
+    });
+
+    it('a duplicate event id raised again later sends nothing', async () => {
+      const db = sharedDatabase();
+      const probe = replica(db);
+      await runAndMail(probe);
+      db.setRead(row('00000002', new Date(T0)));
+      // The first run stored the alert but not the observation (store failed), so the next run sees the same event.
+      db.systemSetting.upsert.mockRejectedValueOnce(new Error('connection lost'));
+      await runAndMail(probe);
+      expect(email.sendRawHtml).toHaveBeenCalledTimes(2);
+      expect((await runAndMail(probe))?.outcome).toBe('primary_changed');
+      expect(db.alertRows.size).toBe(1);
+      expect(email.sendRawHtml).toHaveBeenCalledTimes(2);
+      expect(db.settings.get(PG_PRIMARY_SETTING_KEY).timeline).toBe('00000002');
+    });
+
+    it('a throwing or hanging mail service does not stop the observation from being stored', async () => {
+      const db = sharedDatabase();
+      const probe = replica(db);
+      await runAndMail(probe);
+      email.sendRawHtml.mockRejectedValue(new Error('smtp down'));
+      db.setRead(row('00000002', new Date(T0)));
+      expect((await runAndMail(probe))?.outcome).toBe('primary_changed');
+      expect(db.settings.get(PG_PRIMARY_SETTING_KEY).timeline).toBe('00000002');
+
+      email.sendRawHtml.mockImplementation(() => new Promise(() => undefined)); // never settles
+      db.setRead(row('00000002', new Date(T1)));
+      expect((await probe.run())?.outcome).toBe('restarted');
+      expect(db.settings.get(PG_PRIMARY_SETTING_KEY).startedAt).toBe(T1);
+
+      db.user.findMany.mockRejectedValueOnce(new Error('db gone'));
+      db.setRead(row('00000003', new Date(T1)));
+      expect((await runAndMail(probe))?.outcome).toBe('primary_changed');
+      expect(db.settings.get(PG_PRIMARY_SETTING_KEY).timeline).toBe('00000003');
+    });
   });
 });

@@ -22,6 +22,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 export type AlertSeverity = 'critical' | 'warning';
 
+/** What {@link PlatformAlertsService.raise} did with an alert. */
+export type RaiseResult = 'created' | 'exists' | 'failed';
+
 export interface ConsoleAlert {
   id: string;
   source: string;
@@ -143,7 +146,9 @@ export class PlatformAlertsService {
    * id, so the same event raised twice (a retry, or two replicas that saw it)
    * is stored once, while a different event of the same kind is never absorbed.
    *
-   * Resolves to false only when the alert could not be stored.
+   * Resolves to `created` when this call stored a new row, `exists` when an
+   * earlier one absorbed it (same event id, or the one-hour dedup), and
+   * `failed` when it could not be stored. Callers that do not care ignore it.
    */
   async raise(input: {
     kind: string;
@@ -152,10 +157,10 @@ export class PlatformAlertsService {
     detail?: string;
     metadata?: Record<string, unknown>;
     eventId?: string;
-  }): Promise<boolean> {
+  }): Promise<RaiseResult> {
     try {
       if (input.eventId) {
-        await this.prisma.platformAlert.createMany({
+        const { count } = await this.prisma.platformAlert.createMany({
           data: [
             {
               id: input.eventId.slice(0, 120),
@@ -170,7 +175,7 @@ export class PlatformAlertsService {
           ],
           skipDuplicates: true,
         });
-        return true;
+        return count > 0 ? 'created' : 'exists';
       }
       const recent = await this.prisma.platformAlert.findFirst({
         where: {
@@ -180,7 +185,7 @@ export class PlatformAlertsService {
         },
         select: { id: true },
       });
-      if (recent) return true;
+      if (recent) return 'exists';
       await this.prisma.platformAlert.create({
         data: {
           id: randomUUID(),
@@ -193,11 +198,11 @@ export class PlatformAlertsService {
           occurredAt: new Date(),
         },
       });
-      return true;
+      return 'created';
     } catch (err: any) {
       // An alert that cannot be stored must never fail the operation it describes.
       this.logger.error(`Could not record platform alert ${input.kind}: ${err.message}`);
-      return false;
+      return 'failed';
     }
   }
 

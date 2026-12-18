@@ -3,6 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EmailService } from '../email/email.service';
+import { escapeHtml } from '../email/html-to-text';
+import { baseLayout } from '../email/templates/base.template';
 import { AlertSeverity, PlatformAlertsService } from './platform-alerts.service';
 import { expectedStandbySlots } from './standby-probe.service';
 
@@ -155,7 +158,8 @@ export function primaryDecision(
  * connected to and compares them with the last observation in system_settings,
  * which survives an API restart and is shared by the replicas. Only the elected
  * cron leader runs it (CronLeaderService); if both replicas run anyway, the
- * alert's event id stores the event once. Hosted only: the same switch as the
+ * alert's event id stores the event once, and only the run that stored it mails
+ * the ROOT users. Hosted only: the same switch as the
  * standby probe (PG_STANDBY_SLOTS).
  */
 @Injectable()
@@ -166,10 +170,33 @@ export class PgPrimaryProbeService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly alerts: PlatformAlertsService,
+    private readonly email: EmailService,
   ) {}
+
+  /**
+   * Mail the alert to the ROOT users, like the prober's "[ROOT Alert] … is down".
+   * Never awaited by the run: a slow or failing mail neither delays nor undoes the
+   * stored observation. One attempt, one log line on failure.
+   */
+  private mailRoots(alert: PrimaryAlert): Promise<void> {
+    return (async () => {
+      const roots = await this.prisma.user.findMany({ where: { role: 'ROOT' }, select: { email: true } });
+      const html = baseLayout(
+        `<div class="body"><h1 class="greeting">${escapeHtml(alert.title)}</h1>` +
+          `<p class="text">${escapeHtml(alert.detail)}</p></div>`,
+      );
+      await Promise.all(roots.map((r) => this.email.sendRawHtml(r.email, `[ROOT Alert] ${alert.title}`, html)));
+    })().catch((err: any) => {
+      this.logger.warn(`Could not e-mail ROOT users about ${alert.kind}: ${err?.message ?? err}`);
+    });
+  }
+
+  /** The mail of the last run, for tests; the run itself never waits for it. */
+  lastMail: Promise<void> | null = null;
 
   @Cron('* * * * *')
   async run(): Promise<PrimaryDecision | null> {
+    this.lastMail = null;
     if (expectedStandbySlots(this.config).length === 0) return null;
 
     let previous: PgObservation | null;
@@ -196,8 +223,11 @@ export class PgPrimaryProbeService {
     if (decision.outcome === 'unchanged') return decision;
     if (decision.outcome !== 'first') {
       this.logger.warn(`${decision.alert.title}: ${decision.alert.detail}`);
+      const raised = await this.alerts.raise(decision.alert);
       // Not stored = keep the old observation, so the next run raises it again (same event id).
-      if (!(await this.alerts.raise(decision.alert))) return decision;
+      if (raised === 'failed') return decision;
+      // Only the run whose insert created the row mails: a duplicate event id (the other replica) sends nothing.
+      if (raised === 'created') this.lastMail = this.mailRoots(decision.alert);
     }
     try {
       const value = decision.store as unknown as Prisma.InputJsonValue;

@@ -167,8 +167,8 @@ describe('PlatformAlertsService', () => {
     const { dir, prisma, svc } = setup(false);
     dirs.push(dir);
     const event = { kind: 'pg_primary_changed', severity: 'critical' as const, title: 'New primary' };
-    expect(await svc.raise({ ...event, eventId: 'pg_primary_changed:00000002:1' })).toBe(true);
-    expect(await svc.raise({ ...event, eventId: 'pg_primary_changed:00000002:1' })).toBe(true);
+    expect(await svc.raise({ ...event, eventId: 'pg_primary_changed:00000002:1' })).toBe('created');
+    expect(await svc.raise({ ...event, eventId: 'pg_primary_changed:00000002:1' })).toBe('exists');
     expect(prisma.rows.size).toBe(1);
     await svc.raise({ ...event, eventId: 'pg_primary_changed:00000003:1' });
     expect([...prisma.rows.keys()].sort()).toEqual(['pg_primary_changed:00000002:1', 'pg_primary_changed:00000003:1']);
