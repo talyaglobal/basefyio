@@ -555,6 +555,7 @@ function DataAccessCard({
 }) {
   const [value, setValue] = useState<ProjectDataAccess>(current);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setValue(current);
@@ -576,6 +577,7 @@ function DataAccessCard({
     const previous = value;
     setValue({ ...value, [key]: checked });
     setSaving(true);
+    setError(null);
     try {
       const saved = await api.projects.updateDataAccess(projectId, { [key]: checked });
       setValue(saved);
@@ -583,7 +585,10 @@ function DataAccessCard({
       onSaved();
     } catch (err: any) {
       setValue(previous);
-      toast.error(err.message || 'Failed to update data access settings');
+      // Inline as well as a toast: the switch flips back, so the reason has to stay on screen.
+      const message = err.message || 'Failed to update data access settings';
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -606,6 +611,11 @@ function DataAccessCard({
         disabled={saving}
         onChange={(key, checked) => void change(key, checked)}
       />
+      {error && (
+        <p role="alert" className="text-sm text-danger-text">
+          {error}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
           Tighten table grants: the anon and authenticated roles lose the table privileges row-level security does not
@@ -628,12 +638,15 @@ function DataAccessCard({
     });
     if (!ok) return;
     setSaving(true);
+    setError(null);
     try {
       await api.projects.tightenDataAccess(projectId);
       toast.success('Table grants tightened');
       onSaved();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to tighten table grants');
+      const message = err.message || 'Failed to tighten table grants';
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
