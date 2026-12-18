@@ -2,7 +2,12 @@
 // imports, which Jest cannot load. Only their identity matters here.
 jest.mock('./projects.service', () => ({ ProjectsService: class {} }));
 jest.mock('../auth/keycloak-admin.service', () => ({ KeycloakAdminService: class {} }));
-jest.mock('pg', () => ({ Pool: jest.fn() }));
+jest.mock('pg', () => ({ Pool: jest.fn(), Client: class {} }));
+// The in-process schema dump is its own unit (pg-dump-child.spec.ts); here only its result matters.
+jest.mock('../source-migration/schema/pg-dump-child', () => ({
+  ...jest.requireActual('../source-migration/schema/pg-dump-child'),
+  dumpSchemaWithChild: jest.fn(),
+}));
 // The source URLs in these tests are made up; the real guard resolves names (it has its own tests).
 jest.mock('../flows/flow-url-guard', () => ({
   resolveSafeUrl: jest.fn(async () => ({ address: '203.0.113.10', family: 4 })),
@@ -18,11 +23,14 @@ jest.mock('dockerode', () => jest.fn(() => mockDocker));
 jest.mock('fs/promises', () => ({
   ...jest.requireActual('fs/promises'),
   readFile: jest.fn(),
+  writeFile: jest.fn(async () => undefined),
   unlink: jest.fn(async () => undefined),
 }));
 
 import { Pool } from 'pg';
 import { readFile } from 'fs/promises';
+import { dumpSchemaWithChild } from '../source-migration/schema/pg-dump-child';
+import { SUPABASE_ROOT_CA_2021 } from '../source-migration/sources/supabase/supabase-source';
 import { of } from 'rxjs';
 import {
   SupabaseImportService,
@@ -548,6 +556,50 @@ describe('SupabaseImportService.openSupabaseSourceRoute', () => {
     });
   });
 
+  it('builds every source pool with verified TLS and the checked-address client, never rejectUnauthorized: false', async () => {
+    const seen: any[] = [];
+    const svc = routeService(
+      Object.assign(new Error('connect ENETUNREACH'), { code: 'ENETUNREACH' }),
+      () => pgError('XX000', 'Tenant or user not found'),
+    );
+    const impl = (Pool as unknown as jest.Mock).getMockImplementation()!;
+    (Pool as unknown as jest.Mock).mockImplementation((opts: any) => {
+      seen.push(opts);
+      return impl(opts);
+    });
+    await svc.openSupabaseSourceRoute(REF, PASSWORD);
+
+    expect(seen).toHaveLength(1 + CANDIDATES);
+    for (const opts of seen) {
+      expect(opts.ssl.rejectUnauthorized).toBe(true);
+      expect(opts.ssl.servername).toBe(opts.host);
+      expect(opts.ssl.ca).toContain(SUPABASE_ROOT_CA_2021);
+      expect(typeof opts.ssl.checkServerIdentity).toBe('function');
+      expect(typeof opts.Client).toBe('function');
+    }
+    expect(seen[0].host).toBe(`db.${REF}.supabase.co`);
+  });
+
+  it('MIGRATION_SAFE_DIAL=off restores the earlier route (name dialled, certificate unchecked)', async () => {
+    const saved = process.env.MIGRATION_SAFE_DIAL;
+    process.env.MIGRATION_SAFE_DIAL = 'off';
+    try {
+      const seen: any[] = [];
+      const svc = routeService(null, () => null);
+      const impl = (Pool as unknown as jest.Mock).getMockImplementation()!;
+      (Pool as unknown as jest.Mock).mockImplementation((opts: any) => {
+        seen.push(opts);
+        return impl(opts);
+      });
+      await svc.openSupabaseSourceRoute(REF, PASSWORD);
+      expect(seen[0]).toMatchObject({ host: `db.${REF}.supabase.co`, ssl: { rejectUnauthorized: false } });
+      expect(seen[0].Client).toBeUndefined();
+    } finally {
+      if (saved === undefined) delete process.env.MIGRATION_SAFE_DIAL;
+      else process.env.MIGRATION_SAFE_DIAL = saved;
+    }
+  });
+
   it('describes an error by its code first, and never with the password', () => {
     const describe = (err: unknown) => SupabaseImportService.describeConnectionError(err, PASSWORD);
     expect(describe(pgError('28P01', 'password authentication failed'))).toBe('28P01 password authentication failed');
@@ -569,8 +621,21 @@ describe('SupabaseImportService.dumpSourceSchema', () => {
     svc.sourceConnByRef = new Map(
       o.route === false ? [] : [[REF, { host: `db.${REF}.supabase.co`, user: 'postgres' }]],
     );
+    // The names are made up; the dialer has its own tests. It answers with one checked address.
+    svc.dialer = {
+      check: jest.fn(async (host: string, port: number) => ({ host, address: '2a05:d014::10', family: 6, port })),
+    };
     return svc;
   }
+
+  const savedChild = process.env.MIGRATION_PGDUMP_CHILD;
+  const savedDial = process.env.MIGRATION_SAFE_DIAL;
+  afterEach(() => {
+    process.env.MIGRATION_PGDUMP_CHILD = savedChild;
+    process.env.MIGRATION_SAFE_DIAL = savedDial;
+    if (savedChild === undefined) delete process.env.MIGRATION_PGDUMP_CHILD;
+    if (savedDial === undefined) delete process.env.MIGRATION_SAFE_DIAL;
+  });
 
   /** `docker.pull` succeeds and the container ends with `exit`, having logged `logs`. */
   function containerThat(exit: number, logs = '') {
@@ -591,6 +656,61 @@ describe('SupabaseImportService.dumpSourceSchema', () => {
     mockDocker.modem.followProgress.mockReset();
     mockDocker.createContainer.mockReset();
     (readFile as jest.Mock).mockReset();
+    (dumpSchemaWithChild as jest.Mock).mockReset();
+    // The container route, unless a test turns the in-process one on.
+    process.env.MIGRATION_PGDUMP_CHILD = 'off';
+  });
+
+  it('runs pg_dump in this process first, pinned to the checked address', async () => {
+    process.env.MIGRATION_PGDUMP_CHILD = 'on';
+    (dumpSchemaWithChild as jest.Mock).mockResolvedValue({ sql: '\\restrict x\nCREATE TABLE public.items ();' });
+    const svc = dumpService();
+    await expect(svc.dumpSourceSchema(REF, PASSWORD, 15)).resolves.toEqual({ sql: 'CREATE TABLE public.items ();' });
+    const [target, opts] = (dumpSchemaWithChild as jest.Mock).mock.calls[0];
+    expect(target).toEqual({ host: `db.${REF}.supabase.co`, address: '2a05:d014::10', family: 6, port: 5432, user: 'postgres', database: 'postgres' });
+    expect(opts).toMatchObject({ password: PASSWORD, sourceMajor: 15, tls: { ca: [SUPABASE_ROOT_CA_2021] } });
+    expect(opts.tls.trustCertificate).toBeUndefined();
+    expect(mockDocker.createContainer).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the container when the in-process dump cannot run, and names both reasons', async () => {
+    process.env.MIGRATION_PGDUMP_CHILD = 'on';
+    (dumpSchemaWithChild as jest.Mock).mockResolvedValue({ sql: null, reason: 'the source runs PostgreSQL 17, newer than the pg_dump 16 available here' });
+    mockDocker.pull.mockImplementation((_image: string, cb: any) =>
+      cb(Object.assign(new Error('connect ENOENT /nonexistent/docker.sock'), { code: 'ENOENT' })),
+    );
+    await expect(dumpService().dumpSourceSchema(REF, PASSWORD, 17)).resolves.toEqual({
+      sql: null,
+      reason:
+        'the source runs PostgreSQL 17, newer than the pg_dump 16 available here; then pulling postgres:17-alpine failed: connect ENOENT /nonexistent/docker.sock',
+    });
+  });
+
+  it('pins the container to the checked address and verifies the certificate, password kept off the command line', async () => {
+    const container = containerThat(0);
+    (readFile as jest.Mock).mockResolvedValue('CREATE TABLE public.items ();');
+    await dumpService().dumpSourceSchema(REF, PASSWORD, 17);
+    const opts = mockDocker.createContainer.mock.calls[0][0];
+    const conninfo: string = opts.Cmd[3];
+    expect(conninfo).toContain(`host='db.${REF}.supabase.co'`);
+    expect(conninfo).toContain(`hostaddr='2a05:d014::10'`);
+    expect(conninfo).toContain(`sslmode='verify-full'`);
+    expect(conninfo).toMatch(/sslrootcert='\/pitr-scratch\/roots-[0-9a-f]{8}\.pem'/);
+    expect(opts.Cmd.join(' ')).not.toContain(PASSWORD);
+    expect(opts.Env).toEqual([`PGPASSWORD=${PASSWORD}`]);
+    expect(container.remove).toHaveBeenCalled();
+  });
+
+  it('with MIGRATION_SAFE_DIAL=off the container dials the name as before', async () => {
+    process.env.MIGRATION_SAFE_DIAL = 'off';
+    containerThat(0);
+    (readFile as jest.Mock).mockResolvedValue('CREATE TABLE public.items ();');
+    const svc = dumpService();
+    await svc.dumpSourceSchema(REF, PASSWORD, 17);
+    expect(mockDocker.createContainer.mock.calls[0][0].Cmd[3]).toBe(
+      `postgresql://postgres@db.${REF}.supabase.co:5432/postgres?sslmode=require`,
+    );
+    expect(svc.dialer.check).not.toHaveBeenCalled();
   });
 
   it('returns the schema when pg_dump succeeds', async () => {
@@ -1159,5 +1279,43 @@ describe('SupabaseImportService.insertSingleRow', () => {
     const fromText = fakeClient([]);
     await svc.insertSingleRow(fromText, 't', ['a', 'b'], { a: '"true"', b: '{"k": 1}' }, { a: 'jsonb', b: 'jsonb' });
     expect(fromText.calls.find((c) => c.sql.startsWith('INSERT'))!.values).toEqual(['"true"', '{"k": 1}']);
+  });
+});
+
+describe('SupabaseImportService.resolveSupabaseProjectRef', () => {
+  const jwt = (payload: Record<string, unknown>) =>
+    `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(payload)).toString('base64')}.sig`;
+
+  it('takes the ref from the project host name', () => {
+    expect(service().resolveSupabaseProjectRef('https://abcdefghijklmnopqrst.supabase.co', '')).toBe('abcdefghijklmnopqrst');
+  });
+
+  it('takes a well-formed ref from the key on a custom domain', () => {
+    expect(
+      service().resolveSupabaseProjectRef('https://api.example.com', jwt({ role: 'service_role', ref: 'abcdefghijklmnopqrst' })),
+    ).toBe('abcdefghijklmnopqrst');
+  });
+
+  it.each([
+    ['a host name', 'x.attacker.example'],
+    ['a fragment', 'abcdefghijklmnopqrst#'],
+    ['upper case', 'ABCDEFGHIJKLMNOPQRST'],
+    ['too short', 'abc'],
+    ['too long', 'a'.repeat(64)],
+    ['a path', 'abcdefghijklmnop/../x'],
+    ['not text', 12345678901234567890],
+  ])('refuses a ref in the key payload that is %s', (_what, ref) => {
+    const svc = service();
+    expect(svc.resolveSupabaseProjectRef('https://api.example.com', jwt({ role: 'service_role', ref }))).toBeNull();
+  });
+
+  it('never uses a malformed ref as the project name either', async () => {
+    const svc = service();
+    svc.http = { get: jest.fn(() => { throw new Error('offline'); }) };
+    const name = await svc.fetchProjectName('https://api.example.com', {
+      apikey: jwt({ ref: 'evil.example.com' }),
+      Authorization: `Bearer ${jwt({ ref: 'evil.example.com' })}`,
+    });
+    expect(name).not.toBe('evil.example.com');
   });
 });

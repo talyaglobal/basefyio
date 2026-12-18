@@ -1,0 +1,304 @@
+import { lookup as dnsLookup } from 'dns/promises';
+import { BlockList, isIP, connect as netConnect, type Socket } from 'net';
+import { checkServerIdentity, connect as tlsConnect, rootCertificates, type ConnectionOptions, type TLSSocket } from 'tls';
+import { Client, type PoolConfig } from 'pg';
+import { isPlausiblePublicHostname, isPublicAddress, parseIPv6 } from '../../../common/net/public-address';
+import { createPinnedFetch } from '../../flows/pinned-fetch';
+
+/**
+ * The only way a migration reaches a source (plan: migration-sources, section 3).
+ *
+ * A source is a host and port a user typed, dialled from inside our network, so the dialer:
+ *  - refuses names that only resolve inside (single labels, localhost, .local, .internal);
+ *  - resolves the name itself and checks EVERY answer: each must be a public unicast address
+ *    (`isPublicAddress`, which also judges IPv4-mapped, NAT64 and 6to4 forms by the IPv4 they carry) and must not
+ *    sit in MIGRATION_DENY_CIDRS (our own node and load-balancer addresses, which skip the cloud firewall when
+ *    dialled from inside);
+ *  - connects to the address it checked; the name travels only as the TLS server name, so a second lookup can
+ *    never send the connection elsewhere;
+ *  - does all of that again on every connection and reconnect, so a name that answers with a public address at
+ *    validation and a private one later (DNS rebinding) is refused the second time;
+ *  - only speaks TLS, verified against the system trust store (plus any CA a source pins). An unverified
+ *    connection needs the user's explicit "trust this certificate" (`trustCertificate: true`), and is logged.
+ *  - follows no redirect and uses no proxy (HTTP sources).
+ */
+
+/** Ports never dialled, even on a public address: Docker, etcd, the Kubernetes API and kubelet. */
+export const DENIED_SOURCE_PORTS: ReadonlySet<number> = new Set([2375, 2376, 2379, 2380, 6443, 10250, 10255]);
+
+/** 443 (HTTPS sources), and 1024-65535 minus the deny list (database ports). */
+export function isAllowedSourcePort(port: number): boolean {
+  if (!Number.isInteger(port)) return false;
+  if (port === 443) return true;
+  return port >= 1024 && port <= 65535 && !DENIED_SOURCE_PORTS.has(port);
+}
+
+export type SafeDialErrorCode = 'not_allowed' | 'unresolvable' | 'bad_port' | 'misconfigured';
+
+/** A refusal. The message is the same for every refused address so it cannot be used to map a network. */
+export class SafeDialError extends Error {
+  constructor(
+    readonly code: SafeDialErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'SafeDialError';
+  }
+}
+
+export interface ResolvedAddress {
+  address: string;
+  family: number;
+}
+
+export type Resolver = (host: string) => Promise<ResolvedAddress[]>;
+
+export interface CheckedAddress {
+  /** The name as the user gave it (lower case, no brackets, no trailing dot). */
+  host: string;
+  /** The checked address the connection must go to. */
+  address: string;
+  family: 4 | 6;
+  port: number;
+}
+
+/** How a source's certificate is checked. */
+export interface SourceTls {
+  /** Extra trust anchors, added to the system's (a provider that signs with its own CA). */
+  ca?: string[];
+  /**
+   * The user's explicit "trust this certificate": the connection is encrypted but the certificate is not
+   * verified. Only honoured when `true` is passed; never a default (owner decision 4).
+   */
+  trustCertificate?: boolean;
+}
+
+export interface SafeDialerOptions {
+  /** Defaults to the system resolver (all answers, in the order the system gives them). */
+  resolve?: Resolver;
+  /** Comma-separated CIDRs; defaults to the MIGRATION_DENY_CIDRS environment variable. */
+  denyCidrs?: string;
+  /** Where a "certificate not verified" connection is reported. */
+  warn?: (message: string) => void;
+  /** Connect timeout for raw TLS connections, ms. */
+  connectTimeoutMs?: number;
+}
+
+const systemResolve: Resolver = async (host) => lookup(host);
+
+async function lookup(host: string): Promise<ResolvedAddress[]> {
+  return dnsLookup(host, { all: true, verbatim: true });
+}
+
+/** The IPv4 address an IPv4-mapped or IPv4-compatible IPv6 address carries, else the address itself. */
+function unwrapMapped(address: string): { address: string; type: 'ipv4' | 'ipv6' } {
+  if (isIP(address) === 4) return { address, type: 'ipv4' };
+  const b = parseIPv6(address);
+  if (b && b.slice(0, 10).every((x) => x === 0) && ((b[10] === 0xff && b[11] === 0xff) || (b[10] === 0 && b[11] === 0))) {
+    return { address: `${b[12]}.${b[13]}.${b[14]}.${b[15]}`, type: 'ipv4' };
+  }
+  return { address: address.replace(/^\[|\]$/g, '').split('%')[0], type: 'ipv6' };
+}
+
+/** A block list from `a.b.c.d/n, x:y::/n, a.b.c.d` (a bare address is a /32 or /128). Throws on a bad entry. */
+export function parseDenyCidrs(raw: string | undefined): BlockList {
+  const list = new BlockList();
+  for (const entry of (raw ?? '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    const [addr, bits, extra] = entry.split('/');
+    const family = isIP(addr);
+    const max = family === 4 ? 32 : 128;
+    const prefix = bits === undefined ? max : Number(bits);
+    if (!family || extra !== undefined || !/^\d+$/.test(bits ?? String(max)) || prefix < 0 || prefix > max) {
+      throw new SafeDialError('misconfigured', `MIGRATION_DENY_CIDRS has an entry that is not a CIDR: "${entry}"`);
+    }
+    list.addSubnet(addr, prefix, family === 4 ? 'ipv4' : 'ipv6');
+  }
+  return list;
+}
+
+/** Strip brackets and a trailing dot; lower case. */
+function bareHost(host: string): string {
+  return String(host ?? '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+}
+
+const REFUSED = 'The source address is not allowed. Use a public host name or address.';
+
+export class SafeDialer {
+  private readonly resolver: Resolver;
+  private readonly deny: BlockList | SafeDialError;
+  private readonly warn: (message: string) => void;
+  private readonly connectTimeoutMs: number;
+
+  constructor(opts: SafeDialerOptions = {}) {
+    this.resolver = opts.resolve ?? systemResolve;
+    this.warn = opts.warn ?? ((m) => console.warn(m));
+    this.connectTimeoutMs = opts.connectTimeoutMs ?? 10_000;
+    // A broken deny list refuses every dial (fail closed) instead of silently protecting nothing.
+    try {
+      this.deny = parseDenyCidrs(opts.denyCidrs ?? process.env.MIGRATION_DENY_CIDRS);
+    } catch (err) {
+      this.deny = err instanceof SafeDialError ? err : new SafeDialError('misconfigured', String(err));
+    }
+  }
+
+  /** True when `address` (any spelling) is public and outside the deny list. */
+  isAllowedAddress(address: string): boolean {
+    if (this.deny instanceof SafeDialError) return false;
+    const bare = String(address ?? '').replace(/^\[|\]$/g, '').split('%')[0];
+    if (!isIP(bare) || !isPublicAddress(bare)) return false;
+    const { address: a, type } = unwrapMapped(bare);
+    return !this.deny.check(a, type);
+  }
+
+  /**
+   * Resolve `host` and check every answer; the first is the address to connect to. Called for every connection,
+   * never cached, so a rebinding name is caught on the reconnect.
+   */
+  async check(host: string, port: number): Promise<CheckedAddress> {
+    if (this.deny instanceof SafeDialError) throw this.deny;
+    if (!isAllowedSourcePort(port)) {
+      throw new SafeDialError('bad_port', `Port ${port} is not allowed for a source.`);
+    }
+    return { ...(await this.resolveChecked(host)), port };
+  }
+
+  /** The name resolved and every answer checked (no port rule): for driver lookups that carry no port. */
+  async resolveChecked(host: string): Promise<Omit<CheckedAddress, 'port'>> {
+    if (this.deny instanceof SafeDialError) throw this.deny;
+    const name = bareHost(host);
+    if (!isPlausiblePublicHostname(name)) throw new SafeDialError('not_allowed', REFUSED);
+
+    let answers: ResolvedAddress[];
+    if (isIP(name)) {
+      answers = [{ address: name, family: isIP(name) }];
+    } else {
+      try {
+        answers = await this.resolver(name);
+      } catch {
+        throw new SafeDialError('unresolvable', 'The source host name could not be resolved.');
+      }
+    }
+    if (!answers?.length) throw new SafeDialError('unresolvable', 'The source host name could not be resolved.');
+    // Every answer, not just the first: a client that retries the next address must not reach a private one.
+    for (const a of answers) {
+      if (!this.isAllowedAddress(a.address)) throw new SafeDialError('not_allowed', REFUSED);
+    }
+    // IPv4 first when the name has both: many hosts (our cluster included) have no IPv6 route, and the
+    // client connects to this one address only, with no fallback to the other family.
+    const pick = answers.find((a) => isIP(a.address) === 4) ?? answers[0];
+    const first = pick.address.replace(/^\[|\]$/g, '');
+    return { host: name, address: first, family: isIP(first) === 6 ? 6 : 4 };
+  }
+
+  /**
+   * TLS options for a connection to `servername`. Verified by default; `trustCertificate: true` turns the
+   * verification off for this one connection and says so in the log.
+   */
+  tlsOptions(servername: string, tls: SourceTls = {}): ConnectionOptions {
+    const name = bareHost(servername);
+    // SNI carries names only; an address literal is checked against the certificate's IP entries instead.
+    const sni = isIP(name) ? undefined : name;
+    if (tls.trustCertificate === true) {
+      this.warn(`Source ${name}: certificate not verified, because the user chose to trust it.`);
+      return { servername: sni, rejectUnauthorized: false };
+    }
+    return {
+      servername: sni,
+      rejectUnauthorized: true,
+      ...(tls.ca?.length ? { ca: [...rootCertificates, ...tls.ca] } : {}),
+      // Checked against the name the user gave, never the address the socket went to.
+      checkServerIdentity: (_host: string, cert) => checkServerIdentity(name, cert),
+    };
+  }
+
+  /**
+   * node-postgres pool options for a source: every new connection resolves and checks the name again, connects
+   * to the checked address, and negotiates verified TLS with the name as server name. Never plain.
+   */
+  pgPoolConfig(
+    params: Omit<PoolConfig, 'ssl' | 'host' | 'port' | 'Client' | 'connectionString' | 'stream'> & { host: string; port: number },
+    tls: SourceTls = {},
+  ): PoolConfig {
+    const dialer = this;
+    const name = bareHost(params.host);
+    const port = params.port;
+    const ssl = this.tlsOptions(name, tls);
+    // Built per call (and not at import) so a test that replaces 'pg' only builds it when it asks for it.
+    const CheckedClient = class extends (Client as any) {
+      connect(callback?: (err: Error | null) => void): any {
+        const run = dialer.check(name, port).then((target) => {
+          (this as any).host = target.address;
+          if ((this as any).connectionParameters) (this as any).connectionParameters.host = target.address;
+          return super.connect();
+        });
+        if (typeof callback === 'function') {
+          run.then(() => callback(null), (err: Error) => callback(err));
+          return undefined;
+        }
+        return run;
+      }
+    };
+    return { ...params, host: name, port, ssl, Client: CheckedClient as any };
+  }
+
+  /** A verified TLS connection to `host:port` (for sources with their own protocol driver). */
+  async connectTls(host: string, port: number, tls: SourceTls = {}): Promise<TLSSocket> {
+    const target = await this.check(host, port);
+    return new Promise<TLSSocket>((resolve, reject) => {
+      const socket = tlsConnect({ host: target.address, port, ...this.tlsOptions(target.host, tls) });
+      const timer = setTimeout(() => socket.destroy(new Error('connect timed out')), this.connectTimeoutMs);
+      socket.once('secureConnect', () => {
+        clearTimeout(timer);
+        resolve(socket);
+      });
+      socket.once('error', (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+  }
+
+  /**
+   * A raw TCP socket to the checked address, for protocols that negotiate TLS in-band (STARTTLS-like). The
+   * caller must upgrade it with `tlsOptions` before sending a credential.
+   */
+  async connectTcp(host: string, port: number): Promise<{ socket: Socket; target: CheckedAddress }> {
+    const target = await this.check(host, port);
+    const socket = netConnect({ host: target.address, port, family: target.family });
+    return { socket, target };
+  }
+
+  /**
+   * A DNS lookup for drivers that take one (`lookup` option): every name the driver asks about, including
+   * replica-set members a server announces, is resolved and checked here.
+   */
+  lookup() {
+    return (hostname: string, options: unknown, callback?: (...args: any[]) => void): void => {
+      const cb = (typeof options === 'function' ? options : callback) as (...args: any[]) => void;
+      const all = typeof options === 'object' && options !== null && (options as { all?: boolean }).all;
+      this.resolveChecked(hostname)
+        .then((t) => (all ? cb(null, [{ address: t.address, family: t.family }]) : cb(null, t.address, t.family)))
+        .catch((err) => cb(err));
+    };
+  }
+
+  /** `fetch` for HTTPS sources: https only, checked on every request, redirects refused, no proxy. */
+  fetch(): typeof fetch {
+    return createPinnedFetch(async (url: string) => {
+      let u: URL;
+      try {
+        u = new URL(url);
+      } catch {
+        throw new SafeDialError('not_allowed', REFUSED);
+      }
+      if (u.protocol !== 'https:') throw new SafeDialError('not_allowed', 'Sources are reached over HTTPS only.');
+      const t = await this.check(u.hostname, u.port ? Number(u.port) : 443);
+      return { address: t.address, family: t.family };
+    });
+  }
+}
+
+/** MIGRATION_SAFE_DIAL=off is the kill switch back to the pre-dialer Supabase route (unpinned, unverified). */
+export function safeDialEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return String(env.MIGRATION_SAFE_DIAL ?? '').trim().toLowerCase() !== 'off';
+}

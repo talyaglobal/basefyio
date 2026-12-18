@@ -25,12 +25,12 @@ const EXEMPT: Exemption[] = [
   {
     file: 'modules/projects/supabase-import.service.ts',
     marker: 'supabase.co',
-    reason: "a customer's Supabase database: external host, keeps its own TLS",
+    reason: "a customer's Supabase database: external host, TLS from the migration dialer (verified, pinned address)",
   },
   {
     file: 'modules/projects/supabase-import.service.ts',
     marker: 'postgres.${ref}',
-    reason: "Supabase's pooler for a customer's database: external host, keeps its own TLS",
+    reason: "Supabase's pooler for a customer's database: external host, TLS from the migration dialer (verified, pinned address)",
   },
   {
     file: 'modules/capacity/capacity-sampler.service.ts',

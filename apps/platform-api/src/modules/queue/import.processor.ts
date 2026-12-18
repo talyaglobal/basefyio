@@ -4,6 +4,7 @@ import { Job } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseImportService, ImportProgress } from '../projects/supabase-import.service';
+import { redactorFor } from '../source-migration/redact';
 import { IMPORT_QUEUE } from './queue.module';
 import { decryptRequired, isEncrypted } from '../../common/crypto/field-crypto';
 import {
@@ -185,6 +186,13 @@ export class ImportProcessor extends WorkerHost {
     // The source's credentials sit encrypted in the job while it waits; they are opened here, in memory only.
     const serviceRoleKey = unsealSourceSecret(job.data.serviceRoleKey) as string;
     const supabaseDatabasePassword = unsealSourceSecret(job.data.supabaseDatabasePassword);
+    // Nothing this run writes down (log lines, warnings, the failure reason) may carry the source's secrets.
+    const clean = redactorFor(serviceRoleKey, supabaseDatabasePassword);
+    const scrubError = (err: any) => {
+      if (err && typeof err.message === 'string') err.message = clean(err.message);
+      if (err && typeof err.stack === 'string') err.stack = clean(err.stack);
+      return err;
+    };
 
     this.logger.log(
       `[Job ${jobId}] Starting import for "${projectName}" (project=${projectId}, db=${job.data.dbName}@${job.data.dbHost}:${job.data.dbPort})`,
@@ -221,6 +229,8 @@ export class ImportProcessor extends WorkerHost {
 
     const onProgress = async (update: ImportJobProgress) => {
       checkCancelled();
+      // The panel reads warnings from here while the job runs.
+      if (update.progress) update.progress.warnings = update.progress.warnings.map(clean);
       await job.updateProgress(update);
     };
 
@@ -260,6 +270,7 @@ export class ImportProcessor extends WorkerHost {
         await onProgress({ step: 'verify', detail: 'Verifying...', percent: 97 });
         await this.importService.verifyImport(project, progress);
 
+        progress.warnings = progress.warnings.map(clean);
         await job.updateProgress({
           step: 'completed',
           detail: `Sync complete: ${progress.database.rows} row(s), ${progress.storage.objects} file(s), ${progress.auth.users} user(s) added`,
@@ -284,6 +295,7 @@ export class ImportProcessor extends WorkerHost {
         return progress;
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.error(`Sync failed: ${err.message}`, err.stack);
         throw err;
       }
@@ -308,6 +320,7 @@ export class ImportProcessor extends WorkerHost {
         });
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.error(`DB import failed: ${err.message}`, err.stack);
         progress.warnings.push(`Database import partially failed: ${err.message}`);
       }
@@ -332,6 +345,7 @@ export class ImportProcessor extends WorkerHost {
         });
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.error(`Auth import failed: ${err.message}`, err.stack);
         progress.warnings.push(`Auth import failed: ${err.message}`);
       }
@@ -356,6 +370,7 @@ export class ImportProcessor extends WorkerHost {
         });
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.error(`Storage import failed: ${err.message}`, err.stack);
         progress.warnings.push(`Storage import failed: ${err.message}`);
       }
@@ -378,6 +393,7 @@ export class ImportProcessor extends WorkerHost {
         });
       } catch (err: any) {
         if (err instanceof CancelledError) throw err;
+        scrubError(err);
         this.logger.warn(`Import verification failed: ${err.message}`);
         progress.warnings.push(`Verification failed: ${err.message}`);
       }
@@ -395,6 +411,7 @@ export class ImportProcessor extends WorkerHost {
         });
         throw err;
       }
+      scrubError(err);
       this.logger.error(`[Job ${jobId}] Unhandled error: ${err.message}`, err.stack);
       throw err;
     }
@@ -406,6 +423,7 @@ export class ImportProcessor extends WorkerHost {
       `${progress.storage.objects} objects`,
     );
 
+    progress.warnings = progress.warnings.map(clean);
     const logPayload = {
       database: progress.database,
       auth: progress.auth,
@@ -413,6 +431,7 @@ export class ImportProcessor extends WorkerHost {
       warnings: progress.warnings,
       ...(progress.tables ? { tables: progress.tables } : {}),
       ...(progress.verification ? { verification: progress.verification } : {}),
+      ...(progress.notMigrated?.length ? { notMigrated: progress.notMigrated } : {}),
       completedAt: new Date().toISOString(),
     } as unknown as Prisma.InputJsonValue;
 
