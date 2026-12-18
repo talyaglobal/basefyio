@@ -31,7 +31,7 @@ Read one record or many by property name on `db`:
 
 ```ts
 const { data: user } = await basefyio.db.users.findOne({ name: 'Batuhan' });        // Document | null
-const { data: page } = await basefyio.db.users.findMany({ company: 'technoplatz' }); // { data: Document[], total, limit, offset }
+const { data: page } = await basefyio.db.users.findMany({ company: 'technoplatz' }); // { data: Document[], count }
 
 // findMany options: sort, limit, skip, project
 await basefyio.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
@@ -70,6 +70,9 @@ kept (the last 100; older ones are dropped with one console warning) and replaye
   delivered when the new document matches, a DELETE when the deleted one does; a document that stops matching
   after an UPDATE is **not** reported. Operators: `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists
   $regex $iregex $and $or`; any other throws a `TypeError`. Without a filter every change arrives.
+- On a table with row-level security, a DELETE reaches a non-service subscriber only when the table keeps previous
+  values (dashboard, Realtime, "Previous values"). A collection has no such switch: on a project that reads changes from
+  the database log its DELETE events were delivered to the service key only (checked live with the anon key).
 
 Tables also have `findOne` / `findMany`: `await bf.tables.orders.findMany({ status: 'open' }, { sort: { id: 'desc' }, limit: 20 })`
 (filters there: equality and `$eq $ne $gt $gte $lt $lte $in`).

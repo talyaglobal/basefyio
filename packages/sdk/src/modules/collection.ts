@@ -29,9 +29,14 @@ export interface Document<T = Record<string, unknown>> {
 
 export interface DocumentListResult<T = Record<string, unknown>> {
   data: Document<T>[];
-  total: number;
-  limit: number;
-  offset: number;
+  /** Number of documents in this page (what the server sends). */
+  count: number;
+  /** @deprecated The server does not send these; use `count`. */
+  total?: number;
+  /** @deprecated Not sent by the server. */
+  limit?: number;
+  /** @deprecated Not sent by the server. */
+  offset?: number;
 }
 
 /** Options for `CollectionClient.findMany()`. */

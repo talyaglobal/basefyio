@@ -8,7 +8,7 @@ let answer: { status: number; body: unknown };
 
 beforeEach(() => {
   urls = [];
-  answer = { status: 200, body: { data: [], total: 0, limit: 50, offset: 0 } };
+  answer = { status: 200, body: { data: [], count: 0 } };
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
@@ -29,7 +29,7 @@ const query = (u: string) => new URL(u).searchParams;
 
 describe('CollectionClient.findOne', () => {
   it('returns the first match using limit=1', async () => {
-    answer.body = { data: [doc({ name: 'Batuhan' })], total: 1, limit: 1, offset: 0 };
+    answer.body = { data: [doc({ name: 'Batuhan' })], count: 1 };
     const { data, error } = await bf().db.users.findOne({ name: 'Batuhan' });
     expect(error).toBeNull();
     expect(data?.data).toEqual({ name: 'Batuhan' });
@@ -54,8 +54,15 @@ describe('CollectionClient.findOne', () => {
 });
 
 describe('CollectionClient.findMany', () => {
+  it('hands back the server list shape { data, count }', async () => {
+    answer.body = { data: [doc({ company: 'technoplatz' })], count: 1 };
+    const { data } = await bf().db.users.findMany({ company: 'technoplatz' });
+    expect(data?.count).toBe(1);
+    expect(data?.data).toHaveLength(1);
+  });
+
   it('sends filter with sort, limit, skip and project', async () => {
-    answer.body = { data: [doc({ company: 'technoplatz' })], total: 1, limit: 5, offset: 10 };
+    answer.body = { data: [doc({ company: 'technoplatz' })], count: 1 };
     const { data } = await bf().db.users.findMany(
       { company: 'technoplatz' },
       { sort: { name: 'asc', age: -1, joined: 'desc' }, limit: 5, skip: 10, project: { name: 1 } },

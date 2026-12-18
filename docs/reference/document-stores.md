@@ -41,7 +41,7 @@ data. Public page: `/docs/document-stores` on docs.basefyio.com.
 
 ```ts
 const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
-const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], total, limit, offset }
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
 await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
 ```
 
