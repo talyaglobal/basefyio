@@ -36,6 +36,8 @@ import { PublicApiService } from './public-api.service';
 import { SupabaseImportService } from './supabase-import.service';
 import { SupabaseImportKeysService } from './supabase-import-keys.service';
 import { ImportProcessor } from '../queue/import.processor';
+import { FirestoreMigrationController } from '../source-migration/sources/firestore/firestore-migration.controller';
+import { FirestoreMigrationService } from '../source-migration/sources/firestore/firestore-migration.service';
 import { EmailProcessor } from '../queue/email.processor';
 import { ExportProcessor } from '../queue/export.processor';
 import { AuthModule } from '../auth/auth.module';
@@ -81,6 +83,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     DbCertificatesModule,
   ],
   controllers: [
+    FirestoreMigrationController,
     ProjectsController,
     ProjectDataController,
     ProjectDatabaseController,
@@ -133,6 +136,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectTrashNoticeService,
     ProjectArchiveImportService,
     ImportProcessor,
+    FirestoreMigrationService,
     ExportProcessor,
     EmailProcessor,
     FoldersTagsService,

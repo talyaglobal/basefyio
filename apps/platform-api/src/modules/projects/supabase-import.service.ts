@@ -318,15 +318,17 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   private async notifyAutoCancelledJob(
-    job: { id?: string | number; data?: Partial<ImportJobData> },
+    job: { id?: string | number; name?: string; data?: Partial<ImportJobData> },
     reason: string,
   ) {
     const projectId = job.data?.projectId;
     if (!projectId) return;
+    // The queue also carries Firestore migrations; their notice names them.
+    const firestore = (job as { name?: string }).name === 'firestore-import';
     await this.activity.append(projectId, {
       userId: job.data?.userId ?? null,
-      kind: ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
-      title: 'Supabase import auto-cancelled',
+      kind: firestore ? ProjectActivityKind.FIRESTORE_MIGRATION_CANCELLED : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
+      title: firestore ? 'Firestore migration auto-cancelled' : 'Supabase import auto-cancelled',
       detail: reason,
       metadata: {
         reason,

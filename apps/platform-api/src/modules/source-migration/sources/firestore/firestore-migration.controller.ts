@@ -1,0 +1,39 @@
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { JwtOrPlatformTokenGuard } from '../../../api-tokens/jwt-or-platform-token.guard';
+import { ScopesGuard } from '../../../api-tokens/scopes.guard';
+import { Scopes } from '../../../api-tokens/scopes.decorator';
+import { CurrentUser, type JwtPayload } from '../../../../common/decorators/current-user.decorator';
+import { FirestoreMigrationService } from './firestore-migration.service';
+import { StartFirestoreDto, ValidateFirestoreDto } from './firestore-migration.dto';
+
+/**
+ * Migration sources beyond the Supabase import (plan: migration-sources, section 1). Guards and scopes are those of
+ * the Supabase import routes. Status, events and cancel of a started job are the shared import-job routes
+ * (`/projects/import-supabase/jobs/:jobId/...`): the job runs on the same queue and processor.
+ */
+@Controller('projects/migrate')
+@UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+export class FirestoreMigrationController {
+  constructor(private readonly firestore: FirestoreMigrationService) {}
+
+  /** Which optional sources the dashboard may show. A source that is off is not listed as available at all. */
+  @Scopes('projects:read')
+  @Get('sources')
+  async sources(@CurrentUser() user: JwtPayload, @Query('teamId') teamId?: string) {
+    return this.firestore.sources(user.sub, typeof teamId === 'string' && teamId ? teamId : undefined);
+  }
+
+  /** Check a service-account key, list the collections and return the proposal to approve. */
+  @Scopes('projects:write')
+  @Post('firestore/validate')
+  async validate(@Body() body: ValidateFirestoreDto, @CurrentUser() user: JwtPayload) {
+    return this.firestore.validate(body, user.sub);
+  }
+
+  /** Start the copy of an approved proposal into a new project (or an existing one for a re-run). */
+  @Scopes('projects:write')
+  @Post('firestore')
+  async start(@Body() body: StartFirestoreDto, @CurrentUser() user: JwtPayload) {
+    return this.firestore.start(body, user.sub);
+  }
+}

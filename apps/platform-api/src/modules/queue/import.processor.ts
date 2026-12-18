@@ -1,5 +1,5 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -11,6 +11,11 @@ import {
   ProjectActivityKind,
   ProjectActivityService,
 } from '../projects/project-activity.service';
+import {
+  FIRESTORE_JOB_NAME,
+  FirestoreMigrationService,
+  type FirestoreJobData,
+} from '../source-migration/sources/firestore/firestore-migration.service';
 
 class CancelledError extends Error {
   constructor() {
@@ -85,6 +90,8 @@ export class ImportProcessor extends WorkerHost {
     private readonly importService: SupabaseImportService,
     private readonly prisma: PrismaService,
     private readonly activity: ProjectActivityService,
+    // Firestore migrations share this queue and worker, so nothing new runs in the cluster.
+    @Optional() private readonly firestore?: FirestoreMigrationService,
   ) {
     super();
   }
@@ -100,6 +107,12 @@ export class ImportProcessor extends WorkerHost {
   }
 
   async process(job: Job<ImportJobData>): Promise<ImportProgress> {
+    if (job.name === FIRESTORE_JOB_NAME) {
+      if (!this.firestore) throw new Error('Firestore migrations are not available on this worker');
+      // Cancel goes through the same route and flag as a Supabase import.
+      const jobId = String(job.id);
+      return this.firestore.process(job as unknown as Job<FirestoreJobData>, () => this.importService.isJobCancelled(jobId));
+    }
     // A large source (tens of GB of storage, millions of rows) legitimately runs
     // for hours. The previous 45-minute cap aborted healthy imports part-way and
     // left the project half-populated, which is worse than either finishing or

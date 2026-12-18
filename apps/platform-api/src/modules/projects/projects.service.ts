@@ -116,7 +116,7 @@ import {
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
-type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH';
+type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE';
 
 /**
  * Set when the new project is a preview branch of another. Branches are free (capped per
