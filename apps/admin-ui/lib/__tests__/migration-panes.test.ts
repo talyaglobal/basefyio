@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { clampPaneSize, defaultConsoleSize, nudgePaneSize } from '../migration-panes';
+import { clampPaneSize, consoleMaxSize, nudgePaneSize } from '../migration-panes';
 
-describe('defaultConsoleSize', () => {
-  it('is a quarter of the work area', () => {
-    expect(defaultConsoleSize(800, 140, 0.7)).toBe(200);
-    expect(defaultConsoleSize(720, 140, 0.7)).toBe(180);
+describe('consoleMaxSize', () => {
+  it('leaves the source pane its full content height', () => {
+    expect(consoleMaxSize(700, 540, 16, 140)).toBe(144);
+    expect(consoleMaxSize(1000, 540, 16, 140)).toBe(444);
   });
-  it('never goes under the minimum', () => {
-    expect(defaultConsoleSize(400, 140, 0.7)).toBe(140);
+  it('never goes under the minimum, even when the source needs more than the area', () => {
+    expect(consoleMaxSize(600, 562, 16, 140)).toBe(140);
   });
   it('is the minimum while the area is unmeasured', () => {
-    expect(defaultConsoleSize(0, 140, 0.7)).toBe(140);
-    expect(defaultConsoleSize(Number.NaN, 140, 0.7)).toBe(140);
+    expect(consoleMaxSize(0, 540, 16, 140)).toBe(140);
+    expect(consoleMaxSize(Number.NaN, 540, 16, 140)).toBe(140);
   });
-  it('never takes more than the max share', () => {
-    expect(defaultConsoleSize(1000, 140, 0.7, 0.9)).toBe(700);
+  it('treats an unmeasured source as empty', () => {
+    expect(consoleMaxSize(500, Number.NaN, 16, 140)).toBe(484);
   });
 });
 

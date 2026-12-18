@@ -21,15 +21,13 @@ export function nudgePaneSize(
   return null;
 }
 
-/** The console's share of the work area when the user has not dragged the splitter. */
-export const CONSOLE_DEFAULT_SHARE = 0.25;
-
 /**
- * The console height to start with: a quarter of the work area, never under
- * `min` and never over `maxShare` of the area (so the panes above stay usable).
- * An area that is not measured yet (0) gives `min`.
+ * The tallest the console may be dragged: the work area minus the height the source pane needs to
+ * show all of its content (and the gaps), so dragging the console up never clips the source.
+ * Never under `min`; an area that is not measured yet (0) gives `min`.
  */
-export function defaultConsoleSize(areaHeight: number, min: number, maxShare: number, share = CONSOLE_DEFAULT_SHARE): number {
+export function consoleMaxSize(areaHeight: number, sourceHeight: number, gaps: number, min: number): number {
   if (!Number.isFinite(areaHeight) || areaHeight <= 0) return min;
-  return clampPaneSize(Math.round(areaHeight * share), min, Math.round(areaHeight * maxShare));
+  const source = Number.isFinite(sourceHeight) && sourceHeight > 0 ? sourceHeight : 0;
+  return Math.max(min, Math.round(areaHeight - source - gaps));
 }

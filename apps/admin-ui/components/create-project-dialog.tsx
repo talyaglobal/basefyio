@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
-import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -33,15 +32,12 @@ import {
 import {
   ArrowLeft,
   Database,
-  FileJson,
   Shield,
   HardDrive,
   Loader2,
   CheckCircle2,
   AlertTriangle,
   Minus,
-  Table2,
-  HelpCircle,
   Lock,
   Play,
   Square,
@@ -63,6 +59,7 @@ import {
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
 import { DatabaseAdvisor } from '@/components/database-advisor';
+import { DatabaseTypeStep, type ProjectDatabaseType } from '@/components/create-project-type-step';
 import { ImportReconciliationTable } from '@/components/import-reconciliation-table';
 import { ProjectPlanSummary } from '@/components/project-plan-summary';
 import { projectLimitReached, resolvePlanLimits, type PlanLimits } from '@/lib/plan-resources';
@@ -150,7 +147,6 @@ const DEFAULT_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
 /** 'import', 'importing' and 'result' are the three states of the migration screen (one layout). */
 type DialogView = 'db-type' | 'advisor' | 'create' | 'import' | 'import-zip' | 'importing' | 'result';
 
-type ProjectDatabaseType = 'RELATIONAL' | 'NOSQL';
 
 /** Shown on the source pane; true because the job seals the credentials and clears them after the run. */
 const SOURCE_CREDENTIALS_STATEMENT =
@@ -1462,6 +1458,14 @@ export function CreateProjectDialog({
 
   // ── The migration screen ─────────────────────────────────────────────
   const migrationView = view === 'import' || view === 'importing' || view === 'result';
+  const contentRef = useRef<HTMLDivElement>(null);
+  // Every view starts at its top: the dialog element stays the same across views, so without this
+  // the next view would open at the scroll position of the previous one (step 1 scrolled down to its
+  // last option opened the migration screen half way down). A running migration keeps its position.
+  useEffect(() => {
+    if (view === 'importing' || view === 'result') return;
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [view]);
   const selectionSummary = useMemo(
     () => (sourceTables ? summarizeSelection(sourceTables, selectedTables) : null),
     [sourceTables, selectedTables],
@@ -1551,15 +1555,29 @@ export function CreateProjectDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        ref={contentRef}
         // The import result carries a six-column reconciliation table; the other steps are forms.
         className={
           migrationView
-            ? // The migration screen: source, target and console side by side; from lg up it fills the viewport.
-              'flex flex-col gap-3 sm:max-w-7xl mig:h-[94dvh] mig:max-h-[1100px] mig:overflow-hidden'
-            : view === 'create'
-              ? 'max-h-[90dvh] overflow-y-auto sm:max-w-2xl'
-              : 'sm:max-w-md'
+            ? // The migration screen: source, target and console side by side; on the mig screen it fills the
+              // viewport, and the dialog scrolls as a whole when the panes need more height than that.
+              'flex flex-col gap-3 sm:max-w-7xl mig:h-[94dvh] mig:max-h-[1100px]'
+            : view === 'db-type'
+              ? // Step 1 pins its header and footer and scrolls only its body (create-project-type-step.tsx).
+                'flex flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl'
+              : view === 'create'
+                ? 'max-h-[90dvh] overflow-y-auto sm:max-w-2xl'
+                : 'sm:max-w-md'
         }
+        // Focus the dialog itself on open, without scrolling: focusing the first control could scroll a
+        // tall view (the migration screen on a short viewport) down before anyone has read its top.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          const el = contentRef.current;
+          if (!el) return;
+          el.scrollTop = 0;
+          el.focus({ preventScroll: true });
+        }}
         hideClose={view === 'importing'}
         onInteractOutside={(e) => {
           if (view === 'importing') e.preventDefault();
@@ -1569,170 +1587,32 @@ export function CreateProjectDialog({
         }}
       >
         {view === 'db-type' && (
-          <>
-            <DialogHeader>
-              <DialogTitle>Create a new project</DialogTitle>
-              <DialogDescription>
-                Step 1 of 2 — Choose how your project stores data. This
-                determines which database is provisioned for it.
-              </DialogDescription>
-            </DialogHeader>
-
-            {atProjectLimit && planLimits && (
-              <div
-                role="alert"
-                className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive"
-                data-testid="project-limit-reached-step1"
-              >
-                {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of {planLimits.maxProjects}{' '}
-                projects on the {planLimits.displayName} plan, so a new project cannot be created. Upgrade the plan or delete a project to make room.
-                <div className="mt-2">
-                  <Button asChild size="sm">
-                    <Link href={billingPlansPath(targetTeam)}>Upgrade</Link>
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-3" role="radiogroup" aria-label="Database type">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={databaseType === 'RELATIONAL'}
-                onClick={() => { setDatabaseType('RELATIONAL'); setAdvisorTemplate(null); }}
-                className={`w-full rounded-lg border-2 p-3.5 text-left transition-colors ${
-                  databaseType === 'RELATIONAL'
-                    ? 'border-primary bg-selected'
-                    : 'border-border hover:border-primary/40 hover:bg-muted/50'
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-subtle text-info-text">
-                    <Table2 className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">Relational</span>
-                      <Badge variant="secondary" className="text-xs">
-                        PostgreSQL
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Structured tables with SQL, joins, constraints, and
-                      row-level security. Best for transactional apps with a
-                      well-defined schema.
-                    </p>
-                    <div className="mt-2 overflow-hidden rounded-md border bg-background/60 text-xs">
-                      <div className="grid grid-cols-3 border-b bg-muted/60 font-mono font-medium text-muted-foreground">
-                        <span className="px-2 py-1">id</span>
-                        <span className="px-2 py-1">name</span>
-                        <span className="px-2 py-1">email</span>
-                      </div>
-                      <div className="grid grid-cols-3 font-mono">
-                        <span className="px-2 py-1">1</span>
-                        <span className="px-2 py-1">Ada</span>
-                        <span className="truncate px-2 py-1">ada@x.com</span>
-                      </div>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Example — a <span className="font-medium">row</span> in a{' '}
-                      <code className="font-mono">users</code> table
-                    </p>
+          <DatabaseTypeStep
+            databaseType={databaseType}
+            onSelect={(type) => { setDatabaseType(type); setAdvisorTemplate(null); }}
+            onAdvisor={() => setView('advisor')}
+            onMigrate={() => setView('import')}
+            onImportZip={() => setView('import-zip')}
+            onCancel={() => handleOpenChange(false)}
+            onContinue={() => setView('create')}
+            notice={
+              atProjectLimit && planLimits ? (
+                <div
+                  role="alert"
+                  className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive"
+                  data-testid="project-limit-reached-step1"
+                >
+                  {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of {planLimits.maxProjects}{' '}
+                  projects on the {planLimits.displayName} plan, so a new project cannot be created. Upgrade the plan or delete a project to make room.
+                  <div className="mt-2">
+                    <Button asChild size="sm">
+                      <Link href={billingPlansPath(targetTeam)}>Upgrade</Link>
+                    </Button>
                   </div>
                 </div>
-              </button>
-
-              <button
-                type="button"
-                role="radio"
-                aria-checked={databaseType === 'NOSQL'}
-                onClick={() => { setDatabaseType('NOSQL'); setAdvisorTemplate(null); }}
-                className={`w-full rounded-lg border-2 p-3.5 text-left transition-colors ${
-                  databaseType === 'NOSQL'
-                    ? 'border-primary bg-selected'
-                    : 'border-border hover:border-primary/40 hover:bg-muted/50'
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-subtle text-info-text">
-                    <FileJson className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">NoSQL</span>
-                      <Badge variant="secondary" className="text-xs">
-                        Document store
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Schema-flexible collections of JSON documents. Best for
-                      evolving data models and document-centric apps.
-                    </p>
-                    <pre className="mt-2 overflow-x-auto rounded-md border bg-background/60 px-2 py-1.5 font-mono text-xs leading-relaxed text-muted-foreground">{`{
-  "id": "usr_1",
-  "name": "Ada",
-  "tags": ["admin", "beta"]
-}`}</pre>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Example — a <span className="font-medium">document</span> in a{' '}
-                      <code className="font-mono">users</code> collection
-                    </p>
-                  </div>
-                </div>
-              </button>
-            </div>
-
-            {/* Guided advisor for developers unsure which model to pick */}
-            <button
-              type="button"
-              onClick={() => setView('advisor')}
-              className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-sm border border-input bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-hover"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-              Not sure which to pick? Answer a few questions — basefyio will recommend
-            </button>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                disabled={!databaseType}
-                onClick={() => setView('create')}
-              >
-                Continue
-              </Button>
-            </DialogFooter>
-
-            <div className="relative my-2">
-              <Separator />
-              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-xs text-muted-foreground">
-                or
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setView('import')}
-              className="w-full flex items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-success-border bg-success-subtle px-4 py-3 text-sm font-medium text-success-text transition-colors hover:border-success-border hover:bg-success-subtle"
-            >
-              <Database className="h-5 w-5" />
-              Migration from other databases
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('import-zip')}
-              className="mt-2 w-full flex items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-info-border bg-info-subtle px-4 py-3 text-sm font-medium text-info-text transition-colors hover:border-border-strong hover:bg-hover"
-            >
-              <HardDrive className="h-5 w-5" />
-              Import from ZIP
-            </button>
-          </>
+              ) : null
+            }
+          />
         )}
 
         {view === 'advisor' && (
@@ -2060,7 +1940,8 @@ export function CreateProjectDialog({
 
         {migrationView && (
           <>
-            <DialogHeader className={view === 'importing' ? 'pr-12' : undefined}>
+            {/* Room on the right for the close (or minimize) button, so a wrapped title never runs under it. */}
+            <DialogHeader className={view === 'importing' ? 'pr-12' : 'pr-10'}>
               <div className="flex items-center gap-2">
                 {view === 'import' && (
                   <Button
@@ -2138,7 +2019,7 @@ export function CreateProjectDialog({
               </Button>
             )}
 
-            <form onSubmit={handleImport} className="flex shrink-0 flex-col mig:min-h-0 mig:flex-1 mig:shrink" aria-label="Migration">
+            <form onSubmit={handleImport} className="flex shrink-0 flex-col mig:flex-1 mig:shrink" aria-label="Migration">
               <MigrationPanes
                 source={
                   <section aria-labelledby="mig-source-h" className="space-y-4 rounded-lg border p-4">
