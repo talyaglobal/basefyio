@@ -598,6 +598,8 @@ export class PublicApiService {
       if (!keys.length) throw new BadRequestException('No columns provided');
 
       const cols = keys.map((k) => this.quoteIdent(k, 'insert column')).join(', ');
+      // The same sanitized names go into an upsert's ON CONFLICT tail, never the raw body keys.
+      const colNames = keys.map((k) => this.sanitizeIdentifier(k));
 
       // Postgres takes at most 65,535 bound values per statement (#186). A larger
       // body is written as several INSERTs inside this request's one
@@ -628,7 +630,7 @@ export class PublicApiService {
         const statementFor = (groups: string[]) => {
           let sql = `INSERT INTO ${qualifiedRelation(ctx.schema, table)} (${cols}) VALUES ${groups.join(', ')}`;
           if (resolution && schema) {
-            sql += this.conflictClause(this.tableInfo(schema, table), table, keys, resolution, query.on_conflict);
+            sql += this.conflictClause(this.tableInfo(schema, table), table, colNames, resolution, query.on_conflict);
           }
           // RETURNING * unconditionally: realtime needs the rows to broadcast full INSERT payloads.
           return `${sql} RETURNING *`;
@@ -675,6 +677,8 @@ export class PublicApiService {
   ): string {
     const target = parseColumnsParam(onConflict) ?? info.primaryKey;
     for (const c of target) this.assertColumn(info, c);
+    // Every column written back must be a real column of the table, as the target is.
+    for (const c of cols) this.assertColumn(info, c);
     if (!target.length) {
       throw new PostgrestParseError(
         `Cannot upsert into "${table}": it has no primary key`,

@@ -44,7 +44,7 @@ Errors answer in GoTrue's shape, with `X-Supabase-Api-Version: 2024-01-01`:
 | POST | `/api/auth/v1/token?grant_type=pkce` | anon | `exchangeCodeForSession` — `{ auth_code, code_verifier }` → session |
 | POST | `/api/auth/v1/signup` | anon | `signUp` — `{ email, password, data? }`; a session, or the bare user with `confirmation_sent_at` when the project requires e-mail confirmation |
 | GET | `/api/auth/v1/user` | anon + user | `getUser` — the user behind the token; 401 `bad_jwt` once signed out |
-| PUT | `/api/auth/v1/user` | anon + user | `updateUser` — `{ password?, email?, data?, phone? }`; a new e-mail is confirmed through a mailed link (`new_email` until then) |
+| PUT | `/api/auth/v1/user` | anon + user | `updateUser` — `{ password?, email?, data?, phone? }`; a new e-mail is confirmed through a mailed link (`new_email` until then); a new password ends the user's other sessions, and a confirmed e-mail change ends the sessions opened before it; a user with a verified MFA factor changes the password or e-mail only from an aal2 session (`403 insufficient_aal`); a new phone number is stored unconfirmed |
 | POST | `/api/auth/v1/logout?scope=global\|local\|others` | anon + user | `signOut` — ends the realm session(s); 204 |
 | POST | `/api/auth/v1/recover` | anon | `resetPasswordForEmail` — mails a recovery link and code; always `{}` |
 | POST | `/api/auth/v1/otp` | anon | `signInWithOtp` — mails a magic link and code, creating a password-less user unless `create_user: false` |
@@ -136,8 +136,10 @@ session never reaches an unregistered address.
 A user with an enrolled authenticator signs in to an **aal1** session; `mfa.challenge` +
 `mfa.verify` with a code step it up to **aal2** (a second session on the realm's aal2 client).
 `getAuthenticatorAssuranceLevel()` reads `aal` and `amr` from the token, and
-`user.factors` lists the enrolled factor. Removing a verified factor needs an aal2 session
-(403 `insufficient_aal` otherwise).
+`user.factors` lists the enrolled factor. Removing a verified factor, and changing the password or
+the e-mail with `updateUser`, need an aal2 session (403 `insufficient_aal` otherwise). After a
+password-recovery link, such a user completes `mfa.challenge` + `mfa.verify` before setting the
+new password.
 
 ## Example
 

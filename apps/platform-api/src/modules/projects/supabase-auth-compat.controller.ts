@@ -124,7 +124,7 @@ export class SupabaseAuthCompatController {
   ) {
     const payload = this.payload(req);
     const user = await this.requireUser(payload, authorization);
-    return this.auth.updateUser(payload.projectId, user.userId, body ?? {}, redirectTo);
+    return this.auth.updateUser(payload.projectId, user.userId, body ?? {}, redirectTo, user.claims);
   }
 
   @Post('logout')

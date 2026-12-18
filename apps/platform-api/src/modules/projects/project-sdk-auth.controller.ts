@@ -241,22 +241,25 @@ export class ProjectSdkAuthController {
     return this.sdkAuth.requestChangeEmail(projectId, token, body.newEmail);
   }
 
+  /** The code from the mail, with the access token of the user who asked for the change. */
   @Post('change-email/verify')
   async confirmChangeEmail(
     @Req() req: Request,
-    @Body() body: { otp: string },
+    @Body() body: { otp?: string },
   ) {
-    const { projectId } = this.getPayload(req);
-    return this.sdkAuth.confirmChangeEmail(projectId, body.otp);
+    const { projectId, jwtClaims } = this.getPayload(req);
+    return this.sdkAuth.confirmChangeEmail(projectId, body?.otp, jwtClaims);
   }
 
+  /** Target of the link in the change-email mail; it carries a long random token. */
   @Get('change-email-callback')
   async changeEmailCallback(
     @Req() req: Request,
-    @Query('otp') otp: string,
+    @Query('token') token?: string,
+    @Query('otp') otp?: string,
   ) {
     const { projectId } = this.getPayload(req);
-    return this.sdkAuth.confirmChangeEmail(projectId, otp);
+    return this.sdkAuth.confirmChangeEmailLink(projectId, token, otp);
   }
 
   @Post('reauth')
