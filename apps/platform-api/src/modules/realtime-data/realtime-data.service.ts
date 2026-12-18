@@ -25,7 +25,7 @@ import { randomUUID } from 'crypto';
 import type { Response } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeFanoutService } from './realtime-fanout.service';
-import { RealtimePolicyService, eventFor, policyGroupOf, type PolicyResult } from './realtime-policy.service';
+import { RealtimePolicyService, eventFor, missingColumns, policyGroupOf, type PolicyResult } from './realtime-policy.service';
 import { RealtimePresenceService } from './realtime-presence.service';
 import { RealtimeReplayService } from './realtime-replay.service';
 import { eventMatchesFilters, type RowFilter } from './realtime-filter';
@@ -482,6 +482,8 @@ export class RealtimeDataService {
       old = await this.identifyingFields(projectId, input.kind, input.entity, input.new);
     }
 
+    const partial = await this.absentColumns(projectId, input.kind, input.entity, input.type === 'DELETE' ? old : input.new ?? null);
+
     const event: DataChangeEvent = {
       eventId: randomUUID(),
       type: input.type,
@@ -491,6 +493,7 @@ export class RealtimeDataService {
       old,
       commitTimestamp: new Date().toISOString(),
       ...(input.upsert && input.type === 'INSERT' ? { upsert: true as const } : {}),
+      ...(partial.length ? { partial } : {}),
     };
 
     this.fanout.publish({
@@ -499,6 +502,33 @@ export class RealtimeDataService {
       channel: `${input.kind}:${input.entity}`,
       event,
     });
+  }
+
+  /**
+   * The table's columns the written row does not carry (#429, #430): SQL that
+   * returns some columns (`RETURNING id`), or a collection delete the writer
+   * could not read back. They are named in the event's `partial`, so a client
+   * knows the row is incomplete, and a DELETE marked so reaches policy-checked
+   * subscribers of a row-level-security table no more (its policies cannot be
+   * judged on the missing values). Empty when the columns cannot be read.
+   */
+  private async absentColumns(
+    projectId: string,
+    kind: RealtimeKind,
+    entity: string,
+    row: Record<string, unknown> | null,
+  ): Promise<string[]> {
+    if (!row) return [];
+    try {
+      const schema = kind === 'collection' ? 'nosql' : 'public';
+      const meta = await this.policy.tableMeta(projectId, schema, entity);
+      if (missingColumns(row, meta?.cols).length === 0) return [];
+      // The cached column list may predate a dropped column: ask the catalogue once more.
+      const current = await this.policy.tableMeta(projectId, schema, entity, true);
+      return missingColumns(row, current?.cols);
+    } catch {
+      return [];
+    }
   }
 
   /**

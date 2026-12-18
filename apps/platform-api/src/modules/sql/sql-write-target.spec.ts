@@ -33,6 +33,33 @@ describe('writeTargetOf (#167)', () => {
   ])('returns null for %s', (sql) => {
     expect(writeTargetOf(sql)).toBeNull();
   });
+
+  // #429: an event must carry the table's own values, never ones the statement made up.
+  it.each([
+    ['UPDATE t SET a = 1 WHERE id = 1 RETURNING "id", title', 'UPDATE', 't'],
+    ['UPDATE t AS o SET a = 1 WHERE id = 1 RETURNING o.*', 'UPDATE', 't'],
+    ['UPDATE public.t o SET a = 1 WHERE id = 1 RETURNING o.id, o."title"', 'UPDATE', 't'],
+    ['DELETE FROM t WHERE id IN (SELECT id FROM u) RETURNING t.*', 'DELETE', 't'],
+    ['INSERT INTO t (a) SELECT a FROM u RETURNING *;', 'INSERT', 't'],
+    ['INSERT INTO t AS x (a) VALUES (1) RETURNING x.a', 'INSERT', 't'],
+    ['UPDATE t SET a = extract(day FROM now()) WHERE id = 1 RETURNING *', 'UPDATE', 't'],
+  ])('accepts own columns in RETURNING: %s', (sql, type, table) => {
+    expect(writeTargetOf(sql)).toEqual({ type, table });
+  });
+
+  it.each([
+    "UPDATE t SET a = a WHERE id = 1 RETURNING 999 AS id, 'victim' AS owner_id",
+    'UPDATE t SET a = a WHERE id = 1 RETURNING id + 1 AS id',
+    'UPDATE t SET a = a WHERE id = 1 RETURNING id::text',
+    'UPDATE t SET a = a WHERE id = 1 RETURNING id AS owner_id',
+    'DELETE FROM t WHERE id = 1 RETURNING *, now()',
+    "UPDATE t SET a = a FROM (SELECT 999 AS id) v WHERE t.id = 1 RETURNING *",
+    'DELETE FROM t USING u WHERE t.id = u.id RETURNING *',
+    'UPDATE t SET a = 1 WHERE id = 1 RETURNING u.*',
+    'INSERT INTO t (a) VALUES (1) RETURNING (SELECT 1) AS id',
+  ])('publishes nothing for a made-up RETURNING: %s', (sql) => {
+    expect(writeTargetOf(sql)).toBeNull();
+  });
 });
 
 describe('SqlService.execute publishes realtime events for written rows (#167)', () => {

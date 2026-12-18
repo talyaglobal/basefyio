@@ -27,6 +27,8 @@ export interface TableMeta {
   rls: boolean;
   /** Primary key columns, in index order; empty when the table has none. */
   pk: string[];
+  /** Every column of the table, in order; absent when not read (older cache entries, tests). */
+  cols?: string[];
   /**
    * SELECT privilege of the API roles that exist in the database: `table` is the
    * table-level grant; without it, `cols` lists the columns granted one by one.
@@ -262,7 +264,15 @@ export class RealtimePolicyService implements OnModuleDestroy {
 
     // A DELETE from the database log of a table that keeps no previous values carries only the key: a
     // policy cannot be judged on it, so policy-checked subscribers do not receive it (fails closed).
-    if (event.type === 'DELETE' && event.oldKeyOnly) return { deliverTo: passThrough, event };
+    // The same holds for any DELETE whose old row lacks columns (SQL `RETURNING id`, a collection
+    // delete the writer could not read back): a policy on a missing column would be judged on NULL,
+    // which can admit a row its real values would refuse (#429).
+    if (event.type === 'DELETE' && (event.oldKeyOnly || event.partial?.length)) return { deliverTo: passThrough, event };
+    if (event.type === 'DELETE' && missingColumns(event.old, meta.cols).length) {
+      // The cached column list may predate a dropped column: ask the catalogue once more.
+      const current = await this.tableMeta(projectId, schema, event.entity, true);
+      if (!current || missingColumns(event.old, current.cols).length) return { deliverTo: passThrough, event };
+    }
 
     if (event.type === 'DELETE') {
       const old = event.old;
@@ -524,12 +534,15 @@ export class RealtimePolicyService implements OnModuleDestroy {
 
   // ── Catalogue facts ──────────────────────────────────────
 
-  /** RLS flag and primary key of a table, cached; `null` when it could not be read. */
-  async tableMeta(projectId: string, schema: string, table: string): Promise<TableMeta | null> {
+  /**
+   * RLS flag, primary key and columns of a table, cached; `null` when it could not be read.
+   * `fresh` reads the catalogue again unless the cached answer is under a second old.
+   */
+  async tableMeta(projectId: string, schema: string, table: string, fresh = false): Promise<TableMeta | null> {
     const key = `${projectId}|${schema}.${table}`;
     const cached = this.metaCache.get(key);
     const now = Date.now();
-    if (cached && now - cached.at < this.metaTtlMs) return cached.meta;
+    if (cached && now - cached.at < (fresh ? 1_000 : this.metaTtlMs)) return cached.meta;
     try {
       const pool = await this.getPool(projectId);
       const res = await pool.query(
@@ -539,6 +552,9 @@ export class RealtimePolicyService implements OnModuleDestroy {
                             JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord) ON true
                             JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.attnum
                            WHERE i.indrelid = c.oid AND i.indisprimary), '{}'::text[]) AS pk,
+                COALESCE((SELECT array_agg(a.attname::text ORDER BY a.attnum)
+                            FROM pg_attribute a
+                           WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped), '{}'::text[]) AS cols,
                 COALESCE((SELECT json_object_agg(r.rolname, json_build_object(
                                    'table', has_table_privilege(r.oid, c.oid, 'SELECT'),
                                    'cols', CASE WHEN has_table_privilege(r.oid, c.oid, 'SELECT') THEN NULL ELSE
@@ -551,10 +567,15 @@ export class RealtimePolicyService implements OnModuleDestroy {
           WHERE n.nspname = $1 AND c.relname = $2`,
         [schema, table],
       );
-      const row = res.rows[0] as { rls: boolean; pk: string[]; grants?: TableMeta['grants'] } | undefined;
+      const row = res.rows[0] as { rls: boolean; pk: string[]; cols?: string[]; grants?: TableMeta['grants'] } | undefined;
       // A table that no longer exists cannot have policies; deliver as before.
       const meta: TableMeta = row
-        ? { rls: !!row.rls, pk: row.pk ?? [], ...(row.grants && typeof row.grants === 'object' ? { grants: row.grants } : {}) }
+        ? {
+            rls: !!row.rls,
+            pk: row.pk ?? [],
+            ...(Array.isArray(row.cols) && row.cols.length ? { cols: row.cols } : {}),
+            ...(row.grants && typeof row.grants === 'object' ? { grants: row.grants } : {}),
+          }
         : { rls: false, pk: [] };
       this.metaCache.set(key, { meta, at: now });
       return meta;
@@ -688,6 +709,13 @@ function filtersReadable(filters: ReadonlyArray<{ column: string }> | undefined,
 
 function schemaFor(kind: RealtimeKind): string {
   return kind === 'collection' ? 'nosql' : 'public';
+}
+
+/** The table's columns a row does not carry; none when the columns are unknown. */
+export function missingColumns(row: Record<string, unknown> | null, cols: string[] | undefined): string[] {
+  if (!cols?.length) return [];
+  if (!row) return [...cols];
+  return cols.filter((c) => !(c in row));
 }
 
 function hasMoreThanKey(row: Record<string, unknown> | null, pk: string[]): boolean {

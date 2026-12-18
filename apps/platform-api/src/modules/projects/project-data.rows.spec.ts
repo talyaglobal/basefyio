@@ -137,3 +137,21 @@ describe('the internal _bf_ctid row address (#36)', () => {
     await expect(svc.updateRow('p1', 'u1', 'legacy', { _bf_ctid: '(0,1)' }, { _bf_ctid: '(9,9)' })).rejects.toThrow(/No data to update/);
   });
 });
+
+describe('ProjectDataService Table editor writes and realtime (#429)', () => {
+  it('publishes a write in public, and nothing for the same table name in another schema', async () => {
+    const { svc } = service({});
+    const s: any = svc;
+    const publishChange = jest.fn();
+    s.realtimeData = { publishChange };
+    s.validateColumnName = () => undefined;
+
+    await svc.insertRow('p1', 'u1', 'items', { title: 'a' });
+    expect(publishChange).toHaveBeenCalledTimes(1);
+    expect(publishChange.mock.calls[0][1]).toMatchObject({ type: 'INSERT', kind: 'table', entity: 'items' });
+
+    s.resolveSchema = async () => 'private';
+    await svc.insertRow('p1', 'u1', 'items', { title: 'b' }, 'private');
+    expect(publishChange).toHaveBeenCalledTimes(1);
+  });
+});

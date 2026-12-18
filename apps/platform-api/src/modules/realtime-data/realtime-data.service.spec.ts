@@ -261,6 +261,28 @@ describe('RealtimeDataService', () => {
     expect(fanout.publish.mock.calls[1][0].event.old).toBeNull();
   });
 
+  it('names the columns a written row does not carry in partial (#429, #430), after a fresh catalogue read', async () => {
+    const { svc, res, fanout, policy } = build();
+    svc.subscribe('p1', [], res());
+    policy.tableMeta = jest.fn().mockResolvedValue({ rls: true, pk: ['id'], cols: ['id', 'owner', 'total'] });
+    const tick = () => new Promise((r) => setImmediate(r));
+
+    svc.publishChange('p1', { type: 'DELETE', kind: 'table', entity: 'orders', old: { id: 7 } });
+    await tick();
+    expect(fanout.publish.mock.calls[0][0].event).toMatchObject({ old: { id: 7 }, partial: ['owner', 'total'] });
+    expect(policy.tableMeta).toHaveBeenCalledWith('p1', 'public', 'orders', true);
+
+    svc.publishChange('p1', { type: 'INSERT', kind: 'table', entity: 'orders', new: { id: 8, owner: 'u1', total: 1 } });
+    await tick();
+    expect(fanout.publish.mock.calls[1][0].event.partial).toBeUndefined();
+
+    // Unknown columns (catalogue unreadable): nothing is claimed.
+    policy.tableMeta = jest.fn().mockResolvedValue(null);
+    svc.publishChange('p1', { type: 'DELETE', kind: 'table', entity: 'orders', old: { id: 9 } });
+    await tick();
+    expect(fanout.publish.mock.calls[2][0].event.partial).toBeUndefined();
+  });
+
   it('data changes and broadcasts are written with an SSE id; other frames are not', async () => {
     const { svc, res, frames, deliver, flush } = build();
     const r = res();

@@ -52,11 +52,12 @@ sub.unsubscribe();
   "new": { "id": 42, "status": "paid", … },   // null on DELETE
   "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
   "commitTimestamp": "2026-06-12T15:04:05.000Z",
-  "upsert": true               // only on an INSERT written as an upsert (merge on conflict)
+  "upsert": true,              // only on an INSERT written as an upsert (merge on conflict)
+  "partial": ["status"]        // only when the row lacks some of the table's columns (see below)
 }
 ```
 
-`old` on an `UPDATE` carries only the primary key, never the previous values; on a `DELETE` it is the whole deleted row. Events are published by the platform when it writes the change, not read from the write-ahead log, so a table's `REPLICA IDENTITY` setting does not change them. A `bigint` value written through the REST API arrives as a JSON number; one written in the dashboard's Table editor can arrive as a string (`"1001"`), so compare ids with `String(id)` or parse them.
+`old` on an `UPDATE` carries only the primary key, never the previous values; on a `DELETE` it is the deleted row as the write returned it. REST, SDK builder, Table editor and collection writes return the whole row. A SQL write returns only the columns its `RETURNING` names, so `DELETE … RETURNING id` publishes `old: { "id": 7 }`; the event then lists the columns it lacks in `partial`. Use `RETURNING *` when subscribers need the whole row. On a table with row-level security a `DELETE` marked `partial` reaches the service key only: its policies cannot be judged on missing values. A `RETURNING` list with anything but `*` and plain column names (an expression, an alias such as `RETURNING 7 AS id`), an `UPDATE … FROM` and a `DELETE … USING` publish nothing, so an event always carries the table's own values. Events are published by the platform when it writes the change, not read from the write-ahead log, so a table's `REPLICA IDENTITY` setting does not change them. A `bigint` value written through the REST API arrives as a JSON number; one written in the dashboard's Table editor can arrive as a string (`"1001"`), so compare ids with `String(id)` or parse them.
 
 ## Plain EventSource (no SDK)
 
@@ -109,7 +110,7 @@ A stream opened with a user's token ends when that token expires: the last frame
 - Collection REST writes (`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`); an insert answers `{ count, ids }` with the new documents' ids
 - A single `INSERT`, `UPDATE` or `DELETE` sent through the SQL API (`bf.sql()`, the SQL editor) that ends in `RETURNING`: one event per returned row
 
-By default events are produced at the API layer from the rows a write returns, not from the write-ahead log (the opt-in database-log source below changes this). SQL without `RETURNING`, a multi-statement script, a `WITH … INSERT`, a table outside the `public` schema, and writes from an external SQL client (psql, an ORM over the connection string, a trigger) do **not** broadcast. Add `RETURNING *` to a hand-written write that should reach subscribers. Rows written by a database trigger or function are not broadcast either. An upsert is reported as `INSERT` with `upsert: true`: the row may already exist, so replace it by primary key instead of appending it.
+By default events are produced at the API layer from the rows a write returns, not from the write-ahead log (the opt-in database-log source below changes this). SQL without `RETURNING` (or with a `RETURNING` that is not plain columns), a multi-statement script, a `WITH … INSERT`, a table outside the `public` schema (Table editor writes included), and writes from an external SQL client (psql, an ORM over the connection string, a trigger) do **not** broadcast. Add `RETURNING *` to a hand-written write that should reach subscribers. Rows written by a database trigger or function are not broadcast either. An upsert is reported as `INSERT` with `upsert: true`: the row may already exist, so replace it by primary key instead of appending it.
 
 ### Events from the database log (opt-in)
 
