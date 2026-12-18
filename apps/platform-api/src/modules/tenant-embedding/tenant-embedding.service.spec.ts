@@ -954,3 +954,51 @@ describe('TenantEmbeddingService project endpoints and the platform keys', () =>
     expectNoPlatformKeySent();
   });
 });
+
+describe('TenantEmbeddingService.disablePgvector', () => {
+  beforeEach(() => {
+    poolQuery.mockReset();
+    poolQuery.mockResolvedValue({ rows: [] });
+  });
+
+  it('keeps the tables and the extension by default and says so', async () => {
+    const svc = service();
+    const result = await svc.disablePgvector('p1');
+    expect(poolQuery).not.toHaveBeenCalled();
+    expect(svc.prismaMock.project.update).toHaveBeenCalledWith({
+      where: { id: 'p1' },
+      data: { pgvectorEnabled: false },
+    });
+    expect(result).toMatchObject({
+      dataPreserved: true,
+      tables: ['kb_embeddings', 'kb_embeddings_store'],
+      extensionKept: true,
+    });
+    expect(result.note).toMatch(/kept/i);
+  });
+
+  it('an explicit dropData false still keeps everything', async () => {
+    const svc = service();
+    const result = await svc.disablePgvector('p1', { dropData: false });
+    expect(poolQuery).not.toHaveBeenCalled();
+    expect(result.dataPreserved).toBe(true);
+  });
+
+  it('dropData true removes only the two embedding tables, never the extension', async () => {
+    const svc = service();
+    const result = await svc.disablePgvector('p1', { dropData: true });
+    expect(poolQuery).toHaveBeenCalledTimes(1);
+    const sql = String(poolQuery.mock.calls[0][0]);
+    expect(sql).toContain('"kb_embeddings_store", "kb_embeddings"');
+    expect(sql).not.toMatch(/EXTENSION/i);
+    expect(svc.prismaMock.project.update).toHaveBeenCalled();
+    expect(result).toMatchObject({ dataPreserved: false, tables: [], extensionKept: true });
+  });
+
+  it('a failed removal leaves pgvector enabled', async () => {
+    poolQuery.mockRejectedValue(new Error('must be owner'));
+    const svc = service();
+    await expect(svc.disablePgvector('p1', { dropData: true })).rejects.toThrow(/pgvector was not disabled/);
+    expect(svc.prismaMock.project.update).not.toHaveBeenCalled();
+  });
+});
