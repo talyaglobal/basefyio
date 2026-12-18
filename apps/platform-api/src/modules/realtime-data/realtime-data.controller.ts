@@ -55,6 +55,18 @@ const PRESENCE_KEY_RE = /^[A-Za-z0-9_.:@-]{1,128}$/;
 const PRESENCE_META_MAX_BYTES = 1024;
 /** A ping frame keeps proxies from closing an idle stream. */
 const HEARTBEAT_MS = 25_000;
+/** The longest a stream waits for its binding and source lookups before it opens anyway (#452). */
+export const PREFLIGHT_LOOKUP_MS = 3_000;
+
+/** `promise`, or `fallback` once `ms` have passed or when it fails. */
+export function within<T, F>(promise: Promise<T>, ms: number, fallback: F): Promise<T | F> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<F>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+    timer.unref?.();
+  });
+  return Promise.race([promise.catch(() => fallback), late]).finally(() => clearTimeout(timer));
+}
 
 /**
  * Splits `channels` — a comma list of `table:<name>`, `collection:<name>` or
@@ -290,8 +302,13 @@ export class RealtimeDataStreamController {
     assertDataApiAllowsChannels((req as any).apiKeyProject, channels);
     const filters = parseRowFilters(query.filter);
     const presence = parsePresence(presenceRaw, presenceMetaRaw, payload, channels);
-    const inactive = await this.inactiveChannels(payload.projectId, channels);
-    const source = await this.realtime.currentSource(payload.projectId);
+    // Under load these lookups queue for the platform database and Redis; a stream must not wait on them
+    // in silence (#452). Past the bound the stream opens without the information: an unknown binding is
+    // not reported as inactive (as on a failed lookup), an unknown source is left out of `ready`.
+    const [inactive, source] = await Promise.all([
+      within(this.inactiveChannels(payload.projectId, channels), PREFLIGHT_LOOKUP_MS, [] as string[]),
+      within(this.realtime.currentSource(payload.projectId), PREFLIGHT_LOOKUP_MS, undefined),
+    ]);
     const strict = (req.query as Record<string, unknown> | undefined)?.strict;
     if (inactive.length > 0 && (strict === 'true' || strict === '1')) {
       throw new NotFoundException(

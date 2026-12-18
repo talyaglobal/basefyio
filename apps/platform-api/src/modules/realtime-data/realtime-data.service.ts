@@ -108,6 +108,8 @@ export class RealtimeDataService {
   private readonly subscribers = new Map<string, Subscriber>();
   /** projectId → enabled 'kind:entity' set, with fetch timestamp. */
   private readonly bindingCache = new Map<string, { set: Set<string>; at: number }>();
+  /** projectId → the binding lookup in flight, shared by concurrent callers. */
+  private readonly bindingInflight = new Map<string, Promise<Set<string>>>();
   /** projectId → tail of the ordered write queue for data changes. */
   private readonly writeTail = new Map<string, Promise<void>>();
 
@@ -722,13 +724,25 @@ export class RealtimeDataService {
     if (cached && Date.now() - cached.at < BINDING_CACHE_TTL_MS) {
       return cached.set.has(`${kind}:${entity}`);
     }
-    const rows = await this.prisma.realtimeBinding.findMany({
-      where: { projectId },
-      select: { kind: true, entity: true },
-    });
-    const set = new Set(rows.map((r) => `${r.kind}:${r.entity}`));
-    this.bindingCache.set(projectId, { set, at: Date.now() });
-    return set.has(`${kind}:${entity}`);
+    // Concurrent misses share one query (#452): twenty streams opening at once used to send twenty
+    // identical lookups to the platform database, queueing for its connections.
+    let pending = this.bindingInflight.get(projectId);
+    if (!pending) {
+      const lookup: Promise<Set<string>> = this.prisma.realtimeBinding
+        .findMany({ where: { projectId }, select: { kind: true, entity: true } })
+        .then((rows) => {
+          const set = new Set(rows.map((r) => `${r.kind}:${r.entity}`));
+          // A binding changed while this was in flight (setBinding dropped it): do not cache a stale answer.
+          if (this.bindingInflight.get(projectId) === lookup) this.bindingCache.set(projectId, { set, at: Date.now() });
+          return set;
+        })
+        .finally(() => {
+          if (this.bindingInflight.get(projectId) === lookup) this.bindingInflight.delete(projectId);
+        });
+      this.bindingInflight.set(projectId, lookup);
+      pending = lookup;
+    }
+    return (await pending).has(`${kind}:${entity}`);
   }
 
   async listBindings(projectId: string) {
@@ -762,6 +776,7 @@ export class RealtimeDataService {
       });
     }
     this.bindingCache.delete(projectId);
+    this.bindingInflight.delete(projectId);
     // Publication membership follows the bindings when the project streams from the database log.
     // Background, never fails the request; nothing happens with REALTIME_WAL_MODE=off.
     this.walPublications?.requestReconcile(projectId);
