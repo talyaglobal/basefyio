@@ -1,13 +1,15 @@
-import { DocumentTarget, documentWriteProblem, isValidCollectionName, type DocumentRecord } from './document-target';
+import { DocumentTarget, documentWriteProblem, isDatabaseUnavailable, isValidCollectionName, type DocumentRecord } from './document-target';
 import { documentLimitViolation, validateDocument, MAX_ARRAY_ITEMS } from '../../data-engine/document-validation';
 import { STRICT_KEYS_MARKER } from '../../projects/collection-key-policy';
-import { collectionTableStatements } from '../../projects/collection-ddl';
+import { collectionGinIndexName, collectionTableStatements } from '../../projects/collection-ddl';
 import { recordNotMigrated, type ImportProgress } from '../progress';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 /** A pool that records every statement; inserts answer rowCount = rows in the statement. */
-function fakePool(opts: { strict?: boolean; exists?: boolean; clash?: boolean; failInsertWith?: (sql: string, params: unknown[]) => boolean } = {}) {
+function fakePool(
+  opts: { strict?: boolean; exists?: boolean; clash?: boolean; failInsertWith?: (sql: string, params: unknown[]) => boolean; failCode?: string } = {},
+) {
   const sql: Array<{ text: string; values?: unknown[] }> = [];
   const query = async (text: string, values?: unknown[]) => {
     sql.push({ text, values });
@@ -15,7 +17,7 @@ function fakePool(opts: { strict?: boolean; exists?: boolean; clash?: boolean; f
     if (/to_regclass/.test(text)) return { rows: [{ rel: opts.exists ? 'nosql.x' : null }] };
     if (/pg_catalog\.pg_class/.test(text)) return { rows: opts.clash ? [{ '?column?': 1 }] : [] };
     if (/^\s*INSERT/.test(text)) {
-      if (opts.failInsertWith?.(text, values ?? [])) throw Object.assign(new Error('boom'), { code: '22P05' });
+      if (opts.failInsertWith?.(text, values ?? [])) throw Object.assign(new Error('boom'), opts.failCode === 'none' ? {} : { code: opts.failCode ?? '22P05' });
       return { rows: [], rowCount: (values?.length ?? 0) / 4 };
     }
     if (/COUNT/.test(text)) return { rows: [{ n: 3 }] };
@@ -68,6 +70,13 @@ describe('document limits for bulk writes', () => {
     expect(documentWriteProblem({ 'a.b': 1 }, true)?.why).toBe('key');
     expect(documentWriteProblem({ 'a.b': 1 }, false)).toBeNull();
     expect(documentWriteProblem({ s: 'a\u0000b' }, false)?.why).toBe('nul');
+    expect(documentWriteProblem({ deep: [{ k: 'x\u0000' }] }, false)?.why).toBe('nul');
+    expect(documentWriteProblem({ ['k\u0000']: 1 }, false)?.why).toBe('nul');
+  });
+
+  it('accepts the text "\\u0000" (backslash, u, four zeros): only the real NUL character is refused', () => {
+    expect(documentWriteProblem({ s: '\\u0000' }, false)).toBeNull();
+    expect(documentWriteProblem({ code: 'printf("\\u0000")', nested: { k: 'a\\u0000b' } }, false)).toBeNull();
   });
 
   it('accepts only collection names the dashboard accepts', () => {
@@ -127,6 +136,23 @@ describe('DocumentTarget.insertMany', () => {
     expect(res.skipped).toEqual([{ sourceId: 'd2', why: 'rejected', reason: expect.any(String) }]);
   });
 
+  it('stops on a database that is gone instead of reporting every document as refused', async () => {
+    for (const failCode of ['57P01', '08006', '53300', 'none']) {
+      const f = fakePool({ failInsertWith: () => true, failCode });
+      await expect(new DocumentTarget(f.pool).insertMany('users', [doc(1), doc(2)])).rejects.toThrow('boom');
+    }
+    // A permission problem is not about one document either.
+    const denied = fakePool({ failInsertWith: () => true, failCode: '42501' });
+    await expect(new DocumentTarget(denied.pool).insertMany('users', [doc(1)])).rejects.toThrow('boom');
+    // A failure only on the row-by-row retry that is not about the data stops too.
+    let calls = 0;
+    const later = fakePool({ failInsertWith: () => ++calls > 0, failCode: '22P05' });
+    const res = await new DocumentTarget(later.pool).insertMany('users', [doc(1)]);
+    expect(res.skipped).toHaveLength(1);
+    expect(isDatabaseUnavailable(Object.assign(new Error('x'), { code: 'ECONNRESET' }))).toBe(true);
+    expect(isDatabaseUnavailable(Object.assign(new Error('x'), { code: '42P07' }))).toBe(false);
+  });
+
   it('carries the source timestamps', async () => {
     const f = fakePool();
     await new DocumentTarget(f.pool).insertMany('users', [
@@ -163,6 +189,17 @@ describe('DocumentTarget.ensureCollection', () => {
     const out = await new DocumentTarget(f.pool).ensureCollection('users');
     expect(out.created).toBe(false);
     expect(out.clash).toContain('A table named "users" already exists');
+  });
+});
+
+describe('collection index names', () => {
+  it('stay as before for ordinary names and stay distinct for long ones that share a prefix', () => {
+    expect(collectionGinIndexName('users')).toBe('idx_users_data_gin');
+    const a = 'a'.repeat(50) + '_one';
+    const b = 'a'.repeat(50) + '_two';
+    expect(collectionGinIndexName(a)).not.toBe(collectionGinIndexName(b));
+    for (const n of [a, b, 'x'.repeat(63)]) expect(collectionGinIndexName(n).length).toBeLessThanOrEqual(63);
+    expect(collectionTableStatements(a).join('\n')).toContain(`"${collectionGinIndexName(a)}"`);
   });
 });
 

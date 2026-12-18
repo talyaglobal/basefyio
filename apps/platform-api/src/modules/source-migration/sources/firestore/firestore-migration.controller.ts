@@ -5,6 +5,7 @@ import { Scopes } from '../../../api-tokens/scopes.decorator';
 import { CurrentUser, type JwtPayload } from '../../../../common/decorators/current-user.decorator';
 import { FirestoreMigrationService } from './firestore-migration.service';
 import { StartFirestoreDto, ValidateFirestoreDto } from './firestore-migration.dto';
+import { FirestoreEnabledGuard } from './firestore-enabled.guard';
 
 /**
  * Migration sources beyond the Supabase import (plan: migration-sources, section 1). Guards and scopes are those of
@@ -25,6 +26,7 @@ export class FirestoreMigrationController {
 
   /** Check a service-account key, list the collections and return the proposal to approve. */
   @Scopes('projects:write')
+  @UseGuards(FirestoreEnabledGuard)
   @Post('firestore/validate')
   async validate(@Body() body: ValidateFirestoreDto, @CurrentUser() user: JwtPayload) {
     return this.firestore.validate(body, user.sub);
@@ -32,6 +34,7 @@ export class FirestoreMigrationController {
 
   /** Start the copy of an approved proposal into a new project (or an existing one for a re-run). */
   @Scopes('projects:write')
+  @UseGuards(FirestoreEnabledGuard)
   @Post('firestore')
   async start(@Body() body: StartFirestoreDto, @CurrentUser() user: JwtPayload) {
     return this.firestore.start(body, user.sub);

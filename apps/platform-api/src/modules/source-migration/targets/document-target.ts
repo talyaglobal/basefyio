@@ -66,6 +66,35 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const DEFAULT_MAX_ROWS = 500;
 const DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
 
+/** True when a string anywhere in the value (keys included) holds the NUL character U+0000 itself. */
+export function hasNulCharacter(value: unknown, depth = 0): boolean {
+  if (depth > 64) return false;
+  if (typeof value === 'string') return value.includes('\u0000');
+  if (Array.isArray(value)) return value.some((v) => hasNulCharacter(v, depth + 1));
+  if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      if (k.includes('\u0000') || hasNulCharacter(v, depth + 1)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Errors that say the database cannot be used at all (connection lost, server shutting down, out of resources,
+ * a timeout): they stop the run. Node socket errors carry no SQLSTATE and count here too.
+ */
+export function isDatabaseUnavailable(err: unknown): boolean {
+  const code = String((err as { code?: unknown })?.code ?? '');
+  if (!/^[0-9A-Z]{5}$/.test(code)) return true;
+  return /^(08|53|57|58|XX)/.test(code);
+}
+
+/** Errors about the document itself (bad data, a constraint, a limit, a trigger's refusal): skip that document. */
+function isDocumentError(err: unknown): boolean {
+  const code = String((err as { code?: unknown })?.code ?? '');
+  return /^(22|23|54|P0)[0-9A-Z]{3}$/.test(code);
+}
+
 /** The verdict on one document before it is written: null when it may go in. */
 export function documentWriteProblem(
   data: Record<string, unknown>,
@@ -76,8 +105,8 @@ export function documentWriteProblem(
   if (strictKeys && findUnsafeKey(data) !== null) {
     return { why: 'key', reason: 'Document has a field name with "." or a leading "$", which filters cannot reach' };
   }
-  // jsonb cannot hold U+0000; Postgres would refuse the whole statement.
-  if (JSON.stringify(data).includes('\\u0000')) {
+  // jsonb cannot hold U+0000; Postgres would refuse the whole statement. (The text "\u0000" itself is fine.)
+  if (hasNulCharacter(data)) {
     return { why: 'nul', reason: 'Document has text with a NUL character, which the document store cannot hold' };
   }
   return null;
@@ -158,11 +187,15 @@ export class DocumentTarget {
       chunkBytes = 0;
       try {
         written += await this.upsert(collection, rows);
-      } catch {
+      } catch (err) {
+        // Only a refusal of the data is retried row by row; a database that is gone (or any other failure)
+        // stops the write instead of turning every document into a "skipped" entry.
+        if (!isDocumentError(err)) throw err;
         for (const row of rows) {
           try {
             written += await this.upsert(collection, [row]);
-          } catch {
+          } catch (rowErr) {
+            if (!isDocumentError(rowErr)) throw rowErr;
             skipped.push({ sourceId: row.doc.sourceId, why: 'rejected', reason: 'Document was refused by the document store' });
           }
         }

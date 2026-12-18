@@ -52,7 +52,8 @@ d('Firestore migration into PostgreSQL, read back through the SDK query', () => 
       { append: async () => undefined } as any,
       { setBinding: jest.fn(async () => undefined) } as any,
       queue as any,
-      undefined,
+      // Rate-limit counters, the team lock and the cancel flag: a Redis that always allows.
+      { getClient: () => ({ eval: async () => 1, set: async () => 'OK', get: async () => null }) } as any,
       transportTo(fake).fetch,
     );
     // The test server trusts local connections; the job's own password is not needed to reach it.

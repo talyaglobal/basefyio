@@ -1,0 +1,58 @@
+/**
+ * Redis keys of a Firestore migration, shared by the service that starts and runs it and by the import service
+ * that cancels and recovers jobs on the shared queue. No imports: both sides load it without pulling in the other.
+ *
+ *  - The team lock: one Firestore migration per team at a time. Taken with SET NX before anything is created,
+ *    released by the job when it ends (or by cancel / the stale sweep); the TTL is the backstop for a worker
+ *    that died. Value `<token>` while the start request runs, `<token>:<jobId>` once the job is queued.
+ *  - The cancel flag: set by the cancel route, read by the worker running the job on any replica.
+ */
+
+/** Job name on the shared import queue. */
+export const FIRESTORE_JOB_NAME = 'firestore-import';
+
+/** Longer than the 8 h job ceiling, so a live job never loses its lock. */
+export const FIRESTORE_TEAM_LOCK_TTL_S = 9 * 60 * 60;
+export const FIRESTORE_CANCEL_TTL_S = 60 * 60;
+
+export function firestoreTeamLockKey(teamId: string): string {
+  return `lock:firestore-migration:team:${teamId}`;
+}
+
+export function firestoreCancelKey(jobId: string): string {
+  return `firestore-migration:cancel:${jobId}`;
+}
+
+/** Deletes the lock only when the value still starts with the caller's token (never someone else's lock). */
+export const RELEASE_IF_OWNER = `
+local v = redis.call('GET', KEYS[1])
+if v and string.sub(v, 1, string.len(ARGV[1])) == ARGV[1] then
+  return redis.call('DEL', KEYS[1])
+end
+return 0
+`;
+
+/** Replaces the lock only when it still holds the value the caller saw (a stale lock taken over). */
+export const REPLACE_IF_EQUAL = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3]))
+  return 1
+end
+return 0
+`;
+
+export interface RedisLike {
+  get(key: string): Promise<string | null>;
+  set(...args: any[]): Promise<unknown>;
+  eval(script: string, numKeys: number, ...args: Array<string | number>): Promise<unknown>;
+}
+
+/** Best effort: the TTL frees the lock anyway. */
+export async function releaseFirestoreTeamLock(client: RedisLike | undefined, teamId: string | undefined, token: string | undefined): Promise<void> {
+  if (!client || !teamId || !token) return;
+  try {
+    await client.eval(RELEASE_IF_OWNER, 1, firestoreTeamLockKey(teamId), token);
+  } catch {
+    /* the TTL is the backstop */
+  }
+}

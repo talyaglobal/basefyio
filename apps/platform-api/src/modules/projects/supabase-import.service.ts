@@ -11,6 +11,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service';
+import {
+  FIRESTORE_CANCEL_TTL_S,
+  FIRESTORE_JOB_NAME,
+  firestoreCancelKey,
+  releaseFirestoreTeamLock,
+  type RedisLike,
+} from '../source-migration/sources/firestore/firestore-run-keys';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { ConfigService } from '@nestjs/config';
@@ -323,8 +330,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   ) {
     const projectId = job.data?.projectId;
     if (!projectId) return;
-    // The queue also carries Firestore migrations; their notice names them.
-    const firestore = (job as { name?: string }).name === 'firestore-import';
+    // The queue also carries Firestore migrations; their notice names them, and their team lock is freed.
+    const firestore = (job as { name?: string }).name === FIRESTORE_JOB_NAME;
+    if (firestore) {
+      const d = job.data as { teamId?: string; lockToken?: string } | undefined;
+      await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d?.teamId, d?.lockToken);
+    }
     await this.activity.append(projectId, {
       userId: job.data?.userId ?? null,
       kind: firestore ? ProjectActivityKind.FIRESTORE_MIGRATION_CANCELLED : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
@@ -789,9 +800,22 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     this.markJobCancelled(String(jobId));
     this.logger.log(`Marked job ${jobId} as cancelled, waiting for processor to stop...`);
+    const firestoreJob = job.name === FIRESTORE_JOB_NAME;
+    if (firestoreJob) {
+      // A Firestore run may be on another replica: it polls this flag as well as the in-memory one.
+      await this.redis
+        ?.getClient()
+        .set(firestoreCancelKey(String(jobId)), '1', 'EX', FIRESTORE_CANCEL_TTL_S)
+        .catch(() => undefined);
+    }
 
     // A waiting job is removed; an active one gets 3 s to notice the flag, then is failed.
     await stopJob(job, 3000);
+    if (firestoreJob) {
+      // A job removed before it ran never releases its team lock itself.
+      const d = job.data as { teamId?: string; lockToken?: string };
+      await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
+    }
 
     const data = job.data as ImportJobData;
     if (!data.preserveProjectOnCancel) {

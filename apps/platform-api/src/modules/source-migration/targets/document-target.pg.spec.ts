@@ -64,4 +64,23 @@ d('DocumentTarget on PostgreSQL', () => {
     expect(res.written).toBe(1);
     expect(res.skipped.map((s) => [s.sourceId, s.why])).toEqual([['n2', 'nul']]);
   });
+
+  it('stores the text "\\u0000" (not a NUL character) as it is', async () => {
+    const t = new DocumentTarget(db.pool);
+    await t.ensureCollection('texts');
+    const res = await t.insertMany('texts', [{ id: '00000000-0000-4000-8000-000000000021', sourceId: 't1', data: { s: 'a\\u0000b' } }]);
+    expect(res).toEqual({ written: 1, skipped: [] });
+    const back = await db.pool.query(`SELECT data->>'s' AS s FROM nosql.texts`);
+    expect(back.rows[0].s).toBe('a\\u0000b');
+  });
+
+  it('creates two collections with long names that share a prefix (distinct index names)', async () => {
+    const t = new DocumentTarget(db.pool);
+    const a = 'c'.repeat(52) + '_alpha';
+    const b = 'c'.repeat(52) + '_bravo';
+    expect(await t.ensureCollection(a)).toEqual({ created: true });
+    expect(await t.ensureCollection(b)).toEqual({ created: true });
+    const idx = await db.pool.query(`SELECT count(*)::int AS n FROM pg_indexes WHERE schemaname = 'nosql' AND indexname LIKE 'idx_ccc%'`);
+    expect(idx.rows[0].n).toBe(2);
+  });
 });

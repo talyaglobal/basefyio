@@ -14,7 +14,7 @@ import {
 } from './nosql-filter.util';
 import { collectionNameClash, tableNameClash } from './name-clash';
 import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy';
-import { collectionTableStatements } from './collection-ddl';
+import { collectionGinIndexName, collectionTableStatements } from './collection-ddl';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export interface CollectionInfo {
@@ -880,7 +880,7 @@ export class CollectionService {
         !r.unique &&
         !r.primary &&
         r.name.startsWith(`idx_${collectionName}_`) &&
-        r.name !== `idx_${collectionName}_data_gin`,
+        r.name !== collectionGinIndexName(collectionName),
     }));
   }
 }
