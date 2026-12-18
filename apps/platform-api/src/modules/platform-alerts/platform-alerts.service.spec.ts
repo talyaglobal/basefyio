@@ -163,6 +163,17 @@ describe('PlatformAlertsService', () => {
     expect(prisma.rows.size).toBe(2);
   });
 
+  it('stores an event with an id once, and never absorbs a different event of the same kind', async () => {
+    const { dir, prisma, svc } = setup(false);
+    dirs.push(dir);
+    const event = { kind: 'pg_primary_changed', severity: 'critical' as const, title: 'New primary' };
+    expect(await svc.raise({ ...event, eventId: 'pg_primary_changed:00000002:1' })).toBe(true);
+    expect(await svc.raise({ ...event, eventId: 'pg_primary_changed:00000002:1' })).toBe(true);
+    expect(prisma.rows.size).toBe(1);
+    await svc.raise({ ...event, eventId: 'pg_primary_changed:00000003:1' });
+    expect([...prisma.rows.keys()].sort()).toEqual(['pg_primary_changed:00000002:1', 'pg_primary_changed:00000003:1']);
+  });
+
   it('resolves the open alerts of one kind only', async () => {
     const { dir, svc } = setup(false);
     dirs.push(dir);

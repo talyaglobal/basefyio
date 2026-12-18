@@ -42,6 +42,17 @@ export function standbyProblems(expected: string[], rows: SlotRow[], maxRetained
 }
 
 /**
+ * The standby slots named in PG_STANDBY_SLOTS. Also the switch for the primary probe
+ * (PgPrimaryProbeService): a hosted platform with a standby sets it, a self-host does not.
+ */
+export function expectedStandbySlots(config: ConfigService): string[] {
+  return String(config.get<string>('PG_STANDBY_SLOTS') ?? process.env.PG_STANDBY_SLOTS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => /^[a-z0-9_]{1,63}(\|[a-z0-9_]{1,63})*$/.test(s));
+}
+
+/**
  * Watches the Postgres standby (#229). The slots named in PG_STANDBY_SLOTS
  * must exist, be connected and keep up; two failing checks in a row raise a
  * critical alert. Without the variable nothing is checked (self-host, or no
@@ -58,16 +69,9 @@ export class StandbyProbeService {
     private readonly alerts: PlatformAlertsService,
   ) {}
 
-  private expectedSlots(): string[] {
-    return String(this.config.get<string>('PG_STANDBY_SLOTS') ?? process.env.PG_STANDBY_SLOTS ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => /^[a-z0-9_]{1,63}(\|[a-z0-9_]{1,63})*$/.test(s));
-  }
-
   @Cron('*/5 * * * *')
   async run(): Promise<string[]> {
-    const expected = this.expectedSlots();
+    const expected = expectedStandbySlots(this.config);
     if (expected.length === 0) return [];
     let problems: string[];
     try {

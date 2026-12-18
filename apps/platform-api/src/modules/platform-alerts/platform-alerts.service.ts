@@ -138,6 +138,12 @@ export class PlatformAlertsService {
    * Record an event raised by the API itself. An unacknowledged alert of the
    * same kind from the last hour absorbs repeats, so a retried operation
    * cannot bury the console in copies.
+   *
+   * With `eventId` the alert is one distinct event instead: it becomes the row's
+   * id, so the same event raised twice (a retry, or two replicas that saw it)
+   * is stored once, while a different event of the same kind is never absorbed.
+   *
+   * Resolves to false only when the alert could not be stored.
    */
   async raise(input: {
     kind: string;
@@ -145,8 +151,27 @@ export class PlatformAlertsService {
     title: string;
     detail?: string;
     metadata?: Record<string, unknown>;
-  }): Promise<void> {
+    eventId?: string;
+  }): Promise<boolean> {
     try {
+      if (input.eventId) {
+        await this.prisma.platformAlert.createMany({
+          data: [
+            {
+              id: input.eventId.slice(0, 120),
+              source: 'platform-api',
+              kind: input.kind,
+              severity: input.severity,
+              title: input.title.slice(0, 300),
+              detail: input.detail ?? null,
+              metadata: (input.metadata ?? undefined) as Prisma.InputJsonValue | undefined,
+              occurredAt: new Date(),
+            },
+          ],
+          skipDuplicates: true,
+        });
+        return true;
+      }
       const recent = await this.prisma.platformAlert.findFirst({
         where: {
           kind: input.kind,
@@ -155,7 +180,7 @@ export class PlatformAlertsService {
         },
         select: { id: true },
       });
-      if (recent) return;
+      if (recent) return true;
       await this.prisma.platformAlert.create({
         data: {
           id: randomUUID(),
@@ -168,9 +193,11 @@ export class PlatformAlertsService {
           occurredAt: new Date(),
         },
       });
+      return true;
     } catch (err: any) {
       // An alert that cannot be stored must never fail the operation it describes.
       this.logger.error(`Could not record platform alert ${input.kind}: ${err.message}`);
+      return false;
     }
   }
 
