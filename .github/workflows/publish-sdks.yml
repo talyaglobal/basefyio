@@ -80,6 +80,10 @@ jobs:
   npm:
     if: startsWith(inputs.target, 'npm')
     runs-on: ubuntu-latest
+    # Trusted publishing (OIDC): npm trusts this repo and workflow, so no npm token is used.
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -92,18 +96,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
           cache: npm
           cache-dependency-path: packages/${{ matrix.package }}/package-lock.json
+      - run: npm install -g npm@latest # trusted publishing needs npm 11.5 or newer
       - run: npm ci
       - run: npm test
       - run: npm run build
       - name: Publish (dry run unless target is npm-publish)
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           DRY: ${{ inputs.target == 'npm-publish' && ' ' || '--dry-run' }}
         run: |
-          test -n "$NODE_AUTH_TOKEN" || { echo "NPM_TOKEN missing"; exit 1; }
           name=$(node -p "require('./package.json').name"); ver=$(node -p "require('./package.json').version")
           if npm view "$name@$ver" version >/dev/null 2>&1; then echo "$name@$ver is already on npm, nothing to publish"; exit 0; fi
-          npm publish --access public $DRY
+          npm publish --access public --provenance --registry https://registry.npmjs.org/ $DRY
