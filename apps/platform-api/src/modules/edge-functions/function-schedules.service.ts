@@ -9,6 +9,7 @@ import { validateSlug } from './edge-functions.service';
 import { FunctionLimitsService } from './function-limits';
 import { FunctionsGatewayService } from './functions-gateway.service';
 import { FunctionAlertsService } from './function-alerts.service';
+import { auditFunctions } from './functions-audit';
 
 // cron-parser is a CommonJS module; require() avoids esModuleInterop issues (as in flows.service.ts).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -253,6 +254,7 @@ export class FunctionSchedulesService {
     const r = await this.prisma.edgeFunctionSchedule.create({
       data: { projectId, functionId: fn.id, cron, timezone, maxRetries, payload: payload as any, enabled, nextRunAt: enabled ? nextRun(cron, new Date(), timezone) : null, createdBy: userId ?? null },
     });
+    void auditFunctions(this.prisma, this.logger, { userId, via: 'session', action: 'functions.schedule_create', projectId, metadata: { function: slug, scheduleId: r.id, cron, timezone, enabled } });
     return view(r);
   }
 
@@ -269,6 +271,7 @@ export class FunctionSchedulesService {
     const data: Record<string, unknown> = { cron, timezone, maxRetries, enabled, nextRunAt: enabled ? nextRun(cron, new Date(), timezone) : null, retryAt: null, attempt: 0 };
     if (body && 'payload' in body) data.payload = parsePayload(body.payload) as any;
     const r = await this.prisma.edgeFunctionSchedule.update({ where: { id: existing.id }, data });
+    void auditFunctions(this.prisma, this.logger, { userId, via: 'session', action: 'functions.schedule_update', projectId, metadata: { function: slug, scheduleId: r.id, cron, timezone, enabled } });
     return view(r);
   }
 
@@ -277,6 +280,7 @@ export class FunctionSchedulesService {
     const fn = await this.fn(projectId, slug);
     const existing = await this.row(projectId, fn.id, id);
     await this.prisma.edgeFunctionSchedule.delete({ where: { id: existing.id } });
+    void auditFunctions(this.prisma, this.logger, { userId, via: 'session', action: 'functions.schedule_delete', projectId, metadata: { function: slug, scheduleId: existing.id, cron: existing.cron } });
     return { deleted: true };
   }
 

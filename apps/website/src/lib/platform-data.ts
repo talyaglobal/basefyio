@@ -34,6 +34,17 @@ export type PublicPlan = {
   maxBandwidthBytes: number | string | null;
   maxMau: number | null;
   isPublic: boolean;
+  /** What Functions enforces on this plan; absent from older servers. */
+  functionLimits?: {
+    functionsPerProject: number;
+    callsPerMonth: number;
+    wallClockSeconds: number;
+    memoryMb: number;
+    concurrency: number;
+    scheduleMinMinutes: number;
+  };
+  /** Whether projects may compute embeddings with the platform's key (otherwise their own key). */
+  embeddingsWithPlatformKey?: boolean;
   features?: Record<string, unknown> | null;
 };
 
@@ -111,6 +122,31 @@ export function hasPrioritySupport(plan: PublicPlan): boolean {
 
 /** The rows of the plan table: label, then one cell per plan, in plan order. */
 export function planTableRows(plans: PublicPlan[]): Array<{ label: string; cells: string[] }> {
+  const fl = plans.map((p) => p.functionLimits);
+  const withFunctions = fl.every((f) => !!f);
+  const fnRow = (label: string, cell: (f: NonNullable<PublicPlan["functionLimits"]>) => string) => ({
+    label,
+    cells: fl.map((f) => cell(f!)),
+  });
+  const functionRows = withFunctions
+    ? [
+        fnRow("Functions per project", (f) => formatPlanCount(f.functionsPerProject)),
+        fnRow("Function calls per month", (f) => formatPlanCount(f.callsPerMonth)),
+        fnRow("Longest function call", (f) => `${f.wallClockSeconds} s`),
+        fnRow("Function memory", (f) => `${f.memoryMb} MB`),
+        fnRow("Parallel function calls", (f) => formatPlanCount(f.concurrency)),
+        fnRow("Shortest cron interval", (f) => `${f.scheduleMinMinutes} min`),
+      ]
+    : [];
+  const embeddingRows =
+    plans.length > 0 && plans.every((p) => typeof p.embeddingsWithPlatformKey === "boolean")
+      ? [
+          {
+            label: "Embeddings with the platform key",
+            cells: plans.map((p) => (p.embeddingsWithPlatformKey ? "Included" : "\u2014")),
+          },
+        ]
+      : [];
   return [
     { label: "Price per month", cells: plans.map((p) => formatPlanPrice(p.priceMonthly)) },
     { label: "Projects", cells: plans.map((p) => formatPlanCount(p.maxProjects)) },
@@ -120,6 +156,8 @@ export function planTableRows(plans: PublicPlan[]): Array<{ label: string; cells
     { label: "Egress per month", cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes)) },
     { label: "Monthly active users", cells: plans.map((p) => formatPlanCount(p.maxMau)) },
     { label: "Team members", cells: plans.map((p) => formatPlanCount(p.maxTeamMembers)) },
+    ...functionRows,
+    ...embeddingRows,
     { label: "Support", cells: plans.map((p) => (hasPrioritySupport(p) ? "Priority" : "—")) },
   ];
 }

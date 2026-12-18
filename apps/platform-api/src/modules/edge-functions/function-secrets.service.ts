@@ -5,6 +5,7 @@ import { encryptRequired, isEncryptionEnabled, keyedDigest } from '../../common/
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { functionsAccess } from './edge-functions-access';
 import { FunctionEnvStampService } from './function-env-stamp.service';
+import { recordFunctionsActivity } from './functions-audit';
 import {
   MAX_SECRETS_PER_PROJECT,
   MAX_SECRET_VALUE_BYTES,
@@ -158,6 +159,13 @@ export class FunctionSecretsService {
   /** Names only, never values. */
   private async audit(userId: string | undefined, via: string, action: string, projectId: string, names: string[]): Promise<void> {
     if (!userId) return;
+    await recordFunctionsActivity(this.prisma, this.logger, {
+      userId,
+      kind: action === 'function_secrets.set' ? 'functions.secret_set' : 'functions.secret_unset',
+      title: action === 'function_secrets.set' ? 'Function secret set' : 'Function secret removed',
+      projectId,
+      metadata: { names, via },
+    });
     await this.prisma.auditLog
       .create({
         data: {
