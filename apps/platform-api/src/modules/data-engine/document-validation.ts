@@ -108,6 +108,47 @@ function checkShape(value: unknown, depth: number): void {
   }
 }
 
+/** Which document-store limit a document breaks. */
+export type DocumentLimit = 'size' | 'depth' | 'array';
+
+export interface DocumentLimitViolation {
+  limit: DocumentLimit;
+  /** Short English reason, safe to show (no document content). */
+  reason: string;
+}
+
+/**
+ * The same size, nesting and array limits `validateDocument` enforces, as a verdict instead of an exception:
+ * a bulk writer (a migration) skips and reports a document that breaks one, it never truncates it.
+ * Depth counts like `checkShape`: the document itself is level 1.
+ */
+export function documentLimitViolation(doc: unknown): DocumentLimitViolation | null {
+  if (Buffer.byteLength(JSON.stringify(doc), 'utf8') > MAX_DOCUMENT_BYTES) {
+    return { limit: 'size', reason: `larger than the ${MAX_DOCUMENT_BYTES / 1024} KB document limit` };
+  }
+  const walk = (value: unknown, depth: number): DocumentLimitViolation | null => {
+    if (depth > MAX_NESTING_DEPTH) {
+      return { limit: 'depth', reason: `nested deeper than ${MAX_NESTING_DEPTH} levels` };
+    }
+    if (Array.isArray(value)) {
+      if (value.length > MAX_ARRAY_ITEMS) {
+        return { limit: 'array', reason: `holds an array with more than ${MAX_ARRAY_ITEMS} items` };
+      }
+      for (const v of value) {
+        const hit = walk(v, depth + 1);
+        if (hit) return hit;
+      }
+    } else if (isObject(value)) {
+      for (const v of Object.values(value)) {
+        const hit = walk(v, depth + 1);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  };
+  return walk(doc, 1);
+}
+
 function checkFields(
   doc: Record<string, unknown>,
   fields: Field[],

@@ -14,7 +14,12 @@ export interface NotMigratedEntry {
   count: number;
   /** Short reason, in English, never server text. */
   reason: string;
+  /** A few of the affected source ids (documents), so the user can find them; capped at NOT_MIGRATED_ID_SAMPLE. */
+  ids?: string[];
 }
+
+/** Most ids one not-migrated entry keeps. */
+export const NOT_MIGRATED_ID_SAMPLE = 20;
 
 export interface ImportProgress {
   database: { tables: number; rows: number; failedTables: string[] };
@@ -97,6 +102,13 @@ export interface TableReconciliation {
 export function recordNotMigrated(progress: ImportProgress, entry: NotMigratedEntry): void {
   const list = (progress.notMigrated ??= []);
   const same = list.find((e) => e.kind === entry.kind && e.name === entry.name && e.reason === entry.reason);
-  if (same) same.count += entry.count;
-  else list.push({ ...entry });
+  if (same) {
+    same.count += entry.count;
+    if (entry.ids?.length) {
+      const ids = new Set([...(same.ids ?? []), ...entry.ids]);
+      same.ids = [...ids].slice(0, NOT_MIGRATED_ID_SAMPLE);
+    }
+  } else {
+    list.push({ ...entry, ...(entry.ids ? { ids: entry.ids.slice(0, NOT_MIGRATED_ID_SAMPLE) } : {}) });
+  }
 }
