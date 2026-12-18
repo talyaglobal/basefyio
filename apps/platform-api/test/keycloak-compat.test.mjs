@@ -79,6 +79,43 @@ async function passwordGrant(realm, clientId, username, password) {
 
 const claims = (jwt) => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString('utf8'));
 
+const tokenUrl = (realm) => `${URL_BASE}/realms/${realm}/protocol/openid-connect/token`;
+const formPost = (url, fields, extra = {}) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...extra }, body: new URLSearchParams(fields), redirect: 'manual' });
+
+/** A password grant whose refusal is an answer, not a failure. */
+async function rawPasswordGrant(realm, clientId, username, password) {
+  const res = await formPost(tokenUrl(realm), { grant_type: 'password', client_id: clientId, username, password, scope: 'openid' });
+  return { status: res.status, body: await res.json() };
+}
+
+async function refreshGrant(realm, clientId, refreshToken) {
+  const res = await formPost(tokenUrl(realm), { grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken });
+  const body = await res.json();
+  assert.equal(res.status, 200, `refresh in ${realm}: ${JSON.stringify(body)}`);
+  return body;
+}
+
+/** What anyone with the password can do on a public client: the login page, then the code exchange. */
+async function browserSignIn(realm, clientId, redirectUri, username, password) {
+  const q = new URLSearchParams({ client_id: clientId, response_type: 'code', scope: 'openid', redirect_uri: redirectUri });
+  const page = await fetch(`${URL_BASE}/realms/${realm}/protocol/openid-connect/auth?${q}`, { redirect: 'manual' });
+  const action = (await page.text()).match(/action="([^"]+)"/)?.[1]?.replace(/&amp;/g, '&');
+  assert.ok(action, 'login form served');
+  const cookie = (page.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
+  const login = await formPost(action, { username, password }, { Cookie: cookie });
+  const code = new URL(login.headers.get('location') ?? '', redirectUri).searchParams.get('code');
+  assert.ok(code, 'the login page hands out a code');
+  const res = await formPost(tokenUrl(realm), { grant_type: 'authorization_code', client_id: clientId, code, redirect_uri: redirectUri });
+  assert.equal(res.status, 200);
+  return res.json();
+}
+
+/** The data API's verification (ApiKeyGuard.verifyProjectJwt) against the realm's real keys. */
+const { ApiKeyGuard } = require('../dist/common/guards/api-key.guard.js');
+const guard = new ApiKeyGuard(null, config, null);
+const guardVerify = (token, realm) => guard.verifyProjectJwt(token, realm);
+
 test('boot: the API signs in and prepares the master realm', async () => {
   await kc.onModuleInit();
   // Start-up steps run in the background so a stalled Keycloak never blocks API boot.
@@ -211,9 +248,10 @@ test('project realm: GoTrue claims, metadata and a session minted without a pass
   assert.equal(c.user_metadata?.full_name, 'Compat User', 'user_metadata is a JSON claim');
   assert.equal(c.phone, '+905550000000', 'phone from the phoneNumber attribute');
 
-  const aal2 = claims((await passwordGrant(REALM, aal2Client, USER_EMAIL, 'Compat-pass-2!')).access_token);
-  assert.equal(aal2.aal, 'aal2');
-  assert.deepEqual(aal2.amr, [{ method: 'totp' }], 'amr is a JSON claim');
+  // SEC-1218-22: the aal2 client takes no password grant (a password is not a second factor).
+  const refused = await rawPasswordGrant(REALM, aal2Client, USER_EMAIL, 'Compat-pass-2!');
+  assert.equal(refused.status, 400, 'password grant on the aal2 client refused');
+  assert.equal(refused.body.error, 'unauthorized_client');
 
   await kc.setRealmAccessTokenLifespan(REALM, 3600);
   assert.equal((await adminGet(`/${REALM}`)).accessTokenLifespan, 3600);
@@ -230,6 +268,90 @@ test('project realm: GoTrue claims, metadata and a session minted without a pass
   assert.ok(minted.refreshToken, 'minted session can be refreshed');
   const problems = await kc.ensureRealmGoTrueCompat(REALM);
   assert.deepEqual(problems, []);
+
+  // SEC-1218-22: an aal2 session the API mints carries bf_mint, also after a refresh, and the
+  // data API's verification keeps it at aal2.
+  await kc.ensureAnonClientRedirectUri(REALM, 'http://localhost:4000/api/rest/v1/auth/callback/compat/*', aal2Client);
+  const mintedAal2 = await kc.mintSessionForUser(REALM, user.id, aal2Client, redirectUri);
+  const ma = claims(mintedAal2.accessToken);
+  assert.equal(ma.aal, 'aal2');
+  assert.deepEqual(ma.amr, [{ method: 'totp' }], 'amr is a JSON claim');
+  assert.ok(typeof ma.bf_mint === 'string' && ma.bf_mint.length > 0, 'minted aal2 token carries bf_mint');
+  const refreshedAal2 = await refreshGrant(REALM, aal2Client, mintedAal2.refreshToken);
+  assert.ok(claims(refreshedAal2.access_token).bf_mint, 'refreshed aal2 token keeps bf_mint');
+  assert.equal((await guardVerify(mintedAal2.accessToken, REALM))?.aal, 'aal2', 'guard keeps a minted aal2 token at aal2');
+  assert.equal((await guardVerify(refreshedAal2.access_token, REALM))?.aal, 'aal2');
+  assert.equal((await guardVerify(minted.accessToken, REALM))?.azp, anonClient, 'guard admits a minted aal1 token');
+  assert.equal((await guardVerify(tokens.access_token, REALM))?.aal, 'aal1', 'guard admits a password-grant aal1 token');
+
+  // The residual path the public client leaves open: an interactive sign-in with the password on
+  // its login page. Keycloak hands out a token with aal2 claims but no bf_mint; the guard reads
+  // it as aal1.
+  const viaBrowser = await browserSignIn(REALM, aal2Client, redirectUri, USER_EMAIL, 'Compat-pass-2!');
+  const vb = claims(viaBrowser.access_token);
+  assert.equal(vb.aal, 'aal2', 'the client mapper still says aal2');
+  assert.equal(vb.bf_mint, undefined, 'no bf_mint without an impersonated session');
+  const screened = await guardVerify(viaBrowser.access_token, REALM);
+  assert.equal(screened?.aal, 'aal1', 'guard demotes the unminted aal2 token');
+  assert.equal(screened?.amr, undefined);
+
+  // The realm's own admin-cli still takes a password grant (Keycloak default); its token is
+  // genuine but is no project user token.
+  const adminCli = await passwordGrant(REALM, 'admin-cli', USER_EMAIL, 'Compat-pass-2!');
+  assert.equal(claims(adminCli.access_token).azp, 'admin-cli');
+  assert.equal(await guardVerify(adminCli.access_token, REALM), null, 'guard refuses an admin-cli token');
+});
+
+test('SEC-1218-22: an existing realm\'s aal2 client is hardened in place by the ensure path', async () => {
+  // A realm from before the fix: the aal2 client as createClients used to make it.
+  const legacy = `${REALM}_legacy`;
+  await kc.createRealm(legacy);
+  const token = await adminToken();
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const aal2Client = `${legacy}-anon-aal2`;
+  const cb = 'http://localhost:4000/api/rest/v1/auth/callback/legacy/*';
+  const redirectUri = 'http://localhost:4000/api/rest/v1/auth/callback/legacy/_mint';
+  const created = await fetch(`${URL_BASE}/admin/realms/${legacy}/clients`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ clientId: aal2Client, enabled: true, publicClient: true, directAccessGrantsEnabled: true, standardFlowEnabled: true, redirectUris: [cb] }),
+  });
+  assert.equal(created.status, 201);
+  const userId = await kc.createProjectUser(legacy, { email: USER_EMAIL, password: 'Legacy-pass-1!', firstName: 'L', lastName: 'U' }, true);
+  try {
+    // Before: the attack works (password grant on the aal2 client).
+    assert.equal((await rawPasswordGrant(legacy, aal2Client, USER_EMAIL, 'Legacy-pass-1!')).status, 200);
+    // A session minted before the hardening (no mapper yet).
+    const before = await kc.mintSessionForUser(legacy, userId, aal2Client, redirectUri);
+    assert.equal(claims(before.accessToken).bf_mint, undefined);
+
+    // The first aal2 mint or refresh after the deploy runs this.
+    await kc.ensureRealmClientGoTrueMappers(legacy, aal2Client);
+
+    const [c] = await adminGet(`/${legacy}/clients?clientId=${aal2Client}`);
+    assert.equal(c.directAccessGrantsEnabled, false, 'password grant off');
+    assert.equal(c.standardFlowEnabled, true, 'standard flow kept (minting needs it)');
+    assert.equal(c.publicClient, true);
+    assert.deepEqual(c.redirectUris, [cb], 'the partial update kept the redirect URIs');
+    const names = (await adminGet(`/${legacy}/clients/${c.id}/protocol-mappers/models`)).map((m) => m.name);
+    for (const n of ['bf_mint', 'aal', 'amr', 'role']) assert.ok(names.includes(n), `${n} mapper present`);
+
+    const after = await rawPasswordGrant(legacy, aal2Client, USER_EMAIL, 'Legacy-pass-1!');
+    assert.equal(after.status, 400, 'password grant refused after hardening');
+    // The session minted before the hardening gets the marker on its next refresh.
+    const refreshed = await refreshGrant(legacy, aal2Client, before.refreshToken);
+    assert.ok(claims(refreshed.access_token).bf_mint, 'pre-hardening minted session marked on refresh');
+    const fresh = await kc.mintSessionForUser(legacy, userId, aal2Client, redirectUri);
+    assert.ok(claims(fresh.accessToken).bf_mint);
+
+    // Idempotent; the sign-in self-heal will not reopen the password grant.
+    assert.equal(await kc.hardenAal2Client(legacy), true);
+    assert.deepEqual(await kc.ensureRealmGoTrueCompat(legacy).then((p) => p.filter((x) => x.includes('aal2'))), []);
+    assert.equal(await kc.ensureRealmClientDirectGrant(legacy, aal2Client), false);
+    assert.equal((await adminGet(`/${legacy}/clients/${c.id}`)).directAccessGrantsEnabled, false);
+  } finally {
+    await fetch(`${URL_BASE}/admin/realms/${legacy}`, { method: 'DELETE', headers });
+  }
 });
 
 test('project realm: identity providers and anonymous users', async () => {

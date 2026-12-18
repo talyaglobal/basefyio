@@ -36,6 +36,13 @@ import {
   isOwnAccountAuthRoute,
   requireEmailVerifyMemo,
 } from '../auth/unverified-email-token';
+import {
+  AAL2_CLIENT_HARDENING_ENV,
+  PROJECT_TOKEN_AZP_CHECK_ENV,
+  aal2HardeningMode,
+  azpCheckMode,
+  screenProjectToken,
+} from '../auth/project-token-client';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -537,6 +544,10 @@ export class ApiKeyGuard implements CanActivate {
    * We verify rather than just decode because RLS policies read claims like
    * `auth.uid()` straight from the token — an attacker with a leaked anon key
    * could otherwise mint `{sub: "victim-user-id"}` and impersonate anyone.
+   *
+   * Signature and issuer are not enough either (SEC-1218-22): the token must come from the
+   * realm's `-anon` or `-anon-aal2` client, and an aal2 token counts as aal2 only when the API
+   * minted it (see common/auth/project-token-client.ts).
    */
   private async verifyProjectJwt(
     token: string,
@@ -579,12 +590,39 @@ export class ApiKeyGuard implements CanActivate {
         );
       });
 
-      return payload;
+      // SEC-1218-22: a token of any other client of the realm (admin-cli, account-console, …)
+      // is no user token, and an aal2 token counts as aal2 only when the API minted it.
+      const screened = screenProjectToken(
+        realm,
+        payload,
+        {
+          azp: azpCheckMode(this.config.get<string>(PROJECT_TOKEN_AZP_CHECK_ENV)),
+          aal2: aal2HardeningMode(this.config.get<string>(AAL2_CLIENT_HARDENING_ENV)),
+        },
+        (what, detail) => this.noteScreened(realm, what, detail),
+      );
+      if (screened.verdict === 'reject') throw new Error(`issued to an unexpected client (${screened.reason})`);
+      return screened.claims;
     } catch (err: any) {
       keyFetch.rethrow();
       this.logger.debug(`JWT verification failed (realm=${realm}): ${err.message}`);
       return null;
     }
+  }
+
+  /** When each realm last logged a screened token, per kind (one line per 10 minutes). */
+  private readonly screenedLoggedAt = new Map<string, number>();
+
+  private noteScreened(realm: string, what: string, detail: string): void {
+    const key = `${realm}/${what}`;
+    if (Date.now() - (this.screenedLoggedAt.get(key) ?? 0) < 10 * 60_000) return;
+    if (this.screenedLoggedAt.size > 10_000) this.screenedLoggedAt.clear();
+    this.screenedLoggedAt.set(key, Date.now());
+    const mode =
+      what === 'foreign-client'
+        ? `${PROJECT_TOKEN_AZP_CHECK_ENV}=${azpCheckMode(this.config.get<string>(PROJECT_TOKEN_AZP_CHECK_ENV))}`
+        : `${AAL2_CLIENT_HARDENING_ENV}=${aal2HardeningMode(this.config.get<string>(AAL2_CLIENT_HARDENING_ENV))}`;
+    this.logger.warn(`Project token screened (realm=${realm}, SEC-1218-22, ${mode}): ${detail}`);
   }
 
   private getJwksClient(realm: string): JwksClient {

@@ -24,6 +24,11 @@ import {
   rethrowIfKeycloakUnavailable,
   withLongKeycloakTimeout,
 } from '../../common/auth/keycloak-resilience';
+import {
+  AAL2_CLIENT_HARDENING_ENV,
+  AAL2_MINT_MAPPER,
+  aal2HardeningMode,
+} from '../../common/auth/project-token-client';
 
 export interface ProjectClients {
   anonKey: string;
@@ -1218,19 +1223,69 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     return { anonKey, serviceKey };
   }
 
+  /**
+   * SEC-1218-22: the aal2 client is created hardened (no password grant, the `bf_mint` marker
+   * mapper) unless AAL2_CLIENT_HARDENING=off. Its sessions are only ever minted (impersonation
+   * plus a code exchange, which needs the standard flow), never signed in with a password.
+   */
   private async createAal2Client(realmName: string): Promise<void> {
     const clientId = realmPublicClientId(realmName, 'aal2');
+    const hardened = this.aal2Hardening() !== 'off';
     await this.withRetry(`createClient(${clientId})`, () =>
       this.client.clients.create({
         realm: realmName,
         clientId,
         enabled: true,
         publicClient: true,
-        directAccessGrantsEnabled: true,
+        directAccessGrantsEnabled: !hardened,
         standardFlowEnabled: true,
-        protocolMappers: [AUTH_TIME_MAPPER, ...goTrueClientMappers('aal2')],
+        protocolMappers: [AUTH_TIME_MAPPER, ...goTrueClientMappers('aal2'), ...(hardened ? [AAL2_MINT_MAPPER] : [])],
       }),
     );
+    if (hardened) this.aal2Hardened.add(realmName);
+  }
+
+  private aal2Hardening() {
+    return aal2HardeningMode(this.config.get<string>(AAL2_CLIENT_HARDENING_ENV));
+  }
+
+  /** Realms whose aal2 client is known to be hardened in this process. */
+  private readonly aal2Hardened = new Set<string>();
+
+  /**
+   * SEC-1218-22, for a realm that exists: `<realm>-anon-aal2` stops taking the password grant
+   * and gets the `bf_mint` mapper, so only a session the API minted carries the marker the
+   * API-key guard requires before it believes `aal2`. The standard flow stays on: minting needs
+   * it (an authorization request with the impersonation cookie, then a code exchange), and an
+   * interactive sign-in through it yields a token without the marker, which the guard reads as
+   * aal1. Idempotent and cached per process; a realm without the client is left alone (it gets a
+   * hardened one when it is created). AAL2_CLIENT_HARDENING=off makes it a no-op.
+   *
+   * Runs from the ensure paths (every aal2 mint and refresh, through
+   * ensureRealmClientGoTrueMappers) and the repair route (ensureRealmGoTrueCompat); never as a
+   * sweep over all realms. Returns whether the client is hardened now.
+   */
+  async hardenAal2Client(realmName: string): Promise<boolean> {
+    if (this.aal2Hardening() === 'off') return false;
+    if (this.aal2Hardened.has(realmName)) return true;
+    await this.ensureAuth();
+    const clientId = realmPublicClientId(realmName, 'aal2');
+    const [c] = await this.client.clients.find({ realm: realmName, clientId });
+    if (!c?.id) return false;
+    // The mapper first: a token minted between the two steps must already carry the marker.
+    const present = new Set(
+      (await this.client.clients.listProtocolMappers({ realm: realmName, id: c.id })).map((m) => m.name),
+    );
+    if (!present.has(AAL2_MINT_MAPPER.name)) {
+      await this.client.clients.addProtocolMapper({ realm: realmName, id: c.id }, AAL2_MINT_MAPPER);
+      this.logger.log(`Added ${AAL2_MINT_MAPPER.name} mapper to "${clientId}" in realm "${realmName}"`);
+    }
+    if (c.directAccessGrantsEnabled !== false) {
+      await this.client.clients.update({ realm: realmName, id: c.id }, { directAccessGrantsEnabled: false });
+      this.logger.log(`Disabled direct access grants on "${clientId}" in realm "${realmName}" (SEC-1218-22)`);
+    }
+    this.aal2Hardened.add(realmName);
+    return true;
   }
 
   /** Realms whose public clients are known to carry the GoTrue claim mappers in this process. */
@@ -1262,6 +1317,14 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       await this.client.clients.addProtocolMapper({ realm: realmName, id: c.id }, mapper);
       this.logger.log(`Added ${mapper.name} mapper to "${clientId}" in realm "${realmName}"`);
     }
+    // SEC-1218-22: the aal2 client of a realm that predates the fix is hardened on its first
+    // mint or refresh here. Best-effort: a failure costs the hardening of this call, never the
+    // mint (the guard still reads an unmarked aal2 token as aal1).
+    if (aal === 'aal2') {
+      await this.hardenAal2Client(realmName).catch((err: any) =>
+        this.logger.warn(`aal2 client of "${realmName}" not hardened: ${err?.message ?? err}`),
+      );
+    }
     this.goTrueMapped.add(key);
   }
 
@@ -1279,6 +1342,14 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         await this.ensureRealmClientGoTrueMappers(realmName, clientId);
       } catch (err: any) {
         problems.push(`${clientId}: ${err?.message ?? err}`);
+      }
+    }
+    if (this.aal2Hardening() !== 'off') {
+      this.aal2Hardened.delete(realmName);
+      try {
+        await this.hardenAal2Client(realmName);
+      } catch (err: any) {
+        problems.push(`${realmPublicClientId(realmName, 'aal2')} hardening: ${err?.message ?? err}`);
       }
     }
     await this.ensureUnmanagedAttributes(realmName);
@@ -2337,6 +2408,12 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   }
 
   async ensureRealmClientDirectGrant(realmName: string, clientId: string): Promise<boolean> {
+    // SEC-1218-22: the aal2 client never takes the password grant again; the sign-in self-heal
+    // must not reopen what hardenAal2Client closed.
+    if (clientId === realmPublicClientId(realmName, 'aal2') && this.aal2Hardening() !== 'off') {
+      this.logger.warn(`Refused to enable direct access grants on "${clientId}" in "${realmName}" (SEC-1218-22)`);
+      return false;
+    }
     await this.ensureAuth();
     try {
       const clients = await this.client.clients.find({ realm: realmName, clientId });

@@ -330,12 +330,15 @@ export class SupabaseAuthCompatService {
     void this.importedPasswords.settleForUser(projectId, rep.id).catch(() => undefined);
 
     // An enrolled authenticator: GoTrue hands out the aal1 session now and lets the app step
-    // up through /factors. The aal2 tokens are minted while the password is still in hand and
-    // parked under a challenge a correct code releases (spec §7.15).
+    // up through /factors. The aal2 tokens are minted now and parked under a challenge a
+    // correct code releases (spec §7.15). Minted, not a password grant on the aal2 client:
+    // that client takes no password grant (SEC-1218-22), and only a minted session carries
+    // the marker the API-key guard needs before it believes aal2. A failure here is not
+    // fatal: the challenge mints them again.
     const mfaRow = await this.mfa.getState(projectId, rep.id).catch(() => null);
     if (mfaRow?.verifiedAt) {
       try {
-        const aal2 = await this.passwordGrant(project, email, body.password, clientIp, { totp: body.totp, aal: 'aal2' });
+        const aal2 = await this.mintSession(project, rep.id, 'aal2');
         await this.parkAal2Tokens(project, rep.id, aal2, { emailVerified: !!rep.emailVerified, account: rep.email ?? email });
       } catch (err: any) {
         this.logger.warn(`aal2 tokens not parked for ${rep.id} on ${projectId}: ${err?.message ?? err}`);
@@ -360,6 +363,14 @@ export class SupabaseAuthCompatService {
     if (!refreshToken) throw new GoTrueError(400, 'refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found');
     const project = await this.getProject(projectId);
     const clientId = this.clientOfRefreshToken(project.keycloakRealm, refreshToken);
+    if (clientId === realmPublicClientId(project.keycloakRealm, 'aal2')) {
+      // SEC-1218-22: an aal2 session minted before the realm's aal2 client got the `bf_mint`
+      // mapper carries the marker from its next refresh on, so make sure the mapper is there.
+      // Cached per process; a failure never fails the refresh.
+      await this.keycloak
+        .ensureRealmClientGoTrueMappers(project.keycloakRealm, clientId)
+        .catch((err: any) => this.logger.warn(`GoTrue mappers not ensured on ${clientId}: ${err?.message ?? err}`));
+    }
     const tokens = await this.sdkAuth.refresh(projectId, refreshToken, clientId);
     return this.sessionFromTokens(project, { ...tokens, tokenType: 'bearer' });
   }
