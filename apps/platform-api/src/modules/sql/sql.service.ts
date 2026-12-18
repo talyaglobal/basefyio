@@ -21,6 +21,13 @@ import { ProjectsService } from '../projects/projects.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
 import { findForbiddenSqlPattern, findNonReadStatement, SqlCallerRole } from './sql-guard';
 import {
+  ANON_DEFINER_FUNCTIONS_SQL,
+  ANON_SQL_DEFINER_CHECK_ENV,
+  anonDefinerRefusal,
+  anonSqlDefinerCheckMode,
+  referencedNames,
+} from './sql-definer-guard';
+import {
   blankStatements,
   createExtensionIfNotExistsStatements,
   extensionAlreadyEnabledNotice,
@@ -440,11 +447,15 @@ export class SqlService implements OnModuleDestroy {
           ? client.query({ ...config, queryMode: 'extended' } as import('pg').QueryConfig)
           : client.query(config as import('pg').QueryConfig);
       };
+      // #534: the anon key may not reach a SECURITY DEFINER function here that the REST rpc
+      // route would refuse it (see sql-definer-guard.ts). Names are read before the connection.
+      const definerNames = callerRole === 'anon' ? referencedNames(query) : null;
       const { rawResult, countRaw, duration } = await this.runWithRole(
         project,
         projectId,
         opts?.rls,
         async (client) => {
+          if (definerNames?.length) await this.refuseAnonDefinerCall(client, projectId, definerNames);
           const t0 = Date.now();
           // RAISE NOTICE / WARNING arrive as asynchronous messages on the
           // connection; collect them for this statement so PL/pgSQL can be
@@ -607,6 +618,7 @@ export class SqlService implements OnModuleDestroy {
       };
     } catch (err: any) {
       const duration = Date.now() - startTime;
+      const refused = err instanceof ForbiddenException;
 
       await this.prisma.sqlAuditLog.create({
         data: {
@@ -627,6 +639,8 @@ export class SqlService implements OnModuleDestroy {
         detail: `${qPreview}${query.length > 240 ? '…' : ''} — ${err.message}`,
       });
 
+      // A refusal of this service (#534) is not an SQL error and keeps its 403.
+      if (refused) throw err;
       if (runId && err?.code === PG_QUERY_CANCELED) {
         throw new BadRequestException({
           message: 'Query cancelled.',
@@ -1124,6 +1138,31 @@ export class SqlService implements OnModuleDestroy {
     // The regex pass is a heuristic; the lexer is what the guard reads, so a
     // script it splits into several statements is multi-statement here too.
     return s.includes(';') || splitStatements(query).length > 1;
+  }
+
+  /**
+   * #534: refuse an anon-key statement that names a SECURITY DEFINER function the anon role may
+   * execute and the owner did not open to it. Runs on the caller's connection after SET LOCAL ROLE
+   * anon, so the privilege check is the anon role's own. ANON_SQL_DEFINER_CHECK=log only logs.
+   */
+  private async refuseAnonDefinerCall(
+    client: import('pg').PoolClient,
+    projectId: string,
+    names: string[],
+  ): Promise<void> {
+    const { rows } = await client.query<{ schema: string; name: string }>(ANON_DEFINER_FUNCTIONS_SQL, [names]);
+    if (!rows.length) return;
+    const message = anonDefinerRefusal(rows);
+    if (anonSqlDefinerCheckMode(process.env[ANON_SQL_DEFINER_CHECK_ENV]) === 'log') {
+      this.logger.warn(
+        `ANON SQL DEFINER: project ${projectId} ran a statement naming ${rows.map((r) => `${r.schema}.${r.name}`).join(', ')} on the anon key — allowed because ${ANON_SQL_DEFINER_CHECK_ENV}=log`,
+      );
+      return;
+    }
+    this.logger.warn(
+      `Refused anon key of project ${projectId}: SQL names SECURITY DEFINER ${rows.map((r) => `${r.schema}.${r.name}`).join(', ')}`,
+    );
+    throw new ForbiddenException(message);
   }
 
   private validateQuery(query: string, role: SqlCallerRole) {
