@@ -1714,10 +1714,15 @@ export const api = {
       }
       return (await res.json()) as ProjectArchiveImportResponse;
     },
-    validateSupabase(supabaseUrl: string, serviceRoleKey: string) {
+    /** The database password is optional: with it the source catalogue is read once (rows, indexes, keys). */
+    validateSupabase(supabaseUrl: string, serviceRoleKey: string, databasePassword?: string) {
       return request<SupabaseValidateResult>('/projects/import-supabase/validate', {
         method: 'POST',
-        body: JSON.stringify({ supabaseUrl, serviceRoleKey }),
+        body: JSON.stringify({
+          supabaseUrl,
+          serviceRoleKey,
+          ...(databasePassword?.trim() ? { databasePassword: databasePassword.trim() } : {}),
+        }),
       });
     },
     getImportJobStatus(jobId: string) {

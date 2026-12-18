@@ -1312,6 +1312,8 @@ export interface SupabaseImportRequest {
    * briefly while its index builds.
    */
   repairKeys?: boolean;
+  /** Picked source tables as "schema.table"; absent means every table. */
+  tables?: string[];
 }
 
 /** Add the source's primary keys to imported tables that arrived without one. */
@@ -1692,10 +1694,30 @@ export interface ExportJobProgressEvent {
   error?: string;
 }
 
+/** One source table as the migration screen lists it (validate answer). */
+export interface SourceTableInfo {
+  schema: string;
+  name: string;
+  /** Estimated rows; null when unknown (API listing, or never analysed). */
+  rows: number | null;
+  /** Indexes, the primary key's included; null when unknown (API listing). */
+  indexes: number | null;
+  primaryKey: boolean | null;
+  uniques: number | null;
+  /** Referenced tables as "schema.table", one per foreign key. */
+  references: string[];
+}
+
 export interface SupabaseValidateResult {
   valid: boolean;
   projectName: string;
   tableCount: number;
+  /** Absent from servers that predate the table pick. */
+  tables?: SourceTableInfo[];
+  /** 'direct' when listed from the source catalogue (database password), 'api' otherwise. */
+  catalog?: 'direct' | 'api';
+  /** Why the database password did not open a direct connection. */
+  directError?: string;
 }
 /* ─────────────────── Data Import wizard types ─────────────────── */
 

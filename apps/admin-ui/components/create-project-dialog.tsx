@@ -42,6 +42,11 @@ import {
   Minus,
   Table2,
   HelpCircle,
+  Lock,
+  Play,
+  Square,
+  ExternalLink,
+  Link2,
 } from 'lucide-react';
 import {
   normalizeImportProgressData,
@@ -52,6 +57,7 @@ import {
   type ComputeTierId,
   type ProjectDataAccess,
   type TeamGitHubStatus,
+  type SourceTableInfo,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
@@ -59,6 +65,29 @@ import { DatabaseAdvisor } from '@/components/database-advisor';
 import { ImportReconciliationTable } from '@/components/import-reconciliation-table';
 import { ProjectPlanSummary } from '@/components/project-plan-summary';
 import { projectLimitReached, resolvePlanLimits, type PlanLimits } from '@/lib/plan-resources';
+import { MigrationPanes } from '@/components/migration-panes';
+import { MigrationConsoleLog } from '@/components/migration-console-log';
+import { MigrationTablePicker } from '@/components/migration-table-picker';
+import {
+  appendConsoleLines,
+  progressEventLines,
+  queueStateLine,
+  redactSecrets,
+  resultLines,
+  sourceHost,
+  validationLines,
+  type ConsoleEntry,
+  type ConsoleLine,
+  type ProgressCursor,
+} from '@/lib/migration-console';
+import {
+  cutReferences,
+  externalReferences,
+  selectionForApi,
+  summarizeSelection,
+  tableKey,
+  withReferencedTables,
+} from '@/lib/migration-tables';
 
 export interface ReimportTarget {
   projectId: string;
@@ -79,25 +108,38 @@ interface CreateProjectDialogProps {
   reimportMode?: 'full' | 'sync';
 }
 
-/** Sources that connect directly to another server; Supabase works today, these follow. */
-const MIGRATION_SOURCES_SOON: { name: string; hint: string }[] = [
-  { name: 'PostgreSQL', hint: 'Host, port and credentials of another PostgreSQL server' },
-  { name: 'MongoDB', hint: 'Connection string of a MongoDB deployment' },
-  { name: 'MySQL', hint: 'Host, port and credentials of a MySQL server' },
-  { name: 'Firebase', hint: 'Service account of a Firebase project: Firestore and users' },
+/**
+ * Sources that connect directly to another server. Supabase works today; the rest follow.
+ * Document sources ('document') will get a reviewed mapping proposal between validation and start.
+ */
+type MigrationSourceId = 'supabase' | 'postgresql' | 'mongodb' | 'couchbase' | 'firestore' | 'firebase-auth-storage' | 'mysql';
+interface MigrationSource {
+  id: MigrationSourceId;
+  name: string;
+  hint: string;
+  kind: 'relational' | 'document';
+  available: boolean;
+}
+const MIGRATION_SOURCES: MigrationSource[] = [
+  { id: 'supabase', name: 'Supabase', hint: 'Project URL and service key: tables, users and storage', kind: 'relational', available: true },
+  { id: 'postgresql', name: 'PostgreSQL', hint: 'Host, port and credentials of another PostgreSQL server', kind: 'relational', available: false },
+  { id: 'mongodb', name: 'MongoDB', hint: 'Connection string of a MongoDB deployment', kind: 'document', available: false },
+  { id: 'couchbase', name: 'Couchbase', hint: 'Connection string and credentials of a Couchbase cluster', kind: 'document', available: false },
+  { id: 'firestore', name: 'Firestore', hint: 'Service account of a Firebase project: Firestore collections', kind: 'document', available: false },
+  { id: 'firebase-auth-storage', name: 'Firebase Auth / Storage', hint: 'Service account of a Firebase project: users and files', kind: 'document', available: false },
+  { id: 'mysql', name: 'MySQL', hint: 'Host, port and credentials of a MySQL server', kind: 'relational', available: false },
 ];
+/** The only source that can be chosen today. */
+const ACTIVE_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
 
-type DialogView = 'db-type' | 'advisor' | 'create' | 'migrate' | 'import' | 'import-zip' | 'importing' | 'result';
+/** 'import', 'importing' and 'result' are the three states of the migration screen (one layout). */
+type DialogView = 'db-type' | 'advisor' | 'create' | 'import' | 'import-zip' | 'importing' | 'result';
 
 type ProjectDatabaseType = 'RELATIONAL' | 'NOSQL';
 
-interface ImportStep {
-  key: string;
-  label: string;
-  icon: React.ReactNode;
-  status: 'pending' | 'active' | 'done' | 'error';
-  detail?: string;
-}
+/** Shown on the source pane; true because the job seals the credentials and clears them after the run. */
+const SOURCE_CREDENTIALS_STATEMENT =
+  'Your source credentials are sent over TLS and kept encrypted only while the migration runs. They are cleared when it finishes and are never stored with your project.';
 
 
 /**
@@ -419,7 +461,20 @@ export function CreateProjectDialog({
         ? 'Paste the service_role key to validate.'
         : '';
   const [tableCount, setTableCount] = useState(0);
-  const [importSteps, setImportSteps] = useState<ImportStep[]>([]);
+  /** The source's tables from the validate answer; null when the server did not list them. */
+  const [sourceTables, setSourceTables] = useState<SourceTableInfo[] | null>(null);
+  const [sourceCatalog, setSourceCatalog] = useState<'direct' | 'api'>('api');
+  const [selectedTables, setSelectedTables] = useState<Set<string>>(() => new Set());
+  /** The last run failed: the start control reads "Retry". */
+  const [lastRunFailed, setLastRunFailed] = useState(false);
+  /** The console. Lines are redacted when they are added; nothing here is persisted. */
+  const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
+  const consoleIdRef = useRef(0);
+  const progressCursorRef = useRef<ProgressCursor | null>(null);
+  /** The credentials of the run that is streaming, for redaction only; emptied when it ends or the dialog closes. */
+  const runSecretsRef = useRef<string[]>([]);
+  const secretsRef = useRef<string[]>([]);
+  secretsRef.current = [serviceRoleKey, databasePassword];
   const [importPercent, setImportPercent] = useState(0);
   const importStartRef = useRef<number>(0);
   const importPercentRef = useRef(0);
@@ -458,6 +513,41 @@ export function CreateProjectDialog({
   const dismissedDuringImportRef = useRef(false);
   /** True while the current job is a re-import (cancel must not delete project). */
   const reimportJobRef = useRef(false);
+
+  /** Add console lines, redacting the credentials the dialog holds and the running job's. */
+  const log = useCallback((entries: ConsoleEntry[]) => {
+    if (entries.length === 0) return;
+    const secrets = [...secretsRef.current, ...runSecretsRef.current];
+    const nextId = consoleIdRef.current;
+    consoleIdRef.current += entries.length;
+    setConsoleLines((prev) => appendConsoleLines(prev, entries, { nextId, at: Date.now(), secrets }));
+  }, []);
+
+  /** One progress event (local stream or the shared tracker), written only where it says something new. */
+  const logProgress = useCallback(
+    (event: Pick<ImportJobProgressEvent, 'step' | 'detail' | 'strategy' | 'error'>) => {
+      const { lines, cursor } = progressEventLines(event, progressCursorRef.current);
+      progressCursorRef.current = cursor;
+      log(lines);
+    },
+    [log],
+  );
+
+  /** Drop the source credentials from this dialog (finished run, minimised run, close). */
+  const clearSourceSecrets = useCallback(() => {
+    setServiceRoleKey('');
+    setDatabasePassword('');
+    runSecretsRef.current = [];
+  }, []);
+
+  /** The source changed: the validated listing and the pick no longer describe it. */
+  function invalidateSource() {
+    setValidated(false);
+    setSourceTables(null);
+    setSelectedTables(new Set());
+  }
+
+  const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
   const stopEtaAnimation = useCallback(() => {
     if (etaRafRef.current != null) {
@@ -554,6 +644,8 @@ export function CreateProjectDialog({
     setSupabaseUrl('');
     setServiceRoleKey('');
     setDatabasePassword('');
+    setSourceTables(null);
+    setSelectedTables(new Set());
   }, [
     open,
     reimportTarget?.projectId,
@@ -613,30 +705,33 @@ export function CreateProjectDialog({
     stopEtaAnimation,
   ]);
 
-  // Sync import steps from the global context when modal is reopened (no local SSE)
+  // While no local stream is open (the dialog was minimised and reopened), the shared
+  // tracker feeds the console and finishes the run.
   useEffect(() => {
     if (view !== 'importing' || !activeImport) return;
     if (eventSourceRef.current) return; // local SSE is active, skip
 
     if (activeImport.status === 'completed' && activeImport.result) {
-      setImportResult(normalizeImportProgressData(activeImport.result));
+      const progress = normalizeImportProgressData(activeImport.result);
+      log(resultLines(progress, { sync: reimportMode === 'sync' }));
+      setImportResult(progress);
       setImportProjectName(activeImport.projectName);
       if (activeImport.projectId) setImportProjectId(activeImport.projectId);
+      clearSourceSecrets();
       setView('result');
       return;
     }
 
+    if (activeImport.status === 'failed') {
+      logProgress({ step: 'failed', detail: '', error: activeImport.error || 'Import failed' });
+      setLastRunFailed(true);
+      setView('import');
+      return;
+    }
+
     if (activeImport.status !== 'running') return;
-
-    const stepMap: Record<string, number> = { database: 1, auth: 2, storage: 3 };
-    const currentStepIdx = stepMap[activeImport.step] ?? 0;
-
-    setImportSteps([
-      { key: 'connect', label: 'Connected to Supabase', icon: <Loader2 className="h-4 w-4" />, status: 'done' },
-      { key: 'database', label: 'Importing Database', icon: <Database className="h-4 w-4" />, status: currentStepIdx > 1 ? 'done' : currentStepIdx === 1 ? 'active' : 'pending', detail: currentStepIdx === 1 ? activeImport.detail : undefined },
-      { key: 'auth', label: 'Importing Auth Users', icon: <Shield className="h-4 w-4" />, status: currentStepIdx > 2 ? 'done' : currentStepIdx === 2 ? 'active' : 'pending', detail: currentStepIdx === 2 ? activeImport.detail : undefined },
-      { key: 'storage', label: 'Importing Storage', icon: <HardDrive className="h-4 w-4" />, status: currentStepIdx === 3 ? 'active' : 'pending', detail: currentStepIdx === 3 ? activeImport.detail : undefined },
-    ]);
+    logProgress({ step: activeImport.step as ImportJobProgressEvent['step'], detail: activeImport.detail, strategy: activeImport.strategy });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     view,
     activeImport?.step,
@@ -665,7 +760,13 @@ export function CreateProjectDialog({
     setValidating(false);
     setValidated(false);
     setTableCount(0);
-    setImportSteps([]);
+    setSourceTables(null);
+    setSourceCatalog('api');
+    setSelectedTables(new Set());
+    setLastRunFailed(false);
+    setConsoleLines([]);
+    progressCursorRef.current = null;
+    runSecretsRef.current = [];
     setImportPercent(0);
     importPercentRef.current = 0;
     setImportEta('');
@@ -693,21 +794,40 @@ export function CreateProjectDialog({
 
   async function handleValidateSupabase() {
     if (!supabaseUrl.trim() || !serviceRoleKey.trim()) return;
+    const host = sourceHost(supabaseUrl);
+    const passwordGiven = databasePassword.trim() !== '';
     setValidating(true);
-    setValidated(false);
+    invalidateSource();
+    log([
+      { level: 'step', text: 'Source' },
+      {
+        level: 'info',
+        text: `Connecting to Supabase at ${host || 'the given URL'}${passwordGiven ? ', with the database password for a direct connection' : ''}`,
+      },
+    ]);
     try {
       const result = await api.projects.validateSupabase(
         supabaseUrl.replace(/\/+$/, ''),
         serviceRoleKey,
+        databasePassword,
       );
       setValidated(true);
       setTableCount(result.tableCount);
+      if (Array.isArray(result.tables)) {
+        setSourceTables(result.tables);
+        // Default: everything, so nothing is left behind unless someone unticks it.
+        setSelectedTables(new Set(result.tables.map(tableKey)));
+      }
+      setSourceCatalog(result.catalog ?? 'api');
       if (!importNameManual && result.projectName) {
         setImportName(result.projectName);
       }
-      toast.success(`Connected! Found ${result.tableCount} tables.`);
+      log(validationLines(result, host, passwordGiven));
+      toast.success(`Connected. Found ${result.tableCount} tables.`);
     } catch (err: any) {
-      toast.error(err.message || 'Connection failed');
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
       setValidated(false);
     } finally {
       setValidating(false);
@@ -739,6 +859,8 @@ export function CreateProjectDialog({
         dismissedDuringImportRef.current = true;
         eventSourceRef.current?.close();
         eventSourceRef.current = null;
+        // The job has the credentials (sealed); a minimised dialog does not need them.
+        clearSourceSecrets();
         setModalShowingImport(false);
         onOpenChange(false);
         return;
@@ -829,80 +951,66 @@ export function CreateProjectDialog({
     }
   }
 
-  function updateStepFromSSE(data: ImportJobProgressEvent) {
-    updatePercentAndEta(data.percent || 0);
-    if (data.strategy) setImportStrategy(data.strategy);
-
-    setImportSteps((prev) => {
-      const steps = [...prev];
-      if (data.step === 'completed') {
-        return steps.map((step) => ({
-          ...step,
-          status: 'done',
-          detail: step.detail,
-        }));
-      }
-      if (data.step === 'failed') {
-        const activeIdx = steps.findIndex(
-          (step) => step.status === 'active' || step.status === 'pending',
-        );
-        if (activeIdx >= 0) {
-          steps[activeIdx] = {
-            ...steps[activeIdx],
-            status: 'error',
-            detail: data.error || data.detail,
-          };
-        }
-        return steps;
-      }
-      const stepMap: Record<string, number> = {
-        database: 1,
-        auth: 2,
-        storage: 3,
-      };
-
-      const idx = stepMap[data.step];
-      if (idx === undefined) return steps;
-
-      // Mark previous steps as done
-      for (let i = 0; i < idx; i++) {
-        if (steps[i] && steps[i].status !== 'done') {
-          steps[i] = { ...steps[i], status: 'done' };
-        }
-      }
-
-      // Update current step
-      if (steps[idx]) {
-        steps[idx] = {
-          ...steps[idx],
-          status: 'active',
-          detail: data.detail,
-        };
-      }
-
-      // Mark connect step as done once any other step starts
-      if (steps[0] && steps[0].status !== 'done') {
-        steps[0] = { ...steps[0], status: 'done', label: 'Connected to Supabase' };
-      }
-
-      return steps;
+  /** The plan written to the console when a run starts: what is read, what is created, what is left out. */
+  function planLines(): ConsoleEntry[] {
+    const host = sourceHost(supabaseUrl);
+    const out: ConsoleEntry[] = [{ level: 'step', text: 'Plan' }];
+    out.push({
+      level: 'info',
+      text: `Source: Supabase at ${host || 'the given URL'} (${sourceCatalog === 'direct' ? 'direct database connection' : databasePassword.trim() ? 'API, database password supplied' : 'API only'})`,
     });
+    out.push({
+      level: 'info',
+      text: reimportTarget
+        ? `Target: existing project "${reimportTarget.projectName}" (${reimportMode === 'sync' ? 'sync: only what the source gained' : 'full re-import'})`
+        : `Target: new project "${importName.trim()}" with a relational database (PostgreSQL)`,
+    });
+    if (sourceTables) {
+      const sum = summarizeSelection(sourceTables, selectedTables);
+      const rows = sum.rowsUnknown === sum.tables ? '' : `, about ${sum.rows.toLocaleString('en-US')} rows${sum.rowsUnknown ? ` (${sum.rowsUnknown} not counted)` : ''}`;
+      out.push({ level: 'info', text: `Tables: ${sum.tables} of ${sourceTables.length} selected${rows}` });
+      if (sum.indexes != null) {
+        out.push({ level: 'info', text: `Indexes: ${sum.indexes}; foreign keys between the selected tables: ${sum.foreignKeys}` });
+      } else {
+        out.push({ level: 'info', text: `Foreign keys between the selected tables: ${sum.foreignKeys}` });
+      }
+      for (const cut of cutReferences(sourceTables, selectedTables).slice(0, 20)) {
+        out.push({ level: 'warn', text: `Foreign key ${cut.from} → ${cut.to} will be left out: ${cut.to} is not selected` });
+      }
+      const external = externalReferences(sourceTables, selectedTables);
+      if (external.length > 0) {
+        out.push({
+          level: 'info',
+          text: `${external.length} foreign key(s) point outside the public schema (for example ${external[0].from} → ${external[0].to}); keys to auth.users are left out because users live in the project's identity service`,
+        });
+      }
+    }
+    if (!databasePassword.trim()) {
+      out.push({
+        level: 'warn',
+        text: 'No database password: tables are rebuilt from the API with their primary keys only. Secondary indexes, unique constraints and foreign keys need the direct connection.',
+      });
+    }
+    out.push({ level: 'info', text: 'Users and storage are migrated in full.' });
+    return out;
   }
 
   async function handleImport(e: React.FormEvent) {
     e.preventDefault();
+    if (!canStart) return;
     dismissedDuringImportRef.current = false;
     reimportJobRef.current = !!reimportTarget;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = [serviceRoleKey, databasePassword].filter((v) => v.trim() !== '');
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
     setView('importing');
-
-    const steps: ImportStep[] = [
-      { key: 'connect', label: 'Connecting to Supabase', icon: <Loader2 className="h-4 w-4" />, status: 'active' },
-      { key: 'database', label: 'Importing Database', icon: <Database className="h-4 w-4" />, status: 'pending' },
-      { key: 'auth', label: 'Importing Auth Users', icon: <Shield className="h-4 w-4" />, status: 'pending' },
-      { key: 'storage', label: 'Importing Storage', icon: <HardDrive className="h-4 w-4" />, status: 'pending' },
-    ];
-    setImportSteps(steps);
+    log(planLines());
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
     importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    const tables = sourceTables ? selectionForApi(sourceTables, selectedTables) : undefined;
 
     try {
       const result = await api.projects.importFromSupabase({
@@ -917,10 +1025,17 @@ export function CreateProjectDialog({
         ...(reimportMode === 'sync'
           ? { mode: 'sync' as const, ...(repairKeys ? { repairKeys: true } : {}) }
           : {}),
+        ...(tables ? { tables } : {}),
       });
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
+      log([
+        {
+          level: 'success',
+          text: `Job ${result.jobId} queued for ${result.reimport ? 'the existing' : 'the new'} project "${result.project.name}"`,
+        },
+      ]);
 
       // Always start global tracking so the job is persisted and the context SSE runs.
       startTracking(
@@ -942,30 +1057,19 @@ export function CreateProjectDialog({
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          if (state === 'waiting' || state === 'delayed') {
-            setImportSteps((prev) => {
-              const s = [...prev];
-              if (s[0] && s[0].status === 'active') {
-                s[0] = { ...s[0], detail: 'Queued, waiting for worker...' };
-              }
-              return s;
-            });
-          } else if (state === 'active') {
-            setImportSteps((prev) => {
-              const s = [...prev];
-              if (s[0] && s[0].status === 'active') {
-                s[0] = { ...s[0], detail: 'Worker picked up job...' };
-              }
-              return s;
-            });
-          }
+          const line = queueStateLine(state);
+          if (line) log([line]);
         },
         onProgress: (data) => {
-          updateStepFromSSE(data);
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
         },
         onCompleted: (data) => {
           const rawProgress = data?.progress ?? data?.result ?? data;
-          const progress = normalizeImportProgressData(rawProgress);
+          const normalized = normalizeImportProgressData(rawProgress);
+          // A server message that echoed a credential never reaches the screen or the saved log.
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
 
           if (result.project.id) {
             try {
@@ -973,16 +1077,11 @@ export function CreateProjectDialog({
             } catch {}
           }
 
-          setImportSteps((prev) => {
-            const s = [...prev];
-            s[0] = { ...s[0], status: 'done', label: 'Connected to Supabase' };
-            s[1] = { ...s[1], status: 'done', detail: `${progress.database.tables} tables, ${progress.database.rows} rows` };
-            s[2] = { ...s[2], status: 'done', detail: `${progress.auth.users} users` };
-            s[3] = { ...s[3], status: 'done', detail: `${progress.storage.buckets} buckets, ${progress.storage.objects} objects` };
-            return s;
-          });
+          log(resultLines(progress, { sync: reimportMode === 'sync' }));
+          eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
+          clearSourceSecrets();
           setView('result');
           const hasIssues =
             progress.warnings.length > 0 ||
@@ -992,15 +1091,15 @@ export function CreateProjectDialog({
           if (hasIssues) {
             toast.warning(
               listed > 0
-                ? `Import finished with ${listed} message${listed === 1 ? '' : 's'}. See the list in the dialog.`
-                : 'Import finished with some issues. See the dialog for details.',
+                ? `Migration finished with ${listed} message${listed === 1 ? '' : 's'}. See the console.`
+                : 'Migration finished with some issues. See the console.',
               { duration: 8000 },
             );
           } else {
             toast.success(
               reimportTarget
                 ? `Re-import completed for "${result.project.name}"`
-                : `Project "${result.project.name}" imported from Supabase`,
+                : `Project "${result.project.name}" migrated from Supabase`,
             );
           }
           onCreated();
@@ -1009,15 +1108,11 @@ export function CreateProjectDialog({
           stopEtaAnimation();
           setImportEta('');
           importPercentRef.current = 0;
-          setImportSteps((prev) => {
-            const s = [...prev];
-            const activeIdx = s.findIndex((st) => st.status === 'active' || st.status === 'pending');
-            if (activeIdx >= 0) {
-              s[activeIdx] = { ...s[activeIdx], status: 'error', detail: error };
-            }
-            return s;
-          });
-          toast.error(`Import failed: ${error}`);
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          setLastRunFailed(true);
           setView('import');
         },
       });
@@ -1027,13 +1122,40 @@ export function CreateProjectDialog({
       stopEtaAnimation();
       setImportEta('');
       importPercentRef.current = 0;
-      setImportSteps((prev) => {
-        const s = [...prev];
-        s[0] = { ...s[0], status: 'error', detail: err.message };
-        return s;
-      });
-      toast.error(`Import failed: ${err.message}`);
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setLastRunFailed(true);
       setView('import');
+    }
+  }
+
+  async function handleCancelRun() {
+    if (
+      !(await confirmDialog({
+        title: reimportJobRef.current ? 'Cancel re-import' : 'Cancel migration',
+        description: reimportJobRef.current
+          ? 'Cancel the re-import? Your basefyio project will remain; partially copied data may be incomplete.'
+          : 'Cancel the migration? The new project and everything copied into it will be deleted.',
+        confirmText: 'Yes, cancel',
+        cancelText: 'Keep running',
+        destructive: true,
+      }))
+    )
+      return;
+    setCancelling(true);
+    try {
+      eventSourceRef.current?.close();
+      eventSourceRef.current = null;
+      await cancelImport();
+      toast.success('Migration cancelled');
+      resetState();
+      onOpenChange(false);
+    } catch {
+      log([{ level: 'error', text: 'The cancel request failed; the migration may still be running' }]);
+      toast.error('Failed to cancel the migration');
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -1123,13 +1245,84 @@ export function CreateProjectDialog({
     }
   }
 
+  // ── The migration screen ─────────────────────────────────────────────
+  const migrationView = view === 'import' || view === 'importing' || view === 'result';
+  const selectionSummary = useMemo(
+    () => (sourceTables ? summarizeSelection(sourceTables, selectedTables) : null),
+    [sourceTables, selectedTables],
+  );
+  const cuts = useMemo(
+    () => (sourceTables ? cutReferences(sourceTables, selectedTables) : []),
+    [sourceTables, selectedTables],
+  );
+  const cutsKey = cuts.map((c) => `${c.from}>${c.to}`).join('|');
+  // A pick that cuts a foreign key is reported in the console once it settles, not on every click.
+  useEffect(() => {
+    if (view !== 'import' || !cutsKey) return;
+    const timer = setTimeout(() => {
+      log([
+        ...cuts.slice(0, 5).map((c): ConsoleEntry => ({
+          level: 'warn',
+          text: `Foreign key ${c.from} → ${c.to} would be left out: ${c.to} is not selected. "Add referenced tables" keeps it.`,
+        })),
+        ...(cuts.length > 5
+          ? [{ level: 'warn' as const, text: `${cuts.length - 5} more foreign key(s) point at tables that are not selected` }]
+          : []),
+      ]);
+    }, 800);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cutsKey, view]);
+
+  const targetName = (reimportTarget?.projectName ?? importName).trim();
+  const startBlocker =
+    !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
+      ? 'Enter the source connection.'
+      : validating
+        ? 'Validating the source…'
+        : !validated
+          ? 'Validate the source first.'
+          : sourceTables && sourceTables.length > 0 && selectedTables.size === 0
+            ? 'Select at least one table.'
+            : !reimportTarget && targetName.length < 2
+              ? 'Name the target project.'
+              : reimportMode === 'sync' && !databasePassword.trim()
+                ? 'A sync needs the database password.'
+                : '';
+  const canStart = view === 'import' && !startBlocker;
+  const startLabel = lastRunFailed
+    ? 'Retry'
+    : reimportMode === 'sync'
+      ? 'Start sync'
+      : reimportTarget
+        ? 'Start re-import'
+        : 'Start migration';
+  const teamName = teams.find((t) => t.id === targetTeamId)?.name;
+  const runNoun = reimportMode === 'sync' ? 'Sync' : reimportTarget ? 'Re-import' : 'Migration';
+  const activeSourceIsDocument =
+    MIGRATION_SOURCES.find((src) => src.id === ACTIVE_MIGRATION_SOURCE)?.kind === 'document';
+  // "N tables, N indexes, N foreign keys": indexes are known from a direct listing, and keys only
+  // come across over the direct connection.
+  const createdSummary = selectionSummary
+    ? [
+        `${selectionSummary.tables} table${selectionSummary.tables === 1 ? '' : 's'}`,
+        ...(selectionSummary.indexes != null
+          ? [`${selectionSummary.indexes} index${selectionSummary.indexes === 1 ? '' : 'es'}`]
+          : []),
+        ...(databasePassword.trim()
+          ? [`${selectionSummary.foreignKeys} foreign key${selectionSummary.foreignKeys === 1 ? '' : 's'}`]
+          : []),
+      ].join(', ')
+    : '';
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         // The import result carries a six-column reconciliation table; the other steps are forms.
         className={
-          view === 'result'
-            ? 'sm:max-w-2xl'
+          migrationView
+            ? // The migration screen: source, target and console side by side; from lg up it fills the viewport.
+              'flex flex-col gap-3 sm:max-w-7xl lg:h-[92dvh] lg:overflow-hidden'
             : view === 'create'
               ? 'max-h-[90dvh] overflow-y-auto sm:max-w-2xl'
               : 'sm:max-w-md'
@@ -1292,7 +1485,7 @@ export function CreateProjectDialog({
 
             <button
               type="button"
-              onClick={() => setView('migrate')}
+              onClick={() => setView('import')}
               className="w-full flex items-center justify-center gap-2.5 rounded-lg border-2 border-dashed border-success-border bg-success-subtle px-4 py-3 text-sm font-medium text-success-text transition-colors hover:border-success-border hover:bg-success-subtle"
             >
               <Database className="h-5 w-5" />
@@ -1632,368 +1825,563 @@ export function CreateProjectDialog({
           </>
         )}
 
-        {view === 'migrate' && (
+        {migrationView && (
           <>
-            <DialogHeader>
+            <DialogHeader className={view === 'importing' ? 'pr-12' : undefined}>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setView('db-type')}
-                  className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label="Back"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                <DialogTitle>Migration from other databases</DialogTitle>
+                {view === 'import' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => (reimportTarget ? handleOpenChange(false) : setView('db-type'))}
+                    aria-label={reimportTarget ? 'Close' : 'Back'}
+                  >
+                    <ArrowLeft />
+                  </Button>
+                )}
+                {view === 'result' &&
+                  (importResultHasIssues ? (
+                    <AlertTriangle className="h-5 w-5 text-warning-text" aria-hidden />
+                  ) : (
+                    <CheckCircle2 className="h-5 w-5 text-success-text" aria-hidden />
+                  ))}
+                <DialogTitle>
+                  {view === 'result'
+                    ? importResultHasIssues
+                      ? `${runNoun} finished with issues`
+                      : `${runNoun} complete`
+                    : view === 'importing'
+                      ? reimportMode === 'sync'
+                        ? 'Syncing from Supabase'
+                        : reimportTarget
+                          ? 'Re-importing from Supabase'
+                          : 'Migration running'
+                      : reimportMode === 'sync'
+                        ? 'Sync changes from Supabase'
+                        : reimportTarget
+                          ? 'Re-import from Supabase'
+                          : 'Migration from other databases'}
+                </DialogTitle>
               </div>
               <DialogDescription>
-                Connect directly to the server your data lives on. basefyio copies the schema and the data into a new
-                project and leaves the source untouched. Choose where you are migrating from.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setView('import')}
-                className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left transition-colors hover:border-border-strong hover:bg-hover"
-              >
-                <SupabaseLogo className="h-6 w-6 shrink-0" />
-                <span className="flex-1">
-                  <span className="block text-sm font-medium">Supabase</span>
-                  <span className="block text-xs text-muted-foreground">Project URL and service key: tables, users and storage</span>
-                </span>
-              </button>
-              {MIGRATION_SOURCES_SOON.map((src) => (
-                <div
-                  key={src.name}
-                  aria-disabled="true"
-                  className="flex w-full items-center gap-3 rounded-lg border border-dashed border-border px-4 py-3 opacity-60"
-                >
-                  <Database className="h-6 w-6 shrink-0 text-muted-foreground" />
-                  <span className="flex-1">
-                    <span className="block text-sm font-medium">{src.name}</span>
-                    <span className="block text-xs text-muted-foreground">{src.hint}</span>
-                  </span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Coming soon</span>
-                </div>
-              ))}
-            </div>
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setView('db-type')}>
-                Back
-              </Button>
-            </DialogFooter>
-          </>
-        )}
-
-        {view === 'import' && (
-          <>
-            <DialogHeader>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    reimportTarget ? handleOpenChange(false) : setView('migrate')
-                  }
-                  className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label={reimportTarget ? 'Close' : 'Back'}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                <div className="flex items-center gap-2">
-                  <SupabaseLogo className="h-5 w-5" />
-                  <DialogTitle>
-                    {reimportMode === 'sync'
-                      ? 'Sync changes from Supabase'
-                      : reimportTarget
-                        ? 'Re-import from Supabase'
-                        : 'Import from Supabase'}
-                  </DialogTitle>
-                </div>
-              </div>
-              <DialogDescription>
-                {reimportMode === 'sync' && reimportTarget ? (
+                {view === 'result' ? (
                   <>
-                    Fetch what your Supabase project has gained since the last
-                    import into{' '}
-                    <span className="font-medium text-foreground">
-                      {reimportTarget.projectName}
-                    </span>
-                    . Rows, files and users already here are left untouched, so
-                    this takes minutes rather than hours. The database password
-                    is required — rows are matched by primary key.
+                    Project &ldquo;{importProjectName}&rdquo;{' '}
+                    {importResultHasIssues
+                      ? 'is ready, but some steps reported errors or warnings. The console lists them.'
+                      : 'is ready. The console has the full report.'}
+                  </>
+                ) : view === 'importing' ? (
+                  'Every step is written to the console as it happens. You can minimize this and keep working.'
+                ) : reimportMode === 'sync' && reimportTarget ? (
+                  <>
+                    Fetch what your Supabase project has gained since the last import into{' '}
+                    <span className="font-medium text-foreground">{reimportTarget.projectName}</span>. Rows, files and
+                    users already here are left untouched, so this takes minutes rather than hours.
                   </>
                 ) : reimportTarget ? (
                   <>
                     Pull data again from your Supabase project into{' '}
-                    <span className="font-medium text-foreground">
-                      {reimportTarget.projectName}
-                    </span>
-                    . Existing imported tables in basefyio are replaced when
-                    names match; auth and storage are synced again.
+                    <span className="font-medium text-foreground">{reimportTarget.projectName}</span>. Existing
+                    imported tables are replaced when names match; auth and storage are synced again.
                   </>
                 ) : (
-                  <>
-                    Clone a Supabase project including database, auth users, and
-                    storage files.
-                  </>
+                  'A migration connects directly to the server your data lives on. Pick the source and its tables on the left, check the new project on the right, then start. The source is only read, never changed.'
                 )}
               </DialogDescription>
             </DialogHeader>
-
-            {reimportTarget && (
-              <div className="rounded-lg border border-success-border bg-success-subtle/80 px-3 py-2.5 text-xs text-success-text">
-                <p className="font-semibold text-success-text">
-                  {reimportMode === 'sync'
-                    ? 'What a sync does'
-                    : 'Fewer errors and warnings'}
-                </p>
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-success-text">
-                  {reimportMode === 'sync' ? (
-                    <>
-                      <li>
-                        Nothing here is dropped or rebuilt. Each table&apos;s row counts are
-                        compared, and only rows the source has that this project does not
-                        are copied across.
-                      </li>
-                      <li>
-                        The <strong>Database password</strong> (Settings → Database) is
-                        required: rows are matched by primary key over a direct Postgres
-                        connection.
-                      </li>
-                      <li>
-                        Rows are matched by <strong>primary key</strong>. A table without
-                        one is reported rather than guessed at; tick{' '}
-                        <strong>Add missing primary keys</strong> below to key it from the
-                        source first.
-                      </li>
-                      <li>
-                        Safe to run as often as you like: an insert that would duplicate an
-                        existing row is ignored.
-                      </li>
-                    </>
-                  ) : (
-                    <>
-                      <li>
-                        Use the <strong>service_role</strong> key (Supabase → Settings → API),
-                        not the anon key, so the importer can read all tables.
-                      </li>
-                      <li>
-                        If some tables still show 0 rows or permission errors, add the{' '}
-                        <strong>Database password</strong> (Settings → Database) so basefyio
-                        can copy data over a direct Postgres connection. It also carries your
-                        users&apos; passwords over, so they keep signing in as before.
-                      </li>
-                      <li>
-                        Match the <strong>Supabase project URL</strong> to the same source you
-                        used before if you want a true refresh; a different project will
-                        replace data with that project&apos;s schema and rows.
-                      </li>
-                      <li>
-                        Large projects take several minutes; keep this window open or use the
-                        progress toast if you minimize.
-                      </li>
-                    </>
-                  )}
-                </ul>
-              </div>
+            {view === 'importing' && (
+              <Button
+                aria-label="Minimize"
+                title="Minimize: the migration keeps running"
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => handleOpenChange(false)}
+                className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+              >
+                <Minus />
+              </Button>
             )}
 
-            <form onSubmit={handleImport} className="space-y-4">
-              {teamPicker}
-              <div className="space-y-2">
-                <Label htmlFor="supabase-url">Supabase Project URL</Label>
-                <Input
-                  id="supabase-url"
-                  value={supabaseUrl}
-                  onChange={(e) => {
-                    setSupabaseUrl(e.target.value);
-                    setValidated(false);
-                    setImportNameManual(false);
-                  }}
-                  placeholder="https://xyzproject.supabase.co"
-                  required
-                  type="url"
-                  aria-invalid={urlInvalid}
-                  aria-describedby={urlInvalid ? 'supabase-url-error' : undefined}
-                />
-                {urlInvalid && (
-                  <p id="supabase-url-error" className="text-xs text-danger-text">
-                    Enter the full project URL, for example https://xyzproject.supabase.co
-                  </p>
-                )}
-              </div>
+            <form onSubmit={handleImport} className="flex min-h-0 flex-col lg:flex-1" aria-label="Migration">
+              <MigrationPanes
+                source={
+                  <section aria-labelledby="mig-source-h" className="space-y-4 rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <h3 id="mig-source-h" className="text-sm font-semibold">Source</h3>
+                      <p className="text-xs text-muted-foreground">
+                        The server your data is copied from, over a direct connection.
+                      </p>
+                    </div>
+                    <fieldset disabled={view !== 'import'} className="min-w-0 space-y-4">
+                      <fieldset className="min-w-0 space-y-1.5">
+                        <legend className="mb-1.5 text-sm font-medium">Source type</legend>
+                        <div className="grid gap-1.5 sm:grid-cols-2">
+                          {MIGRATION_SOURCES.map((src) => (
+                            <label
+                              key={src.id}
+                              className={`flex items-start gap-2.5 rounded-md border px-3 py-2 text-left ${
+                                src.available
+                                  ? 'cursor-pointer border-border-strong bg-card'
+                                  : 'cursor-not-allowed border-dashed opacity-60'
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name="migration-source"
+                                className="mt-1 h-3.5 w-3.5 shrink-0 accent-primary"
+                                checked={src.id === ACTIVE_MIGRATION_SOURCE}
+                                disabled={!src.available}
+                                readOnly
+                              />
+                              {src.id === 'supabase' ? (
+                                <SupabaseLogo className="mt-0.5 h-4 w-4 shrink-0" />
+                              ) : (
+                                <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                                  {src.name}
+                                  {!src.available && (
+                                    <Badge variant="neutral" icon={false}>
+                                      Coming soon
+                                    </Badge>
+                                  )}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">{src.hint}</span>
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
 
-              <div className="space-y-2">
-                <Label htmlFor="service-key">Service Role Key</Label>
-                <PasswordInput
-                  id="service-key"
-                  value={serviceRoleKey}
-                  onChange={(e) => {
-                    setServiceRoleKey(e.target.value);
-                    setValidated(false);
-                    setImportNameManual(false);
-                  }}
-                  placeholder="eyJhbGciOiJIUzI1NiIs..."
-                  required
-                  // These are secrets being pasted, never credentials for this
-                  // site. Left to its heuristics, a password manager fills a
-                  // saved value into the masked field and the import runs with
-                  // a key nobody chose.
-                  name="supabase-service-role"
-                  autoComplete="new-password"
-                  spellCheck={false}
-                  data-1p-ignore
-                  data-lpignore="true"
-                />
-                {keyInfo && (
-                  <p
-                    className={`text-xs ${
-                      keyInfo.ok
-                        ? 'text-success-text'
-                        : 'text-danger-text'
-                    }`}
-                  >
-                    Detected: <strong>{keyInfo.role}</strong> key
-                    {keyInfo.ref ? ` · project ${keyInfo.ref}` : ''}
-                    {keyInfo.ref && urlRef && keyInfo.ref !== urlRef
-                      ? ' — this key belongs to a different project than the URL above'
-                      : ''}
-                    {!keyInfo.ok
-                      ? ' — a public key cannot read tables protected by row-level security'
-                      : ''}
-                  </p>
-                )}
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    Found in Supabase Dashboard &rarr; Settings &rarr; API &rarr; service_role key
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!!validateHint || validating}
-                    title={validateHint || undefined}
-                    onClick={handleValidateSupabase}
-                    className="h-7 text-xs shrink-0"
-                  >
-                    {validating ? (
-                      <><Loader2 className="h-3 w-3 mr-1 animate-spin" />Checking...</>
-                    ) : validated ? (
-                      <><CheckCircle2 className="h-3 w-3 mr-1 text-success-text" />Connected</>
-                    ) : (
-                      'Validate'
+                      <div
+                        role="note"
+                        className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                      >
+                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                        <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="supabase-url">Supabase project URL</Label>
+                        <Input
+                          id="supabase-url"
+                          value={supabaseUrl}
+                          onChange={(e) => {
+                            setSupabaseUrl(e.target.value);
+                            invalidateSource();
+                            setImportNameManual(false);
+                          }}
+                          placeholder="https://xyzproject.supabase.co"
+                          required
+                          type="url"
+                          autoComplete="off"
+                          aria-invalid={urlInvalid}
+                          aria-describedby={urlInvalid ? 'supabase-url-error' : undefined}
+                        />
+                        {urlInvalid && (
+                          <p id="supabase-url-error" className="text-xs text-danger-text">
+                            Enter the full project URL, for example https://xyzproject.supabase.co
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="service-key">Service role key</Label>
+                        <PasswordInput
+                          id="service-key"
+                          value={serviceRoleKey}
+                          onChange={(e) => {
+                            setServiceRoleKey(e.target.value);
+                            invalidateSource();
+                            setImportNameManual(false);
+                          }}
+                          placeholder="eyJhbGciOiJIUzI1NiIs..."
+                          required
+                          // These are secrets being pasted, never credentials for this
+                          // site. Left to its heuristics, a password manager fills a
+                          // saved value into the masked field and the import runs with
+                          // a key nobody chose.
+                          name="supabase-service-role"
+                          autoComplete="new-password"
+                          spellCheck={false}
+                          data-1p-ignore
+                          data-lpignore="true"
+                          aria-describedby="service-key-hint"
+                        />
+                        {keyInfo && (
+                          <p className={`text-xs ${keyInfo.ok ? 'text-success-text' : 'text-danger-text'}`}>
+                            Detected: <strong>{keyInfo.role}</strong> key
+                            {keyInfo.ref ? ` · project ${keyInfo.ref}` : ''}
+                            {keyInfo.ref && urlRef && keyInfo.ref !== urlRef
+                              ? ' — this key belongs to a different project than the URL above'
+                              : ''}
+                            {!keyInfo.ok ? ' — a public key cannot read tables protected by row-level security' : ''}
+                          </p>
+                        )}
+                        <p id="service-key-hint" className="text-xs text-muted-foreground">
+                          Supabase Dashboard &rarr; Settings &rarr; API &rarr; service_role key
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="db-password">
+                          Database password {reimportMode === 'sync' ? '(required)' : '(recommended)'}
+                        </Label>
+                        <PasswordInput
+                          id="db-password"
+                          value={databasePassword}
+                          onChange={(e) => setDatabasePassword(e.target.value)}
+                          placeholder="Opens the direct database connection"
+                          name="supabase-db-password"
+                          autoComplete="new-password"
+                          spellCheck={false}
+                          data-1p-ignore
+                          data-lpignore="true"
+                          aria-describedby="db-password-hint"
+                        />
+                        <p id="db-password-hint" className="text-xs text-muted-foreground">
+                          Supabase &rarr; Settings &rarr; Database. With it, basefyio connects to the database directly:
+                          the schema comes across with its indexes, unique constraints and foreign keys, tables behind
+                          row-level security are copied in full, and users keep their passwords. Without it, tables are
+                          rebuilt from the API with their primary keys only and users need a password reset.
+                        </p>
+                      </div>
+
+                      {reimportMode === 'sync' && (
+                        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                            checked={repairKeys}
+                            onChange={(e) => setRepairKeys(e.target.checked)}
+                          />
+                          <span className="min-w-0">
+                            <span className="font-medium text-foreground">Add missing primary keys before comparing</span>
+                            <span className="mt-0.5 block text-muted-foreground">
+                              Tables imported without a key get the source&apos;s key first, where the rows here are
+                              unique on it. Each repaired table is locked briefly while its index builds.
+                            </span>
+                          </span>
+                        </label>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={!!validateHint || validating}
+                          title={validateHint || undefined}
+                          onClick={handleValidateSupabase}
+                        >
+                          {validating ? (
+                            <>
+                              <Loader2 className="animate-spin" aria-hidden />
+                              Checking…
+                            </>
+                          ) : validated ? (
+                            <>
+                              <CheckCircle2 className="text-success-text" aria-hidden />
+                              Connected · validate again
+                            </>
+                          ) : (
+                            'Validate connection'
+                          )}
+                        </Button>
+                        {validateHint && !validating && (
+                          <p className="text-xs text-muted-foreground">{validateHint}</p>
+                        )}
+                      </div>
+
+                      {validated && (
+                        <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                          <p className="flex items-center gap-2">
+                            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                            <span>
+                              Connection successful. Found <strong>{tableCount}</strong> tables
+                              {sourceCatalog === 'direct' ? ' over the direct database connection.' : ' through the API.'}
+                            </span>
+                          </p>
+                        </div>
+                      )}
+
+                      {validated && sourceTables && (
+                        <MigrationTablePicker
+                          tables={sourceTables}
+                          selected={selectedTables}
+                          onChange={setSelectedTables}
+                          databaseName="postgres"
+                          disabled={view !== 'import'}
+                        />
+                      )}
+
+                      {validated && sourceTables && cuts.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
+                          <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          <span className="min-w-0 flex-1">
+                            {cuts.length === 1
+                              ? '1 foreign key points at a table that is not selected and would be left out'
+                              : `${cuts.length} foreign keys point at tables that are not selected and would be left out`}
+                            {cuts.length <= 3 ? `: ${cuts.map((c) => `${c.from} → ${c.to}`).join(', ')}` : ''}.
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={() => setSelectedTables(withReferencedTables(sourceTables, selectedTables))}
+                          >
+                            Add referenced tables
+                          </Button>
+                        </div>
+                      )}
+                    </fieldset>
+                  </section>
+                }
+                start={
+                  <div className="flex flex-col items-center gap-1.5 rounded-lg border bg-md-surface-container-low p-3 text-center lg:border-0 lg:px-0 lg:py-3">
+                    {view === 'import' && (
+                      <Button
+                        type="submit"
+                        size="lg"
+                        disabled={!canStart}
+                        aria-describedby="mig-start-hint"
+                        className="w-full lg:w-auto"
+                      >
+                        <Play aria-hidden />
+                        {startLabel}
+                      </Button>
                     )}
-                  </Button>
-                </div>
-                {validateHint && !validating && (
-                  <p className="text-xs text-muted-foreground">{validateHint}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="db-password">
-                  Database password {reimportMode === 'sync' ? '(required)' : '(optional)'}
-                </Label>
-                <PasswordInput
-                  id="db-password"
-                  value={databasePassword}
-                  onChange={(e) => setDatabasePassword(e.target.value)}
-                  placeholder="Recommended: carries passwords and protected rows"
-                  name="supabase-db-password"
-                  autoComplete="new-password"
-                  spellCheck={false}
-                  data-1p-ignore
-                  data-lpignore="true"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Supabase &rarr; Settings &rarr; Database. With it, your users keep signing in with the passwords they
-                  already have, and tables behind row-level security are copied in full over a direct Postgres
-                  connection. Without it, users and data still come across, but users need a password reset before
-                  they can sign in.
-                </p>
-              </div>
-
-              {reimportMode === 'sync' && (
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
-                    checked={repairKeys}
-                    onChange={(e) => setRepairKeys(e.target.checked)}
-                  />
-                  <span className="min-w-0">
-                    <span className="font-medium text-foreground">
-                      Add missing primary keys before comparing
-                    </span>
-                    <span className="mt-0.5 block text-muted-foreground">
-                      Tables imported without a key get the source&apos;s key first, where the
-                      rows here are unique on it. Each repaired table is locked briefly while its
-                      index builds.
-                    </span>
-                  </span>
-                </label>
-              )}
-
-              {validated && (
-                <div className="rounded-lg bg-success-subtle border border-success-border p-3">
-                  <div className="flex items-center gap-2 text-xs text-success-text">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                    <span>Connection successful. Found <strong>{tableCount}</strong> tables.</span>
+                    {view === 'importing' && (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="lg"
+                        disabled={cancelling}
+                        onClick={handleCancelRun}
+                        aria-describedby="mig-start-hint"
+                        className="w-full lg:w-auto"
+                      >
+                        {cancelling ? <Loader2 className="animate-spin" aria-hidden /> : <Square aria-hidden />}
+                        {cancelling ? 'Cancelling…' : 'Cancel'}
+                      </Button>
+                    )}
+                    {view === 'result' && (
+                      <Button type="button" size="lg" onClick={handleResultDone} className="w-full lg:w-auto">
+                        <ExternalLink aria-hidden />
+                        Open project
+                      </Button>
+                    )}
+                    <p id="mig-start-hint" className="text-xs text-muted-foreground lg:max-w-36">
+                      {view === 'import'
+                        ? startBlocker || 'Ready to start.'
+                        : view === 'importing'
+                          ? `${importPercent}% done`
+                          : 'Finished.'}
+                    </p>
                   </div>
-                </div>
-              )}
+                }
+                target={
+                  <section aria-labelledby="mig-target-h" className="space-y-4 rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <h3 id="mig-target-h" className="text-sm font-semibold">Target</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {reimportTarget
+                          ? 'The existing basefyio project the data goes into.'
+                          : 'The new basefyio project the data goes into.'}
+                      </p>
+                    </div>
+                    <fieldset disabled={view !== 'import'} className="min-w-0 space-y-4">
+                      {reimportTarget ? (
+                        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+                          <dt className="text-muted-foreground">Project</dt>
+                          <dd className="truncate font-medium">{reimportTarget.projectName}</dd>
+                          <dt className="text-muted-foreground">Mode</dt>
+                          <dd>{reimportMode === 'sync' ? 'Sync: only what the source gained' : 'Full re-import'}</dd>
+                        </dl>
+                      ) : (
+                        <>
+                          {teamPicker}
+                          <div className="space-y-2">
+                            <Label htmlFor="import-name">Project name</Label>
+                            <Input
+                              id="import-name"
+                              value={importName}
+                              onChange={(e) => {
+                                setImportName(e.target.value);
+                                setImportNameManual(true);
+                              }}
+                              placeholder={validated ? 'Filled in from the source' : 'my-project'}
+                              required
+                              minLength={2}
+                              maxLength={64}
+                            />
+                          </div>
+                          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+                            <dt className="text-muted-foreground">Database</dt>
+                            <dd>Relational (PostgreSQL)</dd>
+                            <dt className="text-muted-foreground">Region</dt>
+                            <dd>Default</dd>
+                          </dl>
+                        </>
+                      )}
+                    </fieldset>
 
-              {!reimportTarget && (
-                <div className="space-y-2">
-                  <Label htmlFor="import-name">Project Name</Label>
-                  <Input
-                    id="import-name"
-                    value={importName}
-                    onChange={(e) => {
-                      setImportName(e.target.value);
-                      setImportNameManual(true);
-                    }}
-                    placeholder={validated ? 'Auto-filled from Supabase' : 'my-supabase-project'}
-                    required
-                    minLength={2}
-                    maxLength={64}
-                  />
-                </div>
-              )}
+                    {/* Reserved for document sources: a mapping proposal to review between validation and start. */}
+                    {activeSourceIsDocument && (
+                      <details className="rounded-md border px-3 py-2 text-sm">
+                        <summary className="cursor-pointer font-medium">Proposal</summary>
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                          After validation, the proposed mapping of collections to tables appears here for review.
+                        </p>
+                      </details>
+                    )}
 
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    reimportTarget ? handleOpenChange(false) : setView('migrate')
-                  }
-                >
-                  {reimportTarget ? 'Cancel' : 'Back'}
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={
-                    !supabaseUrl.trim() ||
-                    urlInvalid ||
-                    !serviceRoleKey.trim() ||
-                    !(reimportTarget?.projectName ?? importName).trim()
-                  }
-                  className="bg-success hover:bg-success/90 text-success-foreground"
-                >
-                  <SupabaseLogo className="h-4 w-4 mr-2 brightness-[10]" />
-                  {reimportMode === 'sync'
-                    ? 'Start sync'
-                    : reimportTarget
-                      ? 'Start re-import'
-                      : 'Start Import'}
-                </Button>
-              </DialogFooter>
+                    {view === 'import' && (
+                    <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                      <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
+                      <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                        {!reimportTarget && (
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                          </li>
+                        )}
+                        {!validated || !selectionSummary ? (
+                          <li>Validate the source to see the tables, indexes and foreign keys that come across.</li>
+                        ) : reimportMode === 'sync' ? (
+                          <li>
+                            Rows the source gained are added to {selectionSummary.tables} selected table
+                            {selectionSummary.tables === 1 ? '' : 's'}; nothing here is dropped or rebuilt.
+                          </li>
+                        ) : (
+                          <li>
+                            <span className="font-medium text-foreground">{createdSummary}</span>{' '}
+                            will be {reimportTarget ? 'copied again' : 'created'}
+                            {selectionSummary.rowsUnknown < selectionSummary.tables
+                              ? `, about ${selectionSummary.rows.toLocaleString('en-US')} rows`
+                              : ''}
+                            .
+                            {!databasePassword.trim() &&
+                              ' Without the database password only primary keys come across; indexes, unique constraints and foreign keys need the direct connection.'}
+                            {databasePassword.trim() && sourceCatalog !== 'direct'
+                              ? ' Indexes and constraints come across with the schema; validate with the password to count them.'
+                              : ''}
+                            {reimportTarget ? ' A project that already has tables keeps its own schema; only data is copied.' : ''}
+                          </li>
+                        )}
+                        <li>
+                          Auth users
+                          {databasePassword.trim()
+                            ? ', with their existing passwords'
+                            : ' (they reset their password before the first sign-in)'}
+                        </li>
+                        <li>Storage buckets and files</li>
+                      </ul>
+                    </div>
+                    )}
+
+                    {reimportTarget && reimportMode !== 'sync' && (
+                      <div className="rounded-md border border-success-border bg-success-subtle/80 px-3 py-2.5 text-xs text-success-text">
+                        <p className="font-semibold">Fewer errors and warnings</p>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                          <li>Use the <strong>service_role</strong> key, not the anon key, so every table can be read.</li>
+                          <li>
+                            Use the same Supabase project as before for a true refresh; a different project replaces
+                            data with that project&apos;s schema and rows.
+                          </li>
+                          <li>Large projects take several minutes; you can minimize this while it runs.</li>
+                        </ul>
+                      </div>
+                    )}
+                    {reimportMode === 'sync' && (
+                      <div className="rounded-md border border-success-border bg-success-subtle/80 px-3 py-2.5 text-xs text-success-text">
+                        <p className="font-semibold">What a sync does</p>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                          <li>
+                            Each table&apos;s rows are compared and only rows the source has that this project does not
+                            are copied across.
+                          </li>
+                          <li>
+                            Rows are matched by <strong>primary key</strong>. A table without one is reported rather
+                            than guessed at; tick <strong>Add missing primary keys</strong> on the left to key it first.
+                          </li>
+                          <li>Safe to run as often as you like: an insert that would duplicate a row is ignored.</li>
+                        </ul>
+                      </div>
+                    )}
+                  </section>
+                }
+                console={
+                  <section aria-labelledby="mig-console-h" className="flex min-h-0 flex-1 flex-col">
+                    <MigrationConsoleLog
+                      lines={consoleLines}
+                      onClear={() => setConsoleLines([])}
+                      headingId="mig-console-h"
+                      busy={view === 'importing'}
+                      className="flex-1"
+                    >
+                      {(view === 'importing' || view === 'result') && (
+                        <div className="space-y-1">
+                          <div
+                            role="progressbar"
+                            aria-label="Migration progress"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={importPercent}
+                            className="h-2 w-full overflow-hidden rounded-sm bg-muted"
+                          >
+                            <div
+                              className="h-full bg-success transition-[width] duration-[800ms] ease-out"
+                              style={{ width: `${importPercent}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            {view === 'importing' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
+                            <span className="tabular-nums">
+                              {importPercent}%{importEta ? ` · ${importEta}` : ''}
+                            </span>
+                            {importStrategy && (
+                              <Badge variant="info" icon={false} className="ml-auto">
+                                {importStrategy}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {view === 'result' && importResult && (
+                        <div className="max-h-56 space-y-2 overflow-y-auto">
+                          {importResult.tables && importResult.tables.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-xs font-medium text-muted-foreground">Row counts against the source</p>
+                              <ImportReconciliationTable tables={importResult.tables} compact />
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary">
+                              <Database className="mr-1 h-3 w-3" aria-hidden />
+                              {importResult.database.tables} tables
+                            </Badge>
+                            <Badge variant="secondary">
+                              <Shield className="mr-1 h-3 w-3" aria-hidden />
+                              {importResult.auth.users} users added
+                              {importResult.auth.passwords ? ` · ${importResult.auth.passwords} passwords kept` : ''}
+                            </Badge>
+                            <Badge variant="secondary">
+                              <HardDrive className="mr-1 h-3 w-3" aria-hidden />
+                              {importResult.storage.objects} files
+                            </Badge>
+                          </div>
+                        </div>
+                      )}
+                    </MigrationConsoleLog>
+                  </section>
+                }
+              />
             </form>
-
           </>
         )}
 
@@ -2172,255 +2560,6 @@ export function CreateProjectDialog({
           </>
         )}
 
-        {view === 'importing' && (
-          <>
-            <DialogHeader className="pr-16">
-              <div className="flex items-center gap-2">
-                <SupabaseLogo className="h-5 w-5" />
-                <DialogTitle>
-                  {reimportTarget
-                    ? 'Re-importing from Supabase'
-                    : 'Importing from Supabase'}
-                </DialogTitle>
-              </div>
-              <DialogDescription>
-                {reimportTarget
-                  ? 'Updating your existing basefyio project from Supabase. You can minimize this and continue working.'
-                  : 'Please wait while your project is being imported. You can minimize this and continue working.'}
-              </DialogDescription>
-            </DialogHeader>
-            <Button aria-label="Close"
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => handleOpenChange(false)}
-              className="absolute top-3 right-4 h-7 w-7 p-0 flex items-center justify-center text-muted-foreground hover:text-foreground"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </Button>
-
-            <div className="space-y-3 py-4">
-              {importSteps.map((step) => (
-                <div key={step.key} className="flex items-start gap-3">
-                  <div className="mt-0.5">
-                    {step.status === 'active' && (
-                      <Loader2 className="h-5 w-5 text-muted-foreground animate-spin" />
-                    )}
-                    {step.status === 'done' && (
-                      <CheckCircle2 className="h-5 w-5 text-success-text" />
-                    )}
-                    {step.status === 'error' && (
-                      <AlertTriangle className="h-5 w-5 text-danger-text" />
-                    )}
-                    {step.status === 'pending' && (
-                      <div className="h-5 w-5 rounded-full border-2 border-muted" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${
-                      step.status === 'active' ? 'text-foreground' :
-                      step.status === 'done' ? 'text-success-text' :
-                      step.status === 'error' ? 'text-danger-text' :
-                      'text-muted-foreground'
-                    }`}>
-                      {step.label}
-                    </p>
-                    {step.detail && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{step.detail}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Progress bar */}
-            <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-              <div
-                className="h-full bg-success rounded-full transition-[width] duration-[800ms] ease-out"
-                style={{ width: `${importPercent}%` }}
-              />
-            </div>
-
-              <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 rounded-full bg-info-subtle px-3 py-2 text-xs text-info-text min-w-0 flex-1 mr-2">
-                <Loader2 className="h-3 w-3 animate-spin shrink-0" />
-                <span className="font-medium tabular-nums truncate transition-opacity duration-500 ease-out">
-                  {importEta || importSteps.find((s) => s.status === 'active')?.detail || 'This may take a few minutes'}
-                </span>
-                {importStrategy && (
-                  <span
-                    key={importStrategy}
-                    className="ml-auto shrink-0 rounded bg-info-subtle px-1.5 py-0.5 text-xs font-semibold text-info-text animate-in fade-in slide-in-from-right-1 duration-500"
-                  >
-                    {importStrategy}
-                  </span>
-                )}
-              </div>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={cancelling}
-                onClick={async () => {
-                  if (
-                    !(await confirmDialog({
-                      title: reimportJobRef.current ? 'Cancel re-import' : 'Cancel import',
-                      description: reimportJobRef.current
-                        ? 'Cancel re-import? Your basefyio project will remain; partially imported data may be incomplete.'
-                        : 'Cancel import? The project and all imported data will be deleted.',
-                      confirmText: 'Yes, cancel',
-                      cancelText: 'Keep importing',
-                      destructive: true,
-                    }))
-                  )
-                    return;
-                  setCancelling(true);
-                  try {
-                    eventSourceRef.current?.close();
-                    eventSourceRef.current = null;
-                    await cancelImport();
-                    toast.success('Import cancelled');
-                    resetState();
-                    onOpenChange(false);
-                  } catch {
-                    toast.error('Failed to cancel import');
-                  } finally {
-                    setCancelling(false);
-                  }
-                }}
-                className="h-8 text-xs"
-              >
-                {cancelling ? 'Cancelling...' : 'Cancel Import'}
-              </Button>
-            </div>
-          </>
-        )}
-
-        {view === 'result' && importResult && (
-          <>
-            <DialogHeader>
-              <div className="flex items-center gap-2">
-                {importResultHasIssues ? (
-                  <AlertTriangle className="h-5 w-5 text-warning-text" />
-                ) : (
-                  <CheckCircle2 className="h-5 w-5 text-success-text" />
-                )}
-                <DialogTitle>
-                  {importResultHasIssues
-                    ? 'Import finished with issues'
-                    : 'Import Complete'}
-                </DialogTitle>
-              </div>
-              <DialogDescription>
-                {importResultHasIssues ? (
-                  <>
-                    Project &ldquo;{importProjectName}&rdquo; was imported, but some
-                    steps reported errors or warnings. Review the list below.
-                  </>
-                ) : (
-                  <>
-                    Project &ldquo;{importProjectName}&rdquo; has been imported
-                    successfully.
-                  </>
-                )}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-3 py-2">
-              {importSteps.map((step) => (
-                <div key={step.key} className="flex items-start gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-success-text mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium">{step.label}</p>
-                    {step.detail && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{step.detail}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {(() => {
-              const w = importResult.warnings;
-              const failed = importResult.database.failedTables;
-              const skippedAuth = importResult.auth.skipped;
-              const showPanel =
-                w.length > 0 || failed.length > 0 || skippedAuth > 0;
-              if (!showPanel) return null;
-              const heading =
-                w.length > 0
-                  ? `Errors & warnings (${w.length})`
-                  : 'Import issues (summary only)';
-              return (
-                <div className="rounded-lg border border-warning-border bg-warning-subtle p-3">
-                  <p className="mb-2 text-xs font-medium text-warning-text">
-                    {heading}
-                  </p>
-                  {w.length === 0 && skippedAuth > 0 && (
-                    <p className="mb-2 text-xs text-warning-text">
-                      Auth: {skippedAuth} user(s) were not imported.
-                    </p>
-                  )}
-                  {w.length === 0 && failed.length > 0 && (
-                    <p className="mb-2 text-xs text-warning-text">
-                      Database: {failed.length} table(s) could not be imported:{' '}
-                      {failed.join(', ')}
-                    </p>
-                  )}
-                  {w.length > 0 && (
-                    <ul
-                      className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs text-warning-text"
-                      aria-label="Import issues"
-                    >
-                      {w.map((line, i) => (
-                        <li
-                          key={i}
-                          className="flex gap-2 border-b border-warning-border pb-1.5 last:border-0"
-                        >
-                          <span className="shrink-0 font-mono text-xs text-warning-text">
-                            {i + 1}.
-                          </span>
-                          <span className="min-w-0 break-words">{line}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })()}
-
-            {importResult.tables && importResult.tables.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Row counts against the source
-                </p>
-                <ImportReconciliationTable tables={importResult.tables} compact />
-              </div>
-            )}
-
-            <div className="flex items-center justify-center gap-2 flex-wrap">
-              <Badge variant="secondary">
-                <Database className="h-3 w-3 mr-1" />
-                {importResult.database.tables} tables
-              </Badge>
-              <Badge variant="secondary">
-                <Shield className="h-3 w-3 mr-1" />
-                {importResult.auth.users} users added
-                {importResult.auth.passwords ? ` · ${importResult.auth.passwords} passwords kept` : ''}
-              </Badge>
-              <Badge variant="secondary">
-                <HardDrive className="h-3 w-3 mr-1" />
-                {importResult.storage.objects} files
-              </Badge>
-            </div>
-
-            <DialogFooter>
-              <Button onClick={handleResultDone} className="w-full">
-                Open project
-              </Button>
-            </DialogFooter>
-          </>
-        )}
       </DialogContent>
     </Dialog>
   );
