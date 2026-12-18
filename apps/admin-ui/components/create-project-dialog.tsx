@@ -112,7 +112,7 @@ interface CreateProjectDialogProps {
  * Sources that connect directly to another server. Supabase works today; the rest follow.
  * Document sources ('document') will get a reviewed mapping proposal between validation and start.
  */
-type MigrationSourceId = 'supabase' | 'postgresql' | 'mongodb' | 'couchbase' | 'firestore' | 'firebase-auth-storage' | 'mysql';
+type MigrationSourceId = 'supabase' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql';
 interface MigrationSource {
   id: MigrationSourceId;
   name: string;
@@ -125,8 +125,6 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   { id: 'postgresql', name: 'PostgreSQL', hint: 'Host, port and credentials of another PostgreSQL server', kind: 'relational', available: false },
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string of a MongoDB deployment', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string and credentials of a Couchbase cluster', kind: 'document', available: false },
-  { id: 'firestore', name: 'Firestore', hint: 'Service account of a Firebase project: Firestore collections', kind: 'document', available: false },
-  { id: 'firebase-auth-storage', name: 'Firebase Auth / Storage', hint: 'Service account of a Firebase project: users and files', kind: 'document', available: false },
   { id: 'mysql', name: 'MySQL', hint: 'Host, port and credentials of a MySQL server', kind: 'relational', available: false },
 ];
 /** The only source that can be chosen today. */
