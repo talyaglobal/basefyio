@@ -212,7 +212,7 @@ function CreateFunctionDialog({
               id="fn-slug"
               value={slug}
               onChange={(e) => setSlug(e.target.value.trim().toLowerCase())}
-              placeholder="hello"
+              placeholder="e.g. hello"
               autoComplete="off"
               spellCheck={false}
               aria-invalid={touched && !!problem}
