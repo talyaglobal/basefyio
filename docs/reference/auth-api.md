@@ -35,7 +35,7 @@ link and therefore accept the anon key as `?apikey=`.
 | POST | `/api/rest/v1/auth/magic-link` | anon | mail a one-time sign-in link |
 | POST | `/api/rest/v1/auth/magic-link/verify` | anon | redeem the code from the link |
 | GET | `/api/rest/v1/auth/magic-link-callback` | anon (`?apikey=`) | the link target; same result as `magic-link/verify` |
-| POST | `/api/rest/v1/auth/change-email` | anon + user | start changing the address; mails a code to the new one |
+| POST | `/api/rest/v1/auth/change-email` | anon + user | start changing the address; mails a code to the new one. A user with MFA also sends `mfaCode` (or `recoveryCode`) unless the session is `aal2` |
 | POST | `/api/rest/v1/auth/change-email/verify` | anon + user | confirm the code; the same user who asked for the change, five wrong codes end it |
 | GET | `/api/rest/v1/auth/change-email-callback` | anon (`?apikey=`) | the mailed link target (`?token=`); ends the user's other sessions |
 | POST | `/api/rest/v1/auth/reauth` | anon + user | mail a re-authentication code for a sensitive action |

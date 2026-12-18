@@ -67,8 +67,12 @@ export function isAllowedSmtpPort(port: number): boolean {
  *   end the user's other sessions.
  * - UNPROVEN_PASSWORD_DROP: a magic link that is the first proof of an unconfirmed address removes
  *   the password set before that proof and ends the account's sessions.
+ * - MFA_STEP_UP_FOR_CREDENTIAL_CHANGE: a user with a verified MFA factor changes the password, the
+ *   address or the phone number only with an aal2 session or a fresh second factor
+ *   (SEC-1218-43, SEC-47).
  */
 export const CHANGE_EMAIL_CODE_BINDING_ENV = 'CHANGE_EMAIL_CODE_BINDING';
+export const MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV = 'MFA_STEP_UP_FOR_CREDENTIAL_CHANGE';
 export const SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV = 'SESSION_REVOKE_ON_CREDENTIAL_CHANGE';
 export const UNPROVEN_PASSWORD_DROP_ENV = 'UNPROVEN_PASSWORD_DROP';
 
@@ -78,6 +82,12 @@ export function isSwitchedOff(value: unknown): boolean {
 }
 
 export type EmailType = 'verify' | 'reset' | 'welcome' | 'invite' | 'magic_link' | 'change_email' | 'reauth';
+
+/** A second factor sent with an address change by a user who has MFA (SEC-47). */
+export interface ChangeFactorInput {
+  mfaCode?: unknown;
+  recoveryCode?: unknown;
+}
 
 /** What a social sign-in started by the GoTrue facade remembers across the provider round trip. */
 export interface OAuthStateExtras {
@@ -787,13 +797,23 @@ export class ProjectSdkAuthService {
    * One pending change per user: the code and the link are bound to that user and that new
    * address, and a new request replaces the earlier one (its code and link stop working).
    */
-  async requestChangeEmail(projectId: string, accessToken: string, newEmail: string) {
+  async requestChangeEmail(
+    projectId: string,
+    accessToken: string,
+    newEmail: string,
+    /** The guard-verified claims of `accessToken` (their `aal`), and a second factor if the caller sent one. */
+    stepUp: { claims?: Record<string, unknown>; factor?: ChangeFactorInput } = {},
+  ) {
     const wanted = typeof newEmail === 'string' ? newEmail.trim() : '';
     if (!wanted || wanted.length > 320 || !wanted.includes('@')) {
       throw new BadRequestException('Field "newEmail" is required');
     }
     const project = await this.getProject(projectId);
     const currentUser = await this.getUserFromToken(project, accessToken);
+    await this.assertStepUpForEmailChange(projectId, currentUser.id, stepUp.claims, stepUp.factor);
+    // Recorded so the confirmation knows this request passed the step-up; a change pending from
+    // before it existed (no marker) must pass it at confirmation.
+    const stepUpDone = !this.switchedOff(MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV);
 
     const existingNew = await this.keycloak.findUserInRealm(project.keycloakRealm, wanted);
     if (existingNew) throw new ConflictException('Email already in use');
@@ -817,6 +837,7 @@ export class ProjectSdkAuthService {
         newEmail: wanted,
         codeHash: this.sha256(otp),
         linkHash,
+        stepUp: stepUpDone,
       }),
       ttl,
     );
@@ -827,7 +848,7 @@ export class ProjectSdkAuthService {
       // The earlier code-only form, read only while the binding is switched off.
       await this.redis.set(
         `change_email:${projectId}:${otp}`,
-        JSON.stringify({ userId: currentUser.id, realmName: project.keycloakRealm, projectId, newEmail: wanted }),
+        JSON.stringify({ userId: currentUser.id, realmName: project.keycloakRealm, projectId, newEmail: wanted, stepUp: stepUpDone }),
         ttl,
       );
     }
@@ -846,7 +867,7 @@ export class ProjectSdkAuthService {
    * The code from the mail, sent by the same signed-in user who asked for the change. Five wrong
    * codes for the user (or for the new address) within an hour end the pending change.
    */
-  async confirmChangeEmail(projectId: string, otp: unknown, claims?: Record<string, unknown>) {
+  async confirmChangeEmail(projectId: string, otp: unknown, claims?: Record<string, unknown>, factor?: ChangeFactorInput) {
     const userId = typeof claims?.sub === 'string' && claims.sub ? claims.sub : null;
     if (!userId) {
       if (this.switchedOff(CHANGE_EMAIL_CODE_BINDING_ENV)) return this.confirmChangeEmailLegacy(projectId, otp);
@@ -866,7 +887,9 @@ export class ProjectSdkAuthService {
     if ((await this.countAttempt(userAttemptsKey)) > limit) throw await tooMany();
 
     const raw = await this.redis.get(pendingKey);
-    const pending = raw ? (JSON.parse(raw) as { userId: string; realmName: string; newEmail: string; codeHash?: string; linkHash?: string }) : null;
+    const pending = raw
+      ? (JSON.parse(raw) as { userId: string; realmName: string; newEmail: string; codeHash?: string; linkHash?: string; stepUp?: boolean })
+      : null;
     if (!pending || pending.userId !== userId) throw new BadRequestException('Invalid or expired confirmation code');
 
     const addressAttemptsKey = this.changeEmailAddressAttemptsKey(projectId, pending.newEmail);
@@ -875,6 +898,8 @@ export class ProjectSdkAuthService {
     if (!/^\d{6}$/.test(code) || !this.sameHash(this.sha256(code), pending.codeHash)) {
       throw new BadRequestException('Invalid or expired confirmation code');
     }
+    // SEC-47: a change requested before the step-up existed passes it here.
+    if (!pending.stepUp) await this.assertStepUpForEmailChange(projectId, userId, claims, factor);
     await this.discardPendingChange(projectId, userId, pending.linkHash);
     await this.redis.del(userAttemptsKey);
     await this.redis.del(addressAttemptsKey);
@@ -900,9 +925,16 @@ export class ProjectSdkAuthService {
     if (!ref) throw invalid();
     const { userId } = JSON.parse(ref) as { userId: string };
     const raw = await this.redis.get(this.changeEmailPendingKey(projectId, userId));
-    const pending = raw ? (JSON.parse(raw) as { userId: string; realmName: string; newEmail: string; linkHash?: string }) : null;
+    const pending = raw
+      ? (JSON.parse(raw) as { userId: string; realmName: string; newEmail: string; linkHash?: string; stepUp?: boolean })
+      : null;
     if (!pending || !this.sameHash(linkHash, pending.linkHash)) {
       await this.redis.del(this.changeEmailLinkKey(projectId, linkHash));
+      throw invalid();
+    }
+    // SEC-47: the link carries no session, so a change requested without the step-up is refused.
+    if (!pending.stepUp && (await this.stepUpRequired(projectId, userId))) {
+      await this.discardPendingChange(projectId, userId, linkHash);
       throw invalid();
     }
     await this.discardPendingChange(projectId, userId, linkHash);
@@ -915,10 +947,49 @@ export class ProjectSdkAuthService {
     const key = `change_email:${projectId}:${code}`;
     const raw = /^\d{6}$/.test(code) ? await this.redis.get(key) : null;
     if (!raw) throw new BadRequestException('Invalid or expired confirmation code');
-    const { userId, realmName, newEmail } = JSON.parse(raw);
+    const { userId, realmName, newEmail, stepUp } = JSON.parse(raw);
     await this.redis.del(key);
     await this.discardPendingChange(projectId, userId);
+    if (!stepUp && (await this.stepUpRequired(projectId, userId))) {
+      throw new BadRequestException('Invalid or expired confirmation code');
+    }
     return this.applyEmailChange(realmName, userId, newEmail, null);
+  }
+
+  /**
+   * Whether a change of this user's address needs the step-up: the switch is on and the user has
+   * a verified MFA factor. A failed lookup counts as no factor, as on `PUT /auth/v1/user`.
+   */
+  private async stepUpRequired(projectId: string, userId: string): Promise<boolean> {
+    if (this.switchedOff(MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV)) return false;
+    const row = await this.mfa.getState(projectId, userId).catch(() => null);
+    return !!row?.verifiedAt;
+  }
+
+  /**
+   * SEC-47: a user with a verified MFA factor changes the address only from an aal2 session (the
+   * guard-verified `aal` claim of the same user) or with a fresh second factor (an authenticator
+   * code or a recovery code). The password alone opens an aal1 session, so it is not enough.
+   */
+  private async assertStepUpForEmailChange(
+    projectId: string,
+    userId: string,
+    claims: Record<string, unknown> | undefined,
+    factor: ChangeFactorInput | undefined,
+  ): Promise<void> {
+    if (!(await this.stepUpRequired(projectId, userId))) return;
+    if (claims?.sub === userId && claims.aal === 'aal2') return;
+    const code = typeof factor?.mfaCode === 'string' ? factor.mfaCode.trim() : '';
+    const recoveryCode = typeof factor?.recoveryCode === 'string' ? factor.recoveryCode.trim() : '';
+    if (code || recoveryCode) {
+      await this.mfa.verifyFactor(projectId, userId, code ? { code } : { recoveryCode });
+      return;
+    }
+    throw new ForbiddenException({
+      message:
+        'This account uses multi-factor authentication. Send the authenticator code as "mfaCode" (or a recovery code as "recoveryCode"), or use an aal2 session.',
+      code: 'insufficient_aal',
+    });
   }
 
   private async countAttempt(key: string): Promise<number> {

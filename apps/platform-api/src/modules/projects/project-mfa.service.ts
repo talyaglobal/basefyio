@@ -480,6 +480,20 @@ export class ProjectMfaService {
     return { recoveryCodes };
   }
 
+  /**
+   * A fresh second factor for a sensitive change (SEC-47): a code from the authenticator (not
+   * replayable) or a recovery code (used up). Wrong tries count towards the user's limit.
+   */
+  async verifyFactor(projectId: string, userId: string, input: MfaFactorInput): Promise<void> {
+    const row = await this.getState(projectId, userId);
+    if (!row?.verifiedAt) throw new BadRequestException('No authenticator is enrolled for this account.');
+    await this.countUserAttempt(projectId, userId);
+    const match = this.matchFactor(row, input);
+    if (!match) throw new UnauthorizedException({ message: 'Invalid code', code: 'invalid_code' });
+    await this.clearUserAttempts(projectId, userId);
+    await this.prisma.projectUserMfa.update({ where: this.whereUser(projectId, userId), data: match.data });
+  }
+
   // ── Internals ───────────────────────────────────────────────────────────
 
   /**

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 
@@ -35,7 +35,7 @@ const USERS: Record<string, { id: string; email: string }> = {
   'token-eve': { id: 'u-eve', email: 'eve@example.com' },
 };
 
-function buildSdk(env: Record<string, string> = {}) {
+function buildSdk(env: Record<string, string> = {}, mfaVerified = false) {
   const redis = fakeRedis();
   const registered = new Map<string, { id: string }>(); // address → holder
   const svc: any = Object.create(ProjectSdkAuthService.prototype);
@@ -43,6 +43,14 @@ function buildSdk(env: Record<string, string> = {}) {
   svc.logger = { warn: jest.fn(), log: jest.fn() };
   svc.config = { get: (k: string) => env[k] };
   svc.authConfig = { getOrCreate: jest.fn(async () => ({ minPasswordLength: 8 })) };
+  svc.mfa = {
+    getState: jest.fn(async () => (mfaVerified ? { id: 'f1', verifiedAt: new Date() } : null)),
+    verifyFactor: jest.fn(async (_p: string, _u: string, input: { code?: string; recoveryCode?: string }) => {
+      if (input.code !== '654321' && input.recoveryCode !== 'rc-good') {
+        throw new UnauthorizedException({ message: 'Invalid code', code: 'invalid_code' });
+      }
+    }),
+  };
   svc.keycloak = {
     findUserInRealm: jest.fn(async (_r: string, email: string) => registered.get(email.toLowerCase()) ?? null),
     updateRealmUserEmail: jest.fn(async () => undefined),
@@ -161,6 +169,82 @@ describe('change-email codes (SEC-1218-42)', () => {
     await svc.requestChangeEmail('p1', 'token-ada', 'new@example.com');
     await expect(svc.confirmChangeEmail('p1', lastMail().vars.otp)).resolves.toMatchObject({ newEmail: 'new@example.com' });
     expect(svc.keycloak.updateRealmUserEmail).toHaveBeenCalledWith('r', 'u-ada', 'new@example.com');
+  });
+});
+
+describe('change-email step-up for MFA users (SEC-47)', () => {
+  const aal1 = { sub: 'u-ada', sid: 'sid-here', aal: 'aal1' };
+
+  it('an aal1 session alone cannot start a change', async () => {
+    const { svc, mails } = buildSdk({}, true);
+    await expect(svc.requestChangeEmail('p1', 'token-ada', 'evil@example.com', { claims: aal1 })).rejects.toMatchObject({
+      response: { code: 'insufficient_aal' },
+    });
+    // A session without any aal claim (the native sign-in) is no better.
+    await expect(svc.requestChangeEmail('p1', 'token-ada', 'evil@example.com', { claims: { sub: 'u-ada' } })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    await expect(svc.requestChangeEmail('p1', 'token-ada', 'evil@example.com')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mails).toHaveLength(0);
+  });
+
+  it('a wrong second factor is refused', async () => {
+    const { svc, mails } = buildSdk({}, true);
+    await expect(
+      svc.requestChangeEmail('p1', 'token-ada', 'evil@example.com', { claims: aal1, factor: { mfaCode: '000000' } }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(mails).toHaveLength(0);
+  });
+
+  it('an aal2 session of the same user, an authenticator code or a recovery code is enough', async () => {
+    const { svc, lastMail } = buildSdk({}, true);
+    await svc.requestChangeEmail('p1', 'token-ada', 'a@example.com', { claims: { ...aal1, aal: 'aal2' } });
+    expect(lastMail().to).toBe('a@example.com');
+    await svc.requestChangeEmail('p1', 'token-ada', 'b@example.com', { claims: aal1, factor: { mfaCode: ' 654321 ' } });
+    expect(svc.mfa.verifyFactor).toHaveBeenLastCalledWith('p1', 'u-ada', { code: '654321' });
+    await svc.requestChangeEmail('p1', 'token-ada', 'c@example.com', { factor: { recoveryCode: 'rc-good' } });
+    expect(svc.mfa.verifyFactor).toHaveBeenLastCalledWith('p1', 'u-ada', { recoveryCode: 'rc-good' });
+    // The confirmation of a change that passed the step-up needs only the mailed code.
+    await expect(svc.confirmChangeEmail('p1', lastMail().vars.otp, aal1)).resolves.toMatchObject({ newEmail: 'c@example.com' });
+  });
+
+  it('an aal2 claim of another user does not count', async () => {
+    const { svc } = buildSdk({}, true);
+    await expect(
+      svc.requestChangeEmail('p1', 'token-ada', 'evil@example.com', { claims: { sub: 'u-eve', aal: 'aal2' } }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('a change pending from before the step-up must pass it at confirmation, and its link is refused', async () => {
+    const { svc, redis } = buildSdk({}, true);
+    const codeHash = require('crypto').createHash('sha256').update('123456').digest('hex');
+    const linkToken = 'l'.repeat(43);
+    const linkHash = require('crypto').createHash('sha256').update(linkToken).digest('hex');
+    const pending = { userId: 'u-ada', realmName: 'r', projectId: 'p1', newEmail: 'evil@example.com', codeHash, linkHash };
+    redis.store.set('change_email_pending:p1:u-ada', JSON.stringify(pending));
+    redis.store.set(`change_email_link:p1:${linkHash}`, JSON.stringify({ userId: 'u-ada' }));
+
+    await expect(svc.confirmChangeEmail('p1', '123456', aal1)).rejects.toMatchObject({ response: { code: 'insufficient_aal' } });
+    await expect(svc.confirmChangeEmailLink('p1', linkToken)).rejects.toBeInstanceOf(BadRequestException);
+    expect(svc.keycloak.updateRealmUserEmail).not.toHaveBeenCalled();
+
+    redis.store.set('change_email_pending:p1:u-ada', JSON.stringify(pending));
+    await expect(svc.confirmChangeEmail('p1', '123456', aal1, { mfaCode: '654321' })).resolves.toMatchObject({
+      newEmail: 'evil@example.com',
+    });
+  });
+
+  it('users without a verified factor are not affected', async () => {
+    const { svc, lastMail } = buildSdk();
+    await svc.requestChangeEmail('p1', 'token-ada', 'new@example.com', { claims: aal1 });
+    await expect(svc.confirmChangeEmail('p1', lastMail().vars.otp, aal1)).resolves.toMatchObject({ newEmail: 'new@example.com' });
+    expect(svc.mfa.verifyFactor).not.toHaveBeenCalled();
+  });
+
+  it('MFA_STEP_UP_FOR_CREDENTIAL_CHANGE=off lets an aal1 session change it', async () => {
+    const { svc, lastMail } = buildSdk({ MFA_STEP_UP_FOR_CREDENTIAL_CHANGE: 'off' }, true);
+    await svc.requestChangeEmail('p1', 'token-ada', 'new@example.com', { claims: aal1 });
+    await expect(svc.confirmChangeEmail('p1', lastMail().vars.otp, aal1)).resolves.toMatchObject({ newEmail: 'new@example.com' });
   });
 });
 
@@ -284,6 +368,20 @@ describe('PUT /user (GoTrue)', () => {
     const { svc } = buildCompat({ mfaVerified: true, env: { MFA_STEP_UP_FOR_CREDENTIAL_CHANGE: 'off' } });
     await svc.updateUser('p1', 'u-ada', { password: 'new passphrase' }, undefined, { sub: 'u-ada', sid: 's', aal: 'aal1' });
     expect(svc.keycloak.resetRealmUserPassword).toHaveBeenCalled();
+  });
+
+  it('a user with a verified factor changes the phone number only at aal2 (SEC-47)', async () => {
+    const { svc } = buildCompat({ mfaVerified: true, attributes: { phoneNumber: ['+15550001'] } });
+    const aal1 = { sub: 'u-ada', sid: 'sid-here', aal: 'aal1' };
+    await expect(svc.updateUser('p1', 'u-ada', { phone: '+15550002' }, undefined, aal1)).rejects.toMatchObject({
+      code: 'insufficient_aal',
+    });
+    await expect(svc.updateUser('p1', 'u-ada', { phone: '' }, undefined, aal1)).rejects.toMatchObject({ code: 'insufficient_aal' });
+    expect(svc.keycloak.setRealmUserAttributes).not.toHaveBeenCalled();
+    // The same number needs no step-up.
+    await svc.updateUser('p1', 'u-ada', { phone: '+15550001' }, undefined, aal1);
+    await svc.updateUser('p1', 'u-ada', { phone: '+15550002' }, undefined, { ...aal1, aal: 'aal2' });
+    expect(svc.keycloak.setRealmUserAttributes).toHaveBeenCalledWith('r', 'u-ada', { phoneNumber: ['+15550002'], phoneVerified: [] });
   });
 
   it('a new phone number is not reported confirmed (SEC-1218-45)', async () => {

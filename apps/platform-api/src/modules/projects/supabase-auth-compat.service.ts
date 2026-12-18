@@ -29,6 +29,7 @@ import {
   ProjectSdkAuthService,
   EmailType,
   isSwitchedOff,
+  MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV,
   OAuthStateExtras,
   OAUTH_PROVIDER_DISABLED_MESSAGE,
   oauthProviderDisabled,
@@ -126,10 +127,11 @@ const FLOW_TTL_SECONDS = 300;
 const ENROLL_CHALLENGE_TTL_SECONDS = 300;
 
 /**
- * Kill switch: `off` lets an aal1 session change the password or the address of a user who has a
- * verified MFA factor again (SEC-1218-43). On by default.
+ * Kill switch: `off` lets an aal1 session change the password, the address or the phone number of
+ * a user who has a verified MFA factor again (SEC-1218-43, SEC-47). On by default. Shared with the
+ * native SDK change-email routes.
  */
-export const MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV = 'MFA_STEP_UP_FOR_CREDENTIAL_CHANGE';
+export { MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV };
 
 const SUPPORTED_PROVIDERS = ['google', 'microsoft', 'apple', 'github', 'gitlab', 'linkedin', 'facebook', 'twitter'];
 
@@ -419,7 +421,13 @@ export class SupabaseAuthCompatService {
     const current = body.email || body.phone !== undefined ? await this.keycloak.getRealmUserRepresentation(realm, userId) : null;
     const wantedEmail = body.email ? String(body.email).trim() : '';
     const emailChanges = !!wantedEmail && current?.email?.toLowerCase() !== wantedEmail.toLowerCase();
-    if (body.password !== undefined || emailChanges) await this.assertStepUpForCredentialChange(projectId, userId, claims);
+    const wantedPhone = body.phone ? String(body.phone) : '';
+    const currentPhone = String((current?.attributes as any)?.phoneNumber?.[0] ?? '');
+    const phoneChanges = body.phone !== undefined && wantedPhone !== currentPhone;
+    // SEC-47: the phone number is a recovery channel too, so it needs the same step-up.
+    if (body.password !== undefined || emailChanges || phoneChanges) {
+      await this.assertStepUpForCredentialChange(projectId, userId, claims);
+    }
 
     if (body.password !== undefined) {
       const cfg = await this.authConfig.getOrCreate(projectId);
@@ -435,16 +443,12 @@ export class SupabaseAuthCompatService {
       await this.keycloak.setRealmUserMetadata(realm, userId, { user_metadata: body.data });
     }
 
-    if (body.phone !== undefined) {
-      const wantedPhone = body.phone ? String(body.phone) : '';
-      const currentPhone = String((current?.attributes as any)?.phoneNumber?.[0] ?? '');
-      if (wantedPhone !== currentPhone) {
-        // A number the user typed is not a confirmed one: the confirmation of the old number does not carry over.
-        await this.keycloak.setRealmUserAttributes(realm, userId, {
-          phoneNumber: wantedPhone ? [wantedPhone] : [],
-          phoneVerified: [],
-        });
-      }
+    if (phoneChanges) {
+      // A number the user typed is not a confirmed one: the confirmation of the old number does not carry over.
+      await this.keycloak.setRealmUserAttributes(realm, userId, {
+        phoneNumber: wantedPhone ? [wantedPhone] : [],
+        phoneVerified: [],
+      });
     }
 
     if (emailChanges) {
@@ -467,15 +471,15 @@ export class SupabaseAuthCompatService {
   }
 
   /**
-   * A user with a verified MFA factor changes the password or the address only from an aal2
-   * session, as removing the factor already requires (SEC-1218-43).
+   * A user with a verified MFA factor changes the password, the address or the phone number only
+   * from an aal2 session, as removing the factor already requires (SEC-1218-43, SEC-47).
    */
   private async assertStepUpForCredentialChange(projectId: string, userId: string, claims?: Record<string, unknown>): Promise<void> {
     if (isSwitchedOff(this.config.get<string>(MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV))) return;
     if (claims?.aal === 'aal2') return;
     const row = await this.mfa.getState(projectId, userId).catch(() => null);
     if (row?.verifiedAt) {
-      throw new GoTrueError(403, 'insufficient_aal', 'AAL2 required to change the password or email of a user with a verified MFA factor');
+      throw new GoTrueError(403, 'insufficient_aal', 'AAL2 required to change the password, email or phone of a user with a verified MFA factor');
     }
   }
 

@@ -577,11 +577,18 @@ export class AuthClient {
     }
   }
 
-  async changeEmail(newEmail: string): Promise<BasefyioResponse<ChangeEmailResult>> {
+  /**
+   * A user with multi-factor authentication confirms with a second factor: `mfaCode` from the
+   * authenticator, or a `recoveryCode`.
+   */
+  async changeEmail(
+    newEmail: string,
+    options?: { mfaCode?: string; recoveryCode?: string },
+  ): Promise<BasefyioResponse<ChangeEmailResult>> {
     try {
       const data = await this.http.json<ChangeEmailResult>('/rest/v1/auth/change-email', {
         method: 'POST',
-        body: JSON.stringify({ newEmail }),
+        body: JSON.stringify({ newEmail, ...options }),
       });
       return { data, error: null };
     } catch (err: any) {
@@ -589,11 +596,14 @@ export class AuthClient {
     }
   }
 
-  async confirmChangeEmail(otp: string): Promise<BasefyioResponse<ConfirmChangeEmailResult>> {
+  async confirmChangeEmail(
+    otp: string,
+    options?: { mfaCode?: string; recoveryCode?: string },
+  ): Promise<BasefyioResponse<ConfirmChangeEmailResult>> {
     try {
       const data = await this.http.json<ConfirmChangeEmailResult>('/rest/v1/auth/change-email/verify', {
         method: 'POST',
-        body: JSON.stringify({ otp }),
+        body: JSON.stringify({ otp, ...options }),
       });
       this.emit('EMAIL_CHANGED');
       return { data, error: null };
