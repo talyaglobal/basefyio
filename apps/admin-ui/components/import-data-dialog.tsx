@@ -1153,6 +1153,13 @@ function ConfigureStep(props: {
             Columns with no matching column in the table start out unticked. Pick a target column to include them.
           </p>
         )}
+        {props.targetMode === 'new' && (
+          <p className="text-xs text-muted-foreground">
+            Column names are ASCII: letters with accents are converted (<code>şehir</code> becomes{' '}
+            <code>sehir</code>) and anything else becomes an underscore. Unicode column names are
+            not supported.
+          </p>
+        )}
         <div className="rounded-md border">
           <div className="grid grid-cols-12 gap-2 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
             <div className="col-span-1">Use</div>
