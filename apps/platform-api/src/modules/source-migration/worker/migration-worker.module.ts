@@ -42,6 +42,7 @@ import { EntitlementService } from '../../entitlement/entitlement.service';
 import { BootTaskService } from '../../cluster/boot-task.service';
 import { MigrationRealtimeBindings } from './migration-realtime-bindings';
 import { MigrationWorkerHealthController } from './migration-worker-health.controller';
+import { SourceProbeProcessor } from '../job/source-probe.processor';
 
 /**
  * The migration worker's whole application (MIGRATION_WORKER=only): the import queue's consumer and exactly what
@@ -69,8 +70,11 @@ import { MigrationWorkerHealthController } from './migration-worker-health.contr
   ],
   controllers: [MigrationWorkerHealthController],
   providers: [
-    // The consumer and the job code.
+    // The consumers and the job code.
     ImportProcessor,
+    // Source checks the api hands over (MIGRATION_WORKER=off on the api): MongoDB and PostgreSQL validate, the
+    // MongoDB start check. Keeps the heartbeat the api reads before it queues one.
+    SourceProbeProcessor,
     SupabaseImportService,
     SupabaseImportKeysService,
     ImportedPasswordService,

@@ -1,0 +1,339 @@
+// ProjectsService pulls in an ESM-only Keycloak client; only its identity matters here.
+jest.mock('../../projects/projects.service', () => ({ ProjectsService: class {} }));
+jest.mock('../../auth/keycloak-admin.service', () => ({ KeycloakAdminService: class {} }));
+
+process.env.DB_CRED_ENC_KEY = process.env.DB_CRED_ENC_KEY || Buffer.alloc(32, 7).toString('base64');
+
+import { BadRequestException, HttpException, Logger } from '@nestjs/common';
+import { ObjectId } from 'mongodb';
+import { isEncrypted } from '../../../common/crypto/field-crypto';
+import { EnvMigrationFeatureGate, heldOffSourceWarnings, migrationFeatureGate, setMigrationFeatureGate } from '../features';
+import { SOURCE_CONNECT_FAILED } from '../net/connect-failure';
+import { fakeReader } from '../sources/mongodb/fake-mongo.testing-spec';
+import { MongoSession } from '../sources/mongodb/mongodb-source';
+import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.service';
+import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
+import {
+  MIGRATIONS_UNAVAILABLE,
+  PROBE_RESULT_PREFIX,
+  PROBE_WORKER_KEY,
+  probeTimeoutMs,
+  SourceProbeClient,
+  toProbeAnswer,
+  usesRemoteProbe,
+  type ProbeJobData,
+} from './remote-probe';
+import { SourceProbeProcessor } from './source-probe.processor';
+
+jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+
+const PASSWORD = 'Probe-Pa55word!';
+const CONN = `mongodb://reader:${encodeURIComponent(PASSWORD)}@db.example.com/`;
+
+/** One Redis that the api and the worker both see. */
+function sharedRedis() {
+  const keys = new Map<string, string>();
+  const ttl = new Map<string, number>();
+  const client = {
+    eval: jest.fn(async () => 1),
+    exists: jest.fn(async (k: string) => (keys.has(k) ? 1 : 0)),
+    get: jest.fn(async (k: string) => keys.get(k) ?? null),
+    del: jest.fn(async (k: string) => (keys.delete(k) ? 1 : 0)),
+    set: jest.fn(async (k: string, v: string, ...opts: Array<string | number>) => {
+      keys.set(k, v);
+      const ex = opts.indexOf('EX');
+      if (ex >= 0) ttl.set(k, Number(opts[ex + 1]));
+      return 'OK';
+    }),
+  };
+  return { keys, ttl, client, service: { getClient: () => client, getDurableClient: () => client } as any };
+}
+
+/** A queue whose jobs are handed to `consume` (the worker) right after they are added, as BullMQ would. */
+function fakeQueue(consume?: (job: any) => Promise<unknown>) {
+  const jobs = new Map<string, any>();
+  const added: any[] = [];
+  const queue = {
+    add: jest.fn(async (name: string, data: ProbeJobData, opts: any) => {
+      const job = { id: opts.jobId, name, data, opts, remove: jest.fn(async () => jobs.delete(opts.jobId)) };
+      jobs.set(opts.jobId, job);
+      added.push(job);
+      if (consume) setTimeout(() => void consume(job).finally(() => jobs.delete(job.id)), 5);
+      return job;
+    }),
+    getJob: jest.fn(async (id: string) => jobs.get(id) ?? null),
+  };
+  return { queue, jobs, added };
+}
+
+function mongoService(redis: ReturnType<typeof sharedRedis>, probe?: SourceProbeClient) {
+  const prisma = {
+    teamMember: { findUnique: jest.fn(async () => ({ teamId: 't1' })) },
+    subscription: { findUnique: jest.fn(async () => null) },
+    plan: { findUnique: jest.fn(async () => ({ maxDbSizeBytes: null })) },
+  };
+  const svc = new MongoMigrationService({} as any, prisma as any, { append: jest.fn() } as any, {} as any, {} as any, redis.service, probe);
+  const open = jest.fn(async () =>
+    new MongoSession(
+      fakeReader({ users: { docs: [{ _id: new ObjectId('64b7f0c2a1b2c3d4e5f60701'), name: 'Ada' }] } }),
+      'app',
+      'db.example.com:27017',
+      { setName: 'rs0' },
+      PASSWORD,
+    ),
+  );
+  (svc as any).openSession = open;
+  (svc as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+  return { svc, open };
+}
+
+function withWorkerMode<T>(mode: string | undefined, fn: () => Promise<T>): Promise<T> {
+  const before = process.env.MIGRATION_WORKER;
+  if (mode === undefined) delete process.env.MIGRATION_WORKER;
+  else process.env.MIGRATION_WORKER = mode;
+  return fn().finally(() => {
+    if (before === undefined) delete process.env.MIGRATION_WORKER;
+    else process.env.MIGRATION_WORKER = before;
+  });
+}
+
+beforeAll(() => {
+  setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_MONGODB: 'on', MIGRATION_SOURCE_POSTGRES: 'on' }));
+  (SourceProbeClient as any).POLL_MS = 5;
+});
+afterAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate({})));
+
+describe('mode and settings', () => {
+  it('routes through the worker only with MIGRATION_WORKER=off', () => {
+    expect(usesRemoteProbe({})).toBe(false);
+    expect(usesRemoteProbe({ MIGRATION_WORKER: 'off' })).toBe(true);
+    expect(usesRemoteProbe({ MIGRATION_WORKER: 'only' })).toBe(false);
+  });
+
+  it('waits 25 s by default', () => {
+    expect(probeTimeoutMs({})).toBe(25_000);
+    expect(probeTimeoutMs({ MIGRATION_PROBE_TIMEOUT_MS: '5000' })).toBe(5000);
+    expect(probeTimeoutMs({ MIGRATION_PROBE_TIMEOUT_MS: '10' })).toBe(25_000);
+  });
+
+  it('turns a fault of the probe itself into "unavailable", never into its text', () => {
+    expect(toProbeAnswer(new Error('ECONNRESET at 10.0.0.7:27017'))).toEqual({ ok: false, status: 503, message: MIGRATIONS_UNAVAILABLE });
+    expect(toProbeAnswer(new BadRequestException(SOURCE_CONNECT_FAILED))).toEqual({ ok: false, status: 400, message: SOURCE_CONNECT_FAILED });
+  });
+});
+
+describe('MongoDB validate through the probe queue (MIGRATION_WORKER=off)', () => {
+  it('runs in the worker: the api never opens a source session, the job is sealed and removed', async () => {
+    const redis = sharedRedis();
+    const worker = mongoService(redis);
+    const processor = new SourceProbeProcessor(worker.svc, {} as any, redis.service);
+    processor.onApplicationBootstrap();
+    try {
+      const { queue, added, jobs } = fakeQueue((job) => processor.process(job));
+      const client = new SourceProbeClient(queue as any, redis.service);
+      const api = mongoService(redis, client);
+      const res: any = await withWorkerMode('off', () => api.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' } as any, 'u1'));
+      expect(res.valid).toBe(true);
+      expect(res.collections.map((c: any) => c.unit)).toEqual(['users']);
+      expect(api.open).not.toHaveBeenCalled();
+      expect(worker.open).toHaveBeenCalledTimes(1);
+      // The job: sealed input, gone once answered; the answer key is read once and removed.
+      expect(added).toHaveLength(1);
+      expect(added[0].name).toBe('mongodb-validate');
+      expect(isEncrypted(added[0].data.sealed)).toBe(true);
+      expect(JSON.stringify(added[0].data)).not.toContain(PASSWORD);
+      expect(added[0].opts).toEqual(expect.objectContaining({ attempts: 1, removeOnComplete: true, removeOnFail: true }));
+      expect(jobs.size).toBe(0);
+      expect([...redis.keys.keys()].some((k) => k.startsWith(PROBE_RESULT_PREFIX))).toBe(false);
+      expect(redis.ttl.get(PROBE_WORKER_KEY)).toBe(30);
+    } finally {
+      processor.onModuleDestroy();
+    }
+  });
+
+  it('passes the single connection failure through unchanged', async () => {
+    const redis = sharedRedis();
+    const worker = mongoService(redis);
+    worker.open.mockRejectedValue(new Error('getaddrinfo ENOTFOUND internal.example'));
+    const saved = MongoMigrationService.CONNECT_FAILURE_MS;
+    MongoMigrationService.CONNECT_FAILURE_MS = 10;
+    const processor = new SourceProbeProcessor(worker.svc, {} as any, redis.service);
+    processor.onApplicationBootstrap();
+    try {
+      const { queue } = fakeQueue((job) => processor.process(job));
+      const api = mongoService(redis, new SourceProbeClient(queue as any, redis.service));
+      const err: any = await withWorkerMode('off', () =>
+        api.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' } as any, 'u1'),
+      ).catch((e) => e);
+      expect(err).toBeInstanceOf(HttpException);
+      expect(err.getStatus()).toBe(400);
+      expect(err.message).toBe(SOURCE_CONNECT_FAILED);
+    } finally {
+      processor.onModuleDestroy();
+      MongoMigrationService.CONNECT_FAILURE_MS = saved;
+    }
+  });
+
+  it('answers 503 "unavailable" when no worker is alive, and queues nothing', async () => {
+    const redis = sharedRedis();
+    const { queue, added } = fakeQueue();
+    const api = mongoService(redis, new SourceProbeClient(queue as any, redis.service));
+    const err: any = await withWorkerMode('off', () =>
+      api.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' } as any, 'u1'),
+    ).catch((e) => e);
+    expect(err.getStatus()).toBe(503);
+    expect(err.message).toBe(MIGRATIONS_UNAVAILABLE);
+    expect(added).toHaveLength(0);
+    expect(api.open).not.toHaveBeenCalled();
+  });
+
+  it('answers the single connection failure when the worker does not answer in time, and removes the queued job', async () => {
+    const redis = sharedRedis();
+    redis.keys.set(PROBE_WORKER_KEY, '1');
+    const { queue, jobs } = fakeQueue();
+    const client = new SourceProbeClient(queue as any, redis.service);
+    const err: any = await client.run('mongodb-validate', { x: 1 }, 1000).catch((e) => e);
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect(err.message).toBe(SOURCE_CONNECT_FAILED);
+    expect(jobs.size).toBe(0);
+  });
+
+  it('the start check also runs in the worker; the api compares the answer with the proposal', async () => {
+    const redis = sharedRedis();
+    const run = jest.fn(async () => [{ name: 'other', estimatedBytes: 1 }]);
+    const api = mongoService(redis, { run } as any);
+    const dto = {
+      teamId: 't1',
+      name: 'app',
+      connectionString: CONN,
+      database: 'app',
+      proposal: { version: 1, source: 'mongodb', target: 'NOSQL', units: [{ source: 'users', target: 'users' }], skipped: [] },
+    } as any;
+    const err: any = await withWorkerMode('off', () => api.svc.start(dto, 'u1')).catch((e) => e);
+    expect(err.message).toBe('None of the approved collections exist at the source any more. Test the connection again.');
+    expect(run).toHaveBeenCalledWith('mongodb-start-check', { source: expect.any(String) });
+    expect(api.open).not.toHaveBeenCalled();
+  });
+
+  it('with MIGRATION_WORKER unset, still runs inline', async () => {
+    const redis = sharedRedis();
+    const { queue, added } = fakeQueue();
+    const api = mongoService(redis, new SourceProbeClient(queue as any, redis.service));
+    const res: any = await withWorkerMode(undefined, () => api.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' } as any, 'u1'));
+    expect(res.valid).toBe(true);
+    expect(api.open).toHaveBeenCalledTimes(1);
+    expect(added).toHaveLength(0);
+  });
+
+  it('with MIGRATION_WORKER=off and no probe client, answers 503 rather than dialling', async () => {
+    const redis = sharedRedis();
+    const api = mongoService(redis);
+    const err: any = await withWorkerMode('off', () =>
+      api.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' } as any, 'u1'),
+    ).catch((e) => e);
+    expect(err.getStatus()).toBe(503);
+    expect(api.open).not.toHaveBeenCalled();
+  });
+});
+
+describe('the probe worker', () => {
+  it('never dials for a probe nobody waits for any more', async () => {
+    const redis = sharedRedis();
+    const worker = mongoService(redis);
+    const processor = new SourceProbeProcessor(worker.svc, {} as any, redis.service);
+    await processor.process({ id: 'late', data: { kind: 'mongodb-validate', sealed: 'x', deadlineAt: Date.now() - 1 } } as any);
+    expect(worker.open).not.toHaveBeenCalled();
+    expect(redis.keys.size).toBe(0);
+  });
+
+  it('runs the MongoDB start check: names and sizes only', async () => {
+    const redis = sharedRedis();
+    redis.keys.set(PROBE_WORKER_KEY, '1');
+    const worker = mongoService(redis);
+    const processor = new SourceProbeProcessor(worker.svc, {} as any, redis.service);
+    const { queue } = fakeQueue((job) => processor.process(job));
+    const client = new SourceProbeClient(queue as any, redis.service);
+    const { serializeMongoCredentials, mongoCredentialsFromInput } = await import('../sources/mongodb/mongodb-credentials');
+    const units = await client.run('mongodb-start-check', {
+      source: serializeMongoCredentials(mongoCredentialsFromInput({ connectionString: CONN, database: 'app' } as any)),
+    });
+    expect(units).toEqual([{ name: 'users', estimatedBytes: expect.any(Number) }]);
+  });
+
+  it('routes a PostgreSQL validate to the PostgreSQL service', async () => {
+    const redis = sharedRedis();
+    redis.keys.set(PROBE_WORKER_KEY, '1');
+    const postgres = { probeValidate: jest.fn(async () => ({ valid: true, tableCount: 3 })) };
+    const processor = new SourceProbeProcessor({} as any, postgres as any, redis.service);
+    const { queue } = fakeQueue((job) => processor.process(job));
+    const client = new SourceProbeClient(queue as any, redis.service);
+    await expect(client.run('postgres-validate', { teamId: 't1', source: 'sealed-later' })).resolves.toEqual({ valid: true, tableCount: 3 });
+    expect(postgres.probeValidate).toHaveBeenCalledWith({ teamId: 't1', source: 'sealed-later' });
+  });
+});
+
+describe('PostgreSQL validate through the probe queue', () => {
+  function pgService(probe?: SourceProbeClient) {
+    const redis = sharedRedis();
+    const prisma = { teamMember: { findUnique: jest.fn(async () => ({ teamId: 't1' })) } };
+    const svc = new PostgresMigrationService({} as any, prisma as any, {} as any, {} as any, redis.service, probe);
+    const open = jest.fn(async () => {
+      throw new Error('must not dial in the api');
+    });
+    (svc as any).openSession = open;
+    (svc as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    return { svc, open };
+  }
+
+  it('hands the check to the probe client with sealed-on-queue credentials, never dialling here', async () => {
+    const run = jest.fn(async () => ({ valid: true }));
+    const { svc, open } = pgService({ run } as any);
+    const dto = { teamId: 't1', connectionString: 'postgresql://reader:pw-123456@db.example.com:5432/app' } as any;
+    await expect(withWorkerMode('off', () => svc.validate(dto, 'u1'))).resolves.toEqual({ valid: true });
+    expect(open).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledWith('postgres-validate', { teamId: 't1', source: expect.any(String) });
+  });
+
+  it('answers 503 without a probe client in MIGRATION_WORKER=off', async () => {
+    const { svc, open } = pgService();
+    const dto = { teamId: 't1', connectionString: 'postgresql://reader:pw-123456@db.example.com:5432/app' } as any;
+    const err: any = await withWorkerMode('off', () => svc.validate(dto, 'u1')).catch((e) => e);
+    expect(err.getStatus()).toBe(503);
+    expect(open).not.toHaveBeenCalled();
+  });
+});
+
+describe('the two new sources stay off in a production api without the worker', () => {
+  const gate = (env: Record<string, string>) => new EnvMigrationFeatureGate(env as NodeJS.ProcessEnv);
+  const on = { MIGRATION_SOURCE_MONGODB: 'on', MIGRATION_SOURCE_POSTGRES: 'on', MIGRATION_SOURCE_FIRESTORE: 'on' };
+
+  it('NODE_ENV=production with MIGRATION_WORKER unset: MongoDB and PostgreSQL off, one warning each', async () => {
+    const g = gate({ ...on, NODE_ENV: 'production' });
+    await expect(g.isEnabled({ kind: 'source', source: 'mongodb' })).resolves.toBe(false);
+    await expect(g.isEnabled({ kind: 'source', source: 'postgres' })).resolves.toBe(false);
+    await expect(g.isEnabled({ kind: 'source', source: 'supabase' })).resolves.toBe(true);
+    await expect(g.isEnabled({ kind: 'source', source: 'firestore' })).resolves.toBe(true);
+    const warnings = heldOffSourceWarnings({ ...on, NODE_ENV: 'production' });
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toMatch(/^MIGRATION_SOURCE_MONGODB is on, but MIGRATION_WORKER is unset in production/);
+    expect(warnings[1]).toMatch(/^MIGRATION_SOURCE_POSTGRES is on/);
+  });
+
+  it('on with the worker (off on the api, only in the worker) and outside production', async () => {
+    for (const env of [
+      { ...on, NODE_ENV: 'production', MIGRATION_WORKER: 'off' },
+      { ...on, NODE_ENV: 'production', MIGRATION_WORKER: 'only' },
+      { ...on, NODE_ENV: 'development' },
+    ]) {
+      await expect(gate(env).isEnabled({ kind: 'source', source: 'mongodb' })).resolves.toBe(true);
+      await expect(gate(env).isEnabled({ kind: 'source', source: 'postgres' })).resolves.toBe(true);
+      expect(heldOffSourceWarnings(env)).toEqual([]);
+    }
+  });
+
+  it('a switch that is off gives no warning', () => {
+    expect(heldOffSourceWarnings({ NODE_ENV: 'production' })).toEqual([]);
+    expect(migrationFeatureGate()).toBeDefined();
+  });
+});

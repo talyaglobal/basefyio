@@ -74,4 +74,14 @@ describe('MIGRATION_WORKER=off: api pods do not consume, routes stay', () => {
     expect(list).toContain('EmailProcessor');
     expect(names(controllers)).toEqual(expect.arrayContaining(['ProjectsController', 'FirestoreMigrationController', 'PostgresMigrationController']));
   }, 60_000);
+  it('the api queues source probes and never consumes them', () => {
+    for (const mode of [undefined, 'off']) {
+      const { providers } = loadProjectsModule(mode);
+      expect(names(providers)).toContain('SourceProbeClient');
+      const probeConsumers = providers.filter(
+        (p: any) => typeof p === 'function' && Reflect.getMetadata('bullmq:processor_metadata', p)?.name === 'migration-probe',
+      );
+      expect(probeConsumers).toEqual([]);
+    }
+  }, 60_000);
 });

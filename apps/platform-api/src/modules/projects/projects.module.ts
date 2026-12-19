@@ -43,6 +43,7 @@ import { PostgresMigrationController } from '../source-migration/sources/postgre
 import { PostgresMigrationService } from '../source-migration/sources/postgres/postgres-migration.service';
 import { MongoMigrationController } from '../source-migration/sources/mongodb/mongodb-migration.controller';
 import { MongoMigrationService } from '../source-migration/sources/mongodb/mongodb-migration.service';
+import { SourceProbeClient } from '../source-migration/job/remote-probe';
 import { EmailProcessor } from '../queue/email.processor';
 import { ExportProcessor } from '../queue/export.processor';
 import { AuthModule } from '../auth/auth.module';
@@ -147,6 +148,8 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     FirestoreMigrationService,
     PostgresMigrationService,
     MongoMigrationService,
+    // Hands source checks to the migration worker when this api runs with MIGRATION_WORKER=off.
+    SourceProbeClient,
     ExportProcessor,
     EmailProcessor,
     FoldersTagsService,

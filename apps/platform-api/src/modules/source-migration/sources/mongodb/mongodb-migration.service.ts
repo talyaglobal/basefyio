@@ -28,6 +28,7 @@ import { RealtimeDataService } from '../../../realtime-data/realtime-data.servic
 import { migrationFeatureGate } from '../../features';
 import { importCancelKey } from '../../job/cancel-flags';
 import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
+import { MIGRATIONS_UNAVAILABLE, SourceProbeClient, usesRemoteProbe } from '../../job/remote-probe';
 import { publicDns, SafeDialer } from '../../net/safe-dial';
 import { CONNECT_FAILURE_MS, connectFailureReason, openWithUniformFailure } from '../../net/connect-failure';
 import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
@@ -115,6 +116,12 @@ export interface MongoJobData {
   /** The size limit at start (bytes); null for none. */
   maxSourceBytes: number | null;
   lockToken?: string;
+}
+
+/** What a start check reads from the source: each collection's name and estimated size. */
+export interface StartCheckUnit {
+  name: string;
+  estimatedBytes: number;
 }
 
 /** The read-only login the hint recommends. */
@@ -208,7 +215,18 @@ export class MongoMigrationService {
     private readonly realtime: RealtimeDataService,
     @InjectQueue(IMPORT_QUEUE) private readonly queue: Queue,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly probe?: SourceProbeClient,
   ) {}
+
+  /**
+   * The probe client when source checks run in the migration worker (MIGRATION_WORKER=off, job/remote-probe.ts);
+   * null when they run in this process.
+   */
+  private remoteProbe(): SourceProbeClient | null {
+    if (!usesRemoteProbe()) return null;
+    if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+    return this.probe;
+  }
 
   protected get sourceDialer(): SafeDialer {
     // Public DNS servers only, cluster names refused before any lookup (net/safe-dial.ts).
@@ -350,6 +368,14 @@ export class MongoMigrationService {
         throw new HttpException(MongoMigrationService.VALIDATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
+      const probe = this.remoteProbe();
+      if (probe) {
+        return await probe.run<Awaited<ReturnType<MongoMigrationService['validateInSlot']>>>('mongodb-validate', {
+          teamId: dto.teamId,
+          sampleSize: dto.sampleSize,
+          source: serializeMongoCredentials(creds),
+        });
+      }
       return await this.validateInSlot(dto, creds);
     } finally {
       users.delete(userId);
@@ -357,7 +383,16 @@ export class MongoMigrationService {
     }
   }
 
-  private async validateInSlot(dto: ValidateMongoDto, creds: MongoCredentials) {
+  /** Worker side of a `mongodb-validate` probe: the same check, stopped before the api stops waiting. */
+  async probeValidate(input: Record<string, unknown>, ctx: { remainingMs: number }) {
+    const creds = deserializeMongoCredentials(String(input.source ?? ''));
+    const dto = { teamId: String(input.teamId ?? ''), sampleSize: input.sampleSize } as ValidateMongoDto;
+    // A second ahead of the api's own timeout, so the "took too long" answer still reaches the user.
+    const deadlineMs = Math.max(1000, Math.min(MongoMigrationService.VALIDATE_DEADLINE_MS, ctx.remainingMs - 1000));
+    return this.validateInSlot(dto, creds, deadlineMs);
+  }
+
+  private async validateInSlot(dto: ValidateMongoDto, creds: MongoCredentials, deadlineMs = MongoMigrationService.VALIDATE_DEADLINE_MS) {
     let session: MongoSession | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let timedOut = false;
@@ -365,7 +400,7 @@ export class MongoMigrationService {
       timer = setTimeout(() => {
         timedOut = true;
         reject(new HttpException(MongoMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT));
-      }, MongoMigrationService.VALIDATE_DEADLINE_MS);
+      }, deadlineMs);
     });
     const work = (async () => {
       session = await this.openForUser(creds);
@@ -515,27 +550,20 @@ export class MongoMigrationService {
   private async startLocked(dto: StartMongoDto, userId: string, creds: MongoCredentials, proposal: ApprovedMongoProposal, lockToken: string) {
     // Connect and measure before anything is created: bad credentials or a source over the limit leave no project.
     const maxSourceBytes = await this.maxSourceBytes(dto.teamId);
-    let session: MongoSession | null = null;
-    try {
-      session = await this.openForUser(creds);
-      const catalog = await session.introspect();
-      const byName = new Map(catalog.units.map((u) => [u.name, u]));
-      const missing = proposal.units.filter((u) => !byName.has(u.source));
-      if (missing.length === proposal.units.length) {
-        throw new BadRequestException('None of the approved collections exist at the source any more. Test the connection again.');
-      }
-      const bytes = proposal.units.reduce((n, u) => n + (byName.get(u.source)?.estimatedBytes ?? 0), 0);
-      if (maxSourceBytes !== null && bytes > maxSourceBytes) {
-        throw new BadRequestException(
-          `The approved collections hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Untick collections, or move to a larger plan.`,
-        );
-      }
-    } catch (err) {
-      this.logFailure(`MongoDB start for ${describeMongoCredentials(creds)}`, err, [creds.password]);
-      if (err instanceof HttpException) throw err;
-      throw new BadRequestException(err instanceof SourceError ? err.message : MONGO_ERROR_MESSAGES.unreachable);
-    } finally {
-      await session?.close().catch(() => undefined);
+    const probe = this.remoteProbe();
+    const units: StartCheckUnit[] = probe
+      ? await probe.run<StartCheckUnit[]>('mongodb-start-check', { source: serializeMongoCredentials(creds) })
+      : await this.startCheck(creds);
+    const byName = new Map(units.map((u) => [u.name, u]));
+    const missing = proposal.units.filter((u) => !byName.has(u.source));
+    if (missing.length === proposal.units.length) {
+      throw new BadRequestException('None of the approved collections exist at the source any more. Test the connection again.');
+    }
+    const bytes = proposal.units.reduce((n, u) => n + (byName.get(u.source)?.estimatedBytes ?? 0), 0);
+    if (maxSourceBytes !== null && bytes > maxSourceBytes) {
+      throw new BadRequestException(
+        `The approved collections hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Untick collections, or move to a larger plan.`,
+      );
     }
 
     const project = await this.projectsService.create({ name: dto.name, teamId: dto.teamId }, userId, 'MONGODB');
@@ -584,6 +612,27 @@ export class MongoMigrationService {
     }
     this.logger.log(`MongoDB migration job ${job.id} enqueued for project ${project.id} (${proposal.units.length} collection(s))`);
     return { jobId: job.id, project: { id: project.id, name: project.name, slug: project.slug }, reimport: false };
+  }
+
+  /** The collections a start checks against the approved proposal: names and estimated sizes, nothing else. */
+  private async startCheck(creds: MongoCredentials): Promise<StartCheckUnit[]> {
+    let session: MongoSession | null = null;
+    try {
+      session = await this.openForUser(creds);
+      const catalog = await session.introspect();
+      return catalog.units.map((u) => ({ name: u.name, estimatedBytes: u.estimatedBytes ?? 0 }));
+    } catch (err) {
+      this.logFailure(`MongoDB start for ${describeMongoCredentials(creds)}`, err, [creds.password]);
+      if (err instanceof HttpException) throw err;
+      throw new BadRequestException(err instanceof SourceError ? err.message : MONGO_ERROR_MESSAGES.unreachable);
+    } finally {
+      await session?.close().catch(() => undefined);
+    }
+  }
+
+  /** Worker side of a `mongodb-start-check` probe. */
+  async probeStartCheck(input: Record<string, unknown>, _ctx?: { remainingMs: number }): Promise<StartCheckUnit[]> {
+    return this.startCheck(deserializeMongoCredentials(String(input.source ?? '')));
   }
 
   // ── Run (called by the import processor) ─────────────────

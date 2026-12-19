@@ -11,9 +11,11 @@ import {
   EXPORT_QUEUE,
   FLOW_QUEUE,
   IMPORT_QUEUE,
+  MIGRATION_PROBE_QUEUE,
   RAG_INDEX_QUEUE,
   TENANT_EMBEDDING_QUEUE,
 } from '../../queue/queue.module';
+import { SourceProbeProcessor } from '../job/source-probe.processor';
 import { ImportProcessor } from '../../queue/import.processor';
 import { MigrationWorkerModule } from './migration-worker.module';
 import { MigrationWorkerHealthController } from './migration-worker-health.controller';
@@ -37,6 +39,7 @@ const QUEUES = [
   TENANT_EMBEDDING_QUEUE,
   FLOW_QUEUE,
   DATA_VECTOR_QUEUE,
+  MIGRATION_PROBE_QUEUE,
 ];
 
 /** Providers whose own lifecycle hooks run in the worker; each api-only one is gated (see the gates spec). */
@@ -49,6 +52,8 @@ const EXPECTED_HOOKED = [
   'PrismaService',
   'ProjectsService',
   'RedisService',
+  // The probe heartbeat (source-migration/job/remote-probe.ts).
+  'SourceProbeProcessor',
   'StorageService',
   'SupabaseImportService',
   'VectorStoreService',
@@ -71,12 +76,21 @@ describe('MigrationWorkerModule (MIGRATION_WORKER=only)', () => {
       .filter((w) => w.metatype && typeof w.metatype === 'function' && w.instance)
       .map((w) => ({ name: (w.metatype as Function).name, metatype: w.metatype as Function, instance: w.instance }));
 
-  it('has exactly one queue consumer: ImportProcessor on the import queue', () => {
+  it('has exactly two queue consumers: the import queue and the source probe queue', () => {
     const consumers = instances().filter((p) => Reflect.getMetadata('bullmq:processor_metadata', p.metatype));
-    expect(consumers.map((c) => c.name)).toEqual(['ImportProcessor']);
+    expect(consumers.map((c) => c.name).sort()).toEqual(['ImportProcessor', 'SourceProbeProcessor']);
     expect(Reflect.getMetadata('bullmq:processor_metadata', ImportProcessor)).toEqual(
       expect.objectContaining({ name: IMPORT_QUEUE }),
     );
+    expect(Reflect.getMetadata('bullmq:processor_metadata', SourceProbeProcessor)).toEqual(
+      expect.objectContaining({ name: MIGRATION_PROBE_QUEUE }),
+    );
+  });
+
+  it('gives the probe consumer both source services', () => {
+    const probe = moduleRef.get(SourceProbeProcessor) as any;
+    expect(probe.mongodb).toBe(moduleRef.get(MongoMigrationService));
+    expect(probe.postgres).toBe(moduleRef.get(PostgresMigrationService));
   });
 
   it('serves no route but the health check', () => {

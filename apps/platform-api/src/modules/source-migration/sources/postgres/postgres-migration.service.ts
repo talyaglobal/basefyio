@@ -40,6 +40,7 @@ import { publicDns, SafeDialer } from '../../net/safe-dial';
 import { CONNECT_FAILURE_MS, connectFailureReason, openWithUniformFailure } from '../../net/connect-failure';
 import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
 import { importCancelKey } from '../../job/cancel-flags';
+import { MIGRATIONS_UNAVAILABLE, SourceProbeClient, usesRemoteProbe } from '../../job/remote-probe';
 import { installedPgDumps, MIN_SOURCE_MAJOR, pickPgDump, type PgDumpBinary } from '../../schema/pg-dump-binaries';
 import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
@@ -304,6 +305,7 @@ export class PostgresMigrationService {
     private readonly activity: ProjectActivityService,
     @InjectQueue(IMPORT_QUEUE) private readonly queue: Queue,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly probe?: SourceProbeClient,
   ) {}
 
   protected get sourceDialer(): SafeDialer {
@@ -479,11 +481,21 @@ export class PostgresMigrationService {
         throw new HttpException(PostgresMigrationService.VALIDATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
+      // MIGRATION_WORKER=off: the check runs in the migration worker (job/remote-probe.ts), never in this process.
+      if (usesRemoteProbe()) {
+        if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+        return await this.probe.run<Awaited<ReturnType<PostgresMigrationService['validateInSlot']>>>('postgres-validate', { teamId: dto.teamId, source: serializeCredentials(creds) });
+      }
       return await this.validateInSlot(dto.teamId, creds);
     } finally {
       users.delete(userId);
       release();
     }
+  }
+
+  /** Worker side of a `postgres-validate` probe. */
+  async probeValidate(input: Record<string, unknown>) {
+    return this.validateInSlot(String(input.teamId ?? ''), deserializeCredentials(String(input.source ?? '')));
   }
 
   private async validateInSlot(teamId: string, creds: PostgresCredentials) {
