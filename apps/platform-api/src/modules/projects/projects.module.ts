@@ -41,6 +41,8 @@ import { FirestoreMigrationController } from '../source-migration/sources/firest
 import { FirestoreMigrationService } from '../source-migration/sources/firestore/firestore-migration.service';
 import { PostgresMigrationController } from '../source-migration/sources/postgres/postgres-migration.controller';
 import { PostgresMigrationService } from '../source-migration/sources/postgres/postgres-migration.service';
+import { MongoMigrationController } from '../source-migration/sources/mongodb/mongodb-migration.controller';
+import { MongoMigrationService } from '../source-migration/sources/mongodb/mongodb-migration.service';
 import { EmailProcessor } from '../queue/email.processor';
 import { ExportProcessor } from '../queue/export.processor';
 import { AuthModule } from '../auth/auth.module';
@@ -88,6 +90,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
   controllers: [
     FirestoreMigrationController,
     PostgresMigrationController,
+    MongoMigrationController,
     ProjectsController,
     ProjectDataController,
     ProjectDatabaseController,
@@ -143,6 +146,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ...migrationConsumers([ImportProcessor]),
     FirestoreMigrationService,
     PostgresMigrationService,
+    MongoMigrationService,
     ExportProcessor,
     EmailProcessor,
     FoldersTagsService,

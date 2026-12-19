@@ -649,11 +649,13 @@ privilege); the other findings still hold. An unknown `category` is 400.
 | GET | `/api/projects/import-supabase/jobs/:jobId/events` | session · token `projects:read` | the same as a server-sent event stream |
 | POST | `/api/projects/import-supabase/jobs/:jobId/cancel` | session · token `projects:write` | stop the job; a newly created project is removed, a re-import target is kept |
 | POST | `/api/projects/:id/import-supabase/repair-keys` | session · token `projects:write` | add the source's primary keys to imported tables that lack one |
-| GET | `/api/projects/migrate/sources?teamId=` | session · token `projects:read` | `{ firestore, postgres }`: the optional migration sources switched on for the team |
+| GET | `/api/projects/migrate/sources?teamId=` | session · token `projects:read` | `{ firestore, postgres }`: the optional migration sources switched on for the team; `"mongodb": true` is added while the MongoDB source is on |
 | POST | `/api/projects/migrate/firestore/validate` | session · token `projects:write` | Firestore (behind a feature flag): `{ serviceAccount, teamId, sampleSize? }` → `{ valid, sourceProjectId, projectName, collections, proposal }` |
 | POST | `/api/projects/migrate/firestore` | session · token `projects:write` | Firestore (behind a feature flag): start a migration job for an approved proposal |
 | POST | `/api/projects/migrate/postgres/validate` | session · token `projects:write` | PostgreSQL (behind a feature flag): connection → version, size, tables, what will not be migrated, write-access warning |
 | POST | `/api/projects/migrate/postgres` | session · token `projects:write` | PostgreSQL (behind a feature flag): create a project and start the copy |
+| POST | `/api/projects/migrate/mongodb/validate` | session · token `projects:write` | MongoDB (behind a feature flag): connection string and database → version, size, collections, the proposal to approve, write-access warning |
+| POST | `/api/projects/migrate/mongodb` | session · token `projects:write` | MongoDB (behind a feature flag): create a project and start the copy of an approved proposal |
 | POST | `/api/projects/import-export-zip` | session · token `projects:write` | create or overwrite a project from a basefyio export archive (multipart) |
 | POST | `/api/projects/:id/data-imports/inspect` | session · token `data:write` | upload a CSV, XLSX or JSON file → preview and an inferred column plan |
 | POST | `/api/projects/:id/data-imports/jobs` | session · token `data:write` | start the import into a new or existing table (plan body) |
@@ -941,6 +943,103 @@ the Supabase import keeps its own rules). Connection
 checks are limited to 10 per user per minute and 20 different servers per team per day; starts to 5
 per user and 10 per team every 10 minutes (429). The credentials are sealed in the job while it runs
 and cleared when it ends; they are never logged or stored with the project.
+
+### MongoDB migration
+
+Copy a MongoDB database into a new basefyio project. The source is only read. Each MongoDB collection
+becomes a document collection of the project (`db.<collection>` in the SDK). Behind a feature flag
+(`MIGRATION_SOURCE_MONGODB`, off by default): while it is off both routes answer 404 (before the body
+is validated) and `GET /api/projects/migrate/sources` does not list `mongodb`.
+
+```json
+POST /api/projects/migrate/mongodb/validate
+{ "teamId": "…", "connectionString": "mongodb+srv://reader:…@cluster0.ab1cd.mongodb.net/", "database": "shop",
+  "sampleSize": 20 }
+```
+
+`connectionString` is a `mongodb://` or `mongodb+srv://` string (at most 4096 characters, at most 16
+hosts); `database` is the database to copy (default: the database in the string's path; `admin`,
+`local` and `config` are refused). Only the hosts, the user name and password, `authSource` and
+`authMechanism` (`SCRAM-SHA-1`, `SCRAM-SHA-256`) are read from the string; client tuning such as
+`retryWrites`, `w`, `appName` or `readPreference` is ignored. Refused with a message: `tls=false` or
+`ssl=false`, options that turn certificate checks off (`tlsInsecure`, `tlsAllowInvalidCertificates`,
+`tlsAllowInvalidHostnames`), options that read files (`tlsCAFile`, `tlsCertificateKeyFile`), proxies,
+compression, `loadBalanced=true`, other sign-in methods (X.509, Kerberos, LDAP, AWS, OIDC) and unknown
+options. `sampleSize` (1 to 50, default 20) is the number of documents per collection read for the
+proposal (16 MB of samples in all).
+
+The connection is always TLS, verified against the host name with the system's trust store;
+`caCertificate` (PEM, at most 16 KB) adds the server's CA, and `"trustCertificate": true` is the
+explicit opt-in for a self-signed server (encrypted, not verified; the answer says `tls.verified:
+false`). For a `mongodb+srv://` string the API resolves the SRV and TXT records itself: every target
+must lie inside the cluster's own domain, and the TXT record may only set `authSource` and
+`replicaSet`. Every host must resolve only to public addresses (the same rules as the PostgreSQL
+source: private, loopback, link-local and metadata addresses, ports below 1024 and the infrastructure
+ports are refused). The API connects to one member directly and never to members the server
+announces, and checks the name again on every connection. Compression is off. The server must accept
+connections from basefyio's addresses.
+
+The answer:
+
+```json
+{
+  "valid": true, "host": "cluster0.ab1cd.mongodb.net (SRV)", "database": "shop", "user": "reader",
+  "member": "cluster0-shard-00-01.ab1cd.mongodb.net:27017", "kind": "replica set member",
+  "version": "MongoDB 7.0.14", "sizeBytes": 734003200, "maxSourceBytes": 2147483648, "tooLarge": false,
+  "collectionCount": 4, "estimatedDocuments": 120400,
+  "collections": [{ "unit": "users", "kind": "collection", "estimatedRows": 1200, "estimatedBytes": 524288 }],
+  "proposal": { "version": 1, "source": "mongodb", "target": "NOSQL", "units": [ … ], "notMigrated": [ … ],
+                "estimate": { … }, "notes": [ … ] },
+  "canWrite": false, "warnings": [], "tls": { "verified": true }
+}
+```
+
+`proposal.units[]` maps each collection to its basefyio name (`{ source, as: "collection", target,
+fields }`, with the field paths, types and presence seen in the sample). `canWrite` is true when the
+login may insert, update or remove documents in the database (or the server has no access control);
+it is a warning, not a refusal. A login with only the read role is safer:
+
+```js
+db.getSiblingDB("admin").createUser({ user: "basefyio_reader", pwd: "…", roles: [{ role: "read", db: "shop" }] })
+```
+
+Values are mapped to JSON: an ObjectId becomes its 24-digit hex text (so `findOne({ _id: "<hex>" })`
+finds the document), Decimal128 its decimal text, a date ISO 8601 text in UTC, a 64-bit integer beyond
+2^53 its decimal text, binary data base64 text (a UUID its canonical text), a timestamp `{ t, i }`.
+Code, MinKey and MaxKey values are left out and reported. Every document keeps its `_id`.
+
+`notMigrated` lists, by name, what will not come: views, time-series collections, GridFS buckets
+(`<bucket>.files` and `.chunks`), database users and their roles, and TTL, text, geospatial, hashed,
+wildcard, partial and collation indexes. Single-field and compound indexes are created as collection
+field indexes; a unique index becomes a plain index (collections do not enforce unique values), and
+the report says so. Documents the sample shows will be skipped (larger than 1024 KB, nested deeper
+than 8 levels, arrays longer than 1000, or field names with `.` or a leading `$`) are counted. Errors
+are fixed messages, never the server's text: the server could not be reached (refused and timed out
+read the same), its certificate could not be verified, or it refused the login.
+
+```json
+POST /api/projects/migrate/mongodb
+{ "teamId": "…", "connectionString": "…", "database": "shop", "name": "shop", "proposal": { … } }
+```
+
+`proposal` is the validate answer's proposal as the user approved it: a unit with `"skip": true` is
+not copied and is listed as not migrated; the names must be the ones validate proposed. The answer is
+`{ jobId, project: { id, name, slug }, reimport: false }`; status, events and cancel are the import-job
+routes above, and cancelling deletes the new project.
+
+How the copy runs: each collection is read in `_id` order, 500 documents (at most 32 MB) at a time,
+and written as upserts with a row id derived from the `_id`, so a page read twice is written once. A
+read that fails reconnects and continues after the last `_id` written (three times, then the job
+fails). Documents the project refuses are skipped and listed under `notMigrated` with their `_id`s
+(up to 20 per reason). A collection whose name is taken by a table is not written. The report has
+`tables[]` (documents read, written and counted here) and `notMigrated[]`, as for the other sources.
+
+Limits: the selected collections may hold at most the database size of the team's plan (as the plans
+table holds it), and never more than `MIGRATION_MONGODB_MAX_SOURCE_BYTES` (default 50 GiB); a run is
+stopped after 8 hours; one MongoDB migration runs per team at a time (409 otherwise). Connection checks
+are limited to 10 per user per minute and 20 different servers per team per day; starts to 5 per user
+and 10 per team every 10 minutes (429). The credentials are sealed in the job while it runs and cleared
+when it ends; they are never logged or stored with the project.
 
 ### Repairing primary keys
 

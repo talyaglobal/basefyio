@@ -21,6 +21,11 @@ import {
   PostgresMigrationService,
   type PostgresJobData,
 } from '../source-migration/sources/postgres/postgres-migration.service';
+import {
+  MONGODB_JOB_NAME,
+  MongoMigrationService,
+  type MongoJobData,
+} from '../source-migration/sources/mongodb/mongodb-migration.service';
 
 class CancelledError extends Error {
   constructor() {
@@ -102,6 +107,7 @@ export class ImportProcessor extends WorkerHost {
     // Firestore migrations share this queue and worker, so nothing new runs in the cluster.
     @Optional() private readonly firestore?: FirestoreMigrationService,
     @Optional() private readonly postgres?: PostgresMigrationService,
+    @Optional() private readonly mongodb?: MongoMigrationService,
   ) {
     super();
   }
@@ -137,6 +143,11 @@ export class ImportProcessor extends WorkerHost {
       if (!this.postgres) throw new Error('PostgreSQL migrations are not available on this worker');
       const jobId = String(job.id);
       return this.postgres.process(job as unknown as Job<PostgresJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === MONGODB_JOB_NAME) {
+      if (!this.mongodb) throw new Error('MongoDB migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.mongodb.process(job as unknown as Job<MongoJobData>, () => this.importService.isJobCancelled(jobId));
     }
     // A large source (tens of GB of storage, millions of rows) legitimately runs
     // for hours. The previous 45-minute cap aborted healthy imports part-way and
