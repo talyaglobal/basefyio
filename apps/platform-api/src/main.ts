@@ -19,6 +19,7 @@ import { RealtimeDataService } from './modules/realtime-data/realtime-data.servi
 import {
   STORAGE_REQUEST_TIMEOUT_MS,
   isFormBody,
+  isCsvRestInsert,
   isFunctionPathAnyForm,
   isJsonBody,
   rewriteSupabasePaths,
@@ -133,6 +134,8 @@ async function bootstrap() {
   // the object routes that do take JSON (list, sign, move, copy, upload/sign) keep it.
   app.useBodyParser('json', { limit: '10mb', type: isJsonBody });
   app.useBodyParser('urlencoded', { extended: true, limit: '10mb', type: isFormBody });
+  // A CSV insert body (`POST /rest/v1/<table>`, Content-Type: text/csv, #442) as text; no other route.
+  app.useBodyParser('text', { limit: '10mb', type: isCsvRestInsert });
   // A body the parsers refuse answers JSON 400/413/415 here; Nest's filters never see it.
   app.use(bodyParseErrorHandler);
 

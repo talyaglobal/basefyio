@@ -13,6 +13,7 @@ import {
   Headers,
   UseGuards,
   UseFilters,
+  BadRequestException,
   ForbiddenException,
   NotAcceptableException,
 } from '@nestjs/common';
@@ -22,8 +23,10 @@ import { CompatWriteResult, PublicApiService, RlsContext } from './public-api.se
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { DataApiGuard } from '../../common/guards/data-api.guard';
 import {
+  CsvBodyError,
   acceptSupported,
   contentRange,
+  csvToRows,
   isSupabaseCompat,
   parsePrefer,
   parseRangeHeader,
@@ -42,6 +45,21 @@ import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 
 /** Query keys of a GET rpc that are never function arguments. */
 const RPC_QUERY_RESERVED = new Set(['select', 'order', 'limit', 'offset', 'apikey', 'columns', 'on_conflict']);
+
+const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** A PostgREST-shaped rpc result as CSV rows: objects as they are, a bare value under the function's name. */
+export function rpcCsvRows(fn: string, kind: 'array' | 'object' | 'scalar', value: unknown): Record<string, unknown>[] {
+  if (kind === 'array') return (value as unknown[]).map((v) => (isRecord(v) ? v : { [fn]: v }));
+  if (kind === 'object') return isRecord(value) ? [value] : [];
+  return [{ [fn]: value }];
+}
+
+/** Whether the request body is CSV (`Content-Type: text/csv`), which a POST to a table may send (#442). */
+function isCsvBody(req: Request): boolean {
+  const raw = req.headers['content-type'];
+  return (typeof raw === 'string' ? raw : '').split(';')[0].trim().toLowerCase() === 'text/csv';
+}
 
 // High-volume anonymous data API (server-to-server from the website + SDK
 // clients): exempt from the global IP rate limiter so legitimate traffic from a
@@ -78,12 +96,13 @@ export class PublicApiController {
     const ctx = this.buildCtx(payload, false, req);
     if (choice.schema !== 'public') ctx.schema = choice.schema;
     const columns = await this.publicApi.openApiColumns(payload.projectId, ctx);
+    const functions = await this.publicApi.openApiFunctions(payload.projectId, ctx);
     const forwardedHost = String(req.headers['x-forwarded-host'] ?? '').split(',')[0].trim();
     const host = forwardedHost || String(req.headers.host ?? '');
     const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0].trim();
     const basePath = (req.originalUrl || req.url || '/').split('?')[0].replace(/\/+$/, '') || '/';
     res.type('application/openapi+json; charset=utf-8');
-    return buildOpenApi(columns, { host: host || undefined, basePath, schemes: [proto === 'http' ? 'http' : 'https'] });
+    return buildOpenApi(columns, { host: host || undefined, basePath, schemes: [proto === 'http' ? 'http' : 'https'], functions });
   }
 
   @Get(':table')
@@ -150,9 +169,17 @@ export class PublicApiController {
   ) {
     const payload = this.getPayload(req);
     if (!this.compat(req)) {
-      return this.publicApi.rpc(payload.projectId, fn, args ?? {}, this.buildCtx(payload, false, req));
+      const rows = await this.publicApi.rpc(payload.projectId, fn, args ?? {}, this.buildCtx(payload, false, req));
+      return this.rpcRowsOrCsv(res, rows, accept);
     }
     return this.rpcCompat(req, res, payload, fn, args ?? {}, prefer, accept);
+  }
+
+  /** basefyio's own rpc answer: the rows, or the same rows as CSV for `Accept: text/csv` (#442). */
+  private rpcRowsOrCsv(res: Response, rows: unknown[], accept?: string) {
+    if (!wantsCsv(accept)) return rows;
+    res.type('text/csv; charset=utf-8');
+    return rowsToCsv(rows as Record<string, unknown>[]);
   }
 
   /**
@@ -175,7 +202,8 @@ export class PublicApiController {
       args[k] = Array.isArray(v) ? v[v.length - 1] : v;
     }
     if (!this.compat(req)) {
-      return this.publicApi.rpc(payload.projectId, fn, args, { ...this.buildCtx(payload, false, req), readOnly: true });
+      const rows = await this.publicApi.rpc(payload.projectId, fn, args, { ...this.buildCtx(payload, false, req), readOnly: true });
+      return this.rpcRowsOrCsv(res, rows, accept);
     }
     return this.rpcCompat(req, res, payload, fn, args, prefer, accept, true);
   }
@@ -190,7 +218,8 @@ export class PublicApiController {
     accept?: string,
     readOnly = false,
   ) {
-    this.assertCompatHeaders(req, accept);
+    this.assertCompatHeaders(req, accept, { csv: true });
+    const csv = wantsCsv(accept);
     const p = parsePrefer(prefer);
     const r = await this.publicApi.rpc(payload.projectId, fn, args, { ...this.buildCtx(payload, true, req), readOnly }, {
       compat: true,
@@ -199,6 +228,13 @@ export class PublicApiController {
     if (r.kind === 'void') {
       res.status(204);
       return undefined;
+    }
+    if (csv) {
+      // `Accept: text/csv` (#442): rows as they are; a bare value becomes one column named after the function.
+      res.setHeader('Content-Range', contentRange(0, r.rows, p.count ? r.rows : null));
+      res.status(200);
+      res.type('text/csv; charset=utf-8');
+      return rowsToCsv(rpcCsvRows(fn, r.kind, r.value));
     }
     let value = r.value;
     if (wantsObject(accept) && r.kind === 'array') {
@@ -224,6 +260,7 @@ export class PublicApiController {
     @Headers('accept') accept?: string,
   ) {
     const payload = this.getPayload(req);
+    if (isCsvBody(req)) body = this.csvRows(req, body);
     if (!this.compat(req)) {
       const returnRep = prefer?.includes('return=representation') ?? false;
       const r = await this.publicApi.insert(
@@ -318,6 +355,22 @@ export class PublicApiController {
     return this.replyWrite(res, r, 200, accept);
   }
 
+  /**
+   * A `Content-Type: text/csv` insert body as rows (#442). main.ts reads such a body as text for a
+   * POST to a table only; anything else that arrives here as CSV could not be read.
+   */
+  private csvRows(req: Request, body: unknown): Record<string, unknown>[] {
+    const fail = (message: string) =>
+      this.compat(req) ? new PostgrestHttpError(400, postgrestBody('PGRST102', message, null, null)) : new BadRequestException(message);
+    if (typeof body !== 'string') throw fail('The CSV body could not be read');
+    try {
+      return csvToRows(body);
+    } catch (e) {
+      if (e instanceof CsvBodyError) throw fail(e.message);
+      throw e;
+    }
+  }
+
   /** `Prefer: return=minimal` means no body: the status alone says it worked. */
   private minimalOr<T>(res: Response, prefer: string | undefined, status: 201 | 204, result: T): T | undefined {
     if (parsePrefer(prefer).return !== 'minimal') return result;
@@ -403,7 +456,7 @@ export class PublicApiController {
           null,
           opts.csv
             ? 'Only application/json, application/vnd.pgrst.object+json, application/vnd.pgrst.array+json and text/csv are served.'
-            : 'Only application/json, application/vnd.pgrst.object+json and application/vnd.pgrst.array+json are served; text/csv on table reads only.',
+            : 'Only application/json, application/vnd.pgrst.object+json and application/vnd.pgrst.array+json are served; text/csv on table reads and function calls only.',
         ),
       );
     }

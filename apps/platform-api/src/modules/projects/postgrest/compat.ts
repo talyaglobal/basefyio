@@ -161,8 +161,8 @@ function acceptList(accept: string | string[] | undefined): string[] {
 }
 
 /**
- * The media types this API can produce: JSON, and CSV for table reads when
- * `csv` is set (#442). Anything else that is a PostgREST media type
+ * The media types this API can produce: JSON, and CSV for table reads and
+ * function calls when `csv` is set (#442). Anything else that is a PostgREST media type
  * (`application/geo+json`, `vnd.pgrst.plan`, CSV elsewhere) is a clean 406
  * rather than JSON the client will not parse.
  */
@@ -172,7 +172,7 @@ export function acceptSupported(accept: string | string[] | undefined, opts: { c
 }
 
 /**
- * Whether a table read answers in CSV: the first media type of Accept this API
+ * Whether a table read or a function call answers in CSV: the first media type of Accept this API
  * serves is `text/csv` (PostgREST takes the first acceptable one too).
  */
 export function wantsCsv(accept: string | string[] | undefined): boolean {
@@ -204,6 +204,92 @@ export function rowsToCsv(rows: Record<string, unknown>[]): string {
   const lines = [cols.map(csvCell).join(',')];
   for (const row of rows) lines.push(cols.map((c) => csvCell(row[c])).join(','));
   return lines.join('\n');
+}
+
+/** A CSV request body that cannot be read as rows; the message names what is wrong. */
+export class CsvBodyError extends Error {}
+
+/** Most rows a CSV body may carry; a JSON body is bounded by the same 10 MB limit, not a row count. */
+const MAX_CSV_ROWS = 100_000;
+
+/**
+ * A `Content-Type: text/csv` request body as rows (#442), the way PostgREST reads one for a bulk
+ * insert: RFC 4180 (quoted fields, `""` inside quotes, CRLF or LF), the first line names the
+ * columns, every value is text for Postgres to cast, an empty field is an empty string and the
+ * word `NULL` is SQL null. A row with more or fewer fields than the header is refused.
+ */
+export function csvToRows(text: string): Record<string, unknown>[] {
+  const records = parseCsvRecords(text.replace(/^﻿/, ''));
+  if (records.length === 0) return [];
+  const header = records[0];
+  if (header.some((h) => h === '')) throw new CsvBodyError('CSV header has an empty column name');
+  if (new Set(header).size !== header.length) throw new CsvBodyError('CSV header names a column twice');
+  if (records.length - 1 > MAX_CSV_ROWS) throw new CsvBodyError(`CSV body has more than ${MAX_CSV_ROWS} rows`);
+  return records.slice(1).map((fields, i) => {
+    if (fields.length !== header.length) {
+      throw new CsvBodyError(`CSV line ${i + 2} has ${fields.length} fields, the header has ${header.length}`);
+    }
+    const row: Record<string, unknown> = {};
+    header.forEach((col, j) => {
+      row[col] = fields[j] === 'NULL' ? null : fields[j];
+    });
+    return row;
+  });
+}
+
+/** RFC 4180 records; a trailing line break does not make an empty record. */
+function parseCsvRecords(text: string): string[][] {
+  const records: string[][] = [];
+  let fields: string[] = [];
+  let field = '';
+  let quoted = false;
+  let i = 0;
+  const endRecord = () => {
+    fields.push(field);
+    records.push(fields);
+    fields = [];
+    field = '';
+  };
+  while (i < text.length) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i += 2;
+          continue;
+        }
+        quoted = false;
+        i++;
+        const next = text[i];
+        if (next !== undefined && next !== ',' && next !== '\n' && next !== '\r') {
+          throw new CsvBodyError('CSV has characters after a closing quote');
+        }
+        continue;
+      }
+      field += ch;
+      i++;
+      continue;
+    }
+    if (ch === '"') {
+      if (field !== '') throw new CsvBodyError('CSV has a quote inside an unquoted field');
+      quoted = true;
+      i++;
+    } else if (ch === ',') {
+      fields.push(field);
+      field = '';
+      i++;
+    } else if (ch === '\r' || ch === '\n') {
+      endRecord();
+      i += ch === '\r' && text[i + 1] === '\n' ? 2 : 1;
+    } else {
+      field += ch;
+      i++;
+    }
+  }
+  if (quoted) throw new CsvBodyError('CSV has an unterminated quoted field');
+  if (field !== '' || fields.length > 0) endRecord();
+  return records;
 }
 
 /**
