@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { markFeedbackSeen } from '@/lib/feedback-updates';
+import { markFeedbackSeen, useFeedbackUpdateCount } from '@/lib/feedback-updates';
 import { api } from '@/lib/api';
 import { useDashboard } from '@/app/dashboard/layout';
 import { Button } from '@/components/ui/button';
@@ -124,8 +124,9 @@ export default function FeedbacksPage() {
   // a newer request wins over an older one still in flight.
   const requestSeq = useRef(0);
   const loadedCount = useRef(0);
-  const filtersRef = useRef({ filterStatus, filterType, search: debouncedSearch, showDeleted });
-  filtersRef.current = { filterStatus, filterType, search: debouncedSearch, showDeleted };
+  const filtersRef = useRef({ filterStatus, filterType, search: debouncedSearch, showDeleted, isRoot });
+  filtersRef.current = { filterStatus, filterType, search: debouncedSearch, showDeleted, isRoot };
+  const unread = useFeedbackUpdateCount(isRoot);
   loadedCount.current = feedbacks.length;
 
   const pageParams = () => {
@@ -148,7 +149,8 @@ export default function FeedbacksPage() {
       const data = await api.feedback.listPage({ limit, ...pageParams() });
       if (seq !== requestSeq.current) return;
       setFeedbacks(data.items);
-      markFeedbackSeen(data.items);
+      // The tab was opened: its items count as read after a moment, so the badge is seen first.
+      window.setTimeout(() => markFeedbackSeen(data.items, filtersRef.current.isRoot), 2000);
       setNextCursor(data.nextCursor);
       setCounts(data.counts);
     } catch (err: any) {
@@ -344,6 +346,12 @@ export default function FeedbacksPage() {
 
   // Counters come from the server and follow the search and the other filter, so the
   // buttons match what a click will show.
+  const unreadChip = (n: number) =>
+    n > 0 ? (
+      <span className="ml-1 inline-flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-4 text-destructive-foreground" title={`${n} unread`}>
+        {n}
+      </span>
+    ) : null;
   const statusCounts = counts?.status ?? {};
   const issueCount = counts?.issue ?? 0;
   const ideaCount = counts?.idea ?? 0;
@@ -377,7 +385,7 @@ export default function FeedbacksPage() {
             !filterStatus ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
           }`}
         >
-          All ({Object.values(statusCounts).reduce((a, b) => a + b, 0)})
+          All ({Object.values(statusCounts).reduce((a, b) => a + b, 0)}){unreadChip(unread.total)}
         </button>
         {STATUS_OPTIONS.map((s) => {
           const cfg = STATUS_CONFIG[s];
@@ -391,7 +399,7 @@ export default function FeedbacksPage() {
               }`}
             >
               {cfg.icon}
-              {cfg.label} ({statusCounts[s] || 0})
+              {cfg.label} ({statusCounts[s] || 0}){unreadChip(unread.byStatus[s] ?? 0)}
             </button>
           );
         })}
