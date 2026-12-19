@@ -59,3 +59,20 @@ export function sectionTitle(pathname: string): string | null {
     .sort((a, b) => b.length - a.length)[0];
   return section ? SECTION_TITLES[section] : null;
 }
+
+/**
+ * The full tab title: the section, then the open project's or organization's name when the address
+ * belongs to one ("Tables · My project | basefyio", "Members · Idea | basefyio"). Null when the page
+ * sets its own title.
+ */
+export function tabTitle(pathname: string, names: { projectName?: string | null; orgName?: string | null }): string | null {
+  const section = sectionTitle(pathname);
+  if (!section) return null;
+  const inProject = pathname.startsWith('/dashboard/projects/') && pathname !== '/dashboard/projects';
+  if (inProject && names.projectName) {
+    return `${section.replace(/ · Project$/, '').replace(/^Project overview$/, 'Overview')} · ${names.projectName} | basefyio`;
+  }
+  const inOrg = /^\/dashboard\/org\/(?!new(?:\/|$))[^/]+/.test(pathname);
+  if (inOrg && names.orgName) return `${section} · ${names.orgName} | basefyio`;
+  return `${section} | basefyio`;
+}

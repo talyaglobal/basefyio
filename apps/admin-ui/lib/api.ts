@@ -3664,6 +3664,13 @@ export const api = {
         { method: 'POST', body: JSON.stringify({ paths }) },
       );
     },
+    /** Rename one object to a new key in the same bucket (the destination is the whole key). */
+    renameObject(projectId: string, bucketName: string, source: string, destination: string) {
+      return request<{ name: string }>(
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/rename`,
+        { method: 'POST', body: JSON.stringify({ source, destination }) },
+      );
+    },
     moveObjects(projectId: string, bucketName: string, sources: string[], destFolder: string) {
       return request<{ moved: number }>(
         `/projects/${projectId}/storage/buckets/${bucketName}/objects/move`,

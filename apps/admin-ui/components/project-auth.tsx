@@ -1,5 +1,6 @@
 'use client';
 
+import { smtpFieldErrors } from '@/lib/smtp-form';
 import { useEscape } from '@/lib/keyboard';
 import { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -1971,6 +1972,8 @@ function EmailTab({
   const [smtpHost, setSmtpHost] = useState(config.smtpHost || '');
   const [smtpPort, setSmtpPort] = useState(String(config.smtpPort || 587));
   const [smtpUser, setSmtpUser] = useState(config.smtpUser || '');
+  // A field's message shows once it has been left, never on a form the user has not touched.
+  const [smtpTouched, setSmtpTouched] = useState<Partial<Record<'host' | 'port' | 'user' | 'pass', boolean>>>({});
   const [smtpPass, setSmtpPass] = useState('');
   const [senderEmail, setSenderEmail] = useState(config.senderEmail || '');
   const [senderName, setSenderName] = useState(config.senderName || '');
@@ -1981,6 +1984,8 @@ function EmailTab({
   const [sesSecretKey, setSesSecretKey] = useState('');
   const [sesRegion, setSesRegion] = useState(config.sesRegion || 'us-east-1');
   const [saving, setSaving] = useState(false);
+  const smtpErrors = smtpFieldErrors({ host: smtpHost, port: smtpPort, user: smtpUser, pass: smtpPass, hasSavedPass: !!config.smtpPass });
+  const smtpInvalid = provider === 'smtp' && Object.keys(smtpErrors).length > 0;
 
   const [editingTemplate, setEditingTemplate] = useState<{
     key: string;
@@ -2141,22 +2146,46 @@ function EmailTab({
 
         {provider === 'smtp' && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>SMTP Host</Label>
-              <Input placeholder="smtp.example.com" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>SMTP Port</Label>
-              <Input placeholder="587" value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Username</Label>
-              <Input placeholder="user@example.com" value={smtpUser} onChange={(e) => setSmtpUser(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Password</Label>
-              <Input type="password" placeholder={config.smtpPass ? '••••••••  (saved)' : 'Enter password'} value={smtpPass} onChange={(e) => setSmtpPass(e.target.value)} />
-            </div>
+            {([
+              { key: 'host', label: 'SMTP Host', placeholder: 'smtp.example.com', value: smtpHost, set: setSmtpHost, type: 'text' },
+              { key: 'port', label: 'SMTP Port', placeholder: '587', value: smtpPort, set: setSmtpPort, type: 'text' },
+              { key: 'user', label: 'Username', placeholder: 'user@example.com', value: smtpUser, set: setSmtpUser, type: 'text' },
+              {
+                key: 'pass',
+                label: 'Password',
+                placeholder: config.smtpPass ? '••••••••  (saved)' : 'Enter password',
+                value: smtpPass,
+                set: setSmtpPass,
+                type: 'password',
+              },
+            ] as const).map((f) => {
+              const error = smtpTouched[f.key] ? smtpErrors[f.key] : undefined;
+              return (
+                <div key={f.key} className="space-y-1.5">
+                  <Label htmlFor={`smtp-${f.key}`}>
+                    {f.label}
+                    <span className="ml-0.5 text-destructive" aria-hidden>*</span>
+                  </Label>
+                  <Input
+                    id={`smtp-${f.key}`}
+                    type={f.type}
+                    placeholder={f.placeholder}
+                    value={f.value}
+                    onChange={(e) => f.set(e.target.value)}
+                    onBlur={() => setSmtpTouched((t) => ({ ...t, [f.key]: true }))}
+                    required
+                    aria-required
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `smtp-${f.key}-error` : undefined}
+                  />
+                  {error && (
+                    <p id={`smtp-${f.key}-error`} className="text-xs text-destructive">
+                      {error}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -2233,12 +2262,9 @@ function EmailTab({
             </div>}
 
             <Button
-              disabled={saving}
+              disabled={saving || smtpInvalid}
               onClick={async () => {
-                if (provider === 'smtp' && (!smtpHost.trim() || !smtpUser.trim() || (!smtpPass && !config.smtpPass))) {
-                  toast.error('SMTP host, username and password are required');
-                  return;
-                }
+                if (smtpInvalid) return;
                 setSaving(true);
                 try {
                   const payload: Record<string, any> = {
@@ -2274,6 +2300,9 @@ function EmailTab({
             >
               {saving ? 'Saving...' : 'Save Email Settings'}
             </Button>
+            {smtpInvalid && (
+              <p className="text-xs text-muted-foreground">Fill in the fields marked * to save the SMTP settings.</p>
+            )}
           </>
         )}
 

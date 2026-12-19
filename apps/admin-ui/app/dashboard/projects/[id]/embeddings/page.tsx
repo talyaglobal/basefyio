@@ -1,5 +1,6 @@
 'use client';
 
+import { keyCardLabels } from '@/lib/embedding-key-card';
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -62,6 +63,8 @@ export default function EmbeddingsPage() {
   const [baseUrl, setBaseUrl] = useState('');
   const [formSeeded, setFormSeeded] = useState(false);
   const [savingProvider, setSavingProvider] = useState(false);
+  // The provider's rejection (a key it does not accept) stays on the page, next to the buttons, after the toast is gone (#91).
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [reembedding, setReembedding] = useState(false);
   // Public REST base (`<public api>/api/rest/v1`) as the backend reports it —
   // the global `/api` prefix and the production host are only known there.
@@ -175,6 +178,7 @@ export default function EmbeddingsPage() {
       return;
     }
     setSavingKey(true);
+    setSaveError(null);
     try {
       await api.embeddings.setApiKey(project.id, apiKey.trim() || null);
       toast.success(apiKey.trim() ? 'API key saved' : 'API key cleared');
@@ -183,6 +187,7 @@ export default function EmbeddingsPage() {
       setTimeout(() => setKeySaved(false), 2000);
       await fetchStatus();
     } catch (err: any) {
+      setSaveError(err.message || 'Failed to save API key');
       toast.error(err.message || 'Failed to save API key');
     } finally {
       setSavingKey(false);
@@ -218,6 +223,7 @@ export default function EmbeddingsPage() {
             ...(pendingKey ? { apiKey: pendingKey } : {}),
           };
     setSavingProvider(true);
+    setSaveError(null);
     try {
       await applyProvider(body);
     } catch (err: any) {
@@ -232,10 +238,12 @@ export default function EmbeddingsPage() {
           try {
             await applyProvider({ ...body, reembed: true });
           } catch (retryErr: any) {
+            setSaveError(retryErr.message || 'Failed to switch provider');
             toast.error(retryErr.message || 'Failed to switch provider');
           }
         }
       } else {
+        setSaveError(err.message || 'Failed to switch provider');
         toast.error(err.message || 'Failed to switch provider');
       }
     } finally {
@@ -280,6 +288,11 @@ export default function EmbeddingsPage() {
 
   const restPath = restUrl.replace(/^https?:\/\/[^/]+/, '');
   const providerName = status?.providerName ?? 'OpenAI';
+  // The key card follows the provider picked in the dropdown (saved or not).
+  const keyCard = keyCardLabels(
+    providerSel !== PLATFORM_DEFAULT && selectedOption ? { id: selectedOption.id, name: selectedOption.name } : null,
+    status,
+  );
   const modelName = status?.model ?? 'text-embedding-3-small';
   const dims = disclosure?.provider.dimensions ?? status?.dimensions ?? null;
   const storedDims = disclosure?.provider.storedDimensions ?? status?.storedDimensions ?? null;
@@ -438,7 +451,13 @@ export default function EmbeddingsPage() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="embedding-provider">Provider</Label>
-            <Select value={providerSel} onValueChange={setProviderSel}>
+            <Select
+              value={providerSel}
+              onValueChange={(v) => {
+                setProviderSel(v);
+                setSaveError(null);
+              }}
+            >
               <SelectTrigger id="embedding-provider">
                 <SelectValue placeholder="Select a provider" />
               </SelectTrigger>
@@ -508,6 +527,11 @@ export default function EmbeddingsPage() {
             <span className="text-xs text-muted-foreground">Provider list unavailable.</span>
           )}
         </div>
+        {saveError && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
         {status?.pgvectorEnabled && (status.embeddingCount ?? 0) > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
             Changing the model re-embeds the {status.embeddingCount?.toLocaleString('en-US')} vectors this project
@@ -523,7 +547,7 @@ export default function EmbeddingsPage() {
             <Key className="h-5 w-5 text-warning-text" />
           </div>
           <div className="flex-1">
-            <h2 className="text-base font-semibold">{providerName} API key</h2>
+            <h2 className="text-base font-semibold">{keyCard.name} API key</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {keyRequired
                 ? 'Per-project key for generating embeddings. If not set, the platform-level key is used.'
@@ -556,9 +580,14 @@ export default function EmbeddingsPage() {
               <Input
                 id="embedding-api-key"
                 type={showKey ? 'text' : 'password'}
-                placeholder={status?.provider === 'openai' ? 'sk-...' : `${providerName} API key`}
+                placeholder={keyCard.placeholder}
                 value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
+                onChange={(e) => {
+                  setApiKey(e.target.value);
+                  setSaveError(null);
+                }}
+                aria-invalid={saveError ? true : undefined}
+                aria-describedby={saveError ? 'embedding-save-error' : undefined}
                 className="pr-10"
               />
               <button
@@ -580,6 +609,11 @@ export default function EmbeddingsPage() {
               )}
             </Button>
           </div>
+          {saveError && (
+            <p id="embedding-save-error" className="text-xs text-destructive">
+              {saveError}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Leave empty and click Save to clear the per-project key and fall back to the platform key.
           </p>

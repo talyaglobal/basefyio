@@ -24,6 +24,7 @@ export function DatabaseTypeStep({
   onCancel,
   onContinue,
   notice,
+  importsDisabled = false,
 }: {
   databaseType: ProjectDatabaseType | null;
   onSelect: (type: ProjectDatabaseType) => void;
@@ -34,6 +35,8 @@ export function DatabaseTypeStep({
   onContinue: () => void;
   /** Shown above the choices (the plan's project limit). */
   notice?: React.ReactNode;
+  /** The two start-from-existing-data tiles are disabled (the organization is at its project limit). */
+  importsDisabled?: boolean;
 }) {
   const existingId = useId();
   return (
@@ -103,8 +106,8 @@ export function DatabaseTypeStep({
             Or start from existing data
           </h3>
           <div className="grid gap-2 sm:grid-cols-2">
-            <OptionTile icon={Database} title="Migration from other databases" hint="Copy data from a running server" onClick={onMigrate} />
-            <OptionTile icon={HardDrive} title="Import from ZIP" hint="Restore a project from an exported ZIP" onClick={onImportZip} />
+            <OptionTile icon={Database} title="Migration from other databases" hint="Copy data from a running server" onClick={onMigrate} disabled={importsDisabled} />
+            <OptionTile icon={HardDrive} title="Import from ZIP" hint="Restore a project from an exported ZIP" onClick={onImportZip} disabled={importsDisabled} />
           </div>
         </section>
       </div>
@@ -189,12 +192,25 @@ function ModelCard({
   );
 }
 
-function OptionTile({ icon: Icon, title, hint, onClick }: { icon: LucideIcon; title: string; hint: string; onClick: () => void }) {
+function OptionTile({
+  icon: Icon,
+  title,
+  hint,
+  onClick,
+  disabled = false,
+}: {
+  icon: LucideIcon;
+  title: string;
+  hint: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group flex min-h-14 items-center gap-3 rounded-md border bg-card px-3 py-2.5 text-left ring-offset-background transition-[border-color,background-color] duration-fast ease-md-standard hover:border-border-strong hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      disabled={disabled}
+      className="group flex disabled:pointer-events-none disabled:opacity-50 min-h-14 items-center gap-3 rounded-md border bg-card px-3 py-2.5 text-left ring-offset-background transition-[border-color,background-color] duration-fast ease-md-standard hover:border-border-strong hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-1">

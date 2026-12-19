@@ -4,6 +4,8 @@ export const BASEFYIO_AI_SEND_EVENT = 'basefyio-ai-send';
 export type BasefyioAiSendDetail = {
   message: string;
   mode?: 'ask' | 'plan' | 'agent';
+  /** false: open the panel and prefill the message box without sending it (default: send). */
+  send?: boolean;
 };
 
 export function dispatchbasefyioAiMessage(detail: BasefyioAiSendDetail) {

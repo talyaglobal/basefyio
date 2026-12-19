@@ -11,6 +11,23 @@ export function setTabProjectName(name: string | null) {
   listeners.forEach((l) => l());
 }
 
+let orgName: string | null = null;
+
+/** The open organization's name, set by the organization layout (feedback #87). */
+export function setTabOrgName(name: string | null) {
+  if (orgName === name) return;
+  orgName = name;
+  listeners.forEach((l) => l());
+}
+
+export function useTabOrgName(): string | null {
+  return useSyncExternalStore(
+    (cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; },
+    () => orgName,
+    () => null,
+  );
+}
+
 export function useTabProjectName(): string | null {
   return useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; },

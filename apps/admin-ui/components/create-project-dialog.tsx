@@ -2079,6 +2079,7 @@ export function CreateProjectDialog({
             onImportZip={() => setView('import-zip')}
             onCancel={() => handleOpenChange(false)}
             onContinue={() => setView('create')}
+            importsDisabled={atProjectLimit && !reimportTarget}
             notice={
               atProjectLimit && planLimits ? (
                 <div

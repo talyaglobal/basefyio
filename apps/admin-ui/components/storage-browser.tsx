@@ -29,6 +29,7 @@ import {
   X,
   Link2,
   Lock,
+  Pencil,
   Plus,
   RefreshCw,
   Settings,
@@ -36,6 +37,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import { checkRename } from '@/lib/storage-rename';
 import {
   SIZE_UNITS,
   SizeUnit,
@@ -893,6 +895,10 @@ function ObjectBrowser({
   const [moveSources, setMoveSources] = useState<string[] | null>(null);
   const [moveDest, setMoveDest] = useState('');
   const [moving, setMoving] = useState(false);
+  // Rename of one file in its own folder (#89).
+  const [renaming, setRenaming] = useState<{ key: string; name: string } | null>(null);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [renameBusy, setRenameBusy] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ title: string; names: { desired: string; free: string }[]; canReplace?: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1216,6 +1222,32 @@ function ObjectBrowser({
     }
   }
 
+  function startRename(key: string) {
+    setRenaming({ key, name: key.replace(prefix, '') });
+    setRenameError(null);
+  }
+
+  async function submitRename() {
+    if (!renaming) return;
+    const check = checkRename(renaming.key, renaming.name, objects.map((o) => o.name));
+    if (!check.ok) {
+      setRenameError(check.error);
+      return;
+    }
+    setRenameBusy(true);
+    try {
+      await api.storage.renameObject(projectId, bucketName, renaming.key, check.destination);
+      toast.success(`Renamed to ${check.destination.replace(prefix, '')}`);
+      setRenaming(null);
+      await load();
+    } catch (err: any) {
+      // The server's reason (name taken, no permission) stays visible in the dialog.
+      setRenameError(err?.message || 'The file could not be renamed.');
+    } finally {
+      setRenameBusy(false);
+    }
+  }
+
   async function handleDownload(objectName: string) {
     try {
       const res = await fetch(
@@ -1472,7 +1504,7 @@ function ObjectBrowser({
           <span className="flex-1">Name</span>
           <span className="w-24 text-right">Size</span>
           <span className="w-44 text-right">Last Modified</span>
-          <span className="w-28" />
+          <span className="w-36" />
         </div>
 
         {loading ? (
@@ -1532,6 +1564,9 @@ function ObjectBrowser({
                       <Button variant="ghost" size="icon" className="h-6 w-6" title="Copy URL" disabled={urlLoading === file.name} onClick={() => handleCopyUrl(file.name)}>
                         <Link2 className="h-3 w-3" />
                       </Button>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" title="Rename" aria-label={`Rename ${fileName}`} onClick={() => startRename(file.name)}>
+                        <Pencil className="h-3 w-3" />
+                      </Button>
                       <Button variant="ghost" size="icon" className="h-6 w-6" title="Download" onClick={() => handleDownload(file.name)}>
                         <Download className="h-3 w-3" />
                       </Button>
@@ -1577,7 +1612,7 @@ function ObjectBrowser({
                 </button>
                 <span className="w-24 text-right text-muted-foreground">—</span>
                 <span className="w-44 text-right text-muted-foreground">—</span>
-                <div className="flex w-28 justify-end gap-1">
+                <div className="flex w-36 justify-end gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -1625,7 +1660,7 @@ function ObjectBrowser({
                   </button>
                   <span className="w-24 text-right text-muted-foreground">{formatBytes(file.size)}</span>
                   <span className="w-44 text-right text-muted-foreground">{formatDate(file.lastModified)}</span>
-                  <div className="flex w-28 justify-end gap-1">
+                  <div className="flex w-36 justify-end gap-1">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -1639,6 +1674,9 @@ function ObjectBrowser({
                       ) : (
                         <Link2 className="h-3.5 w-3.5" />
                       )}
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Rename" aria-label={`Rename ${fileName}`} onClick={() => startRename(file.name)}>
+                      <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7" title="Download" onClick={() => handleDownload(file.name)}>
                       <Download className="h-3.5 w-3.5" />
@@ -1725,6 +1763,47 @@ function ObjectBrowser({
               </Button>
             </div>
           </div>
+        </div>
+      )}
+
+      {renaming && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => !renameBusy && setRenaming(null)}>
+          <form
+            className="w-full max-w-md rounded-lg border bg-card p-5"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitRename();
+            }}
+          >
+            <h3 className="text-base font-semibold">Rename file</h3>
+            <p className="mt-1 text-xs text-muted-foreground">The file stays in its folder. Use Move to change the folder.</p>
+            <input
+              autoFocus
+              value={renaming.name}
+              onChange={(e) => {
+                setRenaming({ ...renaming, name: e.target.value });
+                setRenameError(null);
+              }}
+              aria-label="New file name"
+              aria-invalid={renameError ? true : undefined}
+              disabled={renameBusy}
+              className="mt-3 h-9 w-full rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            {renameError && (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {renameError}
+              </p>
+            )}
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)} disabled={renameBusy}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={renameBusy}>
+                {renameBusy ? 'Renaming…' : 'Rename'}
+              </Button>
+            </div>
+          </form>
         </div>
       )}
 

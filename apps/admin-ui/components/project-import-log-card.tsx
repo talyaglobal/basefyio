@@ -59,8 +59,8 @@ function AiFixButton({
       )}
       title="Open AI assistant with context for likely causes and fixes"
       onClick={() => {
-        dispatchbasefyioAiMessage({ message: prompt, mode: 'ask' });
-        toast.message('AI assistant', { description: 'Opened with your import issue context.' });
+        dispatchbasefyioAiMessage({ message: prompt, mode: 'ask', send: false });
+        toast.message('AI assistant', { description: 'Your import issue is in the message box. Review it and press send.' });
       }}
     >
       <Sparkles className="h-3 w-3 text-primary" />

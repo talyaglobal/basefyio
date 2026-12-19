@@ -1,5 +1,6 @@
 'use client';
 
+import { AI_CLOSED_STRIP_PX, publishAiDockWidth } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
@@ -219,6 +220,12 @@ export function AiAssistant() {
   const isDragging = useRef(false);
   const dragStartX = useRef(0);
   const dragStartWidth = useRef(380);
+
+  // Publish the docked width so the What's New card stays clear of the panel on desktop.
+  useEffect(
+    () => publishAiDockWidth(document.documentElement, open ? sidebarWidth : AI_CLOSED_STRIP_PX),
+    [open, sidebarWidth],
+  );
 
   const onDragStart = useCallback((e: React.MouseEvent) => {
     isDragging.current = true;
@@ -735,6 +742,12 @@ export function AiAssistant() {
         localStorage.setItem('basefyio_ai_mode', m);
       }
       const run = () => {
+        if (detail.send === false) {
+          // Prefill only: the user reads and sends it, so nothing is spent on AI usage unasked.
+          setInput(msg);
+          setTimeout(() => inputRef.current?.focus(), 150);
+          return;
+        }
         void sendMessageRef.current(msg);
       };
       if (typeof requestAnimationFrame === 'function') {
