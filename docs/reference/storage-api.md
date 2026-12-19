@@ -238,7 +238,9 @@ Chunks are `STORAGE_RESUMABLE_CHUNK_MB` (8 MB, clamped to 5–64), the whole upl
 `STORAGE_MAX_RESUMABLE_MB` (5120), and an unfinished session is swept after
 `STORAGE_RESUMABLE_TTL_HOURS` (24). The plan quota is checked when a session opens and again on
 `complete`, before the parts are assembled; a `402` there leaves the session open, so the upload can be
-completed once space is freed (or aborted). A path with a `.` or `..` segment or a NUL byte is refused
+completed once space is freed (or aborted). Parallel completes of one organization are checked one
+after another, so together they cannot overshoot the quota; a complete that waits more than 5 seconds
+for the others goes on unserialised (still with its own quota check) instead of being refused. A path with a `.` or `..` segment or a NUL byte is refused
 with `400`. Two limits on open sessions are **behind a flag, off by default**: with
 `STORAGE_RESUMABLE_RESERVE=true` the declared size of the organization's open sessions counts against
 the quota when a new one opens, and `STORAGE_RESUMABLE_MAX_OPEN=<n>` refuses a project's next session

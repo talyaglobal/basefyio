@@ -452,19 +452,68 @@ describe('parallel completes and the plan quota (#451)', () => {
     expect(held.size).toBe(0);
   });
 
-  it('answers 409 when another complete of the team holds the lock past the wait', async () => {
+  it('a lock held past the wait: the complete goes on without it, still under the quota check (SEC-60)', async () => {
     jest.useFakeTimers();
     try {
-      const { prisma, redisClient, storage, sessions } = build();
-      redisClient.set.mockResolvedValue(null);
+      const { prisma, redisClient, quota, storage, sessions } = build();
+      // Another holder keeps the team's lock for the whole test.
+      const held = lockingRedis(redisClient);
+      held.set('storage:upcomplete:t1', 'other-holder');
       prisma.storageUploadSession.findUnique.mockResolvedValue(session('a'));
-      const done = sessions.complete('p1', alice, undefined, 'docs', 'a').catch((e) => e);
+      storage.statObjectIn.mockResolvedValueOnce(null).mockResolvedValue({ size: 20 * MiB, etag: 'x', lastModified: new Date(0), metaData: {} });
+      const warn = jest.spyOn((sessions as any).logger, 'warn').mockImplementation(() => undefined);
+
+      // Under the quota: completes once the wait is over.
+      const ok = sessions.complete('p1', alice, undefined, 'docs', 'a').catch((e) => e);
+      await jest.advanceTimersByTimeAsync(4_000);
+      expect(storage.finishMultipart).not.toHaveBeenCalled(); // still waiting for the lock
+      await jest.advanceTimersByTimeAsync(2_000);
+      expect(await ok).toMatchObject({ size: 20 * MiB });
+      expect(quota.assertCanUploadStorage).toHaveBeenCalledWith('t1', 20 * MiB);
+      expect(storage.finishMultipart).toHaveBeenCalledTimes(1);
+
+      // Over the quota: still refused, nothing assembled.
+      quota.assertCanUploadStorage.mockRejectedValueOnce(new Error('Storage limit exceeded'));
+      const refused = sessions.complete('p1', alice, undefined, 'docs', 'a').catch((e) => e);
       await jest.advanceTimersByTimeAsync(6_000);
-      expect(await done).toBeInstanceOf(ConflictException);
-      expect(storage.finishMultipart).not.toHaveBeenCalled();
+      expect(String((await refused)?.message)).toMatch(/Storage limit exceeded/);
+      expect(storage.finishMultipart).toHaveBeenCalledTimes(1);
+
+      // The other holder's lock is never deleted, and the warning names the team once per minute.
+      expect(held.get('storage:upcomplete:t1')).toBe('other-holder');
+      const busy = warn.mock.calls.filter(([m]) => /complete lock of team t1 still held/.test(String(m)));
+      expect(busy).toHaveLength(1);
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('a free lock is taken and released by its holder only', async () => {
+    const { prisma, redisClient, storage, sessions } = build();
+    const held = lockingRedis(redisClient);
+    prisma.storageUploadSession.findUnique.mockResolvedValue(session('a'));
+    storage.statObjectIn.mockResolvedValue({ size: 20 * MiB, etag: 'x', lastModified: new Date(0), metaData: {} });
+    let heldWhileAssembling = false;
+    storage.finishMultipart.mockImplementationOnce(async () => {
+      heldWhileAssembling = held.has('storage:upcomplete:t1');
+    });
+    await expect(sessions.complete('p1', alice, undefined, 'docs', 'a')).resolves.toMatchObject({ size: 20 * MiB });
+    expect(heldWhileAssembling).toBe(true);
+    expect(held.size).toBe(0);
+
+    // A lock that expired and was taken by someone else is not deleted by the late release.
+    let token = '';
+    redisClient.set.mockImplementationOnce(async (k: string, v: string) => {
+      token = v;
+      held.set(k, v);
+      return 'OK';
+    });
+    storage.finishMultipart.mockImplementationOnce(async () => {
+      held.set('storage:upcomplete:t1', 'next-holder'); // TTL ran out, another complete took it
+    });
+    await sessions.complete('p1', alice, undefined, 'docs', 'a');
+    expect(token).not.toBe('next-holder');
+    expect(held.get('storage:upcomplete:t1')).toBe('next-holder');
   });
 
   it('completes as before when Redis is down, and releases the lock after a failure', async () => {

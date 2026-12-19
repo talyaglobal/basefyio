@@ -42,8 +42,10 @@ const LOCK_TTL_SECONDS = 60;
  * Generous TTL (assembling a large object can take a while); released in `finally`.
  */
 const COMPLETE_LOCK_TTL_SECONDS = 300;
-/** How long a complete waits for another complete of the same team before answering 409. */
+/** How long a complete waits for another complete of the same team before going on without the lock. */
 export const COMPLETE_LOCK_WAIT_MS = 5_000;
+/** At most one "lock busy" warning per team in this window. */
+const LOCK_BUSY_LOG_INTERVAL_MS = 60_000;
 const COMPLETE_LOCK_POLL_MS = 100;
 /** Deletes the lock only while it still holds our token (never another holder's after a TTL expiry). */
 const RELEASE_LOCK_LUA = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
@@ -369,7 +371,8 @@ export class UploadSessionService {
     }
     // The quota again, as it stands now: the check at open saw none of the sessions completed
     // since, so parallel sessions could otherwise each pass it and together overshoot the plan.
-    // Held under a per-team lock until the growth is recorded, so parallel completes see each other.
+    // Held under a per-team lock until the growth is recorded, so parallel completes see each other;
+    // a lock still busy after the wait (or no Redis) only drops the serialisation, never the check.
     // A refusal leaves the session open; the caller can free space and complete again.
     const release = await this.lockTeamCompletes(project.teamId);
     let stat: Awaited<ReturnType<StorageService['statObjectIn']>>;
@@ -410,9 +413,10 @@ export class UploadSessionService {
   }
 
   /**
-   * Takes the team's complete lock, waiting up to COMPLETE_LOCK_WAIT_MS; 409 when another complete
-   * still holds it. With Redis unavailable no lock is taken (uploads are never blocked on it).
-   * Returns the release.
+   * Takes the team's complete lock, waiting up to COMPLETE_LOCK_WAIT_MS. When another complete still
+   * holds it past the wait, or Redis is unavailable, the complete goes on without it: the quota is
+   * still checked again, only not serialised with the other completes (the behaviour before #451),
+   * so a busy team is never refused because of the lock. Returns the release.
    */
   private async lockTeamCompletes(teamId: string): Promise<() => Promise<void>> {
     const key = `storage:upcomplete:${teamId}`;
@@ -436,10 +440,25 @@ export class UploadSessionService {
         };
       }
       if (Date.now() >= deadline) {
-        throw new ConflictException('Another upload of this team is completing; retry shortly');
+        this.warnLockBusy(teamId);
+        return async () => undefined;
       }
       await new Promise((r) => setTimeout(r, COMPLETE_LOCK_POLL_MS));
     }
+  }
+
+  /** When each team last logged a busy complete lock (one line per team per minute). */
+  private readonly lockBusyLoggedAt = new Map<string, number>();
+
+  private warnLockBusy(teamId: string): void {
+    const now = Date.now();
+    const last = this.lockBusyLoggedAt.get(teamId);
+    if (last !== undefined && now - last < LOCK_BUSY_LOG_INTERVAL_MS) return;
+    if (this.lockBusyLoggedAt.size >= 1_000) this.lockBusyLoggedAt.clear();
+    this.lockBusyLoggedAt.set(teamId, now);
+    this.logger.warn(
+      `complete lock of team ${teamId} still held after ${COMPLETE_LOCK_WAIT_MS} ms; completing without it (quota still checked)`,
+    );
   }
 
   async abort(
