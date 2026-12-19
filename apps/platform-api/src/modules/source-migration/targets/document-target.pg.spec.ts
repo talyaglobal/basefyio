@@ -71,6 +71,27 @@ d('DocumentTarget on PostgreSQL', () => {
     expect((await t.ensureIndex('locked', ['company'], { timeoutMs: 5000 })).ok).toBe(true);
   });
 
+  it('long collection names get distinct field indexes, and an index name held by another table is not reported as made', async () => {
+    const t = new DocumentTarget(db.pool);
+    const a = 'k'.repeat(58) + '_one';
+    const b = 'k'.repeat(58) + '_two';
+    await t.ensureCollection(a);
+    await t.ensureCollection(b);
+    const ia = await t.ensureIndex(a, ['company']);
+    const ib = await t.ensureIndex(b, ['company']);
+    expect(ia.ok && ib.ok).toBe(true);
+    const rows = await db.pool.query(`SELECT tablename FROM pg_indexes WHERE schemaname = 'nosql' AND indexname = ANY($1) ORDER BY tablename`, [
+      [(ia as { name: string }).name, (ib as { name: string }).name],
+    ]);
+    expect(rows.rows.map((r) => r.tablename)).toEqual([a, b]);
+
+    // The name this collection's index would get, already taken by an index of another collection.
+    await t.ensureCollection('taken');
+    await t.ensureCollection('other');
+    await db.pool.query(`CREATE INDEX "idx_taken_company" ON nosql.other ((data->>'company'))`);
+    expect(await t.ensureIndex('taken', ['company'])).toEqual({ ok: false, reason: 'missing', name: 'idx_taken_company' });
+  });
+
   it('reports NUL characters instead of failing the batch', async () => {
     const t = new DocumentTarget(db.pool);
     await t.ensureCollection('notes');

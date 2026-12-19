@@ -28,7 +28,7 @@ export function indexStatementTimeoutMs(env: NodeJS.ProcessEnv = process.env): n
 }
 
 /** What `ensureIndex` did: made it, refused the paths, or stopped it at the statement timeout. */
-export type EnsuredIndex = CollectionFieldIndex | { ok: false; reason: 'timeout'; name: string };
+export type EnsuredIndex = CollectionFieldIndex | { ok: false; reason: 'timeout' | 'missing'; name: string };
 
 export interface Queryable {
   query(text: string, values?: unknown[]): Promise<{ rows: any[]; rowCount?: number | null }>;
@@ -263,6 +263,13 @@ export class DocumentTarget {
         if (err?.code === '57014') return { ok: false, reason: 'timeout', name: index.name };
         throw err;
       }
+      // IF NOT EXISTS answers success when the name is taken by any index of the schema: the index counts as made
+      // only when one of this name exists on this collection.
+      const there = await client.query(
+        'SELECT 1 FROM pg_indexes WHERE schemaname = $1 AND tablename = $2 AND indexname = $3',
+        [COLLECTION_TABLE_SCHEMA, collection, index.name],
+      );
+      if (!there.rows.length) return { ok: false, reason: 'missing', name: index.name };
     } finally {
       await client.query('RESET statement_timeout').catch(() => undefined);
       client.release();

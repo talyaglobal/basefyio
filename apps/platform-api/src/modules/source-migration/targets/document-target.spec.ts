@@ -9,14 +9,21 @@ import {
 } from './document-target';
 import { documentLimitViolation, validateDocument, MAX_ARRAY_ITEMS } from '../../data-engine/document-validation';
 import { STRICT_KEYS_MARKER } from '../../projects/collection-key-policy';
-import { collectionGinIndexName, collectionTableStatements } from '../../projects/collection-ddl';
+import { collectionFieldIndex, collectionGinIndexName, collectionTableStatements } from '../../projects/collection-ddl';
 import { recordNotMigrated, type ImportProgress } from '../progress';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 /** A pool that records every statement; inserts answer rowCount = rows in the statement. */
 function fakePool(
-  opts: { strict?: boolean; exists?: boolean; clash?: boolean; failInsertWith?: (sql: string, params: unknown[]) => boolean; failCode?: string } = {},
+  opts: {
+    strict?: boolean;
+    exists?: boolean;
+    clash?: boolean;
+    failInsertWith?: (sql: string, params: unknown[]) => boolean;
+    failCode?: string;
+    indexMissing?: boolean;
+  } = {},
 ) {
   const sql: Array<{ text: string; values?: unknown[] }> = [];
   const query = async (text: string, values?: unknown[]) => {
@@ -29,6 +36,7 @@ function fakePool(
       return { rows: [], rowCount: (values?.length ?? 0) / 4 };
     }
     if (/COUNT/.test(text)) return { rows: [{ n: 3 }] };
+    if (/pg_indexes/.test(text)) return { rows: opts.indexMissing ? [] : [{ '?column?': 1 }] };
     return { rows: [], rowCount: 0 };
   };
   return {
@@ -211,7 +219,31 @@ describe('collection index names', () => {
   });
 });
 
+describe('field index names', () => {
+  it('stay as before when they fit, and stay distinct and within 63 bytes for long collection names', () => {
+    expect(collectionFieldIndex('users', ['company'])).toMatchObject({ ok: true, name: 'idx_users_company' });
+    const a = 'a'.repeat(58) + '_one';
+    const b = 'a'.repeat(58) + '_two';
+    const ia = collectionFieldIndex(a, ['company']);
+    const ib = collectionFieldIndex(b, ['company']);
+    if (!ia.ok || !ib.ok) throw new Error('expected both to be made');
+    expect(ia.name).not.toBe(ib.name);
+    for (const n of [ia.name, ib.name]) expect(Buffer.byteLength(n)).toBeLessThanOrEqual(63);
+    expect(ia.name).toMatch(/^idx_a{50}_[0-9a-f]{8}$/);
+    expect(ia.sql).toContain(`"${ia.name}" ON "nosql"."${a}"`);
+    // A nested or compound one that does not fit is still refused, as before.
+    expect(collectionFieldIndex(a, ['x.y'])).toEqual({ ok: false, reason: 'too-long' });
+  });
+});
+
 describe('DocumentTarget.ensureIndex', () => {
+  it('an index whose name another table already holds counts as not made', async () => {
+    const f = fakePool({ indexMissing: true });
+    expect(await new DocumentTarget(f.pool as any).ensureIndex('users', ['company'])).toEqual({ ok: false, reason: 'missing', name: 'idx_users_company' });
+    const check = f.sql.find((q) => /pg_indexes/.test(q.text))!;
+    expect(check.values).toEqual(['nosql', 'users', 'idx_users_company']);
+  });
+
   it('builds the index under its own statement timeout, never without one', async () => {
     const f = fakePool();
     const made = await new DocumentTarget(f.pool as any).ensureIndex('users', ['company'], { timeoutMs: 1234 });

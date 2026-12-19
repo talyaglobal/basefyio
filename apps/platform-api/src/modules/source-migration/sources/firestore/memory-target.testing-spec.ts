@@ -18,6 +18,7 @@ export function memoryPool(): MemoryPool {
   const collections: MemoryPool['collections'] = new Map();
   const publicTables = new Set<string>();
   const statements: string[] = [];
+  const indexes = new Map<string, string>();
   const nameOf = (text: string) => /"nosql"\."([^"]+)"/.exec(text)?.[1] ?? '';
   const pool: MemoryPool = {
     collections,
@@ -40,6 +41,16 @@ export function memoryPool(): MemoryPool {
         return { rows: [] };
       }
       if (/obj_description/.test(text)) return { rows: [{ comment: 'basefyio:strict-keys' }] };
+      // Index names live in the schema, as in Postgres: IF NOT EXISTS skips a name another table already holds.
+      const created = /^\s*CREATE INDEX IF NOT EXISTS "([^"]+)" ON "nosql"\."([^"]+)"/.exec(text);
+      if (created) {
+        if (!indexes.has(created[1])) indexes.set(created[1], created[2]);
+        return { rows: [] };
+      }
+      if (/pg_indexes/.test(text)) {
+        const [, table, name] = values as string[];
+        return { rows: indexes.get(name) === table ? [{ '?column?': 1 }] : [] };
+      }
       if (/^\s*INSERT INTO/.test(text)) {
         const c = collections.get(nameOf(text));
         if (!c) throw Object.assign(new Error('relation does not exist'), { code: '42P01' });
