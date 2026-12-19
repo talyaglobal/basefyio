@@ -28,7 +28,7 @@ export interface SiteHeaderProps {
  * below, and on the docs), sticky, solid, with a hairline that appears once the page scrolls.
  * Wordmark (with the release-stage label while in beta), the menus (Product, Developers, Pricing,
  * Docs, Company), then GitHub, Sign in and the one cobalt button. A signed-in visitor sees
- * "Open dashboard" instead of Sign in and Start a project.
+ * "Dashboard" instead of Sign in and Start a project.
  *
  * The Product menu's release card and the Status dot are read live; when the changelog or the
  * status summary does not answer, the card turns into the self-hosting command and the dot is left out.

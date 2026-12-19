@@ -111,7 +111,7 @@ export function siteNav(onApex = true): SiteNav {
     careers,
     signIn: { label: "Sign in", href: `${app}/login` },
     start: { label: "Start a project", href: getAppSignupUrl() },
-    dashboard: { label: "Open dashboard", href: `${app}/dashboard` },
+    dashboard: { label: "Dashboard", href: `${app}/dashboard` },
     changelog,
     status,
     footer: [

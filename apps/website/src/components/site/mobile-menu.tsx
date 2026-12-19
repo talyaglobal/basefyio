@@ -28,7 +28,7 @@ export interface MobileMenuProps {
   status: ShellStatus | null;
   /** Sign in, or nothing when the visitor is signed in. */
   signIn: NavItem | null;
-  /** Start a project, or Open dashboard for a signed-in visitor. */
+  /** Start a project, or Dashboard for a signed-in visitor. */
   primary: NavItem;
 }
 
