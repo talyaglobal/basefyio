@@ -78,13 +78,16 @@ function drip(res: ServerResponse, headers: Record<string, string | number>, eve
   res.on('close', () => clearInterval(t));
 }
 
-function build(opts: { headroom?: number | null; bucketLimit?: number | null } = {}) {
+function build(opts: { headroom?: number | null; bucketLimit?: number | null; team?: 'unreadable' | null } = {}) {
   const stored = new Map<string, number>();
   const storage = {
     createBucket: jest.fn(async () => undefined),
     listObjects: jest.fn(async () => []),
     pruneProjectStorageBuckets: jest.fn(async () => undefined),
-    storageHeadroom: jest.fn(async () => (opts.headroom === undefined ? null : opts.headroom)),
+    storageHeadroom: jest.fn(async (teamId: string) => {
+      if (teamId !== 't1') throw new Error(`unknown team ${teamId}`);
+      return opts.headroom === undefined ? null : opts.headroom;
+    }),
     bucketFileSizeLimit: jest.fn(async () => (opts.bucketLimit === undefined ? null : opts.bucketLimit)),
     discardIncompleteUpload: jest.fn(async () => undefined),
     // Reads the body to its end, as the object store does.
@@ -95,13 +98,22 @@ function build(opts: { headroom?: number | null; bucketLimit?: number | null } =
       return { name: path, size: n };
     }),
   };
+  // The project's team is looked up by its id, as in production.
+  const prisma = {
+    project: {
+      findUnique: jest.fn(async ({ where }: { where: { id: string } }) => {
+        if (opts.team === 'unreadable') throw new Error('database unavailable');
+        return where.id === 'p1' ? { teamId: 't1' } : null;
+      }),
+    },
+  };
   const svc = new SupabaseImportService(
     new HttpService(axios.create()),
     {} as any,
     {} as any,
     {} as any,
     storage as any,
-    {} as any,
+    prisma as any,
     { append: jest.fn(async () => undefined) } as any,
     {} as any,
     {} as any,
@@ -117,7 +129,17 @@ const progress = () => ({
   warnings: [] as string[],
   tables: [],
 });
-const PROJECT = { id: 'p1', teamId: 't1' };
+// Built exactly as queue/import.processor.ts builds it: no team id.
+const PROJECT = {
+  id: 'p1',
+  dbHost: 'db.local',
+  dbPort: 5432,
+  dbUser: 'u',
+  dbPassword: 'pw',
+  dbName: 'proj_p1',
+  keycloakRealm: 'r',
+  supabaseDatabasePassword: undefined,
+};
 
 describe('answers read into memory (SEC-63)', () => {
   it('a compressed answer is capped on its decompressed size', async () => {
@@ -233,6 +255,20 @@ describe('objects copied from the source (SEC-64)', () => {
     expect(total).toBeLessThanOrEqual(2 * MiB);
     expect(stored.size).toBeLessThan(6);
     expect(p.warnings.join(' ')).toMatch(/Storage limit reached/);
+  }, 30_000);
+
+  it("when the plan's remaining storage cannot be read, objects are skipped with a warning and the import goes on", async () => {
+    storageSource([{ name: 'a.txt', size: 5 }, { name: 'b.txt', size: 5 }], (_name, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': 5 });
+      res.end('hello');
+    });
+    const { svc, stored } = build({ team: 'unreadable', headroom: 100 * MiB });
+    const p = progress();
+    await svc.importStorage(base, HEADERS, PROJECT, p);
+    expect(stored.size).toBe(0);
+    expect(p.storage.objects).toBe(0);
+    expect(p.warnings.join(' ')).toMatch(/"b\/a\.txt" was skipped: the plan's remaining storage could not be read/);
+    expect(p.warnings.join(' ')).toMatch(/"b\/b\.txt" was skipped/);
   }, 30_000);
 
   it("the bucket's file size limit caps the bytes, whatever the source declares", async () => {

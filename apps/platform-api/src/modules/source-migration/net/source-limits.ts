@@ -108,7 +108,18 @@ export function statedSize(value: unknown): number | undefined {
 export class StorageBudget {
   constructor(private remaining: number | null) {}
 
+  /** A budget whose limit could not be read: nothing may be stored (fails closed). */
+  static unreadable(): StorageBudget {
+    const b = new StorageBudget(0);
+    b.unknown = true;
+    return b;
+  }
+
+  /** True when the plan's remaining storage could not be read. */
+  unknown = false;
+
   take(bytes: number): boolean {
+    if (this.unknown) return false;
     if (this.remaining === null) return true;
     if (bytes > this.remaining) return false;
     this.remaining -= bytes;
@@ -124,7 +135,7 @@ export class StorageBudget {
   }
 }
 
-export type ObjectStopReason = 'too_large' | 'quota' | 'idle' | 'timeout';
+export type ObjectStopReason = 'too_large' | 'quota' | 'quota_unknown' | 'idle' | 'timeout';
 
 /** An object that was not copied, with a reason that can be shown (never the source's text). */
 export class ObjectCopyStopped extends Error {

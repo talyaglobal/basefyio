@@ -5014,6 +5014,10 @@ ${statement.create}`);
     budget: StorageBudget,
     meta: Record<string, string>,
   ): Promise<void> {
+    if (budget.unknown) {
+      // Without the plan's figure nothing is stored; the wording must not read as a limit hit, which stops the bucket.
+      throw new ObjectCopyStopped('quota_unknown', "the plan's remaining storage could not be read");
+    }
     const abort = new AbortController();
     const opened = await this.openSupabaseObjectStream(baseUrl, headers, sourceBucketId, obj.name, abort.signal);
     const stated = statedSize(opened.size) ?? statedSize(obj.metadata?.size);
@@ -5061,10 +5065,20 @@ ${statement.create}`);
       : `Storage object "${bucketName}/${name}" failed: ${err?.message}`;
   }
 
-  /** The plan's remaining storage for the team (no limit when the plan has none or it cannot be read). */
-  private async storageBudget(project: { teamId?: string }): Promise<StorageBudget> {
-    const left = project?.teamId ? await this.storage.storageHeadroom(project.teamId).catch(() => null) : null;
-    return new StorageBudget(left);
+  /**
+   * The plan's remaining storage for the project's team, looked up by the project id (the import job carries no
+   * team). No limit only when the plan has none; when the team or the figure cannot be read, the budget fails
+   * closed and every object is skipped with a warning.
+   */
+  private async storageBudget(project: { id: string }): Promise<StorageBudget> {
+    try {
+      const owner = await this.prisma.project.findUnique({ where: { id: project.id }, select: { teamId: true } });
+      if (!owner?.teamId) throw new Error('project has no team');
+      return new StorageBudget(await this.storage.storageHeadroom(owner.teamId));
+    } catch (err: any) {
+      this.logger.warn(`Storage import for project ${project.id}: remaining storage unreadable (${err?.message}); objects are skipped`);
+      return StorageBudget.unreadable();
+    }
   }
 
   /**
