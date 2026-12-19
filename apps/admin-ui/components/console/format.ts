@@ -14,22 +14,7 @@ export function formatDate(iso: string | null | undefined): string {
   return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/**
- * Date and time with the viewer's time zone named, e.g. "Dec 13, 2026, 02:10 GMT+3".
- * Incident and timeline rows need the hour to be matched against jobs and logs (#454).
- */
-export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleString('en-US', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZoneName: 'short',
-  });
-}
+export { formatInstant as formatDateTime, utcIso } from '@/lib/format';
 
 export function timeAgo(iso: string | null | undefined): string {
   if (!iso) return 'never';

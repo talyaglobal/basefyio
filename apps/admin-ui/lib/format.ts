@@ -33,6 +33,31 @@ export function formatDateTime(value: DateInput): string {
   return d ? dateTimeFmt.format(d) : '—';
 }
 
+/**
+ * "Dec 13, 2026, 02:10 GMT+3": 24-hour clock (hourCycle h23, so midnight is 00:10, never 24:10) with the zone named.
+ * Pass `timeZone` to pin the zone (tests, UTC); omitted, it is the viewer's own.
+ */
+export function formatInstant(value: DateInput, timeZone?: string): string {
+  const d = toDate(value);
+  if (!d) return '—';
+  return new Intl.DateTimeFormat(UI_LOCALE, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'short',
+    ...(timeZone ? { timeZone } : {}),
+  }).format(d);
+}
+
+/** "2026-12-13T23:10:00.000Z" for a tooltip, so a local reading can be checked against UTC logs; '' when missing. */
+export function utcIso(value: DateInput): string {
+  const d = toDate(value);
+  return d ? d.toISOString() : '';
+}
+
 /** Digits grouped with commas ("1,000"). */
 export function formatNumber(n: number | null | undefined): string {
   return n == null ? '—' : n.toLocaleString(UI_LOCALE);
